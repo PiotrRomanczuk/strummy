@@ -3548,7 +3548,38 @@
     "familyPriceListTitle": "Packages",
     "familyPriceListHint": "Your prices. Your teacher issues a package — it then appears under “To pay”.",
     "familyEmpty": "Your teacher does not handle billing in Strummy yet. Once they issue the first package, you will see it here.",
-    "familySelf": "Me"
+    "familySelf": "Me",
+    "invoiceStatus": {
+      "pending": "Invoice being prepared",
+      "issued": "Invoice issued",
+      "failed": "Invoice not issued",
+      "skipped": "No invoice"
+    },
+    "invoiceNumber": "Invoice {number}",
+    "invoicePayLink": "Payment link",
+    "invoiceNoLink": "no payment link",
+    "invoiceRetry": "Retry",
+    "invoiceError": {
+      "missing_buyer": "Invoice details are missing — fill in the “Invoice details” card.",
+      "config": "inFakt configuration is incomplete (INFAKT_* variables).",
+      "no_bank_account": "The inFakt account has no bank account — add one in the inFakt settings.",
+      "unauthorized": "inFakt refused the API key.",
+      "not_found": "inFakt does not know this document.",
+      "validation": "inFakt refused the document: {message}",
+      "network": "inFakt is not responding. Try again later.",
+      "invalid_response": "inFakt answered with something unreadable. Try again later.",
+      "http": "inFakt error: {message}",
+      "unknown": "{message}"
+    },
+    "buyerEyebrow": "Invoices",
+    "buyerTitle": "Invoice details",
+    "buyerHint": "inFakt issues the package invoices to this person. First name, last name and city go to inFakt only; Strummy does not keep them.",
+    "buyerSaved": "Invoice details are saved in inFakt. Change them in the inFakt app.",
+    "buyerFirstName": "First name",
+    "buyerLastName": "Last name",
+    "buyerCity": "City",
+    "buyerSave": "Save to inFakt",
+    "buyerSaveFailed": "Could not save the details in inFakt. Check them and try again."
   },
   "Lab": {
     "title": "Lab",

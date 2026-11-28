@@ -4,6 +4,8 @@
  */
 
 export type PurchaseStatus = 'pending' | 'paid' | 'cancelled';
+/** pending: not in inFakt yet · issued · failed: see invoiceError · skipped: never invoiced. */
+export type InvoiceStatus = 'pending' | 'issued' | 'failed' | 'skipped';
 export type LedgerReason = 'purchase' | 'lesson' | 'manual' | 'refund';
 
 export type StudentPurchase = {
@@ -15,6 +17,10 @@ export type StudentPurchase = {
   paymentMethod: string | null;
   /** inFakt's online payment link; null until an invoice with a link exists. */
   paymentUrl: string | null;
+  invoiceStatus: InvoiceStatus;
+  invoiceNumber: string | null;
+  /** `code: message`, see lib/services/billing/invoice-error.ts. */
+  invoiceError: string | null;
   dueOn: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -40,6 +46,9 @@ type PurchaseRow = {
   status: string;
   payment_method: string | null;
   payment_url: string | null;
+  invoice_status: string;
+  invoice_number: string | null;
+  invoice_error: string | null;
   due_on: string | null;
   paid_at: string | null;
   created_at: string;
@@ -69,6 +78,9 @@ export const toPurchase = (row: PurchaseRow): StudentPurchase => ({
   status: row.status as PurchaseStatus,
   paymentMethod: row.payment_method,
   paymentUrl: row.payment_url,
+  invoiceStatus: row.invoice_status as InvoiceStatus,
+  invoiceNumber: row.invoice_number,
+  invoiceError: row.invoice_error,
   dueOn: row.due_on,
   paidAt: row.paid_at,
   createdAt: row.created_at,
