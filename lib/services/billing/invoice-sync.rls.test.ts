@@ -28,8 +28,15 @@ const PAY_LINK = { payment_link: 'https://pay.example.test/strummy' };
 
 describeIfRls('syncPurchaseInvoice on the real database', () => {
   let fx: TwoTeacherFixture;
-  // Unique per run: billing_customers.infakt_client_id is unique across the stack.
+  // Unique per run: inFakt ids are unique columns across the shared stack.
   const infaktClientId = 900_000 + Math.floor(Math.random() * 99_999);
+  const firstDocId = 700_000_000 + Math.floor(Math.random() * 9_999_999);
+  const doc = (id: number, extra: Record<string, unknown> = {}) => ({
+    ...documentFixture,
+    id,
+    number: `${id}/RLS`,
+    ...extra,
+  });
 
   const fakeInfakt = (replies: Array<FakeReply | Error>) => {
     const fake = createFakeFetch(replies);
@@ -72,7 +79,7 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
   it('issues the document with the sale’s due date and stores number and pay link', async () => {
     const id = await seedPurchase(fx.studentA1.id);
     const { deps, calls } = fakeInfakt([
-      { status: 201, body: documentFixture },
+      { status: 201, body: doc(firstDocId) },
       { status: 201, body: PAY_LINK },
     ]);
 
@@ -80,8 +87,8 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
     expect(await purchaseRow(id)).toMatchObject({
       status: 'pending',
       invoice_status: 'issued',
-      infakt_invoice_id: String(documentFixture.id),
-      invoice_number: documentFixture.number,
+      infakt_invoice_id: String(firstDocId),
+      invoice_number: `${firstDocId}/RLS`,
       payment_url: PAY_LINK.payment_link,
       invoice_error: null,
     });
@@ -93,10 +100,10 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
       },
     });
 
-    // A second run finds nothing to do: no second invoice, no second link.
-    const again = fakeInfakt([]);
+    // A second run only reads the document (still unpaid): no second invoice, no second link.
+    const again = fakeInfakt([{ status: 200, body: doc(firstDocId) }]);
     expect(await syncPurchaseInvoice(again.deps, id)).toBe('synced');
-    expect(again.calls).toHaveLength(0);
+    expect(again.calls.map((call) => call.method)).toEqual(['GET']);
   });
 
   it('waits for the buyer without calling inFakt, then issues once one exists', async () => {
@@ -126,23 +133,27 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
     expect(String((await purchaseRow(id)).invoice_error)).toMatch(/^no_bank_account: /);
 
     const retry = fakeInfakt([
-      { status: 201, body: { ...documentFixture, id: 1002, number: '2/11/2026' } },
+      { status: 201, body: doc(firstDocId + 1) },
       { status: 422, body: errorFixtures.invalidResource }, // no quick payments yet
     ]);
     expect(await syncPurchaseInvoice(retry.deps, id)).toBe('synced');
     expect(await purchaseRow(id)).toMatchObject({
       invoice_status: 'issued',
-      infakt_invoice_id: '1002',
-      invoice_number: '2/11/2026',
+      infakt_invoice_id: String(firstDocId + 1),
+      invoice_number: `${firstDocId + 1}/RLS`,
       payment_url: null,
       invoice_error: null,
     });
 
-    // The next sync asks only for the link, never for a second invoice.
-    const later = fakeInfakt([{ status: 201, body: PAY_LINK }]);
+    // The next sync reads the document and asks for the link, never for a second invoice.
+    const later = fakeInfakt([
+      { status: 200, body: doc(firstDocId + 1) },
+      { status: 201, body: PAY_LINK },
+    ]);
     await syncPurchaseInvoice(later.deps, id);
     expect(later.calls.map((call) => call.url)).toEqual([
-      `${INFAKT_SANDBOX_URL}/invoices/1002/quick_payments.json`,
+      `${INFAKT_SANDBOX_URL}/invoices/${firstDocId + 1}.json`,
+      `${INFAKT_SANDBOX_URL}/invoices/${firstDocId + 1}/quick_payments.json`,
     ]);
     expect(await purchaseRow(id)).toMatchObject({ payment_url: PAY_LINK.payment_link });
   });

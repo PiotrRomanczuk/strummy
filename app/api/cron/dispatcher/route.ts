@@ -37,6 +37,7 @@ import {
   retryFailedNotifications,
 } from '@/lib/services/notification-queue-processor';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
+import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
 import {
   checkFailureRate,
   checkBounceRate,
@@ -152,6 +153,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'prune-system-logs',
       fn: () => runPruneSystemLogs(authRequest).then((r) => r.json()),
     },
+    // inFakt: issue what is missing, record payments the webhook missed.
+    { name: 'billing-invoices', fn: runBillingInvoicesJob },
     {
       name: 'admin-monitoring',
       fn: async () => {
@@ -188,12 +191,7 @@ function buildWeeklyJobs(authRequest: NextRequest, dayOfWeek: number): Job[] {
     ];
   }
   if (dayOfWeek === 1) {
-    return [
-      {
-        name: 'weekly-insights',
-        fn: () => sendWeeklyInsights().then((r) => r),
-      },
-    ];
+    return [{ name: 'weekly-insights', fn: () => sendWeeklyInsights() }];
   }
   return [];
 }

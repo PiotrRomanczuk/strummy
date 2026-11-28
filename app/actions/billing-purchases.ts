@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { requireBillingTeacher, teachesStudent } from '@/lib/services/billing/billing-auth';
 import { dueOnFor } from '@/lib/services/billing/billing-dates';
+import { settlePurchase } from '@/lib/services/billing/invoice-settle';
 import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { packagePriceCents } from '@/lib/services/billing/package-price';
@@ -21,9 +22,6 @@ import {
 const log = createLogger('billing-purchases');
 
 type PurchaseResult = { purchaseId: string } | { error: string };
-
-/** Postgres unique_violation: the ledger already holds this purchase's credit. */
-const UNIQUE_VIOLATION = '23505';
 
 const revalidateStudent = (studentId: string) => revalidatePath(`/dashboard/users/${studentId}`);
 
@@ -130,11 +128,10 @@ export async function createPackagePurchase(
 
 /**
  * Record that a package was paid (transfer, cash, other) and credit its
- * lessons. The status change and the credit are two writes, ordered so that a
- * retry always converges: the purchase becomes `paid` first, then the credit
- * is ensured — and the ledger's unique index turns a second credit for the
- * same purchase into a no-op. Clicking twice, or retrying after a failed
- * credit, leaves exactly one `+N`.
+ * lessons — exactly once, however often it is clicked (`settlePurchase`).
+ * With an invoice issued, the invoice is then marked paid in inFakt too, so
+ * the two never disagree; if inFakt refuses, the invoice shows "Ponów" and
+ * the daily sync tries again.
  */
 export async function markPackagePurchasePaid(
   input: PackagePurchasePaidInput
@@ -145,45 +142,18 @@ export async function markPackagePurchasePaid(
   if (!parsed.success) return { error: 'Invalid request' };
 
   const admin = createAdminClient();
-  const { error: updateError } = await admin
-    .from('package_purchases')
-    .update({
-      status: 'paid',
-      paid_at: new Date().toISOString(),
-      payment_method: parsed.data.method,
-    })
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .eq('status', 'pending');
-  if (updateError) {
-    log.error('Failed to mark package purchase paid', { error: updateError });
-    return { error: updateError.message };
-  }
-
-  const { data: purchase } = await admin
-    .from('package_purchases')
-    .select('id, teacher_id, student_id, lesson_count, status')
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .maybeSingle();
-  if (!purchase) return { error: 'Purchase not found' };
-  if (purchase.status !== 'paid') return { error: 'Purchase is not awaiting payment' };
-
-  const { error: creditError } = await admin.from('lesson_credit_entries').insert({
-    teacher_id: purchase.teacher_id,
-    student_id: purchase.student_id,
-    delta: purchase.lesson_count,
-    reason: 'purchase',
-    purchase_id: purchase.id,
-    created_by: auth.teacherId,
+  const settled = await settlePurchase(admin, {
+    purchaseId: parsed.data.purchaseId,
+    method: parsed.data.method,
+    paidAt: new Date().toISOString(),
+    actorId: auth.teacherId,
+    teacherId: auth.teacherId,
   });
-  if (creditError && creditError.code !== UNIQUE_VIOLATION) {
-    log.error('Failed to credit package purchase', { error: creditError });
-    return { error: creditError.message };
-  }
+  if ('error' in settled) return settled;
 
-  revalidateStudent(purchase.student_id);
-  return { purchaseId: purchase.id };
+  await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, settled.purchaseId);
+  revalidateStudent(settled.studentId);
+  return { purchaseId: settled.purchaseId };
 }
 
 /** Withdraw a package that was never paid. A paid one stays: it is in the ledger. */

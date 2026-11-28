@@ -90,6 +90,13 @@ export const CRON_REGISTRY: CronJobStatus[] = [
     trigger: 'via-dispatcher',
   },
   {
+    // No route of its own: lib/services/billing/invoice-reconcile.ts, called in-process.
+    path: '/api/cron/dispatcher#billing-invoices',
+    schedule: DISPATCHER_SCHEDULE,
+    name: 'inFakt Invoices',
+    trigger: 'via-dispatcher',
+  },
+  {
     path: '/api/cron/admin-monitoring',
     schedule: DISPATCHER_SCHEDULE,
     name: 'Admin Monitoring',

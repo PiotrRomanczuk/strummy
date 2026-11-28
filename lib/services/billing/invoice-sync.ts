@@ -1,4 +1,5 @@
 import { ensurePaymentLink, issuePurchaseDocument, recordInvoiceFailure } from './invoice-issue';
+import { ensurePaidInInfakt, settleIfPaidInInfakt, type PaymentStep } from './invoice-payment';
 import { loadPurchaseRecord, type PurchaseRecord } from './invoice-purchase';
 import type { InvoiceDeps } from './invoicing';
 
@@ -9,6 +10,8 @@ export type SyncOutcome =
   | 'synced'
   /** A step failed; `invoice_status` says so and the next sync retries. */
   | 'failed'
+  /** inFakt did not answer (network, 429, 5xx); nothing was recorded, try again later. */
+  | 'unavailable'
   | 'not_found';
 
 /** Sales that never go to inFakt: sold without a key, or before BIL-11. */
@@ -21,7 +24,9 @@ const isOutsideInvoicing = (purchase: PurchaseRecord) =>
  * already done is skipped, so two runs never issue two invoices.
  *
  *   no document yet          → issue it (needs the payer's inFakt client)
+ *   unpaid, paid in inFakt   → mark the sale paid and credit the lessons, once
  *   unpaid, no payment link  → ask for one (refusal is fine: no quick payments yet)
+ *   paid here ("Wpłata")     → mark the document paid in inFakt too
  */
 export async function syncPurchaseInvoice(
   deps: InvoiceDeps,
@@ -41,15 +46,27 @@ export async function syncPurchaseInvoice(
   }
   const { client } = deps.invoicing;
 
+  const now = (deps.now ?? (() => new Date()))();
+
   let current: PurchaseRecord | null = purchase;
-  if (!current.infakt_invoice_id) {
+  const isNewDocument = !current.infakt_invoice_id;
+  if (isNewDocument) {
     current = await issuePurchaseDocument(deps.admin, client, current);
     if (!current) return 'failed';
   }
-  if (current.status === 'pending') {
-    current = await ensurePaymentLink(deps.admin, client, current);
+
+  let step: PaymentStep = 'done';
+  if (current.status === 'paid') {
+    step = await ensurePaidInInfakt(deps.admin, client, current, now);
+  } else if (!isNewDocument) {
+    // A document issued a moment ago cannot be paid yet: skip the read.
+    step = await settleIfPaidInInfakt(deps.admin, client, current, now);
   }
-  await clearRecoveredFailure(deps.admin, current);
+  if (step !== 'done') return step;
+
+  const latest = await loadPurchaseRecord(deps.admin, current.id);
+  if (latest?.status === 'pending') await ensurePaymentLink(deps.admin, client, latest);
+  await clearRecoveredFailure(deps.admin, latest ?? current);
   return 'synced';
 }
 
