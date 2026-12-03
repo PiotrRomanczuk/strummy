@@ -78,8 +78,15 @@ export function useCreateStudentForm() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(buildPayload(values)),
           });
-          const body = (await res.json()) as { id?: string; error?: string; inviteSent?: boolean };
+          const body = (await res.json()) as {
+            id?: string;
+            error?: string;
+            inviteSent?: boolean;
+            linkError?: string;
+          };
           if (!res.ok) throw new Error(body.error ?? 'Failed to create student');
+          // Created but not linked: the teacher could not open the profile.
+          if (body.linkError) throw new Error(body.linkError);
           // The student exists either way; a failed invite must not look like
           // a sent one. Stay here and offer a retry (InviteFailed panel).
           if (values.studentEmail.trim() && body.inviteSent === false && body.id) {

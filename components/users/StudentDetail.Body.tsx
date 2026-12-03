@@ -20,6 +20,7 @@ import { NextLessonCard } from './StudentDetail.NextLesson';
 import { TeacherNoteCard } from './StudentDetail.Note';
 import { StudentFeaturesCard } from './StudentDetail.Features';
 import { StudentParentCard } from './StudentDetail.Parent';
+import { StudentCollaborationCard } from './StudentDetail.Collaboration';
 import { StudentActivity } from './StudentDetail.Activity';
 import { StudentPracticeMinutes } from './StudentDetail.PracticeMinutes';
 import { PracticeLogCard } from './StudentDetail.PracticeLog';
@@ -67,6 +68,8 @@ type Props = {
   isAtRisk: boolean;
   /** Staff only: the "Rozliczenia" tab. Absent, the tab is not shown. */
   billing?: StudentBilling | null;
+  /** The viewer has an active link with this student: show "End collaboration". */
+  canEndCollaboration?: boolean;
   /** Staff only: the linked parent, or what the intake form knows about one. */
   parent?: StudentParent | null;
 };
@@ -91,6 +94,7 @@ export const StudentDetailBody = ({
   isAtRisk,
   billing,
   parent = null,
+  canEndCollaboration = false,
 }: Props) => {
   const [tab, setTab] = useState<TabKey>('overview');
   const t = useTranslations('Users');
@@ -130,6 +134,7 @@ export const StudentDetailBody = ({
               <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
             )}
             {canEdit && parent && <StudentParentCard studentId={studentId} parent={parent} />}
+            {canEndCollaboration && <StudentCollaborationCard studentId={studentId} />}
           </div>
         </div>
       )}
