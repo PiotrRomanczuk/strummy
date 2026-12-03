@@ -14,30 +14,35 @@ export const TEMPO_CHOICES: number[] = PRACTICE_RATES.map((rate) => Math.round(r
 /** One row of the progress panel: a part of the song by its form letter, or the whole song (label null). */
 export interface ProgressRow {
   label: string | null;
-  /** The first part with this letter, for its name; null for the whole song. */
+  /** The card's first part with this letter, for its name; null for the whole song or a part the card lacks. */
   part: CardPart | null;
   /** The newest mark of this row, or null when it was never marked. */
   latest: SongProgressMark | null;
 }
 
-/** Distinct form letters in the order they first appear; repeats of a part share their letter. */
-export function partLabels(parts: CardPart[]): string[] {
-  return [...new Set(parts.map((part) => part.label))];
-}
-
-/** The rows to mark: one per part letter, or a single "whole song" row when the song has no parts. */
-export function progressRows(parts: CardPart[], marks: SongProgressMark[]): ProgressRow[] {
+/**
+ * The rows to mark: one per stored part label (the list the status is derived from), or a single "whole song"
+ * row when the song has no parts. The card's parts only lend names — they may be missing or from another take.
+ */
+export function progressRows(
+  partLabels: string[],
+  cardParts: CardPart[],
+  marks: SongProgressMark[]
+): ProgressRow[] {
   const latest = latestByLabel(marks);
-  const labels = partLabels(parts);
+  const labels = [...new Set(partLabels)];
   if (labels.length === 0) return [{ label: null, part: null, latest: latest.get(null) ?? null }];
   return labels.map((label) => ({
     label,
-    part: parts.find((part) => part.label === label) ?? null,
+    part: cardParts.find((part) => part.label === label) ?? null,
     latest: latest.get(label) ?? null,
   }));
 }
 
 /** The song's status from its parts, by the same rule the rest of Strummy uses (#1136). */
-export function progressStatus(parts: CardPart[], marks: SongProgressMark[]): SongProgressStatus {
-  return deriveSongProgress(partLabels(parts), marks).status;
+export function progressStatus(
+  partLabels: string[],
+  marks: SongProgressMark[]
+): SongProgressStatus {
+  return deriveSongProgress(partLabels, marks).status;
 }

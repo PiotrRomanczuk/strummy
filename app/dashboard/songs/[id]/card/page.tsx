@@ -98,10 +98,8 @@ export default async function SongCardPage({ params, searchParams }: PageProps) 
         {progress && (
           <SongCardProgress
             songId={id}
-            parts={loaded?.card.parts ?? []}
-            students={progress.students}
-            studentId={progress.studentId}
-            lessonId={progress.lessonId}
+            {...progress}
+            cardParts={loaded?.card.parts ?? []}
             initialMarks={progress.marks}
           />
         )}

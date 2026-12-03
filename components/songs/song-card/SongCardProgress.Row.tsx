@@ -23,12 +23,28 @@ const chipClass = (isLatest: boolean) =>
       : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-2)] hover:bg-[var(--rule-2)] active:bg-[var(--rule)]'
   }`;
 
+/** The row's name; the card may lack the stored parts (no analysis, another take), then it goes by its letter. */
+function useRowName(row: ProgressRow): string {
+  const t = useTranslations('SongProgress');
+  const partName = usePartName();
+  if (row.part) return partName({ ...row.part, ofKind: 1 });
+  return row.label ? t('part', { label: row.label }) : t('wholeSong');
+}
+
+/** "75% · 25 Nov" for the newest mark, or "not marked yet". */
+function useLatestText({ latest }: ProgressRow): string {
+  const t = useTranslations('SongProgress');
+  const format = useFormatter();
+  if (!latest) return t('notMarked');
+  const date = format.dateTime(new Date(latest.markedAt), { day: 'numeric', month: 'short' });
+  return t('latest', { tempo: latest.tempoPercent, date });
+}
+
 /** One part (or the whole song): its latest tempo, and one tap per tempo to add a mark. */
 export const SongCardProgressRow = ({ row, state, isBusy, onMark }: Props) => {
   const t = useTranslations('SongProgress');
-  const format = useFormatter();
-  const partName = usePartName();
-  const name = row.part ? partName({ ...row.part, ofKind: 1 }) : t('wholeSong');
+  const name = useRowName(row);
+  const latestText = useLatestText(row);
   const latest = row.latest;
   const isPlayed = latest !== null && latest.tempoPercent >= MASTERED_TEMPO_PERCENT;
 
@@ -43,15 +59,7 @@ export const SongCardProgressRow = ({ row, state, isBusy, onMark }: Props) => {
         <span
           className={`ml-auto font-mono text-xs ${isPlayed ? 'text-[var(--success)]' : 'text-[var(--ink-3)]'}`}
         >
-          {latest
-            ? t('latest', {
-                tempo: latest.tempoPercent,
-                date: format.dateTime(new Date(latest.markedAt), {
-                  day: 'numeric',
-                  month: 'short',
-                }),
-              })
-            : t('notMarked')}
+          {latestText}
         </span>
       </div>
       <div role="group" aria-label={t('tempoFor', { part: name })} className="flex flex-wrap gap-2">

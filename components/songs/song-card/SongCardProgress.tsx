@@ -19,8 +19,13 @@ import { useSongPartProgress } from './useSongPartProgress';
 
 type Props = {
   songId: string;
-  /** The song's parts from the card; empty when the song has none (it is marked as a whole). */
-  parts: CardPart[];
+  /**
+   * The part labels marks are keyed by (`song_segments`), the list the status is derived from. Empty = the song
+   * is marked as a whole; null = they could not be read, so nothing can be marked.
+   */
+  partLabels: string[] | null;
+  /** The card's parts, only for naming the rows; empty when the card cannot draw them. */
+  cardParts: CardPart[];
   students: ProgressStudent[];
   /** The student whose progress is shown, or null until the teacher picks one. */
   studentId: string | null;
@@ -34,17 +39,23 @@ const STATUS_CLASS: Record<SongProgressStatus, string> = {
   mastered: 'border-[var(--success)] text-[var(--success)]',
 };
 
+type PanelProps = Omit<Props, 'students' | 'studentId' | 'partLabels'> & {
+  studentId: string;
+  partLabels: string[];
+};
+
 /** The marks of one student; keyed by student so switching students starts from their stored history. */
 const ProgressPanel = ({
   songId,
-  parts,
+  partLabels,
+  cardParts,
   studentId,
   lessonId,
   initialMarks,
-}: Omit<Props, 'students' | 'studentId'> & { studentId: string }) => {
+}: PanelProps) => {
   const t = useTranslations('SongProgress');
   const progress = useSongPartProgress({ studentId, songId, lessonId, initialMarks });
-  const status = progressStatus(parts, progress.marks);
+  const status = progressStatus(partLabels, progress.marks);
 
   return (
     <>
@@ -58,7 +69,7 @@ const ProgressPanel = ({
         </span>
       </p>
       <ul className="flex flex-col gap-3">
-        {progressRows(parts, progress.marks).map((row) => (
+        {progressRows(partLabels, cardParts, progress.marks).map((row) => (
           <SongCardProgressRow
             key={row.label ?? 'whole'}
             row={row}
@@ -76,17 +87,28 @@ const ProgressPanel = ({
  * Staff only (#1136): what the picked student plays of this song, part by part, at what share of the original
  * tempo. One tap adds a mark; the song's status follows from the parts and is never set by hand.
  */
-export const SongCardProgress = ({ students, studentId, ...rest }: Props) => {
+export const SongCardProgress = ({ students, studentId, partLabels, ...rest }: Props) => {
   const t = useTranslations('SongProgress');
+  // Without the stored parts a mark could land on the wrong row and never count towards the status.
+  if (partLabels === null) {
+    return (
+      <section className={cardSection} data-testid="song-card-progress">
+        <span className={eyebrow}>{t('eyebrow')}</span>
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {t('partsUnavailable')}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className={cardSection} data-testid="song-card-progress">
       <div className="flex flex-col gap-1">
         <span className={eyebrow}>{t('eyebrow')}</span>
-        <p className={hint}>{t(rest.parts.length > 0 ? 'hintParts' : 'hintWhole')}</p>
+        <p className={hint}>{t(partLabels.length > 0 ? 'hintParts' : 'hintWhole')}</p>
       </div>
       <SongCardProgressStudentSelect students={students} studentId={studentId} />
       {studentId ? (
-        <ProgressPanel key={studentId} studentId={studentId} {...rest} />
+        <ProgressPanel key={studentId} studentId={studentId} partLabels={partLabels} {...rest} />
       ) : (
         <p className={hint}>{t('noStudent')}</p>
       )}

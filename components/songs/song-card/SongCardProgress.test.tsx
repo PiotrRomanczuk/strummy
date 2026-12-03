@@ -42,6 +42,7 @@ const PARTS = [
   part(2, 'B', 'chorus'),
   { ...part(3, 'A', 'verse'), ordinal: 2 },
 ];
+const LABELS = ['A', 'B'];
 const students = [{ id: STUDENT, name: 'Ala', email: null }];
 const base = { songId: SONG, students, studentId: STUDENT, lessonId: null, initialMarks: [] };
 
@@ -52,13 +53,17 @@ beforeEach(() => {
 
 describe('SongCardProgress', () => {
   it('asks for a student before showing any progress', () => {
-    renderWithIntl(<SongCardProgress {...base} parts={PARTS} studentId={null} />);
+    renderWithIntl(
+      <SongCardProgress {...base} partLabels={LABELS} cardParts={PARTS} studentId={null} />
+    );
     expect(screen.getByText('Pick a student to see and mark their progress.')).toBeInTheDocument();
     expect(screen.queryByTestId('progress-status')).not.toBeInTheDocument();
   });
 
   it('puts the picked student in the address, dropping a lesson of the previous one', () => {
-    renderWithIntl(<SongCardProgress {...base} parts={PARTS} studentId={null} />);
+    renderWithIntl(
+      <SongCardProgress {...base} partLabels={LABELS} cardParts={PARTS} studentId={null} />
+    );
     fireEvent.change(screen.getByLabelText('Student'), { target: { value: STUDENT } });
     expect(replace).toHaveBeenCalledWith(`/dashboard/songs/song-1/card?part=2&student=${STUDENT}`, {
       scroll: false,
@@ -70,7 +75,14 @@ describe('SongCardProgress', () => {
       { partLabel: 'A', tempoPercent: 60, markedAt: '2026-11-20T10:00:00Z' },
       { partLabel: 'A', tempoPercent: 75, markedAt: '2026-11-25T10:00:00Z' },
     ];
-    renderWithIntl(<SongCardProgress {...base} parts={PARTS} initialMarks={initialMarks} />);
+    renderWithIntl(
+      <SongCardProgress
+        {...base}
+        partLabels={LABELS}
+        cardParts={PARTS}
+        initialMarks={initialMarks}
+      />
+    );
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     const verse = screen.getByTestId('progress-row-A');
     expect(within(verse).getByText(/^75% ·/)).toBeInTheDocument();
@@ -86,7 +98,13 @@ describe('SongCardProgress', () => {
     jest.mocked(markSongPartTempo).mockResolvedValue({ success: true });
     const initialMarks = [{ partLabel: 'A', tempoPercent: 100, markedAt: '2026-11-25T10:00:00Z' }];
     renderWithIntl(
-      <SongCardProgress {...base} parts={PARTS} lessonId={LESSON} initialMarks={initialMarks} />
+      <SongCardProgress
+        {...base}
+        partLabels={LABELS}
+        cardParts={PARTS}
+        lessonId={LESSON}
+        initialMarks={initialMarks}
+      />
     );
     const chorus = screen.getByTestId('progress-row-B');
     fireEvent.click(within(chorus).getByRole('button', { name: /100% tempo/ }));
@@ -105,7 +123,7 @@ describe('SongCardProgress', () => {
 
   it('marks a song without parts as a whole', async () => {
     jest.mocked(markSongPartTempo).mockResolvedValue({ success: true });
-    renderWithIntl(<SongCardProgress {...base} parts={[]} />);
+    renderWithIntl(<SongCardProgress {...base} partLabels={[]} cardParts={[]} />);
     const whole = screen.getByTestId('progress-row-whole');
     expect(within(whole).getByText('Whole song')).toBeInTheDocument();
     expect(screen.getByTestId('progress-status')).toHaveTextContent('not started');
@@ -118,9 +136,33 @@ describe('SongCardProgress', () => {
     expect(jest.mocked(markSongPartTempo).mock.calls[0][0]).not.toHaveProperty('lessonId');
   });
 
+  it('builds the rows from the stored parts when the card cannot draw them', async () => {
+    jest.mocked(markSongPartTempo).mockResolvedValue({ success: true });
+    const initialMarks = [{ partLabel: 'A', tempoPercent: 100, markedAt: '2026-11-25T10:00:00Z' }];
+    renderWithIntl(
+      <SongCardProgress {...base} partLabels={LABELS} cardParts={[]} initialMarks={initialMarks} />
+    );
+    expect(screen.queryByTestId('progress-row-whole')).not.toBeInTheDocument();
+    const chorus = screen.getByTestId('progress-row-B');
+    expect(within(chorus).getByText('Part B')).toBeInTheDocument();
+
+    fireEvent.click(within(chorus).getByRole('button', { name: /100% tempo/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId('progress-status')).toHaveTextContent('mastered')
+    );
+    expect(markSongPartTempo).toHaveBeenCalledWith(expect.objectContaining({ partLabel: 'B' }));
+  });
+
+  it('offers nothing to mark when the stored parts could not be read', () => {
+    renderWithIntl(<SongCardProgress {...base} partLabels={null} cardParts={PARTS} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('progress-status')).not.toBeInTheDocument();
+  });
+
   it('says so on the row when the mark was not saved, and keeps the history as it was', async () => {
     jest.mocked(markSongPartTempo).mockResolvedValue({ error: 'forbidden' });
-    renderWithIntl(<SongCardProgress {...base} parts={PARTS} />);
+    renderWithIntl(<SongCardProgress {...base} partLabels={LABELS} cardParts={PARTS} />);
     fireEvent.click(
       within(screen.getByTestId('progress-row-A')).getByRole('button', { name: /90% tempo/ })
     );

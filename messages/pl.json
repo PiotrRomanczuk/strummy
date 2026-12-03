@@ -3802,6 +3802,8 @@
     "eyebrow": "Postęp ucznia",
     "hintParts": "Dotknij tempa, w którym uczeń gra część z nagraniem. Każde dotknięcie to nowy wpis w historii.",
     "hintWhole": "Utwór nie ma podziału na części, więc zaznaczasz go w całości.",
+    "partsUnavailable": "Nie udało się wczytać części utworu, więc nie można teraz zaznaczać postępu. Odśwież stronę.",
+    "part": "Część {label}",
     "student": "Uczeń",
     "pickStudent": "Wybierz ucznia…",
     "noStudent": "Wybierz ucznia, żeby zobaczyć i zaznaczyć jego postęp.",

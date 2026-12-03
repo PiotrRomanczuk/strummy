@@ -3802,6 +3802,8 @@
     "eyebrow": "Student progress",
     "hintParts": "Tap the tempo at which the student plays the part with the recording. Every tap adds an entry to the history.",
     "hintWhole": "This song is not split into parts, so you mark it as a whole.",
+    "partsUnavailable": "The song's parts could not be loaded, so progress cannot be marked right now. Reload the page.",
+    "part": "Part {label}",
     "student": "Student",
     "pickStudent": "Pick a student…",
     "noStudent": "Pick a student to see and mark their progress.",

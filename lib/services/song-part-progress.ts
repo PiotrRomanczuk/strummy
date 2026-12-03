@@ -17,6 +17,24 @@ export function partLabelsFromParts(parts: unknown): string[] {
   return parsed.success ? [...new Set(parsed.data.map((part) => part.label))] : [];
 }
 
+/**
+ * The song's part labels as stored in `song_segments` — the list every status is derived from, whether or not
+ * the card can draw the parts. Empty when the song has no segments; null when they could not be read.
+ */
+export async function getSongPartLabels(songId: string): Promise<string[] | null> {
+  const supabase = await createClient();
+  const segments = await supabase
+    .from('song_segments')
+    .select('parts')
+    .eq('song_id', songId)
+    .maybeSingle();
+  if (segments.error) {
+    logger.warn('[song-progress] segments fetch failed', { songId });
+    return null;
+  }
+  return partLabelsFromParts(segments.data?.parts);
+}
+
 async function fetchMarks(studentId: string, songId: string) {
   const supabase = await createClient();
   return supabase
@@ -61,15 +79,13 @@ export async function getSongPartProgress(
   studentId: string,
   songId: string
 ): Promise<SongProgress> {
-  const supabase = await createClient();
-  const [segments, marks] = await Promise.all([
-    supabase.from('song_segments').select('parts').eq('song_id', songId).maybeSingle(),
+  const [labels, marks] = await Promise.all([
+    getSongPartLabels(songId),
     fetchMarks(studentId, songId),
   ]);
-  if (segments.error) logger.warn('[song-progress] segments fetch failed', { songId });
   if (marks.error) {
     logger.warn('[song-progress] marks fetch failed', { studentId, songId });
     return deriveSongProgress([], []);
   }
-  return deriveSongProgress(partLabelsFromParts(segments.data?.parts), toMarks(marks.data));
+  return deriveSongProgress(labels ?? [], toMarks(marks.data));
 }

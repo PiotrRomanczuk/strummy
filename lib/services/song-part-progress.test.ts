@@ -5,6 +5,7 @@
 import { createClient } from '@/lib/supabase/server';
 
 import {
+  getSongPartLabels,
   getSongPartProgress,
   getSongProgressMarks,
   partLabelsFromParts,
@@ -43,6 +44,28 @@ describe('partLabelsFromParts', () => {
     ]);
     expect(partLabelsFromParts(null)).toEqual([]);
     expect(partLabelsFromParts({ label: 'A' })).toEqual([]);
+  });
+});
+
+describe('getSongPartLabels', () => {
+  it('reads the distinct labels of the stored parts, empty without segments', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({
+        song_segments: { data: { parts: [{ label: 'A' }, { label: 'A' }] }, error: null },
+      })
+    );
+    expect(await getSongPartLabels('song-1')).toEqual(['A']);
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ song_segments: { data: null, error: null } })
+    );
+    expect(await getSongPartLabels('song-1')).toEqual([]);
+  });
+
+  it('is null when the segments cannot be read', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ song_segments: { data: null, error: { message: 'boom' } } })
+    );
+    expect(await getSongPartLabels('song-1')).toBeNull();
   });
 });
 
