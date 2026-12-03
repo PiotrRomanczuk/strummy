@@ -22,6 +22,7 @@ A Teacher _teaches_ a Student iff an active row (`ended_at is null`) exists in `
 - The link is written by the database: when a Teacher adds a Student (their own client) and on every Lesson insert. Server code that creates a Student with the service role and no Lesson calls `ensure_teacher_student_link()`.
 - A Student is the Teacher's from the moment they are added, before the first Lesson.
 - **End collaboration** sets `ended_at`: the Student leaves the Teacher's lists; account, Lessons and history stay. A later Lesson starts a new link.
+- After End collaboration the Teacher can no longer edit the Student's past Lessons either (attendance, notes): `lessons_update_teacher` checks `may_teach_student()`, which reads only active links. Deliberate: ending is the Teacher's own decision; fix a past Lesson before ending, or ask an Admin.
   _Avoid_: defining membership through any other column or table (in particular, not through `lessons`).
 
 **Visible Students**:

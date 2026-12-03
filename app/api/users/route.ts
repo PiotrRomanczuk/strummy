@@ -372,9 +372,15 @@ export async function POST(request: Request) {
 
     // The service role created this profile, so no trigger knows the teacher:
     // link it here, or the teacher cannot see the student they just added.
+    // A failed link is returned as `linkError` so the caller can tell the
+    // teacher, instead of a silent 201 for a student they then cannot see.
+    let linkError: string | undefined;
     if (isTeacher && reqIsStudent !== false) {
       const link = await linkStudentToTeacher(supabaseAdmin, callerProfileId, profileId);
-      if (link.error) logger.error('Could not link new student to teacher', { error: link.error });
+      if (link.error) {
+        logger.error('Could not link new student to teacher', { error: link.error });
+        linkError = 'Student created but not linked to you — ask an admin to link them.';
+      }
     }
 
     // Update the profile with additional fields (trigger creates basic profile)
@@ -400,10 +406,10 @@ export async function POST(request: Request) {
       logger.error('Error updating profile:', updateError);
       // Profile was created by trigger, just couldn't update extra fields
       // Return success anyway with basic data
-      return Response.json({ id: profileId, email: email }, { status: 201 });
+      return Response.json({ id: profileId, email: email, linkError }, { status: 201 });
     }
 
-    return Response.json(profileData, { status: 201 });
+    return Response.json({ ...profileData, linkError }, { status: 201 });
   } catch (error) {
     logger.error('Error creating user:', error);
     return Response.json({ error: 'Internal server error' }, { status: 500 });

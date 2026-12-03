@@ -627,4 +627,54 @@ describe('Users API - POST endpoint', () => {
       p_source: 'created',
     });
   });
+  it('returns linkError when the new student cannot be linked to the teacher', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
+      profileId: 'teacher-profile-id',
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isDevelopment: false,
+    });
+    const noExisting = {
+      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
+    };
+    (createClient as jest.Mock).mockResolvedValue({ from: () => noExisting });
+
+    const rpc = jest.fn(() => Promise.resolve({ error: { message: 'link failed' } }));
+    const created = { id: 'student-profile-id', is_student: true };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      rpc,
+      auth: {
+        admin: {
+          createUser: () =>
+            Promise.resolve({ data: { user: { id: 'student-auth' } }, error: null }),
+        },
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({ single: () => Promise.resolve({ data: { id: created.id }, error: null }) }),
+        }),
+        update: () => ({
+          eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: created }) }) }),
+        }),
+      }),
+    });
+
+    const req = {
+      url: 'http://localhost:3000/api/users',
+      method: 'POST',
+      text: jest
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({ email: 'new@example.com', firstName: 'New', isStudent: true })
+        ),
+    } as unknown as Request;
+
+    const response = await POST(req);
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.linkError).toMatch(/not linked/);
+  });
 });
