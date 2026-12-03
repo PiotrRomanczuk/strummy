@@ -38,23 +38,27 @@ export const StepDone = ({ role, firstName }: Props) => {
         ✓
       </div>
 
-      <Link
-        href="/dashboard"
-        className="ui-onb-primary"
-        style={{
-          alignSelf: 'flex-start',
-          padding: '12px 24px',
-          borderRadius: 8,
-          background: 'var(--ink)',
-          color: 'var(--paper)',
-          fontSize: 14,
-          fontWeight: 500,
-          textDecoration: 'none',
-          fontFamily: 'var(--sans)',
-        }}
-      >
-        {t('done.cta')} →
-      </Link>
+      {/* A teacher request leaves the account pending: /dashboard would only
+          bounce back to the onboarding "awaiting approval" screen. */}
+      {role !== 'teacher' && (
+        <Link
+          href="/dashboard"
+          className="ui-onb-primary"
+          style={{
+            alignSelf: 'flex-start',
+            padding: '12px 24px',
+            borderRadius: 8,
+            background: 'var(--ink)',
+            color: 'var(--paper)',
+            fontSize: 14,
+            fontWeight: 500,
+            textDecoration: 'none',
+            fontFamily: 'var(--sans)',
+          }}
+        >
+          {t('done.cta')} →
+        </Link>
+      )}
     </div>
   );
 };
