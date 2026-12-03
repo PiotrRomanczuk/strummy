@@ -6,35 +6,14 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
+import {
+  dispatchInvite,
+  resolveInviteDelivery,
+  type InviteDelivery,
+} from '@/lib/auth/invite-delivery';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import type { TablesUpdate } from '@/types/database.types';
-
-/**
- * Prepares an existing auth account to receive an invite: refuses if they have
- * already signed in, otherwise clears email confirmation so the invite link
- * works on an already-confirmed user. No-op for shadow profiles, which have no
- * auth.users row yet.
- *
- * `authUserId` MUST be a profiles.user_id (auth id space) — passing a
- * profiles.id silently addresses the wrong account post-rebuild.
- */
-async function prepareAuthUserForInvite(
-  supabaseAdmin: ReturnType<typeof createAdminClient>,
-  authUserId: string
-) {
-  // Replaces the old `sign_in_count > 0` guard with the equivalent signal that
-  // still exists — auth.users.last_sign_in_at.
-  const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(authUserId);
-
-  if (authUser?.user?.last_sign_in_at) {
-    throw new Error('User has already signed in — no invite needed');
-  }
-
-  await supabaseAdmin.auth.admin.updateUserById(authUserId, {
-    email_confirm: false,
-  });
-}
 
 export async function sendUserInvite(userId: string) {
   const supabase = await createClient();
@@ -100,10 +79,11 @@ export async function sendUserInvite(userId: string) {
   }
 
   // `userId` is a profiles.id; auth.admin takes an auth.users id. They are
-  // independent id spaces post-rebuild, so always go through user_id.
-  if (targetProfile.user_id) {
-    await prepareAuthUserForInvite(supabaseAdmin, targetProfile.user_id);
-  }
+  // independent id spaces post-rebuild, so always go through user_id. Shadow
+  // profiles have no auth account yet and always get a plain invite.
+  const delivery: InviteDelivery = targetProfile.user_id
+    ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
+    : 'invite';
 
   // APP_URL is a server-only env var (no NEXT_PUBLIC_ prefix) so it is read at
   // runtime, not baked at build time. Fall back to NEXT_PUBLIC_APP_URL for
@@ -114,18 +94,21 @@ export async function sendUserInvite(userId: string) {
     process.env.NEXT_PUBLIC_SITE_URL ||
     'http://localhost:3000';
 
-  const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteAddress, {
-    redirectTo: `${baseUrl}/accept-invitation`,
-    data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
-  });
-
+  const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
+  const inviteError = await dispatchInvite(
+    supabaseAdmin,
+    inviteAddress,
+    delivery,
+    baseUrl,
+    metadata
+  );
   if (inviteError) {
     logInviteFailed(inviteAddress, currentUser.id, inviteError.message);
     throw new Error(`Failed to send invite: ${inviteError.message}`);
   }
 
   logInviteSent(inviteAddress, currentUser.id, userId);
-  return { success: true };
+  return { success: true, delivery };
 }
 
 /**
