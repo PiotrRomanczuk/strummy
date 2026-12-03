@@ -17,11 +17,12 @@ A boolean property on Profile that is **not** a Role. Currently: `isParent`, `is
 _Avoid_: treating Flags as Roles.
 
 **Teaches**:
-A Teacher _teaches_ a Student iff at least one non-deleted **Lesson** exists between them. This is the canonical definition of teacher-student membership and is materialized by the `teacher_students` Postgres view. Consequences (intentional, see ADR-0001 context):
+A Teacher _teaches_ a Student iff an active row (`ended_at is null`) exists in `teacher_student_links` between them (since 2026-12-03, #1073; before that: a non-deleted **Lesson**). This is the canonical definition of teacher-student membership, read through the `teacher_students` view, `teacher_teaches_student()` and `may_teach_student()`. Consequences:
 
-- A Profile that has been created but never had a Lesson is not yet anyone's Student.
-- A Student who has changed teachers retains historical Teaches relationships with prior Teachers.
-  _Avoid_: defining membership through any other column or table.
+- The link is written by the database: when a Teacher adds a Student (their own client) and on every Lesson insert. Server code that creates a Student with the service role and no Lesson calls `ensure_teacher_student_link()`.
+- A Student is the Teacher's from the moment they are added, before the first Lesson.
+- **End collaboration** sets `ended_at`: the Student leaves the Teacher's lists; account, Lessons and history stay. A later Lesson starts a new link.
+  _Avoid_: defining membership through any other column or table (in particular, not through `lessons`).
 
 **Visible Students**:
 The set of Students a given Profile may see. Computed from Roles + Teaches:

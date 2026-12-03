@@ -14,6 +14,7 @@ import {
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { sendUserInvite } from '@/app/dashboard/actions';
+import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import type { Database } from '@/types/database.types';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
@@ -94,21 +95,13 @@ export async function GET(request: Request) {
       return Response.json({ data: [mapped], total: 1, limit, offset }, { status: 200 });
     }
 
-    // Teacher role: can only see students linked via active lessons
-    // Determine allowed profile IDs for teacher
+    // Teacher role: only their own students — active teacher_student_links
+    // (the teacher_students view), which exist before the first lesson.
     let allowedStudentIds: string[] | null = null;
     if (isTeacher && !isAdmin) {
-      // `lessons.teacher_id` is a profiles.id. `user.id` is an auth id — an
-      // independent id space since the July 2026 rebuild — so matching on it
-      // returned zero lessons for every teacher, and the People page showed an
-      // empty roster no matter how many students they had.
-      const { data: lessonData } = await supabase
-        .from('lessons')
-        .select('student_id')
-        .eq('teacher_id', profileId)
-        .is('deleted_at', null);
-
-      allowedStudentIds = Array.from(new Set((lessonData || []).map((l) => l.student_id)));
+      // Keyed by profiles.id, never the auth id (`user.id`): the two are
+      // independent id spaces since the July 2026 rebuild.
+      allowedStudentIds = await getTeacherStudentIds(supabase, profileId);
 
       // If teacher has no students, return empty result
       if (allowedStudentIds.length === 0) {
@@ -199,7 +192,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
+    const { user, profileId: callerProfileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
 
     if (!user || (!isAdmin && !isTeacher)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -260,7 +253,9 @@ export async function POST(request: Request) {
     let finalEmail = email;
 
     if (!email || email.trim() === '') {
-      // Shadow User Creation - profile only, no auth user
+      // Shadow User Creation - profile only, no auth user. Inserted with the
+      // caller's client, so the DB links it to the creating teacher
+      // (trg_profiles_link_creating_teacher, migration 20261203130000).
       const newId = randomUUID();
       finalEmail = `shadow_${newId}@placeholder.com`;
 
@@ -372,6 +367,13 @@ export async function POST(request: Request) {
     }
 
     const profileId = newProfile.id;
+
+    // The service role created this profile, so no trigger knows the teacher:
+    // link it here, or the teacher cannot see the student they just added.
+    if (isTeacher && reqIsStudent !== false) {
+      const link = await linkStudentToTeacher(supabaseAdmin, callerProfileId, profileId);
+      if (link.error) logger.error('Could not link new student to teacher', { error: link.error });
+    }
 
     // Update the profile with additional fields (trigger creates basic profile)
     const realUserUpdate: Record<string, unknown> = {

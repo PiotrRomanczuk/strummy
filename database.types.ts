@@ -5277,6 +5277,76 @@ export type Database = {
           },
         ]
       }
+      teacher_student_links: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          id: string
+          source: string
+          student_id: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          source?: string
+          student_id: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          source?: string
+          student_id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       theoretical_course_access: {
         Row: {
           course_id: string
@@ -5810,44 +5880,52 @@ export type Database = {
           student_id: string | null
           teacher_id: string | null
         }
+        Insert: {
+          student_id?: string | null
+          teacher_id?: string | null
+        }
+        Update: {
+          student_id?: string | null
+          teacher_id?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
             referencedColumns: ["teacher_id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
@@ -6048,6 +6126,10 @@ export type Database = {
           is_student: boolean
           is_teacher: boolean
         }[]
+      }
+      ensure_teacher_student_link: {
+        Args: { p_source?: string; p_student_id: string; p_teacher_id: string }
+        Returns: undefined
       }
       find_similar_songs: {
         Args: { max_results?: number; search_title: string; threshold?: number }
