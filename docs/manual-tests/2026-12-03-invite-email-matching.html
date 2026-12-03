@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invite email matching — manual test</title>
+<style>
+  :root { --bg:#fff; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --code:#f4f4f5; --ok:#137333; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17181a; --ink:#ececec; --muted:#a0a4a8; --line:#33363a; --code:#23262a; --ok:#81c995; } }
+  body { background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; max-width:820px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:1.6rem; margin-bottom:4px; } h2 { margin-top:2rem; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .meta { color:var(--muted); } code, pre { background:var(--code); border-radius:4px; font-size:.9em; }
+  code { padding:1px 4px; } pre { padding:10px; overflow-x:auto; }
+  td, th { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; } table { border-collapse:collapse; width:100%; }
+  .ok { color:var(--ok); font-weight:600; }
+</style>
+</head>
+<body>
+<h1>Invite email matching (OpenProject 1491, 1492)</h1>
+<p class="meta"><strong>Date</strong>: 2026-12-03 · <strong>Branch</strong>: <code>fix/invite-email-matching</code> · <strong>Migration</strong>: <code>20261203131000_invite_email_normalized.sql</code></p>
+
+<h2>What changed</h2>
+<ul>
+  <li><strong>Invited student always claims the teacher's profile.</strong> The invite address (<code>profiles.invite_email</code>) is now stored trimmed and lower-cased — by the app (users API, dashboard invite, Cal.com, lesson form) and by a database trigger for any other writer. The signup claim compares <code>lower(invite_email) = lower(new.email)</code>. Before, <code>Jan.Kowalski@…</code> typed by a teacher never matched GoTrue's <code>jan.kowalski@…</code>: the student got an empty profile without a role.</li>
+  <li><strong>Existing values normalised</strong> by the migration, except where two profiles would end up with the same address (the unique index would refuse it). Those are left untouched and counted in a NOTICE; nothing is deleted. Dev stack: 2 invite addresses, 0 to normalise, 0 collisions, 0 overlaps with another profile's email.</li>
+  <li><strong>Lesson form finds invited students.</strong> One shared <code>findProfileByEmail</code> (<code>lib/services/profile-email-lookup.ts</code>) looks at <code>email</code> and <code>invite_email</code>, normalised. The lesson form reuses a matched student instead of creating a duplicate shadow, and refuses an address that belongs to a teacher/parent account (it used to attach the lesson to it). Cal.com uses the same function; the old <code>matchStudentByEmail</code> (email column only) is removed.</li>
+  <li>Lookup errors now surface ("Could not look up the student — try again") instead of being treated as "no match", which also created duplicates.</li>
+</ul>
+
+<h2>How to test manually (dev stack, teacher account)</h2>
+<table>
+<tr><th>#</th><th>Steps</th><th>Expected</th></tr>
+<tr><td>1</td><td>Users → add a student without an account, invite email <code>Test.Invite+1@Example.com</code>.</td><td>The student's detail shows the invite address as <code>test.invite+1@example.com</code>.</td></tr>
+<tr><td>2</td><td>Open the invite link from step 1 (Mailpit on the dev stack) and set a password.</td><td>The student lands in the student dashboard with the teacher's lessons — no role picker, no second profile.</td></tr>
+<tr><td>3</td><td>Add another shadow student with invite email <code>dup.check@example.com</code>. New lesson → type <code>Dup.Check@Example.com</code> as the student email → save.</td><td>The lesson belongs to that student. Users list shows one profile for that address, not two.</td></tr>
+<tr><td>4</td><td>New lesson → type another teacher's (or the admin's) email.</td><td>Error: "That email belongs to an account that is not a student — pick the student instead." No profile is created.</td></tr>
+<tr><td>5</td><td>SQL on dev: <code>insert into profiles (full_name, invite_email, is_shadow) values ('x', '  A@B.C ', true) returning invite_email;</code> (then delete the row)</td><td><code>a@b.c</code> — the trigger normalises any writer.</td></tr>
+</table>
+
+<h2>Automated checks</h2>
+<ul>
+  <li><span class="ok">npm run lint</span> 0 errors (812 warnings, baseline 813) · <span class="ok">npm run typecheck</span> · <span class="ok">npm run check:structure</span> clean</li>
+  <li><span class="ok">npm run test</span> 5909 passed; the one failure (<code>alphatab/[...path]/route.test.ts</code>) is the worktree having no <code>node_modules</code> directory — it passes with it.</li>
+  <li><span class="ok">npm run test:rls</span> 46 suites / 337 tests on StrummyDevelopment, incl. new <code>lib/testing/rls/__tests__/invite-email-matching.rls.test.ts</code> (trigger normalises, mixed-case invite is claimed on signup, lesson form reuses the invited student, teacher address refused).</li>
+  <li>Unit: <code>lib/services/profile-email-lookup.unit.test.ts</code>, <code>app/actions/__tests__/lesson-edit.helpers.test.ts</code>.</li>
+</ul>
+
+<h2>Migration notes</h2>
+<p>Classified <strong>NEEDS APPROVAL</strong> (<code>update public.profiles set</code> rewrites rows) — approve on <code>production-db</code>. The NOTICE in the deploy log gives production's counts. Applied by hand to StrummyDevelopment for the RLS run; if the PR is closed, revert with: drop trigger <code>profiles_normalize_invite_email</code>, drop function <code>normalize_profile_invite_email()</code>, drop index <code>ix_profiles_invite_email_lower</code>, re-run the <code>handle_new_user</code> definition from <code>20260727110000</code>.</p>
+
+<h2>Not in this change</h2>
+<ul>
+  <li>Matching only the teacher's own students — waits for the teacher–student link table.</li>
+  <li>Merging profiles already orphaned in production — check production data and report to the owner.</li>
+</ul>
+</body>
+</html>

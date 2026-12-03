@@ -31,13 +31,14 @@ const CreateUserSchema = z
     isTeacher: z.boolean().optional(),
     isStudent: z.boolean().optional(),
     isShadow: z.boolean().optional(),
-    inviteEmail: z.string().email().optional().or(z.literal('')),
+    // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+    inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
   .merge(StudentIntakeFieldsSchema);
 
 const PatchUserSchema = z.object({
   userId: z.string().uuid(),
-  inviteEmail: z.string().email('Invalid invite email'),
+  inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
 });
 
 export async function GET(request: Request) {
