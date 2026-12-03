@@ -3555,6 +3555,7 @@
     "familySelf": "Ja",
     "invoiceStatus": {
       "pending": "Faktura w przygotowaniu",
+      "issuing": "Faktura w trakcie wystawiania",
       "issued": "Faktura wystawiona",
       "failed": "Faktura niewystawiona",
       "skipped": "Bez faktury"
@@ -3566,6 +3567,7 @@
     "invoiceError": {
       "missing_buyer": "Brak danych do faktury — uzupełnij je w karcie „Dane do faktury”.",
       "config": "Konfiguracja inFakt jest niepełna (zmienne INFAKT_*).",
+      "orphan_document": "inFakt wystawił dokument ({message}), ale Strummy go nie zapisał. Sprawdź go w inFakt, zanim wystawisz kolejny.",
       "no_bank_account": "Konto inFakt nie ma rachunku bankowego — dodaj go w ustawieniach inFakt.",
       "unauthorized": "inFakt odrzucił klucz API.",
       "not_found": "inFakt nie zna tego dokumentu.",

@@ -1,27 +1,13 @@
 import type { InfaktClient, InfaktError } from '@/lib/invoicing';
 import { createLogger } from '@/lib/logger';
 
-import { encodeInvoiceError, type InvoiceErrorCode } from './invoice-error';
+import { recordInvoiceFailure, recordOrphanDocument } from './invoice-claim';
 import type { InvoiceDeps } from './invoicing';
 import type { PurchaseRecord } from './invoice-purchase';
 
 const log = createLogger('invoice-issue');
 
 type Admin = InvoiceDeps['admin'];
-
-/** Leave the purchase as it is and record why its invoice is missing. */
-export async function recordInvoiceFailure(
-  admin: Admin,
-  purchaseId: string,
-  code: InvoiceErrorCode,
-  message: string
-): Promise<void> {
-  const { error } = await admin
-    .from('package_purchases')
-    .update({ invoice_status: 'failed', invoice_error: encodeInvoiceError(code, message) })
-    .eq('id', purchaseId);
-  if (error) log.error('Failed to record an invoice failure', { error, purchaseId });
-}
 
 const recordInfaktFailure = (admin: Admin, purchaseId: string, failure: InfaktError) =>
   recordInvoiceFailure(admin, purchaseId, failure.kind, failure.message);
@@ -38,9 +24,10 @@ async function findBuyerClientId(admin: Admin, payerId: string): Promise<number 
 }
 
 /**
- * Issue the purchase's document in inFakt and keep its id and number. Every
- * failure leaves the sale untouched and marks only the invoice as `failed`.
- * Returns the updated record, or null when nothing was issued.
+ * Issue the purchase's document in inFakt and keep its id and number. Call it
+ * only while holding the claim (`claimPurchaseForIssuing`). Every failure
+ * leaves the sale untouched and marks only the invoice as `failed`, which
+ * releases the claim. Returns the updated record, or null when nothing was stored.
  */
 export async function issuePurchaseDocument(
   admin: Admin,
@@ -78,11 +65,16 @@ export async function issuePurchaseDocument(
   };
   const { error } = await admin.from('package_purchases').update(fields).eq('id', purchase.id);
   if (error) {
-    // The document exists in inFakt but not here: say so loudly, it needs a hand.
+    // The document exists in inFakt but not here: keep the claim so no run
+    // issues a second one, and say which document needs a hand.
     log.error('Issued an inFakt document but could not store it', {
       error,
       purchaseId: purchase.id,
       infaktId: issued.value.id,
+    });
+    await recordOrphanDocument(admin, purchase.id, {
+      id: issued.value.id,
+      number: issued.value.number,
     });
     return null;
   }

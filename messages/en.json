@@ -3555,6 +3555,7 @@
     "familySelf": "Me",
     "invoiceStatus": {
       "pending": "Invoice being prepared",
+      "issuing": "Invoice being issued",
       "issued": "Invoice issued",
       "failed": "Invoice not issued",
       "skipped": "No invoice"
@@ -3566,6 +3567,7 @@
     "invoiceError": {
       "missing_buyer": "Invoice details are missing — fill in the “Invoice details” card.",
       "config": "inFakt configuration is incomplete (INFAKT_* variables).",
+      "orphan_document": "inFakt issued a document ({message}) but Strummy could not store it. Check it in inFakt before issuing another.",
       "no_bank_account": "The inFakt account has no bank account — add one in the inFakt settings.",
       "unauthorized": "inFakt refused the API key.",
       "not_found": "inFakt does not know this document.",
