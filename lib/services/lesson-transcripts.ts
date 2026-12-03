@@ -3,10 +3,13 @@ import {
   fail,
   findNearbyLesson,
   findStudent,
+  lessonIsOwnedBy,
+  ownerFilter,
   type Admin,
   type IngestTranscriptInput,
   type MatchedStudent,
 } from './lesson-transcript-matching';
+import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 
 export type { IngestTranscriptInput } from './lesson-transcript-matching';
 
@@ -17,7 +20,8 @@ export type IngestTranscriptResult = {
   student: MatchedStudent;
 };
 
-export type IngestTranscriptError = { error: 'student_not_found' };
+/** `not_your_student`: the sender may not attach to or create this student's lesson. */
+export type IngestTranscriptError = { error: 'student_not_found' | 'not_your_student' };
 
 type TranscriptRef = { id: string; lesson_id: string };
 
@@ -87,8 +91,12 @@ export async function ingestTranscript(
   const student = await findStudent(admin, input.student_email);
   if (!student) return { error: 'student_not_found' };
 
+  const owner = ownerFilter(input);
   const existing = await findTranscript(admin, 'external_id', input.external_id);
   if (existing) {
+    if (!(await lessonIsOwnedBy(admin, existing.lesson_id, owner))) {
+      return { error: 'not_your_student' };
+    }
     await updateTranscript(admin, existing.id, input);
     return {
       lessonId: existing.lesson_id,
@@ -98,7 +106,12 @@ export async function ingestTranscript(
     };
   }
 
-  const matched = await findNearbyLesson(admin, student.id, input.started_at);
+  const matched = await findNearbyLesson(admin, student.id, input.started_at, owner);
+  if (!matched) {
+    // Same rule as the lessons insert policy: own student, or nobody's yet.
+    const actor = { profileId: input.teacherProfileId, isAdmin: input.isAdmin === true };
+    if (!(await mayTeachStudentAs(admin, actor, student.id))) return { error: 'not_your_student' };
+  }
   const lessonId = matched ?? (await createLesson(admin, input, student.id));
 
   const onLesson = await findTranscript(admin, 'lesson_id', lessonId);
