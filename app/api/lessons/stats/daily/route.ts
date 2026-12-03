@@ -8,7 +8,7 @@ interface LessonRow {
 }
 
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, async ({ roles, profileId }) => {
     try {
       if (!roles.isAdmin && !roles.isTeacher) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -20,11 +20,17 @@ export async function GET(request: Request) {
       const oneYearAgo = new Date();
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-      const { data: lessons, error: lessonsError } = await adminClient
+      // Service role (API keys have no session), so scope by hand: a teacher
+      // gets their own lessons only, an admin all; deleted lessons never count.
+      let lessonsQuery = adminClient
         .from('lessons')
         .select('scheduled_at')
-        .gte('scheduled_at', oneYearAgo.toISOString())
-        .order('scheduled_at', { ascending: true });
+        .is('deleted_at', null)
+        .gte('scheduled_at', oneYearAgo.toISOString());
+      if (!roles.isAdmin) lessonsQuery = lessonsQuery.eq('teacher_id', profileId);
+      const { data: lessons, error: lessonsError } = await lessonsQuery.order('scheduled_at', {
+        ascending: true,
+      });
 
       if (lessonsError) {
         return NextResponse.json({ error: lessonsError.message }, { status: 500 });
