@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
+import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import type { TablesUpdate } from '@/types/database.types';
 
@@ -81,15 +82,13 @@ export async function sendUserInvite(userId: string) {
     );
   }
 
-  // Shadow profiles carry a placeholder email; the real address lives in
-  // invite_email (set via PATCH /api/users). Prefer it when present so shadows
-  // can be invited without first promoting them to a real account.
-  const inviteAddress =
-    targetProfile.is_shadow && targetProfile.invite_email
-      ? targetProfile.invite_email
-      : targetProfile.email;
+  // Shadow profiles are invited at invite_email, or at a real address kept in
+  // email (calendar import / lesson form shadows) — never at a placeholder.
+  const inviteAddress = targetProfile.is_shadow
+    ? shadowInviteAddress(targetProfile)
+    : targetProfile.email;
 
-  if (targetProfile.is_shadow && !targetProfile.invite_email) {
+  if (targetProfile.is_shadow && !inviteAddress) {
     throw new Error('Set an invite email for this unclaimed profile before sending an invite');
   }
 
