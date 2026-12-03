@@ -1,5 +1,6 @@
 'use server';
 
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
@@ -10,6 +11,7 @@ import {
   resolveInviteDelivery,
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import type { TablesUpdate } from '@/types/database.types';
 
 export async function sendUserInvite(userId: string) {
@@ -93,7 +95,14 @@ export async function sendUserInvite(userId: string) {
     process.env.NEXT_PUBLIC_SITE_URL ||
     'http://localhost:3000';
 
-  const inviteError = await dispatchInvite(supabaseAdmin, inviteAddress, delivery, baseUrl);
+  const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
+  const inviteError = await dispatchInvite(
+    supabaseAdmin,
+    inviteAddress,
+    delivery,
+    baseUrl,
+    metadata
+  );
   if (inviteError) {
     logInviteFailed(inviteAddress, currentUser.id, inviteError.message);
     throw new Error(`Failed to send invite: ${inviteError.message}`);
@@ -109,7 +118,8 @@ export async function sendUserInvite(userId: string) {
  * re-check). Surfaces errors to the caller; nothing is swallowed.
  */
 export async function inviteShadowUser(userId: string, inviteEmail: string) {
-  const trimmed = inviteEmail.trim();
+  // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+  const trimmed = normalizeEmail(inviteEmail);
   if (!trimmed) {
     throw new Error('An invite email is required');
   }

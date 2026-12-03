@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { z } from 'zod';
 import {
   logShadowUserCreated,
@@ -31,13 +32,14 @@ const CreateUserSchema = z
     isTeacher: z.boolean().optional(),
     isStudent: z.boolean().optional(),
     isShadow: z.boolean().optional(),
-    inviteEmail: z.string().email().optional().or(z.literal('')),
+    // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+    inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
   .merge(StudentIntakeFieldsSchema);
 
 const PatchUserSchema = z.object({
   userId: z.string().uuid(),
-  inviteEmail: z.string().email('Invalid invite email'),
+  inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
 });
 
 export async function GET(request: Request) {
@@ -494,6 +496,7 @@ export async function PATCH(request: Request) {
     const supabaseAdmin = createAdminClient();
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,
+      data: await inviteMetadataFor(supabaseAdmin, user.id),
     });
 
     if (inviteError) {

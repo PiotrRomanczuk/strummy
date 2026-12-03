@@ -48,17 +48,22 @@ export async function resolveInviteDelivery(
   return 'invite';
 }
 
-/** Sends the e-mail for the chosen delivery; both land on /accept-invitation. */
+/**
+ * Sends the e-mail for the chosen delivery; both land on /accept-invitation.
+ * `metadata` (inviter name) goes with a first invite only — a password link
+ * reaches an existing account whose metadata is already set.
+ */
 export async function dispatchInvite(
   supabaseAdmin: AdminClient,
   address: string,
   delivery: InviteDelivery,
-  baseUrl: string
+  baseUrl: string,
+  metadata?: Record<string, string>
 ): Promise<{ message: string } | null> {
   const redirectTo = `${baseUrl}/accept-invitation`;
   const { error } =
     delivery === 'password-link'
       ? await supabaseAdmin.auth.resetPasswordForEmail(address, { redirectTo })
-      : await supabaseAdmin.auth.admin.inviteUserByEmail(address, { redirectTo });
+      : await supabaseAdmin.auth.admin.inviteUserByEmail(address, { redirectTo, data: metadata });
   return error ? { message: error.message } : null;
 }

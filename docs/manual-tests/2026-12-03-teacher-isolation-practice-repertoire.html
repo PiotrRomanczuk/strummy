@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher isolation: practice sessions and repertoire</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  pre { background: #f4f4f5; padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  .meta { color: #666; }
+  @media (prefers-color-scheme: dark) { body { background: #161618; color: #e8e8ea; } pre { background: #232326; } td, th { border-color: #444; } .meta { color: #999; } }
+</style>
+</head>
+<body>
+<h1>Teacher isolation: practice sessions and repertoire</h1>
+<p class="meta"><strong>Date</strong>: 2026-12-03 · <strong>Scope</strong>: migration <code>20261203132000_teacher_own_students_practice_repertoire.sql</code> · OpenProject 1482, 1483</p>
+
+<h2>What was done</h2>
+<ul>
+  <li><strong>practice_sessions</strong>: the staff read policy now lets a teacher read only sessions of students they teach (<code>teacher_teaches_student</code>), admins read all. Before, any teacher read every student's sessions.</li>
+  <li><strong>student_repertoire</strong>: the four staff policies (select/insert/update/delete) use the same check. Before, any teacher could read, add, change or delete any student's repertoire. Update also has a <code>with check</code>, so a teacher cannot move a row to another teacher's student.</li>
+  <li><strong>Student column limit</strong>: a BEFORE UPDATE trigger (<code>tr_student_repertoire_student_columns</code>) rejects (42501) a student's direct update that changes anything other than <code>student_notes</code> and <code>difficulty_rating</code>. Before, this limit lived only in the server action, so a student could set their own status, song or teacher notes through the REST API. SECURITY DEFINER functions (practice aggregation, lesson sync, "want to learn"), admins, teachers and the service role are unaffected.</li>
+</ul>
+<p>No UI change: today there is one teacher, so nothing visible changes for current users.</p>
+
+<h2>How to test manually</h2>
+<p>Prerequisite: the migration applied to the dev stack (<code>StrummyDevelopment</code>). Automated cover: <code>npm run test:rls -- teacher-own-students-practice-repertoire</code> (9 tests).</p>
+<table>
+<tr><th>#</th><th>Step</th><th>Expected</th></tr>
+<tr><td>1</td><td>Sign in as the dev teacher, open a student you teach → Repertoire and Practice history.</td><td>Repertoire and practice sessions load as before.</td></tr>
+<tr><td>2</td><td>As that teacher, change a song status in the student's repertoire, add a song, remove a song.</td><td>All succeed.</td></tr>
+<tr><td>3</td><td>Sign in as the dev student, open My repertoire, edit notes and difficulty of a song.</td><td>Saved.</td></tr>
+<tr><td>4</td><td>As the student, log a practice session for a repertoire song.</td><td>Saved; the song's practice minutes go up (aggregation trigger still runs).</td></tr>
+<tr><td>5</td><td>As the student, with the session's access token, call REST: <pre>PATCH /rest/v1/student_repertoire?id=eq.&lt;own row&gt;
+{"current_status":"mastered"}</pre></td><td>403 / error code 42501 "students can change only student_notes and difficulty_rating…"; row unchanged.</td></tr>
+<tr><td>6</td><td>Create a second teacher with one student and a lesson between them (or use the RLS fixture). As teacher A, <code>GET /rest/v1/practice_sessions?student_id=eq.&lt;B's student&gt;</code> and the same on <code>student_repertoire</code>.</td><td>Empty arrays. Insert for B's student fails with an RLS error; update/delete affect 0 rows.</td></tr>
+<tr><td>7</td><td>As admin, read both students' rows.</td><td>Both visible.</td></tr>
+</table>
+
+<h2>Revert (dev stack, if the PR is closed)</h2>
+<pre>drop trigger if exists tr_student_repertoire_student_columns on public.student_repertoire;
+drop function if exists public.fn_student_repertoire_student_columns();
+-- then recreate the five staff policies with using/with check (public.is_admin_or_teacher()) — full SQL in the PR body</pre>
+</body>
+</html>
