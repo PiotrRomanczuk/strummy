@@ -1,5 +1,6 @@
 'use server';
 
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
@@ -115,6 +116,7 @@ export async function sendUserInvite(userId: string) {
 
   const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteAddress, {
     redirectTo: `${baseUrl}/accept-invitation`,
+    data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
   });
 
   if (inviteError) {

@@ -240,7 +240,6 @@ describe('email templates — smoke coverage', () => {
     const html = generateStudentWelcomeHtml({
       studentName: 'Emma',
       teacherName: 'Sarah Chen',
-      loginLink: 'https://example.com/auth/sign-in',
       firstLessonDate: 'August 6, 2026',
     });
 
@@ -248,7 +247,7 @@ describe('email templates — smoke coverage', () => {
     expect(html).toContain('Sarah Chen');
     expect(html).toContain('Lessons');
     expect(html).toContain('Practice log');
-    expect(html).toContain('https://example.com/auth/sign-in');
+    expect(html).not.toContain('auth/sign-in');
   });
 
   it('teacher-daily-summary renders stat tiles and lesson rows', () => {
