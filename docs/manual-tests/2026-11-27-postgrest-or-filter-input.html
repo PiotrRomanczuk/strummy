@@ -21,6 +21,7 @@
   <li>One helper, <code>cleanSearchTerm()</code> in <code>lib/supabase/filter-pattern.ts</code>, now cleans every search term that goes into an <code>.or()</code> filter: it removes <code>, ( ) " \</code> and the LIKE wildcards <code>% _ *</code>, trims and caps at 100 characters. <code>containsPattern()</code> builds on it.</li>
   <li>Three local sanitizers were replaced by it: song search API (<code>sanitizePostgrestFilter</code>), user repository (<code>sanitizeSearchQuery</code>) and the Song-of-the-week song search.</li>
   <li>Cal.com e-mail lookups already used two <code>.eq()</code> queries (on <code>dev</code>); they now have a unit test proving an address with <code>,</code> and <code>)</code> matches no other profile and marks no one else as a parent.</li>
+  <li>MCP server (<code>mcp/strummy-server</code>, tool <code>strummy_find_songs</code>): it compiles on its own and cannot import the app's <code>lib/</code>, so it keeps a copy of <code>cleanSearchTerm()</code> in <code>mcp/strummy-server/src/filter-pattern.ts</code>. Before, it removed only <code>%</code> and <code>,</code>. <code>lib/supabase/filter-pattern.parity.test.ts</code> fails if the two copies ever clean an input differently. The chord filter uses the same cleaner. (Update 2026-12-03, after review.)</li>
   <li>Dots are no longer stripped: inside an <code>ilike</code> value they are text, so searching <code>Mr. Brightside</code> or an e-mail works.</li>
 </ul>
 
@@ -32,11 +33,13 @@
   <tr><td>Songs search</td><td><code>%,()</code></td><td>200, no text filter applied (term empty).</td></tr>
   <tr><td>Dashboard → users search (teacher)</td><td>a student's e-mail</td><td>The student is found (dots kept, previously stripped).</td></tr>
   <tr><td>Song of the week → pick song</td><td><code>100%</code></td><td>Searches for <code>100</code>, no wildcard-everything.</td></tr>
+  <tr><td>MCP <code>strummy_find_songs</code></td><td><code>query: "x%,id.gt.0)"</code></td><td>No error and no extra condition; searches for <code>xid.gt.0</code>.</td></tr>
 </table>
 
 <h2>Automated</h2>
 <ul>
   <li><code>npx jest lib/supabase/filter-pattern lib/services/calcom-family app/api/song/search lib/services/__tests__/user.repository</code> — 55 tests pass.</li>
+  <li><code>npx jest lib/supabase/filter-pattern</code> — parity test app vs MCP copy (2026-12-03). MCP package: <code>npm run typecheck</code> and <code>npm run build</code> in <code>mcp/strummy-server</code> pass.</li>
   <li>Full gates: lint (0 errors), typecheck, <code>npm test</code> (508 suites), <code>check:structure</code> clean.</li>
 </ul>
 </body>
