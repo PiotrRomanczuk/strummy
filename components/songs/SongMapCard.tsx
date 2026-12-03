@@ -12,6 +12,19 @@ import { SongTempoValue } from './SongTempoValue';
 
 type Props = { songId: string };
 
+type SongMap = NonNullable<Awaited<ReturnType<typeof getSongMap>>>;
+type SongTiming = Awaited<ReturnType<typeof getSongTiming>>;
+
+/** The song's one tempo (#1241); the parts' own run only when the song has no analysis row. */
+const mapTempo = (map: SongMap, timing: SongTiming) =>
+  timing?.tempo?.source === 'recording'
+    ? timing.tempo
+    : recordingTempo({
+        recordingBpm: map.bpm,
+        feltBpm: map.feltBpm,
+        songBpm: timing?.tempo?.bpm ?? null,
+      });
+
 /**
  * Staff-only: the song part by part as song2logic heard it in the recording (SNG-16) — the form as a strip, and
  * for the picked part its chords, drum groove and bass riff. Fetches its own data (like SongTranscriptionCard);
@@ -25,15 +38,7 @@ export const SongMapCard = async ({ songId }: Props) => {
   const tc = await getTranslations('SongCard');
   const format = await getFormatter();
   const { tonic, isMinor } = splitKey(map.songKey);
-  // The song's one tempo and analysis date (#1241); the parts' own run only when the song has no analysis row.
-  const tempo =
-    timing?.tempo?.source === 'recording'
-      ? timing.tempo
-      : recordingTempo({
-          recordingBpm: map.bpm,
-          feltBpm: map.feltBpm,
-          songBpm: timing?.tempo?.bpm ?? null,
-        });
+  const tempo = mapTempo(map, timing);
   const analysedOn = timing?.analysedOn ?? map.analysedOn;
   const summary = [
     t(isMinor ? 'mapKeyMinor' : 'mapKeyMajor', { tonic }),
