@@ -504,6 +504,43 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     );
   });
 
+  it('invites a calendar-imported shadow at its real email when invite_email is empty (OP 1498)', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({
+      data: {
+        email: 'calendar.guest@example.com',
+        is_shadow: true,
+        invite_email: null,
+        user_id: null,
+        full_name: 'Calendar Guest',
+      },
+      error: null,
+    });
+
+    const result = await sendUserInvite(shadowProfileId);
+
+    expect(result.success).toBe(true);
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
+      'calendar.guest@example.com',
+      expect.anything()
+    );
+  });
+
+  it('refuses a shadow with only a placeholder email', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({
+      data: {
+        email: 'shadow_0a1b2c@placeholder.com',
+        is_shadow: true,
+        invite_email: null,
+        user_id: null,
+        full_name: 'No Address',
+      },
+      error: null,
+    });
+
+    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow('Set an invite email');
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
   it('throws "User not found" if the admin lookup itself finds no row', async () => {
     mockAdminProfileSingle.mockResolvedValueOnce({ data: null, error: null });
 
