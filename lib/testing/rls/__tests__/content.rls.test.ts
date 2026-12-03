@@ -72,7 +72,7 @@ describeIfRls('content/production tables RLS — owner-only for teachers', () =>
       const { error } = await fx.teacherB.client
         .from('content_posts')
         .insert({ song_id: songId, platform: 'tiktok', owner_id: fx.teacherA.id });
-      expect(error).not.toBeNull();
+      expect(error?.code).toBe('42501');
     });
 
     it('a student cannot insert or read content posts', async () => {
@@ -112,6 +112,25 @@ describeIfRls('content/production tables RLS — owner-only for teachers', () =>
         .eq('post_id', postId);
       expect(error).toBeNull();
       expect(data ?? []).toHaveLength(0);
+    });
+
+    it("another teacher cannot add or delete metrics on teacher A's post", async () => {
+      const insert = await fx.teacherB.client
+        .from('content_post_metrics')
+        .insert({ post_id: postId, views_count: 999 });
+      expect(insert.error?.code).toBe('42501');
+
+      const del = await fx.teacherB.client
+        .from('content_post_metrics')
+        .delete()
+        .eq('id', metricId)
+        .select('id');
+      expect(del.data ?? []).toHaveLength(0);
+      const { data } = await fx.service
+        .from('content_post_metrics')
+        .select('id')
+        .eq('post_id', postId);
+      expect(data).toHaveLength(1);
     });
 
     it('a student cannot read content post metrics', async () => {
@@ -154,6 +173,34 @@ describeIfRls('content/production tables RLS — owner-only for teachers', () =>
         .eq('id', hashtagSetId)
         .select('id');
       expect(update.data ?? []).toHaveLength(0);
+
+      const del = await fx.teacherB.client
+        .from('hashtag_sets')
+        .delete()
+        .eq('id', hashtagSetId)
+        .select('id');
+      expect(del.data ?? []).toHaveLength(0);
+      const { data } = await fx.service.from('hashtag_sets').select('name').eq('id', hashtagSetId);
+      expect(data).toHaveLength(1);
+      expect(data?.[0].name).not.toBe('hijacked');
+    });
+
+    it('another teacher can use the same set name as teacher A (names are unique per owner)', async () => {
+      const { data: own } = await fx.service
+        .from('hashtag_sets')
+        .select('name')
+        .eq('id', hashtagSetId)
+        .single();
+      const { data, error } = await fx.teacherB.client
+        .from('hashtag_sets')
+        .insert({ name: own!.name, hashtags: [] })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      await fx.service
+        .from('hashtag_sets')
+        .delete()
+        .eq('id', (data as { id: string }).id);
     });
 
     it('a student cannot read or write hashtag sets', async () => {
