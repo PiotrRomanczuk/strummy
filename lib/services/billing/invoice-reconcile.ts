@@ -21,6 +21,7 @@ const emptyCounts = (): Record<SyncOutcome, number> => ({
   synced: 0,
   failed: 0,
   unavailable: 0,
+  busy: 0,
   not_found: 0,
 });
 

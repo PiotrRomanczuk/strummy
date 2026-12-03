@@ -4,8 +4,11 @@
  */
 
 export type PurchaseStatus = 'pending' | 'paid' | 'cancelled';
-/** pending: not in inFakt yet · issued · failed: see invoiceError · skipped: never invoiced. */
-export type InvoiceStatus = 'pending' | 'issued' | 'failed' | 'skipped';
+/**
+ * pending: not in inFakt yet · issuing: being issued, or (with invoiceError)
+ * awaiting a manual check · issued · failed: see invoiceError · skipped: never invoiced.
+ */
+export type InvoiceStatus = 'pending' | 'issuing' | 'issued' | 'failed' | 'skipped';
 export type LedgerReason = 'purchase' | 'lesson' | 'manual' | 'refund';
 
 export type StudentPurchase = {

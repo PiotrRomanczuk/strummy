@@ -2,7 +2,7 @@ import { isPaid, type InfaktClient, type InfaktError } from '@/lib/invoicing';
 import { createLogger } from '@/lib/logger';
 
 import { warsawToday } from './billing-dates';
-import { recordInvoiceFailure } from './invoice-issue';
+import { encodeInvoiceError } from './invoice-error';
 import type { PurchaseRecord } from './invoice-purchase';
 import { settlePurchase } from './invoice-settle';
 import type { InvoiceDeps } from './invoicing';
@@ -15,6 +15,24 @@ type Admin = InvoiceDeps['admin'];
 export type PaymentStep = 'done' | 'failed' | 'unavailable';
 
 const stepFor = (error: InfaktError): PaymentStep => (error.isRetryable ? 'unavailable' : 'failed');
+
+/**
+ * A step after the document exists failed: `failed` with the document id
+ * kept, so "Ponów" and the daily sync retry that step. Never touches a sale
+ * without a document — those belong to the issuing claim (invoice-claim.ts).
+ */
+async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
+  const { error: writeError } = await admin
+    .from('package_purchases')
+    .update({
+      invoice_status: 'failed',
+      invoice_error: encodeInvoiceError(error.kind, error.message),
+    })
+    .eq('id', purchaseId)
+    .not('infakt_invoice_id', 'is', null);
+  if (writeError)
+    log.error('Failed to record an invoice failure', { error: writeError, purchaseId });
+}
 
 /** inFakt keeps a date; the ledger wants an instant. Today's payment is now, an older one noon UTC. */
 function paidAtFrom(paidDate: string | null, now: Date): string {
@@ -36,9 +54,8 @@ export async function settleIfPaidInInfakt(
   if (!purchase.infakt_invoice_id) return 'done';
   const document = await client.getDocument(purchase.infakt_invoice_id);
   if (!document.ok) {
-    if (!document.error.isRetryable) {
-      await recordInvoiceFailure(admin, purchase.id, document.error.kind, document.error.message);
-    }
+    if (!document.error.isRetryable)
+      await recordDocumentFailure(admin, purchase.id, document.error);
     return stepFor(document.error);
   }
   if (!isPaid(document.value)) return 'done';
@@ -75,7 +92,7 @@ export async function ensurePaidInInfakt(
 
   const document = await client.getDocument(purchase.infakt_invoice_id);
   const fail = async (error: InfaktError) => {
-    await recordInvoiceFailure(admin, purchase.id, error.kind, error.message);
+    await recordDocumentFailure(admin, purchase.id, error);
     return stepFor(error);
   };
   if (!document.ok) return fail(document.error);

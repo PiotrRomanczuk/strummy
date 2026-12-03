@@ -14,12 +14,15 @@ type Props = { purchase: StudentPurchase };
 
 /**
  * The inFakt side of one sale: the invoice number, the payment link, or why
- * there is no invoice yet — with "Ponów" when a step failed.
+ * there is no invoice yet — with "Ponów" when a step failed and retrying
+ * cannot issue a second document.
  */
 export const StudentBillingInvoice = ({ purchase }: Props) => {
   const t = useTranslations('Billing');
   const error = decodeInvoiceError(purchase.invoiceError);
   const isFailed = purchase.invoiceStatus === 'failed';
+  // `issuing` with an error: a document may exist in inFakt — checked by hand, no "Ponów".
+  const isStuck = purchase.invoiceStatus === 'issuing' && error !== null;
   const hasDocument = purchase.invoiceNumber !== null;
   const isAwaitingPayment = purchase.status === 'pending' && hasDocument;
 
@@ -50,7 +53,7 @@ export const StudentBillingInvoice = ({ purchase }: Props) => {
         ) : (
           <span className="text-xs text-[var(--ink-4)]">{t('invoiceNoLink')}</span>
         ))}
-      {isFailed && error && (
+      {(isFailed || isStuck) && error && (
         <span className="text-destructive" data-testid="purchase-invoice-error">
           {t(`invoiceError.${error.code}`, { message: error.message })}
         </span>

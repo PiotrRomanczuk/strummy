@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { requireBillingTeacher, teachesStudent } from '@/lib/services/billing/billing-auth';
-import { syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
+import { syncPurchaseInvoice, syncWaitingPurchases } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import {
   BillingCustomerSchema,
@@ -46,7 +46,7 @@ export async function retryPurchaseInvoice(input: {
 /**
  * Save who the student's invoices are made out to. Name and city go to inFakt
  * only; Strummy keeps the inFakt client id. Then every sale of this payer
- * that waited for it is invoiced.
+ * that waited for it is invoiced: the caller's own sales, or all for an admin.
  */
 export async function saveBillingCustomer(
   input: BillingCustomerInput
@@ -90,16 +90,7 @@ export async function saveBillingCustomer(
     };
   }
 
-  const { data: waiting } = await admin
-    .from('package_purchases')
-    .select('id')
-    .eq('payer_id', studentId)
-    .neq('status', 'cancelled')
-    .in('invoice_status', ['pending', 'failed'])
-    .is('infakt_invoice_id', null);
-  for (const purchase of waiting ?? []) {
-    await syncPurchaseInvoice({ admin, invoicing }, purchase.id);
-  }
+  await syncWaitingPurchases({ admin, invoicing }, studentId, auth.isAdmin ? null : auth.teacherId);
 
   revalidateStudent(studentId);
   return { ok: true };

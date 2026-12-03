@@ -93,13 +93,22 @@ to samo ponownie    → 200 {"outcome":"synced",…}   (bez drugiego +4)</pre></
       <li>Bez webhooka: ten sam efekt daje zadanie <code>billing-invoices</code> dispatchera albo „Ponów”.</li>
     </ol>
 
+    <h2>Poprawka po recenzji (2026-12-03): jedna faktura na sprzedaż</h2>
+    <p>Przed wywołaniem inFakt przebieg zajmuje sprzedaż jednym warunkowym UPDATE (<code>pending</code>/<code>failed</code> → <code>issuing</code>, migracja <code>20261203120000_invoice_status_issuing.sql</code>). Drugi przebieg nic nie zajmie i nic nie wystawi.</p>
+    <ol>
+      <li>Otwórz kartę ucznia z karnetem „Faktura niewystawiona” w dwóch zakładkach i kliknij „Ponów” w obu prawie naraz. Oczekiwane: w sandboxie inFakt jeden nowy dokument.</li>
+      <li>Ręcznie ustaw sprzedaży na bazie dev <code>invoice_status='issuing'</code>, <code>invoice_error='orphan_document: inFakt id 1, number 1/12/2026'</code>. Oczekiwane: „Faktura w trakcie wystawiania” i komunikat „inFakt wystawił dokument… Sprawdź go w inFakt”, bez „Ponów”.</li>
+      <li>„Dane do faktury” zapisane przez nauczyciela wystawiają tylko jego karnety tego płatnika (admin: wszystkie).</li>
+    </ol>
+
     <h2>Testy automatyczne</h2>
     <table>
       <tr><th>Zestaw</th><th>Co sprawdza</th></tr>
       <tr><td><code>lib/services/billing/invoicing.unit.test.ts</code></td><td>mapowanie env, brak domyślnej stawki, bezpiecznik produkcji, kodowanie błędów</td></tr>
       <tr><td><code>lib/services/billing/invoice-sync.rls.test.ts</code> (baza dev, inFakt jako fałszywy fetch)</td><td>numer i link zapisane; drugi przebieg bez wywołań; brak nabywcy bez wywołania inFakt; 422 zostawia sprzedaż, ponowienie wystawia; link dopytywany osobno; <code>skipped</code> nietknięte; błąd konfiguracji</td></tr>
       <tr><td><code>app/actions/__tests__/billing-invoices.rls.test.ts</code></td><td>„Ponów” i „Dane do faktury” tylko dla własnych uczniów</td></tr>
-      <tr><td><code>components/users/StudentDetail.Billing.Invoice.test.tsx</code></td><td>numer, link, „bez linku”, błędy po polsku, „Ponów”</td></tr>
+      <tr><td><code>components/users/StudentDetail.Billing.Invoice.test.tsx</code></td><td>numer, link, „bez linku”, błędy po polsku, „Ponów”; dokument niezapisany (<code>orphan_document</code>) bez „Ponów”</td></tr>
+      <tr><td><code>lib/services/billing/invoice-claim.rls.test.ts</code> + <code>invoice-claim.unit.test.ts</code> (2026-12-03)</td><td>dwa równoległe przebiegi: jedno wywołanie inFakt, drugi kończy się <code>busy</code>; dokument, którego nie udało się zapisać, zostaje <code>issuing</code> i nie jest wystawiany ponownie; błąd konfiguracji nie nadpisuje cudzego zajęcia</td></tr>
       <tr><td><code>lib/services/billing/invoice-payment.rls.test.ts</code> (baza dev, fałszywy inFakt)</td><td>zapłata w inFakt doliczona raz przy dwóch przebiegach; 5xx niczego nie zmienia; „Wpłata” wysyła <code>paid_date</code>; odmowa zostawia id i codzienne uzgadnianie ją ponawia; webhook czyta dokument po uuid i jest idempotentny; cudzy dokument ignorowany</td></tr>
       <tr><td><code>app/api/webhooks/infakt/route.test.ts</code></td><td>weryfikacja adresu, brak sekretu, zły podpis, zły JSON, inne zdarzenia, brak inFakt na wdrożeniu</td></tr>
       <tr><td><code>lib/services/billing/invoice-sandbox.rls.test.ts</code> (opt-in, prawdziwy sandbox)</td><td>cały obieg na koncie testowym inFakt</td></tr>
