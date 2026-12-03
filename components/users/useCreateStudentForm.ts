@@ -74,8 +74,10 @@ export function useCreateStudentForm() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(buildPayload(values)),
           });
-          const body = (await res.json()) as { id?: string; error?: string };
+          const body = (await res.json()) as { id?: string; error?: string; linkError?: string };
           if (!res.ok) throw new Error(body.error ?? 'Failed to create student');
+          // Created but not linked: the teacher could not open the profile.
+          if (body.linkError) throw new Error(body.linkError);
           router.push(`/dashboard/users/${body.id}`);
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Failed to create student');
