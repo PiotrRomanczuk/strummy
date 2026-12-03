@@ -16,13 +16,9 @@ export type PaymentStep = 'done' | 'failed' | 'unavailable';
 
 const stepFor = (error: InfaktError): PaymentStep => (error.isRetryable ? 'unavailable' : 'failed');
 
-/**
- * A step after the document exists failed: `failed` with the document id
- * kept, so "Ponów" and the daily sync retry that step. Never touches a sale
- * without a document — those belong to the issuing claim (invoice-claim.ts).
- */
+/** A payment step on an existing document failed: `failed` keeps the document id for "Ponów". */
 async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
-  const { error: writeError } = await admin
+  const { error: dbError } = await admin
     .from('package_purchases')
     .update({
       invoice_status: 'failed',
@@ -30,8 +26,7 @@ async function recordDocumentFailure(admin: Admin, purchaseId: string, error: In
     })
     .eq('id', purchaseId)
     .not('infakt_invoice_id', 'is', null);
-  if (writeError)
-    log.error('Failed to record an invoice failure', { error: writeError, purchaseId });
+  if (dbError) log.error('Failed to record an invoice failure', { error: dbError, purchaseId });
 }
 
 /** inFakt keeps a date; the ledger wants an instant. Today's payment is now, an older one noon UTC. */
@@ -54,8 +49,9 @@ export async function settleIfPaidInInfakt(
   if (!purchase.infakt_invoice_id) return 'done';
   const document = await client.getDocument(purchase.infakt_invoice_id);
   if (!document.ok) {
-    if (!document.error.isRetryable)
+    if (!document.error.isRetryable) {
       await recordDocumentFailure(admin, purchase.id, document.error);
+    }
     return stepFor(document.error);
   }
   if (!isPaid(document.value)) return 'done';

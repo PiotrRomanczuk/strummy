@@ -86,8 +86,7 @@ async function clearRecoveredFailure(admin: InvoiceDeps['admin'], purchase: Purc
   await admin
     .from('package_purchases')
     .update({ invoice_status: 'issued', invoice_error: null })
-    .eq('id', purchase.id)
-    .not('infakt_invoice_id', 'is', null); // never a sale someone is still issuing
+    .eq('id', purchase.id);
 }
 
 /**

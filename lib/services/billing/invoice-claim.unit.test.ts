@@ -6,11 +6,7 @@
  * The real row locking is proven in invoice-claim.rls.test.ts.
  */
 import { buildInfaktClient, infaktConfigSchema, INFAKT_SANDBOX_URL } from '@/lib/invoicing';
-import {
-  createFakeFetch,
-  documentFixture,
-  paidDocumentFixture,
-} from '@/lib/invoicing/infakt-fixtures';
+import { createFakeFetch, documentFixture } from '@/lib/invoicing/infakt-fixtures';
 
 import { syncPurchaseInvoice } from './invoice-sync';
 import type { InvoiceDeps } from './invoicing';
@@ -34,11 +30,6 @@ function memoryAdmin(tables: Record<string, Row[]>, failWrites: (patch: Row) => 
       eq: (col: string, value: unknown) => (filters.push((r) => r[col] === value), builder),
       neq: (col: string, value: unknown) => (filters.push((r) => r[col] !== value), builder),
       is: (col: string, value: unknown) => (filters.push((r) => r[col] === value), builder),
-      // Only `.not(col, 'is', null)` is used.
-      not: (col: string, _op: string, value: unknown) => (
-        filters.push((r) => r[col] !== value),
-        builder
-      ),
       in: (col: string, values: unknown[]) => (
         filters.push((r) => values.includes(r[col])),
         builder
@@ -65,7 +56,9 @@ const purchase = (): Row => ({
   payer_id: 's1',
   description: 'Karnet 4',
   amount_cents: 48000,
+  // Paid through inFakt: after issuing there is no payment step, only the document matters.
   status: 'paid',
+  payment_method: 'infakt',
   due_on: null,
   invoice_status: 'pending',
   infakt_invoice_id: null,
@@ -81,12 +74,7 @@ function setup(failWrites: (patch: Row) => boolean = () => false) {
   };
   const admin = memoryAdmin(tables, failWrites);
   const run = () => {
-    // The sale was paid by hand, so after issuing the sync also reads the
-    // document back (already paid here: nothing more to mark).
-    const fake = createFakeFetch([
-      { status: 201, body: documentFixture },
-      { status: 200, body: paidDocumentFixture },
-    ]);
+    const fake = createFakeFetch([{ status: 201, body: documentFixture }]);
     const client = buildInfaktClient(config, { fetch: fake.fetch });
     return { deps: { admin, invoicing: { status: 'ready', client } } as InvoiceDeps, fake };
   };
@@ -103,10 +91,7 @@ describe('syncPurchaseInvoice claim', () => {
       syncPurchaseInvoice(b.deps, 'p1'),
     ]);
 
-    const issues = [...a.fake.calls, ...b.fake.calls].filter(
-      (call) => call.method === 'POST' && call.url.endsWith('/invoices.json')
-    );
-    expect(issues).toHaveLength(1);
+    expect(a.fake.calls.length + b.fake.calls.length).toBe(1);
     expect([...outcomes].sort()).toEqual(['busy', 'synced']);
     expect(row).toMatchObject({ invoice_status: 'issued', infakt_invoice_id: '1001' });
   });
