@@ -1,10 +1,12 @@
 'use server';
 
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import type { TablesUpdate } from '@/types/database.types';
 
 /**
@@ -115,6 +117,7 @@ export async function sendUserInvite(userId: string) {
 
   const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteAddress, {
     redirectTo: `${baseUrl}/accept-invitation`,
+    data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
   });
 
   if (inviteError) {
@@ -132,7 +135,8 @@ export async function sendUserInvite(userId: string) {
  * re-check). Surfaces errors to the caller; nothing is swallowed.
  */
 export async function inviteShadowUser(userId: string, inviteEmail: string) {
-  const trimmed = inviteEmail.trim();
+  // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+  const trimmed = normalizeEmail(inviteEmail);
   if (!trimmed) {
     throw new Error('An invite email is required');
   }

@@ -62,7 +62,9 @@ export function generateInAppContent(
     }),
     lesson_recap: (d) => ({
       title: d.summary ? 'Podsumowanie lekcji' : 'Lesson Recap',
-      body: d.summary ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}` : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
+      body: d.summary
+        ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}`
+        : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
       icon: '📝',
       variant: 'default' as const,
       actionUrl: d.lessonId ? `/dashboard/lessons/${d.lessonId}` : '/dashboard/lessons',
@@ -142,10 +144,12 @@ export function generateInAppContent(
     // Lifecycle notifications
     student_welcome: (d) => ({
       title: 'Welcome!',
-      body: `Welcome to Guitar CRM, ${d.studentName || 'Student'}!`,
+      body: `Welcome to Strummy, ${d.studentName || 'Student'}!`,
       icon: '👋',
       variant: 'info' as const,
-      actionUrl: (d.loginLink as string) || '/dashboard',
+      // Always in-app: queued rows from before 2026-12-03 carry an
+      // example.com loginLink (app.base_url was never set on any stack).
+      actionUrl: '/dashboard',
       actionLabel: 'Get Started',
     }),
     trial_ending_reminder: (d) => ({
