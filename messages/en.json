@@ -887,7 +887,16 @@
       "Andalusian": "Andalusian (iv–III–II–I)",
       "Jazz ii-V-I": "jazz (ii–V–I)",
       "Canon": "Pachelbel's canon"
-    }
+    },
+    "sectionModalAddTitle": "Add section",
+    "sectionModalEditTitle": "Edit section",
+    "sectionModalType": "Type",
+    "sectionModalNumber": "Number",
+    "sectionModalOrder": "Position",
+    "sectionModalChords": "Chords",
+    "sectionModalLyrics": "Lyrics",
+    "sectionModalDelete": "Delete section",
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
   },
   "Users": {
     "listEyebrow": "Studio",
