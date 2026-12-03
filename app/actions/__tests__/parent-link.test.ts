@@ -24,9 +24,16 @@ const calls: Call[] = [];
 /** Answers to reads, in order: first the student lookup, then parent lookups. */
 let reads: Array<{ data: unknown }>;
 let insertResult: { data: unknown; error: unknown };
+/** The answer of `teacher_teaches_student`, and the arguments it was asked with. */
+let teaches: boolean;
+const teachesCalls: unknown[] = [];
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
+    rpc: (name: string, args: unknown) => {
+      teachesCalls.push({ name, args });
+      return Promise.resolve({ data: teaches, error: null });
+    },
     from: () => {
       const call: Call = { op: 'select', filters: [] };
       calls.push(call);
@@ -61,6 +68,7 @@ const PARENT = 'parent-1';
 const asRole = (role: Partial<{ isAdmin: boolean; isTeacher: boolean }>) =>
   (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
     user: { id: 'auth-1' },
+    profileId: 'teacher-a',
     isAdmin: false,
     isTeacher: false,
     isDevelopment: false,
@@ -73,6 +81,8 @@ const input = { studentId: STUDENT, fullName: 'Anna Kowalska', email: ' Anna@Exa
 beforeEach(() => {
   jest.clearAllMocks();
   calls.length = 0;
+  teachesCalls.length = 0;
+  teaches = true;
   reads = [];
   insertResult = { data: { id: PARENT }, error: null };
   (guardTestAccountMutation as jest.Mock).mockReturnValue(null);
@@ -200,5 +210,38 @@ describe('unlinkParent', () => {
     await expect(unlinkParent({ studentId: STUDENT })).resolves.toEqual({
       error: 'Only teachers and admins can link parents',
     });
+  });
+});
+
+describe("another teacher's student (two teachers)", () => {
+  const notYours = { error: 'You can only manage parents of your own students' };
+
+  beforeEach(() => {
+    teaches = false; // teacher A asks about teacher B's student
+  });
+
+  it('inviteParent refuses before reading or writing anything', async () => {
+    await expect(inviteParent(input)).resolves.toEqual(notYours);
+    expect(calls).toHaveLength(0);
+    expect(sendUserInvite).not.toHaveBeenCalled();
+    expect(teachesCalls).toEqual([
+      {
+        name: 'teacher_teaches_student',
+        args: { _teacher_id: 'teacher-a', _student_id: STUDENT },
+      },
+    ]);
+  });
+
+  it('unlinkParent and resendParentInvite refuse too', async () => {
+    await expect(unlinkParent({ studentId: STUDENT })).resolves.toEqual(notYours);
+    await expect(resendParentInvite({ studentId: STUDENT })).resolves.toEqual(notYours);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('an admin is not asked and may link any student', async () => {
+    asRole({ isAdmin: true });
+    reads = [studentRow, { data: null }, { data: null }];
+    await expect(inviteParent(input)).resolves.toMatchObject({ ok: true });
+    expect(teachesCalls).toHaveLength(0);
   });
 });
