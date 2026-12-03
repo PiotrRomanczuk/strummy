@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 
 import type { IntakeAnswers } from './calcom-intake.helpers';
+import { findProfileByEmail, normalizeEmail } from './profile-email-lookup';
 
 const log = createLogger('calcom');
 
@@ -10,28 +11,6 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 /** The student's age from the booking form, kept as a teacher-visible note. */
 export function intakeNoteText(age: number | null): string | null {
   return age ? `Wiek ucznia (z formularza rezerwacji Cal.com): ${age}` : null;
-}
-
-/**
- * A profile whose real or invited address is `email`. Two exact lookups rather
- * than one `.or()` filter: the address comes from the webhook body, and
- * interpolated into a PostgREST filter a `,` or `)` in it would change which
- * rows match.
- */
-export async function findProfileByEmail(
-  admin: AdminClient,
-  email: string
-): Promise<{ id: string; is_parent: boolean | null } | null> {
-  for (const column of ['email', 'invite_email'] as const) {
-    const { data } = await admin
-      .from('profiles')
-      .select('id, is_parent')
-      .eq(column, email)
-      .limit(1)
-      .maybeSingle();
-    if (data) return data;
-  }
-  return null;
 }
 
 /** The parent who booked: an existing profile with that address, or a new placeholder (shadow). */
@@ -61,7 +40,7 @@ export async function resolveParentProfile(
     .from('profiles')
     .insert({
       full_name: name,
-      invite_email: email,
+      invite_email: normalizeEmail(email),
       phone: phone ?? null,
       is_shadow: true,
       is_parent: true,
