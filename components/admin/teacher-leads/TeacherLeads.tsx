@@ -2,10 +2,9 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { ListPagination } from '@/components/shared/ListPagination';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { TeacherLeadPage } from '@/lib/services/teacher-leads-queries';
 
-import { TeacherLeadsRow } from './TeacherLeads.Row';
+import { TeacherLeadsTable } from './TeacherLeads.Table';
 import {
   TEACHER_LEADS_FILTERS,
   teacherLeadsHref,
@@ -14,8 +13,6 @@ import {
 } from './teacher-leads.helpers';
 
 type Props = { page: TeacherLeadPage; params: TeacherLeadsParams };
-
-const COLUMNS = ['date', 'name', 'email', 'language', 'source', 'status'] as const;
 
 const pill = (isActive: boolean) =>
   `inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] ${
@@ -58,30 +55,7 @@ export async function TeacherLeads({ page, params }: Props) {
           {t(params.filter === 'unhandled' ? 'emptyUnhandled' : 'empty')}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {COLUMNS.map((column) => (
-                  <TableHead
-                    key={column}
-                    className="font-mono text-[10px] uppercase tracking-[.14em] text-[var(--ink-4)]"
-                  >
-                    {t(`column.${column}`)}
-                  </TableHead>
-                ))}
-                <TableHead>
-                  <span className="sr-only">{t('column.action')}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {page.leads.map((lead) => (
-                <TeacherLeadsRow key={lead.id} lead={lead} />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <TeacherLeadsTable leads={page.leads} />
       )}
 
       <ListPagination
