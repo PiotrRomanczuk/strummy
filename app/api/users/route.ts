@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { z } from 'zod';
 import {
   logShadowUserCreated,
@@ -495,6 +496,7 @@ export async function PATCH(request: Request) {
     const supabaseAdmin = createAdminClient();
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,
+      data: await inviteMetadataFor(supabaseAdmin, user.id),
     });
 
     if (inviteError) {

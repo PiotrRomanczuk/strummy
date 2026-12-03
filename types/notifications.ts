@@ -234,9 +234,10 @@ export interface SongMasteryAchievementData {
 
 export interface StudentWelcomeData {
   studentName: string;
-  teacherName: string;
-  loginLink: string;
+  /** Omitted (or a stale placeholder from an old queue row) → the email names no teacher. */
+  teacherName?: string;
   firstLessonDate?: string;
+  locale?: AppLocale;
 }
 
 export interface TeacherDailySummaryData {
