@@ -18,7 +18,9 @@ type Props = {
 
 export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Props) => {
   const t = useTranslations('Users');
-  const [sent, setSent] = useState(false);
+  // 'password-link': the student opened an earlier invite but never set a
+  // password, so they got a set-your-password link instead (sendUserInvite).
+  const [sent, setSent] = useState<false | 'invite' | 'password-link'>(false);
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -26,12 +28,10 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
     setError('');
     startTransition(async () => {
       try {
-        if (isResend) {
-          await sendUserInvite(userId);
-        } else {
-          await inviteShadowUser(userId, inviteEmail);
-        }
-        setSent(true);
+        const result = isResend
+          ? await sendUserInvite(userId)
+          : await inviteShadowUser(userId, inviteEmail);
+        setSent(result?.delivery ?? 'invite');
       } catch (err) {
         setError(err instanceof Error ? err.message : t('inviteInlineErrorFallback'));
       }
@@ -49,7 +49,7 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
           letterSpacing: '.08em',
         }}
       >
-        {t('inviteInlineSentLabel')}
+        {sent === 'password-link' ? t('invitePasswordLinkSentLabel') : t('inviteInlineSentLabel')}
       </span>
     );
   }
