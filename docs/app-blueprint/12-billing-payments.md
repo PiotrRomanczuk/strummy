@@ -61,8 +61,10 @@ All money columns are **integer grosze** (`*_cents`), currency fixed to `PLN`.
 **Derived, not stored**: a student's balance = `sum(lesson_credit_entries.delta)`. Storing it
 would let it drift from its own history.
 
-**`invoice_status`**: `pending` (not sent to inFakt yet) · `issued` · `failed` (inFakt refused;
-retried) · `skipped` (no inFakt key — dev and CI).
+**`invoice_status`**: `pending` (not sent to inFakt yet) · `issuing` (a sync run holds the sale
+while it calls inFakt; with `invoice_error = orphan_document: …` inFakt issued a document Strummy
+could not store, checked by hand) · `issued` · `failed` (inFakt refused; retried) · `skipped`
+(no inFakt key — dev and CI).
 
 **Buyer data stays in inFakt.** Name, address and NIP are entered once and stored on the inFakt
 client; Strummy keeps `infakt_client_id` only. It is a table, not a `profiles` column, because
@@ -168,14 +170,17 @@ itself, `zod` and node built-ins.
 **What exists** (part 2, 2026-11-28): the sale issues the document.
 `lib/services/billing/invoicing.ts` builds the client from the environment;
 `syncPurchaseInvoice()` (`invoice-sync.ts`) does the next missing inFakt step of one sale and is
-safe to run any number of times — no document yet → issue it (the payer's `billing_customers`
-row is required, otherwise `failed` with `missing_buyer`); unpaid without a link → ask for the
+safe to run any number of times, also concurrently — no document yet → claim the sale with one
+conditional UPDATE (`pending`/`failed` → `issuing`, `invoice-claim.ts`; a run that loses the
+claim does nothing) and issue it (the payer's `billing_customers` row is required, otherwise
+`failed` with `missing_buyer`); a sale left `issuing` is never claimed again automatically; unpaid without a link → ask for the
 quick-payment link (a refusal is not a failure: the link appears once the account has quick
 payments). The invoice's payment date is the sale's `due_on`. A failure keeps the sale and sets
 `invoice_status = failed` with `invoice_error = "<code>: <message>"` (`invoice-error.ts`), which
 the tab shows in Polish with "Ponów" (`retryPurchaseInvoice`). The card "Dane do faktury"
 (`saveBillingCustomer`) sends first name, last name, city and the profile's e-mail to inFakt,
-keeps the client id and issues every sale of that payer that waited for it. The family page
+keeps the client id and issues every sale of that payer that waited for it (the caller's own
+sales; every teacher's for an admin). The family page
 shows the invoice number beside an open package.
 
 **Configuration** (names only; values live in Vercel or `.env.local`, never in the repo):

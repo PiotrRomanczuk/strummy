@@ -82,6 +82,22 @@ describe('StudentBillingInvoice', () => {
     );
   });
 
+  it('names an unstored inFakt document and offers no retry that could issue a second one', () => {
+    renderPolish(
+      <StudentBillingInvoice
+        purchase={sale({
+          invoiceStatus: 'issuing',
+          invoiceError: 'orphan_document: inFakt id 1001, number 1/11/2026',
+        })}
+      />
+    );
+    expect(screen.getByText('Faktura w trakcie wystawiania')).toBeInTheDocument();
+    expect(screen.getByTestId('purchase-invoice-error')).toHaveTextContent(
+      'inFakt wystawił dokument (inFakt id 1001, number 1/11/2026)'
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('marks a sale that is never invoiced and offers nothing to do', () => {
     renderPolish(<StudentBillingInvoice purchase={sale({ invoiceStatus: 'skipped' })} />);
     expect(screen.getByText('Bez faktury')).toBeInTheDocument();

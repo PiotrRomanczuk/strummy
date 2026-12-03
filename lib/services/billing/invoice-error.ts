@@ -11,11 +11,14 @@ export type InvoiceErrorCode =
   | 'missing_buyer'
   /** INFAKT_* is set but incomplete or not allowed here. */
   | 'config'
+  /** inFakt issued a document Strummy could not store: check it by hand, never re-issue. */
+  | 'orphan_document'
   | InfaktErrorKind;
 
 const KNOWN_CODES: readonly InvoiceErrorCode[] = [
   'missing_buyer',
   'config',
+  'orphan_document',
   'unauthorized',
   'not_found',
   'validation',

@@ -54,11 +54,8 @@ const BuyerForm = ({ studentId, buyer }: Props) => {
     setHasFailed(false);
     startTransition(async () => {
       const result = await saveBillingCustomer({ studentId, firstName, lastName, city });
-      if ('error' in result) {
-        setHasFailed(true);
-        return;
-      }
-      router.refresh();
+      if ('error' in result) setHasFailed(true);
+      else router.refresh();
     });
   };
 
@@ -73,15 +70,7 @@ const BuyerForm = ({ studentId, buyer }: Props) => {
       <p className="text-sm text-[var(--ink-3)]">{t('buyerHint')}</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {fields.map((field) => (
-          <div key={field.id} className="grid gap-1.5">
-            <Label htmlFor={field.id}>{field.label}</Label>
-            <Input
-              id={field.id}
-              value={field.value}
-              maxLength={80}
-              onChange={(e) => field.set(e.target.value)}
-            />
-          </div>
+          <BuyerField key={field.id} {...field} />
         ))}
       </div>
       <div>
@@ -101,3 +90,12 @@ const BuyerForm = ({ studentId, buyer }: Props) => {
     </div>
   );
 };
+
+type FieldProps = { id: string; label: string; value: string; set: (value: string) => void };
+
+const BuyerField = ({ id, label, value, set }: FieldProps) => (
+  <div className="grid gap-1.5">
+    <Label htmlFor={id}>{label}</Label>
+    <Input id={id} value={value} maxLength={80} onChange={(e) => set(e.target.value)} />
+  </div>
+);

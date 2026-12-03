@@ -21,6 +21,7 @@ const emptyCounts = (): Record<SyncOutcome, number> => ({
   synced: 0,
   failed: 0,
   unavailable: 0,
+  busy: 0,
   not_found: 0,
 });
 
@@ -61,7 +62,8 @@ export async function syncOpenPurchaseInvoices(
   for (const { id } of data ?? []) {
     counts[await syncPurchaseInvoice(deps, id)] += 1;
   }
-  if (counts.failed + counts.unavailable > 0) log.warn('Some invoices still need a step', counts);
+  if (counts.failed + counts.unavailable + counts.busy > 0)
+    log.warn('Some invoices still need a step', counts);
   return { success: true, counts };
 }
 
