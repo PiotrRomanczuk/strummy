@@ -887,7 +887,16 @@
       "Andalusian": "andaluzyjska (iv–III–II–I)",
       "Jazz ii-V-I": "jazzowa (ii–V–I)",
       "Canon": "kanon Pachelbela"
-    }
+    },
+    "sectionModalAddTitle": "Dodaj sekcję",
+    "sectionModalEditTitle": "Edytuj sekcję",
+    "sectionModalType": "Rodzaj",
+    "sectionModalNumber": "Numer",
+    "sectionModalOrder": "Pozycja",
+    "sectionModalChords": "Akordy",
+    "sectionModalLyrics": "Tekst",
+    "sectionModalDelete": "Usuń sekcję",
+    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć."
   },
   "Users": {
     "listEyebrow": "Studio",
