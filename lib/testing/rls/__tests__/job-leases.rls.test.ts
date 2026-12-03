@@ -1,5 +1,5 @@
 /**
- * RLS-real coverage for `job_leases` (migration 20261203120000), the mutex
+ * RLS-real coverage for `job_leases` (migration 20261203121000), the mutex
  * that keeps two notification-queue drains from sending the same mail
  * (lib/notifications/queue-drain.ts, PR #1230 review).
  *
