@@ -18,9 +18,12 @@ export async function createShadowStudent(
 
   const fullName = `${firstName} ${lastName}`.trim();
 
-  // Use correct column names
+  // The address also goes to invite_email: the "to invite" card and
+  // sendUserInvite read it there, like for Cal.com shadows (OP 1498).
+  const address = normalizeEmail(email);
   const profileData = {
-    email: normalizeEmail(email),
+    email: address,
+    invite_email: address || null,
     full_name: fullName,
     is_student: true,
     is_teacher: false,
@@ -29,11 +32,7 @@ export async function createShadowStudent(
     user_id: null, // Shadow profile
   };
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .insert(profileData)
-    .select('id')
-    .single();
+  const { data, error } = await supabase.from('profiles').insert(profileData).select('id').single();
 
   if (error) {
     logger.error('Error creating shadow student:', error);
