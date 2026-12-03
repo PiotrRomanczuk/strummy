@@ -142,10 +142,27 @@ describe('Onboarding', () => {
     expect(payload.teacher.studioName).toBe('Blue Note Studio');
     expect(payload.teacher.defaultLessonMinutes).toBe(45);
     expect(await screen.findByRole('heading', { name: /all set, Sarah/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Go to dashboard/ })).toHaveAttribute(
-      'href',
-      '/dashboard'
+    // 1490: "I teach" is a request; the account stays pending until an admin
+    // approves it, so there is no dashboard to send them to yet.
+    expect(screen.getByText(/An admin approves every teacher account/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Go to dashboard/ })).not.toBeInTheDocument();
+  });
+
+  it('tells a would-be teacher up front that the account needs approval', () => {
+    setup();
+    expect(screen.getByRole('radio', { name: /I teach guitar/ })).toHaveTextContent(
+      /An admin approves it/
     );
+  });
+
+  // 1495: the wizard starts from the level already on the profile.
+  it('starts the journey from the stored skill level', async () => {
+    const user = userEvent.setup();
+    render(<Onboarding lockedRole="student" initialSkillLevel="intermediate" />);
+    await user.click(screen.getByRole('button', { name: /Learn classic songs/ }));
+    await clickButton(user, /Finish setup/);
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave.mock.calls[0][0].student.skillLevel).toBe('intermediate');
   });
 
   it('routes the student branch and gates the journey step on a goal', async () => {

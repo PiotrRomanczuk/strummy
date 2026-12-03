@@ -3,7 +3,12 @@
 import { useCallback, useMemo, useState, useTransition } from 'react';
 
 import { saveOnboarding } from '@/app/actions/onboarding';
-import type { OnboardingRole, StudentJourneyData, TeacherStudioData } from '@/types/onboarding';
+import type {
+  OnboardingRole,
+  SkillLevel,
+  StudentJourneyData,
+  TeacherStudioData,
+} from '@/types/onboarding';
 import {
   DEFAULT_STUDENT,
   DEFAULT_TEACHER,
@@ -43,13 +48,25 @@ export interface UseOnboardingOptions {
    * does not touch the role flags.
    */
   lockedRole?: OnboardingRole;
+  /**
+   * The level already on the profile (set by the teacher or a Cal.com
+   * booking). The journey step starts from it, so leaving it untouched keeps
+   * it — the save action writes skill_level only when the answer differs.
+   */
+  initialSkillLevel?: SkillLevel;
 }
 
 /** Owns the onboarding state machine and final persistence. */
-export function useOnboarding({ lockedRole }: UseOnboardingOptions = {}): OnboardingWizard {
+export function useOnboarding({
+  lockedRole,
+  initialSkillLevel,
+}: UseOnboardingOptions = {}): OnboardingWizard {
   const [role, setRole] = useState<OnboardingRole | null>(lockedRole ?? null);
   const [step, setStep] = useState(0);
-  const [student, setStudentState] = useState<StudentJourneyData>(DEFAULT_STUDENT);
+  const [student, setStudentState] = useState<StudentJourneyData>(() => ({
+    ...DEFAULT_STUDENT,
+    skillLevel: initialSkillLevel ?? DEFAULT_STUDENT.skillLevel,
+  }));
   const [teacher, setTeacherState] = useState<TeacherStudioData>(DEFAULT_TEACHER);
   const [error, setError] = useState('');
   const [isSaving, startSaving] = useTransition();

@@ -36,6 +36,8 @@ export function useCreateStudentForm() {
   const [errors, setErrors] = useState<StudentFieldErrors>({});
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
+  /** Id of a student that was saved but whose invite e-mail did not go out. */
+  const [inviteFailedFor, setInviteFailedFor] = useState<string | null>(null);
 
   const setField: SetStudentField = useCallback((key, value) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -58,6 +60,8 @@ export function useCreateStudentForm() {
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      // Already saved: a second submit would create a duplicate student.
+      if (inviteFailedFor) return;
       const nextErrors: StudentFieldErrors = {};
       if (!values.fullName.trim()) nextErrors.fullName = 'Full name is required.';
       if (!values.skillLevel) nextErrors.skillLevel = 'Level is required.';
@@ -74,20 +78,40 @@ export function useCreateStudentForm() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(buildPayload(values)),
           });
-          const body = (await res.json()) as { id?: string; error?: string; linkError?: string };
+          const body = (await res.json()) as {
+            id?: string;
+            error?: string;
+            inviteSent?: boolean;
+            linkError?: string;
+          };
           if (!res.ok) throw new Error(body.error ?? 'Failed to create student');
           // Created but not linked: the teacher could not open the profile.
           if (body.linkError) throw new Error(body.linkError);
+          // The student exists either way; a failed invite must not look like
+          // a sent one. Stay here and offer a retry (InviteFailed panel).
+          if (values.studentEmail.trim() && body.inviteSent === false && body.id) {
+            setInviteFailedFor(body.id);
+            return;
+          }
           router.push(`/dashboard/users/${body.id}`);
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Failed to create student');
         }
       });
     },
-    [values, buildPayload, router]
+    [values, buildPayload, router, inviteFailedFor]
   );
 
   const previewName = useMemo(() => values.fullName.trim(), [values.fullName]);
 
-  return { values, errors, error, isPending, setField, handleSubmit, previewName };
+  return {
+    values,
+    errors,
+    error,
+    isPending,
+    setField,
+    handleSubmit,
+    previewName,
+    inviteFailedFor,
+  };
 }

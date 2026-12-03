@@ -8,6 +8,11 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+const mockSendUserInvite = jest.fn();
+jest.mock('@/app/dashboard/actions', () => ({
+  sendUserInvite: (...args: unknown[]) => mockSendUserInvite(...args),
+}));
+
 const fetchMock = jest.fn();
 global.fetch = fetchMock as unknown as typeof fetch;
 
@@ -114,5 +119,58 @@ describe('CreateStudentForm', () => {
 
     expect(await screen.findByText('Email already invited.')).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  // 1493: POST /api/users answers 201 with `inviteSent: false` when the mail fails.
+  describe('when the student is saved but the invite is not sent', () => {
+    const submitWithEmail = () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'saved-id', inviteSent: false }),
+      });
+      renderWithIntl(<CreateStudentForm />);
+      fillName('Sam Lee');
+      fireEvent.change(screen.getByPlaceholderText('student@email.com'), {
+        target: { value: 'sam@example.com' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    };
+
+    it('says so, stays on the form and links to the saved profile', async () => {
+      submitWithEmail();
+      expect(
+        await screen.findByText('Student saved, but the invitation was not sent.')
+      ).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByRole('link', { name: 'Open student profile' })).toHaveAttribute(
+        'href',
+        '/dashboard/users/saved-id'
+      );
+    });
+
+    it('retries the invite and continues to the profile once it is sent', async () => {
+      mockSendUserInvite.mockResolvedValueOnce({ success: true, delivery: 'invite' });
+      submitWithEmail();
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry invitation' }));
+      await waitFor(() => expect(mockSendUserInvite).toHaveBeenCalledWith('saved-id'));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/saved-id'));
+    });
+
+    it('keeps the failure visible when the retry fails too', async () => {
+      mockSendUserInvite.mockRejectedValueOnce(new Error('Failed to send invite: smtp down'));
+      submitWithEmail();
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry invitation' }));
+      expect(
+        await screen.findByText('Still not sent: Failed to send invite: smtp down')
+      ).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('does not create the student twice on a second submit', async () => {
+      submitWithEmail();
+      await screen.findByText('Student saved, but the invitation was not sent.');
+      fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

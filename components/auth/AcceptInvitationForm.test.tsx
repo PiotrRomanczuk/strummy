@@ -129,13 +129,26 @@ describe('AcceptInvitationForm', () => {
     expect(screen.queryByText('Załóż nowe konto')).not.toBeInTheDocument();
   });
 
-  it('ignores a recovery fragment — wrong flow for this page', async () => {
-    setHash('#access_token=tok&refresh_token=ref&type=recovery');
+  it('ignores a fragment of another flow (e.g. a magic link)', async () => {
+    setHash('#access_token=tok&refresh_token=ref&type=magiclink');
 
     render(<AcceptInvitationForm />);
 
     await waitFor(() => expect(mockGetUser).toHaveBeenCalled());
     expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  // 1494: a student who opened the invite but never set a password is re-sent a
+  // password-set (recovery) link, and /accept-invitation is the allowlisted
+  // page it lands on.
+  it('accepts the password-set (recovery) link sent for an abandoned invite', async () => {
+    setHash('#access_token=tok&refresh_token=ref&type=recovery');
+
+    render(<AcceptInvitationForm />);
+
+    await waitFor(() =>
+      expect(mockSetSession).toHaveBeenCalledWith({ access_token: 'tok', refresh_token: 'ref' })
+    );
   });
 
   describe('language of the new account', () => {
