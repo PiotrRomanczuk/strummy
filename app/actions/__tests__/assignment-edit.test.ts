@@ -24,10 +24,13 @@ const mockInsertSingle = jest.fn();
 const mockUpdateSingle = jest.fn();
 const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
+/** `teacher_teaches_student` on the caller's client. */
+const mockRpc = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
     Promise.resolve({
+      rpc: (name: string, args: unknown) => mockRpc(name, args),
       from: () => ({
         insert: (payload: unknown) => {
           mockInsert(payload);
@@ -103,6 +106,7 @@ describe('createAssignmentAction', () => {
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     mockInsertSingle.mockResolvedValue({ data: insertedRow, error: null });
     mockQueueNotification.mockResolvedValue(undefined);
+    mockRpc.mockResolvedValue({ data: true, error: null });
   });
 
   it('blocks demo/test accounts', async () => {
@@ -110,6 +114,35 @@ describe('createAssignmentAction', () => {
     const result = await createAssignmentAction(validValues);
     expect(result).toHaveProperty('error');
     expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses another teacher's student before inserting (two teachers)", async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const result = await createAssignmentAction(validValues);
+    expect(result).toEqual({ error: 'You can only create assignments for your own students' });
+    expect(mockRpc).toHaveBeenCalledWith('teacher_teaches_student', {
+      _teacher_id: TEACHER_ID,
+      _student_id: STUDENT_ID,
+    });
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the ownership check errors', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const result = await createAssignmentAction(validValues);
+    expect(result).toHaveProperty('error');
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('lets a teacher assign to their own student', async () => {
+    expect(await createAssignmentAction(validValues)).toEqual({ assignmentId: ASSIGNMENT_ID });
+  });
+
+  it('does not ask an admin', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asAdmin);
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    expect(await createAssignmentAction(validValues)).toEqual({ assignmentId: ASSIGNMENT_ID });
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 
   it('rejects unauthenticated callers', async () => {

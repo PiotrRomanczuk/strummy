@@ -13,7 +13,14 @@ export type Admin = ReturnType<typeof createAdminClient>;
 export type IngestTranscriptInput = TranscriptIngestInput & {
   /** `profiles.id` of the authenticated teacher — owner of a lesson we create. */
   teacherProfileId: string;
+  /** Admins match any teacher's lesson; everyone else only their own. */
+  isAdmin?: boolean;
 };
+
+/** The lesson owner filter for a non-admin sender; `null` = no filter (admin). */
+export function ownerFilter(input: IngestTranscriptInput): string | null {
+  return input.isAdmin ? null : input.teacherProfileId;
+}
 
 export type MatchedStudent = { id: string; name: string | null };
 
@@ -45,18 +52,25 @@ export async function findStudent(admin: Admin, email: string): Promise<MatchedS
   return row ? { id: row.id, name: row.full_name } : null;
 }
 
-/** The student's non-deleted lesson closest to `startedAt`, within ±90 min. */
+/**
+ * The student's non-deleted lesson closest to `startedAt`, within ±90 min.
+ * `teacherId` (non-admin senders) limits the match to that teacher's lessons,
+ * so a recording never lands on another teacher's lesson with the student.
+ */
 export async function findNearbyLesson(
   admin: Admin,
   studentId: string,
-  startedAt: string
+  startedAt: string,
+  teacherId: string | null
 ): Promise<string | null> {
   const start = new Date(startedAt).getTime();
-  const { data, error } = await admin
+  let query = admin
     .from('lessons')
     .select('id, scheduled_at')
     .eq('student_id', studentId)
-    .is('deleted_at', null)
+    .is('deleted_at', null);
+  if (teacherId) query = query.eq('teacher_id', teacherId);
+  const { data, error } = await query
     .gte('scheduled_at', new Date(start - MATCH_WINDOW_MS).toISOString())
     .lte('scheduled_at', new Date(start + MATCH_WINDOW_MS).toISOString());
   if (error) fail('lesson lookup', error.message);
@@ -64,6 +78,22 @@ export async function findNearbyLesson(
     .map((row) => ({ id: row.id, gap: Math.abs(new Date(row.scheduled_at).getTime() - start) }))
     .sort((a, b) => a.gap - b.gap)[0];
   return closest?.id ?? null;
+}
+
+/** True when `teacherId` is null (admin) or the lesson is that teacher's. */
+export async function lessonIsOwnedBy(
+  admin: Admin,
+  lessonId: string,
+  teacherId: string | null
+): Promise<boolean> {
+  if (!teacherId) return true;
+  const { data, error } = await admin
+    .from('lessons')
+    .select('teacher_id')
+    .eq('id', lessonId)
+    .maybeSingle();
+  if (error) fail('lesson owner lookup', error.message);
+  return data?.teacher_id === teacherId;
 }
 
 export function durationMinutes(startedAt: string, endedAt?: string): number {
