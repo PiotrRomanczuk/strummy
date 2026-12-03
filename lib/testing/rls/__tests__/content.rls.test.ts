@@ -40,6 +40,23 @@ describeIfRls('content/production tables RLS — owner-only for teachers', () =>
       expect(read).toHaveLength(1);
     });
 
+    it('a teacher can keep several undated drafts of one song and platform', async () => {
+      const ids: string[] = [];
+      try {
+        for (let i = 0; i < 2; i++) {
+          const { data, error } = await fx.teacherA.client
+            .from('content_posts')
+            .insert({ song_id: songId, platform: 'tiktok' })
+            .select('id')
+            .single();
+          if (data) ids.push((data as { id: string }).id);
+          expect(error).toBeNull();
+        }
+      } finally {
+        if (ids.length) await fx.service.from('content_posts').delete().in('id', ids);
+      }
+    });
+
     it("another teacher cannot read, change or delete teacher A's post", async () => {
       const read = await fx.teacherB.client.from('content_posts').select('id').eq('id', postId);
       expect(read.error).toBeNull();
@@ -186,21 +203,24 @@ describeIfRls('content/production tables RLS — owner-only for teachers', () =>
     });
 
     it('another teacher can use the same set name as teacher A (names are unique per owner)', async () => {
-      const { data: own } = await fx.service
+      const { data: own, error: readError } = await fx.service
         .from('hashtag_sets')
         .select('name')
         .eq('id', hashtagSetId)
         .single();
-      const { data, error } = await fx.teacherB.client
-        .from('hashtag_sets')
-        .insert({ name: own!.name, hashtags: [] })
-        .select('id')
-        .single();
-      expect(error).toBeNull();
-      await fx.service
-        .from('hashtag_sets')
-        .delete()
-        .eq('id', (data as { id: string }).id);
+      expect(readError).toBeNull();
+      let copyId: string | undefined;
+      try {
+        const { data, error } = await fx.teacherB.client
+          .from('hashtag_sets')
+          .insert({ name: (own as { name: string }).name, hashtags: [] })
+          .select('id')
+          .single();
+        copyId = (data as { id: string } | null)?.id;
+        expect(error).toBeNull();
+      } finally {
+        if (copyId) await fx.service.from('hashtag_sets').delete().eq('id', copyId);
+      }
     });
 
     it('a student cannot read or write hashtag sets', async () => {
