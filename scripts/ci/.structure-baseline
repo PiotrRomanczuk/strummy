@@ -67,9 +67,7 @@ C15 app/api/content/posts/[id]/route.ts
 C15 app/api/content/posts/route.ts
 C15 app/api/health/live/route.ts
 C15 app/api/song/admin-favorites/route.ts
-C15 app/api/song/student-songs/route.ts
 C15 app/api/song/user-songs/route.ts
-C15 app/api/song/user-test-song/route.ts
 C15 app/api/spotify/authorize/route.ts
 C15 app/api/spotify/callback/route.ts
 C15 app/api/webhooks/google-calendar/route.ts
