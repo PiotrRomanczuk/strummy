@@ -14,6 +14,7 @@ import {
 import { getVoicingById } from '@/lib/music-theory/chord-voicings';
 import { queueNotification } from '@/lib/services/notification-service';
 import { createLogger } from '@/lib/logger';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
 const log = createLogger('assignment-edit-actions');
 
@@ -89,6 +90,11 @@ export async function createAssignmentAction(
   }
 
   const supabase = await createClient();
+  // The insert policy refuses another teacher's student too; this check turns
+  // that into a readable message instead of a row-level-security error.
+  if (!(await canActOnStudent(supabase, { profileId, isAdmin }, parsed.data.student_id))) {
+    return { error: 'You can only create assignments for your own students' };
+  }
   const { data, error } = await supabase
     .from('assignments')
     .insert(parsed.data)
