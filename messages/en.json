@@ -1160,7 +1160,14 @@
     "parentErrorTaken": "This address already belongs to a student or a teacher.",
     "parentErrorOwnEmail": "That is the student's own address — enter the parent's email.",
     "parentErrorInvalid": "Check the name and email address.",
-    "parentErrorGeneric": "Could not save. Try again."
+    "parentErrorGeneric": "Could not save. Try again.",
+    "createInviteFailedTitle": "Student saved, but the invitation was not sent.",
+    "createInviteFailedBody": "The e-mail could not be delivered right now. Try again, or send it later from the student’s profile.",
+    "createInviteRetry": "Retry invitation",
+    "createInviteRetrying": "Sending…",
+    "createInviteOpenProfile": "Open student profile",
+    "createInviteRetryFailed": "Still not sent: {message}",
+    "invitePasswordLinkSentLabel": "Password link sent"
   },
   "Validation": {
     "emailInvalid": "Valid email is required",
@@ -2958,7 +2965,12 @@
     "requestNewLink": "Request a new reset link",
     "hashExpired": "Your invitation link has expired. Please ask your teacher to send a new invite.",
     "hashDenied": "Access denied. Please request a new invitation link.",
-    "hashProblem": "There was a problem with your link. Please try again."
+    "hashProblem": "There was a problem with your link. Please try again.",
+    "acceptSignedInAs": "You are signed in as {email}.",
+    "acceptSignedInBody": "This invitation is for a different account. Sign out on this device to accept it; your own account stays as it is.",
+    "acceptSignOutContinue": "Sign out and continue",
+    "acceptKeepSession": "Back to my dashboard",
+    "acceptSigningOut": "Signing out…"
   },
   "NotFound": {
     "eyebrow": "Error 404",
@@ -3933,7 +3945,7 @@
       },
       "doneTeacher": {
         "title": "Done",
-        "sub": "You're ready to teach"
+        "sub": "Request sent for approval"
       }
     },
     "journey": {
@@ -3997,8 +4009,23 @@
       "title": "You're all set, {name}.",
       "titleNoName": "You're all set, there.",
       "copyStudent": "Your profile is ready. Your first lesson plan is waiting on your dashboard.",
-      "copyTeacher": "Your studio is set up. Invite students and book lessons whenever you are ready.",
+      "copyTeacher": "Your request is in. An admin approves every teacher account and will get in touch with you.",
       "cta": "Go to dashboard"
+    },
+    "role": {
+      "eyebrow": "One last thing",
+      "title": "How will you use",
+      "sub": "Pick the role that best matches you. Parents are invited by their child's teacher.",
+      "teacherTitle": "I teach guitar",
+      "teacherSub": "Request a teacher account. An admin approves it before you can run lessons and see students.",
+      "studentTitle": "I take lessons",
+      "studentSub": "Practice, track progress, receive assignments, see your repertoire."
+    },
+    "pending": {
+      "eyebrow": "Awaiting approval",
+      "title": "Your teacher account is waiting for approval",
+      "body": "We saved your studio details. An admin reviews every teacher account before it can see students and will get in touch with you. If you came here to take lessons, ask your teacher to invite you instead.",
+      "signOut": "Sign out"
     }
   }
 }

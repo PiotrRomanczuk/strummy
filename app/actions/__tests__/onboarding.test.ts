@@ -22,8 +22,9 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 const mockGetUser = jest.fn();
+const mockRpc = jest.fn(() => Promise.resolve({ data: 'lead-1', error: null }));
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() => Promise.resolve({ auth: { getUser: mockGetUser } })),
+  createClient: jest.fn(() => Promise.resolve({ auth: { getUser: mockGetUser }, rpc: mockRpc })),
 }));
 
 const mockMaybeSingle = jest.fn();
@@ -143,17 +144,6 @@ describe('saveOnboarding', () => {
       error: null,
     });
     mockMaybeSingle.mockResolvedValue({
-      data: { id: 'profile-1', is_student: false, is_teacher: false, is_admin: false, onboarding_completed: false },
-      error: null,
-    });
-    await saveOnboarding(teacherPayload);
-    const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(written).toMatchObject({ first_name: 'Ola' });
-    expect(written).not.toHaveProperty('last_name');
-  });
-
-  it('assigns the chosen role to a profile that has none yet', async () => {
-    mockMaybeSingle.mockResolvedValue({
       data: {
         id: 'profile-1',
         is_student: false,
@@ -163,13 +153,100 @@ describe('saveOnboarding', () => {
       },
       error: null,
     });
+    await saveOnboarding(teacherPayload);
+    const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(written).toMatchObject({ first_name: 'Ola' });
+    expect(written).not.toHaveProperty('last_name');
+  });
+
+  const roleLess = {
+    id: 'profile-1',
+    is_student: false,
+    is_teacher: false,
+    is_admin: false,
+    onboarding_completed: false,
+    skill_level: null,
+  };
+
+  // 1490: anyone with an auth account (GoTrue sign-up, Google) reaches this
+  // action. "I teach" must never grant the teacher role.
+  it('never grants the teacher role: a role-less account files a request and stays pending', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: roleLess, error: null });
 
     const result = await saveOnboarding(teacherPayload);
 
+    expect(result).toEqual({ ok: true, pendingApproval: true });
+    const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(written).toMatchObject({
+      is_teacher: false,
+      is_student: false,
+      onboarding_completed: true,
+    });
+    expect(written).not.toHaveProperty('is_admin');
+    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'profile-1');
+    expect(mockRpc).toHaveBeenCalledWith(
+      'submit_teacher_lead',
+      expect.objectContaining({ p_email: 'm@example.com', p_source: 'onboarding' })
+    );
+    // Studio answers are kept for the admin who approves the request.
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ profile_id: 'profile-1', display_name: 'Mallory' }),
+      { onConflict: 'profile_id' }
+    );
+  });
+
+  it('still completes when the teacher request cannot be filed', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: roleLess, error: null });
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'too many submissions' },
+    } as never);
+    await expect(saveOnboarding(teacherPayload)).resolves.toEqual({
+      ok: true,
+      pendingApproval: true,
+    });
+    const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(written.is_teacher).toBe(false);
+  });
+
+  it('lets a role-less account choose the student role', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: roleLess, error: null });
+    const result = await saveOnboarding({
+      role: 'student',
+      student: { skillLevel: 'novice', goals: ['jam'], dailyGoalMinutes: 20, guitars: [] },
+    });
     expect(result).toEqual({ ok: true });
     expect(mockUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ is_teacher: true, is_student: false, onboarding_completed: true })
+      expect.objectContaining({ is_student: true, is_teacher: false, skill_level: 'novice' })
     );
-    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'profile-1');
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  // 1495: the level the teacher (or Cal.com) stored survives an unchanged answer.
+  describe('skill level', () => {
+    const invited = {
+      ...roleLess,
+      is_student: true,
+      skill_level: 'intermediate',
+    };
+    const journey = (skillLevel: 'intermediate' | 'advanced') => ({
+      role: 'student' as const,
+      student: { skillLevel, goals: ['classics'], dailyGoalMinutes: 15, guitars: [] },
+    });
+
+    it('does not rewrite the stored level when the student keeps it', async () => {
+      mockMaybeSingle.mockResolvedValue({ data: invited, error: null });
+      await saveOnboarding(journey('intermediate'));
+      const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+      expect(written).not.toHaveProperty('skill_level');
+      expect(written).toMatchObject({ onboarding_completed: true });
+    });
+
+    it('writes the level when the student picks a different one', async () => {
+      mockMaybeSingle.mockResolvedValue({ data: invited, error: null });
+      await saveOnboarding(journey('advanced'));
+      const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+      expect(written).toMatchObject({ skill_level: 'advanced' });
+    });
   });
 });

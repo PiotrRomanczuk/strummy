@@ -1160,7 +1160,14 @@
     "parentErrorTaken": "Ten adres należy już do ucznia albo nauczyciela.",
     "parentErrorOwnEmail": "To adres samego ucznia — podaj e-mail rodzica.",
     "parentErrorInvalid": "Sprawdź imię i adres e-mail.",
-    "parentErrorGeneric": "Nie udało się zapisać. Spróbuj ponownie."
+    "parentErrorGeneric": "Nie udało się zapisać. Spróbuj ponownie.",
+    "createInviteFailedTitle": "Uczeń zapisany, ale zaproszenie nie zostało wysłane.",
+    "createInviteFailedBody": "Nie udało się teraz wysłać e-maila. Spróbuj ponownie albo wyślij zaproszenie później z profilu ucznia.",
+    "createInviteRetry": "Wyślij zaproszenie ponownie",
+    "createInviteRetrying": "Wysyłanie…",
+    "createInviteOpenProfile": "Otwórz profil ucznia",
+    "createInviteRetryFailed": "Nadal nie wysłano: {message}",
+    "invitePasswordLinkSentLabel": "Wysłano link do hasła"
   },
   "Validation": {
     "emailInvalid": "Wymagany jest prawidłowy adres e-mail",
@@ -2958,7 +2965,12 @@
     "requestNewLink": "Poproś o nowy link",
     "hashExpired": "Link z zaproszeniem wygasł. Poproś nauczyciela o nowe zaproszenie.",
     "hashDenied": "Brak dostępu. Poproś o nowy link z zaproszeniem.",
-    "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie."
+    "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie.",
+    "acceptSignedInAs": "Jesteś zalogowany jako {email}.",
+    "acceptSignedInBody": "To zaproszenie jest dla innego konta. Wyloguj się na tym urządzeniu, żeby je przyjąć; Twoje konto pozostanie bez zmian.",
+    "acceptSignOutContinue": "Wyloguj i kontynuuj",
+    "acceptKeepSession": "Wróć do mojego pulpitu",
+    "acceptSigningOut": "Wylogowywanie…"
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
@@ -3933,7 +3945,7 @@
       },
       "doneTeacher": {
         "title": "Gotowe",
-        "sub": "Możesz zaczynać uczyć"
+        "sub": "Prośba czeka na zatwierdzenie"
       }
     },
     "journey": {
@@ -3997,8 +4009,23 @@
       "title": "Wszystko gotowe, {name}.",
       "titleNoName": "Wszystko gotowe.",
       "copyStudent": "Twój profil jest gotowy. Plan pierwszej lekcji czeka na pulpicie.",
-      "copyTeacher": "Pracownia jest gotowa. Zaproś uczniów i umów lekcje, kiedy zechcesz.",
+      "copyTeacher": "Prośba wysłana. Każde konto nauczyciela zatwierdza administrator, który się z Tobą skontaktuje.",
       "cta": "Przejdź do pulpitu"
+    },
+    "role": {
+      "eyebrow": "Ostatnia rzecz",
+      "title": "Jak będziesz korzystać ze",
+      "sub": "Wybierz rolę, która do Ciebie pasuje. Rodziców zaprasza nauczyciel dziecka.",
+      "teacherTitle": "Uczę gry na gitarze",
+      "teacherSub": "Poproś o konto nauczyciela. Administrator zatwierdza je, zanim zobaczysz uczniów i poprowadzisz lekcje.",
+      "studentTitle": "Biorę lekcje",
+      "studentSub": "Ćwicz, śledź postępy, odbieraj zadania i przeglądaj swój repertuar."
+    },
+    "pending": {
+      "eyebrow": "Czeka na zatwierdzenie",
+      "title": "Twoje konto nauczyciela czeka na zatwierdzenie",
+      "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
+      "signOut": "Wyloguj się"
     }
   }
 }
