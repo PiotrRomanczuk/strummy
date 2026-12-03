@@ -69,7 +69,7 @@ Check recent execution history. Two sources depending on platform:
 
 **Vercel**: Use `npx vercel logs --filter "cron" --since 24h` (requires Vercel CLI).
 
-**uwh timer** (only if installed): `ssh uwh 'systemctl --user list-timers "strummy-notification-queue*"; journalctl --user -u "strummy-notification-queue@*" -n 50'`.
+**uwh timer** (only if installed): `ssh uwh 'systemctl --user list-timers strummy-notification-queue.timer; journalctl --user -u strummy-notification-queue -n 50'`.
 
 Output a table with: Run ID, Job, Status, Started, Duration. For failures, show error details.
 

@@ -1,6 +1,6 @@
 ---
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-03
 ---
 
 # strummy-notification-queue
@@ -127,12 +127,28 @@ fire the daily jobs next to the dispatcher.
 - Run now: `systemctl --user start strummy-notification-queue.service`.
 - Pause: `systemctl --user disable --now strummy-notification-queue.timer`.
 
-## Why :05 and not every 10 minutes from :00
+## Two drains at once
 
-Two drains at the same moment could both pick the same `pending` row:
-`get_pending_notifications` locks only for its own statement. The timer never
-fires on the hour, so the 06:05 run starts after the dispatcher's 06:00 drain
-(`maxDuration` 60 s) has finished. A oneshot unit never overlaps itself.
+The daily dispatcher and this timer drain the same queue, and Vercel Hobby
+starts the dispatcher at any minute of 06:xx, so they can overlap.
+`get_pending_notifications` locks its rows only for its own statement, so two
+overlapping drains could both read the same `pending` row and send it twice.
+
+The schedule does not prevent that; the drain does. Every drain runs inside
+`drainNotificationQueue()` (`lib/notifications/queue-drain.ts`), which first
+takes the database lease `notification-queue-drain` (`public.job_leases`,
+`try_acquire_job_lease`, migration `20261203120000`). Postgres hands an
+unexpired lease to exactly one caller; the other sends nothing and answers
+`skipped: true`, logged here as `ok skipped=locked …`. The lease is released
+when the drain ends and expires on its own after 10 minutes (longer than the
+route's `maxDuration` of 60 s), so a killed run delays the next drain by at
+most one tick. If the lease cannot be read at all, nothing is sent and the
+route answers `success: false` (an alarm). The :05 offset is kept only so the
+timer does not pile onto the top of the hour.
+
+A broken config (missing `.env`/`.secret`, secret readable by others, empty
+file) is an alarm too, throttled like the others. The unit does not start
+until both files exist (`ConditionPathExists`).
 
 ## Load
 

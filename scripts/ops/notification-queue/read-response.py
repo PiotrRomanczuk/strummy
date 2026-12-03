@@ -26,7 +26,10 @@ def verdict(code: str, body: str) -> str:
     queue = doc.get("queue") or {}
     retry = doc.get("retry") or {}
     backlog = doc.get("backlog")
-    stats = (
+    # skipped: another drain (the daily dispatcher) held the lease and sent the
+    # mail itself — not a failure; the backlog below still decides the verdict.
+    skipped = "skipped=locked " if doc.get("skipped") is True else ""
+    stats = skipped + (
         f"sent={queue.get('processed')} send_failed={queue.get('failed')} "
         f"retried={retry.get('retried')} dead={retry.get('deadLettered')}"
     )

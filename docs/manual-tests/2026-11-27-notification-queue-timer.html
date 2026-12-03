@@ -75,7 +75,16 @@ STRUMMY_QUEUE_CONFIG_DIR=$D XDG_STATE_HOME=$D/state scripts/ops/notification-que
 <ul>
   <li>Rows scheduled in the future (lesson recap +1 h) are not "late" — age is measured from <code>scheduled_for</code>.</li>
   <li>Production before the route change reaches <code>main</code>: the script logs <code>backlog=unreported</code> and still exits 0.</li>
-  <li>The 06:00 UTC dispatcher and the timer never drain at the same moment (timer fires at :05).</li>
+  <li>The dispatcher (any minute of 06:xx on Hobby) and the timer may fire together; only one drains (lease <code>notification-queue-drain</code>, <code>lib/notifications/queue-drain.ts</code>), the other answers <code>skipped: true</code>.</li>
+</ul>
+
+<h2>Update 2026-12-03 — review of PR #1230</h2>
+<ul>
+  <li><strong>Overlapping drains:</strong> migration <code>20261203120000_job_leases.sql</code> adds <code>public.job_leases</code> + <code>try_acquire_job_lease</code> / <code>release_job_lease</code> (service role only). Both the route and the dispatcher drain through <code>drainNotificationQueue()</code>.</li>
+  <li><strong>Checked on a scratch copy of the schema</strong> (all migrations replayed into a throwaway database of a local Supabase Postgres container, Mac, no real data): 20 parallel <code>try_acquire_job_lease('race', …)</code> calls → 1 <code>t</code>, 19 <code>f</code>, one row; a 1-second lease is taken over after expiry and the stale holder's release returns <code>f</code>; <code>anon</code> → "permission denied for function", <code>authenticated</code> → "permission denied for table job_leases"; <code>service_role</code> acquires.</li>
+  <li><strong>Try it on dev</strong> (after the migration is on <code>StrummyDevelopment</code>): run step 3's <code>trigger.sh dev</code> twice at once — one line <code>ok sent=…</code>, the other <code>ok skipped=locked sent=0 …</code>.</li>
+  <li><strong>Config errors</strong> (missing <code>.env</code>, secret mode 644, empty secret) now go through the 6-hour alarm throttle: first run <code>config error: …</code> + <code>ALARM</code>, exit 1; next run "alarm already raised", exit 0. The unit also waits for the <code>.env</code> file (<code>ConditionPathExists</code>).</li>
+  <li>Tests: <code>lib/notifications/queue-drain.test.ts</code> (unit), <code>lib/testing/rls/__tests__/job-leases.rls.test.ts</code> (real DB, CI <code>rls</code> job).</li>
 </ul>
 </body>
 </html>

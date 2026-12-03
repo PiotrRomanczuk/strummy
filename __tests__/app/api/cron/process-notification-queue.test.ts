@@ -10,6 +10,11 @@ jest.mock('@/lib/services/notification-queue-processor', () => ({
   processQueuedNotifications: jest.fn(),
   retryFailedNotifications: jest.fn(),
 }));
+// The drain holds a database lease (lib/notifications/queue-drain.ts, real here).
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ rpc: mockRpc }),
+}));
 jest.mock('@/lib/auth/rate-limiter', () => ({
   cleanupExpiredAuthEntries: jest.fn(),
 }));
@@ -17,6 +22,8 @@ jest.mock('@/lib/notifications/notification-logger', () => ({
   logCronStart: jest.fn(),
   logCronComplete: jest.fn(),
   logCronError: jest.fn(),
+  logError: jest.fn(),
+  logInfo: jest.fn(),
 }));
 jest.mock('@/lib/notifications/queue-backlog', () => ({
   readQueueBacklog: jest.fn(),
@@ -52,6 +59,7 @@ describe('GET /api/cron/process-notification-queue', () => {
       deadLettered: 0,
     });
     (readQueueBacklog as jest.Mock).mockResolvedValue(NO_BACKLOG);
+    mockRpc.mockResolvedValue({ data: true, error: null });
   });
 
   afterAll(() => {
@@ -80,6 +88,7 @@ describe('GET /api/cron/process-notification-queue', () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
       success: true,
+      skipped: false,
       queue: { processed: 2, failed: 0 },
       retry: { retried: 1, failed: 0, deadLettered: 0 },
       backlog: NO_BACKLOG,
@@ -129,5 +138,29 @@ describe('GET /api/cron/process-notification-queue', () => {
       success: false,
       error: 'Internal Server Error',
     });
+  });
+
+  it('sends nothing and says skipped when another drain holds the lease', async () => {
+    mockRpc.mockImplementation(async (fn: string) =>
+      fn === 'try_acquire_job_lease' ? { data: false, error: null } : { data: true, error: null }
+    );
+    const body = await (await GET(request(`Bearer ${SECRET}`))).json();
+    expect(body).toMatchObject({
+      success: true,
+      skipped: true,
+      queue: { processed: 0, failed: 0 },
+      retry: { retried: 0, failed: 0, deadLettered: 0 },
+      backlog: NO_BACKLOG,
+    });
+    expect(processQueuedNotifications).not.toHaveBeenCalled();
+    expect(retryFailedNotifications).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalledWith('release_job_lease', expect.anything());
+  });
+
+  it('reports success: false and sends nothing when the lease cannot be read', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'function does not exist' } });
+    const body = await (await GET(request(`Bearer ${SECRET}`))).json();
+    expect(body.success).toBe(false);
+    expect(processQueuedNotifications).not.toHaveBeenCalled();
   });
 });

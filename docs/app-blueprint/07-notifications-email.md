@@ -57,7 +57,9 @@ skipped, not bounced.
 
 1. **Enqueue** — DB triggers (above) or app code insert into `notification_queue`.
 2. **Process** — `app/api/cron/process-notification-queue` (run by the daily cron
-   `dispatcher` and every 10 minutes by the uwh timer, `scripts/ops/notification-queue/`) calls `lib/services/notification-queue-processor.ts`: claims a batch via the
+   `dispatcher` and every 10 minutes by the uwh timer, `scripts/ops/notification-queue/`) drains through
+   `lib/notifications/queue-drain.ts`, which holds the `job_leases` lease `notification-queue-drain` so two
+   triggers never drain at once, then calls `lib/services/notification-queue-processor.ts`: reads a batch via the
    `get_pending_notifications` RPC, dedups by entity, retries failures with backoff.
 3. **Route** — `lib/services/notification-service.ts` resolves the channel per send:
    preference check (`is_notification_enabled`), then `getDeliveryChannel()`

@@ -7,8 +7,10 @@ Documentation=https://github.com/PiotrRomanczuk/strummy/tree/main/scripts/ops/no
 After=network-online.target
 # Same checkout as nightly-e2e: the prod-audit cycle resets it to origin/main
 # every 4 hours and nothing edits it. Skips cleanly while it predates this
-# directory, and stays inert until the secret is in place.
+# directory, and stays inert until its config and secret are in place. Config
+# broken after that (wrong mode, empty file) is an alarm, throttled by trigger.sh.
 ConditionPathExists=%h/strummy-prod-e2e/checkout/scripts/ops/notification-queue/trigger.sh
+ConditionPathExists=%h/.config/strummy/notification-queue-prod.env
 ConditionPathExists=%h/.config/strummy/notification-queue-prod.secret
 # The alarm: a failed run (call failed, or mail pending > 1 h past due) mails
 # the journal through home-ops' notifier (ops/elitedesk/unit-failure-mail@).

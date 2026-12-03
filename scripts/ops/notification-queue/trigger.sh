@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Drains Strummy's notification queue: GET /api/cron/process-notification-queue
 # with the CRON_SECRET bearer, the same call the daily Vercel dispatcher makes.
-# Run every 10 minutes by strummy-notification-queue@<instance>.timer on uwh.
+# Run every 10 minutes by strummy-notification-queue.timer (instance prod) on uwh.
 #
 #   trigger.sh prod   → $STRUMMY_BASE_URL from notification-queue-prod.env
 #   trigger.sh dev    → e.g. http://localhost:3000 for a manual test
@@ -14,10 +14,13 @@
 #
 # Exit status — this is the alarm. The unit's OnFailure= mails the journal.
 #   0  queue drained and nothing is pending more than an hour past its due time
-#   1  the call failed (HTTP, success:false) or backlog.isStale — at most once per
+#   1  the call failed (HTTP, success:false), backlog.isStale, or the config is
+#      broken (missing/empty file, secret readable by others) — at most once per
 #      $ALARM_REPEAT_MINUTES (default 360) per instance; runs in between log the
 #      problem and exit 0, so a long outage mails every 6 h, not every 10 min
-#   64 usage / configuration error
+#   64 usage error (bad instance argument) — never from the unit, which passes "prod"
+# A run that finds another drain holding the lease (the daily dispatcher) logs
+# "ok skipped=locked …": the other drain sent the mail, nothing is wrong.
 set -euo pipefail
 
 INSTANCE="${1:?usage: trigger.sh <instance>   (e.g. prod)}"
@@ -29,20 +32,39 @@ SECRET_FILE="$CONFIG_DIR/notification-queue-$INSTANCE.secret"
 ALARM_STAMP="$STATE_DIR/$INSTANCE.alarm"
 
 log() { echo "[notification-queue $INSTANCE] $*"; }
-die() { log "$*" >&2; exit 64; }
+usage() { log "$*" >&2; exit 64; }
 
-[[ "$INSTANCE" =~ ^[a-z0-9-]+$ ]] || die "instance must be [a-z0-9-]+"
-[ -f "$ENV_FILE" ] || die "missing $ENV_FILE (see README.md next to this script)"
-[ -f "$SECRET_FILE" ] || die "missing $SECRET_FILE (see README.md next to this script)"
+# The alarm, throttled: exit 1 (unit fails, OnFailure= mails) at most once per
+# $ALARM_REPEAT_MINUTES; in between log and exit 0.
+raise_alarm() {
+  mkdir -p "$STATE_DIR"
+  local now last
+  now="$(date +%s)"
+  last="$(cat "$ALARM_STAMP" 2>/dev/null || echo 0)"
+  if [ $((now - last)) -lt $((ALARM_REPEAT_MINUTES * 60)) ]; then
+    log "alarm already raised at $(date -d "@$last" '+%F %T' 2>/dev/null || echo "$last") — not repeating yet"
+    exit 0
+  fi
+  echo "$now" >"$ALARM_STAMP"
+  log "ALARM: notification queue is not being delivered on time" >&2
+  exit 1
+}
+
+# A broken config stops every run, so it goes through the same throttle.
+config_error() { log "config error: $*" >&2; raise_alarm; }
+
+[[ "$INSTANCE" =~ ^[a-z0-9-]+$ ]] || usage "instance must be [a-z0-9-]+"
+[ -f "$ENV_FILE" ] || config_error "missing $ENV_FILE (see README.md next to this script)"
+[ -f "$SECRET_FILE" ] || config_error "missing $SECRET_FILE (see README.md next to this script)"
 
 perm="$(stat -c %a "$SECRET_FILE" 2>/dev/null || stat -f %Lp "$SECRET_FILE")"
-[ "${perm: -2}" = "00" ] || die "$SECRET_FILE is mode $perm — chmod 600 it"
+[ "${perm: -2}" = "00" ] || config_error "$SECRET_FILE is mode $perm — chmod 600 it"
 
 # shellcheck disable=SC1090
 . "$ENV_FILE"
-: "${STRUMMY_BASE_URL:?STRUMMY_BASE_URL not set in $ENV_FILE}"
+[ -n "${STRUMMY_BASE_URL:-}" ] || config_error "STRUMMY_BASE_URL not set in $ENV_FILE"
 CRON_SECRET="$(head -n1 "$SECRET_FILE" | tr -d '\r\n')"
-[ -n "$CRON_SECRET" ] || die "$SECRET_FILE is empty"
+[ -n "$CRON_SECRET" ] || config_error "$SECRET_FILE is empty"
 
 URL="${STRUMMY_BASE_URL%/}/api/cron/process-notification-queue"
 BODY="$(mktemp)"
@@ -63,13 +85,4 @@ if [ "${verdict%% *}" = "ok" ]; then
   exit 0
 fi
 
-mkdir -p "$STATE_DIR"
-now="$(date +%s)"
-last="$(cat "$ALARM_STAMP" 2>/dev/null || echo 0)"
-if [ $((now - last)) -lt $((ALARM_REPEAT_MINUTES * 60)) ]; then
-  log "alarm already raised at $(date -d "@$last" '+%F %T' 2>/dev/null || echo "$last") — not repeating yet"
-  exit 0
-fi
-echo "$now" >"$ALARM_STAMP"
-log "ALARM: notification queue is not being delivered on time" >&2
-exit 1
+raise_alarm

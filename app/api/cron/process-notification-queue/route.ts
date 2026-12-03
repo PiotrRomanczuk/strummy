@@ -11,15 +11,17 @@
  *   a day and "1 hour after the lesson" mail, cancellations and retries must
  *   not wait until the next morning.
  *
+ * The two may fire in the same minute (Hobby starts the dispatcher at any
+ * minute of 06:xx). The drain holds a database lease
+ * (`lib/notifications/queue-drain.ts`), so the second caller sends nothing and
+ * answers `skipped: true`; no mail goes out twice.
+ *
  * `backlog.isStale` is true when a row is still pending an hour after it was
  * due; the timer's script turns that into a failed unit (the alarm).
  */
 
 import { NextResponse } from 'next/server';
-import {
-  processQueuedNotifications,
-  retryFailedNotifications,
-} from '@/lib/services/notification-queue-processor';
+import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import {
   logCronStart,
@@ -30,6 +32,8 @@ import { readQueueBacklog } from '@/lib/notifications/queue-backlog';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 
 export const dynamic = 'force-dynamic';
+// Must stay below DRAIN_LEASE_TTL_SECONDS: the lease may not expire under a live drain.
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const authError = verifyCronSecret(request);
@@ -40,11 +44,8 @@ export async function GET(request: Request) {
   try {
     logCronStart('process-notification-queue');
 
-    // Process pending notifications from the queue
-    const queueResult = await processQueuedNotifications(100); // Process up to 100 at a time
-
-    // Also retry failed notifications
-    const retryResult = await retryFailedNotifications();
+    // Due queue rows (up to 100), then failed ones — unless another drain runs.
+    const { skipped, queue: queueResult, retry: retryResult } = await drainNotificationQueue(100);
 
     // Cleanup expired auth rate limit entries
     await cleanupExpiredAuthEntries();
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
     const duration = Date.now() - startTime;
 
     logCronComplete('process-notification-queue', duration, {
+      drain_skipped: skipped,
       queue_processed: queueResult.processed,
       queue_failed: queueResult.failed,
       retry_retried: retryResult.retried,
@@ -66,6 +68,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
+      skipped,
       queue: {
         processed: queueResult.processed,
         failed: queueResult.failed,
