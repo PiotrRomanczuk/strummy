@@ -21,16 +21,17 @@ issue the invoice for a package, the student pays from inFakt's payment link, an
 the lessons once inFakt reports the invoice as paid. Strummy holds no card data and runs no
 payment gateway.
 
-**Maturity: billing works by hand and families can see it; with inFakt configured a sale issues its invoice (tested on the inFakt sandbox), paid status does not come back from inFakt yet.** A held lesson
+**Maturity: billing works by hand and families can see it; with inFakt configured a sale issues its invoice and a payment in inFakt credits the lessons (tested on the inFakt sandbox; production has no key yet).** A held lesson
 takes one off the balance (database trigger); the teacher keeps a price list and the billing
 start date under Settings → Płatności, and on the student page (tab "Rozliczenia") sells a
 package, records a payment or withdraws an unpaid one, and sees the balance and its history
 (`mounted`). Students and parents see the balance, what is due and the price list on
 `/dashboard/billing` and on a home card (`mounted`). With `INFAKT_*` set, the tab also takes the
-payer's invoice details and every sale issues a document in inFakt (`mounted`, sandbox only:
-production has no key). No payment link yet (the account needs Autopay), and a payment in inFakt
-does not reach Strummy yet (`unbuilt`), so the product walkthrough still lists payments under
-"czego NIE ma".
+payer's invoice details, every sale issues a document in inFakt, a payment recorded in inFakt
+marks the package paid (webhook + daily sync) and "Wpłata" marks the document paid in inFakt
+(`mounted`, sandbox only: production has no key). The payment link needs Autopay on the account
+(`unbuilt` until then), so the product walkthrough still lists online payment under "czego NIE
+ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
@@ -192,17 +193,40 @@ shows the invoice number beside an open package.
 | `INFAKT_VAT_RATE`                | `23`, `8`, `5`, `0`, `zw`, `np` — no default (BIL-7)                                                                                            |
 | `INFAKT_VAT_EXEMPTION_REASON_ID` | Required with `zw`; id from `GET /vat_exemptions.json` (1 = art. 113, 4 = art. 43 ust. 1 pkt 27)                                                |
 | `INFAKT_PAYMENT_METHOD`          | `transfer` (default, needs a bank account in inFakt and is what the payment link needs) or `cash` (sandbox without a bank account)              |
-| `INFAKT_WEBHOOK_SECRET`          | Signs `invoice_paid` (part 3)                                                                                                                   |
+| `INFAKT_WEBHOOK_SECRET`          | The webhook's own secret from the inFakt app (shown once); without it the route answers 500                                                     |
 
 A key without kind or rate is `invalid`: sales are kept and their invoices fail with `config`.
 Local development runs against the sandbox (Bitwarden `strummy-dev-infakt-sandbox-key-api-test`);
 `npm run test:rls` drops every `INFAKT_*` so suites never reach a real account.
 
-**Remaining** (part 3): paid status back from inFakt — `app/api/webhooks/infakt/route.ts`, the
-daily reconciliation in the dispatcher, "Wpłata" marking the invoice paid in inFakt. Then one
-real invoice by hand.
+**What exists** (part 3, 2026-11-28): payments both ways, all through the same
+`syncPurchaseInvoice()`. An unpaid sale with a document reads it back; `status === "paid"` in
+inFakt → `settlePurchase()` (`invoice-settle.ts`: `pending → paid` with method `infakt`, then one
+ledger credit — the unique index makes every repeat a no-op). A sale paid by hand ("Wpłata") →
+`POST /invoices/{id}/paid.json` with the same Warsaw day; a refusal sets `failed` and keeps the
+document id, so "Ponów" and the dispatcher retry. Paid status arrives three ways:
 
-**Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-purchase,invoice-error}.ts` ·
+- **Webhook** `app/api/webhooks/infakt/route.ts`: echoes `verification_code` (inFakt checks the
+  address before the secret exists); otherwise fails closed without `INFAKT_WEBHOOK_SECRET` (500)
+  and refuses a bad `X-Infakt-Signature` (401). `invoice_paid` → the document is re-read by the
+  `id` or `uuid` in the body (`infakt-webhook-event.ts`), its numeric id finds the sale, the sync
+  records it. A retryable inFakt error answers 503 so inFakt retries; a document no sale knows is
+  200 `ignored`. Duplicates (same `event.uuid`) are harmless because every step is idempotent.
+- **Daily dispatcher job** `billing-invoices` → `syncOpenPurchaseInvoices()` (`invoice-reconcile.ts`,
+  50 oldest sales that still need a step); `{ skipped }` without a key, `success: false` (dispatcher 500) on an invalid configuration.
+- **"Ponów"** on the sale.
+
+Tested end to end against the real sandbox by an opt-in suite
+(`LIVE_INFAKT_SANDBOX_KEY=… npm run test:rls -- invoice-sandbox`, never in CI).
+
+**Remaining**: the webhook in the inFakt app (needs a public `https` address: Vercel `test` or
+production; Piotr adds it, clicks "Weryfikuj", stores the secret with `secret-put`); a bank
+account and Autopay on the real account (#1099); then one real invoice by hand. Later: a
+proforma turned into a VAT invoice after payment (if the accountant picks proformas), and
+inFakt e-mailing the document (`deliver_via_email`). Withdrawing a package whose document exists
+leaves the document in inFakt.
+
+**Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-payment,invoice-settle,invoice-reconcile,invoice-purchase,invoice-error,infakt-webhook-event}.ts` ·
 `app/actions/billing-invoices.ts` · `components/users/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
 `app/api/webhooks/infakt/route.ts` · `app/api/cron/dispatcher/route.ts`.
 
