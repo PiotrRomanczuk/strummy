@@ -5,7 +5,8 @@
 <p>An opt-in Playwright run (<code>tests/mobile-audit/</code>) that opens every <code>page.tsx</code> of the app at 390px as public visitor, student, teacher and admin, and writes what it measured to JSON: sideways scroll, controls under 44pt and under 28pt, text under 11pt, form fields under 16px, share of text under 17pt, the h1. Page content (<code>&lt;main&gt;</code>) and app chrome are counted apart. It asserts nothing and changes no data.</p>
 <h2>How to run</h2><ol>
 <li>Start <code>npm run dev</code> for the code to audit (dev stack).</li>
-<li><code>PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test --config=playwright.mobile-audit.config.ts</code></li>
+<li>Chromium (anywhere, CI too): <code>PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test --config=playwright.mobile-audit.config.ts --project=chromium</code></li>
+<li>Real Safari in the iOS Simulator (Mac with Xcode, a booted simulator): <code>MOBILE_AUDIT_SIM=&lt;udid&gt; npx playwright test --config=playwright.mobile-audit.config.ts --project=ios-simulator</code>. A proxy on :3101 in front of the dev server adds <code>/__audit/agent.js</code> to every page; Safari signs in as each role (dev accounts), walks every page and posts the numbers back. Watch it in the Simulator; <code>MOBILE_AUDIT_DEBUG=1</code> logs every step. Output: <code>sim-&lt;role&gt;.json</code>.</li>
 <li>Read <code>mobile-audit-out/&lt;role&gt;.json</code>; the console prints one summary line per role.</li></ol>
 <h2>Result on dev a755f348</h2>
 <table><tr><th>Role</th><th>Measured</th><th>Zgodna</th><th>Częściowo</th><th>Niezgodna</th><th>Redirected</th><th>Skipped</th></tr>
@@ -14,8 +15,15 @@
 <tr><td>teacher</td><td>44</td><td>2</td><td>5</td><td>37</td><td>16</td><td>6</td></tr>
 <tr><td>admin</td><td>55</td><td>3</td><td>8</td><td>44</td><td>5</td><td>6</td></tr></table>
 <p>4345 controls: 3147 under 44pt, 1093 under 28pt. Text under 11pt on 83 of 137 measurements, fields under 16px on 51.</p>
+<h2>Chromium vs Safari on the iOS Simulator (same code)</h2>
+<table><tr><th></th><th>Chromium 390px</th><th>Safari iOS 27.2, iPhone 17 (402pt)</th></tr>
+<tr><td>Measured / redirected / skipped</td><td>137 / 57 / 18</td><td>137 / 57 / 18</td></tr>
+<tr><td>Zgodna / Częściowo / Niezgodna</td><td>10 / 15 / 112</td><td>10 / 16 / 111</td></tr>
+<tr><td>Controls under 44pt / 28pt</td><td>3147 / 1093</td><td>3164 / 1161</td></tr>
+<tr><td>Fields under 16px</td><td>227 of 453</td><td>227 of 453</td></tr></table>
+<p>The Chromium numbers hold within a few per cent. One iOS-only finding: Safari turns long numbers in task titles into phone links (no <code>format-detection</code> meta tag).</p>
 <h2>Limits</h2><ul>
-<li>Chromium, not Safari: iOS-only layout bugs (date fields leaving their card) are not seen.</li>
+<li>Neither engine sees an element that leaves its card but stays on screen (date fields, #2305): only the screen edge is checked.</li>
 <li>Does not judge navigation, back button or where the primary action sits.</li>
 <li>Six routes with two dynamic segments or local-only data are skipped; the parent role is not covered.</li>
 <li>A screen with nothing on it measures as compliant.</li></ul>

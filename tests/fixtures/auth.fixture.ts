@@ -60,7 +60,7 @@ interface AuthFixtures {
 }
 
 // Test credentials from environment
-const credentials: Record<Role, AuthCredentials> = {
+export const credentials: Record<Role, AuthCredentials> = {
   admin: {
     email: process.env.TEST_ADMIN_EMAIL || 'admin@dev.local',
     password: process.env.TEST_ADMIN_PASSWORD || 'test123_admin',

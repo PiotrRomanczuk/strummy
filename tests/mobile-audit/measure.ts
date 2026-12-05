@@ -25,7 +25,7 @@ export type Measurement = {
 };
 
 /** Runs in the page. Reads the whole document, not only the first viewport. */
-function measureInPage(): Measurement {
+export function measureInPage(): Measurement {
   const vw = window.innerWidth;
   const label = (el: Element): string => {
     const text = (el.getAttribute('aria-label') || el.textContent || '')
