@@ -89,7 +89,7 @@ export const SongFormCoverUpload = ({ value, onChange, songId }: Props) => {
                 background: 'rgba(0,0,0,.6)',
                 color: 'var(--gold-dim)',
                 borderRadius: 4,
-                fontSize: 9,
+                fontSize: 11,
                 fontFamily: 'var(--mono)',
                 letterSpacing: '.08em',
               }}

@@ -68,7 +68,7 @@ export function RepertoireStatsAiSuggestion({ suggestion, value }: Props) {
           {t.has(`error.${state.error}`) ? t(`error.${state.error}`) : t('error.save-failed')}
         </span>
       )}
-      <span className="basis-full font-mono text-[10.5px] text-[var(--ink-4)]">
+      <span className="basis-full font-mono text-[11px] text-[var(--ink-4)]">
         {suggestion.source}
       </span>
     </div>

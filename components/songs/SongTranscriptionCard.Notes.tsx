@@ -47,7 +47,7 @@ export const TranscriptionNotes = ({ track, first, count, label }: Props) => {
             className="stroke-[var(--rule)]"
             strokeWidth={0.6}
           />
-          <text x={0} y={yFor(pitch) + ROW} className="fill-[var(--ink-4)] font-mono text-[9px]">
+          <text x={0} y={yFor(pitch) + ROW} className="fill-[var(--ink-4)] font-mono text-[11px]">
             {midiName(pitch)}
           </text>
         </g>
@@ -63,7 +63,7 @@ export const TranscriptionNotes = ({ track, first, count, label }: Props) => {
             strokeWidth={i === 0 || i === count ? 0.8 : 0.5}
           />
           {i < count && (
-            <text x={xFor(bar) + 3} y={10} className="fill-[var(--ink-4)] font-mono text-[9px]">
+            <text x={xFor(bar) + 3} y={10} className="fill-[var(--ink-4)] font-mono text-[11px]">
               {bar}
             </text>
           )}

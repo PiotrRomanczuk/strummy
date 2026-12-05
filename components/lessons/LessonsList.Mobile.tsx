@@ -155,7 +155,7 @@ export async function LessonsListMobile({
                 gap: 8,
                 padding: '8px 4px',
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: 'var(--ink-4)',
                 textTransform: 'uppercase',
                 letterSpacing: '.14em',
@@ -187,7 +187,7 @@ export async function LessonsListMobile({
                     <span
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         color: 'var(--ink-4)',
                         padding: '2px 6px',
                         background: 'var(--rule-2)',

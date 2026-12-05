@@ -46,7 +46,7 @@ const Card = ({ title, children }: { title: string; children: React.ReactNode })
         padding: '16px 22px 12px',
         borderBottom: '1px solid var(--rule)',
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         textTransform: 'uppercase',
         letterSpacing: '.14em',
         color: 'var(--gold-2)',

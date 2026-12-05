@@ -54,7 +54,7 @@ export function AdminAuditCard({
                 style={{
                   padding: '4px 10px',
                   borderRadius: 999,
-                  fontSize: 10,
+                  fontSize: 11,
                   cursor: 'pointer',
                   textTransform: 'capitalize',
                   border: isActive ? '1px solid var(--ink)' : '1px solid var(--rule)',
@@ -100,7 +100,7 @@ export function AdminAuditCard({
           <div
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-4)',
               whiteSpace: 'nowrap',
             }}

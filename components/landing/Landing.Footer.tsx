@@ -97,7 +97,7 @@ export const LandingFooter = async () => {
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 letterSpacing: '.18em',
                 textTransform: 'uppercase',
                 color: 'var(--ink-4)',

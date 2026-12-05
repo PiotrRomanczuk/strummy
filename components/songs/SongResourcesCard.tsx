@@ -44,7 +44,7 @@ const ResourceRow = ({
         style={{
           display: 'block',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',

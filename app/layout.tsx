@@ -37,6 +37,9 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
     title: 'Strummy',
   },
+  // Safari turns long digit runs (ids, dates, amounts) into tel: links that
+  // the user did not ask for. Real phone numbers use explicit tel: links.
+  formatDetection: { telephone: false },
 };
 
 export const viewport = {

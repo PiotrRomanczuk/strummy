@@ -30,7 +30,7 @@ export const SongLinkRow = async ({ song }: { song: SongMissingLink }) => {
         </Link>
         <div className="text-[13px] text-[var(--ink-3)]">{song.author || t('linksNoAuthor')}</div>
         {meta.length > 0 && (
-          <div className="font-[family-name:var(--mono)] text-[10px] uppercase tracking-[.06em] text-[var(--ink-4)]">
+          <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.06em] text-[var(--ink-4)]">
             {meta.join(' · ')}
           </div>
         )}

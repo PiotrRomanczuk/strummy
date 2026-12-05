@@ -38,7 +38,7 @@ const toggleStyle = (hasNote: boolean): CSSProperties => ({
   background: 'none',
   color: hasNote ? 'var(--gold-2)' : 'var(--ink-4)',
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.1em',
   cursor: 'pointer',

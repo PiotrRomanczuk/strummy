@@ -52,7 +52,7 @@ export function ChordMap({ songs, knownShapes, knownSongCount, studentName }: Pr
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-16 pt-7 text-[var(--ink)] sm:px-8">
       <header className="flex flex-col gap-2">
-        <p className="font-[family-name:var(--mono)] text-[10px] uppercase tracking-[0.14em] text-[var(--gold-2)]">
+        <p className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--gold-2)]">
           {t('eyebrow')}
         </p>
         <h1 className="m-0 font-[family-name:var(--serif)] text-3xl font-medium italic tracking-[-0.02em]">

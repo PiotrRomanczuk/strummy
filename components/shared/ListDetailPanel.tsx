@@ -32,7 +32,7 @@ const openLinkStyle: CSSProperties = {
 
 const eyebrowStyle: CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.14em',

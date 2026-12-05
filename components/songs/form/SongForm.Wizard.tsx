@@ -46,7 +46,7 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             letterSpacing: '.14em',
             textTransform: 'uppercase',

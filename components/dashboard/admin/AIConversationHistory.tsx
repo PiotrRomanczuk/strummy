@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { History, Plus, Trash2, Loader2 } from 'lucide-react';
@@ -67,9 +61,7 @@ export function AIConversationHistory({
           )}
 
           {!isLoading && conversations.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              No conversations yet
-            </p>
+            <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
           )}
 
           <div className="flex flex-col gap-1 overflow-y-auto max-h-[calc(100vh-12rem)]">
@@ -86,10 +78,10 @@ export function AIConversationHistory({
                     {conv.title || 'Untitled conversation'}
                   </p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                    <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
                       {conv.context_type}
                     </Badge>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       {formatDate(conv.updated_at)}
                     </span>
                   </div>

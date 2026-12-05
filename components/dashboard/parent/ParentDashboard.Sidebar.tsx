@@ -35,7 +35,7 @@ const LessonRow = ({
         <div
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             letterSpacing: '.08em',
           }}
