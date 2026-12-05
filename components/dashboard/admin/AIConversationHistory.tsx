@@ -78,10 +78,10 @@ export function AIConversationHistory({
                     {conv.title || 'Untitled conversation'}
                   </p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                       {conv.context_type}
                     </Badge>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[10px] text-muted-foreground">
                       {formatDate(conv.updated_at)}
                     </span>
                   </div>
