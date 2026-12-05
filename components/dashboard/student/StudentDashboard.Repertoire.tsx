@@ -73,6 +73,7 @@ export function StudentRepertoireCard({ songs, agoBySong }: Props) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setFilter(key)}
+                className="ui-tap"
                 style={{
                   padding: '4px 10px',
                   border: 'none',

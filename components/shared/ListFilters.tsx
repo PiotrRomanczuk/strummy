@@ -113,7 +113,7 @@ export const FilterChipRow = ({
           href={chip.href}
           role="button"
           aria-pressed={chip.isActive}
-          className={chip.isActive ? undefined : 'ui-chip'}
+          className={chip.isActive ? 'ui-tap' : 'ui-chip'}
           style={chipStyle(chip.isActive, chip.color)}
         >
           {chip.icon}
