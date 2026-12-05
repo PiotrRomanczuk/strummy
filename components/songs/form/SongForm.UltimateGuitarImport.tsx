@@ -84,6 +84,7 @@ export const SongFormUltimateGuitarImport = ({ onApply }: Props) => {
     <div style={boxStyle}>
       <button
         type="button"
+        className="ui-tap-row"
         style={headingStyle}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
