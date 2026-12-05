@@ -453,6 +453,15 @@
     "filterTechniqueLabel": "Technique",
     "filterByTechniqueAria": "Filter by technique",
     "filterAnyTechniqueOption": "Any technique",
+    "filterDifficultyLabel": "From the recording",
+    "filterByDifficultyAria": "Filter by difficulty measured from the recording",
+    "filterAnyDifficultyOption": "Any difficulty",
+    "difficultyFilter": {
+      "no_barre": "No barre chords",
+      "easy_changes": "Slow chord changes",
+      "steady_strum": "Steady strumming"
+    },
+    "suggestedLevel": "Level from the recording: {level}",
     "authorPlaceholder": "Author…",
     "filterByAuthorAria": "Filter by author",
     "searchPlaceholder": "Search by title…",

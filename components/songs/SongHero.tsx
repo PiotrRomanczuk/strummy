@@ -13,6 +13,7 @@ import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroDeleteButton } from './SongHero.DeleteButton';
 import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
+import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 
 type Props = {
   song: Song;
@@ -185,6 +186,7 @@ export const SongHero = async ({
                 <span>{levelLabel(song.level, t)}</span>
               </>
             )}
+            {!song.level && canEdit && <SongHeroSuggestedLevel songId={song.id} />}
             {song.release_year != null && (
               <>
                 <span>·</span>
