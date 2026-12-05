@@ -211,6 +211,7 @@
         "likes_count",
         "metrics_updated_at",
         "notes",
+        "owner_id",
         "platform",
         "published_at",
         "saves_count",
@@ -246,7 +247,16 @@
     },
     "fretboard_presets": { "keep": ["created_at", "id", "name", "profile_id", "query"] },
     "hashtag_sets": {
-      "keep": ["created_at", "description", "hashtags", "id", "is_active", "name", "updated_at"]
+      "keep": [
+        "created_at",
+        "description",
+        "hashtags",
+        "id",
+        "is_active",
+        "name",
+        "owner_id",
+        "updated_at"
+      ]
     },
     "in_app_notifications": {
       "keep": [
