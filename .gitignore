@@ -159,3 +159,6 @@ docs/product-walkthrough/shots/*.png
 
 # strummy-dev-agent scratch (scripts/ops/dev-agent) — context in, result.json out
 /.dev-agent/
+
+# Mobile standard audit output (tests/mobile-audit)
+mobile-audit-out/
