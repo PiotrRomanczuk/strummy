@@ -75,7 +75,7 @@ export const Field = ({
               title={openHref}
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 9,
+                fontSize: 11,
                 color: 'var(--gold-2)',
                 textTransform: 'uppercase',
                 letterSpacing: '.12em',

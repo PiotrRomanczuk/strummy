@@ -69,7 +69,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             whiteSpace: 'nowrap',
           }}
@@ -85,7 +85,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
               border: 'none',
               background: 'transparent',
               color: 'var(--ink-4)',
-              fontSize: 10,
+              fontSize: 11,
               cursor: 'pointer',
               fontFamily: 'var(--mono)',
               textTransform: 'uppercase',

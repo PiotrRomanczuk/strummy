@@ -50,7 +50,7 @@ export const LessonsCard = ({ lessons }: Props) => {
               <div
                 style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   textTransform: 'uppercase',
                   letterSpacing: '.08em',

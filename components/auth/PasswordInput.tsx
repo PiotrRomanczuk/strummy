@@ -157,7 +157,7 @@ function PasswordInput({
             >
               {t(`strength${strength.level}`)}
             </span>
-            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground">
               {strength.metCount}/4
             </span>
           </div>

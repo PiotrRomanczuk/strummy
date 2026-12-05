@@ -53,7 +53,7 @@ const AssignmentEntry = async ({ item, isFirst }: { item: LessonAssignment; isFi
           color: '#fff',
           display: 'grid',
           placeItems: 'center',
-          fontSize: 10,
+          fontSize: 11,
           flex: '0 0 16px',
         }}
         aria-hidden

@@ -79,7 +79,7 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
             : t('inviteInlineButtonLabel')}
       </button>
       {error && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--danger)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)' }}>
           {error}
         </span>
       )}

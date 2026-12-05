@@ -67,7 +67,7 @@ export const SegmentTile = ({
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         color: 'var(--ink-4)',
         textTransform: 'uppercase',
         letterSpacing: '.12em',
@@ -130,7 +130,7 @@ export const LevelCard = ({
           color: '#fff',
           display: 'grid',
           placeItems: 'center',
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: 600,
         }}
       >

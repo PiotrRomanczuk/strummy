@@ -125,7 +125,7 @@ export async function StudentAchievementsCard({
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: a.isUnlocked ? 'var(--success)' : 'var(--ink-4)',
               }}
             >

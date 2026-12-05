@@ -24,7 +24,7 @@ type Props = {
 
 const META_ITEM: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 9,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.16em',
@@ -254,7 +254,7 @@ export const SongHero = async ({
                       key={tag}
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         padding: '4px 9px',
                         background: 'var(--paper)',
                         border: '1px solid var(--rule)',

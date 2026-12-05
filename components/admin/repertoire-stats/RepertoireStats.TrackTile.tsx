@@ -33,9 +33,9 @@ export function RepertoireStatsTrackTile({ profile, songs, names, labels, format
         className={`grid items-center gap-x-2.5 gap-y-1.5 ${range ? 'grid-cols-[14px_48px_minmax(0,1fr)_minmax(0,1.2fr)]' : 'grid-cols-[14px_48px_minmax(0,1fr)]'}`}
       >
         <span />
-        <StatsLabel className="text-[9.5px]">{labels.plays}</StatsLabel>
-        <StatsLabel className="text-[9.5px]">{labels.perBar}</StatsLabel>
-        {range && <StatsLabel className="text-[9.5px]">{labels.range}</StatsLabel>}
+        <StatsLabel className="text-[11px]">{labels.plays}</StatsLabel>
+        <StatsLabel className="text-[11px]">{labels.perBar}</StatsLabel>
+        {range && <StatsLabel className="text-[11px]">{labels.range}</StatsLabel>}
         {songs.map((song, i) => {
           const track = profile.songs[i];
           if (!track) {
@@ -84,7 +84,7 @@ export function RepertoireStatsTrackTile({ profile, songs, names, labels, format
         })}
       </div>
       {range && (
-        <div className="mt-2 flex justify-end font-mono text-[10px] text-[var(--ink-4)]">
+        <div className="mt-2 flex justify-end font-mono text-[11px] text-[var(--ink-4)]">
           {labels.repertoire}: {note(range[0], names)}–{note(range[1], names)}
         </div>
       )}

@@ -41,7 +41,7 @@ export default function HashtagSetPicker({ selectedIds, onChange }: Props) {
               title={s.hashtags.join(' ')}
             >
               {s.name}
-              <span className="ml-1 text-[10px] opacity-70">{s.hashtags.length}</span>
+              <span className="ml-1 text-[11px] opacity-70">{s.hashtags.length}</span>
             </Badge>
           </button>
         );

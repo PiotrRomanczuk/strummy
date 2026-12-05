@@ -39,7 +39,7 @@ const chipStyle = (isActive: boolean, color?: string): CSSProperties => ({
 
 const countStyle = (isActive: boolean, hasColor: boolean): CSSProperties => ({
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: isActive && !hasColor ? 'rgba(255,255,255,.6)' : 'var(--ink-4)',
 });
 

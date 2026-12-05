@@ -1194,7 +1194,7 @@
   background: var(--gold-tint);
   color: var(--gold-2);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1490,7 +1490,7 @@
     display: block !important;
     white-space: nowrap;
     font-family: var(--mono) !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
     font-weight: 400 !important;
     color: var(--ink-4) !important;
     letter-spacing: 0.14em !important;
@@ -1785,7 +1785,7 @@
     height: auto;
     border: none;
     background: none;
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 .theme-strummy .ui-quiz-page {
@@ -1890,7 +1890,7 @@
    it take the Claude Design auth styling — mono labels, paper fields, ink CTA. */
 .theme-strummy .ui-auth label {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--ink-4);
   text-transform: uppercase;

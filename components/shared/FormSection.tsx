@@ -73,7 +73,7 @@ export const FormSection = ({
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             letterSpacing: '.14em',
             textTransform: 'uppercase',

@@ -17,7 +17,7 @@ export const headerStyle: CSSProperties = {
   borderBottom: '1px solid var(--rule)',
   background: 'var(--rule-2)',
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.14em',
   color: 'var(--ink-4)',

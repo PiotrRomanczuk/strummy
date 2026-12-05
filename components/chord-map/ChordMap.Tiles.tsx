@@ -40,7 +40,7 @@ export function ChordMapTiles({ tiles, onToggle }: Props) {
               <span className="text-[11px] tabular-nums">
                 {t('tileSongs', { count: tile.songCount })}
               </span>
-              <span className="min-h-[14px] font-[family-name:var(--mono)] text-[10px] uppercase tracking-[0.1em] text-[var(--gold-2)]">
+              <span className="min-h-[14px] font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.1em] text-[var(--gold-2)]">
                 {tile.isKnown
                   ? t('tileKnown')
                   : tile.gain > 0

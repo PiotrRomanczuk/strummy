@@ -60,11 +60,11 @@ export const SongLibraryCard = async ({
             borderBottom: '1px solid var(--rule)',
           }}
         >
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--gold-2)' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--gold-2)' }}>
             <span
               style={{
                 display: 'block',
-                fontSize: 9,
+                fontSize: 11,
                 color: 'var(--ink-4)',
                 letterSpacing: '.1em',
               }}
@@ -97,7 +97,7 @@ export const SongLibraryCard = async ({
           <div
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-3)',
               textAlign: 'right',
             }}
