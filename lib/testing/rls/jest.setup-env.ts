@@ -55,3 +55,17 @@ function routeMailToMailpit(): void {
 }
 
 routeMailToMailpit();
+
+/**
+ * Sales made under test would otherwise issue invoices in whatever inFakt
+ * account `.env.local` names (the sandbox on a developer's Mac). Suites that
+ * exercise invoicing inject a fake inFakt client instead; the opt-in live
+ * sandbox suite reads its key from `LIVE_INFAKT_SANDBOX_KEY`, which this keeps.
+ */
+function dropInfaktConfig(): void {
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith('INFAKT_')) delete process.env[key];
+  }
+}
+
+dropInfaktConfig();
