@@ -228,7 +228,7 @@ async function generatePDF(data: ExportData): Promise<Buffer> {
       ]),
       headStyles: { fillColor: [68, 114, 196] },
       alternateRowStyles: { fillColor: [245, 247, 250] },
-      styles: { fontSize: 11 },
+      styles: { fontSize: 9 },
     });
   }
 
@@ -253,7 +253,7 @@ async function generatePDF(data: ExportData): Promise<Buffer> {
         ]),
       headStyles: { fillColor: [40, 167, 69] },
       alternateRowStyles: { fillColor: [245, 247, 250] },
-      styles: { fontSize: 11 },
+      styles: { fontSize: 9 },
       columnStyles: {
         3: { cellWidth: 50 },
       },
