@@ -40,6 +40,7 @@ const HeroRoleToggle = ({
           role="tab"
           aria-selected={role === r}
           onClick={() => onChange(r)}
+          className="ui-tap"
           style={{
             padding: '7px 16px',
             borderRadius: 999,

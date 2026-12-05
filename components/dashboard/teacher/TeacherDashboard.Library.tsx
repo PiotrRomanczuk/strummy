@@ -78,6 +78,7 @@ export const SongLibraryCard = async ({
           <Link
             prefetch={false}
             href={`/dashboard/songs/${s.id}`}
+            className="max-md:flex max-md:min-h-11 max-md:flex-col max-md:justify-center"
             style={{ minWidth: 0, color: 'inherit', textDecoration: 'none' }}
           >
             <div

@@ -128,7 +128,7 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
       <DataListTitle>
         <Link
           href={`/dashboard/songs/${entry.song.id}`}
-          className="max-md:py-3"
+          className="max-md:py-[13px]"
           style={titleLinkStyle}
         >
           {entry.song.title}

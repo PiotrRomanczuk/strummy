@@ -74,6 +74,7 @@ export const SystemLogsTable = ({ rows, filters }: Props) => (
       />
       <button
         type="submit"
+        className="max-md:min-h-11"
         style={{
           padding: '8px 16px',
           borderRadius: 6,
