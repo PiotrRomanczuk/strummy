@@ -100,6 +100,13 @@ jest.mock('@/lib/services/notification-queue-processor', () => ({
   processQueuedNotifications: jest.fn(),
   retryFailedNotifications: jest.fn(),
 }));
+// The queue job drains under a database lease (lib/notifications/queue-drain.ts);
+// here the lease is always free.
+jest.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    rpc: jest.fn().mockResolvedValue({ data: true, error: null }),
+  }),
+}));
 jest.mock('@/lib/auth/rate-limiter', () => ({
   cleanupExpiredAuthEntries: jest.fn(),
 }));
