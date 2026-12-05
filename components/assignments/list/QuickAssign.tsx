@@ -146,6 +146,7 @@ export const QuickAssign = ({
                   role="radio"
                   aria-checked={isOn}
                   onClick={() => setSubmissionType(opt)}
+                  className="ui-tap"
                   style={{
                     padding: '6px 10px',
                     borderRadius: 6,

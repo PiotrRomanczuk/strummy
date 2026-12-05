@@ -80,6 +80,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
           <button
             type="button"
             onClick={() => onMarkRead(n.id)}
+            className="ui-tap"
             style={{
               padding: 0,
               border: 'none',
