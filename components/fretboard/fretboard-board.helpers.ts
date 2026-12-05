@@ -15,6 +15,8 @@ export interface BoardGeometry {
   boardWidth: number;
   boardHeight: number;
   fretWidth: number;
+  /** Distance between two strings: the height of one tap row. */
+  stringGap: number;
   /** Vertical center of a string, top (high e) to bottom (low E). */
   stringY: (row: number) => number;
   /** Horizontal center of a fret column (0 = open strings). */
@@ -36,6 +38,7 @@ export function boardGeometry(width: number, height: number): BoardGeometry {
     boardWidth,
     boardHeight,
     fretWidth,
+    stringGap: boardHeight / (DISPLAY_STRINGS.length - 1),
     stringY: (row) => padTop + (boardHeight * row) / (DISPLAY_STRINGS.length - 1),
     fretX: (fret) => left + (fret + 0.5) * fretWidth,
     fretWireX: (fret) => left + fret * fretWidth,
