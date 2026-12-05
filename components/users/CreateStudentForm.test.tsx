@@ -169,7 +169,8 @@ describe('CreateStudentForm', () => {
     it('does not create the student twice on a second submit', async () => {
       submitWithEmail();
       await screen.findByText('Student saved, but the invitation was not sent.');
-      fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+      // The panel renders inside the transition; the button reads "Add student" again only once it ends.
+      fireEvent.click(await screen.findByRole('button', { name: 'Add student' }));
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
