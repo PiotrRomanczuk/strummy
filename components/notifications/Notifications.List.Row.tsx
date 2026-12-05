@@ -58,6 +58,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
           onClick={() => {
             if (!n.is_read) onMarkRead(n.id);
           }}
+          className="max-md:min-h-11"
           style={{ minWidth: 0, textDecoration: 'none', color: 'inherit', display: 'block' }}
         >
           {body}
