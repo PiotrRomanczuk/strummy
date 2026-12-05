@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Mobile standard audit</title>
+<style>body{font:15px/1.5 system-ui;max-width:800px;margin:24px auto;padding:0 16px}td,th{border:1px solid #ccc;padding:4px 8px}table{border-collapse:collapse}</style>
+<h1>Mobile standard audit</h1><p><b>Date</b>: 2026-12-05</p>
+<h2>What it is</h2>
+<p>An opt-in Playwright run (<code>tests/mobile-audit/</code>) that opens every <code>page.tsx</code> of the app at 390px as public visitor, student, teacher and admin, and writes what it measured to JSON: sideways scroll, controls under 44pt and under 28pt, text under 11pt, form fields under 16px, share of text under 17pt, the h1. Page content (<code>&lt;main&gt;</code>) and app chrome are counted apart. It asserts nothing and changes no data.</p>
+<h2>How to run</h2><ol>
+<li>Start <code>npm run dev</code> for the code to audit (dev stack).</li>
+<li><code>PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test --config=playwright.mobile-audit.config.ts</code></li>
+<li>Read <code>mobile-audit-out/&lt;role&gt;.json</code>; the console prints one summary line per role.</li></ol>
+<h2>Result on dev a755f348</h2>
+<table><tr><th>Role</th><th>Measured</th><th>Zgodna</th><th>Częściowo</th><th>Niezgodna</th><th>Redirected</th><th>Skipped</th></tr>
+<tr><td>public</td><td>12</td><td>2</td><td>0</td><td>10</td><td>2</td><td>0</td></tr>
+<tr><td>student</td><td>26</td><td>3</td><td>2</td><td>21</td><td>34</td><td>6</td></tr>
+<tr><td>teacher</td><td>44</td><td>2</td><td>5</td><td>37</td><td>16</td><td>6</td></tr>
+<tr><td>admin</td><td>55</td><td>3</td><td>8</td><td>44</td><td>5</td><td>6</td></tr></table>
+<p>4345 controls: 3147 under 44pt, 1093 under 28pt. Text under 11pt on 83 of 137 measurements, fields under 16px on 51.</p>
+<h2>Limits</h2><ul>
+<li>Chromium, not Safari: iOS-only layout bugs (date fields leaving their card) are not seen.</li>
+<li>Does not judge navigation, back button or where the primary action sits.</li>
+<li>Six routes with two dynamic segments or local-only data are skipped; the parent role is not covered.</li>
+<li>A screen with nothing on it measures as compliant.</li></ul>
