@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>2026-12-05 — Song difficulty filter (from the recording)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; }
+  h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+  code, pre { background: #f4f4f4; border-radius: 4px; padding: .1rem .3rem; font-size: .9em; }
+  pre { padding: .8rem; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
+  .note { background: #fff8e1; border-left: 4px solid #f0b400; padding: .6rem .9rem; }
+</style>
+</head>
+<body>
+<h1>Song difficulty filter — measured from the recording</h1>
+<p><strong>Date</strong>: 2026-12-05 · <strong>Branch</strong>: <code>feat/song-difficulty-filter</code> · <strong>Task</strong>: OpenProject #2420</p>
+
+<h2>What was done</h2>
+<ul>
+  <li><strong>Migration</strong> <code>20261205120000_song_difficulty_metrics.sql</code>: security-definer function
+    <code>public.song_difficulty_metrics()</code> returning, per non-deleted song with an analysis, only
+    <code>barre_share</code>, <code>chord_changes_per_bar</code>, <code>strum_off_beat</code>, <code>strum_sixteenths</code>,
+    <code>chord_count</code> from <code>song_analyses.analysis-&gt;'metrics'</code>. Executable by <code>authenticated</code> only; anon is revoked.
+    <code>song_analyses</code> itself stays staff-only.</li>
+  <li><strong>Rules</strong> in <code>lib/music-theory/song-difficulty.ts</code>: three filters and <code>suggestedLevel()</code>.</li>
+  <li><strong>Song list</strong>: new select "Z nagrania / From the recording" next to "Technika", URL param
+    <code>?difficulty=no_barre|easy_changes|steady_strum</code>, counted in the active-filter badge, combined with the technique filter
+    (intersection). Songs without analysis drop out only while a difficulty filter is on.</li>
+  <li><strong>Song page (staff)</strong>: when <code>songs.level</code> is empty, the hero eyebrow shows "Poziom z nagrania: …".
+    Read-only — nothing is written to <code>songs.level</code>. Students never see it.</li>
+</ul>
+
+<h2>Thresholds (checked on the dev catalog, 373 of 468 songs with metrics)</h2>
+<table>
+  <tr><th>Filter</th><th>Rule</th><th>Songs kept</th></tr>
+  <tr><td>Bez barré / No barre chords</td><td>barre_share ≤ 0.05</td><td>69 (18%)</td></tr>
+  <tr><td>Wolne zmiany akordów / Slow chord changes</td><td>chord_changes_per_bar ≤ 0.7</td><td>97 (26%)</td></tr>
+  <tr><td>Równe bicie / Steady strumming</td><td>strum_off_beat ≤ 0.5 and strum_sixteenths ≤ 0.15</td><td>59 (16%)</td></tr>
+</table>
+<p>The first proposal (changes ≤ 0.5, off-beat ≤ 0.3, sixteenths ≤ 0.1) would have kept 43 and about 10 songs — off-beat share is rarely
+below 0.4 in this catalog. Suggested level on dev: 88 beginner, 208 intermediate, 77 advanced.</p>
+
+<h2>How to test manually</h2>
+<div class="note">Not run in a browser in this session — only automated tests (unit, integration, RLS against the dev stack).
+The migration is applied to <code>StrummyDevelopment</code>, so the steps below work against the dev stack.</div>
+<ol>
+  <li><code>npm run dev</code> (with <code>.env.local</code> pointing at the dev stack), sign in as a teacher.</li>
+  <li>Open <code>/dashboard/songs</code>. Expect a "Z nagrania" select with "Dowolna trudność" + three options.</li>
+  <li>Pick "Bez barré" → URL gets <code>?difficulty=no_barre</code>, the list shows ~69 songs, the filter badge counts 1.</li>
+  <li>Also pick a technique (e.g. "Slajdy") → only songs that pass both remain; badge counts 2.</li>
+  <li>Pick "Dowolna trudność" → param removed, full list back.</li>
+  <li>Sign in as a student, repeat step 3 → same songs (the numbers come through the RPC; the student still cannot read <code>song_analyses</code>).</li>
+  <li>As a teacher open a song with an analysis and no level (dev: 40 songs have no level; pick one that also has an analysis).
+    Expect "Poziom z nagrania: Początkujący/Średniozaawansowany/Zaawansowany" in the hero eyebrow. A song with a level shows only that level.
+    As a student the hint never appears.</li>
+  <li>Edge: <code>?difficulty=foo</code> → ignored, full list.</li>
+</ol>
+
+<h2>Automated checks</h2>
+<pre>npx jest lib/music-theory/song-difficulty lib/services/song-difficulty-queries \
+  lib/services/__tests__/songs-list-queries components/songs/SongsList.FiltersForm components/songs/SongHero
+npx jest --config jest.config.rls.ts lib/testing/rls/__tests__/song-difficulty-metrics.rls.test.ts
+npm run lint &amp;&amp; npm run typecheck &amp;&amp; npm test &amp;&amp; npm run test:integration</pre>
+</body>
+</html>

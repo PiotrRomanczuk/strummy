@@ -453,6 +453,15 @@
     "filterTechniqueLabel": "Technika",
     "filterByTechniqueAria": "Filtruj po technice",
     "filterAnyTechniqueOption": "Dowolna technika",
+    "filterDifficultyLabel": "Z nagrania",
+    "filterByDifficultyAria": "Filtruj po trudności zmierzonej z nagrania",
+    "filterAnyDifficultyOption": "Dowolna trudność",
+    "difficultyFilter": {
+      "no_barre": "Bez barré",
+      "easy_changes": "Wolne zmiany akordów",
+      "steady_strum": "Równe bicie"
+    },
+    "suggestedLevel": "Poziom z nagrania: {level}",
     "authorPlaceholder": "Autor…",
     "filterByAuthorAria": "Filtruj po autorze",
     "searchPlaceholder": "Szukaj po tytule…",
