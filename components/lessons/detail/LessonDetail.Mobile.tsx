@@ -86,7 +86,12 @@ export async function LessonDetailMobile({
   return (
     <div>
       <div style={{ padding: '4px 0 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Link href="/dashboard/lessons" aria-label={t('mobileBack')} style={circle}>
+        <Link
+          href="/dashboard/lessons"
+          aria-label={t('mobileBack')}
+          className="ui-tap"
+          style={circle}
+        >
           <ArrowLeft size={13} />
         </Link>
         {lesson.lessonTeacherNumber != null && (
@@ -99,6 +104,7 @@ export async function LessonDetailMobile({
           <Link
             href={`/dashboard/lessons/${lesson.id}/edit`}
             aria-label={t('editLesson')}
+            className="ui-tap"
             style={{ ...circle, borderRadius: 8, width: 30, height: 28 }}
           >
             <Pencil size={12} />

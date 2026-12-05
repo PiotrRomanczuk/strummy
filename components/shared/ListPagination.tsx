@@ -50,6 +50,7 @@ export const ListPagination = ({ page, totalPages, hrefForPage, labels }: Props)
         href={hrefForPage(page - 1)}
         aria-disabled={!hasPrev}
         style={linkStyle(hasPrev)}
+        className="ui-tap"
       >
         {labels.prev}
       </Link>
@@ -68,6 +69,7 @@ export const ListPagination = ({ page, totalPages, hrefForPage, labels }: Props)
         href={hrefForPage(page + 1)}
         aria-disabled={!hasNext}
         style={linkStyle(hasNext)}
+        className="ui-tap"
       >
         {labels.next}
       </Link>

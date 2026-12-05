@@ -89,6 +89,7 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
           onClick={removeLast}
           disabled={beats.length === 0}
           style={stepBtnStyle(beats.length === 0)}
+          className="ui-tap"
           aria-label={t('formRemoveLastBeatAria')}
         >
           −
@@ -98,6 +99,7 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
           onClick={add}
           disabled={beats.length >= MAX_BEATS}
           style={stepBtnStyle(beats.length >= MAX_BEATS)}
+          className="ui-tap"
           aria-label={t('formAddBeatAria')}
         >
           +
