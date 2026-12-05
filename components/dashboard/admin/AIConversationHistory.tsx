@@ -1,6 +1,12 @@
 'use client';
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { History, Plus, Trash2, Loader2 } from 'lucide-react';
@@ -61,7 +67,9 @@ export function AIConversationHistory({
           )}
 
           {!isLoading && conversations.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
+            <p className="text-sm text-muted-foreground text-center py-8">
+              No conversations yet
+            </p>
           )}
 
           <div className="flex flex-col gap-1 overflow-y-auto max-h-[calc(100vh-12rem)]">
