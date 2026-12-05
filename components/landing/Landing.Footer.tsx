@@ -16,6 +16,7 @@ const SocialIconLink = ({
     href={href}
     {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     aria-label={label}
+    className="ui-tap"
     style={{
       width: 32,
       height: 32,

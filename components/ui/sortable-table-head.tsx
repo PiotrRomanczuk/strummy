@@ -42,7 +42,7 @@ export function SortableTableHead({
         type="button"
         onClick={() => onSort(sortKey)}
         className={cn(
-          'inline-flex items-center gap-1 hover:text-foreground transition-colors',
+          'inline-flex items-center gap-1 hover:text-foreground transition-colors max-md:min-h-11',
           align === 'right' && 'flex-row-reverse',
           align === 'center' && 'mx-auto',
           isActive ? 'text-foreground' : 'text-muted-foreground'

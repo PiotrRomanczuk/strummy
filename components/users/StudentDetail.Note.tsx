@@ -55,6 +55,7 @@ export const TeacherNoteCard = ({ lessons }: { lessons: StudentRecentLesson[] })
               <span>{relativeDaysLabel(n.scheduledAt, locale)}</span>
               <Link
                 href={`/dashboard/lessons/${n.id}`}
+                className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
                 style={{ color: 'var(--gold-2)', textDecoration: 'none' }}
               >
                 {t('detailNoteOpenLessonLink')}

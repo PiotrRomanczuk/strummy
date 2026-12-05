@@ -34,6 +34,7 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
       >
         <Link
           href="/dashboard/songs"
+          className="ui-tap"
           style={{
             fontFamily: 'var(--serif)',
             fontSize: 14,
@@ -59,6 +60,7 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
           form={formId}
           disabled={isPending}
           onClick={onDraft}
+          className="ui-tap"
           style={{
             border: 'none',
             background: 'transparent',
@@ -87,7 +89,7 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
         </em>{' '}
         · {t(`wizardStep${step}`)}
       </h1>
-      <div style={{ display: 'flex', gap: 4, marginTop: 14 }}>
+      <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
         {NUMERALS.map((_, i) => (
           <button
             key={i}
@@ -95,17 +97,21 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
             aria-label={t('wizardGoToStep', { n: i + 1 })}
             aria-current={i + 1 === step ? 'step' : undefined}
             onClick={() => onStep(i + 1)}
-            style={{
-              flex: 1,
-              height: 4,
-              borderRadius: 2,
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              background:
-                i + 1 === step ? 'var(--gold-2)' : i + 1 < step ? 'var(--ink-2)' : 'var(--rule-2)',
-            }}
-          />
+            className="flex h-11 flex-1 cursor-pointer items-center border-none bg-transparent p-0"
+          >
+            {/* The bar stays 4px; the button around it is the 44pt target. */}
+            <span
+              className="block h-1 w-full rounded-sm"
+              style={{
+                background:
+                  i + 1 === step
+                    ? 'var(--gold-2)'
+                    : i + 1 < step
+                      ? 'var(--ink-2)'
+                      : 'var(--rule-2)',
+              }}
+            />
+          </button>
         ))}
       </div>
     </div>

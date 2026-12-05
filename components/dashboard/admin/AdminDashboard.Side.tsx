@@ -70,6 +70,7 @@ export const AdminPendingCard = ({
         </div>
         <Link
           href={`/dashboard/users/${p.id}`}
+          className="ui-tap"
           style={{
             padding: '4px 10px',
             borderRadius: 6,
@@ -132,6 +133,7 @@ export const AdminAssistantStrip = ({ topName }: { topName: string | null }) => 
       </div>
       <Link
         href="/dashboard/ai"
+        className="ui-tap"
         style={{
           padding: '8px 14px',
           borderRadius: 8,
