@@ -12,7 +12,7 @@
  * @see supabase/migrations/20261203133000_assignments_own_students.sql
  */
 // First: stops the app logger writing system_logs (see the module).
-import '@/lib/testing/rls/no-log-persist';
+import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,

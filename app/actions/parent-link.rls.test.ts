@@ -14,7 +14,7 @@
  * @see app/actions/parent-link.ts
  */
 // First: stops the app logger writing system_logs (see the module).
-import '@/lib/testing/rls/no-log-persist';
+import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,

@@ -213,7 +213,7 @@
     <p>
       Helpers (new files, test-only): <code>lib/testing/rls/api-request.ts</code> (a
       <code>NextRequest</code> for a route handler, a real API key for a fixture user, cleanup) and
-      <code>lib/testing/rls/no-log-persist.ts</code> (stops the app logger writing
+      <code>tests/helpers/no-log-persist.ts</code> (stops the app logger writing
       <code>system_logs</code> from a test file, see below).
     </p>
 
@@ -248,6 +248,16 @@ PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test \
       </tr>
       <tr>
         <td>
+          8 RLS suites together, 4 more runs after moving the helper to
+          <code>tests/helpers/</code>
+        </td>
+        <td class="ok">
+          56 / 56 passed every time; one run exit 0 with a clean leak check, three exit 1 only
+          because the leak check listed another agent's concurrent RLS run (see below)
+        </td>
+      </tr>
+      <tr>
+        <td>
           E2E <code>teacher-isolation.spec.ts</code>, Desktop Chrome,
           <code>--repeat-each=2</code> (twice)
         </td>
@@ -256,15 +266,19 @@ PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test \
       <tr>
         <td>
           <code>npm run typecheck</code>, <code>eslint</code> on the new files,
-          <code>prettier --check</code>, <code>npm run check:structure</code>
+          <code>prettier --check</code>, <code>npm run check:structure:strict</code>,
+          <code>npm run check:lint-baseline</code>
         </td>
         <td class="ok">clean</td>
       </tr>
     </table>
     <p>
-      Earlier single-suite runs sometimes ended with the RLS leak check listing
-      <code>rls-*</code> accounts: those belonged to other agents' RLS runs on the same shared dev
-      stack at the same second (checked by fixture e-mail), not to these suites.
+      Some runs ended with the RLS leak check listing rows created during the run: billing packages,
+      side-table songs, other suites' parents and <code>rls-*</code> fixture accounts. All of them
+      came from other agents' RLS runs on the same shared dev stack at the same time. They were not
+      from these suites, for three reasons: the teardown's own sweep deletes this run's accounts by
+      run id before the check, so a listed account carries another run's id; the e-mails checked did
+      not match; and every listed account was gone seconds later, deleted by its own run.
     </p>
 
     <h2>Findings</h2>
