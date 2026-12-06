@@ -96,6 +96,7 @@ print_lighthouse_badge() {
 
 # Track overall status
 OVERALL_STATUS=0
+FAILED_CHECKS=""
 CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || echo "unknown")
 IS_MAIN_BRANCH=0
 if [ "$CURRENT_BRANCH" = "main" ]; then
@@ -109,6 +110,7 @@ if NODE_OPTIONS='--max-old-space-size=4096' npx tsc --noEmit; then
 else
     print_status 1 "TypeScript type errors found"
     OVERALL_STATUS=1
+    FAILED_CHECKS="$FAILED_CHECKS typecheck"
 fi
 
 echo ""
@@ -120,6 +122,7 @@ if npm run lint; then
 else
     print_status 1 "ESLint errors found"
     OVERALL_STATUS=1
+    FAILED_CHECKS="$FAILED_CHECKS lint"
 fi
 
 echo ""
@@ -131,6 +134,7 @@ if npm test -- --coverage --watchAll=false; then
 else
     print_status 1 "Tests failed"
     OVERALL_STATUS=1
+    FAILED_CHECKS="$FAILED_CHECKS tests"
 fi
 
 # Parse and display coverage in a more readable format
@@ -188,10 +192,11 @@ if [ -f "coverage/coverage-summary.json" ]; then
         # OVERALL_STATUS=1  # Temporarily disabled - coverage not blocking
     fi
 else
-    echo -e "${YELLOW}❌ Coverage report not found (advisory on non-main branch)${NC}"
+    echo -e "${YELLOW}❌ Coverage report not found (blocks only on main)${NC}"
     # Only fail on main branch
     if [ $IS_MAIN_BRANCH -eq 1 ]; then
         OVERALL_STATUS=1
+        FAILED_CHECKS="$FAILED_CHECKS coverage-report"
     fi
 fi
 
@@ -248,6 +253,7 @@ if "${SCRIPT_DIR}/../database/maintenance/check-db-quality.sh"; then
 else
     print_status 1 "Database quality issues found"
     OVERALL_STATUS=1
+    FAILED_CHECKS="$FAILED_CHECKS database"
 fi
 
 # 8. Lighthouse scores
@@ -341,27 +347,14 @@ fi
 # Clean up temp file
 rm -f "$TEMP_OUTPUT"
 
-echo "DEBUG: OVERALL_STATUS=$OVERALL_STATUS"
-
-# Print final status to stderr (not captured)
-if [ $IS_MAIN_BRANCH -eq 0 ]; then
-    # Non-main branches: pass overall, but warn if issues found
-    if [ $OVERALL_STATUS -eq 0 ]; then
-        echo -e "${GREEN}🎉 QUALITY CHECKS PASSED (relaxed branch: $CURRENT_BRANCH)${NC}" >&2
-        echo "Ready to commit on non-main branch." >&2
-    else
-        echo -e "${YELLOW}⚠️  QUALITY CHECKS HAD ISSUES (relaxed branch: $CURRENT_BRANCH)${NC}" >&2
-        echo "Proceeding without failure due to relaxed policy off main." >&2
-    fi
-    exit 0
+# Print final status to stderr (not captured). A failed check fails on every
+# branch: a zero exit here once let a commit through with failing tests (#2684).
+if [ $OVERALL_STATUS -eq 0 ]; then
+    echo -e "${GREEN}🎉 ALL QUALITY CHECKS PASSED (branch: $CURRENT_BRANCH)${NC}" >&2
+    echo "Your code is ready for commit." >&2
 else
-    # Main branch: strict
-    if [ $OVERALL_STATUS -eq 0 ]; then
-        echo -e "${GREEN}🎉 ALL QUALITY CHECKS PASSED!${NC}" >&2
-        echo "Your code is ready for commit." >&2
-    else
-        echo -e "${RED}❌ QUALITY CHECKS FAILED${NC}" >&2
-        echo "Please fix the issues above before committing." >&2
-        exit 1
-    fi
+    echo -e "${RED}❌ QUALITY CHECKS FAILED (branch: $CURRENT_BRANCH)${NC}" >&2
+    echo "Failed:${FAILED_CHECKS}" >&2
+    echo "Please fix the issues above before committing." >&2
 fi
+exit $OVERALL_STATUS
