@@ -40,6 +40,7 @@ const HeroRoleToggle = ({
           role="tab"
           aria-selected={role === r}
           onClick={() => onChange(r)}
+          className="ui-tap"
           style={{
             padding: '7px 16px',
             borderRadius: 999,
@@ -84,7 +85,7 @@ const HeroBadge = ({ role }: { role: HeroRole }) => {
           background: 'var(--gold-tint)',
           color: 'var(--gold-2)',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           letterSpacing: '.1em',
           textTransform: 'uppercase',
         }}

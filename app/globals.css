@@ -358,7 +358,7 @@
   }
 
   .text-label-stitch {
-    @apply text-[10px] font-bold uppercase tracking-widest;
+    @apply text-[11px] font-bold uppercase tracking-widest;
   }
 
   .hide-scrollbar {

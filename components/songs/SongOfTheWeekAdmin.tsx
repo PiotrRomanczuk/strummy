@@ -70,6 +70,7 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
         aria-label={t('setSongOfTheWeek')}
         title={t('setSongOfTheWeek')}
         style={songGhostButton}
+        className="ui-tap"
       >
         <Star size={12} strokeWidth={1.6} />
       </button>

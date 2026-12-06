@@ -78,7 +78,7 @@ export async function StudentActivityCard({ items, now }: { items: HomeActivity[
               <div
                 style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   whiteSpace: 'nowrap',
                 }}

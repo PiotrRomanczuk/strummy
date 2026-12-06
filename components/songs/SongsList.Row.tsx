@@ -61,7 +61,7 @@ export const SongRow = async ({
               <MasteryBar percent={learnerSummary.avgMastery} barOnly />
             </>
           )}
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
             {t('learnersShort', { count: learnerSummary?.count ?? 0 })}
           </span>
         </>

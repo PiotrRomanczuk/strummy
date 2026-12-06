@@ -52,6 +52,21 @@ const stepBtnStyle = (disabled: boolean): React.CSSProperties => ({
   opacity: disabled ? 0.4 : 1,
 });
 
+type BeatBoxProps = { beat: Beat; onClick: () => void; label: string };
+
+/** One beat: 24px tile on desktop, 44pt on phones (`.ui-tap`). */
+const BeatBox = ({ beat, onClick, label }: BeatBoxProps) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="ui-tap"
+    style={beatBoxStyle(beat)}
+    aria-label={label}
+  >
+    {beat === '-' ? '·' : beat}
+  </button>
+);
+
 type Props = { value: string; onChange: (v: string) => void };
 
 /** Visual strumming-pattern editor: click a beat to cycle Down → Up → rest;
@@ -73,15 +88,12 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
         </span>
       )}
       {beats.map((beat, i) => (
-        <button
-          type="button"
+        <BeatBox
           key={i}
+          beat={beat}
           onClick={() => cycle(i)}
-          style={beatBoxStyle(beat)}
-          aria-label={t('formBeatAriaLabel', { number: i + 1, state: t(BEAT_LABEL_KEYS[beat]) })}
-        >
-          {beat === '-' ? '·' : beat}
-        </button>
+          label={t('formBeatAriaLabel', { number: i + 1, state: t(BEAT_LABEL_KEYS[beat]) })}
+        />
       ))}
       <div style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
         <button
@@ -89,6 +101,7 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
           onClick={removeLast}
           disabled={beats.length === 0}
           style={stepBtnStyle(beats.length === 0)}
+          className="ui-tap"
           aria-label={t('formRemoveLastBeatAria')}
         >
           −
@@ -98,6 +111,7 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
           onClick={add}
           disabled={beats.length >= MAX_BEATS}
           style={stepBtnStyle(beats.length >= MAX_BEATS)}
+          className="ui-tap"
           aria-label={t('formAddBeatAria')}
         >
           +

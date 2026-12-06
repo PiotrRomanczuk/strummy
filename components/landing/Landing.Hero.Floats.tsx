@@ -44,7 +44,7 @@ export const HeroFloatChord = async () => {
         <div
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 9,
+            fontSize: 11,
             color: 'var(--ink-4)',
             letterSpacing: '.14em',
             textTransform: 'uppercase',
@@ -97,7 +97,7 @@ export const HeroFloatActivity = async () => {
         <span style={{ color: 'var(--success)', fontWeight: 500 }}>{t('masteredLabel')}</span>{' '}
         <span style={{ fontStyle: 'italic', fontFamily: 'var(--serif)' }}>Classical Gas</span>
       </div>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>22m</span>
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>22m</span>
     </div>
   );
 };

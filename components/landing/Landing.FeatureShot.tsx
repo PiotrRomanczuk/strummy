@@ -66,7 +66,7 @@ export const FeatureShotStudent = async () => {
           <div
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-4)',
               letterSpacing: '.14em',
               textTransform: 'uppercase',
@@ -141,7 +141,7 @@ export const FeatureShotStudent = async () => {
                 <div
                   style={{
                     color: 'var(--ink-4)',
-                    fontSize: 9,
+                    fontSize: 11,
                     textTransform: 'uppercase',
                     letterSpacing: '.1em',
                   }}
@@ -159,7 +159,7 @@ export const FeatureShotStudent = async () => {
                 >
                   {st.v}
                 </div>
-                <div style={{ fontSize: 9, color: 'var(--ink-4)', marginTop: 2 }}>{st.s}</div>
+                <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 2 }}>{st.s}</div>
               </div>
             ))}
           </div>

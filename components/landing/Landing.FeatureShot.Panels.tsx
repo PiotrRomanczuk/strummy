@@ -50,7 +50,7 @@ export const FeatureShotPanels = async () => {
         <div
           style={{
             color: 'var(--ink-4)',
-            fontSize: 9,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.14em',
             marginBottom: 8,
@@ -72,16 +72,16 @@ export const FeatureShotPanels = async () => {
               alignItems: 'center',
             }}
           >
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--gold-2)' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--gold-2)' }}>
               {sg.key}
             </span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontStyle: 'italic', fontFamily: 'var(--serif)', fontSize: 12 }}>
                 {sg.title}
               </div>
-              <div style={{ fontSize: 9, color: 'var(--ink-4)' }}>{sg.author}</div>
+              <div style={{ fontSize: 11, color: 'var(--ink-4)' }}>{sg.author}</div>
             </div>
-            <span style={{ fontSize: 10, fontWeight: 500, color: sg.tone }}>
+            <span style={{ fontSize: 11, fontWeight: 500, color: sg.tone }}>
               {statusLabel[sg.status]}
             </span>
           </div>
@@ -92,7 +92,7 @@ export const FeatureShotPanels = async () => {
           <div
             style={{
               color: 'var(--ink-4)',
-              fontSize: 9,
+              fontSize: 11,
               textTransform: 'uppercase',
               letterSpacing: '.14em',
               marginBottom: 6,
@@ -119,7 +119,7 @@ export const FeatureShotPanels = async () => {
           <div
             style={{
               color: 'var(--ink-4)',
-              fontSize: 9,
+              fontSize: 11,
               textTransform: 'uppercase',
               letterSpacing: '.14em',
               marginBottom: 6,

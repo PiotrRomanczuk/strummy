@@ -13,7 +13,7 @@ const noteTextStyle: React.CSSProperties = {
 
 const smallActionStyle: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.08em',
   color: 'var(--gold-2)',

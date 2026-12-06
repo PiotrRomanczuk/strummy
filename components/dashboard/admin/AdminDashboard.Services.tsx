@@ -52,7 +52,7 @@ export function AdminServicesCard({ isCompact = false }: { isCompact?: boolean }
           <span
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: ok === services.length ? 'var(--success)' : 'var(--warn)',
             }}
           >
@@ -90,7 +90,7 @@ export function AdminServicesCard({ isCompact = false }: { isCompact?: boolean }
                 }}
               />
               <div style={{ fontSize: 11, fontWeight: 500 }}>{s.name}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-4)' }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                 {s.latencyMs != null ? `${s.latencyMs}ms` : '—'}
               </div>
             </div>

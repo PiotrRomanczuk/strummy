@@ -51,7 +51,7 @@ export const SectionLabel = ({
   <div
     style={{
       fontFamily: 'var(--mono)',
-      fontSize: 10,
+      fontSize: 11,
       color: 'var(--ink-4)',
       textTransform: 'uppercase',
       letterSpacing: '.16em',
@@ -137,7 +137,7 @@ export const formatPracticeWeekday = (dayKey: string, locale: string): string =>
     timeZone: 'UTC',
   });
 
-export const formatNoteDate =(iso: string, locale: string): string =>
+export const formatNoteDate = (iso: string, locale: string): string =>
   new Date(iso).toLocaleDateString(intlLocale(locale), {
     month: 'short',
     day: 'numeric',

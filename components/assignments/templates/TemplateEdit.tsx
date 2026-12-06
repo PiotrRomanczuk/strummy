@@ -129,14 +129,14 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
         <ChecklistEditor items={checklist} onChange={setChecklist} disabled={isSaving} />
 
         <div style={s.actions}>
-          <button type="submit" style={s.primary} disabled={isSaving}>
+          <button type="submit" style={s.primary} disabled={isSaving} className="max-md:min-h-11">
             {isSaving
               ? t('createFormSavingButton')
               : mode === 'edit'
                 ? t('createFormSaveChangesButton')
                 : t('templateEditCreateButton')}
           </button>
-          <Link href="/dashboard/assignments/templates" style={s.cancel}>
+          <Link href="/dashboard/assignments/templates" style={s.cancel} className="ui-tap">
             {t('createFormCancelLink')}
           </Link>
           {mode === 'edit' && initial && (

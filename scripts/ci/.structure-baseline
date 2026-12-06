@@ -165,6 +165,7 @@ C4 getStudentLatestNote
 C4 getStudentNextLesson
 C4 getStudentPracticeHistory
 C4 getUsersList
+C5 components/dashboard/admin/AIConversationHistory.tsx
 C5 components/ui/accordion.tsx
 C5 lib/ai/workflows/engine.ts
 C5 lib/demo/demo-ai-conversation.ts

@@ -88,7 +88,7 @@ export const NeedsAttentionCard = async ({
                 borderRadius: 6,
                 border: '1px solid var(--rule)',
                 background: 'var(--card)',
-                fontSize: 10,
+                fontSize: 11,
                 color: 'var(--ink-2)',
                 textDecoration: 'none',
               }}
