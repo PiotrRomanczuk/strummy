@@ -315,7 +315,8 @@
     "summaryResend": "Wyślij ponownie",
     "summarySentAt": "Wysłano {date}",
     "summaryNotSent": "Jeszcze nie wysłano",
-    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką."
+    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką.",
+    "quickAssignHomeworkTitle": "Ćwicz: {song}"
   },
   "Songs": {
     "submit": "Wyślij prośbę",
