@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>2026-12-06 Tests: song card and song data (#2732)</title>
+<style>body{font:14px/1.5 system-ui;max-width:980px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;vertical-align:top;text-align:left}code{background:#f3f3f3;padding:1px 4px}</style></head><body>
+<p><em>2026-12-06</em></p>
+<h1>Tester stage: song card and song data (#2732)</h1>
+<p>Tests only, no app code changed. Branch <code>tests/song-card-coverage</code> (the local branch <code>test</code> blocks the name <code>test/song-card-coverage</code>), base <code>origin/test</code> 1d1bc506.</p>
+
+<h2>New tests</h2>
+<table><tr><th>PRs</th><th>File</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1167 #1173 #1174</td><td><code>lib/testing/rls/__tests__/song-card-actions.rls.test.ts</code></td><td>Real <code>saveSongCardReview</code> and card loaders as teacher, student, anonymous: teacher gets any card; student gets only a repertoire song card, nothing through the staff loader; student/anonymous save is forbidden and stores nothing; malformed input is refused; approve/chord/strum patches accumulate and a second teacher reads them; student sees the teacher review; review of another recording ignored.</td><td>RLS (real session via actAs)</td></tr>
+<tr><td>#1117 #1293</td><td><code>song-suggestions-actions.rls.test.ts</code></td><td>Real <code>decideSuggestion</code> / <code>acceptConfidentSuggestions</code>: teacher and student forbidden, song unchanged; admin accept writes the empty field and records decided_by; double accept refused; reject leaves the song; field filled meanwhile makes the proposal stale without overwrite; invalid input.</td><td>RLS</td></tr>
+<tr><td>#1266</td><td><code>song-sections-actions.rls.test.ts</code></td><td>Real <code>saveSongSection</code> / <code>deleteSongSection</code>: teacher create/edit/delete (blank text stored as null); id only acts under its own song; student and anonymous refused, nothing changed; invalid type/number refused.</td><td>RLS</td></tr>
+<tr><td>#1285 #1172</td><td><code>songs-list-difficulty.rls.test.ts</code></td><td>Real <code>getSongsForList</code> as teacher and student with real metrics: each of no_barre / easy_changes / steady_strum keeps the right songs; unanalysed songs drop out; deleted songs never show; combines with level and search; level breakdown follows the filter; student cannot read song_analyses.</td><td>RLS</td></tr>
+<tr><td>#1285</td><td><code>tests/e2e/cross-role/songs-difficulty-filter.spec.ts</code></td><td>Teacher and student open the list with <code>difficulty=no_barre</code>: the easy song stays, the barre and unanalysed songs drop out.</td><td>Playwright E2E (2 tests)</td></tr></table>
+
+<h2>How to run</h2>
+<pre>npm run test:rls -- lib/testing/rls/__tests__/song-card-actions lib/testing/rls/__tests__/song-suggestions-actions lib/testing/rls/__tests__/song-sections-actions lib/testing/rls/__tests__/songs-list-difficulty
+PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/cross-role/songs-difficulty-filter.spec.ts --project="Desktop Chrome" --repeat-each=2</pre>
+
+<h2>Results</h2>
+<ul><li>RLS: 4 suites, 26 tests passed (7 + 7 + 5 + 7).</li>
+<li>E2E: 4 passed with <code>--repeat-each=2</code>; leak check: nothing left behind.</li>
+<li>typecheck clean; eslint clean on the four Jest files (the spec lies in an eslint-ignored folder).</li>
+<li>Note: the RLS global teardown reported leftover rows (lessons, users, API keys) created by other agents running at the same time on the shared dev stack; none were created by these suites (each afterAll cleanup passed).</li></ul>
+
+<h2>Bugs found</h2><p>None.</p>
+
+<h2>Already covered (skipped)</h2>
+<p>#1005 #1106 #1122 table policies and backfills (own RLS and unit tests); #1006/#1007 chord sources card (unit + <code>song-chord-sources.spec.ts</code>); #1156 new chords (unit); #1168/#1170/#1171 card grid, player, clocks, backing (many unit tests); #1167/#1174 card E2E (<code>song-card.spec.ts</code>); genre sources and Deezer mapping (<code>genre-sources.test.ts</code>; the Deezer data is a local file, no HTTP).</p>
+
+<h2>Gaps left</h2>
+<ul><li>#1293 backfill script against the real database: it reads the whole shared catalog and would write proposals for other people's songs, so it stays unit-tested with mocks.</li>
+<li>#1246 / #1268 / #1229 / #1292 touch the song card tests: not edited.</li>
+<li>Bulk <code>acceptConfidentSuggestions</code> happy path: acts on every open proposal on the shared stack, only its permission is tested.</li></ul>
+</body></html>
