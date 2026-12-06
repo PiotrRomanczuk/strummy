@@ -24,8 +24,8 @@ export interface StudentJourneyData {
 }
 
 /**
- * Teacher answers — persisted to teacher_settings (studio identity) plus the
- * profile role flags.
+ * Teacher answers — persisted to teacher_settings (studio identity) and filed
+ * as a teacher request; they never set the teacher role (an admin does).
  * `yearsExperience` is kept as a string for the controlled input; parsed on
  * submit.
  */
@@ -56,4 +56,6 @@ export interface OnboardingSavePayload {
 }
 
 /** Result shape returned by the save action. */
-export type OnboardingSaveResult = { ok: true } | { error: string };
+export type OnboardingSaveResult =
+  /** `pendingApproval`: a teacher request was filed; an admin grants the role. */
+  { ok: true; pendingApproval?: boolean } | { error: string };

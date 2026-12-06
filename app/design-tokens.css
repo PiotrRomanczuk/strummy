@@ -1981,3 +1981,21 @@
     gap: 12px;
   }
 }
+
+/* Mobile standard (docs/DESIGN_SYSTEM.md §10). `!important` because older forms
+   still set size and padding inline or with text-[13px] utilities. */
+@media (max-width: 767px) {
+  .theme-strummy input:not([type='checkbox'], [type='radio'], [type='range']),
+  .theme-strummy select,
+  .theme-strummy textarea {
+    min-height: 44px;
+    font-size: 16px !important; /* below 16px iOS Safari zooms on focus */
+  }
+
+  /* iOS gives date and time inputs an intrinsic width that overflows the card. */
+  .theme-strummy input:is([type='date'], [type='time'], [type='datetime-local']) {
+    min-width: 0;
+    max-width: 100%;
+    appearance: none;
+  }
+}

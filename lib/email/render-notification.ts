@@ -144,9 +144,11 @@ function renderStudentTemplate(
     case 'student_welcome':
       return generateStudentWelcomeHtml({
         studentName: (d.studentName as string) || name,
-        teacherName: (d.teacherName as string) || '',
-        loginLink: (d.loginLink as string) || '',
+        // d.loginLink is ignored on purpose: rows queued before 2026-12-03
+        // carry https://example.com/dashboard. The link comes from the app URL.
+        teacherName: d.teacherName as string | undefined,
         firstLessonDate: d.firstLessonDate as string | undefined,
+        locale,
       });
     case 'trial_ending_reminder':
       return generateTrialEndingReminderHtml({

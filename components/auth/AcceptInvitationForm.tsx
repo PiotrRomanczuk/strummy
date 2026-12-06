@@ -14,7 +14,10 @@ import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
 
-const EXPECTED_HASH_TYPES = ['invite'] as const;
+// `recovery`: a student who opened the invite but never set a password gets a
+// password-set link instead of a second invite (sendUserInvite). It lands here
+// because /accept-invitation is already on GoTrue's redirect allowlist.
+const EXPECTED_HASH_TYPES = ['invite', 'recovery'] as const;
 
 export default function AcceptInvitationForm() {
   const t = useTranslations('Auth');

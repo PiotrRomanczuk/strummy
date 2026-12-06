@@ -1,37 +1,19 @@
 'use server';
 
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
+import {
+  dispatchInvite,
+  resolveInviteDelivery,
+  type InviteDelivery,
+} from '@/lib/auth/invite-delivery';
+import { shadowInviteAddress } from '@/lib/auth/shadow-email';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import type { TablesUpdate } from '@/types/database.types';
-
-/**
- * Prepares an existing auth account to receive an invite: refuses if they have
- * already signed in, otherwise clears email confirmation so the invite link
- * works on an already-confirmed user. No-op for shadow profiles, which have no
- * auth.users row yet.
- *
- * `authUserId` MUST be a profiles.user_id (auth id space) — passing a
- * profiles.id silently addresses the wrong account post-rebuild.
- */
-async function prepareAuthUserForInvite(
-  supabaseAdmin: ReturnType<typeof createAdminClient>,
-  authUserId: string
-) {
-  // Replaces the old `sign_in_count > 0` guard with the equivalent signal that
-  // still exists — auth.users.last_sign_in_at.
-  const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(authUserId);
-
-  if (authUser?.user?.last_sign_in_at) {
-    throw new Error('User has already signed in — no invite needed');
-  }
-
-  await supabaseAdmin.auth.admin.updateUserById(authUserId, {
-    email_confirm: false,
-  });
-}
 
 export async function sendUserInvite(userId: string) {
   const supabase = await createClient();
@@ -79,15 +61,13 @@ export async function sendUserInvite(userId: string) {
     );
   }
 
-  // Shadow profiles carry a placeholder email; the real address lives in
-  // invite_email (set via PATCH /api/users). Prefer it when present so shadows
-  // can be invited without first promoting them to a real account.
-  const inviteAddress =
-    targetProfile.is_shadow && targetProfile.invite_email
-      ? targetProfile.invite_email
-      : targetProfile.email;
+  // Shadow profiles are invited at invite_email, or at a real address kept in
+  // email (calendar import / lesson form shadows) — never at a placeholder.
+  const inviteAddress = targetProfile.is_shadow
+    ? shadowInviteAddress(targetProfile)
+    : targetProfile.email;
 
-  if (targetProfile.is_shadow && !targetProfile.invite_email) {
+  if (targetProfile.is_shadow && !inviteAddress) {
     throw new Error('Set an invite email for this unclaimed profile before sending an invite');
   }
 
@@ -99,10 +79,11 @@ export async function sendUserInvite(userId: string) {
   }
 
   // `userId` is a profiles.id; auth.admin takes an auth.users id. They are
-  // independent id spaces post-rebuild, so always go through user_id.
-  if (targetProfile.user_id) {
-    await prepareAuthUserForInvite(supabaseAdmin, targetProfile.user_id);
-  }
+  // independent id spaces post-rebuild, so always go through user_id. Shadow
+  // profiles have no auth account yet and always get a plain invite.
+  const delivery: InviteDelivery = targetProfile.user_id
+    ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
+    : 'invite';
 
   // APP_URL is a server-only env var (no NEXT_PUBLIC_ prefix) so it is read at
   // runtime, not baked at build time. Fall back to NEXT_PUBLIC_APP_URL for
@@ -113,17 +94,21 @@ export async function sendUserInvite(userId: string) {
     process.env.NEXT_PUBLIC_SITE_URL ||
     'http://localhost:3000';
 
-  const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteAddress, {
-    redirectTo: `${baseUrl}/accept-invitation`,
-  });
-
+  const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
+  const inviteError = await dispatchInvite(
+    supabaseAdmin,
+    inviteAddress,
+    delivery,
+    baseUrl,
+    metadata
+  );
   if (inviteError) {
     logInviteFailed(inviteAddress, currentUser.id, inviteError.message);
     throw new Error(`Failed to send invite: ${inviteError.message}`);
   }
 
   logInviteSent(inviteAddress, currentUser.id, userId);
-  return { success: true };
+  return { success: true, delivery };
 }
 
 /**
@@ -132,7 +117,8 @@ export async function sendUserInvite(userId: string) {
  * re-check). Surfaces errors to the caller; nothing is swallowed.
  */
 export async function inviteShadowUser(userId: string, inviteEmail: string) {
-  const trimmed = inviteEmail.trim();
+  // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+  const trimmed = normalizeEmail(inviteEmail);
   if (!trimmed) {
     throw new Error('An invite email is required');
   }

@@ -823,6 +823,10 @@
     "mapPartCount": "{count, plural, one {# część} few {# części} many {# części} other {# części}}",
     "mapParts": "Części utworu",
     "mapPartLabel": "{n}. {name}, {bars, plural, one {# takt} few {# takty} many {# taktów} other {# taktu}}",
+    "mapRunLabel": "{name} ×{count}, części {from}–{to}, {bars, plural, one {# takt} few {# takty} many {# taktów} other {# taktu}}",
+    "mapRepeat": "Powtórzenie",
+    "mapRepeats": "Powtórzenia: {name}",
+    "mapRepeatLabel": "{name} {index} z {count} (część {n}, {bars, plural, one {# takt} few {# takty} many {# taktów} other {# taktu}})",
     "mapPartBars": "{bars, plural, one {# takt} few {# takty} many {# taktów} other {# taktu}}",
     "mapPartLoop": "pętla {bars, plural, one {# takt} few {# takty} many {# taktów} other {# taktu}} × {times}",
     "mapPartSung": "śpiewana",
@@ -883,7 +887,16 @@
       "Andalusian": "andaluzyjska (iv–III–II–I)",
       "Jazz ii-V-I": "jazzowa (ii–V–I)",
       "Canon": "kanon Pachelbela"
-    }
+    },
+    "sectionModalAddTitle": "Dodaj sekcję",
+    "sectionModalEditTitle": "Edytuj sekcję",
+    "sectionModalType": "Rodzaj",
+    "sectionModalNumber": "Numer",
+    "sectionModalOrder": "Pozycja",
+    "sectionModalChords": "Akordy",
+    "sectionModalLyrics": "Tekst",
+    "sectionModalDelete": "Usuń sekcję",
+    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć."
   },
   "Users": {
     "listEyebrow": "Studio",
@@ -979,6 +992,14 @@
     "deleteShadowYesButton": "Tak, usuń",
     "deleteShadowDeletingLabel": "Usuwanie…",
     "deleteShadowErrorFallback": "Nie udało się usunąć",
+    "collaborationEyebrow": "Współpraca",
+    "collaborationTitle": "Twój uczeń",
+    "collaborationBody": "Zakończenie współpracy usuwa ucznia z Twojej listy. Jego konto, lekcje i historia zostają.",
+    "collaborationEndButton": "Zakończ współpracę",
+    "collaborationConfirmPrompt": "Zakończyć współpracę z tym uczniem?",
+    "collaborationConfirmButton": "Tak, zakończ",
+    "collaborationEnding": "Kończenie…",
+    "collaborationErrorFallback": "Nie udało się zakończyć współpracy",
     "shadowBadgeLabel": "Nieodebrany",
     "cancelButton": "Anuluj",
     "sendingLabel": "Wysyłanie…",
@@ -1156,7 +1177,14 @@
     "parentErrorTaken": "Ten adres należy już do ucznia albo nauczyciela.",
     "parentErrorOwnEmail": "To adres samego ucznia — podaj e-mail rodzica.",
     "parentErrorInvalid": "Sprawdź imię i adres e-mail.",
-    "parentErrorGeneric": "Nie udało się zapisać. Spróbuj ponownie."
+    "parentErrorGeneric": "Nie udało się zapisać. Spróbuj ponownie.",
+    "createInviteFailedTitle": "Uczeń zapisany, ale zaproszenie nie zostało wysłane.",
+    "createInviteFailedBody": "Nie udało się teraz wysłać e-maila. Spróbuj ponownie albo wyślij zaproszenie później z profilu ucznia.",
+    "createInviteRetry": "Wyślij zaproszenie ponownie",
+    "createInviteRetrying": "Wysyłanie…",
+    "createInviteOpenProfile": "Otwórz profil ucznia",
+    "createInviteRetryFailed": "Nadal nie wysłano: {message}",
+    "invitePasswordLinkSentLabel": "Wysłano link do hasła"
   },
   "Validation": {
     "emailInvalid": "Wymagany jest prawidłowy adres e-mail",
@@ -2954,7 +2982,12 @@
     "requestNewLink": "Poproś o nowy link",
     "hashExpired": "Link z zaproszeniem wygasł. Poproś nauczyciela o nowe zaproszenie.",
     "hashDenied": "Brak dostępu. Poproś o nowy link z zaproszeniem.",
-    "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie."
+    "hashProblem": "Coś poszło nie tak z linkiem. Spróbuj ponownie.",
+    "acceptSignedInAs": "Jesteś zalogowany jako {email}.",
+    "acceptSignedInBody": "To zaproszenie jest dla innego konta. Wyloguj się na tym urządzeniu, żeby je przyjąć; Twoje konto pozostanie bez zmian.",
+    "acceptSignOutContinue": "Wyloguj i kontynuuj",
+    "acceptKeepSession": "Wróć do mojego pulpitu",
+    "acceptSigningOut": "Wylogowywanie…"
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
@@ -3718,6 +3751,8 @@
     "practiceSome": "Ćwiczenia zapisane",
     "practiceToday": "Dziś",
     "practiceYesterday": "Wczoraj",
+    "minutesUnit": "min",
+    "childSwitcherLabel": "Twoje dzieci",
     "homeworkEyebrow": "Zadania",
     "homeworkTitle": "Zadania domowe",
     "homeworkEmpty": "Nauczyciel nie zadał jeszcze nic do ćwiczenia.",
@@ -3763,6 +3798,24 @@
     "confirmDelete": "Na pewno?",
     "cancel": "Anuluj",
     "deleteFailed": "Nie udało się usunąć.",
+    "filtersLabel": "Filtruj ćwiczenia",
+    "searchLabel": "Nazwa",
+    "searchPlaceholder": "Szukaj po nazwie",
+    "kindLabel": "Rodzaj",
+    "allKinds": "Wszystkie rodzaje",
+    "songLabel": "Utwór",
+    "allSongs": "Wszystkie utwory",
+    "filter": "Pokaż",
+    "clearFilters": "Wyczyść filtry",
+    "noMatchTitle": "Żadne ćwiczenie nie pasuje do filtra",
+    "pagesLabel": "Strony",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "pageOf": "Strona {page} z {pages}",
+    "fromThisSong": "Ćwiczenia z tego utworu",
+    "seeInLibrary": "W bibliotece",
+    "openShort": "Otwórz",
+    "openNamed": "Otwórz ćwiczenie {name} w karcie",
     "kinds": {
       "riff": "Riff",
       "chords": "Zmiana akordów",
@@ -3807,6 +3860,7 @@
     "rowStrum": "Bicie",
     "rowBass": "Bas",
     "approxTitle": "Bas i perkusja · przybliżone",
+    "approxBassTitle": "Bas · przybliżony",
     "strumRule": "Kierunek ręki według zasady: ↓ na ósemkach, ↑ pomiędzy.",
     "strumRuleTeacher": "Uderzenia z nagrania, kierunek z zasady: ↓ na ósemkach, ↑ pomiędzy. Kierunku ręki analiza nie słyszy.",
     "noStrum": "Ta analiza nie ma jeszcze wzoru bicia gitary.",
@@ -3869,6 +3923,11 @@
     "strumByTeacher": "Bicie od nauczyciela.",
     "reviewFailed": "Nie udało się zapisać zmiany — karta wróciła do zapisanej wersji.",
     "capoHint": "Analiza proponuje kapodaster na {fret}. progu: {shapes} zamiast {chords}.",
+    "capoStudent": "Kapodaster: {fret}. próg — chwyty jak {shapes} (na karcie brzmią jako {chords}).",
+    "capoDiffers": "Strona utworu podaje kapodaster na {songFret}. progu — chwyty na tej karcie zakładają {fret}. próg z analizy nagrania.",
+    "capoSongOnly": "Akordy na karcie to brzmienie nagrania, bez kapodastra. Strona utworu podaje kapodaster na {songFret}. progu — z nim chwyty będą inne.",
+    "degreesToggle": "Stopnie akordów",
+    "degreesHint": "Cyfry rzymskie pod taktami: funkcja akordu w tonacji.",
     "noCardTitle": "Ta karta nie jest jeszcze gotowa",
     "noCardBody": "Karta pojawi się, gdy nagranie tej piosenki zostanie przeanalizowane, a piosenka będzie w Twoim repertuarze.",
     "unsure": "Nauczyciel jeszcze nie sprawdził akordów tej części — mogą się różnić od nagrania."
@@ -3909,7 +3968,7 @@
       },
       "doneTeacher": {
         "title": "Gotowe",
-        "sub": "Możesz zaczynać uczyć"
+        "sub": "Prośba czeka na zatwierdzenie"
       }
     },
     "journey": {
@@ -3973,8 +4032,23 @@
       "title": "Wszystko gotowe, {name}.",
       "titleNoName": "Wszystko gotowe.",
       "copyStudent": "Twój profil jest gotowy. Plan pierwszej lekcji czeka na pulpicie.",
-      "copyTeacher": "Pracownia jest gotowa. Zaproś uczniów i umów lekcje, kiedy zechcesz.",
+      "copyTeacher": "Prośba wysłana. Każde konto nauczyciela zatwierdza administrator, który się z Tobą skontaktuje.",
       "cta": "Przejdź do pulpitu"
+    },
+    "role": {
+      "eyebrow": "Ostatnia rzecz",
+      "title": "Jak będziesz korzystać ze",
+      "sub": "Wybierz rolę, która do Ciebie pasuje. Rodziców zaprasza nauczyciel dziecka.",
+      "teacherTitle": "Uczę gry na gitarze",
+      "teacherSub": "Poproś o konto nauczyciela. Administrator zatwierdza je, zanim zobaczysz uczniów i poprowadzisz lekcje.",
+      "studentTitle": "Biorę lekcje",
+      "studentSub": "Ćwicz, śledź postępy, odbieraj zadania i przeglądaj swój repertuar."
+    },
+    "pending": {
+      "eyebrow": "Czeka na zatwierdzenie",
+      "title": "Twoje konto nauczyciela czeka na zatwierdzenie",
+      "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
+      "signOut": "Wyloguj się"
     }
   }
 }

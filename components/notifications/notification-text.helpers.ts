@@ -88,7 +88,8 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
   },
   student_welcome: {
     title: 'Welcome!',
-    pattern: /^Welcome to Guitar CRM, (.*)!$/,
+    // Rows written before 2026-12-03 still say the old working title.
+    pattern: /^Welcome to (?:Guitar CRM|Strummy), (.*)!$/,
     values: ['name'],
   },
   trial_ending_reminder: {

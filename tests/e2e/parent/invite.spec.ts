@@ -2,7 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 
 import { test, expect } from '../../fixtures';
 import { extractVerifyLink, fetchMessageBody, waitForEmail } from '../../helpers/mailpit';
-import { adminClient } from '../../helpers/seed-ids';
+import { adminClient, getTeacherId } from '../../helpers/seed-ids';
 
 /**
  * Teacher invites a parent from the student page → the parent signs up from
@@ -38,6 +38,17 @@ test.describe('Parent invite', { tag: ['@parent'] }, () => {
       .single();
     if (error || !data) throw new Error(`seed failed: ${error?.message}`);
     childId = data.id;
+    // Only the child's own teacher may link a parent, so give the E2E teacher a
+    // lesson with them ("teaches" = a shared lesson / teacher_student_links row).
+    const db = adminClient();
+    const lesson = await db.from('lessons').insert({
+      teacher_id: await getTeacherId(db),
+      student_id: childId,
+      title: 'Parent invite seed',
+      lesson_teacher_number: 990500 + (RUN % 1000),
+      scheduled_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    });
+    if (lesson.error) throw new Error(`lesson seed failed: ${lesson.error.message}`);
   });
 
   test.afterAll(async () => {
@@ -47,6 +58,7 @@ test.describe('Parent invite', { tag: ['@parent'] }, () => {
       .select('id, user_id')
       .eq('email', PARENT_EMAIL)
       .maybeSingle();
+    await db.from('lessons').delete().eq('student_id', childId);
     await db.from('profiles').delete().eq('id', childId);
     await db.from('profiles').delete().eq('invite_email', PARENT_EMAIL);
     if (parent) await db.from('profiles').delete().eq('id', parent.id);
