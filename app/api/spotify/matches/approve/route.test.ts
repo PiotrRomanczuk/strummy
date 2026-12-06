@@ -210,11 +210,11 @@ describe('POST /api/spotify/matches/approve', () => {
     const mockMatch = {
       id: 'match-123',
       song_id: 'song-456',
-      spotify_url: 'https://open.spotify.com/track/abc123',
-      spotify_duration_ms: 180000,
-      spotify_release_date: '1975-11-21',
-      spotify_artist_name: 'Queen',
-      spotify_cover_image_url: 'https://i.scdn.co/image/cover.jpg',
+      url: 'https://open.spotify.com/track/abc123',
+      duration_ms: 180000,
+      release_date: '1975-11-21',
+      artist_name: 'Queen',
+      cover_image_url: 'https://i.scdn.co/image/cover.jpg',
     };
 
     let callCount = 0;
@@ -345,9 +345,9 @@ describe('POST /api/spotify/matches/approve', () => {
               data: {
                 id: 'match-123',
                 song_id: 'song-456',
-                spotify_url: 'https://open.spotify.com/track/abc123',
-                spotify_duration_ms: 180000,
-                spotify_release_date: '1975-11-21',
+                url: 'https://open.spotify.com/track/abc123',
+                duration_ms: 180000,
+                release_date: '1975-11-21',
               },
               error: null,
             }),
@@ -390,11 +390,11 @@ describe('POST /api/spotify/matches/approve', () => {
     const mockMatch = {
       id: 'match-123',
       song_id: 'song-456',
-      spotify_url: 'https://open.spotify.com/track/abc123',
-      spotify_duration_ms: 240000,
-      spotify_release_date: '1980-05-15',
-      spotify_artist_name: 'Test Artist',
-      spotify_cover_image_url: 'https://i.scdn.co/image/test.jpg',
+      url: 'https://open.spotify.com/track/abc123',
+      duration_ms: 240000,
+      release_date: '1980-05-15',
+      artist_name: 'Test Artist',
+      cover_image_url: 'https://i.scdn.co/image/test.jpg',
     };
 
     let callCount = 0;
@@ -523,9 +523,9 @@ describe('POST /api/spotify/matches/approve', () => {
               data: {
                 id: 'match-123',
                 song_id: 'song-456',
-                spotify_url: 'https://open.spotify.com/track/abc123',
-                spotify_duration_ms: 180000,
-                spotify_release_date: '2020-01-01',
+                url: 'https://open.spotify.com/track/abc123',
+                duration_ms: 180000,
+                release_date: '2020-01-01',
               },
               error: null,
             }),

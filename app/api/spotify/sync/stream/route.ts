@@ -1,6 +1,7 @@
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
+import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
@@ -9,7 +10,7 @@ const activeSyncs = new Map<string, AbortController>();
 
 /** A signed-in admin or teacher, or the 401/403 to answer with. */
 async function requireStaff() {
-  const supabase = await createClient();
+  const supabase = await createTypedClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -238,16 +239,7 @@ export async function POST(request: Request) {
               if (!existingMatch) {
                 const { error: insertError } = await supabase.from('spotify_matches').insert({
                   song_id: song.id,
-                  spotify_track_id: track.id,
-                  spotify_track_name: track.name,
-                  spotify_artist_name: track.artists[0]?.name || 'Unknown',
-                  spotify_album_name: track.album.name,
-                  spotify_url: track.external_urls.spotify,
-                  spotify_preview_url: track.preview_url || null,
-                  spotify_cover_image_url: track.album.images?.[0]?.url || null,
-                  spotify_duration_ms: track.duration_ms,
-                  spotify_release_date: track.album.release_date,
-                  spotify_popularity: track.popularity,
+                  ...matchColumnsFromTrack(track),
                   confidence_score: match.confidence,
                   search_query: match.searchQuery || `${song.title} ${song.author}`,
                   match_reason: match.reason || 'AI-powered fuzzy match',

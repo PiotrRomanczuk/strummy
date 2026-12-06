@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { getTrack } from '@/lib/spotify';
 import type { SpotifyApiTrack } from '@/types/spotify';
 import { z } from 'zod';
 import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
+import {
+  songFieldsFromMatch,
+  songSourceFromTrack,
+  type MatchSongSource,
+} from '@/app/api/spotify/spotify-match.helpers';
 
 const ActionSchema = z.object({
   matchId: z.string().uuid(),
@@ -13,7 +18,7 @@ const ActionSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  const supabase = await createTypedClient();
 
   // Check authentication
   const {
@@ -76,21 +81,12 @@ export async function POST(request: Request) {
     }
 
     if (action === 'approve') {
-      let spotifyData;
+      // The original matched Spotify data, or the alternative track that was selected
+      let spotifyData: MatchSongSource = match;
 
-      // If an alternative Spotify track was selected, fetch its data
       if (overrideSpotifyId) {
         try {
-          const trackData = (await getTrack(overrideSpotifyId)) as SpotifyApiTrack;
-
-          spotifyData = {
-            spotify_url: trackData.external_urls.spotify,
-            duration_ms: trackData.duration_ms,
-            release_year: trackData.album.release_date
-              ? parseInt(trackData.album.release_date.split('-')[0])
-              : null,
-            cover_image_url: trackData.album.images[0]?.url,
-          };
+          spotifyData = songSourceFromTrack((await getTrack(overrideSpotifyId)) as SpotifyApiTrack);
         } catch (error) {
           logger.error('Failed to fetch alternative Spotify track:', error);
           return NextResponse.json(
@@ -98,30 +94,12 @@ export async function POST(request: Request) {
             { status: 500 }
           );
         }
-      } else {
-        // Use the original matched Spotify data
-        spotifyData = {
-          spotify_url: match.spotify_url,
-          duration_ms: match.spotify_duration_ms,
-          release_year: match.spotify_release_date
-            ? parseInt(match.spotify_release_date.split('-')[0])
-            : null,
-          cover_image_url: match.spotify_cover_image_url,
-        };
       }
 
-      // Update the song with Spotify data
-      const updateData = {
-        spotify_link_url: spotifyData.spotify_url,
-        duration_ms: spotifyData.duration_ms,
-        release_year: spotifyData.release_year,
-        cover_image_url: spotifyData.cover_image_url,
-        updated_at: new Date().toISOString(),
-      };
-
+      // Update the song with Spotify data; fields the match lacks stay as they are
       const { error: updateError } = await supabase
         .from('songs')
-        .update(updateData)
+        .update({ ...songFieldsFromMatch(spotifyData), updated_at: new Date().toISOString() })
         .eq('id', match.song_id)
         .select()
         .single();
