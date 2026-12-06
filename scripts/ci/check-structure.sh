@@ -132,6 +132,7 @@ done < <(git ls-files lib components hooks schemas types 2>/dev/null \
 hdr "C4  duplicate exported functions in lib/"
 c4=0
 if [ -d lib ]; then
+  # Counted once per file: TypeScript overload signatures repeat a name in ONE file.
   while IFS= read -r line; do
     sym="${line##* }"; cnt="${line%% *}"
     files=$(grep -rlE "^export (async )?function $sym\b" lib --include='*.ts' --include='*.tsx' 2>/dev/null \
@@ -139,10 +140,10 @@ if [ -d lib ]; then
     [ -z "$files" ] && continue
     warn "C4 $sym" "$sym() defined ${cnt}x — $files"
     c4=$((c4+1))
-  done < <(grep -rhoE "^export (async )?function [A-Za-z_][A-Za-z0-9_]*" lib \
+  done < <(grep -roE "^export (async )?function [A-Za-z_][A-Za-z0-9_]*" lib \
       --include='*.ts' --include='*.tsx' 2>/dev/null \
-      | grep -v '__mocks__' \
-      | sed -E 's/.* //' | sort | uniq -c | awk '$1>1' | sed 's/^ *//')
+      | sort -u | sed -E 's/.* //' \
+      | grep -v '__mocks__' | sort | uniq -c | awk '$1>1' | sed 's/^ *//')
 fi
 [ "$c4" = "0" ] && ok "none"
 
