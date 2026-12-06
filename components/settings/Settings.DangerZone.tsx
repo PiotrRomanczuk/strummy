@@ -65,6 +65,7 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
               })}
             </p>
             <button
+              className="max-md:min-h-11"
               type="button"
               onClick={handleCancel}
               disabled={loading}
@@ -87,6 +88,7 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
               {t('dangerZoneDescription')}
             </p>
             <button
+              className="max-md:min-h-11"
               type="button"
               onClick={handleDelete}
               disabled={loading}

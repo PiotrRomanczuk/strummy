@@ -40,7 +40,7 @@ export function CronStatusPanel({ crons }: CronStatusPanelProps) {
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${TRIGGER_CLASS[cron.trigger]}`}
+                  className={`text-[11px] uppercase tracking-wide px-1.5 py-0.5 rounded ${TRIGGER_CLASS[cron.trigger]}`}
                 >
                   {TRIGGER_LABEL[cron.trigger]}
                 </span>

@@ -16,6 +16,7 @@ const SocialIconLink = ({
     href={href}
     {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     aria-label={label}
+    className="ui-tap"
     style={{
       width: 32,
       height: 32,
@@ -97,7 +98,7 @@ export const LandingFooter = async () => {
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 letterSpacing: '.18em',
                 textTransform: 'uppercase',
                 color: 'var(--ink-4)',

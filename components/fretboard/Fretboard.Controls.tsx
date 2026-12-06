@@ -17,7 +17,7 @@ const RailHeading = () => {
       <div
         style={{
           color: 'var(--ink-4)',
-          fontSize: 10,
+          fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '.16em',
           fontFamily: 'var(--mono)',

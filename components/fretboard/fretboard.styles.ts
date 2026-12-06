@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 
 export const sectionLabel: CSSProperties = {
   color: 'var(--ink-4)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.14em',
   fontWeight: 500,

@@ -40,7 +40,7 @@ function SongList({
           key={song.id}
           href={statsHref(params, { song: song.id })}
           scroll={false}
-          className={`flex min-h-10 items-center gap-2.5 py-1.5 text-inherit ${i ? 'border-t border-[var(--rule-2)]' : ''}`}
+          className={`flex min-h-10 max-md:min-h-11 items-center gap-2.5 py-1.5 text-inherit ${i ? 'border-t border-[var(--rule-2)]' : ''}`}
         >
           <span className="font-medium">{song.title}</span>
           <span className="truncate text-[var(--ink-3)]">{song.author}</span>
