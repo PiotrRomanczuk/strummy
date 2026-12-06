@@ -179,6 +179,7 @@ else
     case "$f" in
       */index.ts|*/index.tsx) continue ;;
       *.test.ts|*.test.tsx|*.spec.ts|*.spec.tsx|*.d.ts) continue ;;
+      *.type-test.ts) continue ;;     # compiled by typecheck, never imported or run
       app/*) continue ;;              # Next.js routes are entry points, never imported
       */__mocks__/*) continue ;;      # jest resolves these by config, not by import
       */jest.setup*|*/jest.global*) continue ;;
