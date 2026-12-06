@@ -25,6 +25,20 @@ const noSubscribe = () => () => {};
 const readHash = () => window.location.hash;
 const serverHash = () => null;
 
+const SignedInCard = ({ email }: { email: string }) => {
+  const t = useTranslations('Auth');
+  return (
+    <div className="mb-1.5 flex items-center gap-3 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
+      <div className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] font-mono text-xs font-medium uppercase text-[var(--gold-2)]">
+        {email.slice(0, 2)}
+      </div>
+      <div className="min-w-0 text-[13.5px] font-medium break-words">
+        {t('acceptSignedInAs', { email })}
+      </div>
+    </div>
+  );
+};
+
 /**
  * Someone is already signed in on this device (typically the teacher's laptop
  * during a lesson) and an invite link is opened. The page used to redirect
@@ -63,14 +77,7 @@ export const AcceptInvitationSessionGate = ({ email }: { email: string }) => {
       <h1 className={TITLE}>
         {t.rich('acceptGateTitle', { em: (c) => <em className={ACCENT}>{c}</em> })}
       </h1>
-      <div className="mb-1.5 flex items-center gap-3 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
-        <div className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] font-mono text-xs font-medium uppercase text-[var(--gold-2)]">
-          {email.slice(0, 2)}
-        </div>
-        <div className="min-w-0 text-[13.5px] font-medium break-words">
-          {t('acceptSignedInAs', { email })}
-        </div>
-      </div>
+      <SignedInCard email={email} />
       <p className="mb-0 mt-3 text-sm leading-[1.55] text-[var(--ink-3)]">
         {t('acceptSignedInBody')}
       </p>
