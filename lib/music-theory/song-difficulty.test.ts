@@ -36,7 +36,9 @@ describe('matchesDifficulty', () => {
   });
 
   it('steady_strum needs both a low off-beat share and few sixteenths', () => {
-    expect(matchesDifficulty(metrics({ strumOffBeat: 0.5, strumSixteenths: 0.15 }), 'steady_strum')).toBe(true);
+    expect(
+      matchesDifficulty(metrics({ strumOffBeat: 0.5, strumSixteenths: 0.15 }), 'steady_strum')
+    ).toBe(true);
     expect(matchesDifficulty(metrics({ strumOffBeat: 0.51 }), 'steady_strum')).toBe(false);
     expect(matchesDifficulty(metrics({ strumSixteenths: 0.16 }), 'steady_strum')).toBe(false);
   });
@@ -76,7 +78,9 @@ describe('suggestedLevel', () => {
 
   it('scores the strumming as zero when it was not measured', () => {
     const base = metrics({ barreShare: 0.8, chordChangesPerBar: 1.5 });
-    expect(suggestedLevel({ ...base, strumOffBeat: null, strumSixteenths: null })).toBe('intermediate');
+    expect(suggestedLevel({ ...base, strumOffBeat: null, strumSixteenths: null })).toBe(
+      'intermediate'
+    );
   });
 
   it('counts many chords once', () => {

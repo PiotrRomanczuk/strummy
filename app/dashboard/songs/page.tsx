@@ -76,7 +76,7 @@ const parseDifficulty = (value: string | string[] | undefined): DifficultyFilter
   return raw && isDifficultyFilter(raw) ? raw : undefined;
 };
 
-const parsePage =(value: string | string[] | undefined): number => {
+const parsePage = (value: string | string[] | undefined): number => {
   const raw = Number(pickString(value));
   return Number.isInteger(raw) && raw > 0 ? raw : 1;
 };

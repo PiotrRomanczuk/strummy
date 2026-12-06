@@ -48,14 +48,18 @@ export async function getSongIdsByDifficulty(
   filter: DifficultyFilter
 ): Promise<string[]> {
   const rows = await loadMetricRows(supabase);
-  return rows.filter((row) => matchesDifficulty(toDifficultyMetrics(row), filter)).map((row) => row.song_id);
+  return rows
+    .filter((row) => matchesDifficulty(toDifficultyMetrics(row), filter))
+    .map((row) => row.song_id);
 }
 
 /**
  * One song's recording metrics, for the "level from the recording" hint. Null when the song has none or the
  * fetch fails: the hint is an extra and must never take the song page down.
  */
-export async function getSongDifficultyMetrics(songId: string): Promise<SongDifficultyMetrics | null> {
+export async function getSongDifficultyMetrics(
+  songId: string
+): Promise<SongDifficultyMetrics | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase

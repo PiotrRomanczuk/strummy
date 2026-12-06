@@ -39,7 +39,10 @@ export const isDifficultyFilter = (value: string): value is DifficultyFilter =>
 
 const atMost = (value: number | null, max: number): boolean => value !== null && value <= max;
 
-export function matchesDifficulty(metrics: SongDifficultyMetrics, filter: DifficultyFilter): boolean {
+export function matchesDifficulty(
+  metrics: SongDifficultyMetrics,
+  filter: DifficultyFilter
+): boolean {
   switch (filter) {
     case 'no_barre':
       return atMost(metrics.barreShare, NO_BARRE_MAX_SHARE);
