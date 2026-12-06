@@ -182,7 +182,9 @@ describe('mapSupabaseError', () => {
 
   describe('message patterns', () => {
     it('should detect duplicate key in message', () => {
-      const message = mapSupabaseError({ message: 'duplicate key value violates unique constraint' });
+      const message = mapSupabaseError({
+        message: 'duplicate key value violates unique constraint',
+      });
       expect(message).toBe('This record already exists');
     });
 
