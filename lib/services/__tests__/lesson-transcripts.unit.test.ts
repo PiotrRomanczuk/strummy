@@ -46,6 +46,7 @@ function createMockAdmin(resolve: Resolver): { admin: Admin; calls: Call[] } {
       }),
       eq: filter('eq'),
       is: filter('is'),
+      neq: filter('neq'),
       gte: filter('gte'),
       lte: filter('lte'),
       or: filter('or'),
@@ -109,6 +110,8 @@ describe('ingestTranscript', () => {
       student: { id: 'student-1', name: 'Jan Kowalski' },
     });
     expect(calls.some((c) => c.table === 'lessons' && c.op === 'insert')).toBe(false);
+    const lookup = calls.find((c) => c.table === 'lessons' && c.op === 'select');
+    expect(lookup?.filters.status).toBe('CANCELLED'); // neq: a cancelled lesson is never matched
     const insert = calls.find((c) => c.table === 'lesson_transcripts' && c.op === 'insert');
     expect(insert?.payload).toMatchObject({
       lesson_id: 'lesson-near',
