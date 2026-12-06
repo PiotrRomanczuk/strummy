@@ -169,5 +169,6 @@ C5 components/ui/accordion.tsx
 C5 lib/ai/workflows/engine.ts
 C5 lib/demo/demo-ai-conversation.ts
 C5 lib/logger/edge-logger.ts
+C5 lib/services/song-week-checklist-queries.ts
 C5 types/history.types.ts
 C6 components/repertoire/repertoire-filters.unit.test.ts
