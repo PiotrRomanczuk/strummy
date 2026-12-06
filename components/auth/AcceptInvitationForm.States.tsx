@@ -44,7 +44,7 @@ export const DeadLinkState = ({ reason }: DeadLinkProps) => {
           'mb-[18px] grid h-[60px] w-[60px] place-items-center rounded-full border',
           isExpired
             ? 'border-[var(--gold-dim)] bg-[var(--gold-tint)] text-[var(--gold-2)]'
-            : 'border-[#efc8bf] bg-[var(--danger-tint)] text-[var(--danger)]'
+            : 'border-[var(--danger)]/30 bg-[var(--danger-tint)] text-[var(--danger)]'
         )}
       >
         <Icon className="h-6 w-6" aria-hidden="true" />
