@@ -58,6 +58,7 @@ const ResourceRow = ({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      className="ui-tap"
       style={{
         fontFamily: 'var(--sans)',
         fontSize: 12,

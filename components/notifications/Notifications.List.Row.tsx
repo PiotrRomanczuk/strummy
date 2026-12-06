@@ -58,6 +58,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
           onClick={() => {
             if (!n.is_read) onMarkRead(n.id);
           }}
+          className="max-md:min-h-11"
           style={{ minWidth: 0, textDecoration: 'none', color: 'inherit', display: 'block' }}
         >
           {body}
@@ -80,6 +81,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
           <button
             type="button"
             onClick={() => onMarkRead(n.id)}
+            className="ui-tap"
             style={{
               padding: 0,
               border: 'none',

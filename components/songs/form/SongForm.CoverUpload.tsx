@@ -100,6 +100,7 @@ export const SongFormCoverUpload = ({ value, onChange, songId }: Props) => {
               type="button"
               onClick={() => onChange(null)}
               aria-label={t('formRemoveCoverImageAria')}
+              className="ui-tap"
               style={{
                 position: 'absolute',
                 top: 6,

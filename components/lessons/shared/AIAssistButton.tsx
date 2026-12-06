@@ -62,7 +62,7 @@ function AIAssistButton({
       disabled={disabled || (loading && !onCancel)}
       // Claude Design "✦ Generate": small gold-tint button with a gold-dim rule.
       className={cn(
-        'relative flex items-center gap-[5px] rounded-md px-2.5 py-1',
+        'relative flex items-center gap-[5px] rounded-md px-2.5 py-1 max-md:min-h-11',
         'border border-[var(--gold-dim)] bg-[var(--gold-tint)] text-[var(--gold-2)]',
         'transition-opacity hover:opacity-85',
         'disabled:cursor-not-allowed disabled:opacity-50',

@@ -42,6 +42,7 @@ export const SongLibraryCard = async ({
         <Link
           prefetch={false}
           href="/dashboard/songs"
+          className="ui-tap"
           style={{ color: 'var(--ink-4)', fontSize: 12, textDecoration: 'none' }}
         >
           {t('openLibrary')}
@@ -77,6 +78,7 @@ export const SongLibraryCard = async ({
           <Link
             prefetch={false}
             href={`/dashboard/songs/${s.id}`}
+            className="max-md:flex max-md:min-h-11 max-md:flex-col max-md:justify-center"
             style={{ minWidth: 0, color: 'inherit', textDecoration: 'none' }}
           >
             <div
@@ -107,6 +109,7 @@ export const SongLibraryCard = async ({
           <Link
             prefetch={false}
             href={`/dashboard/songs/${s.id}#quick-assign`}
+            className="ui-tap"
             style={{
               padding: '5px 10px',
               borderRadius: 6,

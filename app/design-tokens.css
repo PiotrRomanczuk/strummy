@@ -1998,4 +1998,29 @@
     max-width: 100%;
     appearance: none;
   }
+
+  /* Touch targets: 44pt minimum (HIG). `.ui-tap` is the opt-in for one-off
+     links and buttons; the shared pill, tab and segment classes get it here. */
+  .theme-strummy .ui-tap,
+  .theme-strummy .ui-land-btn,
+  .theme-strummy .ui-fbp-link,
+  .theme-strummy .ui-fbp-cta,
+  .theme-strummy .ui-chip,
+  .theme-strummy .ui-fb-seg,
+  .theme-strummy .ui-song-level-btn {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .theme-strummy .ui-tap-row,
+  .theme-strummy .ui-land-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .theme-strummy .ui-tab {
+    padding-top: 10px; /* 34px tall on desktop; the underline stays on the bottom edge */
+  }
 }

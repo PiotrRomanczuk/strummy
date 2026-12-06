@@ -81,7 +81,7 @@ export const StudioRosterCard = ({
             {t('activeStudents', { count: total })}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="flex gap-1 max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11">
           {(
             [
               ['health', t('sortHealth')],

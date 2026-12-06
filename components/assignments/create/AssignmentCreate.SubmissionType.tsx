@@ -39,6 +39,7 @@ export const AssignmentSubmissionTypeToggle = ({ value, onChange, disabled }: Pr
               aria-checked={isSelected}
               disabled={disabled}
               onClick={() => onChange(option)}
+              className="ui-tap"
               style={{
                 padding: '8px 12px',
                 borderRadius: 8,

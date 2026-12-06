@@ -60,6 +60,7 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
         type="button"
         onClick={handleInvite}
         disabled={isPending}
+        className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
         style={{
           background: 'none',
           border: 'none',

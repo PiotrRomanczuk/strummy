@@ -90,6 +90,7 @@ export async function LessonsListMobile({
               prefetch={false}
               href="/dashboard/lessons/new"
               aria-label={t('newLesson')}
+              className="ui-tap"
               style={{
                 width: 36,
                 height: 36,
@@ -126,6 +127,7 @@ export async function LessonsListMobile({
               key={key}
               href={buildHref({ statuses: key === 'all' ? [] : [key] }, filters)}
               aria-current={isActive ? 'true' : undefined}
+              className="ui-tap"
               style={{
                 padding: '6px 12px',
                 borderRadius: 999,

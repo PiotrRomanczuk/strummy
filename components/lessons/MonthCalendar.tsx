@@ -72,20 +72,20 @@ export async function MonthCalendar({ lessons, month, now, showStudent }: Props)
           <Link
             href={`/dashboard/calendar?month=${monthParam(subMonths(month, 1))}`}
             aria-label={t('prevMonthAriaLabel')}
-            className="rounded-md border border-border px-2 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2 py-1 hover:bg-muted"
           >
             ‹
           </Link>
           <Link
             href="/dashboard/calendar"
-            className="rounded-md border border-border px-2.5 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2.5 py-1 hover:bg-muted"
           >
             {t('todayLink')}
           </Link>
           <Link
             href={`/dashboard/calendar?month=${monthParam(addMonths(month, 1))}`}
             aria-label={t('nextMonthAriaLabel')}
-            className="rounded-md border border-border px-2 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2 py-1 hover:bg-muted"
           >
             ›
           </Link>

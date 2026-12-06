@@ -62,6 +62,7 @@ export const ChecklistEditor = ({ items, onChange, disabled }: Props) => {
         type="button"
         onClick={add}
         disabled={disabled || items.length >= MAX_ITEMS}
+        className="ui-tap"
         style={{
           ...s.cancel,
           marginTop: items.length > 0 ? 10 : 4,
