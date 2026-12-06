@@ -76,7 +76,7 @@ export const ListDetailPanel = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
           <span style={eyebrowStyle}>{eyebrow}</span>
           <div style={{ flex: 1 }} />
-          <Link href={fullPageHref} style={openLinkStyle}>
+          <Link href={fullPageHref} style={openLinkStyle} className="ui-tap">
             {labels.openFullPage}
           </Link>
           <Link href={closeHref} aria-label={labels.close} style={chromeLinkStyle}>

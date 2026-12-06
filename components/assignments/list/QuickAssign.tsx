@@ -171,6 +171,7 @@ export const QuickAssign = ({
         <button
           type="submit"
           disabled={isSaving}
+          className="max-md:min-h-11"
           style={{
             marginTop: 6,
             padding: 12,

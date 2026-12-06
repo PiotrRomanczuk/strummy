@@ -90,6 +90,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
       <div style={{ maxWidth: 860, margin: '0 auto' }}>
         <Link
           href="/dashboard/assignments"
+          className="ui-tap"
           style={{
             fontFamily: 'var(--mono)',
             fontSize: 11,
@@ -150,6 +151,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
                 <SaveAsTemplateButton assignmentId={assignment.id} />
                 <Link
                   href={`/dashboard/assignments/${assignment.id}/edit`}
+                  className="ui-tap"
                   style={{
                     fontFamily: 'var(--mono)',
                     fontSize: 11,
@@ -185,6 +187,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
                 {t('detailForPrefix')}{' '}
                 <Link
                   href={`/dashboard/users/${assignment.studentId}`}
+                  className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   style={{ color: 'var(--ink-2)', textDecoration: 'none', fontWeight: 500 }}
                 >
                   {studentDisplay}
@@ -220,6 +223,7 @@ export const AssignmentDetail = async ({ assignment, canManage, canAct, history 
                 <span style={{ color: 'var(--ink-4)' }}>{t('detailSongPrefix')} </span>
                 <Link
                   href={`/dashboard/songs/${assignment.song.id}`}
+                  className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   style={{ color: 'var(--ink-2)', textDecoration: 'none', fontWeight: 500 }}
                 >
                   {assignment.song.title}
