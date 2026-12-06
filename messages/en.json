@@ -453,6 +453,15 @@
     "filterTechniqueLabel": "Technique",
     "filterByTechniqueAria": "Filter by technique",
     "filterAnyTechniqueOption": "Any technique",
+    "filterDifficultyLabel": "From the recording",
+    "filterByDifficultyAria": "Filter by difficulty measured from the recording",
+    "filterAnyDifficultyOption": "Any difficulty",
+    "difficultyFilter": {
+      "no_barre": "No barre chords",
+      "easy_changes": "Slow chord changes",
+      "steady_strum": "Steady strumming"
+    },
+    "suggestedLevel": "Level from the recording: {level}",
     "authorPlaceholder": "Author…",
     "filterByAuthorAria": "Filter by author",
     "searchPlaceholder": "Search by title…",
@@ -3354,8 +3363,8 @@
           "save-failed": "Could not save. Try again."
         }
       },
-      "aiRule": "AI proposals",
-      "aiRuleHint": "Genre, level or artist a model proposed, waiting for your decision.",
+      "aiRule": "Proposals",
+      "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
       "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
       "ai": {
         "field": {
@@ -3364,6 +3373,8 @@
           "author": "artist"
         },
         "proposal": "AI proposes {field}: {value}",
+        "proposalCatalog": "The artist's other songs suggest {field}: {value}",
+        "proposalDeezer": "Deezer suggests {field}: {value}",
         "confidence": "{percent}% sure",
         "accept": "Accept",
         "reject": "Reject",
@@ -3379,9 +3390,9 @@
       },
       "bulk": {
         "fill": "Enter everything from the recordings ({count})",
-        "ai": "Accept AI proposals from {percent}% ({count})",
+        "ai": "Accept proposals from {percent}% ({count})",
         "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields?",
-        "aiConfirm": "Accept {count, plural, one {# AI proposal} other {# AI proposals}} at {percent}% or more?",
+        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more?",
         "confirmLabel": "Confirm the change",
         "save": "Save",
         "cancel": "Cancel",
