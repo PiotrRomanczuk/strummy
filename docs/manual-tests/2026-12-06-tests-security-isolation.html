@@ -281,6 +281,150 @@ PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test \
       not match; and every listed account was gone seconds later, deleted by its own run.
     </p>
 
+    <h2>Edge cases at the unit level</h2>
+    <p>
+      The suites above prove the refusals against the real database. The edge cases of the auth
+      helpers those paths rely on are unit tests: no database, no network, every Supabase client
+      mocked, every credential built at run time. One file per module,
+      <code>&lt;module&gt;.edge.unit.test.ts</code>, next to the module's existing tests, which they
+      do not repeat.
+    </p>
+    <table>
+      <tr>
+        <th>Test file</th>
+        <th>Cases</th>
+        <th>What it asserts</th>
+      </tr>
+      <tr>
+        <td><code>lib/auth/api-auth.edge.unit.test.ts</code></td>
+        <td>19</td>
+        <td>
+          Broken <code>Authorization</code> headers (two spaces, lower-case scheme, header sent
+          twice) are refused before any lookup; a whitespace-only header counts as none; a bare
+          <code>gcrm_</code> prefix and an upper-case prefix; revoked keys are filtered in the
+          query; expiry one second either side and at the exact millisecond (fake clock); a missing
+          owner; a 100 000-character header; a throwing lookup never yields a user; a refused header
+          is never rescued by a cookie session and a valid key wins over it; the key and its hash
+          never reach the logger.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/withApiAuth.edge.unit.test.ts</code></td>
+        <td>11</td>
+        <td>
+          401 and 404 pass through without a profile lookup; no profile row is 403; a failing
+          profile lookup never runs the handler; required role against role mixes (admin does not
+          imply teacher, parent only, all flags <code>null</code>); an unknown role name is 403;
+          <code>null</code> flags reach the handler as <code>false</code>; sign-in id and profile id
+          stay apart.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/cron-auth.edge.unit.test.ts</code></td>
+        <td>6</td>
+        <td>
+          An empty <code>CRON_SECRET</code> is 500; lower-case scheme, two spaces, 100 000
+          characters and the bearer sent twice are 401; neither secret is echoed in the response.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/secret-compare.edge.unit.test.ts</code></td>
+        <td>6</td>
+        <td>
+          A first-character difference; an empty expected value never matches; bytes, not
+          characters, are compared (an emoji against four ASCII bytes); no Unicode normalisation;
+          100 000 characters without throwing.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/google-oauth-state.edge.unit.test.ts</code></td>
+        <td>8</td>
+        <td>
+          The state is 32 random bytes, unique; the cookie stays httpOnly, Lax and scoped to the
+          callback, max-age 0 expires it; one character changed, truncated or extended is rejected;
+          a missing cookie or two missing values never match.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/post-login-redirect.edge.unit.test.ts</code></td>
+        <td>13</td>
+        <td>
+          A tab between slashes, encoded slashes, an encoded traversal, a traversal into
+          <code>//</code>, <code>javascript:</code>, userinfo and full-width slashes fall back to
+          <code>/dashboard</code>; odd same-site targets stay paths; every result is a
+          <code>/dashboard</code> path; a 100 000-character query; an admin page is returned (its
+          own gate decides); extra paths match exactly.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/recovery-session.edge.unit.test.ts</code></td>
+        <td>6</td>
+        <td>
+          An empty <code>amr</code>, a <code>null</code> entry, JSON <code>null</code>, base64url
+          that is not JSON, <code>amr</code> smuggled through <code>__proto__</code> and a 100
+          000-character token are not a recovery session.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/stray-auth-code.edge.unit.test.ts</code></td>
+        <td>7</td>
+        <td>
+          Length bounds 15 / 16 / 128 / 129; encoded slashes and an encoded newline are ignored;
+          only the code is carried to the callback.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/invite-delivery.edge.unit.test.ts</code></td>
+        <td>5</td>
+        <td>
+          A signed-in account is refused before its auth account is touched; the check runs on the
+          caller's client for that one profile; a throwing check changes nothing; an opened invite
+          gets a password link without unconfirming the e-mail, and the link carries no metadata.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/auth/shadow-email.edge.unit.test.ts</code></td>
+        <td>6</td>
+        <td>
+          Look-alike placeholders are not placeholders; <code>invite_email</code> wins, an empty one
+          falls back to a real e-mail, a placeholder is never used.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/supabase/filter-pattern.edge.unit.test.ts</code></td>
+        <td>10</td>
+        <td>
+          <code>and(</code> groups, escaped quotes and a newline before a condition leave no
+          PostgREST structure; Polish letters and emoji stay; an empty search is match-all (callers
+          skip it); 10 000 characters; an upper-case UUID gives exactly two conditions, anything
+          else is refused.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/services/billing/__tests__/billing-auth.edge.unit.test.ts</code></td>
+        <td>10</td>
+        <td>
+          No user, no profile row, student and parent, no role and <code>null</code> flags are
+          refused; a failing session load never yields a teacher; an admin passes marked as admin;
+          the teacher id is the profile id; <code>DEMO_WRITES_ENABLED</code> must be exactly
+          <code>true</code>.
+        </td>
+      </tr>
+    </table>
+    <pre>
+npx jest lib/auth/*.edge.unit.test.ts lib/supabase/filter-pattern.edge.unit.test.ts \
+  lib/services/billing/__tests__/billing-auth.edge.unit.test.ts</pre>
+    <p>
+      Results (2026-12-06, on this branch): <span class="ok">107 / 107 passed, twice</span>;
+      <code>eslint</code> on the new files, <code>npm run typecheck</code>,
+      <code>npm run check:structure</code> clean. The project's <code>tsconfig.json</code> leaves
+      test files out, so the new files were also compiled on their own (strict) with no error.
+      <code>roleLabel</code> and <code>invite-metadata</code> got no edge file: the first only words
+      a label, the second only adds a name to the e-mail, and their existing tests cover both
+      branches. Defects the edge cases showed are reported to the owner, not described here because
+      this repository is public; no failing or skipped test is committed for them.
+    </p>
+
     <h2>Findings</h2>
     <ul>
       <li>
