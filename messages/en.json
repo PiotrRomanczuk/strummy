@@ -453,6 +453,15 @@
     "filterTechniqueLabel": "Technique",
     "filterByTechniqueAria": "Filter by technique",
     "filterAnyTechniqueOption": "Any technique",
+    "filterDifficultyLabel": "From the recording",
+    "filterByDifficultyAria": "Filter by difficulty measured from the recording",
+    "filterAnyDifficultyOption": "Any difficulty",
+    "difficultyFilter": {
+      "no_barre": "No barre chords",
+      "easy_changes": "Slow chord changes",
+      "steady_strum": "Steady strumming"
+    },
+    "suggestedLevel": "Level from the recording: {level}",
     "authorPlaceholder": "Author…",
     "filterByAuthorAria": "Filter by author",
     "searchPlaceholder": "Search by title…",
@@ -3354,8 +3363,8 @@
           "save-failed": "Could not save. Try again."
         }
       },
-      "aiRule": "AI proposals",
-      "aiRuleHint": "Genre, level or artist a model proposed, waiting for your decision.",
+      "aiRule": "Proposals",
+      "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
       "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
       "ai": {
         "field": {
@@ -3364,6 +3373,8 @@
           "author": "artist"
         },
         "proposal": "AI proposes {field}: {value}",
+        "proposalCatalog": "The artist's other songs suggest {field}: {value}",
+        "proposalDeezer": "Deezer suggests {field}: {value}",
         "confidence": "{percent}% sure",
         "accept": "Accept",
         "reject": "Reject",
@@ -3379,9 +3390,9 @@
       },
       "bulk": {
         "fill": "Enter everything from the recordings ({count})",
-        "ai": "Accept AI proposals from {percent}% ({count})",
+        "ai": "Accept proposals from {percent}% ({count})",
         "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields?",
-        "aiConfirm": "Accept {count, plural, one {# AI proposal} other {# AI proposals}} at {percent}% or more?",
+        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more?",
         "confirmLabel": "Confirm the change",
         "save": "Save",
         "cancel": "Cancel",
@@ -3860,6 +3871,7 @@
     "rowStrum": "Strum",
     "rowBass": "Bass",
     "approxTitle": "Bass and drums · approximate",
+    "approxBassTitle": "Bass · approximate",
     "strumRule": "Strum direction by the rule: ↓ on the eighths, ↑ between.",
     "strumRuleTeacher": "Hits from the recording, direction by the rule: ↓ on the eighths, ↑ between. The analysis cannot hear the hand's direction.",
     "noStrum": "This analysis has no guitar strum pattern yet.",
@@ -3922,6 +3934,11 @@
     "strumByTeacher": "Strum from the teacher.",
     "reviewFailed": "The change could not be saved — the card is back to the stored version.",
     "capoHint": "The analysis suggests a capo on fret {fret}: {shapes} instead of {chords}.",
+    "capoStudent": "Capo: fret {fret} — play the shapes {shapes} (on the card they sound as {chords}).",
+    "capoDiffers": "The song page says capo on fret {songFret} — the shapes on this card assume fret {fret} from the recording's analysis.",
+    "capoSongOnly": "The card's chords are the recording as it sounds, without a capo. The song page says capo on fret {songFret} — with it the shapes differ.",
+    "degreesToggle": "Chord degrees",
+    "degreesHint": "Roman numerals under the bars: the chord's role in the key.",
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
     "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording."

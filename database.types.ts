@@ -6230,6 +6230,14 @@ export type Database = {
           tablename: string
         }[]
       }
+      set_song_of_the_week: {
+        Args: {
+          p_active_until?: string
+          p_song_id: string
+          p_teacher_message?: string
+        }
+        Returns: string
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       soft_delete_song: { Args: { p_song_id: string }; Returns: Json }
@@ -6238,6 +6246,17 @@ export type Database = {
         Returns: Json
       }
       song_card_for_student: { Args: { p_song_id: string }; Returns: Json }
+      song_difficulty_metrics: {
+        Args: never
+        Returns: {
+          barre_share: number
+          chord_changes_per_bar: number
+          chord_count: number
+          song_id: string
+          strum_off_beat: number
+          strum_sixteenths: number
+        }[]
+      }
       student_complete_chord_drill: {
         Args: { p_assignment_id: string; p_score: number; p_total: number }
         Returns: {

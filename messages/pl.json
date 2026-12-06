@@ -453,6 +453,15 @@
     "filterTechniqueLabel": "Technika",
     "filterByTechniqueAria": "Filtruj po technice",
     "filterAnyTechniqueOption": "Dowolna technika",
+    "filterDifficultyLabel": "Z nagrania",
+    "filterByDifficultyAria": "Filtruj po trudności zmierzonej z nagrania",
+    "filterAnyDifficultyOption": "Dowolna trudność",
+    "difficultyFilter": {
+      "no_barre": "Bez barré",
+      "easy_changes": "Wolne zmiany akordów",
+      "steady_strum": "Równe bicie"
+    },
+    "suggestedLevel": "Poziom z nagrania: {level}",
     "authorPlaceholder": "Autor…",
     "filterByAuthorAria": "Filtruj po autorze",
     "searchPlaceholder": "Szukaj po tytule…",
@@ -3354,8 +3363,8 @@
           "save-failed": "Nie udało się zapisać. Spróbuj ponownie."
         }
       },
-      "aiRule": "Propozycje AI",
-      "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, czekają na decyzję.",
+      "aiRule": "Propozycje",
+      "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, inne utwory wykonawcy albo Deezera, czekają na decyzję.",
       "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja:",
       "ai": {
         "field": {
@@ -3364,6 +3373,8 @@
           "author": "wykonawca"
         },
         "proposal": "AI proponuje {field}: {value}",
+        "proposalCatalog": "Inne utwory wykonawcy podpowiadają {field}: {value}",
+        "proposalDeezer": "Deezer podpowiada {field}: {value}",
         "confidence": "pewność {percent}%",
         "accept": "Zatwierdź",
         "reject": "Odrzuć",
@@ -3379,9 +3390,9 @@
       },
       "bulk": {
         "fill": "Wpisz wszystko z nagrań ({count})",
-        "ai": "Zatwierdź propozycje AI od {percent}% pewności ({count})",
+        "ai": "Zatwierdź propozycje od {percent}% pewności ({count})",
         "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola?",
-        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję AI} few {# propozycje AI} many {# propozycji AI} other {# propozycji AI}} z pewnością od {percent}%?",
+        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%?",
         "confirmLabel": "Potwierdź zmianę",
         "save": "Zapisz",
         "cancel": "Anuluj",
@@ -3860,6 +3871,7 @@
     "rowStrum": "Bicie",
     "rowBass": "Bas",
     "approxTitle": "Bas i perkusja · przybliżone",
+    "approxBassTitle": "Bas · przybliżony",
     "strumRule": "Kierunek ręki według zasady: ↓ na ósemkach, ↑ pomiędzy.",
     "strumRuleTeacher": "Uderzenia z nagrania, kierunek z zasady: ↓ na ósemkach, ↑ pomiędzy. Kierunku ręki analiza nie słyszy.",
     "noStrum": "Ta analiza nie ma jeszcze wzoru bicia gitary.",
@@ -3922,6 +3934,11 @@
     "strumByTeacher": "Bicie od nauczyciela.",
     "reviewFailed": "Nie udało się zapisać zmiany — karta wróciła do zapisanej wersji.",
     "capoHint": "Analiza proponuje kapodaster na {fret}. progu: {shapes} zamiast {chords}.",
+    "capoStudent": "Kapodaster: {fret}. próg — chwyty jak {shapes} (na karcie brzmią jako {chords}).",
+    "capoDiffers": "Strona utworu podaje kapodaster na {songFret}. progu — chwyty na tej karcie zakładają {fret}. próg z analizy nagrania.",
+    "capoSongOnly": "Akordy na karcie to brzmienie nagrania, bez kapodastra. Strona utworu podaje kapodaster na {songFret}. progu — z nim chwyty będą inne.",
+    "degreesToggle": "Stopnie akordów",
+    "degreesHint": "Cyfry rzymskie pod taktami: funkcja akordu w tonacji.",
     "noCardTitle": "Ta karta nie jest jeszcze gotowa",
     "noCardBody": "Karta pojawi się, gdy nagranie tej piosenki zostanie przeanalizowane, a piosenka będzie w Twoim repertuarze.",
     "unsure": "Nauczyciel jeszcze nie sprawdził akordów tej części — mogą się różnić od nagrania."
