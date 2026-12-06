@@ -1,5 +1,6 @@
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import type { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * The billing tables have no write policy for signed-in users, so every write
@@ -19,4 +20,25 @@ export async function requireBillingTeacher(): Promise<
   if (!user || !profileId) return { error: 'Unauthorized' };
   if (!isAdmin && !isTeacher) return { error: 'Only teachers and admins can manage billing' };
   return { teacherId: profileId, isAdmin };
+}
+
+/**
+ * Whether the teacher has (had) a lesson with the student — the relation the
+ * `lesson_packages_select` policy uses. Billing writes bypass RLS, so a
+ * non-admin teacher is held to it explicitly.
+ */
+export async function teachesStudent(
+  admin: ReturnType<typeof createAdminClient>,
+  teacherId: string,
+  studentId: string
+): Promise<boolean> {
+  const { data } = await admin
+    .from('lessons')
+    .select('id')
+    .eq('teacher_id', teacherId)
+    .eq('student_id', studentId)
+    .is('deleted_at', null)
+    .limit(1)
+    .maybeSingle();
+  return Boolean(data);
 }

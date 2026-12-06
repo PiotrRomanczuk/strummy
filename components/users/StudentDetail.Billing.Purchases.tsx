@@ -13,6 +13,7 @@ import { formatPln } from '@/lib/services/billing/package-price';
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import { MANUAL_PAYMENT_METHODS, type ManualPaymentMethod } from '@/schemas/BillingSchema';
 
+import { StudentBillingInvoice } from './StudentDetail.Billing.Invoice';
 import { Card, CardHeader, Empty } from './student-detail.shared';
 
 type Props = { purchases: StudentPurchase[] };
@@ -52,6 +53,7 @@ export const StudentBillingPurchases = ({ purchases }: Props) => {
                   purchase.paidAt &&
                   ` · ${t('paidOn', { date: date(purchase.paidAt) })}`}
               </p>
+              <StudentBillingInvoice purchase={purchase} />
               {purchase.status === 'pending' && <PendingActions purchaseId={purchase.id} />}
             </li>
           ))}
