@@ -6230,6 +6230,14 @@ export type Database = {
           tablename: string
         }[]
       }
+      set_song_of_the_week: {
+        Args: {
+          p_active_until?: string
+          p_song_id: string
+          p_teacher_message?: string
+        }
+        Returns: string
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       soft_delete_song: { Args: { p_song_id: string }; Returns: Json }
