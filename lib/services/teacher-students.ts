@@ -1,23 +1,16 @@
 import { SupabaseClient } from '@supabase/supabase-js';
+import { getTeacherStudentIds, teachesStudent } from '@/lib/access/teacher-student-check';
 
 /**
  * "Own student" = an active row in `teacher_student_links` (migration
- * 20261203130000). The `teacher_students` view lists exactly those rows. A
- * link exists from the moment a teacher adds the student or gives them a first
- * lesson, until the collaboration is ended — lessons are no longer required.
+ * 20261203130000). A link exists from the moment a teacher adds the student or
+ * gives them a first lesson, until the collaboration is ended — lessons are no
+ * longer required. Reading the relation lives in one place,
+ * `lib/access/teacher-student-check.ts`; this module writes it.
  */
 
 /** IDs of the students the given teacher (PROFILE id) teaches right now. */
-export async function getTeacherStudentIds(
-  supabase: SupabaseClient,
-  teacherId: string
-): Promise<string[]> {
-  const { data } = await supabase
-    .from('teacher_students')
-    .select('student_id')
-    .eq('teacher_id', teacherId);
-  return Array.from(new Set((data ?? []).map((r: { student_id: string }) => r.student_id)));
-}
+export { getTeacherStudentIds };
 
 /**
  * Make `teacherId` teach `studentId` (no-op when already linked). Needs the
@@ -59,17 +52,11 @@ export async function endTeacherStudentLink(
   return { ended: data?.length ?? 0, error: null };
 }
 
-/** Whether the teacher has an active link with the student (caller's client, RLS-bound). */
+/** Whether the teacher has an active link with the student (`teacher_teaches_student`). */
 export async function hasActiveTeacherStudentLink(
   supabase: SupabaseClient,
   teacherId: string,
   studentId: string
 ): Promise<boolean> {
-  const { data } = await supabase
-    .from('teacher_students')
-    .select('student_id')
-    .eq('teacher_id', teacherId)
-    .eq('student_id', studentId)
-    .maybeSingle();
-  return Boolean(data);
+  return teachesStudent(supabase, teacherId, studentId);
 }
