@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>2026-12-06 Tests: parent role and family panel (#2729)</title>
+<style>body{font:14px/1.5 system-ui;max-width:960px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;vertical-align:top;text-align:left}code{background:#f3f3f3;padding:1px 4px}</style></head><body>
+<p><em>2026-12-06</em></p>
+<h1>Tests for the parent role and family panel (#2729)</h1>
+<p>Tests only, no app code changed. Branch <code>tests/parent-family-coverage</code> (the name <code>test/parent-family-coverage</code> cannot exist while the branch <code>test</code> exists), based on origin/test 1d1bc506.</p>
+<h2>New tests</h2>
+<table><tr><th>PRs</th><th>File</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1103, #1108, #1232, #1111</td><td><code>lib/testing/rls/__tests__/parent-family-isolation.rls.test.ts</code></td><td>Each parent reads own child's assignments, practice sessions, repertoire, lessons and profile, never the other family's; parent with no child reads nothing; parent cannot insert/update/delete homework, lessons, practice, repertoire; cannot re-link another child; unlinking cuts access at once. (10 tests)</td><td>RLS (dev stack)</td></tr>
+<tr><td>#1101</td><td><code>lib/testing/rls/__tests__/parent-notifications.rls.test.ts</code></td><td>Parent's in-app notification copy is visible only to that parent; child's notification not visible to the parent and vice versa; another parent cannot update/delete it. (3 tests)</td><td>RLS (dev stack)</td></tr>
+<tr><td>#1103, #1108, #1111, #1102</td><td><code>tests/e2e/parent/family-isolation.spec.ts</code></td><td>Parent A, opening <code>/dashboard?child=</code>, <code>/dashboard/billing?child=</code> and <code>/dashboard/users/</code> with family B's child id, sees neither B's child name nor homework. Throwaway accounts. (3 tests)</td><td>E2E (Playwright, real dev stack)</td></tr></table>
+<h2>How to run</h2>
+<pre>npm run test:rls -- lib/testing/rls/__tests__/parent-family-isolation.rls.test.ts lib/testing/rls/__tests__/parent-notifications.rls.test.ts
+PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/parent/family-isolation.spec.ts --project="Desktop Chrome" --repeat-each=2</pre>
+<h2>Results</h2>
+<ul><li>RLS: 2 suites, 13 tests passed.</li><li>E2E: 6 passed (3 tests x 2 repeats).</li><li>eslint on the RLS files clean; <code>npm run typecheck</code> clean.</li>
+<li>Jest global teardown / E2E leak check listed rows from other agents running on the same dev stack at the same time; none are created by these tests (each deletes its own ids).</li></ul>
+<h2>Findings</h2>
+<ul><li>No app bug found.</li>
+<li>Observation, not a bug: <code>songs_select_active</code> lets every authenticated user read all non-deleted songs, so songs are not family-isolated (the shared catalog by design; <code>songs_select_parent</code> is redundant). No test asserts isolation for songs.</li></ul>
+<h2>Already covered (skipped)</h2>
+<p>#1102 by <code>app/actions/__tests__/parent-link.test.ts</code> and <code>tests/e2e/parent/invite.spec.ts</code>; #1101 by guardian unit tests; #1108 by <code>parent-child-activity-queries.test.ts</code> and <code>dashboard.spec.ts</code>; #1109, #1114 by their own unit tests; #1110 by <code>student-parent.spec.ts</code> and Topbar tests; #1111 by <code>student-parent-billing.spec.ts</code> and billing RLS; #1232 by <code>child-teacher-names.rls.test.ts</code>.</p>
+<h2>Gaps left</h2>
+<p>Real e-mail delivery of parent notifications (would send mail); calcom-family has an open PR (#1227) adding its unit test, so avoided; calendar attendee logic needs Google API (unit-covered by its PR).</p>
+</body></html>
