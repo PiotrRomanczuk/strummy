@@ -46,6 +46,32 @@ no committed test asserts the broken behaviour (it would fail). Verify on the pr
 <code>resolveCalcomTeacherId</code> needs a <code>user_roles</code> row; a teacher created through the normal flow has none, so every booking returns 500 and no lesson is
 created. Open PR #1270 (fix/calcom-teacher-profile-roles) changes this lookup. The suite seeds a <code>user_roles</code> row for its teacher, so it passes before and after that fix.</p>
 
+<h2>Edge cases at the unit level (added after review: "I don't see edge-case testing")</h2>
+<p>Tests only, no database, no network. Detailed edge cases belong in unit tests, so each module got a <code>*.edge.unit.test.ts</code> next to its existing tests.
+The clock is fixed where time matters; results are the same in <code>TZ=UTC</code> and <code>TZ=America/New_York</code>. Counts are test runs (table rows included).</p>
+<table>
+<tr><th>File</th><th>Runs</th><th>Edge classes</th></tr>
+<tr><td>lib/calendar/calendar-utils.edge.unit.test.ts</td><td>57</td><td>length at 15 / 180 min and one minute outside, rounding at 30 s, zero / negative / over 24 h, all-day, both DST days, midnight, year end, leap day, Z vs offset, 1970 / 2999, empty and malformed text, other-subject titles, Polish and emoji</td></tr>
+<tr><td>lib/services/calendar-attendee.edge.unit.test.ts</td><td>22</td><td>no guests, teacher in other case, duplicates by case and spaces, +tag, filter characters as plain values, student and parent in one profile, client throws, failed lookups, names for new shadow students</td></tr>
+<tr><td>lib/services/calendar-event-changes.edge.unit.test.ts</td><td>19</td><td>one-millisecond move, same instant in other offsets, DST overlap, move into the past, null lengths, late older update, unreadable update date, ids in logs, failed update</td></tr>
+<tr><td>lib/services/calendar-bulk-import.edge.unit.test.ts</td><td>15</td><td>month chunks over year end, leap February, DST months, reversed range, end exactly on a month start; lesson status at now minus / plus one millisecond and in other offsets</td></tr>
+<tr><td>lib/services/calendar-lesson-sync.edge.unit.test.ts</td><td>20</td><td>no connection, empty token, empty student e-mail, Google 401 / 410 and non-Error rejections, no e-mail in logs, partial updates, lookup that throws</td></tr>
+<tr><td>lib/services/google-calendar-sync.edge.unit.test.ts</td><td>24</td><td>window of exactly 14 days back and 30 forward, 401 / 410 / empty page, cancelled, no attendees, 5-minute and end-less events, event delivered twice, other teacher's or deleted lesson, late older update, cancelled lesson with the same id, counts-only logs</td></tr>
+<tr><td>lib/services/calcom.edge.unit.test.ts</td><td>36</td><td>signature: empty / non-hex / odd / long / short / spaces / no secret, Polish body, 100 000 characters; duration across DST, midnight, leap day; invalid attendee addresses; repeated delivery</td></tr>
+<tr><td>lib/services/calcom-booking-changes.edge.unit.test.ts</td><td>11</td><td>cancel with no rows or null data, several rows, reschedule with end before start, into the past, repeated event, fallback payload not mutated</td></tr>
+<tr><td>lib/services/calcom-intake.helpers.edge.unit.test.ts</td><td>39</td><td>ages as text / decimals / words, instrument and skill answers in wrong case, child name trimmed and cut, lookup failures, filter characters</td></tr>
+<tr><td>lib/services/calcom-teacher.edge.unit.test.ts</td><td>9</td><td>variable unset / empty / spaces / not a uuid, upper case, no role row, error next to a row</td></tr>
+<tr><td>schemas/__tests__/CalcomWebhookSchema.edge.unit.test.ts</td><td>58</td><td>e-mail with commas, brackets, spaces, 255 and 10 000 characters, +tag; uid and dates at their limits, leap day, 0001 and 9999, array / string / null bodies, unknown fields</td></tr>
+<tr><td>lib/services/lesson-transcript-matching.edge.unit.test.ts</td><td>35</td><td>duration rules, admin vs teacher owner, "_" and "%" wildcards, exactly +-90 minutes, equal distance, unreadable start, fixed error messages</td></tr>
+<tr><td>app/actions/onboarding.helpers.edge.unit.test.ts</td><td>32</td><td>years of experience as text, blank fields, failed upserts, missing e-mail, level answer vs stored, metadata names with wrong types</td></tr>
+<tr><td>app/actions/lesson-edit.helpers.edge.unit.test.ts</td><td>17</td><td>nothing selected, e-mail of a parent or staff, lookup that throws, names from odd local parts, failed shadow creation</td></tr>
+</table>
+<p>Not written: <code>app/api/admin/link-shadow-user/validate-link-request.ts</code> and the overlap logic in <code>app/actions/calendar-conflicts.ts</code> do not exist on this branch (the latter only wraps another service).</p>
+<pre>npx jest --testPathPatterns '\.edge\.unit\.test'
+TZ=UTC npx jest --testPathPatterns '\.edge\.unit\.test'
+TZ=America/New_York npx jest --testPathPatterns '\.edge\.unit\.test'</pre>
+<p>Result (2026-12-06): 14 suites, 394 tests passed, twice in a row and in both time zones; eslint, typecheck and check:structure clean.</p>
+
 <h2>Gaps left</h2>
 <ul>
 <li>#1184 password-reset link: logic is covered by existing unit tests (<code>recovery-session</code>, <code>stray-auth-code</code>, callback and actions tests) and E2E F01; a real mailed reset link needs the GoTrue template URL setup that PR #1299 is changing.</li>
