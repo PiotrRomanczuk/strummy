@@ -2,9 +2,18 @@ import { syncAllLessonsFromCalendar } from '@/app/dashboard/calendar-actions';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleOAuth2Client } from '@/lib/google';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { google } from 'googleapis';
 
-// Mock dependencies
+// Mock dependencies. The sync's role and student checks run on the real
+// database in app/dashboard/calendar-actions.rls.test.ts.
+jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
+jest.mock('@/lib/services/profile-email-lookup', () => ({
+  ...jest.requireActual('@/lib/services/profile-email-lookup'),
+  findProfileByEmail: jest.fn(),
+}));
+
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
 }));
@@ -73,6 +82,14 @@ describe('Sync All Lessons', () => {
     mockSupabase.auth.getUser.mockResolvedValue({
       data: { user: { id: teacherId, email: teacherEmail } },
     });
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: teacherId, email: teacherEmail },
+      profileId: teacherId,
+      isAdmin: false,
+      isTeacher: true,
+    });
+    // No profile holds either address, so each attendee goes to createShadowUser.
+    (findProfileByEmail as jest.Mock).mockResolvedValue(null);
 
     // Mock user_integrations query
     const mockSingleIntegration = jest.fn().mockResolvedValue({
@@ -183,9 +200,9 @@ describe('Sync All Lessons', () => {
           select: () => ({
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             eq: (_field: any, _val: any) => ({
-              single: mockSelectLesson, // for checking existing lesson
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               eq: (_f2: any, _v2: any) => ({
+                single: mockSelectLesson, // the caller's lesson for this event
                 // for finding last lesson number
                 order: () => ({
                   limit: () => ({
