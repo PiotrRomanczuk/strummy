@@ -53,8 +53,11 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
     await expect(page.getByRole('status')).toContainText('Check your inbox.', { timeout: 15_000 });
     await expect(page.getByRole('status')).toContainText(teacherEmail());
 
-    const mail = await waitForEmail(teacherEmail(), 20_000, requestedAt - 2_000, /reset|password/i);
-    expect(mail.Subject).toMatch(/reset|password/i);
+    // Subject "Ustaw hasło do Strummy" since 2026-12-06 (#2712); the old English
+    // one stays accepted until each stack is rebuilt from config.toml.
+    const subject = /reset|password|hasło/i;
+    const mail = await waitForEmail(teacherEmail(), 20_000, requestedAt - 2_000, subject);
+    expect(mail.Subject).toMatch(subject);
     const { html, text } = await fetchMessageBody(mail.ID);
     const link = extractFirstLink(text || html);
     expect(link, 'the reset email carries a link').toMatch(/^https?:\/\//);
