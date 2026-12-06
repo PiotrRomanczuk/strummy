@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tests: lessons from the calendar, Cal.com, onboarding (#2731)</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;vertical-align:top;text-align:left}th{background:#f3f3f3}code,pre{background:#f6f6f6;padding:1px 4px}pre{padding:8px;overflow:auto}</style>
+</head>
+<body>
+<p><em>2026-12-06</em></p>
+<h1>Tests: lessons from the calendar, Cal.com, onboarding (tester stage, #2731)</h1>
+<p>Tests only. No app code, migration or config changed. Five new real-database suites (<code>*.rls.test.ts</code>, dev stack
+<code>StrummyDevelopment</code>); only Google's event list is replaced, Cal.com and GoTrue are exercised for real
+(signed webhook bodies, real invites into the dev Mailpit). Nothing was sent to a real mail relay.</p>
+
+<h2>What is covered</h2>
+<table>
+<tr><th>PR</th><th>Test file (lib/testing/rls/__tests__/)</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1238</td><td>calcom-webhook.rls.test.ts</td><td>Real HMAC: missing/wrong signature gives 401 and writes nothing. BOOKING_CREATED makes one lesson for the configured teacher, a repeat adds none (unique booking id). CANCELLED cancels once, repeat/unknown uid change nothing, a COMPLETED lesson is never cancelled. RESCHEDULED moves the same lesson to the new slot, uid and length, repeat is a no-op; for an unseen booking exactly one lesson is created. A configured profile that is not a teacher is refused (500, no lesson, id not leaked). An attendee e-mail that would alter a PostgREST filter gets 400.</td><td>real DB, route handler</td></tr>
+<tr><td>#1201, #1202</td><td>google-calendar-sync.rls.test.ts</td><td><code>fetchAndSyncRecentEvents</code> with a seeded teacher whose profile id differs from the auth id: lesson carries the profile id; second run adds nothing; unknown guest becomes one shadow student; known student and a parent's only child are chosen; two unknown guests create nothing; a moved/resized event moves the lesson; a lesson saved in Strummy after the event's last change keeps its time; cancelled events cancel SCHEDULED lessons only (COMPLETED kept); another teacher's lesson is never cancelled or moved; unknown Google account fails cleanly.</td><td>real DB, service</td></tr>
+<tr><td>#1201</td><td>google-calendar-webhook.rls.test.ts</td><td>Route with a real <code>webhook_subscriptions</code> row: wrong token 401 and no sync; <code>sync</code> handshake acknowledged; unknown channel answered 200 "ignored"; valid push imports the lesson for the subscribed teacher, a repeated push adds none.</td><td>real DB, route handler</td></tr>
+<tr><td>#1263</td><td>onboarding-roles.rls.test.ts</td><td><code>saveOnboarding</code> as a signed-in user: "I teach" on a role-less account grants no role, files a teacher lead and saves studio answers; "I take lessons" makes a student with the level; an invited student, a teacher and an admin cannot change role through onboarding and file no lead; an invited student keeps the teacher-set level unless they pick another and can finish only once; <code>profiles_signed_in</code> ignores a never-opened invite and a password-only account that never signed in, counts a password account that signed in, answers nothing to a student.</td><td>real DB, server action + RPC</td></tr>
+<tr><td>#1264, #1201</td><td>students-to-invite.rls.test.ts</td><td>Teacher card: the Google-import shadow student (<code>invite_email</code>) and the legacy lesson-form one (address only in <code>email</code>) are listed at their real address; placeholder address, cancelled lesson, claimed account and another teacher's student are not; the other teacher sees only their own.</td><td>real DB, query as signed-in teacher</td></tr>
+</table>
+
+<h2>How to run</h2>
+<pre>npm run test:rls -- lib/testing/rls/__tests__/calcom-webhook lib/testing/rls/__tests__/google-calendar \
+  lib/testing/rls/__tests__/onboarding-roles lib/testing/rls/__tests__/students-to-invite</pre>
+<p>Each suite deletes exactly what it created (lessons by event/booking id with a unique token, shadow profiles by token address,
+accounts through <code>auth.admin.deleteUser</code>, the teacher lead and rate-limit rows by token address). The RLS global teardown leak check
+listed only other sessions' rows during the runs.</p>
+
+<h2>Results (own runs, 2026-12-06)</h2>
+<ul>
+<li>The command above (all five suites): 5 suites passed, 30 tests passed, run twice in a row.</li>
+<li><code>npx eslint</code> on the five files: clean. <code>npm run typecheck</code>: clean.</li>
+</ul>
+
+<h2>Bugs found</h2>
+<p><strong>1. <code>profiles_signed_in</code> counts a student who opened the invite but never chose a password (#1263, migration 20261203134000).</strong>
+Medium. On the dev stack (GoTrue v2.189.0): <code>inviteUserByEmail</code> leaves <code>encrypted_password = ''</code> until the invite link is opened; opening the
+link sets <code>last_sign_in_at</code> and a 60-character <code>encrypted_password</code> (a random hash) while the only identity is <code>email</code>. The function's
+credential test (<code>coalesce(u.encrypted_password,'') &lt;&gt; ''</code>) is then true, so the student is "claimed", "Resend invite" stays hidden and
+<code>sendUserInvite</code> throws "already signed in", exactly the case the migration set out to fix. Reproduced with a real invite and its Mailpit link;
+no committed test asserts the broken behaviour (it would fail). Verify on the production GoTrue version before relying on the migration.</p>
+<p><strong>2. Cal.com teacher lookup reads <code>user_roles</code>, which nothing fills from <code>profiles.is_teacher</code> (#1238).</strong>
+<code>resolveCalcomTeacherId</code> needs a <code>user_roles</code> row; a teacher created through the normal flow has none, so every booking returns 500 and no lesson is
+created. Open PR #1270 (fix/calcom-teacher-profile-roles) changes this lookup. The suite seeds a <code>user_roles</code> row for its teacher, so it passes before and after that fix.</p>
+
+<h2>Gaps left</h2>
+<ul>
+<li>#1184 password-reset link: logic is covered by existing unit tests (<code>recovery-session</code>, <code>stray-auth-code</code>, callback and actions tests) and E2E F01; a real mailed reset link needs the GoTrue template URL setup that PR #1299 is changing.</li>
+<li>#1182 new account locale and #1262 e-mail copy: covered by component and unit tests (<code>AcceptInvitationForm</code>, <code>student-welcome.unit</code>, <code>all-templates.smoke</code>) and an RLS trigger test; sending was not exercised, by rule.</li>
+<li>#1196 is itself a test PR.</li>
+<li>No new E2E spec: the flows need Google or Cal.com on the other side, which an E2E test may not mock and this session may not call.</li>
+<li>Files in flight (#1270, #1297, #1296, #1295, #1299) were not touched.</li>
+</ul>
+</body>
+</html>
