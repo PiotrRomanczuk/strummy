@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tests: role isolation for the security changes on test</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+        --no: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+          --no: #ff7b72;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--no);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Tests: role isolation for the security changes on <code>test</code></h1>
+    <p class="meta">
+      2026-12-06 · branch <code>tests/security-isolation-coverage</code> (from
+      <code>origin/test</code> 1d1bc506) · OpenProject #2728 · tests only, no app code changed, no
+      UI change (no screenshots)
+    </p>
+
+    <h2>What this adds</h2>
+    <p>
+      The security PRs on <code>test</code> already pin each RLS policy table by table. What was
+      missing is the other paths to the same rows: route handlers and server actions that write with
+      the <strong>service role</strong> (needed for <code>gcrm_</code> API keys), where the app's
+      own check is the only boundary, and the pages' own reads. Every new test runs the real handler
+      or action against the dev stack (<code>StrummyDevelopment</code>) with a real session
+      (<code>actAs</code>) or a real <code>api_keys</code> row, asserts the refusal, and reads the
+      rows back with the service role to show nothing was written. Each refusal suite also has one
+      positive case for the right teacher, so the refusals are not blanket.
+    </p>
+
+    <table>
+      <tr>
+        <th>PRs</th>
+        <th>Test file</th>
+        <th>What it asserts</th>
+        <th>Layer</th>
+      </tr>
+      <tr>
+        <td>#1261, #1112, #1083</td>
+        <td><code>app/api/lessons/route.rls.test.ts</code></td>
+        <td>
+          GET: anonymous 401; teacher B lists only their lesson, gets nothing for teacher A's
+          student by <code>userId</code>/<code>studentId</code>; a <code>userId</code> carrying
+          PostgREST syntax is 400; a student lists only their own. POST (service role): teacher B's
+          API key cannot book A's student by id or by e-mail, cannot write in A's name (403, nothing
+          written); a student session 403; teacher A's key 201.
+        </td>
+        <td>Jest RLS (real DB)</td>
+      </tr>
+      <tr>
+        <td>#1261, #1112</td>
+        <td><code>app/api/assignments/route.rls.test.ts</code></td>
+        <td>
+          GET (service role, scoped by the handler): teacher B sees only their row with a session
+          and with an API key; <code>student_id</code>/<code>teacher_id</code>/<code>search</code>
+          cannot reach A's rows; a student sees only theirs. POST: B's key cannot assign to A's
+          student or in A's name; student 403; A's key 201. <code>[id]</code>: teacher B cannot
+          read, edit or delete A's assignment (404, unchanged); student B1 cannot read it; teacher A
+          cannot move their assignment to B's student; a student may not edit the title.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1261</td>
+        <td><code>app/api/transcripts/ingest/route.rls.test.ts</code></td>
+        <td>
+          Anonymous 401, student 403; teacher B's key cannot attach to or create a lesson for A's
+          student (403 <code>not_your_student</code>, no lesson, no transcript); teacher A's key
+          attaches to their own lesson in the window (200); teacher B cannot overwrite A's
+          transcript by re-sending its <code>external_id</code>.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1261, #1112</td>
+        <td><code>app/api/lessons/stats/lesson-stats-scope.rls.test.ts</code></td>
+        <td>
+          <code>/advanced</code>: teacher B's totals and leaderboard hold only their own student (no
+          e-mail of A's student), with a session and an API key; teacher A sees only theirs.
+          <code>/daily</code>: B counts one lesson. Students 403, anonymous 401.
+          <code>/api/lessons/stats</code>: B's total excludes A's student; filter syntax 400.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1261, #1258</td>
+        <td><code>app/actions/parent-link.rls.test.ts</code></td>
+        <td>
+          The service-role parent actions: anonymous, a student (even on their own record) and
+          teacher B (invite, re-send, unlink on A's student) are refused,
+          <code>parent_id</code> unchanged and no parent profile created; teacher A unlinks their
+          own student's parent; after the collaboration ends teacher A is refused too.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1258, #1261</td>
+        <td><code>app/actions/teacher-student-links.rls.test.ts</code></td>
+        <td>
+          <code>endCollaboration</code>: anonymous and a student refused; teacher B ends nothing on
+          A's student even when naming teacher A; an admin may end B's link by naming B; teacher A
+          ends their own, after which <code>createAssignmentAction</code> for that student is
+          refused and nothing is written.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1261, #1083</td>
+        <td><code>app/actions/assignment-edit.rls.test.ts</code></td>
+        <td>
+          <code>createAssignmentAction</code>: anonymous, a student, teacher B for A's student,
+          teacher B in A's name are refused and write nothing; teacher A succeeds.
+          <code>updateAssignmentAction</code>: teacher B gets "not found" and the title is
+          unchanged; the student is refused; teacher A edits.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1197, #1239, #1259, #1269</td>
+        <td><code>lib/services/student-detail-queries.rls.test.ts</code></td>
+        <td>
+          The functions <code>/dashboard/users/[id]</code> calls: for teacher A everything seeded
+          shows (lessons, completed count, repertoire, goals, practice, next lesson, skills,
+          features); teacher B and student B1 get none of it; after teacher A ends the collaboration
+          their side-table reads stop.
+        </td>
+        <td>Jest RLS</td>
+      </tr>
+      <tr>
+        <td>#1197, #1239, #1258, #1261</td>
+        <td><code>tests/e2e/cross-role/teacher-isolation.spec.ts</code></td>
+        <td>
+          The seeded teacher sees their lesson and homework pages (control); a throwaway second
+          teacher signed in through the form gets the 404 page for both by direct link, and their
+          <code>/dashboard/users</code> shows their own student but never the other teacher's.
+        </td>
+        <td>Playwright E2E (3 tests)</td>
+      </tr>
+    </table>
+    <p>
+      Helpers (new files, test-only): <code>lib/testing/rls/api-request.ts</code> (a
+      <code>NextRequest</code> for a route handler, a real API key for a fixture user, cleanup) and
+      <code>lib/testing/rls/no-log-persist.ts</code> (stops the app logger writing
+      <code>system_logs</code> from a test file, see below).
+    </p>
+
+    <h2>How to run</h2>
+    <pre>
+npm run test:rls -- app/api/lessons/route.rls.test.ts app/api/assignments/route.rls.test.ts \
+  app/api/transcripts/ingest/route.rls.test.ts app/api/lessons/stats/lesson-stats-scope.rls.test.ts \
+  app/actions/parent-link.rls.test.ts app/actions/teacher-student-links.rls.test.ts \
+  app/actions/assignment-edit.rls.test.ts lib/services/student-detail-queries.rls.test.ts
+
+PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test \
+  tests/e2e/cross-role/teacher-isolation.spec.ts --project="Desktop Chrome" --repeat-each=2</pre>
+    <p>
+      Both need the dev stack (<code>.env.local</code> pointing at <code>:55321</code>); the RLS
+      harness refuses production URLs. Every suite deletes what it creates (fixture accounts, API
+      keys, seeded rows, queued notifications, shadow profiles).
+    </p>
+
+    <h2>Results (2026-12-06, on this branch)</h2>
+    <table>
+      <tr>
+        <th>Run</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>8 RLS suites together, run 1</td>
+        <td class="ok">56 / 56 passed, exit 0, leak check clean</td>
+      </tr>
+      <tr>
+        <td>8 RLS suites together, run 2</td>
+        <td class="ok">56 / 56 passed, exit 0, leak check clean</td>
+      </tr>
+      <tr>
+        <td>
+          E2E <code>teacher-isolation.spec.ts</code>, Desktop Chrome,
+          <code>--repeat-each=2</code> (twice)
+        </td>
+        <td class="ok">6 / 6 passed both times, leak check "nothing left behind"</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run typecheck</code>, <code>eslint</code> on the new files,
+          <code>prettier --check</code>, <code>npm run check:structure</code>
+        </td>
+        <td class="ok">clean</td>
+      </tr>
+    </table>
+    <p>
+      Earlier single-suite runs sometimes ended with the RLS leak check listing
+      <code>rls-*</code> accounts: those belonged to other agents' RLS runs on the same shared dev
+      stack at the same second (checked by fixture e-mail), not to these suites.
+    </p>
+
+    <h2>Findings</h2>
+    <ul>
+      <li>
+        <span class="no">Isolation gap (1)</span>: reported to the owner through OpenProject task
+        #2728, not described here because this repository is public. No test for it is committed;
+        the proof lives with the report.
+      </li>
+      <li>
+        <span class="no">Logging</span>: under <code>withApiAuth</code> the log context carries the
+        caller's <em>auth</em> id, and the Supabase log destination writes it to
+        <code>system_logs.profile_id</code> (FK to <code>profiles.id</code>). For any account whose
+        profile id differs from its auth id the batch insert is refused and the whole batch is
+        dropped. In Jest the late <code>console.error</code> made the run exit 1, which is why
+        <code>no-log-persist.ts</code> exists; the app behaviour is reported with #2728.
+      </li>
+    </ul>
+
+    <h2>Already covered, not repeated</h2>
+    <ul>
+      <li>
+        #1077 Spotify token handoff: <code>app/api/spotify/callback/route.test.ts</code>,
+        <code>spotify-connect/actions.test.ts</code>.
+      </li>
+      <li>
+        #1078 profiles self-update guard: <code>profiles.rls.test.ts</code>; Cal.com fail-closed:
+        <code>calcom/route.test.ts</code> + integration test.
+      </li>
+      <li>
+        #1083 / #1228 profile-id guards: <code>assignment-status.rls.test.ts</code> and the action
+        unit tests.
+      </li>
+      <li>
+        #1115 private notes: <code>student-private-notes.rls.test.ts</code>,
+        <code>__tests__/api/users/[id]/route.unit.test.ts</code>.
+      </li>
+      <li>
+        #1191 grants: <code>baseline-grants.rls.test.ts</code>,
+        <code>lesson-history.rls.test.ts</code>.
+      </li>
+      <li>#1193 redirect / secret compare / OAuth state: unit tests in the PR.</li>
+      <li>
+        #1197 lessons own students: <code>lessons.rls.test.ts</code>,
+        <code>lesson-edit.rls.test.ts</code>.
+      </li>
+      <li>
+        #1203 API auth contract: <code>api-anonymous-access.spec.ts</code>,
+        <code>api-auth-roles.spec.ts</code>.
+      </li>
+      <li>#1208 forwarded proto: <code>app/auth/__tests__/callback.test.ts</code>.</li>
+      <li>
+        #1239, #1259, #1269 per-table policies: their
+        <code>teacher-own-students-*.rls.test.ts</code> suites.
+      </li>
+      <li>
+        #1257 invite e-mail matching: <code>invite-email-matching.rls.test.ts</code>,
+        <code>profile-email-lookup.unit.test.ts</code>.
+      </li>
+      <li>#1258 links table: <code>teacher-student-links.rls.test.ts</code>, flow F12.</li>
+    </ul>
+
+    <h2>Gaps left</h2>
+    <ul>
+      <li>
+        Profiles are not teacher-isolated (every teacher reads every profile, including a student's
+        parent name and e-mail on the student page) — a known gap already pinned in
+        <code>core-tables.rls.test.ts</code>; not asserted again here.
+      </li>
+      <li>
+        <code>GET/POST /api/users</code> and <code>/api/users/[id]</code> were not given real-DB
+        tests: open PR #1234 changes <code>app/api/users/[id]/route.ts</code> and its tests.
+      </li>
+      <li>
+        The <code>inviteParent</code> success path sends a real invite e-mail, so only its refusals
+        run here (unit test covers success).
+      </li>
+      <li>
+        Observation, not a leak: <code>GET /api/lessons</code> and
+        <code>/api/assignments/[id]</code> read with the cookie client, so an API-key caller gets an
+        empty list / 404 there.
+      </li>
+      <li>
+        Parent role isolation is out of this domain's new tests (covered by
+        <code>tests/e2e/parent/</code>).
+      </li>
+    </ul>
+  </body>
+</html>
