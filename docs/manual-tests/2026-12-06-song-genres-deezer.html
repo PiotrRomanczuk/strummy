@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>2026-12-06 — Propozycje gatunku z katalogu i Deezera (#2423)</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+  code, pre { font: 13px/1.45 ui-monospace, Menlo, monospace; background: #f4f4f6; border-radius: 4px; }
+  code { padding: 1px 4px; } pre { padding: .8rem 1rem; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+  th { background: #f4f4f6; } .note { background: #fff8e6; border-left: 4px solid #f0b400; padding: .6rem .9rem; }
+</style>
+</head>
+<body>
+<h1>Propozycje gatunku z katalogu i Deezera</h1>
+<p><strong>Data:</strong> 2026-12-06 · <strong>Zadanie:</strong> OpenProject #2423 · <strong>Gałąź:</strong> <code>feat/song-genres-deezer</code></p>
+
+<h2>Co zostało zrobione</h2>
+<p>Nowy skrypt <code>scripts/backfill/2026-12-song-genres-deezer.ts</code> zapisuje propozycje gatunku (<code>songs.category</code>) dla utworów, które nie mają kategorii ani otwartej propozycji. Nie pyta żadnego modelu i nie zapisuje nic w <code>songs</code>: propozycje trafiają do <code>song_suggestions</code> jako <em>pending</em>, a admin przyjmuje lub odrzuca je w <strong>Statystyki repertuaru → Jakość danych</strong>, tak jak propozycje AI.</p>
+<p>Źródła, w tej kolejności (reguły w <code>lib/song-suggestions/genre-sources.ts</code>):</p>
+<ol>
+  <li><strong>Katalog</strong> (<code>source = catalog:same-artist</code>): kategoria innych utworów tego samego wykonawcy. Znane aliasy (np. „Metal Ballad”) czytane jako ich gatunek. Jednomyślnie → pewność 0,9; wykonawca w kilku gatunkach → 0,6.</li>
+  <li><strong>Deezer</strong> (<code>source = deezer:artist-genres</code>): gatunki wykonawcy z pliku song2logic <code>~/.cache/song2logic/scan/artist-genres-deezer.json</code> (1135 wykonawców), przełożone na kanoniczne gatunki Strummy. Gatunki bez odpowiednika (Rap/Hip Hop, R&amp;B, Electro, muzyka filmowa…) nie dają propozycji.</li>
+</ol>
+<p><strong>Polscy wykonawcy:</strong> Deezer podaje „Rock”/„Pop”, a Strummy rozróżnia „Polish Rock”/„Polish Pop”. Wykonawca jest uznany za polskiego, jeśli którykolwiek jego utwór ma polskie litery w tytule, nazwie albo tekście; za niepolskiego, jeśli ma teksty bez nich. Gdy nic na to nie wskazuje, propozycja „Rock”/„Pop” dostaje pewność 0,6 i dopisek „jeśli to polski wykonawca: Polish Rock”.</p>
+<p class="note">Pewność 0,6 jest poniżej progu „przyjmij wszystkie pewne” (0,8, <code>CONFIDENT</code>), więc zgadywane propozycje admin musi obejrzeć pojedynczo. Autorzy-zaślepki („Unknown”, „brak”…) nie są traktowani jak wykonawca.</p>
+
+<h2>Wynik na dev (próba na sucho, 2026-12-06)</h2>
+<p>185 utworów bez kategorii → <strong>97 propozycji</strong>: 18 z katalogu, 79 z Deezera; 64 z pewnością ≥ 0,8. Przykłady:</p>
+<table>
+  <tr><th>Pewność</th><th>Utwór</th><th>Propozycja</th><th>Powód</th></tr>
+  <tr><td>90%</td><td>Budka Suflera – Nie płacz Ewka</td><td>Polish Rock</td><td>Inne utwory wykonawcy w katalogu: Polish Rock (1)</td></tr>
+  <tr><td>85%</td><td>Kult – Arahja</td><td>Polish Rock</td><td>Deezer: Rock · polskie znaki w tytule lub tekście</td></tr>
+  <tr><td>85%</td><td>Billie Eilish – TV</td><td>Alternative</td><td>Deezer: Alternative</td></tr>
+  <tr><td>90%</td><td>Misc Christmas – Cicha Noc</td><td>Kolędy</td><td>Inne utwory wykonawcy w katalogu: Kolędy (2)</td></tr>
+  <tr><td>60%</td><td>Natalia Przybysz – Nazywam się niebo</td><td>Alternative</td><td>Deezer: Alternative, Pop (kilka gatunków)</td></tr>
+  <tr><td>60%</td><td>Hey – Teksanski</td><td>Pop</td><td>Deezer: Pop · jeśli to polski wykonawca: Polish Pop</td></tr>
+</table>
+
+<h2>Jak przetestować ręcznie</h2>
+<ol>
+  <li>W katalogu repo, z <code>.env.local</code> wskazującym bazę dev, próba na sucho (nic nie zapisuje):
+<pre>npx tsx scripts/backfill/2026-12-song-genres-deezer.ts \
+  --file ~/.cache/song2logic/scan/artist-genres-deezer.json --dry-run</pre>
+    Oczekiwane: lista „pewność · wykonawca – tytuł → gatunek · powód” i podsumowanie JSON (<code>asked</code>, <code>proposed</code>, <code>sameArtist</code>, <code>deezer</code>, <code>confident</code>, <code>saved: 0</code>).</li>
+  <li>Bez <code>--dry-run</code>/<code>--commit</code> albo bez <code>--file</code>: skrypt wypisuje użycie i kończy kodem 2. <code>--commit</code> na adres inny niż localhost bez <code>--remote</code>: odmowa.</li>
+  <li>Zapis: <code>--commit --remote</code>. Ponowne uruchomienie nie dubluje propozycji (utwory z otwartą propozycją kategorii są pomijane).</li>
+  <li>W aplikacji dev jako admin: <strong>Statystyki repertuaru → Jakość danych</strong>. Propozycje mają źródło <code>catalog:same-artist</code> albo <code>deezer:artist-genres</code> i powód. Przyjęcie jednej → utwór dostaje kategorię; „przyjmij pewne” bierze tylko te ≥ 80%.</li>
+  <li>Sprawdzić w bazie: <code>select source, count(*), avg(confidence) from song_suggestions where status = 'pending' and field = 'category' group by 1;</code></li>
+  <li>Wycofanie z dev: <code>delete from song_suggestions where status = 'pending' and source in ('catalog:same-artist', 'deezer:artist-genres');</code></li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+  <li><code>npx jest lib/song-suggestions/genre-sources.test.ts</code>: 14 testów (polskość utworu i wykonawcy, katalog przed Deezerem, aliasy, zaślepki, kilka gatunków, gatunki bez odpowiednika, współpraca „feat.”).</li>
+  <li><code>npm run typecheck</code>, ESLint na zmienionych plikach, <code>check:lint-baseline</code>, <code>check:structure</code>, pełne <code>npm test</code> (527 zestawów): zielone.</li>
+  <li>Przeglądarka nie była używana: zmiana dotyczy skryptu i reguł, panel admina jest bez zmian.</li>
+</ul>
+</body>
+</html>
