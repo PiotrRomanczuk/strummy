@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>2026-12-05 — Karta utworu ucznia: kapodaster, stopnie, bas (#2421)</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; } h2 { margin-top: 2rem; font-size: 1.15rem; border-bottom: 1px solid #ddd; }
+  code { background: #f3f1ec; padding: 0 .25rem; border-radius: 3px; }
+  pre { background: #f3f1ec; padding: .75rem; overflow-x: auto; border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ddd; padding: .4rem .5rem; vertical-align: top; text-align: left; }
+  .note { background: #fff6dd; border-left: 4px solid #d4a72c; padding: .5rem .75rem; }
+</style>
+</head>
+<body>
+<h1>Karta utworu ucznia: kapodaster, stopnie akordów, bas</h1>
+<p><strong>Date</strong>: 2026-12-05 · <strong>Task</strong>: OpenProject #2421 · <strong>Branch</strong>: <code>feat/student-card-capo-degrees</code></p>
+
+<h2>Co zostało zrobione</h2>
+<ul>
+  <li><strong>Baza</strong> — nowa migracja <code>20261205130000_song_card_for_student_capo_degrees.sql</code> zastępuje
+    <code>song_card_for_student(uuid)</code>. Ta sama reguła dostępu (tylko utwór z własnego repertuaru; personel: każdy),
+    <code>security definer</code>, <code>search_path</code>, granty bez zmian. Teraz zwraca: kapodaster z analizy
+    (<code>{fret, shapes}</code>), stopnie (<code>roman</code>) każdej części, podsumowanie basu części (<code>bass</code>)
+    i bas takt po takcie (<code>bass_bars</code>). Nadal <em>bez</em> perkusji, poziomów ścieżek i rytmu innych ścieżek niż gitara.</li>
+  <li><strong>Karta ucznia</strong>:
+    <ul>
+      <li>pod nagłówkiem linia kapodastra, np. „Kapodaster: 7. próg — chwyty jak G, Am (na karcie brzmią jako D, Em)”;</li>
+      <li>jeśli strona utworu (<code>songs.capo_fret</code>) podaje inny próg — druga linia mówi, że chwyty karty zakładają próg z analizy;</li>
+      <li>jeśli analiza nie ma kapodastra, a strona utworu ma — karta mówi, że jej akordy są bez kapodastra;</li>
+      <li>przycisk „Stopnie akordów” (aria-pressed) nad taktami: włącza cyfry rzymskie pod taktami i linię pętli części;</li>
+      <li>wiersz „Bas” w siatce taktu (tytuł „Bas · przybliżony”), tam gdzie nauczyciel go widzi.</li>
+    </ul></li>
+  <li><strong>Nauczyciel</strong> — bez zmian, poza tytułem sekcji: gdy część nie ma perkusji, tytuł to „Bas · przybliżony” zamiast „Bas i perkusja · przybliżone”.</li>
+</ul>
+
+<table>
+  <tr><th></th><th>Przed</th><th>Po</th></tr>
+  <tr><td>Kapodaster</td><td>brak (funkcja zwracała <code>null</code>)</td><td>linia z progiem i chwytami + ostrzeżenie o rozbieżności ze stroną utworu</td></tr>
+  <tr><td>Stopnie</td><td>brak (<code>roman: []</code>)</td><td>przełącznik „Stopnie akordów”, domyślnie wyłączony</td></tr>
+  <tr><td>Bas</td><td>brak (<code>bass_bars</code> same null)</td><td>wiersz „Bas” w siatce taktu</td></tr>
+  <tr><td>Perkusja, poziomy</td><td>brak</td><td>nadal brak</td></tr>
+</table>
+
+<div class="note">Aplikacji nie udało się uruchomić w tym worktree: <code>next dev</code> (Turbopack) nie znajduje
+<code>next/package.json</code> przez dowiązany symbolicznie <code>node_modules</code>, a <code>--webpack</code> nie obsługuje
+<code>node:async_hooks</code>. Dlatego brak zrzutów ekranu — kroki poniżej trzeba przejść ręcznie w zwykłym checkoucie.
+Funkcję SQL sprawdził test RLS na stosie dev, UI testy jednostkowe.</div>
+
+<h2>Jak przetestować ręcznie</h2>
+<ol>
+  <li>Stos dev musi mieć migrację (zastosowana ręcznie 2026-12-05; po scaleniu do <code>dev</code> zrobi to <code>deploy-db.yml</code>).</li>
+  <li>Wybierz utwór z analizą i kapodastrem, np. „Basket Case” (kapodaster z analizy: 1. próg) albo „Feel Good Inc” (6. próg).
+    Dodaj go do repertuaru konta ucznia dev (<code>student@dev.local</code>) — przez UI nauczyciela albo wierszem w <code>student_repertoire</code>.</li>
+  <li><code>npm run dev</code>, zaloguj się jako uczeń, otwórz <code>/dashboard/songs/&lt;id&gt;/card</code>.</li>
+  <li><strong>Oczekiwane:</strong> pod tytułem złota ramka „Kapodaster: N. próg — chwyty jak …”.</li>
+  <li>Kliknij część (np. zwrotkę) → w siatce taktu wiersz „Bas”, nagłówek „Bas · przybliżony”, brak wierszy perkusji.</li>
+  <li>Kliknij „Stopnie akordów” → pod taktami cyfry rzymskie, przycisk podświetlony; ponowne kliknięcie je chowa.</li>
+  <li>Rozbieżność: jako nauczyciel ustaw w utworze „Kapodaster (próg)” na inną wartość niż analiza → u ucznia druga linia
+    „Strona utworu podaje kapodaster na X. progu — chwyty na tej karcie zakładają N. próg z analizy nagrania.” Przywróć wartość.</li>
+  <li>Utwór bez analizy kapodastra, ale z <code>capo_fret</code> &gt; 0 → linia „Akordy na karcie to brzmienie nagrania, bez kapodastra…”.</li>
+  <li>Uczeń, który nie ma utworu w repertuarze → „Ta karta nie jest jeszcze gotowa” (bez kapodastra i stopni).</li>
+  <li>Nauczyciel: karta bez zmian (podpowiedź kapodastra w nagłówku, stopnie zawsze, bas i perkusja).</li>
+  <li>Przełącz język na EN — wszystkie nowe teksty mają tłumaczenie.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<pre>npx jest --config jest.config.rls.ts lib/testing/rls/__tests__/song-card-for-student.rls.test.ts   # 3/3, stos dev
+npx jest components/songs/song-card lib/services/song-card                                         # 12 suites, 66 tests
+npm test                                                                                           # 526 suites, 6025 passed
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm run check:lint-baseline &amp;&amp; npm run check:structure</pre>
+</body>
+</html>

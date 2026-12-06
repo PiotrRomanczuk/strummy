@@ -24,7 +24,7 @@ export type StrumEditing = {
 type Props = {
   card: SongCard;
   position: CardPosition;
-  /** The teacher also sees the bass and the drums of the part, marked approximate. */
+  /** Words for the strum note; the bass (and, for staff, the drums) rows show whatever the card carries. */
   isTeacher: boolean;
   edits?: Readonly<Record<number, string>>;
   /** The strum of the playing bar: the teacher's for its part, else the analysis' with the direction rule. */
@@ -34,7 +34,7 @@ type Props = {
   isStrumCorrected?: boolean;
 };
 
-/** The playing bar as a sixteenth grid: count, chord and strum; for the teacher the bass and the drums too. */
+/** The playing bar as a sixteenth grid: count, chord, strum and the bass; for the teacher the drums too. */
 export const SongCardRhythm = (props: Props) => {
   const { card, position, isTeacher, edits = {}, marks, strumEditing = null } = props;
   const isCorrected = strumEditing?.isCorrected ?? props.isStrumCorrected ?? false;
@@ -97,9 +97,7 @@ export const SongCardRhythm = (props: Props) => {
             />
           )
         )}
-        {isTeacher && part && (
-          <SongCardGroove part={part} bar={position.bar} slot={position.slot} />
-        )}
+        {part && <SongCardGroove part={part} bar={position.bar} slot={position.slot} />}
       </div>
       <p className={hint}>{note}</p>
     </section>
