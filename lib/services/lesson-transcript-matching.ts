@@ -53,7 +53,7 @@ export async function findStudent(admin: Admin, email: string): Promise<MatchedS
 }
 
 /**
- * The student's non-deleted lesson closest to `startedAt`, within ±90 min.
+ * The student's non-deleted, non-cancelled lesson closest to `startedAt`, within ±90 min.
  * `teacherId` (non-admin senders) limits the match to that teacher's lessons,
  * so a recording never lands on another teacher's lesson with the student.
  */
@@ -68,7 +68,9 @@ export async function findNearbyLesson(
     .from('lessons')
     .select('id, scheduled_at')
     .eq('student_id', studentId)
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    // A recording means the lesson happened: never attach it to a cancelled one.
+    .neq('status', 'CANCELLED');
   if (teacherId) query = query.eq('teacher_id', teacherId);
   const { data, error } = await query
     .gte('scheduled_at', new Date(start - MATCH_WINDOW_MS).toISOString())
