@@ -126,7 +126,11 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
       }
     >
       <DataListTitle>
-        <Link href={`/dashboard/songs/${entry.song.id}`} style={titleLinkStyle}>
+        <Link
+          href={`/dashboard/songs/${entry.song.id}`}
+          className="max-md:py-3"
+          style={titleLinkStyle}
+        >
           {entry.song.title}
         </Link>
       </DataListTitle>
@@ -146,6 +150,7 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
           aria-expanded={isOpen}
           aria-label={t('toggleDetailsAriaLabel', { title: entry.song.title })}
           style={toggleStyle(hasNote)}
+          className="ui-tap"
         >
           {hasNote ? t('hasNoteLabel') : t('notesLabel')}
           <ChevronDown className="h-3.5 w-3.5" style={chevronStyle(isOpen)} />

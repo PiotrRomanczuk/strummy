@@ -64,7 +64,7 @@ export const SongChordSourcesCard = async ({ songId }: Props) => {
 
         <Link
           href={`/dashboard/songs/${songId}/edit`}
-          className="self-start text-xs font-medium text-[var(--ink)] underline underline-offset-2"
+          className="ui-tap self-start text-xs font-medium text-[var(--ink)] underline underline-offset-2"
         >
           {t('chordSourcesEdit')}
         </Link>
