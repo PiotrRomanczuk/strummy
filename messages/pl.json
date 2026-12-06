@@ -4069,5 +4069,61 @@
       "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
       "signOut": "Wyloguj się"
     }
+  },
+  "StatusBadge": {
+    "lesson": {
+      "SCHEDULED": "Zaplanowana",
+      "IN_PROGRESS": "W trakcie",
+      "COMPLETED": "Zakończona",
+      "CANCELLED": "Odwołana"
+    },
+    "lessonDerived": {
+      "overdue": "Zaległa",
+      "awaiting_confirmation": "Czeka na potwierdzenie"
+    },
+    "assignment": {
+      "not_started": "Nierozpoczęte",
+      "in_progress": "W trakcie",
+      "completed": "Ukończone",
+      "overdue": "Zaległe",
+      "cancelled": "Anulowane"
+    },
+    "songProgress": {
+      "to_learn": "Do nauki",
+      "started": "Rozpoczęty",
+      "remembered": "Zapamiętany",
+      "slow_tempo": "Wolne tempo",
+      "with_author": "Gra z nagraniem",
+      "mastered": "Opanowany"
+    },
+    "purchase": {
+      "pending": "Do zapłaty",
+      "paid": "Opłacony",
+      "cancelled": "Anulowany",
+      "disabled": "Wyłączony"
+    },
+    "student": {
+      "active": "Aktywny",
+      "archived": "Zarchiwizowany",
+      "shadow": "Nieodebrany",
+      "invited": "Zaproszenie wysłane"
+    },
+    "studentPipeline": {
+      "lead": "Zapytanie",
+      "trial": "Lekcja próbna",
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "churned": "Zrezygnował"
+    },
+    "health": {
+      "on_track": "W normie",
+      "watch": "Wymaga uwagi",
+      "at_risk": "Zagrożony"
+    },
+    "songRequest": {
+      "pending": "Oczekuje",
+      "approved": "Przyjęta",
+      "rejected": "Odrzucona"
+    }
   }
 }

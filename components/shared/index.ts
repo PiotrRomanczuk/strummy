@@ -9,5 +9,6 @@ export { FloatingActionButton } from './FloatingActionButton';
 export { FullScreenSearchPicker } from './FullScreenSearchPicker';
 export { ListPageHeader } from './ListPageHeader';
 export { StatusBadge } from './StatusBadge';
+export { DomainStatusBadge } from './StatusBadge.Domain';
 export { ErrorBoundary } from './ErrorBoundary';
 export { default as StepWizardForm } from './StepWizardForm';
