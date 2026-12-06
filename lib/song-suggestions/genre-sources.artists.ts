@@ -8,7 +8,8 @@ export interface GenreSong {
   lyrics: string | null;
 }
 
-const POLISH_LETTERS = /[ąćęłńóśźż]/i;
+/** Without „ó”: Spanish has it too (corazón, canción), and a Spanish Pop artist must not become Polish Pop. */
+const POLISH_LETTERS = /[ąćęłńśźż]/i;
 
 /** Placeholder authors group unrelated songs, so they are no artist at all. */
 const PLACEHOLDER = /^(unknown|nieznany|nieznana|brak|n\/a|none|various artists?|-+)$/;

@@ -112,7 +112,9 @@ export function proposeGenre(song: GenreSong, context: GenreContext): GenrePropo
     if (own) return own;
   }
   const own = looksPolish(song);
-  const polish = own === true ? true : (context.polish.get(artistKey(song.author)) ?? own);
+  const known = keys.map((key) => context.polish.get(key)).filter((v) => v !== undefined);
+  const artist = known.includes(true) ? true : known.length > 0 ? false : null;
+  const polish = own === true ? true : (artist ?? own);
   for (const key of keys) {
     const proposal = fromDeezer(context.deezer.get(key), polish);
     if (proposal) return proposal;

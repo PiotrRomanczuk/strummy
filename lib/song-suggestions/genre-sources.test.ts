@@ -50,6 +50,15 @@ describe('looksPolish', () => {
     expect(looksPolish({ title: 'Hello', author: 'Adele', lyrics: 'Hello, it is me' })).toBe(false);
     expect(looksPolish({ title: 'Arahja', author: 'Kult', lyrics: '  ' })).toBeNull();
   });
+
+  it('does not take „ó” alone as Polish: Spanish has it too', () => {
+    expect(
+      looksPolish({ title: 'Corazón espinado', author: 'Santana', lyrics: 'Ay, corazón' })
+    ).toBe(false);
+    expect(
+      looksPolish({ title: 'Canción del mariachi', author: 'Los Lobos', lyrics: null })
+    ).toBeNull();
+  });
 });
 
 describe('proposeGenre', () => {
@@ -116,7 +125,7 @@ describe('proposeGenre', () => {
   });
 
   it('turns Rock into Polish Rock when the song is Polish', () => {
-    const proposal = proposeGenre(song({ lyrics: 'Pokój, pokój' }), ctx());
+    const proposal = proposeGenre(song({ lyrics: 'Pokój, wszędzie pokój' }), ctx());
     expect(proposal).toMatchObject({ value: 'Polish Rock', confidence: 0.85 });
   });
 
@@ -163,5 +172,11 @@ describe('proposeGenre', () => {
       ctx()
     );
     expect(proposal).toMatchObject({ value: 'Metal', confidence: 0.85 });
+  });
+
+  it('takes the country of the lead artist of a collaboration', () => {
+    const catalog = [song({ id: 'k1', title: 'Gdy nie ma dzieci', lyrics: 'Ściany mają uszy' })];
+    const proposal = proposeGenre(song({ id: 's2', author: 'Kult feat. Kazik' }), ctx(catalog));
+    expect(proposal).toMatchObject({ value: 'Polish Rock', confidence: 0.85 });
   });
 });
