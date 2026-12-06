@@ -118,7 +118,7 @@ describe('ingestTranscript', () => {
     });
   });
 
-  it('creates a COMPLETED lesson when nothing is scheduled within ±90 min', async () => {
+  it('creates an unconfirmed (SCHEDULED) lesson when nothing is scheduled within ±90 min', async () => {
     const { admin, calls } = createMockAdmin((call) => {
       if (call.table === 'profiles') return ok([STUDENT]);
       if (call.table === 'lessons' && call.op === 'select') return ok([]);
@@ -141,7 +141,7 @@ describe('ingestTranscript', () => {
       scheduled_at: baseInput.started_at,
       duration_minutes: 45,
       title: 'Lekcja 2026-10-13',
-      status: 'COMPLETED',
+      status: 'SCHEDULED',
     });
   });
 
