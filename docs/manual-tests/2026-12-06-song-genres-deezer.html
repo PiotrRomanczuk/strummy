@@ -53,7 +53,8 @@
 
 <h2>Testy automatyczne</h2>
 <ul>
-  <li><code>npx jest lib/song-suggestions/genre-sources.test.ts</code>: 14 testów (polskość utworu i wykonawcy, katalog przed Deezerem, aliasy, zaślepki, kilka gatunków, gatunki bez odpowiednika, współpraca „feat.”).</li>
+  <li><code>npx jest lib/song-suggestions/genre-sources.test.ts</code>: 16 testów (polskość utworu i wykonawcy, samo „ó” to nie polskość, katalog przed Deezerem, aliasy, zaślepki, kilka gatunków, gatunki bez odpowiednika, współpraca „feat.” także dla kraju wykonawcy).</li>
+  <li><code>npx jest scripts/backfill/__tests__/song-genres-deezer.test.ts</code>: argumenty skryptu i <code>proposeAll</code> na atrapie bazy (utwory z kategorią pominięte, katalog przed Deezerem, podsumowanie). Po uwagach <code>pr-review</code> 97 otwartych propozycji na dev przeliczono nowymi regułami: żadna się nie zmienia.</li>
   <li><code>npm run typecheck</code>, ESLint na zmienionych plikach, <code>check:lint-baseline</code>, <code>check:structure</code>, pełne <code>npm test</code> (527 zestawów): zielone.</li>
   <li>Przeglądarka (2026-12-06, lokalny serwer na bazie dev, admin): propozycje są w Jakości danych. Przegląd pokazał, że panel podpisywał każdą jako „AI proponuje”, więc nagłówek zależy teraz od źródła (model, inne utwory wykonawcy, Deezer), a zakładka i zbiorcze zatwierdzanie nie mówią już „AI” (<code>RepertoireStats.AiSuggestion.tsx</code>, test w <code>RepertoireStats.test.tsx</code>).</li>
 </ul>
