@@ -6202,6 +6202,14 @@ export type Database = {
       }
       mark_overdue_assignments: { Args: never; Returns: number }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      profiles_invite_status: {
+        Args: { p_profile_ids: string[] }
+        Returns: {
+          has_credential: boolean
+          invite_sent_at: string
+          profile_id: string
+        }[]
+      }
       profiles_signed_in: {
         Args: { p_profile_ids: string[] }
         Returns: {
@@ -6494,6 +6502,7 @@ export type Database = {
         | "calendar_conflict_alert"
         | "webhook_expiration_notice"
         | "admin_error_alert"
+        | "student_joined"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -6794,6 +6803,7 @@ export const Constants = {
         "calendar_conflict_alert",
         "webhook_expiration_notice",
         "admin_error_alert",
+        "student_joined",
       ],
       song_progress_status: [
         "to_learn",
