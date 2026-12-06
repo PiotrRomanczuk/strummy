@@ -102,7 +102,11 @@ export function durationMinutes(startedAt: string, endedAt?: string): number {
   return ms > 0 ? Math.round(ms / 60_000) : DEFAULT_DURATION_MINUTES;
 }
 
-/** A recording with no lesson in its window gets a COMPLETED lesson at its start time. */
+/**
+ * A recording with no lesson in its window gets a lesson at its start time.
+ * It is SCHEDULED: the teacher confirms it (dashboard, or "mark as held" when
+ * applying the draft) before the balance counts it.
+ */
 export async function createLesson(
   admin: Admin,
   input: IngestTranscriptInput,
@@ -116,7 +120,7 @@ export async function createLesson(
       scheduled_at: input.started_at,
       duration_minutes: durationMinutes(input.started_at, input.ended_at),
       title: input.title ?? `Lekcja ${input.started_at.slice(0, 10)}`,
-      status: 'COMPLETED',
+      status: 'SCHEDULED',
     })
     .select('id')
     .single();
