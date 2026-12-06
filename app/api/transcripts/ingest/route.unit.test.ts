@@ -122,6 +122,18 @@ describe('POST /api/transcripts/ingest', () => {
     expect(res.status).toBe(201);
   });
 
+  it("403 when the student is another teacher's, passing isAdmin=false through", async () => {
+    authedProfile = profile({ isTeacher: true });
+    mockedIngest.mockResolvedValue({ error: 'not_your_student' });
+    const res = await post(VALID_BODY);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({ code: 'not_your_student' });
+    expect(mockedIngest).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ teacherProfileId: 'profile-1', isAdmin: false })
+    );
+  });
+
   it('404 when no student matches the email', async () => {
     authedProfile = profile({ isTeacher: true });
     mockedIngest.mockResolvedValue({ error: 'student_not_found' });

@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
+import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { z } from 'zod';
 import {
   logShadowUserCreated,
@@ -13,6 +15,7 @@ import {
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { sendUserInvite } from '@/app/dashboard/actions';
+import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import type { Database } from '@/types/database.types';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
@@ -30,13 +33,14 @@ const CreateUserSchema = z
     isTeacher: z.boolean().optional(),
     isStudent: z.boolean().optional(),
     isShadow: z.boolean().optional(),
-    inviteEmail: z.string().email().optional().or(z.literal('')),
+    // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+    inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
   .merge(StudentIntakeFieldsSchema);
 
 const PatchUserSchema = z.object({
   userId: z.string().uuid(),
-  inviteEmail: z.string().email('Invalid invite email'),
+  inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
 });
 
 export async function GET(request: Request) {
@@ -93,21 +97,13 @@ export async function GET(request: Request) {
       return Response.json({ data: [mapped], total: 1, limit, offset }, { status: 200 });
     }
 
-    // Teacher role: can only see students linked via active lessons
-    // Determine allowed profile IDs for teacher
+    // Teacher role: only their own students — active teacher_student_links
+    // (the teacher_students view), which exist before the first lesson.
     let allowedStudentIds: string[] | null = null;
     if (isTeacher && !isAdmin) {
-      // `lessons.teacher_id` is a profiles.id. `user.id` is an auth id — an
-      // independent id space since the July 2026 rebuild — so matching on it
-      // returned zero lessons for every teacher, and the People page showed an
-      // empty roster no matter how many students they had.
-      const { data: lessonData } = await supabase
-        .from('lessons')
-        .select('student_id')
-        .eq('teacher_id', profileId)
-        .is('deleted_at', null);
-
-      allowedStudentIds = Array.from(new Set((lessonData || []).map((l) => l.student_id)));
+      // Keyed by profiles.id, never the auth id (`user.id`): the two are
+      // independent id spaces since the July 2026 rebuild.
+      allowedStudentIds = await getTeacherStudentIds(supabase, profileId);
 
       // If teacher has no students, return empty result
       if (allowedStudentIds.length === 0) {
@@ -129,7 +125,8 @@ export async function GET(request: Request) {
     }
 
     if (searchQuery) {
-      query = query.or(`email.ilike.%${searchQuery}%,full_name.ilike.%${searchQuery}%`);
+      const pattern = containsPattern(searchQuery);
+      query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern}`);
     }
 
     if (roleFilter) {
@@ -197,7 +194,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
+    const { user, profileId: callerProfileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
 
     if (!user || (!isAdmin && !isTeacher)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -258,7 +255,9 @@ export async function POST(request: Request) {
     let finalEmail = email;
 
     if (!email || email.trim() === '') {
-      // Shadow User Creation - profile only, no auth user
+      // Shadow User Creation - profile only, no auth user. Inserted with the
+      // caller's client, so the DB links it to the creating teacher
+      // (trg_profiles_link_creating_teacher, migration 20261203130000).
       const newId = randomUUID();
       finalEmail = `shadow_${newId}@placeholder.com`;
 
@@ -371,6 +370,19 @@ export async function POST(request: Request) {
 
     const profileId = newProfile.id;
 
+    // The service role created this profile, so no trigger knows the teacher:
+    // link it here, or the teacher cannot see the student they just added.
+    // A failed link is returned as `linkError` so the caller can tell the
+    // teacher, instead of a silent 201 for a student they then cannot see.
+    let linkError: string | undefined;
+    if (isTeacher && reqIsStudent !== false) {
+      const link = await linkStudentToTeacher(supabaseAdmin, callerProfileId, profileId);
+      if (link.error) {
+        logger.error('Could not link new student to teacher', { error: link.error });
+        linkError = 'Student created but not linked to you — ask an admin to link them.';
+      }
+    }
+
     // Update the profile with additional fields (trigger creates basic profile)
     const realUserUpdate: Record<string, unknown> = {
       full_name: finalFullName || null,
@@ -394,10 +406,10 @@ export async function POST(request: Request) {
       logger.error('Error updating profile:', updateError);
       // Profile was created by trigger, just couldn't update extra fields
       // Return success anyway with basic data
-      return Response.json({ id: profileId, email: email }, { status: 201 });
+      return Response.json({ id: profileId, email: email, linkError }, { status: 201 });
     }
 
-    return Response.json(profileData, { status: 201 });
+    return Response.json({ ...profileData, linkError }, { status: 201 });
   } catch (error) {
     logger.error('Error creating user:', error);
     return Response.json({ error: 'Internal server error' }, { status: 500 });
@@ -445,13 +457,14 @@ export async function PATCH(request: Request) {
     }
 
     // Check no other profile already uses this email
-    const { data: existing } = await supabase
-      .from('profiles')
-      .select('id')
-      .or(`email.eq.${inviteEmail},invite_email.eq.${inviteEmail}`)
-      .neq('id', userId)
-      .limit(1)
-      .maybeSingle();
+    // Two exact lookups: inside an .or() filter a `,` or `)` in the address
+    // would change which rows match.
+    const lookups = await Promise.all(
+      (['email', 'invite_email'] as const).map((column) =>
+        supabase.from('profiles').select('id').eq(column, inviteEmail).neq('id', userId).limit(1)
+      )
+    );
+    const existing = lookups.flatMap((result) => result.data ?? [])[0] ?? null;
 
     if (existing) {
       return Response.json(
@@ -491,6 +504,7 @@ export async function PATCH(request: Request) {
     const supabaseAdmin = createAdminClient();
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,
+      data: await inviteMetadataFor(supabaseAdmin, user.id),
     });
 
     if (inviteError) {

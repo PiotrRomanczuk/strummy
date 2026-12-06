@@ -29,6 +29,10 @@ const mockRlsUpdateEq = jest.fn();
 // inviteShadowUser's `.update({...}).eq('id', ...).eq('is_shadow', true)` —
 // tests override via mockRlsUpdateResult.mockResolvedValueOnce(...) to simulate failure.
 const mockRlsUpdateResult = jest.fn(() => Promise.resolve({ error: null }));
+// profiles_signed_in: ids that have signed in AND hold a credential. Default: none.
+const mockRpc = jest.fn((_fn: string, _args: unknown): Promise<{ data: unknown; error: unknown }> =>
+  Promise.resolve({ data: [], error: null })
+);
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
@@ -36,6 +40,7 @@ jest.mock('@/lib/supabase/server', () => ({
       auth: {
         getUser: () => mockGetUser(),
       },
+      rpc: (fn: string, args: unknown) => mockRpc(fn, args),
       from: (table: string) => {
         mockFrom(table);
         return {
@@ -93,9 +98,15 @@ const mockAdminProfileSingle = jest.fn(() =>
   Promise.resolve({ data: { id: INVITED_PROFILE_ID }, error: null })
 );
 
+const mockResetPasswordForEmail = jest.fn(
+  (_email: string, _opts: unknown): Promise<{ error: unknown }> => Promise.resolve({ error: null })
+);
+
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     auth: {
+      resetPasswordForEmail: (email: string, opts: unknown) =>
+        mockResetPasswordForEmail(email, opts),
       admin: {
         listUsers: () => mockAdminListUsers(),
         inviteUserByEmail: (...args: [string, unknown?]) => mockAdminInviteUserByEmail(...args),
@@ -504,6 +515,43 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     );
   });
 
+  it('invites a calendar-imported shadow at its real email when invite_email is empty (OP 1498)', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({
+      data: {
+        email: 'calendar.guest@example.com',
+        is_shadow: true,
+        invite_email: null,
+        user_id: null,
+        full_name: 'Calendar Guest',
+      },
+      error: null,
+    });
+
+    const result = await sendUserInvite(shadowProfileId);
+
+    expect(result.success).toBe(true);
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
+      'calendar.guest@example.com',
+      expect.anything()
+    );
+  });
+
+  it('refuses a shadow with only a placeholder email', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({
+      data: {
+        email: 'shadow_0a1b2c@placeholder.com',
+        is_shadow: true,
+        invite_email: null,
+        user_id: null,
+        full_name: 'No Address',
+      },
+      error: null,
+    });
+
+    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow('Set an invite email');
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
   it('throws "User not found" if the admin lookup itself finds no row', async () => {
     mockAdminProfileSingle.mockResolvedValueOnce({ data: null, error: null });
 
@@ -541,24 +589,54 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     }
   });
 
-  it('refuses to re-invite a user who has already signed in', async () => {
-    mockAdminProfileSingle.mockResolvedValueOnce({
-      data: {
-        email: 'active.student@example.com',
-        is_shadow: false,
-        invite_email: null,
-        user_id: 'auth-user-id-distinct-from-profile-id',
-        full_name: 'Already Active',
-      },
-      error: null,
+  const claimedProfile = {
+    email: 'active.student@example.com',
+    is_shadow: false,
+    invite_email: null,
+    user_id: 'auth-user-id-distinct-from-profile-id',
+    full_name: 'Already Active',
+  };
+
+  it('refuses to re-invite a user who can already sign in', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({ data: claimedProfile, error: null });
+    mockRpc.mockResolvedValueOnce({ data: [{ profile_id: shadowProfileId }], error: null });
+
+    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow('already signed in');
+    expect(mockRpc).toHaveBeenCalledWith('profiles_signed_in', {
+      p_profile_ids: [shadowProfileId],
     });
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+    expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  // 1494: opening the invite link sets last_sign_in_at before a password exists.
+  it('sends a password link to a student who opened the invite but never set a password', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({ data: claimedProfile, error: null });
     mockAdminGetUserById.mockResolvedValueOnce({
       data: { user: { last_sign_in_at: '2026-07-01T10:00:00Z' } },
       error: null,
     });
 
-    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow('already signed in');
+    const result = await sendUserInvite(shadowProfileId);
+
+    expect(result).toEqual({ success: true, delivery: 'password-link' });
+    expect(mockResetPasswordForEmail).toHaveBeenCalledWith(
+      'active.student@example.com',
+      expect.objectContaining({ redirectTo: expect.stringContaining('/accept-invitation') })
+    );
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+    expect(mockAdminUpdateUserById).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed password link instead of claiming success', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({ data: claimedProfile, error: null });
+    mockAdminGetUserById.mockResolvedValueOnce({
+      data: { user: { last_sign_in_at: '2026-07-01T10:00:00Z' } },
+      error: null,
+    });
+    mockResetPasswordForEmail.mockResolvedValueOnce({ error: { message: 'smtp down' } });
+
+    await expect(sendUserInvite(shadowProfileId)).rejects.toThrow('smtp down');
   });
 
   it('passes the auth user id — not the profile id — to the auth admin API', async () => {

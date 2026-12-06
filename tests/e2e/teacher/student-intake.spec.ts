@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { purgeAccountsByToken } from '../../helpers/purge';
 import { adminClient } from '../../helpers/seed-ids';
 
 /**
@@ -9,9 +10,13 @@ import { adminClient } from '../../helpers/seed-ids';
  * referenced columns prod was missing.
  */
 const ts = Date.now();
+
+// DELETE /api/users at the end of the test deactivates the student; the
+// account and the profile themselves go here.
+test.afterAll(() => purgeAccountsByToken(ts));
 const NAME = `E2E Student ${ts}`; // teardown-matched (firstName /^E2E/)
 const PARENT_EMAIL = `e2e.parent.${ts}@example.com`;
-const STUDENT_EMAIL = `e2e.student.${ts}@example.com`; // teardown-matched email pattern
+const STUDENT_EMAIL = `e2e.student.${ts}@example.com`;
 const GOAL = `E2E goal ${ts}: barre chords`;
 
 // Logs in as ADMIN: the studio owner is admin+teacher, so real "add student"
@@ -40,7 +45,7 @@ test.describe('Student intake form', { tag: ['@admin', '@students'] }, () => {
     // The schedule field is <input type="time">: no placeholder, and it holds
     // 24h "HH:MM". It used to be free text, which is where '4:00 PM' came from.
     await page.locator('input[type="time"]').fill('17:30');
-    await page.getByPlaceholder('65').fill('80');
+    await page.getByPlaceholder('120').fill('80');
     await page.getByPlaceholder(/Wants to play/).fill(GOAL);
 
     await page.getByRole('button', { name: 'Add student' }).click();
@@ -57,6 +62,11 @@ test.describe('Student intake form', { tag: ['@admin', '@students'] }, () => {
       .select('skill_level, parent_name, parent_email, lesson_time_local, lesson_rate, notes')
       .eq('full_name', NAME)
       .single();
+    const { data: privateNote } = await db
+      .from('student_private_notes')
+      .select('notes')
+      .eq('profile_id', id!)
+      .maybeSingle();
     expect(error, 'profiles query').toBeNull();
     expect(data?.skill_level).toBe('intermediate');
     expect(data?.parent_name).toBe('E2E Parent');
@@ -65,7 +75,15 @@ test.describe('Student intake form', { tag: ['@admin', '@students'] }, () => {
     // comes back with seconds.
     expect(data?.lesson_time_local).toMatch(/^17:30(:00)?$/);
     expect(Number(data?.lesson_rate)).toBe(80);
-    expect(data?.notes).toBe(GOAL); // "Goals / notes" maps to profiles.notes
+    // "Goals / notes" is written to profiles.notes and moved by a trigger to the
+    // staff-only student_private_notes (#1096): the student and their parent
+    // can read their profile row, so the text must not stay on it.
+    expect(data?.notes).toBeNull();
+    expect(privateNote?.notes).toBe(GOAL);
+
+    // …and the edit form reads it back from there.
+    await page.goto(`/dashboard/users/${id}/edit`);
+    await expect(page.getByPlaceholder(/Wants to play/)).toHaveValue(GOAL, { timeout: 15_000 });
 
     const res = await page.request.delete(`/api/users/${id}`);
     expect(res.status(), 'user delete').toBeLessThan(400);

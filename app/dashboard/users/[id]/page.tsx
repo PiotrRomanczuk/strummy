@@ -6,6 +6,8 @@ import { notFound, redirect } from 'next/navigation';
 import { StudentDetail } from '@/components/users/StudentDetail';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentFeatures } from '@/lib/services/student-feature-access';
+import { getStudentBilling } from '@/lib/services/billing/student-billing-queries';
+import { getStudentParent } from '@/lib/services/student-parent-queries';
 import {
   getStudentCompletedLessonCount,
   getStudentPreferences,
@@ -19,6 +21,8 @@ import {
   getStudentPracticeSessions,
 } from '@/lib/services/student-health-queries';
 import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
+import { createClient } from '@/lib/supabase/server';
+import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -45,7 +49,7 @@ type PageProps = { params: Promise<{ id: string }> };
 
 export default async function StudentDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
   if (!user) {
     redirect(`/sign-in?redirect=/dashboard/users/${id}`);
   }
@@ -66,6 +70,9 @@ export default async function StudentDetailPage({ params }: PageProps) {
     availableSkills,
     lessonsCompleted,
     enabledFeatures,
+    billing,
+    parent,
+    canEndCollaboration,
   ] = await Promise.all([
     getStudentRepertoire(id),
     getStudentRecentLessons(id),
@@ -77,6 +84,9 @@ export default async function StudentDetailPage({ params }: PageProps) {
     getSkills(),
     getStudentCompletedLessonCount(id),
     getStudentFeatures(id),
+    isAdmin || isTeacher ? getStudentBilling(id, profileId) : null,
+    isAdmin || isTeacher ? getStudentParent(id) : null,
+    isTeacher ? createClient().then((db) => hasActiveTeacherStudentLink(db, profileId, id)) : false,
   ]);
 
   return (
@@ -94,6 +104,9 @@ export default async function StudentDetailPage({ params }: PageProps) {
         studentSkills={studentSkills}
         availableSkills={availableSkills}
         enabledFeatures={enabledFeatures}
+        billing={billing}
+        parent={parent}
+        canEndCollaboration={canEndCollaboration}
       />
     </div>
   );

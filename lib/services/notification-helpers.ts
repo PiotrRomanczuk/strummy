@@ -93,7 +93,7 @@ export function getNotificationSubject(
     assignment_completed: (data) => `Assignment Completed: ${data.assignmentTitle}`,
     song_mastery_achievement: (data) => `Congratulations! You Mastered "${data.songTitle}"`,
     milestone_reached: (data) => `Milestone Reached: ${data.milestone}`,
-    student_welcome: () => 'Welcome to Guitar CRM!',
+    student_welcome: () => (locale === 'pl' ? 'Witaj w Strummy!' : 'Welcome to Strummy!'),
     trial_ending_reminder: () => 'Your Trial Period is Ending Soon',
     teacher_daily_summary: (data) => `Daily Summary - ${data.date}`,
     weekly_progress_digest: () => 'Your Weekly Progress Report',
@@ -103,7 +103,7 @@ export function getNotificationSubject(
   };
 
   const subjectGenerator = subjectMap[type];
-  return subjectGenerator ? subjectGenerator(templateData) : 'Notification from Guitar CRM';
+  return subjectGenerator ? subjectGenerator(templateData) : 'Notification from Strummy';
 }
 
 /**

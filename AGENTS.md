@@ -57,18 +57,19 @@ Strummy is a student-management system for guitar teachers: profiles, lessons, s
 4. Manual test report **before** committing non-trivial work: `docs/manual-tests/YYYY-MM-DD-<feature>.html` — self-contained HTML (inline CSS), what changed + exact steps/inputs/expected results; embed real screenshots as base64 when a browser was used. Skip only for typos/config one-liners.
 5. Commit: `type(scope): description` (`feat`, `fix`, `chore`, `refactor`, `docs`, `test`).
 6. PR body: 3–5 lines a user would understand — what works now, what did not before, any manual step (env var, migration). Screenshots for UI.
-7. Squash-merge to `main` **is the production deploy**. No release branch, no tags. Verify on the live site after merge.
+7. PRs go into `dev`; `dev` → `test` → `main` are PRs too, and a merge into `main` **is the production deploy**. No release branch, no tags. Only the owner merges into `main`. Verify on the live site after a merge into `main`.
 
-**Non-blocking CI**: push, open the PR, arm `gh pr merge --auto --squash <pr>`, start the next task. Only a red check interrupts you; fix on the branch and push again. Preview deployments exist only for branches with an open PR.
+**Non-blocking CI**: push, open the PR into `dev`, start the next task. A PR into `dev` merges once CI is green and the `pr-review` agent gave ✅ for its head commit; only the owner merges into `main`. Never arm auto-merge, never approve a PR. Only a red check interrupts you; fix on the branch and push again. Preview deployments exist only for branches with an open PR.
 
 ## 4. Code conventions
 
-| Limit          | Value                            |
-| -------------- | -------------------------------- |
-| Component file | < 200 LOC                        |
-| Hook file      | < 150 LOC                        |
-| Any other file | < 150 LOC, single responsibility |
-| Function body  | < 50 LOC                         |
+| Limit                                 | Value                              |
+| ------------------------------------- | ---------------------------------- |
+| `.tsx` file (components, pages)       | ≤ 200 lines                        |
+| Any other file (hooks, `lib/`, `.ts`) | ≤ 150 lines, single responsibility |
+| Function body                         | ≤ 50 lines                         |
+
+Lines exclude blanks and comments; tests are exempt. `eslint.config.mjs` holds the same numbers, and the lint ratchet (`npm run check:lint-baseline`) fails CI on any warning over `scripts/ci/.lint-baseline.json` — details in `.claude/rules/code-style.md`.
 
 **File naming under `components/`** — exactly five shapes (`components/ui/` is the shadcn registry and is exempt):
 
@@ -137,7 +138,7 @@ npm run check:structure     # structural drift (C1 hard-fails); --strict in CI
 npm run db:types            # regenerate database.types.ts from dev schema
 npm run db:types:check      # fail if committed types are stale
 npm run db:inspect          # inspect dev schema
-npm run seed                # seed dev DB
+npm run seed                # Mac local stack only (refuses on uwh); dev data: scripts/database/seeding/dev/
 ```
 
 ## 8. Where things live

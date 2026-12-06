@@ -6,6 +6,7 @@ import { formStyles } from '@/components/shared/form.styles';
 import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
 import { FormPreviewPanel } from '@/components/shared/FormPreviewPanel';
 import { CreateStudentFormFields } from './CreateStudentForm.Fields';
+import { CreateStudentFormInviteFailed } from './CreateStudentForm.InviteFailed';
 import { CreateStudentFormPreview } from './CreateStudentForm.Preview';
 import { useCreateStudentForm } from './useCreateStudentForm';
 
@@ -14,7 +15,7 @@ const FORM_ID = 'create-student-form';
 /** Claude Design "Add a *student*." form. */
 export const CreateStudentForm = () => {
   const t = useTranslations('Users');
-  const { values, errors, error, isPending, setField, handleSubmit, previewName } =
+  const { values, errors, error, isPending, setField, handleSubmit, previewName, inviteFailedFor } =
     useCreateStudentForm();
 
   return (
@@ -41,6 +42,7 @@ export const CreateStudentForm = () => {
         <div>
           <CreateStudentFormFields values={values} onChange={setField} errors={errors} />
           {error && <div style={formStyles.error}>{error}</div>}
+          {inviteFailedFor && <CreateStudentFormInviteFailed studentId={inviteFailedFor} />}
         </div>
 
         <FormPreviewPanel>
@@ -51,7 +53,6 @@ export const CreateStudentForm = () => {
             lessonDay={values.lessonDay}
             lessonTime={values.lessonTime}
             lessonRate={values.lessonRate}
-            billingCycle={values.billingCycle}
           />
         </FormPreviewPanel>
       </form>

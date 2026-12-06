@@ -49,6 +49,7 @@ function createMockAdmin(resolve: Resolver): { admin: Admin; calls: Call[] } {
       gte: filter('gte'),
       lte: filter('lte'),
       or: filter('or'),
+      ilike: filter('ilike'),
       limit: jest.fn(() => chain),
       single: jest.fn(() => Promise.resolve(resolve(call))),
       maybeSingle: jest.fn(() => Promise.resolve(resolve(call))),
@@ -57,7 +58,13 @@ function createMockAdmin(resolve: Resolver): { admin: Admin; calls: Call[] } {
     });
     return chain;
   });
-  return { admin: { from } as unknown as Admin, calls };
+  // RPCs are recorded as `rpc:<name>` with the args as filters.
+  const rpc = jest.fn((name: string, args: Record<string, unknown>) => {
+    const call: Call = { table: `rpc:${name}`, op: 'select', filters: args };
+    calls.push(call);
+    return Promise.resolve(resolve(call));
+  });
+  return { admin: { from, rpc } as unknown as Admin, calls };
 }
 
 const STUDENT = {
@@ -143,6 +150,8 @@ describe('ingestTranscript', () => {
       if (call.table === 'profiles') return ok([STUDENT]);
       if (call.table === 'lesson_transcripts' && call.filters.external_id === 'wispr-abc')
         return ok({ id: 'tr-1', lesson_id: 'lesson-near' });
+      if (call.table === 'lessons' && call.filters.id === 'lesson-near')
+        return ok({ teacher_id: 'teacher-1' });
       return ok(null);
     });
 
@@ -153,7 +162,10 @@ describe('ingestTranscript', () => {
       transcriptId: 'tr-1',
       lessonCreated: false,
     });
-    expect(calls.some((c) => c.table === 'lessons')).toBe(false);
+    // Only the owner check reads lessons; nothing is matched or created again.
+    expect(calls.filter((c) => c.table === 'lessons').map((c) => c.filters)).toEqual([
+      { id: 'lesson-near' },
+    ]);
     const update = calls.find((c) => c.table === 'lesson_transcripts' && c.op === 'update');
     expect(update?.filters).toEqual({ id: 'tr-1' });
     expect(update?.payload).toMatchObject({ summary: 'Second pass', body: baseInput.transcript });
@@ -169,6 +181,80 @@ describe('ingestTranscript', () => {
     const result = await ingestTranscript(admin, { ...baseInput, student_email: 'jan@example.pl' });
 
     expect(result).toEqual({ error: 'student_not_found' });
-    expect(calls.map((c) => c.table)).toEqual(['profiles']);
+    // One lookup per address column, and nothing else touched.
+    expect([...new Set(calls.map((c) => c.table))]).toEqual(['profiles']);
+  });
+});
+
+describe('ingestTranscript — two teachers', () => {
+  // teacher-1 sends; student-1 has a lesson with teacher-2 in the window.
+  const otherTeachersLessonInWindow = (call: Call) =>
+    call.table === 'lessons' && call.op === 'select' && call.filters.teacher_id === undefined;
+
+  it("does not attach to another teacher's lesson and refuses a lesson for their student", async () => {
+    const { admin, calls } = createMockAdmin((call) => {
+      if (call.table === 'profiles') return ok([STUDENT]);
+      if (otherTeachersLessonInWindow(call))
+        return ok([{ id: 'lesson-b', scheduled_at: '2026-10-13T16:05:00.000Z' }]);
+      if (call.table === 'lessons') return ok([]); // filtered to teacher-1: nothing
+      if (call.table === 'rpc:teacher_teaches_student') return ok(false);
+      if (call.table === 'teacher_students') return ok([{ teacher_id: 'teacher-2' }]);
+      return ok(null);
+    });
+
+    const result = await ingestTranscript(admin, baseInput);
+
+    expect(result).toEqual({ error: 'not_your_student' });
+    const lookup = calls.find((c) => c.table === 'lessons' && c.op === 'select');
+    expect(lookup?.filters.teacher_id).toBe('teacher-1');
+    expect(calls.some((c) => c.op === 'insert')).toBe(false);
+  });
+
+  it('creates the lesson when the student is the sender’s own', async () => {
+    const { admin, calls } = createMockAdmin((call) => {
+      if (call.table === 'profiles') return ok([STUDENT]);
+      if (call.table === 'lessons' && call.op === 'select') return ok([]);
+      if (call.table === 'rpc:teacher_teaches_student') return ok(true);
+      if (call.table === 'lessons' && call.op === 'insert') return ok({ id: 'lesson-new' });
+      if (call.table === 'lesson_transcripts' && call.op === 'insert') return ok({ id: 'tr-3' });
+      return ok(null);
+    });
+
+    const result = await ingestTranscript(admin, baseInput);
+
+    expect(result).toMatchObject({ lessonId: 'lesson-new', lessonCreated: true });
+    const check = calls.find((c) => c.table === 'rpc:teacher_teaches_student');
+    expect(check?.filters).toEqual({ _teacher_id: 'teacher-1', _student_id: 'student-1' });
+  });
+
+  it("refuses to overwrite another teacher's transcript by external_id", async () => {
+    const { admin, calls } = createMockAdmin((call) => {
+      if (call.table === 'profiles') return ok([STUDENT]);
+      if (call.table === 'lesson_transcripts' && call.filters.external_id === 'wispr-abc')
+        return ok({ id: 'tr-b', lesson_id: 'lesson-b' });
+      if (call.table === 'lessons') return ok({ teacher_id: 'teacher-2' });
+      return ok(null);
+    });
+
+    const result = await ingestTranscript(admin, baseInput);
+
+    expect(result).toEqual({ error: 'not_your_student' });
+    expect(calls.some((c) => c.op === 'update')).toBe(false);
+  });
+
+  it('an admin still matches any teacher’s lesson (no teacher filter)', async () => {
+    const { admin, calls } = createMockAdmin((call) => {
+      if (call.table === 'profiles') return ok([STUDENT]);
+      if (call.table === 'lessons')
+        return ok([{ id: 'lesson-b', scheduled_at: '2026-10-13T16:05:00.000Z' }]);
+      if (call.table === 'lesson_transcripts' && call.op === 'insert') return ok({ id: 'tr-4' });
+      return ok(null);
+    });
+
+    const result = await ingestTranscript(admin, { ...baseInput, isAdmin: true });
+
+    expect(result).toMatchObject({ lessonId: 'lesson-b', lessonCreated: false });
+    const lookup = calls.find((c) => c.table === 'lessons');
+    expect(lookup?.filters.teacher_id).toBeUndefined();
   });
 });

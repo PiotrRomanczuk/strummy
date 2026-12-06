@@ -45,6 +45,7 @@ function renderLessonTemplate(
         location: d.location as string | undefined,
         agenda: d.agenda as string | undefined,
         locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_recap':
       return generateLessonRecapHtml({
@@ -56,6 +57,7 @@ function renderLessonTemplate(
         lessonId: (d.lessonId as string) || null,
         songs: d.songs as LessonEmailData['songs'],
         locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_cancelled':
       return generateLessonCancellationHtml({
@@ -65,6 +67,8 @@ function renderLessonTemplate(
         lessonTime: (d.lessonTime as string) || '',
         reason: d.reason as string | undefined,
         rescheduleLink: d.rescheduleLink as string | undefined,
+        locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_rescheduled':
       return generateLessonRescheduledHtml({
@@ -74,6 +78,8 @@ function renderLessonTemplate(
         oldTime: (d.oldTime as string) || '',
         newDate: (d.newDate as string) || '',
         newTime: (d.newTime as string) || '',
+        locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     default:
       return null;
@@ -138,9 +144,11 @@ function renderStudentTemplate(
     case 'student_welcome':
       return generateStudentWelcomeHtml({
         studentName: (d.studentName as string) || name,
-        teacherName: (d.teacherName as string) || '',
-        loginLink: (d.loginLink as string) || '',
+        // d.loginLink is ignored on purpose: rows queued before 2026-12-03
+        // carry https://example.com/dashboard. The link comes from the app URL.
+        teacherName: d.teacherName as string | undefined,
         firstLessonDate: d.firstLessonDate as string | undefined,
+        locale,
       });
     case 'trial_ending_reminder':
       return generateTrialEndingReminderHtml({
