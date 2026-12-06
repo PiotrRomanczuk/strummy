@@ -25,6 +25,34 @@ PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/cross-ro
 
 <h2>Bugs found</h2><p>None.</p>
 
+<h2>Edge cases at the unit level</h2>
+<p>Added after review (&ldquo;I don't see edge-case testing&rdquo;). Unit tests only, no database, no network, no app code changed. Counts are expanded cases (<code>it.each</code> rows count one each): 1153 cases in 20 files, all in the default Jest config. Classes covered: boundaries (capo 0/1/11/12/13/negative, tempo 19/20/300/301, scores on a level boundary, 1 and 500 bars), empty and missing, malformed input (NaN, Infinity, numbers as text, invalid UUID, 10&nbsp;000 characters, Polish letters, emoji, non-chord tokens), music (enharmonics, Polish H, minor keys, slash chords, borrowed chords), time (0, end, past end, negative, clock jumping back), duplicates and order (input not mutated, order independent), dependency failure (model answer empty, broken or an error).</p>
+<table><tr><th>File</th><th>Cases</th></tr>
+<tr><td><code>lib/music-theory/song-card.edge.unit.test.ts</code></td><td>53</td></tr>
+<tr><td><code>lib/music-theory/song-card-clock.edge.unit.test.ts</code></td><td>42</td></tr>
+<tr><td><code>lib/music-theory/song-card-backing.edge.unit.test.ts</code></td><td>45</td></tr>
+<tr><td><code>lib/music-theory/song-card-review.edge.unit.test.ts</code></td><td>42</td></tr>
+<tr><td><code>lib/music-theory/roman-numeral.edge.unit.test.ts</code></td><td>89</td></tr>
+<tr><td><code>lib/music-theory/song-difficulty.edge.unit.test.ts</code> (includes the filter value check behind <code>?difficulty=</code>)</td><td>58</td></tr>
+<tr><td><code>lib/music-theory/song-map.edge.unit.test.ts</code></td><td>54</td></tr>
+<tr><td><code>lib/music-theory/song-techniques.edge.unit.test.ts</code></td><td>46</td></tr>
+<tr><td><code>components/songs/song-card/song-card-edge.helpers.unit.test.ts</code></td><td>41</td></tr>
+<tr><td><code>components/songs/song-card/song-card-capo-edge.helpers.unit.test.ts</code></td><td>19</td></tr>
+<tr><td><code>components/songs/song-card/song-card-grid-edge.helpers.unit.test.ts</code></td><td>41</td></tr>
+<tr><td><code>components/songs/song-card/song-card-link-edge.helpers.unit.test.ts</code></td><td>65</td></tr>
+<tr><td><code>lib/song-suggestions/generate.edge.unit.test.ts</code></td><td>15</td></tr>
+<tr><td><code>lib/song-suggestions/prompt.edge.unit.test.ts</code> (answer parsing, field values)</td><td>86</td></tr>
+<tr><td><code>lib/song-suggestions/genre-sources.edge.unit.test.ts</code> (genre proposals)</td><td>73</td></tr>
+<tr><td><code>lib/data-quality/song-checks.edge.unit.test.ts</code></td><td>132</td></tr>
+<tr><td><code>lib/data-quality/song-profile.edge.unit.test.ts</code></td><td>46</td></tr>
+<tr><td><code>lib/data-quality/song-quality-record.edge.unit.test.ts</code></td><td>19</td></tr>
+<tr><td><code>schemas/SongSectionEdgeSchema.test.ts</code> (section save and delete schema)</td><td>77</td></tr>
+<tr><td><code>schemas/SongCardReviewEdgeSchema.test.ts</code> (card review patch and row schema)</td><td>110</td></tr></table>
+<p>The two schema files carry <code>Edge</code> in the name because <code>npm run check:structure</code> (C10) accepts only <code>*Schema.ts</code> or <code>*Schema.test.ts</code> under <code>schemas/</code>.</p>
+<p>Run them:</p>
+<pre>npx jest --testPathPatterns '(\.edge|-edge\.helpers)\.unit\.test\.tsx?$|EdgeSchema\.test\.ts$'</pre>
+<p>Defects these tests exposed in application code are not committed as failing tests; they were reported separately to the owner (five low-to-medium findings, none fixed here).</p>
+
 <h2>Already covered (skipped)</h2>
 <p>#1005 #1106 #1122 table policies and backfills (own RLS and unit tests); #1006/#1007 chord sources card (unit + <code>song-chord-sources.spec.ts</code>); #1156 new chords (unit); #1168/#1170/#1171 card grid, player, clocks, backing (many unit tests); #1167/#1174 card E2E (<code>song-card.spec.ts</code>); genre sources and Deezer mapping (<code>genre-sources.test.ts</code>; the Deezer data is a local file, no HTTP).</p>
 
