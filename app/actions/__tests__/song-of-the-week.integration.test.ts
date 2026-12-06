@@ -30,8 +30,9 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 }));
 
 const mockFrom = jest.fn();
+const mockRpc = jest.fn();
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() => Promise.resolve({ from: mockFrom })),
+  createClient: jest.fn(() => Promise.resolve({ from: mockFrom, rpc: mockRpc })),
 }));
 
 jest.mock('next/cache', () => ({
@@ -159,6 +160,25 @@ describe('getCurrentSongOfTheWeek', () => {
 });
 
 // ---------------------------------------------------------------------------
+// active_until
+// ---------------------------------------------------------------------------
+describe('getCurrentSongOfTheWeek — active_until', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('asks only for a pick that has not ended, by the Warsaw calendar day', async () => {
+    // 23:30 UTC on 3 March is already 4 March in Warsaw.
+    jest.useFakeTimers().setSystemTime(new Date('2026-03-03T23:30:00Z'));
+    mockAuth(STUDENT_USER, { isStudent: true });
+    const qb = createMockQueryBuilder(null);
+    mockFrom.mockReturnValue(qb);
+
+    await getCurrentSongOfTheWeek();
+
+    expect(qb.or).toHaveBeenCalledWith('active_until.is.null,active_until.gte.2026-03-04');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // setSongOfTheWeek
 // ---------------------------------------------------------------------------
 describe('setSongOfTheWeek', () => {
@@ -233,58 +253,24 @@ describe('setSongOfTheWeek', () => {
     expect((result as { error: string }).error).toContain('date');
   });
 
-  it('should deactivate current and insert new SOTW on success', async () => {
+  it('should change the pick through one transactional RPC', async () => {
     mockAuth(ADMIN_USER, { isAdmin: true });
-
-    // First call: deactivate (update), second call: insert
-    const deactivateQb = createMockQueryBuilder(null);
-    const insertQb = createMockQueryBuilder(null);
-    let callCount = 0;
-    mockFrom.mockImplementation(() => {
-      callCount++;
-      return callCount === 1 ? deactivateQb : insertQb;
-    });
+    mockRpc.mockResolvedValue({ error: null });
 
     const result = await setSongOfTheWeek(validInput);
 
     expect(result).toEqual({ success: true });
-    expect(mockFrom).toHaveBeenCalledWith('song_of_the_week');
-    expect(deactivateQb.update).toHaveBeenCalledWith({ is_active: false });
-    expect(deactivateQb.eq).toHaveBeenCalledWith('is_active', true);
-    expect(insertQb.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        song_id: VALID_SONG_ID,
-        selected_by: ADMIN_USER.id,
-        teacher_message: 'Learn this one!',
-        active_until: '2026-03-10',
-      })
-    );
+    expect(mockRpc).toHaveBeenCalledWith('set_song_of_the_week', {
+      p_song_id: VALID_SONG_ID,
+      p_teacher_message: 'Learn this one!',
+      p_active_until: '2026-03-10',
+    });
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('should return error when deactivation fails', async () => {
+  it('should return error when the RPC fails', async () => {
     mockAuth(ADMIN_USER, { isAdmin: true });
-
-    const deactivateQb = createMockQueryBuilder(null, {
-      message: 'DB error on update',
-    });
-    mockFrom.mockReturnValue(deactivateQb);
-
-    const result = await setSongOfTheWeek(validInput);
-    expect(result).toEqual({ error: 'Failed to update song of the week' });
-  });
-
-  it('should return error when insert fails', async () => {
-    mockAuth(ADMIN_USER, { isAdmin: true });
-
-    const deactivateQb = createMockQueryBuilder(null);
-    const insertQb = createMockQueryBuilder(null, {
-      message: 'DB error on insert',
-    });
-    let callCount = 0;
-    mockFrom.mockImplementation(() => {
-      callCount++;
-      return callCount === 1 ? deactivateQb : insertQb;
-    });
+    mockRpc.mockResolvedValue({ error: { message: 'DB error' } });
 
     const result = await setSongOfTheWeek(validInput);
     expect(result).toEqual({ error: 'Failed to set song of the week' });
