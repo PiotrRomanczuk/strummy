@@ -13,7 +13,7 @@ type Props = { fillValues: number; confidentAi: number };
 type Kind = 'fill' | 'ai';
 
 const BUTTON =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] disabled:opacity-60';
+  'inline-flex min-h-9 max-md:min-h-11 items-center gap-1.5 rounded-lg border px-3 text-[13px] disabled:opacity-60';
 
 /** One click for many proposals — still confirmed first, still only into empty fields. */
 export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {

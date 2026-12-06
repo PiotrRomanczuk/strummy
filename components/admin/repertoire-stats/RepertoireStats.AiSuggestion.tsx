@@ -12,7 +12,7 @@ type Props = { suggestion: PendingSuggestion; value: string };
 type State = 'open' | 'accepted' | 'rejected' | { error: string };
 
 const BUTTON =
-  'inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
+  'inline-flex min-h-9 max-md:min-h-11 items-center gap-1 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
 
 /** One AI proposal with its confidence and reason; it is the admin who accepts it into the song, or rejects it. */
 export function RepertoireStatsAiSuggestion({ suggestion, value }: Props) {

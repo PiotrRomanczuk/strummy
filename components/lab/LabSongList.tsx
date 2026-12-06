@@ -40,7 +40,7 @@ export async function LabSongList({ songs, labels }: Props) {
               <TableCell className="min-w-56">
                 <Link
                   href={`${LAB_PATH}/songs/${song.id}`}
-                  className="font-medium text-foreground underline-offset-2 hover:underline"
+                  className="font-medium text-foreground underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
                 >
                   {song.title || '—'}
                 </Link>

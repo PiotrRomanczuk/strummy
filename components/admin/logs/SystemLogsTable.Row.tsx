@@ -71,6 +71,7 @@ export const SystemLogsTableRow = ({ row, isFirst }: Props) => {
       {details && (
         <details style={{ marginTop: 6 }}>
           <summary
+            className="max-md:py-[15px]"
             style={{
               cursor: 'pointer',
               fontFamily: 'var(--mono)',

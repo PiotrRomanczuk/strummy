@@ -51,6 +51,7 @@ export function AdminAuditCard({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setFilter(f)}
+                className="ui-tap"
                 style={{
                   padding: '4px 10px',
                   borderRadius: 999,

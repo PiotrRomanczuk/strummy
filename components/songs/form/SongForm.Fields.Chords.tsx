@@ -45,6 +45,7 @@ export const SongFormFieldsChords = ({ chords, onChange }: Props) => {
           onClick={() => removeChord(name)}
           aria-label={t('formRemoveChordAria', { name })}
           title={t('formRemoveChordAria', { name })}
+          className="ui-tap"
           style={{
             fontFamily: 'var(--mono)',
             fontSize: 11,
@@ -75,6 +76,7 @@ export const SongFormFieldsChords = ({ chords, onChange }: Props) => {
           type="button"
           onClick={addChord}
           aria-label={t('formAddChordButton')}
+          className="ui-tap"
           style={{
             border: 'none',
             background: 'none',
