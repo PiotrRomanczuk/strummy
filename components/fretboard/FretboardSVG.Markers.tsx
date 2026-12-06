@@ -90,12 +90,13 @@ const Marker = (props: MarkerProps) => {
         pointerEvents: hidden ? 'none' : 'auto',
       }}
     >
-      {/* Hit area — keeps sparse dots comfortably tappable. */}
+      {/* Hit area: the whole cell between the neighbouring strings, so sparse
+          dots stay tappable and a scrolled board gives 44pt rows. */}
       <rect
         x={cx - geometry.fretWidth / 2}
-        y={cy - 15}
+        y={cy - geometry.stringGap / 2}
         width={geometry.fretWidth}
-        height={30}
+        height={geometry.stringGap}
         fill="transparent"
       />
       {isPlaying && <PlayingPulse cx={cx} cy={cy} />}

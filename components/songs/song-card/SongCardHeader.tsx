@@ -14,7 +14,7 @@ type Props = {
   showCapoHint?: boolean;
 };
 
-const factLabel = 'font-mono text-[9.5px] uppercase tracking-[.16em] text-[var(--ink-4)]';
+const factLabel = 'font-mono text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]';
 const factValue = 'mt-0.5 font-mono text-sm text-[var(--ink-2)]';
 
 /** The card's title block: way back to the song, the analysis it is drawn from, and the song's facts. */
@@ -48,7 +48,7 @@ export const SongCardHeader = async ({
           {t('backToSong')}
         </Link>
         {card?.analysedOn && (
-          <span className="ml-auto rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-2.5 py-1 text-[10.5px] uppercase tracking-[.08em] text-[var(--gold-2)]">
+          <span className="ml-auto rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-2.5 py-1 text-[11px] uppercase tracking-[.08em] text-[var(--gold-2)]">
             {t('source', {
               date: format.dateTime(new Date(card.analysedOn), { dateStyle: 'medium' }),
             })}

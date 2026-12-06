@@ -22,7 +22,13 @@ export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
         <label htmlFor="lab-songs-q" className="sr-only">
           {t('searchLabel')}
         </label>
-        <Input id="lab-songs-q" name="q" defaultValue={q} placeholder={t('searchPlaceholder')} className="max-w-md" />
+        <Input
+          id="lab-songs-q"
+          name="q"
+          defaultValue={q}
+          placeholder={t('searchPlaceholder')}
+          className="max-w-md"
+        />
         <label htmlFor="lab-songs-sort" className="sr-only">
           {t('sortLabel')}
         </label>
@@ -47,7 +53,7 @@ export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
       <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <legend className="mb-1 text-xs text-muted-foreground">{t('hasLabel')}</legend>
         {sources.map(([id, label]) => (
-          <label key={id} className="flex items-center gap-1.5">
+          <label key={id} className="flex items-center gap-1.5 max-md:min-h-11">
             <input type="checkbox" name="has" value={id} defaultChecked={has.includes(id)} />
             {label}
           </label>

@@ -31,14 +31,14 @@ export async function TopbarActions({ canCreateLesson, profileId = null }: Props
           unread > 0 ? tNotif('bellAriaLabelUnread', { count: unread }) : t('notifications')
         }
         data-testid="topbar-bell"
-        className="relative grid place-items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-[7px] text-[var(--ink-3)] transition-colors hover:text-[var(--ink)]"
+        className="relative grid place-items-center max-md:min-h-11 max-md:min-w-11 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-[7px] text-[var(--ink-3)] transition-colors hover:text-[var(--ink)]"
       >
         <Bell className="size-3.5" strokeWidth={1.6} />
         {unread > 0 && (
           <span
             data-testid="topbar-bell-badge"
             aria-hidden="true"
-            className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-semibold leading-none text-[var(--paper)]"
+            className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-semibold leading-none text-[var(--paper)]"
           >
             {unread > 9 ? '9+' : unread}
           </span>

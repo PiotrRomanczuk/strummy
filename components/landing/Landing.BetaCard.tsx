@@ -52,7 +52,7 @@ export const BetaCard = async () => {
                     background: 'var(--gold-tint)',
                     color: 'var(--gold-2)',
                     fontFamily: 'var(--mono)',
-                    fontSize: 10,
+                    fontSize: 11,
                     letterSpacing: '.14em',
                     textTransform: 'uppercase',
                     fontWeight: 500,

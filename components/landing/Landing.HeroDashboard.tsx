@@ -39,7 +39,7 @@ export const HeroDashboard = async () => {
             <div
               style={{
                 color: 'var(--ink-4)',
-                fontSize: 10,
+                fontSize: 11,
                 textTransform: 'uppercase',
                 letterSpacing: '.18em',
                 fontFamily: 'var(--mono)',
@@ -78,7 +78,7 @@ export const HeroDashboard = async () => {
                 <div
                   style={{
                     color: 'var(--ink-4)',
-                    fontSize: 9,
+                    fontSize: 11,
                     textTransform: 'uppercase',
                     letterSpacing: '.14em',
                     fontWeight: 500,
@@ -97,7 +97,7 @@ export const HeroDashboard = async () => {
                   {t('agendaSummary')}
                 </div>
               </div>
-              <span style={{ color: 'var(--ink-4)', fontSize: 10 }}>{t('openCalendar')}</span>
+              <span style={{ color: 'var(--ink-4)', fontSize: 11 }}>{t('openCalendar')}</span>
             </div>
 
             {HERO_AGENDA.map((l, idx) => (
@@ -116,7 +116,7 @@ export const HeroDashboard = async () => {
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 500 }}>
                     {l.time}
                   </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                     {l.dur}
                   </div>
                 </div>
@@ -130,7 +130,7 @@ export const HeroDashboard = async () => {
                     <span
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         color: 'var(--gold-2)',
                         padding: '1px 5px',
                         border: '1px solid var(--gold-dim)',

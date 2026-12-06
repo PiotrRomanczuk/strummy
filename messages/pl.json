@@ -315,7 +315,8 @@
     "summaryResend": "Wyślij ponownie",
     "summarySentAt": "Wysłano {date}",
     "summaryNotSent": "Jeszcze nie wysłano",
-    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką."
+    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką.",
+    "quickAssignHomeworkTitle": "Ćwicz: {song}"
   },
   "Songs": {
     "submit": "Wyślij prośbę",
@@ -2118,6 +2119,10 @@
         "title": "Witaj!",
         "body": "Witaj w Strummy, {name}!"
       },
+      "student_joined": {
+        "title": "Uczeń dołączył",
+        "body": "{name} ustawił(a) hasło i może się już logować"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -2155,7 +2160,8 @@
         "viewSummary": "Zobacz podsumowanie",
         "resolveConflict": "Rozwiąż konflikt",
         "renewNow": "Odnów teraz",
-        "viewLogs": "Zobacz logi"
+        "viewLogs": "Zobacz logi",
+        "viewStudent": "Zobacz ucznia"
       }
     },
     "activityTitle": "Aktywność",
@@ -2274,6 +2280,8 @@
     "notifPrefsTypeMilestoneReachedDescription": "Świętuj kamienie milowe i osiągnięcia w nauce",
     "notifPrefsTypeStudentWelcomeLabel": "Wiadomość powitalna",
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
+    "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
+    "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",

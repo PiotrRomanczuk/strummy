@@ -315,7 +315,8 @@
     "summaryResend": "Send again",
     "summarySentAt": "Sent {date}",
     "summaryNotSent": "Not sent yet",
-    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending."
+    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
+    "quickAssignHomeworkTitle": "Practice: {song}"
   },
   "Songs": {
     "save": "Save",
@@ -2107,6 +2108,10 @@
         "title": "Welcome!",
         "body": "Welcome to Strummy, {name}!"
       },
+      "student_joined": {
+        "title": "Student joined",
+        "body": "{name} set a password and can now sign in"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -2144,7 +2149,8 @@
         "viewSummary": "View Summary",
         "resolveConflict": "Resolve Conflict",
         "renewNow": "Renew Now",
-        "viewLogs": "View Logs"
+        "viewLogs": "View Logs",
+        "viewStudent": "View student"
       }
     },
     "activityTitle": "Activity",
@@ -2263,6 +2269,8 @@
     "notifPrefsTypeMilestoneReachedDescription": "Celebrate learning milestones and achievements",
     "notifPrefsTypeStudentWelcomeLabel": "Welcome Email",
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
+    "notifPrefsTypeStudentJoinedLabel": "Student joined",
+    "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",

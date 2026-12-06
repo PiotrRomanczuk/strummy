@@ -39,6 +39,7 @@ export const LessonFormRecurring = ({
         disabled={disabled}
         onClick={() => onRepeatWeekly(!repeatWeekly)}
         data-testid="lesson-repeat-weekly-checkbox"
+        className="max-md:min-h-11"
         style={{
           display: 'flex',
           alignItems: 'center',

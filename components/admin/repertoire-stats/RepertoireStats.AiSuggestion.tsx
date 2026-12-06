@@ -12,7 +12,7 @@ type Props = { suggestion: PendingSuggestion; value: string };
 type State = 'open' | 'accepted' | 'rejected' | { error: string };
 
 const BUTTON =
-  'inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
+  'inline-flex min-h-9 max-md:min-h-11 items-center gap-1 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
 
 /** Heading of a proposal by where it came from: a model, the artist's other songs, or Deezer (#2423). */
 const proposalKey = (source: string) =>
@@ -88,7 +88,7 @@ export function RepertoireStatsAiSuggestion({ suggestion, value }: Props) {
           {t.has(`error.${state.error}`) ? t(`error.${state.error}`) : t('error.save-failed')}
         </span>
       )}
-      <span className="basis-full font-mono text-[10.5px] text-[var(--ink-4)]">
+      <span className="basis-full font-mono text-[11px] text-[var(--ink-4)]">
         {suggestion.source}
       </span>
     </div>

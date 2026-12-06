@@ -16,7 +16,7 @@ import {
 type Props = { params: StatsParams; counts: Partial<Record<RepertoireView, number>> };
 
 const pill = (isActive: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] ${
+  `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 max-md:min-h-11 text-[13px] ${
     isActive
       ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
       : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--ink-5)]'
@@ -44,7 +44,7 @@ export async function RepertoireStatsHeader({ params, counts }: Props) {
                 key={naming}
                 href={statsHref(params, { names: naming })}
                 aria-current={params.names === naming ? 'true' : undefined}
-                className={`px-2.5 py-1.5 text-[12px] ${params.names === naming ? 'bg-[var(--rule-2)] font-medium text-[var(--ink)]' : 'text-[var(--ink-3)]'}`}
+                className={`px-2.5 py-1.5 max-md:inline-flex max-md:min-h-11 max-md:items-center text-[12px] ${params.names === naming ? 'bg-[var(--rule-2)] font-medium text-[var(--ink)]' : 'text-[var(--ink-3)]'}`}
               >
                 {t(`naming.${naming}`)}
               </Link>
@@ -52,7 +52,7 @@ export async function RepertoireStatsHeader({ params, counts }: Props) {
           </span>
           <a
             href={csvHref(params)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--ink-2)] hover:border-[var(--ink-5)]"
+            className="inline-flex max-md:min-h-11 items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--ink-2)] hover:border-[var(--ink-5)]"
           >
             <Download aria-hidden className="size-3.5" />
             {t('exportCsv')}

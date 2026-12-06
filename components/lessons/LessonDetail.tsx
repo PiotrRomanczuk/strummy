@@ -26,7 +26,7 @@ import { LessonTranscriptCard } from './detail/LessonDetail.Transcript';
 import { LessonTranscriptDraftCard } from './detail/LessonDetail.TranscriptDraft';
 
 export const LessonDetail = async ({
-  lesson,
+  lesson: lessonRow,
   canEdit = false,
   assignments = [],
   continuity = [],
@@ -48,9 +48,12 @@ export const LessonDetail = async ({
   /** Teacher/admin only — the page passes `null` for everyone else. */
   transcript?: LessonTranscript | null;
 }) => {
+  // A generated summary is the teacher's draft until it is sent: a student
+  // never receives it, not even in the props of a client component.
+  const lesson = canEdit || lessonRow.summarySentAt ? lessonRow : { ...lessonRow, summary: null };
   const showTranscript = canEdit && transcript !== null;
   // Teacher: once the lesson happened (a summary of a future lesson would be
-  // fiction). Student: only when there is a message to read.
+  // fiction). Student: only a summary the teacher sent.
   const showSummary = canEdit
     ? SHOW_AI_FEATURES && lesson.status?.toLowerCase() === 'completed'
     : Boolean(lesson.summary);

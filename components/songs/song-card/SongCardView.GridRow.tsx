@@ -11,7 +11,7 @@ type Props = {
 
 const CENTRED = 'h-8 justify-center';
 const TONE: Record<GridTone, string> = {
-  count: `${CENTRED} font-mono text-[10.5px] text-[var(--ink-4)]`,
+  count: `${CENTRED} font-mono text-[11px] text-[var(--ink-4)]`,
   chord:
     'h-8 justify-start overflow-visible pl-1 font-serif text-base font-semibold text-[var(--ink)]',
   down: `${CENTRED} text-[19px] text-[var(--gold-2)]`,

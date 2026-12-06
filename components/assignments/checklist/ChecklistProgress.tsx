@@ -34,7 +34,7 @@ export const ChecklistProgress = ({ done, total, compact }: Props) => {
         >
           <div style={{ width: `${pct}%`, height: '100%', background: barColour }} />
         </div>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
           {done}/{total}
         </span>
       </div>
@@ -48,7 +48,7 @@ export const ChecklistProgress = ({ done, total, compact }: Props) => {
           display: 'flex',
           justifyContent: 'space-between',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '.1em',
           color: 'var(--ink-4)',

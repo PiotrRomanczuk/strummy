@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html>
+  <head>
+
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet data-dc-atomics>
+        <link rel="stylesheet" href="./styles.css" />
+        <script src="./song-data.js"></script>
+        <style>
+          a{color:var(--color-accent-700)}
+          a:hover{color:var(--color-accent-600)}
+          .page{max-width:1120px;margin:0 auto;padding:var(--space-8) var(--space-6) 72px;display:grid;gap:var(--space-6)}
+          .tn{font-feature-settings:"tnum"}
+          .kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent-700)}
+          .title{font-size:clamp(38px,6vw,64px);font-weight:400;font-style:italic;line-height:1;margin:0;text-wrap:balance}
+          .artist{font-family:var(--font-heading);font-size:22px;line-height:1.2;color:var(--color-neutral-700)}
+          .facts{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);border-top:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:var(--space-3) 0}
+          .fact{display:grid;gap:2px}
+          .flabel{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-700)}
+          .fval{font-size:16px}
+          .label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700)}
+          .parts{display:flex;gap:2px}
+          .part{border:0;border-top:2px solid var(--color-neutral-400);background:transparent;font:inherit;color:var(--color-neutral-800);text-align:left;padding:6px 0 8px;cursor:pointer;min-width:0;overflow:hidden;display:grid;gap:1px}
+          .part:hover{background:color-mix(in srgb,var(--color-text) 5%,transparent)}
+          .part.verse{border-top-color:var(--color-neutral-700)}
+          .part.chorus{border-top-color:var(--color-accent)}
+          .part.on{border-top-width:5px;padding-top:3px;color:var(--color-text)}
+          .pname{font-family:var(--font-heading);font-weight:600;font-size:17px;line-height:1.1;white-space:nowrap}
+          .ptime{font-size:11px;color:var(--color-neutral-700)}
+          .tail{flex:1}
+          .wave{position:relative;height:76px;display:flex;align-items:center;gap:1px;cursor:pointer;border-bottom:1px solid var(--color-divider)}
+          .wb{flex:1;min-width:0;background:var(--color-neutral-400)}
+          .wb.played{background:var(--color-accent-500)}
+          .head{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--color-text);pointer-events:none}
+          .bar-row{position:sticky;top:0;z-index:5;background:var(--color-bg);border-bottom:1px solid var(--color-divider);padding:var(--space-2) 0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4)}
+          .time{font-size:24px;min-width:100px}
+          .time-rest{font-size:13px;color:var(--color-neutral-700)}
+          .tri{width:12px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:2px}
+          .pp{width:4px;height:13px;background:currentColor}
+          .opt{border:0;background:transparent;font:inherit;font-size:13px;color:var(--color-text);padding:7px 11px;cursor:pointer}
+          .opt:hover{background:color-mix(in srgb,var(--color-text) 7%,transparent)}
+          .opt.on{color:var(--color-accent-700);box-shadow:inset 0 0 0 1px var(--color-accent)}
+          .push{margin-left:auto}
+          .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--space-8)}
+          .col{display:grid;gap:var(--space-6);align-content:start;min-width:0}
+          .now{display:flex;align-items:flex-end;gap:var(--space-6);flex-wrap:wrap}
+          .chord{font-family:var(--font-heading);font-weight:400;font-size:clamp(84px,12vw,148px);line-height:.82;letter-spacing:-.03em}
+          .next{display:grid;gap:2px;padding-bottom:6px;border-left:1px solid var(--color-divider);padding-left:var(--space-4)}
+          .next-chord{font-family:var(--font-heading);font-size:40px;line-height:1;color:var(--color-neutral-700)}
+          .sect{display:grid;gap:var(--space-2)}
+          .sect-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+          .h3{font-size:25px;margin:0}
+          .bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--color-divider);border-left:1px solid var(--color-divider)}
+          .bar{position:relative;height:62px;border:0;border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;overflow:hidden}
+          .bar:hover{background:color-mix(in srgb,var(--color-text) 4%,transparent)}
+          .bar.now{box-shadow:inset 0 0 0 2px var(--color-accent);background:var(--color-accent-100)}
+          .bch{position:absolute;top:13px;padding-left:10px;font-family:var(--font-heading);font-weight:600;font-size:23px;line-height:1;white-space:nowrap}
+          .brep{position:absolute;top:15px;left:10px;font-family:var(--font-heading);font-size:20px;color:var(--color-neutral-500)}
+          .bn{position:absolute;left:10px;bottom:5px;font-size:10px;color:var(--color-neutral-700)}
+          .bhead{position:absolute;top:0;bottom:0;width:2px;background:var(--color-text)}
+          .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--space-3)}
+          .shape{display:grid;justify-items:center;gap:4px;padding:var(--space-2) var(--space-1) var(--space-1);border:1px solid transparent;border-radius:var(--radius-md)}
+          .shape.now{border-color:var(--color-accent);background:var(--color-accent-100)}
+          .sname{font-family:var(--font-heading);font-weight:600;font-size:19px;line-height:1}
+          .marks{position:relative;width:70px;height:13px}
+          .mark{position:absolute;top:0;transform:translateX(-50%);font-size:10px;line-height:13px;color:var(--color-neutral-700)}
+          .neck{position:relative;width:70px;height:84px;border-top:3px solid var(--color-text)}
+          .string{position:absolute;top:0;bottom:0;width:1px;background:var(--color-neutral-600)}
+          .fret{position:absolute;left:0;right:0;height:1px;background:var(--color-neutral-400)}
+          .dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--color-text);transform:translate(-50%,-50%)}
+          .sfr{font-size:10px;color:var(--color-neutral-700);letter-spacing:.14em}
+          .grid-wrap{overflow-x:auto}
+          .grow{display:grid;grid-template-columns:62px repeat(16,minmax(15px,1fr));border-bottom:1px solid var(--color-divider);min-width:330px}
+          .glab{font-size:11px;color:var(--color-neutral-700);display:flex;align-items:center;height:28px}
+          .c{height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;white-space:nowrap}
+          .c.beat{box-shadow:inset 1px 0 0 var(--color-divider)}
+          .c.cur{background:var(--color-accent-200)}
+          .c.count{font-size:11px;color:var(--color-neutral-700)}
+          .c.name{justify-content:flex-start;padding-left:4px;font-family:var(--font-heading);font-weight:600;font-size:16px;overflow:visible}
+          .c.strum{font-size:17px;color:var(--color-accent-700)}
+          .c.hit{font-size:9px}
+          .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6)}
+          .slot-box{display:grid;place-items:center;min-height:132px;padding:var(--space-3);border:1px solid var(--color-divider);border-radius:var(--radius-md);background:repeating-linear-gradient(135deg,var(--color-neutral-200) 0 7px,transparent 7px 14px)}
+          .slot-txt{font:11px/1.5 ui-monospace,Menlo,monospace;color:var(--color-neutral-800);background:var(--color-bg);padding:3px 8px;text-align:center}
+          .video{aspect-ratio:16/9;min-height:0}
+          @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.bars{grid-template-columns:repeat(2,minmax(0,1fr))}.page{padding:var(--space-6) var(--space-4) 56px}.push{margin-left:0}}
+        </style>
+      </helmet>
+      <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+        <div class="page" data-screen-label="Karta utworu">
+          <header class="fx col gap12">
+            <div class="fx ac jb gap12" style="flex-wrap:wrap">
+              <div class="kicker">Karta utworu · wzorzec z tabu Guitar Pro</div>
+              <button class="btn btn-secondary">Zmień utwór</button>
+            </div>
+            <div class="fx col gap4">
+              <h1 class="title">{{ title }}</h1>
+              <div class="artist">{{ artist }}</div>
+            </div>
+            <div class="facts">
+              <sc-for list="{{ facts }}" as="f" hint-placeholder-count="6">
+                <div class="fact">
+                  <div class="flabel">{{ f.label }}</div>
+                  <div class="fval tn">{{ f.value }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </header>
+
+          <section class="sect" data-screen-label="Mapa utworu">
+            <div class="parts">
+              <sc-for list="{{ parts }}" as="p" hint-placeholder-count="6">
+                <button class="{{ p.cls }}" style="{{ p.style }}" onClick="{{ p.seek }}">
+                  <span class="pname">{{ p.name }}</span>
+                  <span class="ptime tn">{{ p.time }}</span>
+                </button>
+              </sc-for>
+              <div class="tail"></div>
+            </div>
+            <div class="wave" onClick="{{ onWave }}">
+              <sc-for list="{{ wave }}" as="w" hint-placeholder-count="40">
+                <div class="{{ w.cls }}" style="{{ w.style }}"></div>
+              </sc-for>
+              <div class="head" style="{{ headStyle }}"></div>
+            </div>
+          </section>
+
+          <div class="bar-row" data-screen-label="Odtwarzanie">
+            <button class="btn btn-primary btn-icon" onClick="{{ toggle }}" aria-label="Odtwórz albo zatrzymaj">
+              <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}"><div class="tri"></div></sc-if>
+              <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><div class="fx gap4"><div class="pp"></div><div class="pp"></div></div></sc-if>
+            </button>
+            <div class="fx gap8" style="align-items:baseline">
+              <span class="time tn">{{ timeText }}</span>
+              <span class="time-rest tn">z {{ durText }}</span>
+            </div>
+            <div class="fx ac gap8">
+              <span class="label">Tempo</span>
+              <div class="seg">
+                <sc-for list="{{ rates }}" as="r" hint-placeholder-count="5">
+                  <button class="{{ r.cls }}" onClick="{{ r.set }}">{{ r.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+            <div class="seg">
+              <button class="{{ loopCls }}" onClick="{{ toggleLoop }}">Pętla części</button>
+            </div>
+            <div class="fx ac gap8 push">
+              <span class="label">Źródło</span>
+              <div class="seg">
+                <sc-for list="{{ sources }}" as="s" hint-placeholder-count="2">
+                  <button class="{{ s.cls }}" onClick="{{ s.set }}">{{ s.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+
+          <div class="cols">
+            <div class="col">
+              <section class="sect" data-screen-label="Teraz gra">
+                <div class="label">{{ nowLabel }}</div>
+                <div class="now">
+                  <div class="chord">{{ chord }}</div>
+                  <div class="next">
+                    <span class="label">{{ nextIn }}</span>
+                    <span class="next-chord">{{ nextChord }}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="sect" data-screen-label="Rytm taktu">
+                <div class="sect-h">
+                  <span class="label">Rytm taktu {{ barNo }}</span>
+                  <span class="label">bicie · bas · perkusja</span>
+                </div>
+                <div class="grid-wrap">
+                  <sc-for list="{{ rows }}" as="row" hint-placeholder-count="8">
+                    <div class="grow">
+                      <div class="glab">{{ row.label }}</div>
+                      <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="16">
+                        <div class="{{ cell.cls }}">{{ cell.txt }}</div>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+            </div>
+
+            <div class="col">
+              <sc-if value="{{ isVideo }}" hint-placeholder-val="{{ false }}">
+                <div class="slot-box video"><span class="slot-txt">odtwarzacz YouTube 16:9<br />prędkości tylko te, które daje odtwarzacz</span></div>
+              </sc-if>
+
+              <section class="sect" data-screen-label="Chwyty">
+                <div class="sect-h">
+                  <span class="label">Chwyty tej części</span>
+                  <span class="label">{{ capoText }}</span>
+                </div>
+                <div class="shapes">
+                  <sc-for list="{{ shapes }}" as="d" hint-placeholder-count="4">
+                    <div class="{{ d.cls }}">
+                      <span class="sname">{{ d.name }}</span>
+                      <div class="marks">
+                        <sc-for list="{{ d.marks }}" as="m" hint-placeholder-count="2">
+                          <span class="mark" style="{{ m.style }}">{{ m.txt }}</span>
+                        </sc-for>
+                      </div>
+                      <div class="neck">
+                        <sc-for list="{{ strings }}" as="st" hint-placeholder-count="6"><div class="string" style="{{ st.style }}"></div></sc-for>
+                        <sc-for list="{{ frets }}" as="fr" hint-placeholder-count="4"><div class="fret" style="{{ fr.style }}"></div></sc-for>
+                        <sc-for list="{{ d.dots }}" as="dt" hint-placeholder-count="3"><div class="dot" style="{{ dt.style }}"></div></sc-for>
+                      </div>
+                      <span class="sfr tn">{{ d.frets }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <section class="sect" data-screen-label="Takty części">
+            <div class="sect-h">
+              <h3 class="h3">{{ partName }}</h3>
+              <span class="label tn">{{ partRange }}</span>
+            </div>
+            <div class="bars">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12">
+                <button class="{{ b.cls }}" onClick="{{ b.seek }}">
+                  <sc-for list="{{ b.chords }}" as="ch" hint-placeholder-count="1">
+                    <span class="bch" style="{{ ch.style }}">{{ ch.name }}</span>
+                  </sc-for>
+                  <sc-if value="{{ b.isRepeat }}" hint-placeholder-val="{{ false }}"><span class="brep">%</span></sc-if>
+                  <span class="bn tn">{{ b.n }}</span>
+                  <sc-if value="{{ b.isNow }}" hint-placeholder-val="{{ false }}"><span class="bhead" style="{{ b.headStyle }}"></span></sc-if>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+
+          <section class="slots" data-screen-label="Tab i nuty">
+            <div class="sect">
+              <span class="label">Tab bieżącej części</span>
+              <div class="slot-box"><span class="slot-txt">alphaTab: tabulatura części<br />do 8 taktów, gitara (+ bas i perkusja)</span></div>
+            </div>
+            <div class="sect">
+              <span class="label">Nuty w czasie</span>
+              <div class="slot-box"><span class="slot-txt">piano-roll z song.mid<br />8 s wokół kursora, kolor na ścieżkę</span></div>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{}'>
+      class Component extends DCLogic {
+        state = { t: 49.2, playing: false, rate: 1, loop: false, src: "mix" };
+
+        componentDidMount() {
+          try {
+            const saved = parseFloat(localStorage.getItem("karta-utworu-t"));
+            if (!isNaN(saved)) this.setState({ t: saved });
+          } catch (e) {}
+          this._last = performance.now();
+          this._saved = 0;
+          const step = (now) => {
+            const dt = (now - this._last) / 1000;
+            this._last = now;
+            const D = window.SONG_CCR;
+            if (D && !this._seen) { this._seen = true; this.forceUpdate(); }
+            if (D && this.state.playing) {
+              let t = this.state.t + dt * this.state.rate;
+              if (this.state.loop) {
+                const M = this.model(D), part = M.parts[this.partAt(M, this.state.t)];
+                if (t >= part.end) t = part.start + 0.01;
+              }
+              if (t >= D.end) { t = D.end; this.setState({ playing: false }); }
+              this.setState({ t: t });
+              if (now - this._saved > 2000) { this._saved = now; this.save(t); }
+            }
+            this._raf = requestAnimationFrame(step);
+          };
+          this._raf = requestAnimationFrame(step);
+        }
+
+        componentWillUnmount() { cancelAnimationFrame(this._raf); }
+
+        save(t) { try { localStorage.setItem("karta-utworu-t", String(Math.round(t * 10) / 10)); } catch (e) {} }
+        seek(t) { this.setState({ t: t }); this.save(t); }
+        fmt(t) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1); return m + ":" + (s.length < 4 ? "0" + s : s); }
+
+        model(D) {
+          if (this._m) return this._m;
+          const NAMES = { intro: "Wstęp", verse: "Zwrotka", chorus: "Refren", bridge: "Bridge", solo: "Solo", outro: "Outro" };
+          const raw = D.parts[0][1] > 0 ? [["intro", 0]].concat(D.parts) : D.parts;
+          const total = {}, seen = {};
+          raw.forEach((p) => { total[p[0]] = (total[p[0]] || 0) + 1; });
+          const parts = raw.map((p, i) => {
+            seen[p[0]] = (seen[p[0]] || 0) + 1;
+            const numbered = p[0] === "verse" && total[p[0]] > 1;
+            return { key: p[0], name: (NAMES[p[0]] || "Część") + (numbered ? " " + seen[p[0]] : ""), bar: p[1],
+              toBar: i + 1 < raw.length ? raw[i + 1][1] : D.t.length,
+              start: Math.max(0, D.t[p[1]]), end: i + 1 < raw.length ? D.t[raw[i + 1][1]] : D.end };
+          });
+          const bpm = Math.round(60 * 4 / ((D.t[D.t.length - 1] - D.t[0]) / (D.t.length - 1)));
+          const peaks = D.peaks.split("").map((c) => parseInt(c, 36) / 35);
+          this._m = { parts: parts, bpm: bpm, peaks: peaks };
+          return this._m;
+        }
+
+        partAt(M, t) { let i = 0; M.parts.forEach((p, k) => { if (p.start <= t) i = k; }); return i; }
+        barAt(D, t) { let i = 0; for (let k = 0; k < D.t.length && D.t[k] <= t; k++) i = k; return i; }
+
+        diagram(D, name, current) {
+          const frets = (D.shapes[name] || "").split("");
+          const marks = [], dots = [];
+          frets.forEach((f, i) => {
+            const left = (i * 20) + "%";
+            if (f === "x") marks.push({ txt: "×", style: { left: left } });
+            else if (f === "0") marks.push({ txt: "○", style: { left: left } });
+            else dots.push({ style: { left: left, top: ((Number(f) - 0.5) * 25) + "%" } });
+          });
+          return { name: name, frets: frets.join(" "), marks: marks, dots: dots, cls: "shape" + (name === current ? " now" : "") };
+        }
+
+        renderVals() {
+          const D = window.SONG_CCR;
+          if (!D) return { ready: false };
+          const M = this.model(D), S = this.state;
+          const t = Math.max(0, Math.min(S.t, D.end));
+          const bar = this.barAt(D, t), barStart = D.t[bar], barEnd = bar + 1 < D.t.length ? D.t[bar + 1] : D.end;
+          const slot = Math.max(0, Math.min(15, Math.floor((t - barStart) / (barEnd - barStart) * 16)));
+          const pi = this.partAt(M, t), part = M.parts[pi];
+
+          let ci = -1;
+          D.chords.forEach((c, k) => { if (c[0] < bar || (c[0] === bar && c[1] <= slot)) ci = k; });
+          const cur = ci >= 0 ? D.chords[ci][2] : null, nxt = D.chords[ci + 1];
+          const away = nxt ? nxt[0] - bar : 0;
+          const nextIn = !nxt ? "koniec" : away === 0 ? "w tym takcie" : away === 1 ? "za takt" : away < 5 ? "za " + away + " takty" : "za " + away + " taktów";
+
+          const parts = M.parts.map((p, k) => ({
+            name: p.name, time: this.fmt(p.start).slice(0, -2),
+            cls: "part " + p.key + (k === pi ? " on" : ""),
+            style: { width: ((p.end - p.start) / D.dur * 100) + "%", marginLeft: k === 0 ? (p.start / D.dur * 100) + "%" : 0 },
+            seek: () => this.seek(p.start + 0.01),
+          }));
+
+          const playedTo = t / D.dur * M.peaks.length;
+          const wave = M.peaks.map((v, k) => ({ cls: "wb" + (k < playedTo ? " played" : ""), style: { height: Math.max(2, v * 100) + "%" } }));
+
+          const bars = [];
+          for (let b = part.bar; b < part.toBar; b++) {
+            const chords = D.chords.filter((c) => c[0] === b).map((c) => ({ name: c[2], style: { left: (c[1] / 16 * 100) + "%" } }));
+            bars.push({ n: b + 1, chords: chords, isRepeat: chords.length === 0, isNow: b === bar,
+              cls: "bar" + (b === bar ? " now" : ""), headStyle: { left: (slot / 16 * 100) + "%" },
+              seek: () => this.seek(D.t[b] + 0.01) });
+          }
+
+          const used = [];
+          if (cur) used.push(cur);
+          D.chords.forEach((c) => { if (c[0] >= part.bar && c[0] < part.toBar && used.indexOf(c[2]) < 0) used.push(c[2]); });
+          const shapes = used.filter((n) => D.shapes[n]).map((n) => this.diagram(D, n, cur));
+
+          const pat = D.pats[D.pat[bar]], bass = pat[1].split(",");
+          const COUNT = "1 e i a 2 e i a 3 e i a 4 e i a".split(" ");
+          const line = (label, kind, text) => ({ label: label, cells: COUNT.map((_, i) => ({
+            txt: text(i), cls: "c " + kind + (i % 4 === 0 ? " beat" : "") + (i === slot ? " cur" : "") })) });
+          const hits = (s) => (i) => (s[i] === "x" ? "●" : "");
+          const inBar = {};
+          D.chords.forEach((c) => { if (c[0] === bar) inBar[c[1]] = c[2]; });
+          const rows = [
+            line("", "count", (i) => COUNT[i]),
+            line("Akord", "name", (i) => inBar[i] || ""),
+            line("Bicie", "strum", (i) => ("Dd".indexOf(pat[0][i]) >= 0 ? "↓" : "Uu".indexOf(pat[0][i]) >= 0 ? "↑" : pat[0][i] === "x" ? "×" : "")),
+            line("Bas", "note", (i) => bass[i] || ""),
+            line("Crash", "hit", hits(pat[2])),
+            line("Hi-hat", "hit", hits(pat[3])),
+            line("Werbel", "hit", hits(pat[4])),
+            line("Stopa", "hit", hits(pat[5])),
+          ];
+
+          const opt = (on) => "opt" + (on ? " on" : "");
+          return {
+            ready: true, title: D.title, artist: D.artist,
+            facts: [
+              { label: "Tonacja", value: D.key }, { label: "Kapodaster", value: D.capo ? D.capo + ". próg" : "bez" },
+              { label: "Tempo", value: "ok. " + M.bpm + " BPM" }, { label: "Metrum", value: "4/4" },
+              { label: "Długość", value: this.fmt(D.dur).slice(0, -2) }, { label: "Takty", value: String(D.t.length) },
+            ],
+            parts: parts, wave: wave, headStyle: { left: (t / D.dur * 100) + "%" },
+            onWave: (e) => { const r = e.currentTarget.getBoundingClientRect(); this.seek(Math.max(0, Math.min(D.end, (e.clientX - r.left) / r.width * D.dur))); },
+            playing: S.playing, paused: !S.playing,
+            toggle: () => { if (!S.playing && S.t >= D.end) this.setState({ t: 0 }); this.setState({ playing: !S.playing }); this.save(S.t); },
+            timeText: this.fmt(t), durText: this.fmt(D.dur).slice(0, -2),
+            rates: [0.5, 0.6, 0.75, 0.9, 1].map((r) => ({ label: Math.round(r * 100) + "%", cls: opt(S.rate === r), set: () => this.setState({ rate: r }) })),
+            loopCls: opt(S.loop), toggleLoop: () => this.setState({ loop: !S.loop }),
+            sources: [["mix", "Miks"], ["video", "YouTube"]].map((s) => ({ label: s[1], cls: opt(S.src === s[0]), set: () => this.setState({ src: s[0] }) })),
+            isVideo: S.src === "video",
+            nowLabel: "Teraz · " + part.name + " · takt " + (bar + 1),
+            chord: cur || "—", nextChord: nxt ? nxt[2] : "—", nextIn: "Potem, " + nextIn,
+            partName: part.name, partRange: "takty " + (part.bar + 1) + "–" + part.toBar + " · " + this.fmt(part.start).slice(0, -2) + "–" + this.fmt(part.end).slice(0, -2),
+            bars: bars, shapes: shapes, capoText: D.capo ? "kapodaster na " + D.capo + ". progu" : "bez kapodastra",
+            strings: [0, 1, 2, 3, 4, 5].map((i) => ({ style: { left: (i * 20) + "%" } })),
+            frets: [1, 2, 3, 4].map((i) => ({ style: { top: (i * 25) + "%" } })),
+            barNo: bar + 1, rows: rows,
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

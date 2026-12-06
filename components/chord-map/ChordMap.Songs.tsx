@@ -19,7 +19,7 @@ export function ChordMapSongs({ title, songs }: Props) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="m-0 font-[family-name:var(--mono)] text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ink-4)]">
+      <h3 className="m-0 font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-4)]">
         {title}
       </h3>
       {songs.length === 0 ? (

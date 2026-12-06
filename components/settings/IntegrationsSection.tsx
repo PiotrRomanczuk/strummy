@@ -12,7 +12,7 @@ interface IntegrationsSectionProps {
 
 const pill = (color: string) => ({
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   padding: '3px 8px',
   borderRadius: 4,
   background: `color-mix(in oklab, ${color} 10%, transparent)`,
@@ -77,7 +77,7 @@ const IntegrationCard = ({ name, kind, desc, logo, detail, action }: CardProps) 
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 9,
+            fontSize: 11,
             color: 'var(--ink-4)',
             textTransform: 'uppercase',
             letterSpacing: '.12em',
