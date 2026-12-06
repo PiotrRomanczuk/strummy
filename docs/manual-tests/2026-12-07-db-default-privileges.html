@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Domyślne uprawnienia nowych tabel w public</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 8px;
+        overflow-x: auto;
+      }
+      .ok {
+        color: #176b2c;
+      }
+      .no {
+        color: #a11;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Nowe tabele w <code>public</code> bez domyślnych uprawnień dla anon i authenticated</h1>
+    <p>
+      Gałąź <code>chore/db-default-privileges</code> od <code>origin/dev</code> d9dd3da5. Zmiana
+      tylko w bazie i narzędziach testowych, bez kodu aplikacji i bez przeglądarki (stąd brak
+      zrzutów ekranu).
+    </p>
+
+    <h2>Co zmienia migracja</h2>
+    <p><code>supabase/migrations/20261207120000_default_privileges_new_tables.sql</code>:</p>
+    <pre>
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated;
+
+alter default privileges for role postgres in schema public
+  revoke all on sequences from anon, authenticated;</pre>
+    <p>
+      Dotąd każda tabela albo widok, który rola <code>postgres</code> (ta, którą
+      <code>migrate-db.sh</code> stosuje migracje) tworzy w <code>public</code>, dostawał od razu
+      SELECT, INSERT, UPDATE i DELETE dla anon i authenticated (wpis z końca
+      <code>00000000000000_baseline.sql</code>). Migracja, która zapomniała o RLS, otwierała więc
+      tabelę dla każdego z publicznym kluczem anon. Po tej migracji nowy obiekt nie ma dla tych ról
+      nic, dopóki migracja go nie nada: brak grantu kończy się błędem 42501 zamiast otwartym
+      dostępem.
+    </p>
+
+    <h2>Czego nie zmienia</h2>
+    <ul>
+      <li>
+        <b>Istniejących obiektów:</b> domyślne uprawnienia działają tylko na obiekty tworzone
+        później; wszystkie dzisiejsze granty zostają.
+      </li>
+      <li><b>service_role:</b> nadal dostaje SELECT, INSERT, UPDATE, DELETE na nowych tabelach.</li>
+      <li>
+        <b>Funkcji:</b> nadal EXECUTE dla PUBLIC (wbudowane zachowanie Postgresa); migracje dalej
+        odbierają je funkcja po funkcji.
+      </li>
+      <li><b>Innych ról i schematów</b> (supabase_admin, storage, auth, …).</li>
+      <li>
+        <b>Sekwencji na dzisiejszych stosach:</b> na dev nie ma wpisu dla <code>postgres</code> w
+        <code>public</code>, więc druga instrukcja niczego tam nie zmienia; na bazie z takim wpisem
+        (np. dawny projekt w chmurze, <code>supabase/baseline/cloud_schema_2026-06-22.sql</code>) go
+        usuwa.
+      </li>
+      <li>
+        <b>Kontroli db-parity i migrations-replay:</b> porównują
+        <code>pg_dump --no-privileges</code>, więc tej zmiany nie widzą.
+      </li>
+    </ul>
+    <p>
+      <code>migrate-db.sh classify</code>: <code>additive</code> (nie czeka na zgodę). Uwaga: lista
+      uprawnień ze słowem <code>truncate</code> (np.
+      <code>revoke select, …, truncate on tables</code>) zostałaby uznana za destrukcyjną — stąd
+      <code>revoke all</code>.
+    </p>
+
+    <h2>Skutki dla autorów nowych migracji</h2>
+    <ul>
+      <li>
+        Nowa tabela albo widok musi mieć granty w tej samej migracji (wzór:
+        <code>20261203130000_teacher_student_links.sql</code>,
+        <code>20261206110000_song_week_projects.sql</code>):
+        <pre>
+create table if not exists public.t (…);
+alter table public.t enable row level security;
+revoke all on public.t from anon, authenticated;
+grant select, insert, update, delete on public.t to authenticated;  -- tylko to, czego potrzebują polityki
+grant all on public.t to service_role;</pre>
+      </li>
+      <li>
+        Tabela lub widok usunięty i utworzony od nowa zaczyna bez grantów — nadać je ponownie w tym
+        samym pliku.
+      </li>
+      <li>
+        Kolumna <code>serial</code>, do której wstawia authenticated, potrzebuje
+        <code>grant usage on sequence</code> (kolumny identity nie).
+      </li>
+      <li>
+        Kolejność: migracja z wcześniejszym znacznikiem czasu scalona <i>po</i> tej trafia na
+        dev/test/prod już po zmianie (migrate-db.sh stosuje brakujące pliki, nie po dacie), a w
+        odtworzeniu od zera — przed nią. Jawne granty dają ten sam wynik w obu przypadkach. Otwarte
+        PR-y dziś: jedyna nowa tabela (#1230) ma jawne <code>revoke</code>/<code>grant</code>.
+      </li>
+    </ul>
+
+    <h2>Pozostałe zmiany</h2>
+    <ul>
+      <li>
+        <code>scripts/test-stack/refresh.sh</code>, <code>wipe()</code>: domyślne uprawnienia po
+        odtworzeniu schematu tylko dla service_role (stan po wszystkich migracjach). Przywracany
+        zrzut dokłada swoje wpisy na wierzch, a GRANT nigdy wpisu nie usuwa — dawne „anon,
+        authenticated” zostałyby w StrummyTest także po zniknięciu z produkcji.
+      </li>
+      <li>
+        <code>lib/testing/rls/catalog.ts</code>: bezpośrednie zapytania tylko do odczytu (transakcja
+        READ ONLY) dla zestawów RLS, przez <code>RLS_TEST_DB_URL</code>; adres produkcji jest
+        odrzucany (<code>tests/helpers/prod-guard.ts</code>).
+      </li>
+      <li>
+        <code>lib/testing/rls/__tests__/default-privileges.rls.test.ts</code>: czyta
+        <code>pg_default_acl</code> roli <code>postgres</code> (schemat <code>public</code> i wpisy
+        globalne): anon, authenticated i PUBLIC bez niczego na tabelach i sekwencjach, service_role
+        z SELECT/INSERT/UPDATE/DELETE na tabelach.
+      </li>
+      <li>
+        <code>scripts/e2e-remote/migrate-db.classify.unit.test.ts</code>:
+        <code>alter default privileges … revoke all …</code> i sam plik migracji →
+        <code>additive</code>.
+      </li>
+    </ul>
+
+    <h2>Jak test RLS zachowuje się bez migracji</h2>
+    <table>
+      <tr>
+        <th>Stan</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>Brak <code>RLS_TEST_DB_URL</code> (dziś CI)</td>
+        <td>7 pominiętych, tytuł: „skipped: RLS_TEST_DB_URL is not set”</td>
+      </tr>
+      <tr>
+        <td>
+          Baza osiągalna, brak wpisu <code>20261207120000</code> w
+          <code>strummy_ops.applied_migrations</code>
+        </td>
+        <td>
+          7 pominiętych, tytuł „skipped: migration 20261207120000 is not applied to this database” i
+          ostrzeżenie w logu
+        </td>
+      </tr>
+      <tr>
+        <td>Migracja zapisana jako zastosowana, uprawnienia zgodne</td>
+        <td class="ok">7 zaliczonych</td>
+      </tr>
+      <tr>
+        <td>Migracja zapisana jako zastosowana, a uprawnienia dla anon/authenticated nadal są</td>
+        <td class="no">2 nieudane (anon, authenticated na tabelach)</td>
+      </tr>
+      <tr>
+        <td><code>RLS_TEST_DB_URL</code> ustawiony, baza nieosiągalna, albo adres produkcji</td>
+        <td class="no">zestaw nie startuje (błąd, nie pominięcie)</td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie (tylko StrummyDevelopment)</h2>
+    <ol>
+      <li>
+        Stan przed (zapisz wynik):
+        <pre>
+ssh elite "docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres -X" &lt;&lt;'SQL'
+select defaclrole::regrole, defaclnamespace::regnamespace, defaclobjtype, defaclacl from pg_default_acl
+ order by defaclrole::regrole::text, defaclnamespace::regnamespace::text, defaclobjtype;
+SQL</pre>
+        Oczekiwane dla <code>postgres | public | r</code>:
+        <code>{anon=arwd/postgres,authenticated=arwd/postgres,service_role=arwd/postgres}</code>.
+      </li>
+      <li>
+        Próba skutku w transakcji wycofywanej (nic nie zostaje):
+        <pre>
+begin;
+create table public.zz_probe (id bigserial primary key);
+select r, has_table_privilege(r, 'public.zz_probe', 'select') as sel,
+       has_sequence_privilege(r, 'public.zz_probe_id_seq', 'usage') as seq
+  from unnest(array['anon','authenticated','service_role']) r;
+rollback;</pre>
+      </li>
+      <li>
+        Zastosuj migrację (<code
+          >… psql -U postgres -d postgres --single-transaction &lt;
+          supabase/migrations/20261207120000_default_privileges_new_tables.sql</code
+        >) i powtórz 1–2: wpis <code>public | r</code> = <code>{service_role=arwd/postgres}</code>;
+        w próbie anon i authenticated <code>f</code>, service_role <code>t</code>.
+      </li>
+      <li>
+        Test RLS:
+        <code
+          >RLS_TEST_DB_URL=postgresql://postgres:…@192.168.1.75:55322/postgres npx jest -c
+          jest.config.rls.ts lib/testing/rls/__tests__/default-privileges.rls.test.ts</code
+        >
+        (hasło bazy dev nie w repo). Wymaga wpisu w <code>strummy_ops.applied_migrations</code> —
+        robi go <code>migrate-db.sh</code>; przy ręcznym zastosowaniu test się pomija.
+      </li>
+      <li>
+        <code
+          >bash scripts/e2e-remote/migrate-db.sh classify
+          supabase/migrations/20261207120000_default_privileges_new_tables.sql</code
+        >
+        → <code>additive</code>.
+      </li>
+    </ol>
+
+    <h2>
+      Wynik sprawdzenia na dev (2026-12-07 ok. 00:46–00:49 czasu polskiego, 2026-12-06 23:46–23:49
+      UTC)
+    </h2>
+    <table>
+      <tr>
+        <th>Moment</th>
+        <th><code>postgres | public | r</code></th>
+        <th>Próba skutku (anon / authenticated / service_role)</th>
+        <th>Test RLS</th>
+      </tr>
+      <tr>
+        <td>przed</td>
+        <td>
+          <code>{anon=arwd/postgres,authenticated=arwd/postgres,service_role=arwd/postgres}</code>
+        </td>
+        <td>tabela: t / t / t, sekwencja: f / f / f</td>
+        <td>pominięty (niezastosowana)</td>
+      </tr>
+      <tr>
+        <td>po zastosowaniu</td>
+        <td><code>{service_role=arwd/postgres}</code></td>
+        <td>tabela: f / f / t, sekwencja: f / f / f</td>
+        <td class="ok">7/7</td>
+      </tr>
+      <tr>
+        <td>uprawnienia cofnięte, wpis księgowy jeszcze jest</td>
+        <td>
+          <code>{anon=arwd/postgres,authenticated=arwd/postgres,service_role=arwd/postgres}</code>
+        </td>
+        <td>—</td>
+        <td class="no">2 nieudane (zgodnie z oczekiwaniem)</td>
+      </tr>
+      <tr>
+        <td>po cofnięciu</td>
+        <td>
+          identyczny z „przed” (cały <code>pg_default_acl</code>, 25 wierszy,
+          <code>diff</code> pusty)
+        </td>
+        <td>—</td>
+        <td>pominięty (niezastosowana)</td>
+      </tr>
+    </table>
+    <p>
+      Wpisu dla <code>postgres | public | S</code> nie było ani przed, ani po. Nie uruchomiono
+      deploy-db w tym czasie.
+    </p>
+
+    <h2>Jak cofnąć</h2>
+    <pre>
+alter default privileges for role postgres in schema public
+  grant select, insert, update, delete on tables to anon, authenticated;</pre>
+    <p>
+      Daje te same prawa co baseline (w tablicy ACL service_role będzie wtedy pierwszy; by odtworzyć
+      dokładnie tę samą kolejność: najpierw <code>revoke all on tables from service_role</code>,
+      potem <code>grant … to anon, authenticated, service_role</code>). Sekwencji nie trzeba
+      przywracać na stosach, które wpisu nie miały. Cofnięcie w repo = nowa migracja (pliki są
+      niezmienne po scaleniu).
+    </p>
+  </body>
+</html>
