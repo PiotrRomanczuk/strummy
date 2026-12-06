@@ -180,6 +180,7 @@ export const SongDetail = async ({
         chordTokens={chordTokens}
         canEdit={canEdit}
         canOpenCard={canSeeProduction || viewerEntry !== null}
+        canSetSongOfTheWeek={admin !== null}
       />
 
       {overview}
