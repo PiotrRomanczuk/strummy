@@ -6,6 +6,7 @@ import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { revalidatePath } from 'next/cache';
 import { SetSongOfTheWeekSchema } from '@/schemas/SongOfTheWeekSchema';
 import { addSongToRepertoireAction } from '@/app/actions/repertoire';
+import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { createLogger } from '@/lib/logger';
 import type { SongOfTheWeekWithSong } from '@/types/SongOfTheWeek';
 
@@ -30,6 +31,8 @@ export async function getCurrentSongOfTheWeek(): Promise<SongOfTheWeekWithSong |
     .from('song_of_the_week')
     .select(SOTW_SONG_SELECT)
     .eq('is_active', true)
+    // `active_until` is the last day the pick is shown (Warsaw calendar).
+    .or(`active_until.is.null,active_until.gte.${warsawToday(new Date())}`)
     .maybeSingle();
 
   if (error) {
@@ -63,29 +66,15 @@ export async function setSongOfTheWeek(
 
   const supabase = await createClient();
 
-  // Deactivate current SOTW (if any)
-  const { error: deactivateError } = await supabase
-    .from('song_of_the_week')
-    .update({ is_active: false })
-    .eq('is_active', true);
+  // One RPC = one transaction: a refused insert keeps the previous pick (RLS: admin only).
+  const { error } = await supabase.rpc('set_song_of_the_week', {
+    p_song_id: parsed.data.song_id,
+    p_teacher_message: parsed.data.teacher_message,
+    p_active_until: parsed.data.active_until,
+  });
 
-  if (deactivateError) {
-    log.error('Failed to deactivate current SOTW', { error: deactivateError });
-    return { error: 'Failed to update song of the week' };
-  }
-
-  // Insert new SOTW
-  const { error: insertError } = await supabase
-    .from('song_of_the_week')
-    .insert({
-      song_id: parsed.data.song_id,
-      selected_by: profileId,
-      teacher_message: parsed.data.teacher_message ?? null,
-      active_until: parsed.data.active_until ?? null,
-    });
-
-  if (insertError) {
-    log.error('Failed to insert new SOTW', { error: insertError });
+  if (error) {
+    log.error('Failed to set song of the week', { error });
     return { error: 'Failed to set song of the week' };
   }
 
@@ -143,7 +132,10 @@ export async function addSotwToRepertoire(): Promise<
 
 export async function searchSongsForSotw(
   query: string
-): Promise<{ songs: { id: string; title: string; author: string; level: string | null }[] } | { error: string }> {
+): Promise<
+  | { songs: { id: string; title: string; author: string; level: string | null }[] }
+  | { error: string }
+> {
   const { user, isAdmin } = await getUserWithRolesSSR();
   if (!user || !isAdmin) {
     return { error: 'Unauthorized' };
