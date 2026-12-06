@@ -28,13 +28,13 @@ PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/parent/f
 <tr><td><code>lib/services/notification-guardian.edge.unit.test.ts</code></td><td>notification-guardian</td><td>34</td></tr>
 <tr><td><code>lib/email/templates/guardian-notice.edge.unit.test.ts</code></td><td>guardian-notice</td><td>18</td></tr>
 <tr><td><code>schemas/__tests__/ParentLinkSchema.edge.unit.test.ts</code></td><td>ParentLinkSchema</td><td>57</td></tr>
-<tr><td><code>components/dashboard/parent/parent-dashboard.shared.edge.unit.test.ts</code></td><td>date formatters of parent-dashboard.shared</td><td>36</td></tr>
+<tr><td><code>components/dashboard/parent/parent-dashboard-edge.shared.unit.test.ts</code></td><td>date formatters of parent-dashboard.shared</td><td>36</td></tr>
 <tr><td><code>lib/services/parent-dashboard-queries.edge.unit.test.ts</code></td><td>parent-dashboard-queries (including the <code>?child=</code> resolver)</td><td>37</td></tr>
 <tr><td><code>lib/services/parent-child-activity-queries.edge.unit.test.ts</code></td><td>parent-child-activity-queries</td><td>28</td></tr>
 <tr><td><code>lib/services/parent-health-queries.edge.unit.test.ts</code></td><td>parent-health-queries</td><td>34</td></tr>
 <tr><td><code>lib/services/student-parent-queries.edge.unit.test.ts</code></td><td>student-parent-queries</td><td>15</td></tr>
 <tr><td><code>lib/services/parent-teacher-names-queries.edge.unit.test.ts</code></td><td>parent-teacher-names-queries</td><td>16</td></tr></table>
-<p>Total: 11 files, 332 cases (each row of a table-driven case counts). Run: <code>npx jest '\.edge\.unit\.test\.ts$'</code> (2 runs, all green). Not unit-testable, left to the RLS suite: policies on <code>profiles</code>, <code>lessons</code>, <code>assignments</code> and the <code>child_teacher_names</code> function.</p>
+<p>Total: 11 files, 332 cases (each row of a table-driven case counts). Run: <code>npx jest '(\.edge|-edge\.shared)\.unit\.test\.ts$'</code> (2 runs, all green). Not unit-testable, left to the RLS suite: policies on <code>profiles</code>, <code>lessons</code>, <code>assignments</code> and the <code>child_teacher_names</code> function.</p>
 <h2>Gaps left</h2>
 <p>Real e-mail delivery of parent notifications (would send mail); calcom-family has an open PR (#1227) adding its unit test, so avoided; calendar attendee logic needs Google API (unit-covered by its PR).</p>
 </body></html>
