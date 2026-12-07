@@ -110,6 +110,18 @@
         mimo <code>server-only</code> w <code>admin.ts</code>.
       </li>
       <li>
+        <b>Skrypty, które same sięgają po moduły serwerowe</b>
+        (<code>scripts/development/calendar-sync.ts</code> — admin +
+        <code>google-calendar-sync</code>, <code>scripts/drive/test-sync-direct.ts</code> — admin):
+        pakiet <code>server-only</code> jest teraz zależnością (dokumentacja Next.js: instalacja
+        opcjonalna; w buildzie Next i tak podmienia go swoim aliasem), a skrypty startują z
+        warunkiem <code>react-server</code> — <code>tsx --conditions=react-server</code>. Pod tym
+        warunkiem pakiet rozwiązuje się do pustego <code>empty.js</code>, bez niego do
+        <code>index.js</code>, który rzuca błąd. <code>npm run dev:calendar-sync</code> przekazuje
+        warunek sam; <code>test-sync-direct.ts</code> ma komendę w nagłówku. Build po instalacji
+        pakietu dalej odrzuca import admina z komponentu klienckiego (krok 2, sprawdzone ponownie).
+      </li>
+      <li>
         Test <code>lib/logger/pino-backend.unit.test.ts</code>: podpięty strumień dostaje warn i
         error (bez info), brak strumienia = tylko stdout bez błędu, strumień podpięty po zbudowaniu
         loggera też dostaje linie, <code>SYSTEM_LOGS_PERSIST=off</code> nic nie przekazuje, a
@@ -225,11 +237,31 @@ grep -rl "supabase-log-destination" .next/server | head    # tylko chunk serwera
     <h3>5. Skrypty z loggerem dalej startują</h3>
     <pre>
 npx tsx -e "import('./lib/services/song-suggestions.ts').then(async () =&gt; { const m = await import('./lib/logger/index.ts'); m.logger.warn('probe'); console.log('OK'); })"</pre>
+    <p>Oczekiwane: linia JSON z <code>"msg":"probe"</code> i <code>OK</code>.</p>
+
+    <h3>6. Skrypty z modułami serwerowymi startują z warunkiem <code>react-server</code></h3>
+    <pre>
+npm run dev:calendar-sync
+npx tsx --conditions=react-server scripts/drive/test-sync-direct.ts</pre>
     <p>
-      Oczekiwane: linia JSON z <code>"msg":"probe"</code> i <code>OK</code>. Skrypty importujące
-      <code>@/lib/supabase/admin</code> wprost (<code>scripts/development/calendar-sync.ts</code>,
-      <code>scripts/drive/test-sync-direct.ts</code>) pod gołym <code>tsx</code> kończą się teraz
-      <code>Cannot find module 'server-only'</code> — opisane jako zadanie na kolejny PR.
+      Oczekiwane: oba skrypty przechodzą importy i dochodzą do własnej logiki. Sprawdzone 2026-12-07
+      w worktree bez <code>.env.local</code>: <code>calendar-sync</code> kończy się na
+      <code>Supabase configuration missing</code> przy <code>createAdminClient()</code>,
+      <code>test-sync-direct</code> wypisuje <code>🔍 Testing Drive Video Sync...</code> i kończy
+      się tym samym brakiem konfiguracji — żadnego połączenia z bazą. Z <code>.env.local</code> dev
+      stacku robią to, co przed zmianą. Kontrola odwrotna:
+      <code>npx tsx scripts/development/calendar-sync.ts</code> (bez warunku) kończy się błędem
+      <code>This module cannot be imported from a Client Component module</code> z pakietu
+      <code>server-only</code>.
+    </p>
+    <p>
+      Pozostałe skrypty z
+      <code>git grep -l "lib/supabase/admin\|lib/services/" -- scripts</code> (dwa backfille,
+      <code>list-drive-folders</code>, <code>sync-drive-videos</code>,
+      <code>test-drive-connection</code>, <code>send-all-notifications</code>) nie sięgają po moduły
+      z <code>server-only</code> i startują jak dotąd.
+      <code>scripts/testing/test-ai.ts</code> (<code>npm run test:ai</code>) nie startował już przed
+      tym PR-em (importuje akcję serwera z zależnościami od żądania) — bez zmian.
     </p>
 
     <h2>Bramki</h2>
