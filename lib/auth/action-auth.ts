@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { hasRole, type Role } from '@/lib/auth/loadAuthedProfile';
 import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import type { ActionDenied } from '@/lib/api/action-result';
 import { generateRequestId, runWithRequestContext } from '@/lib/logger';
 
 // The gate for server actions, as `withApiAuth` is for route handlers. A plain
@@ -35,7 +36,7 @@ export type ActionAuthOptions = {
   write?: boolean;
 };
 
-export type ActionDenied = { error: string };
+export type { ActionDenied };
 export type ActionAuthResult = { caller: ActionCaller } | ActionDenied;
 
 const holdsRole = (caller: ActionCaller, role: ActionRole) =>
