@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
  */
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { id } = await params;
 
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { id } = await params;
       const body = await request.json();
@@ -103,7 +103,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { id } = await params;
 

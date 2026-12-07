@@ -17,7 +17,7 @@ const log = createLogger('api:transcripts:ingest');
  * Re-sending the same `external_id` updates the stored text (→ 200).
  */
 export async function POST(request: Request) {
-  return withApiAuth(request, async ({ roles, profileId }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, profileId }) => {
     try {
       if (!roles.isAdmin && !roles.isTeacher) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

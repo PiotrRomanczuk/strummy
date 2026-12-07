@@ -10,7 +10,7 @@ const querySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ user, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles }) => {
     const supabase = await createClient();
 
     const { searchParams } = new URL(request.url);
