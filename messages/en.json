@@ -1451,9 +1451,10 @@
       "legalTitle": "Legal",
       "features": "Features",
       "howItWorks": "How it works",
-      "forTeachers": "For teachers",
+      "fretboard": "Free fretboard",
       "signIn": "Sign in",
-      "createAccount": "For teachers",
+      "seeDemo": "See the demo",
+      "contact": "Get in touch",
       "betaNotice": "Beta notice",
       "privacyPolicy": "Privacy Policy",
       "copyright": "© 2026 Strummy · Public beta"
