@@ -3036,6 +3036,32 @@
     "body": "The page you're looking for doesn't exist or has been moved.",
     "cta": "Go to Dashboard"
   },
+  "RouteError": {
+    "title": "Couldn't load {place}",
+    "hint": "Please try again. If the error keeps coming back, tell your teacher.",
+    "codeHint": "Give them this code:",
+    "retry": "Try again",
+    "back": "Back to dashboard",
+    "places": {
+      "page": "this page",
+      "admin": "the admin panel",
+      "ai": "the AI assistant",
+      "assignments": "assignments",
+      "calendar": "the calendar",
+      "fretboard": "the fretboard",
+      "lessons": "lessons",
+      "logs": "logs",
+      "notifications": "notifications",
+      "practice": "practice",
+      "profile": "your profile",
+      "repertoire": "the repertoire",
+      "settings": "settings",
+      "skills": "skills",
+      "songs": "songs",
+      "theory": "theory",
+      "users": "users"
+    }
+  },
   "RepertoireStats": {
     "title": "Repertoire statistics",
     "eyebrow": "Analytics · as of {date}",
