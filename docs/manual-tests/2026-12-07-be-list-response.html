@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 — granice paginacji list i typ ActionResult</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+        padding: 2px 4px;
+        border-radius: 3px;
+      }
+      pre {
+        padding: 8px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Granice paginacji list i typ wyniku akcji serwera</h1>
+    <p><em>2026-12-07 · OpenProject #3013 · reguły 6–7 standardów backendu</em></p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>lib/api/response.ts</code>: <code>parsePagination</code> /
+        <code>parsePaginationFromUrl</code> z nazwanymi stałymi
+        <code>DEFAULT_PAGE_SIZE = 50</code> i <code>MAX_PAGE_SIZE = 200</code>. Wartości
+        nienumeryczne, zero i ujemne dają bezpieczne domyślne (strona 1, limit domyślny); limit
+        ponad granicę jest obcinany, bez wyjątku. Zwraca też <code>offset</code>.
+      </li>
+      <li>
+        <code>lib/api/action-result.ts</code>:
+        <code>ActionResult&lt;T&gt; = T | { error: string }</code> i strażnik
+        <code>isActionError</code>. <code>ActionDenied</code> (wcześniej zdefiniowany w
+        <code>lib/auth/action-auth.ts</code>) przeniesiony tutaj i re-eksportowany, więc jest jedna
+        definicja; istniejące akcje bez zmian.
+      </li>
+      <li>
+        Trasa wzorcowa <code>GET /api/admin/logs</code>: filtry nadal walidowane przez zod (zły
+        filtr = 400), <code>page</code>/<code>limit</code> przez parser
+        (<code>app/api/admin/logs/query.ts</code>). Kształt odpowiedzi bez zmian:
+        <code>{ logs, pagination }</code>. Zmiana zachowania: <code>limit=99999</code> daje 200
+        wierszy zamiast 400.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <p>Na stosie dev, jako admin (ciasteczko sesji):</p>
+    <pre>
+curl -s -b cookies.txt 'http://localhost:3000/api/admin/logs?limit=99999' | jq '.pagination'
+# oczekiwane: limit = 200, bez błędu 400
+
+curl -s -b cookies.txt 'http://localhost:3000/api/admin/logs?page=-3&amp;limit=abc' | jq '.pagination'
+# oczekiwane: page = 1, limit = 50
+
+curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt 'http://localhost:3000/api/admin/logs?level=fatal'
+# oczekiwane: 400 (zły filtr nadal odrzucany)
+
+curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:3000/api/admin/logs'
+# oczekiwane: 401 (bez sesji)</pre>
+
+    <h2>Testy</h2>
+    <pre>npx jest lib/api app/api/admin/logs</pre>
+    <p>
+      Pokrycie nowych/zmienionych plików: response.ts 100% linii, action-result.ts 100%, query.ts
+      100%.
+    </p>
+
+    <h2>Uwagi</h2>
+    <ul>
+      <li>
+        Sama trasa <code>route.ts</code> nie ma testu z bazą (potrzebuje sesji admina); logika
+        zapytania jest wydzielona do <code>query.ts</code> i testowana bez mocków Supabase.
+      </li>
+      <li>
+        Brak konsumentów trasy w UI (komponent widoku logów został usunięty wcześniej), kolekcja
+        Bruno bez zmian kształtu.
+      </li>
+    </ul>
+  </body>
+</html>
