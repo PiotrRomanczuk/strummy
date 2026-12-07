@@ -324,11 +324,22 @@ describe('LessonDetail — lesson summary card', () => {
     expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
   });
 
-  it('shows the student the saved message, and nothing when there is none', async () => {
+  it('shows the student the message the teacher sent', async () => {
     await renderServerTree(
-      <LessonDetail lesson={makeLesson({ status: 'completed', summary: 'Cześć Emma…' })} canEdit={false} />
+      <LessonDetail
+        lesson={makeLesson({ status: 'completed', summary: 'Cześć Emma…', summarySentAt: '2026-12-06T10:00:00Z' })}
+        canEdit={false}
+      />
     );
     expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('student: Cześć Emma…');
+  });
+
+  it('hides a generated summary from the student until the teacher sends it', async () => {
+    await renderServerTree(
+      <LessonDetail lesson={makeLesson({ status: 'completed', summary: 'Szkic AI' })} canEdit={false} />
+    );
+    expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Szkic AI/)).not.toBeInTheDocument();
   });
 
   it('shows the student nothing while there is no summary', async () => {

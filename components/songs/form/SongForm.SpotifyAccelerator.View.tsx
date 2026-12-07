@@ -101,12 +101,12 @@ export const SpotifyAcceleratorView = ({
             }}
           />
           {matched && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: GREEN }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: GREEN }}>
               ✓ {t('formSpotifyMatched')}
             </span>
           )}
           {isSearching && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
               {t('formSpotifySearchingLabel')}
             </span>
           )}

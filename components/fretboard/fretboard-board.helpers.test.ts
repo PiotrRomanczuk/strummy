@@ -9,6 +9,7 @@ import {
   cellLabel,
   deriveMarkerState,
 } from './fretboard-board.helpers';
+import { BOARD_GEOMETRY } from './fretboard.constants';
 import { annotateBoard, FRET_COLUMNS } from './fretboard.helpers';
 
 // The real English translator, so the aria-label assertions below check the
@@ -54,6 +55,18 @@ describe('boardGeometry', () => {
     // The six strings span the full board height.
     expect(geometry.stringY(0)).toBeCloseTo(geometry.padTop);
     expect(geometry.stringY(5)).toBeCloseTo(geometry.padTop + geometry.boardHeight);
+    // A tap row spans exactly the gap between two strings.
+    expect(geometry.stringY(1) - geometry.stringY(0)).toBeCloseTo(geometry.stringGap);
+  });
+
+  it('gives every string a 44pt tap row when the board scrolls at full size', () => {
+    // Below 861px the board is drawn 1:1 (min-width 1040px), so units are CSS px.
+    const geometry = boardGeometry(BOARD_GEOMETRY.maxWidth, BOARD_GEOMETRY.scrollHeight);
+    expect(geometry.stringGap).toBeGreaterThanOrEqual(44);
+    // The desktop board keeps its height; it is scaled, not scrolled.
+    expect(boardGeometry(BOARD_GEOMETRY.maxWidth, BOARD_GEOMETRY.height).stringGap).toBeLessThan(
+      44
+    );
   });
 });
 

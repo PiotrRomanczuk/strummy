@@ -78,6 +78,7 @@ export async function StudentMobileTop({ home, now }: { home: StudentHomeData; n
             </div>
           )}
           <Link
+            className="ui-tap"
             href="/dashboard/practice"
             style={{
               width: '100%',
@@ -238,7 +239,7 @@ export async function StudentMobileTop({ home, now }: { home: StudentHomeData; n
         style={{
           textAlign: 'center',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           marginTop: 6,
           letterSpacing: '.1em',

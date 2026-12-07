@@ -37,7 +37,7 @@ export const ExerciseRow = ({ exercise }: { exercise: SongExercise }) => {
       <div className="flex items-center gap-2">
         <Link
           href={href}
-          className="inline-flex h-9 items-center rounded-lg bg-[var(--ink)] px-3.5 text-[13px] font-medium text-[var(--paper)] no-underline"
+          className="inline-flex h-9 max-md:min-h-11 items-center rounded-lg bg-[var(--ink)] px-3.5 text-[13px] font-medium text-[var(--paper)] no-underline"
         >
           {t('open')}
         </Link>

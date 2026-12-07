@@ -46,7 +46,7 @@ export const Placeholder = ({
       <span
         style={{
           color: 'var(--gold-2)',
-          fontSize: 10,
+          fontSize: 11,
           letterSpacing: '.1em',
           textTransform: 'uppercase',
         }}

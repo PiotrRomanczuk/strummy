@@ -315,7 +315,8 @@
     "summaryResend": "Send again",
     "summarySentAt": "Sent {date}",
     "summaryNotSent": "Not sent yet",
-    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending."
+    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
+    "quickAssignHomeworkTitle": "Practice: {song}"
   },
   "Songs": {
     "save": "Save",
@@ -2107,6 +2108,10 @@
         "title": "Welcome!",
         "body": "Welcome to Strummy, {name}!"
       },
+      "student_joined": {
+        "title": "Student joined",
+        "body": "{name} set a password and can now sign in"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -2144,7 +2149,8 @@
         "viewSummary": "View Summary",
         "resolveConflict": "Resolve Conflict",
         "renewNow": "Renew Now",
-        "viewLogs": "View Logs"
+        "viewLogs": "View Logs",
+        "viewStudent": "View student"
       }
     },
     "activityTitle": "Activity",
@@ -2263,6 +2269,8 @@
     "notifPrefsTypeMilestoneReachedDescription": "Celebrate learning milestones and achievements",
     "notifPrefsTypeStudentWelcomeLabel": "Welcome Email",
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
+    "notifPrefsTypeStudentJoinedLabel": "Student joined",
+    "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",
@@ -2996,7 +3004,31 @@
     "acceptSignedInBody": "This invitation is for a different account. Sign out on this device to accept it; your own account stays as it is.",
     "acceptSignOutContinue": "Sign out and continue",
     "acceptKeepSession": "Back to my dashboard",
-    "acceptSigningOut": "Signing out…"
+    "acceptSigningOut": "Signing out…",
+    "acceptEyebrow": "Invitation",
+    "acceptWelcome": "Welcome.",
+    "acceptWelcomeName": "Welcome, <em>{name}</em>.",
+    "acceptIntro": "Set a password for your account. In it you will see each lesson's plan, the week's tasks and practice recordings.",
+    "acceptLogin": "Your login",
+    "acceptPasswordLabel": "Password",
+    "acceptShow": "Show",
+    "acceptHide": "Hide",
+    "acceptRule_length": "8 characters",
+    "acceptRule_letter": "letter",
+    "acceptRule_number": "number",
+    "acceptMismatch": "The passwords differ. Enter them again.",
+    "acceptMatch": "Passwords match",
+    "acceptSaving": "Saving your password…",
+    "acceptHaveAccount": "Already have a password?",
+    "acceptNotYou": "Not you?",
+    "acceptWriteTeacher": "Write to your teacher",
+    "inviteExpiredTitle": "This link has <em>expired</em>.",
+    "inviteExpiredBody": "Invitation links work for a limited time. Your account is waiting, you only need a new link.",
+    "inviteInvalidTitle": "This link does not work.",
+    "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
+    "inviteHavePassword": "I already have a password, sign me in",
+    "acceptGateEyebrow": "Invitation for another account",
+    "acceptGateTitle": "<em>Sign out</em> of the current account first."
   },
   "NotFound": {
     "eyebrow": "Error 404",
@@ -4060,6 +4092,62 @@
       "title": "Your teacher account is waiting for approval",
       "body": "We saved your studio details. An admin reviews every teacher account before it can see students and will get in touch with you. If you came here to take lessons, ask your teacher to invite you instead.",
       "signOut": "Sign out"
+    }
+  },
+  "StatusBadge": {
+    "lesson": {
+      "SCHEDULED": "Scheduled",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "lessonDerived": {
+      "overdue": "Overdue",
+      "awaiting_confirmation": "Awaiting confirmation"
+    },
+    "assignment": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
+    },
+    "songProgress": {
+      "to_learn": "To learn",
+      "started": "Started",
+      "remembered": "Remembered",
+      "slow_tempo": "Slow tempo",
+      "with_author": "Plays with recording",
+      "mastered": "Mastered"
+    },
+    "purchase": {
+      "pending": "To pay",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "disabled": "Disabled"
+    },
+    "student": {
+      "active": "Active",
+      "archived": "Archived",
+      "shadow": "Not claimed",
+      "invited": "Invitation sent"
+    },
+    "studentPipeline": {
+      "lead": "Enquiry",
+      "trial": "Trial lesson",
+      "active": "Active",
+      "inactive": "Inactive",
+      "churned": "Left"
+    },
+    "health": {
+      "on_track": "On track",
+      "watch": "Needs attention",
+      "at_risk": "At risk"
+    },
+    "songRequest": {
+      "pending": "Pending",
+      "approved": "Accepted",
+      "rejected": "Declined"
     }
   }
 }

@@ -72,20 +72,20 @@ export async function MonthCalendar({ lessons, month, now, showStudent }: Props)
           <Link
             href={`/dashboard/calendar?month=${monthParam(subMonths(month, 1))}`}
             aria-label={t('prevMonthAriaLabel')}
-            className="rounded-md border border-border px-2 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2 py-1 hover:bg-muted"
           >
             ‹
           </Link>
           <Link
             href="/dashboard/calendar"
-            className="rounded-md border border-border px-2.5 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2.5 py-1 hover:bg-muted"
           >
             {t('todayLink')}
           </Link>
           <Link
             href={`/dashboard/calendar?month=${monthParam(addMonths(month, 1))}`}
             aria-label={t('nextMonthAriaLabel')}
-            className="rounded-md border border-border px-2 py-1 hover:bg-muted"
+            className="ui-tap rounded-md border border-border px-2 py-1 hover:bg-muted"
           >
             ›
           </Link>
@@ -99,7 +99,7 @@ export async function MonthCalendar({ lessons, month, now, showStudent }: Props)
             {weekdays.map((w) => (
               <div
                 key={w}
-                className="px-0.5 py-2 text-center text-[10px] font-medium uppercase tracking-wider text-muted-foreground md:px-2"
+                className="px-0.5 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-muted-foreground md:px-2"
               >
                 {w}
               </div>
@@ -156,7 +156,7 @@ export async function MonthCalendar({ lessons, month, now, showStudent }: Props)
                       />
                     ))}
                     {overflow > 0 && (
-                      <div className="px-1 text-[10px] text-muted-foreground">
+                      <div className="px-1 text-[11px] text-muted-foreground">
                         {t('moreCount', { count: overflow })}
                       </div>
                     )}

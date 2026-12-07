@@ -42,7 +42,7 @@ export const PillStat = ({
     </div>
     <div
       style={{
-        fontSize: 10,
+        fontSize: 11,
         textTransform: 'uppercase',
         letterSpacing: '.1em',
         color: 'var(--ink-4)',
@@ -139,7 +139,7 @@ export const SessionDots = ({
               display: 'grid',
               placeItems: 'center',
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: tone,
               background: `color-mix(in oklab, ${tone} 14%, transparent)`,
               border: `1px solid color-mix(in oklab, ${tone} 25%, transparent)`,

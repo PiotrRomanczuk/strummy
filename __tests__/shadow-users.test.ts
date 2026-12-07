@@ -3,9 +3,18 @@ import { syncLessonsFromCalendar } from '@/app/dashboard/calendar-actions';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleOAuth2Client } from '@/lib/google';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { google } from 'googleapis';
 
-// Mock dependencies
+// Mock dependencies. The calendar sync's role and student checks run on the
+// real database in app/dashboard/calendar-actions.rls.test.ts.
+jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
+jest.mock('@/lib/services/profile-email-lookup', () => ({
+  ...jest.requireActual('@/lib/services/profile-email-lookup'),
+  findProfileByEmail: jest.fn(),
+}));
+
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
 }));
@@ -206,6 +215,14 @@ describe('Shadow Users', () => {
     (createAdminClient as jest.Mock).mockReturnValue(mockAdminSupabase);
     (getGoogleOAuth2Client as jest.Mock).mockReturnValue(mockOAuth2Client);
     (google.calendar as unknown as jest.Mock).mockReturnValue(mockCalendar);
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-123' },
+      profileId: 'teacher-123',
+      isAdmin: false,
+      isTeacher: true,
+    });
+    // No profile holds the address, so the sync falls back to createShadowUser.
+    (findProfileByEmail as jest.Mock).mockResolvedValue(null);
   });
 
   it('should create a shadow user if student does not exist', async () => {
@@ -222,27 +239,14 @@ describe('Shadow Users', () => {
       error: null,
     });
 
-    // Mock the caller's own profile lookup — createShadowUser/syncLessonsFromCalendar
-    // authorize the caller (must be admin/teacher) via this exact query before
-    // ever looking for the student (that lookup goes through the admin
-    // client via listUsers/generateLink below, not this cookie-bound client).
-    // profiles is queried twice in this flow with different intent:
-    // syncLessonsFromCalendar looks up the student by email first (not
-    // found here, so it falls back to createShadowUser); createShadowUser
-    // then authorizes the CALLER by id (must be admin/teacher). Same table,
-    // different column — branch on which one .eq() was called with.
+    // createShadowUser authorizes the CALLER (must be admin/teacher) by
+    // user_id on this cookie-bound client; the student lookup by address
+    // (findProfileByEmail, mocked above) runs on the admin client.
     const mockProfileSelect = jest.fn().mockReturnThis();
-    const mockProfileSingle = jest.fn();
-    let mockProfileEqColumn = '';
-    const mockProfileEq = jest.fn().mockImplementation((column: string) => {
-      mockProfileEqColumn = column;
-      return { single: mockProfileSingle };
-    });
-    mockProfileSingle.mockImplementation(() => {
-      if (mockProfileEqColumn === 'email') {
-        return Promise.resolve({ data: null, error: null });
-      }
-      return Promise.resolve({ data: { is_admin: false, is_teacher: true }, error: null });
+    const mockProfileEq = jest.fn().mockReturnThis();
+    const mockProfileSingle = jest.fn().mockResolvedValue({
+      data: { is_admin: false, is_teacher: true },
+      error: null,
     });
 
     mockSupabase.from.mockImplementation((table: string) => {

@@ -181,7 +181,7 @@ export async function QuizHome({ greeting, name, stats, dueCount }: Props) {
                   <span style={{ fontFamily: 'var(--serif)', fontSize: 14, fontWeight: 600 }}>
                     {w.voicing?.name}
                   </span>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                     {w.pct}%
                   </span>
                 </div>

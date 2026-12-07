@@ -30,7 +30,7 @@ const studentPickedStyle: React.CSSProperties = {
   padding: '1px 8px',
   textTransform: 'uppercase',
   letterSpacing: '.1em',
-  fontSize: 10,
+  fontSize: 11,
   whiteSpace: 'nowrap',
 };
 
@@ -187,7 +187,7 @@ const EditableRow = ({ row, isLast }: { row: StudentRepertoireRow; isLast: boole
           style={{
             marginTop: 6,
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--danger, #b3452e)',
           }}
         >

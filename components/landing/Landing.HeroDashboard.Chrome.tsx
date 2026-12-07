@@ -128,7 +128,7 @@ export const HeroTopbar = async () => {
           borderRadius: 999,
           background: 'var(--gold-tint)',
           color: 'var(--gold-2)',
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: 500,
         }}
       >
@@ -176,7 +176,7 @@ export const HeroStatsRow = async () => {
           <div
             style={{
               color: 'var(--ink-4)',
-              fontSize: 9,
+              fontSize: 11,
               textTransform: 'uppercase',
               letterSpacing: '.12em',
               fontWeight: 500,
@@ -195,7 +195,7 @@ export const HeroStatsRow = async () => {
           >
             {s.v}
           </div>
-          <div style={{ color: 'var(--ink-4)', fontSize: 10, marginTop: 6 }}>{s.u}</div>
+          <div style={{ color: 'var(--ink-4)', fontSize: 11, marginTop: 6 }}>{s.u}</div>
         </div>
       ))}
     </div>
