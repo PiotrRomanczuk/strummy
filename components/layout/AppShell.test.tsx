@@ -23,7 +23,7 @@ const renderSignedIn = (pathname: string) => {
 };
 
 describe('AppShell', () => {
-  it.each(['/for-teachers', '/fretboard'])(
+  it.each(['/for-teachers', '/fretboard', '/beta'])(
     'adds no app bar above the public page %s',
     (pathname) => {
       renderSignedIn(pathname);

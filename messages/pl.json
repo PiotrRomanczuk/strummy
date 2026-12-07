@@ -1449,6 +1449,11 @@
       "copyright": "© 2026 Strummy · Publiczna beta"
     }
   },
+  "BetaDocument": {
+    "toc": "Na tej stronie",
+    "tocCount": "Na tej stronie · {count, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}",
+    "privacy": "Polityka prywatności →"
+  },
   "BetaNotice": {
     "metaTitle": "Informacja o becie — Strummy",
     "metaDescription": "Co oznacza publiczna beta, jakie dane przechowuje Strummy i jak je usunąć.",

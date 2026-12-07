@@ -23,6 +23,8 @@ export type PublicHeaderProps = {
   showLanguage?: boolean;
   /** Fill of the demo / dashboard button. */
   tone?: 'primary' | 'secondary';
+  /** Documents offer only the sign-in. */
+  showDemo?: boolean;
 };
 
 /**
@@ -35,6 +37,7 @@ export const PublicHeader = ({
   testIdPrefix = 'public',
   showLanguage = true,
   tone = 'secondary',
+  showDemo = true,
 }: PublicHeaderProps) => {
   const t = useTranslations('PublicHeader');
   const button = `${BUTTON} ${BUTTON_TONES[tone]}`;
@@ -66,9 +69,15 @@ export const PublicHeader = ({
             <Link href="/sign-in" data-testid={`${testIdPrefix}-signin`} className={LINK}>
               {labels?.signIn ?? t('signIn')}
             </Link>
-            <Link href="/sign-in?demo=true" data-testid={`${testIdPrefix}-demo`} className={button}>
-              {labels?.demo ?? t('demo')}
-            </Link>
+            {showDemo && (
+              <Link
+                href="/sign-in?demo=true"
+                data-testid={`${testIdPrefix}-demo`}
+                className={button}
+              >
+                {labels?.demo ?? t('demo')}
+              </Link>
+            )}
           </>
         )}
       </nav>
