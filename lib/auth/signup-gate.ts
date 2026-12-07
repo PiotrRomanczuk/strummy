@@ -3,7 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { SignUpSchema } from '@/schemas/AuthSchema';
 import { isDisposableEmail } from '@/lib/auth/disposable-email-checker';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('auth:signup-gate');
 
 export type SignUpInput = {
   firstName: string;
@@ -45,9 +47,7 @@ async function findClaimableProfile(email: string): Promise<boolean> {
 
   if (error) {
     // Fail closed. An unreadable profiles table must not become an open door.
-    logger.error('[Auth] Claimable-profile lookup failed; refusing sign-up', {
-      message: error.message,
-    });
+    log.error('Claimable-profile lookup failed; refusing sign-up', error);
     return false;
   }
 
@@ -80,7 +80,7 @@ export async function checkSignUpGate(input: SignUpInput): Promise<{ error: stri
 
   // Invite-only beta: nobody registers unless a teacher already added them.
   if (!(await findClaimableProfile(input.email))) {
-    logger.warn('[Auth] Blocked sign-up with no profile awaiting it', { email: input.email });
+    log.warn('Blocked sign-up with no profile awaiting it');
     return { error: SIGNUP_CLOSED_ERROR };
   }
 
