@@ -2452,6 +2452,11 @@
     "generationTypeLessonTranscriptDraft": "Szkic lekcji z nagrania",
     "generationTypeChat": "Czat"
   },
+  "PublicHeader": {
+    "signIn": "Zaloguj się",
+    "demo": "Zobacz demo",
+    "studio": "Wróć do panelu"
+  },
   "ForTeachers": {
     "meta": {
       "title": "Strummy dla nauczycieli gitary",
