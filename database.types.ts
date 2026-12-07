@@ -1747,6 +1747,59 @@ export type Database = {
           },
         ]
       }
+      cron_runs: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          finished_at: string | null
+          id: string
+          job: string
+          parent_run_id: string | null
+          result: Json | null
+          started_at: string
+          status: string
+          updated_at: string
+          window_key: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job?: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cron_runs_parent_run_id_fkey"
+            columns: ["parent_run_id"]
+            isOneToOne: false
+            referencedRelation: "cron_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drive_files: {
         Row: {
           created_at: string
