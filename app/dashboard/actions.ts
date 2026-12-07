@@ -12,7 +12,13 @@ import {
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
-import { normalizeEmail } from '@/lib/services/profile-email-lookup';
+import type { z } from 'zod';
+import {
+  ActionEmailSchema,
+  AuthEventFiltersSchema,
+  InviteUserActionSchema,
+  ProfileIdSchema,
+} from '@/schemas/DashboardUserActionSchema';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
@@ -36,8 +42,25 @@ const INVITER = {
 /** The caller as the invite-scope check takes it. */
 const inviterOf = (caller: ActionCaller) => ({ id: caller.profileId, is_admin: caller.isAdmin });
 
-export async function sendUserInvite(userId: string) {
+/** `value` parsed by `schema`; bad input throws the text the action uses for it. */
+function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown, message: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(message);
+  return parsed.data;
+}
+
+const USER_NOT_FOUND = 'User not found';
+
+const parseInvite = (email: string, fullName: string, role: string, phone?: string) =>
+  parseOrThrow(
+    InviteUserActionSchema,
+    { email, fullName, role, phone },
+    'Failed to invite user: invalid input'
+  );
+
+export async function sendUserInvite(rawUserId: string) {
   const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const currentUser = caller.user;
   const supabase = await createClient();
 
@@ -123,14 +146,12 @@ export async function sendUserInvite(userId: string) {
  * shadow row, then dispatch the invite. Teacher/admin only (RLS + sendUserInvite
  * re-check). Surfaces errors to the caller; nothing is swallowed.
  */
-export async function inviteShadowUser(userId: string, inviteEmail: string) {
+export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
-  const trimmed = normalizeEmail(inviteEmail);
-  if (!trimmed) {
-    throw new Error('An invite email is required');
-  }
+  const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
   const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
   await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
 
@@ -149,15 +170,16 @@ export async function inviteShadowUser(userId: string, inviteEmail: string) {
 }
 
 export async function inviteUser(
-  email: string,
-  fullName: string,
-  role: 'student' | 'teacher' | 'admin' = 'student',
-  phone?: string
+  rawEmail: string,
+  rawFullName: string,
+  rawRole: 'student' | 'teacher' | 'admin' = 'student',
+  rawPhone?: string
 ) {
   const { user: currentUser } = await requireActionCaller(
     { roles: ['admin'] },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
   );
+  const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
 
   const supabaseAdmin = createAdminClient();
 
@@ -215,7 +237,7 @@ export async function inviteUser(
   return { success: true, userId: authUserId };
 }
 
-export async function createShadowUser(studentEmail: string) {
+export async function createShadowUser(rawEmail: string) {
   const caller = await requireActionCaller(
     { roles: ['admin', 'teacher'] },
     {
@@ -223,6 +245,7 @@ export async function createShadowUser(studentEmail: string) {
       forbidden: 'Unauthorized: Only teachers and admins can create shadow users',
     }
   );
+  const studentEmail = parseOrThrow(ActionEmailSchema, rawEmail, 'An email address is required');
 
   // A profile only, no sign-in account: the student claims it through the
   // invite. An address some profile already holds is refused, never merged.
@@ -244,12 +267,17 @@ export async function createShadowUser(studentEmail: string) {
  * lesson/assignment/repertoire FKs are preserved (MASTER_SPEC ledger D-09).
  * Reactivation is the admin PUT /api/users/[id] with isActive=true.
  */
-export async function deleteUser(userId: string) {
+export async function deleteUser(rawUserId: string) {
   // `userId` is a profiles.id (target), while `user.id` is an auth id (caller).
   // These only coincided for pre-rebuild accounts, so the self-deactivation
   // guard below compares the caller's own profiles.id against `userId`
   // instead of the raw auth id.
   const caller = await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
+  const userId = parseOrThrow(
+    ProfileIdSchema,
+    rawUserId,
+    'Failed to deactivate user: invalid profile id'
+  );
 
   if (caller.profileId === userId) {
     throw new Error('You cannot deactivate your own account');
@@ -307,8 +335,15 @@ export interface AuthEventFilters {
   limit?: number;
 }
 
-export async function getAuthEvents(filters: AuthEventFilters = {}): Promise<AuthEvent[]> {
+export async function getAuthEvents(rawFilters: AuthEventFilters = {}): Promise<AuthEvent[]> {
   await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
+  // Bad filters end where a query error does: an empty list.
+  const parsedFilters = AuthEventFiltersSchema.safeParse(rawFilters);
+  if (!parsedFilters.success) {
+    logger.warn('getAuthEvents: invalid filters', { issues: parsedFilters.error.issues.length });
+    return [];
+  }
+  const filters = parsedFilters.data;
   const supabase = await createClient();
   const limit = filters.limit ?? 100;
 
@@ -345,7 +380,7 @@ export async function getAuthEvents(filters: AuthEventFilters = {}): Promise<Aut
   return (data ?? []) as unknown as AuthEvent[];
 }
 
-export async function deleteShadowUser(userId: string) {
+export async function deleteShadowUser(rawUserId: string) {
   await requireActionCaller(
     { roles: ['admin', 'teacher'] },
     {
@@ -353,6 +388,7 @@ export async function deleteShadowUser(userId: string) {
       forbidden: 'Unauthorized: Only admins and teachers can delete shadow profiles',
     }
   );
+  const userId = parseOrThrow(ProfileIdSchema, rawUserId, 'Profile not found');
   const supabase = await createClient();
 
   const { data: target } = await supabase
