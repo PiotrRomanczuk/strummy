@@ -46,3 +46,15 @@ export function getPageTitleId(pathname: string | null, roles: RoleFlags): strin
 export function showsPrimaryAction(pathname: string | null): boolean {
   return pathname === '/dashboard' || pathname === '/dashboard/lessons';
 }
+
+/** Screens that pin their own action bar to the bottom of a phone screen. */
+const OWN_BOTTOM_BAR: ReadonlyArray<RegExp> = [
+  /^\/dashboard\/songs\/new$/,
+  /^\/dashboard\/songs\/[^/]+\/edit$/,
+  /^\/dashboard\/ai\/chat$/,
+];
+
+/** True where the bottom bar steps aside, so it never covers that screen's own bar. */
+export function hidesMobileNav(pathname: string | null): boolean {
+  return pathname !== null && OWN_BOTTOM_BAR.some((pattern) => pattern.test(pathname));
+}

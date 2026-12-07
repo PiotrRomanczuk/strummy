@@ -1,4 +1,9 @@
-import { getMobileNav, getPageTitleId, showsPrimaryAction } from './mobile-nav.helpers';
+import {
+  getMobileNav,
+  getPageTitleId,
+  hidesMobileNav,
+  showsPrimaryAction,
+} from './mobile-nav.helpers';
 import { getSidebarGroups, type RoleFlags } from '../sidebar/sidebar.helpers';
 
 const TEACHER: RoleFlags = { isAdmin: false, isTeacher: true, isStudent: false };
@@ -73,5 +78,21 @@ describe('showsPrimaryAction', () => {
     expect(showsPrimaryAction('/dashboard/lessons')).toBe(true);
     expect(showsPrimaryAction('/dashboard/lessons/new')).toBe(false);
     expect(showsPrimaryAction('/dashboard/songs')).toBe(false);
+  });
+});
+
+describe('hidesMobileNav', () => {
+  it('steps aside on screens with their own bottom bar', () => {
+    expect(hidesMobileNav('/dashboard/songs/new')).toBe(true);
+    expect(hidesMobileNav('/dashboard/songs/abc-123/edit')).toBe(true);
+    expect(hidesMobileNav('/dashboard/ai/chat')).toBe(true);
+  });
+
+  it('stays everywhere else', () => {
+    expect(hidesMobileNav('/dashboard')).toBe(false);
+    expect(hidesMobileNav('/dashboard/songs')).toBe(false);
+    expect(hidesMobileNav('/dashboard/songs/abc-123')).toBe(false);
+    expect(hidesMobileNav('/dashboard/lessons/new')).toBe(false);
+    expect(hidesMobileNav(null)).toBe(false);
   });
 });

@@ -83,4 +83,10 @@ describe('MobileNav', () => {
     renderNav(STUDENT, false);
     expect(screen.queryByTestId('mobile-nav-fab')).not.toBeInTheDocument();
   });
+
+  it('steps aside on the song form, which pins its own Back / Next bar', () => {
+    mockUsePathname.mockReturnValue('/dashboard/songs/new');
+    renderNav(TEACHER, true);
+    expect(screen.queryByTestId('mobile-nav')).not.toBeInTheDocument();
+  });
 });

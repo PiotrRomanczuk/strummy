@@ -9,7 +9,12 @@ import { cn } from '@/lib/utils';
 import { isActive } from '../sidebar/Sidebar.NavItem';
 import type { RoleFlags } from '../sidebar/sidebar.helpers';
 import { MobileNavMore } from './MobileNav.More';
-import { getMobileNav, showsPrimaryAction, type MobileNavModel } from './mobile-nav.helpers';
+import {
+  getMobileNav,
+  hidesMobileNav,
+  showsPrimaryAction,
+  type MobileNavModel,
+} from './mobile-nav.helpers';
 
 interface MobileNavProps {
   roles: RoleFlags;
@@ -107,6 +112,8 @@ export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }
   const isMoreActive =
     isMoreOpen ||
     more.some((g) => g.items.some((item) => isActive(pathname, item.path, false, allPaths)));
+
+  if (hidesMobileNav(pathname)) return null;
 
   return (
     <>
