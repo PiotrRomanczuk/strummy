@@ -1,0 +1,332 @@
+name: Core flows (hosted pilot)
+
+# PILOT (OpenProject #3061, 2026-12-07): the core-flow suite (`npm run
+# test:flows`, tests/flows F01–F12, Desktop Chrome) on a free GitHub-hosted
+# runner, against a fresh Supabase stack built inside the job, with the app
+# built and served the way the self-hosted job does it. It runs BESIDE the
+# `flows` job of e2e.yml, which stays as it is (self-hosted `e2e` runner,
+# shared dev database). Stack recipe = rls-hosted.yml (#3059), kept in step by
+# hand: if one changes, change both.
+#
+# Trust model — read before editing:
+#   - No repository secret, no `vars.`, no write permission, no self-hosted
+#     runner. The database, the app and every key and password live and die
+#     inside the job: the stack's keys come from `supabase start`, the role
+#     logins' password and CRON_SECRET are random per run. So fork and
+#     Dependabot PRs may run it without e2e.yml's `guard` job.
+#   - So this workflow must NEVER gain a secret or a self-hosted runner. Either
+#     one reopens the hole `guard` closes for e2e.yml. Third-party credentials
+#     (OpenRouter, Spotify, Google, inFakt, Sentry, Resend, Gmail) stay unset:
+#     the flows need none of them.
+#   - `pull_request` only, never `pull_request_target`.
+#
+# Cost: `ubuntu-latest` is free on a public repository (ci.yml's
+# check:workflow-runners fails on billed runners). One job, no matrix, no
+# schedule, a 25-minute cap, superseded runs cancelled. The job summary
+# records where the minutes go and the result of every flow.
+on:
+  pull_request:
+    branches: [dev, test, main]
+  workflow_dispatch:
+
+concurrency:
+  group: flows-hosted-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flows-hosted:
+    name: Core flows (hosted pilot)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash # -eo pipefail
+    env:
+      # The throwaway stack: own project id (= container names), dev-shaped
+      # ports (553xx). 54321 is production's Kong on uwh — never here.
+      STACK_ID: StrummyCiFlows
+      API_URL_WANT: http://127.0.0.1:55321
+      # The self-hosted job's port (scripts/e2e-remote/remote-runner.sh);
+      # playwright.remote.config.ts reads it for the base URL.
+      E2E_PORT: '3300'
+      # All app mail goes to the stack's Mailpit (SMTP = API port + 4); with
+      # STUDENT_EMAILS_ENABLED the four mail-delivery steps (F03.4, F04.5,
+      # F05.6, F10.4) run instead of skipping — tests/flows/README.md.
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '55325'
+      SMTP_SECURE: 'false'
+      STUDENT_EMAILS_ENABLED: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # 2.122.1 = `v2.stable`, as rls-hosted.yml (CLI 3.x refuses `[inbucket]`).
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
+
+      - name: npm ci
+        run: |
+          echo "T_NPM=$(date +%s)" >> "$GITHUB_ENV"
+          npm ci --no-audit --no-fund
+          echo "T_NPM_END=$(date +%s)" >> "$GITHUB_ENV"
+          echo "PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_ENV"
+
+      # Chromium only. restore/save instead of plain actions/cache: the plain
+      # one saves only when the job succeeds, so a red suite would download
+      # the browser again on every push.
+      - name: Restore the Chromium build
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ env.PW_VERSION }}
+
+      - name: Install Chromium and its system packages
+        run: |
+          echo "T_BROWSERS=$(date +%s)" >> "$GITHUB_ENV"
+          npx playwright install --with-deps chromium
+          echo "T_BROWSERS_END=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Save the Chromium build
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
+
+      # Same CI-only config copy as rls-hosted.yml: project id, 543xx → 553xx,
+      # Mailpit SMTP on 55325, no seed/CLI migrations, no Studio, analytics or
+      # Google sign-in, production's image versions.
+      - name: Write the stack's config (CI-only copy)
+        run: |
+          dir="$RUNNER_TEMP/flows-stack/supabase"
+          mkdir -p "$dir/.temp"
+          echo "STACK_DIR=$RUNNER_TEMP/flows-stack" >> "$GITHUB_ENV"
+          awk -v id="$STACK_ID" '
+            /^\[/ { section = $0 }
+            /^project_id = / { print "project_id = \"" id "\""; next }
+            /^(port|shadow_port) = 543[0-9][0-9]$/ { sub(/= 543/, "= 553"); print; next }
+            section == "[db.migrations]" && /^\[/ { print; print "enabled = false"; next }
+            section == "[inbucket]" && /^\[/ { print; print "smtp_port = 55325"; next }
+            /^enabled = true$/ && section ~ /^\[(db\.seed|studio|analytics|auth\.external\.google)\]$/ {
+              print "enabled = false"; next
+            }
+            { print }
+          ' supabase/config.toml > "$dir/config.toml"
+          for want in "^project_id = \"$STACK_ID\"$" '^port = 55321$' '^port = 55322$' '^smtp_port = 55325$'; do
+            grep -qE "$want" "$dir/config.toml" || { echo "::error::CI config lacks $want"; exit 1; }
+          done
+          if grep -nE '^[a-z_]*port = 543' "$dir/config.toml"; then
+            echo "::error::a production-shaped 543xx port survived the patch"; exit 1
+          fi
+          printf '17.6.1.132' > "$dir/.temp/postgres-version"
+          printf 'v2.189.0' > "$dir/.temp/gotrue-version"
+          printf 'v14.12' > "$dir/.temp/rest-version"
+          grep -vE '^[[:space:]]*(#|$)' "$dir/config.toml"
+
+      # The rls-hosted.yml services, no more: Postgres, GoTrue, PostgREST, Kong,
+      # Mailpit. No flow needs Realtime (the bell loads its count with a query;
+      # the websocket only pushes later changes) or Storage (no flow uploads;
+      # [storage] is off in config.toml).
+      - name: Start the Supabase stack
+        run: |
+          echo "T_STACK=$(date +%s)" >> "$GITHUB_ENV"
+          supabase start --workdir "$STACK_DIR" \
+            -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor 2>&1 |
+            sed -E 's/eyJ[A-Za-z0-9._-]{20,}/<redacted-jwt>/g; s/sb_(publishable|secret)_[A-Za-z0-9_-]+/sb_\1_<redacted>/g; s/[A-Za-z0-9_-]{32,}/<redacted>/g'
+          echo "T_STACK_UP=$(date +%s)" >> "$GITHUB_ENV"
+
+      # Every Supabase name the app and the tests read points at this stack,
+      # as scripts/test-stack/e2e-env.sh does for StrummyTest. Masked first.
+      - name: Export the stack's address and keys for the app and the tests
+        run: |
+          status="$(supabase status --workdir "$STACK_DIR" -o env 2>/dev/null)"
+          val() { sed -nE "s/^$1=\"?([^\"]*)\"?$/\1/p" <<<"$status" | head -1; }
+          url="$(val API_URL)" anon="$(val ANON_KEY)" service="$(val SERVICE_ROLE_KEY)"
+          [ -n "$anon" ] && [ -n "$service" ] || { echo "::error::supabase status gave no keys"; exit 1; }
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          [ "$url" = "$API_URL_WANT" ] || { echo "::error::stack API is $url, expected $API_URL_WANT"; exit 1; }
+          {
+            echo "NEXT_PUBLIC_SUPABASE_LOCAL_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY=$anon"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$service"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+          } >> "$GITHUB_ENV"
+
+      # Verbatim from rls-hosted.yml (= migrate-db.sh `apply` on a fresh database).
+      - name: Apply supabase/migrations
+        run: |
+          db="supabase_db_$STACK_ID"
+          log="$RUNNER_TEMP/migrations.log"
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -name '*.sql' | sort)
+          for file in "${files[@]}"; do
+            wrap=(--single-transaction)
+            grep -qiE '^[[:space:]]*(begin|commit)[[:space:]]*;' "$file" && wrap=()
+            echo "--- $file" >> "$log"
+            if ! docker exec -i -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' "$db" \
+              psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "${wrap[@]}" < "$file" >> "$log" 2>&1; then
+              echo "::error file=$file::did not apply to a fresh database"
+              tail -30 "$log"
+              exit 1
+            fi
+          done
+          echo "Applied ${#files[@]} migrations."
+          docker exec "$db" psql -U postgres -d postgres -qc "notify pgrst, 'reload schema'"
+          for _ in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$NEXT_PUBLIC_SUPABASE_LOCAL_URL/rest/v1/profiles?select=id&limit=1" \
+              -H "apikey: $SUPABASE_LOCAL_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_LOCAL_SERVICE_ROLE_KEY")"
+            [ "$code" = 200 ] && break
+            sleep 1
+          done
+          [ "$code" = 200 ] || { echo "::error::PostgREST does not serve public.profiles (HTTP $code)"; exit 1; }
+
+      # The four role logins + teacher@ teaches student@, exactly as StrummyTest
+      # gets them (scripts/test-stack/e2e-accounts.sql). That script gives all
+      # four one password; the playwright.config.ts defaults differ per role, so
+      # the run uses its own random one through TEST_*_PASSWORD — which every
+      # spec, fixture and helper reads before its default (as e2e-env.sh does).
+      # Nothing else is seeded: each flow seeds what it needs (README rule).
+      - name: Seed the E2E role logins
+        run: |
+          db="supabase_db_$STACK_ID"
+          pw="$(openssl rand -hex 16)" && echo "::add-mask::$pw"
+          cron="$(openssl rand -hex 24)" && echo "::add-mask::$cron"
+          docker exec -i "$db" psql -U postgres -d postgres -q -v test_password="$pw" < scripts/test-stack/e2e-accounts.sql
+          {
+            for role in ADMIN TEACHER STUDENT PARENT; do echo "TEST_${role}_PASSWORD=$pw"; done
+            echo "CRON_SECRET=$cron"
+          } >> "$GITHUB_ENV"
+          echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
+
+      # Production build + `next start`, with the self-hosted job's own
+      # functions (scripts/e2e-remote/app-server.lib.sh): three build attempts
+      # for the Turbopack font flake, a start that proves it is our server.
+      - name: Build the app
+        run: |
+          echo "T_BUILD=$(date +%s)" >> "$GITHUB_ENV"
+          source scripts/e2e-remote/app-server.lib.sh
+          app_build
+          echo "T_BUILD_END=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Start the app and clear the auth rate limits
+        run: |
+          echo "T_SERVER=$(date +%s)" >> "$GITHUB_ENV"
+          source scripts/e2e-remote/app-server.lib.sh
+          mkdir -p .e2e-remote
+          rc=0
+          app_start "$E2E_PORT" .e2e-remote/server.log || rc=$?
+          if [ "$rc" != 0 ]; then
+            echo "::error::next start on :$E2E_PORT failed (app_start returned $rc)"
+            tail -50 .e2e-remote/server.log
+            exit 1
+          fi
+          app_clear_rate_limits "supabase_db_$STACK_ID"
+
+      # Same command line as the `flows` job (remote-runner.sh tests/flows):
+      # Desktop Chrome, playwright.remote.config.ts (no webServer, base URL on
+      # E2E_PORT), full report, strict leak check.
+      - name: Core flows (fresh stack, Desktop Chrome)
+        env:
+          E2E_MAX_FAILURES: '0'
+          E2E_LEAK_CHECK: strict
+        run: |
+          echo "T_TESTS=$(date +%s)" >> "$GITHUB_ENV"
+          rc=0
+          npm run test:flows -- --config=playwright.remote.config.ts || rc=$?
+          echo "T_TESTS_END=$(date +%s)" >> "$GITHUB_ENV"
+          mkdir -p test-results
+          cp .e2e-remote/server.log test-results/server.log 2>/dev/null || true
+          if ! curl -sf -o /dev/null --max-time 5 "http://localhost:$E2E_PORT/"; then
+            echo "::error::the app on :$E2E_PORT was NOT answering after the suite: ERR_CONNECTION_REFUSED failures are that outage (test-results/server.log)"
+          fi
+          exit "$rc"
+
+      - name: Core flows executed tests
+        run: |
+          node -e '
+            const s = require("./test-results/results.json").stats;
+            console.log(`passed ${s.expected}, failed ${s.unexpected}, flaky ${s.flaky}, skipped ${s.skipped}`);
+            if (s.expected === 0) { console.error("Core flows executed no tests"); process.exit(1); }
+          '
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flows-hosted-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 3
+
+      # Per flow: passed / failed / flaky / skipped, then where the minutes went.
+      - name: Job summary
+        if: always()
+        run: |
+          now=$(date +%s)
+          secs() { if [ -n "$1" ] && [ -n "$2" ]; then echo "$(($2 - $1)) s"; else echo "—"; fi; }
+          {
+            echo "## Core flows on a hosted runner (pilot)"
+            echo
+            node -e '
+              const fs = require("fs");
+              const file = "test-results/results.json";
+              if (!fs.existsSync(file)) { console.log("No test-results/results.json — the suite did not run."); process.exit(0); }
+              const r = JSON.parse(fs.readFileSync(file, "utf8"));
+              const word = { expected: "passed", unexpected: "failed", flaky: "flaky", skipped: "skipped" };
+              const flows = new Map();
+              const failed = [];
+              const walk = (suite, flow) => {
+                for (const spec of suite.specs || []) {
+                  for (const t of spec.tests || []) {
+                    const row = flows.get(flow) || { passed: 0, failed: 0, flaky: 0, skipped: 0 };
+                    const key = word[t.status] || "failed";
+                    row[key] += 1;
+                    flows.set(flow, row);
+                    if (key === "failed") failed.push(spec.title);
+                  }
+                }
+                for (const child of suite.suites || []) walk(child, flow);
+              };
+              for (const s of r.suites || []) {
+                const m = /f(\d\d)-[^/]*$/.exec(s.file || s.title || "");
+                walk(s, m ? `F${m[1]}` : s.title);
+              }
+              console.log("| Flow | Passed | Failed | Flaky | Skipped |\n|---|---|---|---|---|");
+              for (const [flow, c] of [...flows].sort()) {
+                console.log(`| ${flow} | ${c.passed} | ${c.failed} | ${c.flaky} | ${c.skipped} |`);
+              }
+              const s = r.stats;
+              console.log(`| **All** | ${s.expected} | ${s.unexpected} | ${s.flaky} | ${s.skipped} |`);
+              if (failed.length) console.log(`\nFailed: ${failed.map((t) => "`" + t + "`").join(", ")}`);
+            '
+            echo
+            echo "| Step | Time |"
+            echo "|---|---|"
+            echo "| npm ci | $(secs "${T_NPM:-}" "${T_NPM_END:-}") |"
+            echo "| Chromium + system packages | $(secs "${T_BROWSERS:-}" "${T_BROWSERS_END:-}") |"
+            echo "| Stack: pull + start | $(secs "${T_STACK:-}" "${T_STACK_UP:-}") |"
+            echo "| Stack: migrations + seed | $(secs "${T_STACK_UP:-}" "${T_STACK_READY:-}") |"
+            echo "| next build | $(secs "${T_BUILD:-}" "${T_BUILD_END:-}") |"
+            echo "| next start | $(secs "${T_SERVER:-}" "${T_TESTS:-}") |"
+            echo "| Tests | $(secs "${T_TESTS:-}" "${T_TESTS_END:-}") |"
+            echo "| Total, first step → summary | $(secs "${T_JOB:-}" "$now") |"
+            echo "| Runner | \`ubuntu-latest\` → ${ImageOS:-?} ${ImageVersion:-?}, $(nproc) vCPU, ${RUNNER_NAME:-?} |"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # GitHub Actions CI/CD
 
-Eight workflow files (the eighth, `rls-hosted.yml`, is a pilot — section below): `ci.yml` and `e2e.yml` run on every PR and every push to
+Nine workflow files (`rls-hosted.yml` and `flows-hosted.yml` are pilots — sections below): `ci.yml` and `e2e.yml` run on every PR and every push to
 the long-lived branches; `deploy-db.yml` migrates each branch's own database
 after a push to `dev`, `test` or `main` (plus an hourly fallback on `main`);
 `e2e-test.yml` runs the suite against StrummyTest nightly (self-hosted `uwh`
@@ -124,6 +124,21 @@ required check. No secret, no
 self-hosted runner — so forks may run it; keep it that way. The job summary
 records the minutes (stack vs tests). `check:workflow-runners` (ci.yml) fails
 any `runs-on` that is billed on a public repo.
+
+## `flows-hosted.yml` — pilot: Core flows on a hosted runner (2026-12-07, #3061)
+
+Same triggers, trust model and stack recipe as `rls-hosted.yml` (change both
+together). After the migrations it seeds only the four role logins
+(`scripts/test-stack/e2e-accounts.sql`, a random per-run password handed to
+Playwright as `TEST_*_PASSWORD`), builds and starts the app with the
+self-hosted job's own functions (`scripts/e2e-remote/app-server.lib.sh`,
+port 3300) and runs `npm run test:flows` with `playwright.remote.config.ts`,
+no fail-fast and the strict leak check. App mail goes to the stack's Mailpit
+with `STUDENT_EMAILS_ENABLED=true`, so the four mail-delivery steps run here
+(they skip on the self-hosted job). No third-party key is set. The job summary
+has a pass/fail/skip row per flow and the minutes per step; on failure the
+Playwright report, traces and `server.log` are kept for 3 days. The `flows`
+job in `e2e.yml` stays as it is.
 
 ## `deploy-db.yml` — each branch's migrations to its own database
 
