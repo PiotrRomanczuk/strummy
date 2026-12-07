@@ -24,7 +24,7 @@ function fakeAdmin(results: Result[]) {
   const from = jest.fn(() => {
     const result = results.shift() ?? { data: [], error: null };
     const query: Record<string, unknown> = {};
-    for (const m of ['select', 'ilike', 'limit', 'eq', 'neq', 'is', 'gte', 'lte', 'insert']) {
+    for (const m of ['select', 'ilike', 'limit', 'eq', 'is', 'neq', 'gte', 'lte', 'insert']) {
       query[m] = (...args: unknown[]) => (calls.push([m, args]), query);
     }
     query.maybeSingle = async () => result;
@@ -157,7 +157,7 @@ describe('findNearbyLesson: edges', () => {
   const at = (minutes: number) =>
     new Date(new Date(START).getTime() + minutes * 60_000).toISOString();
 
-  it('asks the database for exactly 90 minutes either side, both ends included', async () => {
+  it('asks for exactly 90 minutes either side, both ends included, never a cancelled lesson', async () => {
     const { admin, calls } = fakeAdmin([{ data: [], error: null }]);
     await findNearbyLesson(admin, 's1', START, null);
     expect(MATCH_WINDOW_MS).toBe(90 * 60_000);
@@ -165,6 +165,7 @@ describe('findNearbyLesson: edges', () => {
       expect.arrayContaining([
         ['gte', ['scheduled_at', at(-90)]],
         ['lte', ['scheduled_at', at(90)]],
+        ['neq', ['status', 'CANCELLED']],
       ])
     );
   });
@@ -215,24 +216,26 @@ describe('createLesson and fail: edges', () => {
     ['no title', undefined, 'Lekcja 2026-12-10'],
     ['a null title', null, 'Lekcja 2026-12-10'],
     ['a title with Polish letters and emoji', 'Zażółć 🎸', 'Zażółć 🎸'],
-  ])('titles a recording lesson from %s', async (_label, title, expected) => {
-    const { admin, calls } = fakeAdmin([{ data: { id: 'new' }, error: null }]);
-    await expect(
-      createLesson(admin, input({ title } as Partial<IngestTranscriptInput>), 's1')
-    ).resolves.toBe('new');
-    expect(calls).toContainEqual([
-      'insert',
-      [
-        expect.objectContaining({
-          title: expected,
-          // Waits for the teacher's confirmation before the balance counts it (#1297).
-          status: 'SCHEDULED',
-          student_id: 's1',
-          teacher_id: 'teacher-1',
-        }),
-      ],
-    ]);
-  });
+  ])(
+    'creates a recording lesson waiting for confirmation, titled from %s',
+    async (_label, title, expected) => {
+      const { admin, calls } = fakeAdmin([{ data: { id: 'new' }, error: null }]);
+      await expect(
+        createLesson(admin, input({ title } as Partial<IngestTranscriptInput>), 's1')
+      ).resolves.toBe('new');
+      expect(calls).toContainEqual([
+        'insert',
+        [
+          expect.objectContaining({
+            title: expected,
+            status: 'SCHEDULED',
+            student_id: 's1',
+            teacher_id: 'teacher-1',
+          }),
+        ],
+      ]);
+    }
+  );
 
   it.each([
     ['an insert error', { data: null, error: { message: 'check constraint' } }],
