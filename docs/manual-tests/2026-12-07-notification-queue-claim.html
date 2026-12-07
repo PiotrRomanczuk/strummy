@@ -126,7 +126,9 @@ values ('assignment_due_reminder', '&lt;profil&gt;', '{}', 'assignment', '&lt;uu
         <td>8459 testów, w tym procesor i trasy cronów</td>
       </tr>
     </table>
-    <h2>Cofnięcie na dev</h2>
+    <h2>Poprawka 2026-12-07 wieczorem: duplikat z producentów SQL</h2>
+<p>Sam indeks wywracał zwykły update lekcji (drugie zakończenie tej samej lekcji → <code>tr_notify_lesson_completed</code> wstawiał drugi <code>lesson_recap</code> → 23505). Migracja <code>20261207223000_notification_queue_skip_duplicate_pending.sql</code> dodaje wyzwalacz BEFORE na <code>notification_queue</code>: powtórzony wpis <code>pending</code> jest pomijany przy INSERT, a przy UPDATE (przeniesienie z profilu-cienia) zamieniany na <code>cancelled</code>. Test: zakończ lekcję, cofnij do SCHEDULED, zakończ ponownie — oba zapisy przechodzą, w kolejce jeden <code>lesson_recap</code>.</p>
+<h2>Cofnięcie na dev</h2>
     <pre>
 drop function if exists public.claim_pending_notifications(integer, integer);
 drop index if exists public.uq_notification_queue_one_pending_per_entity;

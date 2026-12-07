@@ -2,8 +2,10 @@
  * Notification queue against the real dev database (2026-12-07):
  * - claim_pending_notifications hands each due row to one drain only;
  * - a claim expires, so rows of a killed drain are sent by the next one;
- * - one `pending` row per (type, recipient, entity); queueNotification treats
- *   the duplicate as already queued;
+ * - one `pending` row per (type, recipient, entity): the table's trigger drops
+ *   a repeated insert (also from SQL producers such as the lesson-recap
+ *   trigger) and cancels a row an update would duplicate; queueNotification
+ *   reports the repeat as already queued;
  * - only the service role may claim.
  *
  * Seeded rows use priority 10000 (the dev backlog tops out at 7), so the
@@ -95,7 +97,7 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
     expect((await claim(1)).map((r) => r.id)).toEqual([id]);
   });
 
-  it('rejects a second pending row for the same entity, allows one after it was sent', async () => {
+  it('drops a second pending row for the same entity, allows one after it was sent', async () => {
     const [id] = await seedPending(1);
     const { data: original } = await fx.service
       .from('notification_queue')
@@ -110,8 +112,18 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
       entity_id: original?.entity_id ?? null,
     };
 
-    const { error } = await fx.service.from('notification_queue').insert(duplicate);
-    expect(error?.code).toBe('23505');
+    const { data: dropped, error } = await fx.service
+      .from('notification_queue')
+      .insert(duplicate)
+      .select('id');
+    expect(error).toBeNull();
+    expect(dropped).toEqual([]);
+    const { count } = await fx.service
+      .from('notification_queue')
+      .select('id', { count: 'exact', head: true })
+      .eq('entity_id', duplicate.entity_id ?? '')
+      .eq('status', 'pending');
+    expect(count).toBe(1);
 
     await fx.service.from('notification_queue').update({ status: 'sent' }).eq('id', id);
     const { data: again, error: againError } = await fx.service
@@ -140,6 +152,58 @@ describeIfRls('notification queue — claim and one pending row per entity', () 
     expect(first).toMatchObject({ success: true });
     expect(first.logId).toBeDefined();
     expect(second).toEqual({ success: true, skipped: true });
+  });
+
+  it('completing the same lesson twice: both updates pass, one pending recap', async () => {
+    const setLesson = async (status: string) => {
+      const { error } = await fx.service.from('lessons').update({ status }).eq('id', fx.lessonA.id);
+      expect(error).toBeNull();
+    };
+
+    await setLesson('COMPLETED');
+    await setLesson('SCHEDULED');
+    await setLesson('COMPLETED');
+
+    const { data } = await fx.service
+      .from('notification_queue')
+      .select('id')
+      .eq('notification_type', 'lesson_recap')
+      .eq('entity_id', fx.lessonA.id)
+      .eq('status', 'pending');
+    createdIds.push(...(data ?? []).map((r) => r.id));
+    expect(data).toHaveLength(1);
+  });
+
+  it('an update that would duplicate a pending row cancels that row instead of failing', async () => {
+    const entityId = randomUUID();
+    const row = (recipient: string) => ({
+      notification_type: 'assignment_due_reminder' as const,
+      recipient_profile_id: recipient,
+      template_data: {},
+      entity_type: 'assignment',
+      entity_id: entityId,
+    });
+    const { data, error } = await fx.service
+      .from('notification_queue')
+      .insert([row(fx.studentA1.id), row(fx.studentB1.id)])
+      .select('id, recipient_profile_id');
+    expect(error).toBeNull();
+    createdIds.push(...(data ?? []).map((r) => r.id));
+    const moved = data?.find((r) => r.recipient_profile_id === fx.studentB1.id);
+
+    // Same shape as transfer_shadow_profile_references: move B's rows to A.
+    const { error: updateError } = await fx.service
+      .from('notification_queue')
+      .update({ recipient_profile_id: fx.studentA1.id })
+      .eq('id', moved?.id ?? '');
+    expect(updateError).toBeNull();
+
+    const { data: after } = await fx.service
+      .from('notification_queue')
+      .select('status')
+      .eq('id', moved?.id ?? '')
+      .single();
+    expect(after?.status).toBe('cancelled');
   });
 
   it('only the service role may claim', async () => {

@@ -5,6 +5,8 @@
  * (`uq_notification_queue_one_pending_per_entity`, 2026-12-08). A producer that
  * runs twice — a cron rerun, a retried request — hits that index; the entry is
  * already queued, so the call succeeds with `skipped: true` instead of failing.
+ * The trigger tr_notification_queue_skip_duplicate_pending drops such a row
+ * (no row comes back); the index error remains only for a parallel race.
  */
 
 import 'server-only';
@@ -47,9 +49,11 @@ export async function queueNotification(
         status: 'pending',
       })
       .select('id')
-      .single();
+      .maybeSingle();
 
-    if (queueError?.code === UNIQUE_VIOLATION) {
+    // No row and no error: the table's trigger dropped a duplicate pending
+    // entry. 23505: a parallel insert won the race for the unique index.
+    if ((!queueError && !queueEntry) || queueError?.code === UNIQUE_VIOLATION) {
       logInfo('Notification already queued for this entity; not queued again', context);
       return { success: true, skipped: true };
     }
