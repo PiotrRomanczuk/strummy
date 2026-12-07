@@ -18,6 +18,7 @@ import { normalizeErrorArg } from './normalize-error';
 import {
   type BoundLogger,
   type LogContext,
+  EMAIL_KEY_VARIANTS,
   REDACT_KEYS,
   getLogLevel,
   getNodeEnv,
@@ -33,7 +34,7 @@ const persistEnabled = !isDev && readEnv('SYSTEM_LOGS_PERSIST') !== 'off';
  * user.*, and one-level wildcards (`*.token`).
  */
 function buildRedactPaths(): string[] {
-  const keys = [...REDACT_KEYS];
+  const keys = [...REDACT_KEYS, ...EMAIL_KEY_VARIANTS];
   const paths: string[] = [];
   for (const k of keys) {
     paths.push(k);
@@ -50,6 +51,12 @@ const baseOptions = {
   redact: {
     paths: buildRedactPaths(),
     censor: '<redacted>',
+  },
+  // Paths cover only 3 levels and exact names; this applies the shared
+  // (suffix-aware, unlimited-depth) redaction to every record, so the
+  // stdout and `system_logs` streams see the same masked context.
+  formatters: {
+    log: (object: Record<string, unknown>) => redactObject(object),
   },
 };
 
