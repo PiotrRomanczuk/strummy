@@ -23,6 +23,7 @@ import {
 import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
 import { createClient } from '@/lib/supabase/server';
 import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
+import { studentCardAccess } from '@/lib/access/student-card-access';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -53,6 +54,13 @@ export default async function StudentDetailPage({ params }: PageProps) {
   if (!user) {
     redirect(`/sign-in?redirect=/dashboard/users/${id}`);
   }
+  const access = await studentCardAccess(
+    await createClient(),
+    { profileId, isAdmin, isTeacher },
+    id
+  );
+  if (access === 'redirect') redirect('/dashboard');
+  if (access === 'not-found') notFound();
 
   const profile = await getStudentProfile(id);
   if (!profile) {

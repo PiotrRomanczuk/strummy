@@ -1,6 +1,7 @@
 import { searchTopbar } from '../topbar-search';
 
 const mockRoles = jest.fn();
+// The action gate (lib/auth/action-auth.ts) reads the session from here.
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: () => mockRoles() }));
 
 const mockFrom = jest.fn();
@@ -25,7 +26,12 @@ beforeEach(() => {
   mockFrom.mockImplementation((table: string) =>
     chain({ data: table === 'songs' ? songs : students, error: null })
   );
-  mockRoles.mockResolvedValue({ user: { id: 'u1' }, isAdmin: false, isTeacher: true });
+  mockRoles.mockResolvedValue({
+    user: { id: 'u1' },
+    profileId: 'profile-1',
+    isAdmin: false,
+    isTeacher: true,
+  });
 });
 
 describe('searchTopbar', () => {
@@ -37,7 +43,12 @@ describe('searchTopbar', () => {
   });
 
   it('never queries profiles for a student', async () => {
-    mockRoles.mockResolvedValue({ user: { id: 'u1' }, isAdmin: false, isTeacher: false });
+    mockRoles.mockResolvedValue({
+      user: { id: 'u1' },
+      profileId: 'profile-1',
+      isAdmin: false,
+      isTeacher: false,
+    });
 
     await expect(searchTopbar('won')).resolves.toEqual({ songs, students: [] });
     expect(mockFrom).not.toHaveBeenCalledWith('profiles');
@@ -45,6 +56,13 @@ describe('searchTopbar', () => {
 
   it('returns nothing to a signed-out caller', async () => {
     mockRoles.mockResolvedValue({ user: null });
+
+    await expect(searchTopbar('won')).resolves.toEqual({ songs: [], students: [] });
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it('returns nothing to an account without a profile', async () => {
+    mockRoles.mockResolvedValue({ user: { id: 'u1' }, profileId: null });
 
     await expect(searchTopbar('won')).resolves.toEqual({ songs: [], students: [] });
     expect(mockFrom).not.toHaveBeenCalled();
