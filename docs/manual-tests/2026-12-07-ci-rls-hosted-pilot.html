@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pilot: testy RLS na runnerze GitHuba ze świeżą bazą</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+        --no: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+          --no: #ff7b72;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--no);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pilot: testy RLS na runnerze GitHuba ze świeżą bazą</h1>
+    <p class="meta">
+      2026-12-07 · gałąź <code>chore/ci-rls-hosted-pilot</code> (od <code>origin/dev</code>
+      ce76eaa7) · OpenProject #3059 · tylko CI: bez zmian w aplikacji, testach i migracjach, bez
+      ekranów
+    </p>
+
+    <h2>Co się zmieniło</h2>
+    <ul>
+      <li>
+        Nowy workflow <code>.github/workflows/rls-hosted.yml</code>: przy każdym PR do
+        <code>dev</code>/<code>test</code>/<code>main</code> (i ręcznie) na darmowym
+        <code>ubuntu-latest</code> Supabase CLI 2.122.1 stawia w jobie jednorazowy stos (Postgres,
+        GoTrue, PostgREST, Kong, Mailpit; porty 553xx, obrazy jak na produkcji), psql nakłada
+        <code>supabase/migrations</code> tak jak <code>migrate-db.sh</code>, dosiewa cztery loginy
+        E2E (<code>scripts/test-stack/e2e-accounts.sql</code>) i jedną piosenkę, a potem uruchamia
+        <code>npm run test:rls</code> tym samym poleceniem i tą samą asercją co job „RLS policies” w
+        <code>e2e.yml</code>. Tamten job zostaje bez zmian i nadal jest wymagany.
+      </li>
+      <li>
+        Bez sekretów, bez <code>vars</code>, tylko <code>contents: read</code>, bez self-hosted,
+        tylko <code>pull_request</code>. Dlatego mogą go uruchamiać PR-y z forków. Klucze stosu są
+        maskowane (<code>::add-mask::</code>).
+      </li>
+      <li>
+        Strażnik kosztów
+        <code>npm run check:workflow-runners</code>
+        (<code>scripts/ci/check-workflow-runners.mjs</code>, krok w <code>ci.yml</code>): każdy
+        <code>runs-on</code> poza <code>ubuntu-latest</code>/<code>24.04</code>/<code>22.04</code> i
+        zestawami <code>self-hosted</code> kończy CI błędem z nazwą pliku, joba i wartości.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        W PR #1336 → Checks → „RLS policies (hosted pilot)” → Summary: tabela z liczbą testów,
+        sekundami stosu, migracji z seedem, testów i całości oraz obrazem runnera.
+      </li>
+      <li>
+        Lokalnie:
+        <pre>
+npm run check:workflow-runners
+npx jest lib/testing/ci</pre>
+        Oczekiwane: <code>OK: 26 runs-on values in 8 workflow files…</code>, 7 testów zielonych.
+      </li>
+      <li>
+        Próba strażnika: w <code>rls-hosted.yml</code> zmień <code>runs-on</code> na
+        <code>ubuntu-latest-8-cores</code>, uruchom <code>npm run check:workflow-runners</code>;
+        oczekiwane wyjście 1 i linia z plikiem, jobem, wartością i powodem („billed even on public
+        repositories”). Cofnij zmianę.
+      </li>
+    </ol>
+
+    <h2>Wyniki (2026-12-07)</h2>
+    <table>
+      <tr>
+        <th>Przebieg</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>Hosted, 9d019843 (bez seedu), przebieg 47770017833</td>
+        <td class="no">
+          503 / 508, 5 nieudanych w 2 zestawach: CAL-3 nie znalazł loginów
+          <code>teacher@</code>/<code>student@dev.local</code>, PRA-1 żadnej piosenki. Na dev są
+          zawsze; na świeżej bazie nie.
+        </td>
+      </tr>
+      <tr>
+        <td>Hosted, 82585e29 (z seedem), przebieg 47771171963</td>
+        <td class="ok">
+          508 / 508, 0 pominiętych, 72 zestawy; progi pokrycia z <code>jest.config.rls.ts</code>
+          spełnione; 113 migracji; sprzątanie po przebiegu czyste
+        </td>
+      </tr>
+      <tr>
+        <td>Self-hosted „RLS policies”, 9d019843, przebieg 47770017602</td>
+        <td>
+          anulowany o 07:21:59 przez kolejny push do tego PR, po 71 z 72 zestawów (wszystkie
+          zielone), przed sprzątaniem po przebiegu
+        </td>
+      </tr>
+      <tr>
+        <td>Self-hosted „RLS policies”, 82585e29, przebieg 47771171987</td>
+        <td class="no">
+          484 / 508, 24 nieudane w 4 zestawach, wszystkie „A user with this email address has
+          already been registered”: stałe adresy testowe zostawione we wspólnej bazie dev przez
+          anulowany przebieg wyżej. Harness usuwa takie resztki dopiero po 2 h. Hosted job tego
+          problemu nie ma (świeża baza na każdy przebieg).
+        </td>
+      </tr>
+      <tr>
+        <td>Strażnik kosztów: <code>ubuntu-latest-8-cores</code></td>
+        <td class="ok">wyjście 1, plik + job + wartość + powód; po cofnięciu OK, wyjście 0</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npx jest lib/testing/ci</code>, <code>eslint</code>, <code>tsc</code>,
+          <code>check:lint-baseline</code>, <code>check:structure:strict</code>
+        </td>
+        <td class="ok">7 / 7; 0 błędów; czysto; 808 ostrzeżeń przy bazie 810; brak nowych</td>
+      </tr>
+    </table>
+
+    <h2>Czas: hosted vs self-hosted</h2>
+    <table>
+      <tr>
+        <th>Etap</th>
+        <th>Hosted (82585e29)</th>
+        <th>Self-hosted „RLS policies” (82585e29)</th>
+      </tr>
+      <tr>
+        <td>Kolejka</td>
+        <td>3 s</td>
+        <td>
+          5 min 0 s za innymi jobami bazy tego PR; 8 poprzednich PR-ów: 9 s, 2 min 13 s, w nocy 1 h
+          42 min – 4 h 59 min (mediana wg #3059: 52 min)
+        </td>
+      </tr>
+      <tr>
+        <td>checkout + Node + CLI + <code>npm ci</code></td>
+        <td>55 s</td>
+        <td>35 s (checkout + <code>npm ci</code> przy zmianie lockfile; zwykle mniej)</td>
+      </tr>
+      <tr>
+        <td>Stos: pobranie obrazów + start</td>
+        <td>48 s</td>
+        <td>0 (stos dev działa stale)</td>
+      </tr>
+      <tr>
+        <td>Migracje + seed</td>
+        <td>11 s</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td>Testy (<code>npm run test:rls</code>)</td>
+        <td>210 s (Jest: 207,5 s)</td>
+        <td>292 s (Jest: 289,3 s)</td>
+      </tr>
+      <tr>
+        <td>Cały job</td>
+        <td>5 min 31 s</td>
+        <td>5 min 35 s (8 poprzednich: 4 min 12 s – 5 min 58 s)</td>
+      </tr>
+      <tr>
+        <td>Od pusha do wyniku</td>
+        <td><strong>5 min 34 s</strong></td>
+        <td><strong>10 min 58 s</strong></td>
+      </tr>
+    </table>
+
+    <h2>Bezpieczeństwo i koszt</h2>
+    <ul>
+      <li>
+        Sekrety: żadnych. Klucze należą do stosu, który znika z jobem, i są maskowane. Hasło loginów
+        E2E jest losowe dla każdego przebiegu i maskowane. Żaden adres sieci domowej.
+      </li>
+      <li>
+        Uprawnienia: <code>contents: read</code>, <code>persist-credentials: false</code>, akcje
+        przypięte do SHA, dokładna wersja CLI, nigdy <code>pull_request_target</code>.
+      </li>
+      <li>
+        Koszt: repo publiczne, standardowy runner jest darmowy. Jeden job, bez macierzy i
+        harmonogramu, limit 15 min, starsze przebiegi tego samego PR są anulowane. Jeden przebieg to
+        ok. 5,5 min runnera. Pilot uruchomił 3 przebiegi (dwa pomiarowe i jeden po commicie tego
+        raportu), razem ok. 17 min, 0 zł. Przy stałym użyciu: ok. 5,5 min na każdy push do PR.
+      </li>
+    </ul>
+
+    <h2>Otwarte</h2>
+    <ul>
+      <li>
+        Czy pilot zastąpi job self-hosted i czy ma zostać wymagany: decyzja właściciela po pilocie.
+      </li>
+      <li>
+        Job self-hosted: przebieg anulowany w trakcie (nowy push do PR) zostawia we wspólnej bazie
+        dev konta o stałych adresach, a kolejne przebiegi RLS, także innych PR-ów, są czerwone,
+        dopóki resztki nie mają 2 h (<code>STALE_AFTER_MS</code> w
+        <code>lib/testing/rls/jest.global-setup.ts</code>). Tak było 2026-12-07 rano: resztki z
+        07:16–07:22 UTC. Osobne zadanie: krótszy próg albo sprzątanie także po anulowaniu.
+      </li>
+      <li>
+        Hosted job nie widzi danych dev (stos jest pusty poza seedem): zestaw, który zakłada inne
+        dane dev, zawiedzie tu pierwszy. To zaleta (test opisuje, czego potrzebuje), ale też ryzyko
+        fałszywego alarmu.
+      </li>
+      <li>
+        <code>ubuntu-latest</code> to już obraz <code>ubuntu-26.04</code>. Strażnik kosztów nie zna
+        jeszcze nazwy <code>ubuntu-26.04</code>; jeśli ktoś ją wpisze wprost, trzeba ją dopisać do
+        listy (jest darmowa).
+      </li>
+    </ul>
+  </body>
+</html>
