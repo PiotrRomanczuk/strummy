@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { withRetry, AI_PROVIDER_RETRY_CONFIG } from '../retry';
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 
 // Default Ollama configuration
 // Local model inference is slower than cloud; larger models (e.g. gemma3:12b)
@@ -143,7 +144,7 @@ async function* completeStream(
   config: AIProviderConfig,
   signal?: AbortSignal
 ): AsyncGenerator<AIStreamChunk, void, undefined> {
-  const response = await fetch(`${config.baseUrl}/api/chat`, {
+  const response = await fetchWithTimeout(`${config.baseUrl}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -156,6 +157,8 @@ async function* completeStream(
         num_predict: request.maxTokens,
       },
     }),
+    // Time-to-first-byte limit always applies; without a caller signal the whole stream is capped too.
+    timeoutMs: config.timeout || 120000,
     signal: signal ?? AbortSignal.timeout(config.timeout || 120000),
   });
 

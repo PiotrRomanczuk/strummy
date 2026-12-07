@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { withRetry, AI_PROVIDER_RETRY_CONFIG } from '../retry';
 import { resolveOpenRouterModel } from '../model-mappings';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { logger } from '@/lib/logger';
 
 // Functional implementation
@@ -136,7 +137,7 @@ async function* completeStream(
   }
 
   try {
-    const response = await fetch(`${config.baseUrl}/chat/completions`, {
+    const response = await fetchWithTimeout(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
@@ -150,6 +151,8 @@ async function* completeStream(
         max_tokens: request.maxTokens,
         stream: true, // Enable streaming
       }),
+      // Time-to-first-byte limit always applies; without a caller signal the whole stream is capped too.
+      timeoutMs: config.timeout || 30000,
       signal: signal || AbortSignal.timeout(config.timeout || 30000),
     });
 
