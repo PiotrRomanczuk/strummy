@@ -1,0 +1,64 @@
+// Imports of a TS/TSX file and where they point. Not a gate: the runner only
+// loads *.gate.mjs. Reads comment-stripped text (object-keys.mjs), so an import
+// in a comment does not count. Specifiers: `@/x` = repo root, `./x` and `../x`
+// relative; packages resolve to nothing.
+import { posix } from 'node:path';
+import { stripComments } from './object-keys.mjs';
+
+const FROM_IMPORT = /\b(?:import|export)\s+(?:type\s+)?([^'"`;]*?)\s*from\s*(['"])([^'"]+)\2/g;
+const BARE_IMPORT = /\bimport\s*(['"])([^'"]+)\1/g;
+const CALL_IMPORT = /\b(?:require|import)\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g;
+const MOCK_CALL = /jest\s*\.\s*(?:mock|doMock|unstable_mockModule)\s*\(\s*(['"`])([^'"`]+)\1/g;
+const SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx', '/route.ts'];
+
+/** Repo-relative target of `spec` as written in `file`, or null for a package. */
+export function specifierPath(file, spec) {
+  if (spec.startsWith('@/')) return spec.slice(2);
+  if (spec.startsWith('.')) return posix.join(posix.dirname(file), spec);
+  return null;
+}
+
+/** The tracked file `spec` points to (extension and index/route forms tried), or null. */
+export function resolveSpecifier(file, spec, tracked) {
+  const base = specifierPath(file, spec);
+  if (base === null) return null;
+  return SUFFIXES.map((s) => base + s).find((candidate) => tracked.has(candidate)) ?? null;
+}
+
+/** Local names an import clause binds: `a, { b as c }`, `* as ns`. */
+function boundNames(clause) {
+  const names = [];
+  for (const part of clause.replace(/[{}]/g, ',').split(',')) {
+    const name = part
+      .trim()
+      .split(/\s+as\s+/)
+      .pop()
+      .replace(/^\*\s*as\s+/, '')
+      .trim();
+    if (/^[\w$]+$/.test(name)) names.push(name);
+  }
+  return names;
+}
+
+/** { specs, bindings }: every specifier the text imports and { local name -> specifier }. */
+export function readImports(text) {
+  const src = stripComments(text);
+  const specs = new Set();
+  const bindings = new Map();
+  for (const m of src.matchAll(FROM_IMPORT)) {
+    specs.add(m[3]);
+    boundNames(m[1]).forEach((name) => bindings.set(name, m[3]));
+  }
+  for (const m of src.matchAll(BARE_IMPORT)) specs.add(m[2]);
+  for (const m of src.matchAll(CALL_IMPORT)) specs.add(m[2]);
+  return { specs, bindings };
+}
+
+/** True when the text mocks the Supabase client (jest.mock of lib/supabase or below). */
+export function mocksSupabase(file, text) {
+  for (const m of stripComments(text).matchAll(MOCK_CALL)) {
+    const target = specifierPath(file, m[2]);
+    if (target === 'lib/supabase' || target?.startsWith('lib/supabase/')) return true;
+  }
+  return false;
+}
