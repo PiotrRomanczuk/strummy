@@ -2,6 +2,8 @@
 // `enable row level security`, a policy and a revoke from anon. Supabase grants
 // anon and authenticated every privilege on a new public table; RLS with a policy
 // is what limits rows, and the revoke closes the table to signed-out callers.
+// Partitions count as tables (the parent's policies do not protect a direct query
+// to a partition); for them the policy is optional, RLS without one denies all.
 // Only files above GATE_CUTOFF (merged migrations are immutable). One item per
 // missing piece: `<file>: public.<table>: <missing>`.
 import { readText } from './lib.mjs';
@@ -36,7 +38,7 @@ function recordRevoke(facts, text, index, schema) {
 function record(facts, text, index, schema) {
   const at = (raw) => keyOf(resolveName(parseName(raw), schema));
   const create = CREATE_TABLE.exec(text);
-  // A partition (`partition of`, or created and then attached) follows its parent, which is checked.
+  // A partition (`partition of`, or created and then attached) is still a table of its own.
   if (create && !/^temp/i.test(create[1] ?? '')) {
     const table = { ...resolveName(parseName(create[2]), schema), index };
     if (create[3]) facts.partitions.add(keyOf(table));
@@ -67,11 +69,12 @@ export function rlsViolations(file, sql) {
   eachCommand(statements, (text, index, schema) => record(facts, text, index, schema));
   const items = [];
   for (const [key, table] of facts.created) {
-    if (table.schema !== 'public' || facts.partitions.has(key) || optOut.isSkipped(table)) continue;
+    if (table.schema !== 'public' || optOut.isSkipped(table)) continue;
     // `on all tables in schema` only reaches tables that exist when it runs.
     const isRevoked = facts.anon.has(key) || facts.anonAll.some((index) => index > table.index);
     if (!facts.rls.has(key)) items.push(`${file}: ${key}: no enable row level security`);
-    if (!facts.policy.has(key)) items.push(`${file}: ${key}: no policy`);
+    if (!facts.policy.has(key) && !facts.partitions.has(key))
+      items.push(`${file}: ${key}: no policy`);
     if (!isRevoked) items.push(`${file}: ${key}: no revoke from anon`);
   }
   return items;
@@ -80,7 +83,7 @@ export function rlsViolations(file, sql) {
 const gate = {
   id: 'migration-rls',
   title: 'new migration tables without RLS, a policy or a revoke from anon',
-  why: 'A table created in public must, in the same migration, get `alter table ... enable row level security`, at least one `create policy ... on` it and `revoke ... on <table> from anon` (or `on all tables in schema public` after it). Partitions and temp tables are not checked. Only migrations above GATE_CUTOFF in gates/sql-scan.mjs are read. Opt out with a comment: `-- rls-gate: skip-table <name> <reason>` or `-- rls-gate: skip <reason>` for the file.',
+  why: 'A table created in public must, in the same migration, get `alter table ... enable row level security`, at least one `create policy ... on` it and `revoke ... on <table> from anon` (or `on all tables in schema public` after it). Partitions need RLS and the revoke too, the policy is optional for them; temp tables are not checked. Only migrations above GATE_CUTOFF in gates/sql-scan.mjs are read. Opt out with a comment: `-- rls-gate: skip-table <name> <reason>` or `-- rls-gate: skip <reason>` for the file (details: scripts/ci/README.md, "Migration gates").',
   collect(repoRoot) {
     const items = [];
     for (const file of newMigrations(repoRoot)) {

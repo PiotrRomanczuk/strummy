@@ -124,12 +124,37 @@ describe('check-gates migration-rls: which tables are checked', () => {
     expect(found()).toEqual([...missing(1, 'public.u'), ...missing(2, 'public.snap')]);
   });
 
-  it('skips partitions (partition of, or attached) but checks the parent', () => {
+  it('checks partitions (partition of, or attached) for RLS and revoke, policy optional', () => {
     mig(
       1,
       "create table public.ev (id int, at date) partition by range (at);\ncreate table public.ev_26 partition of public.ev for values from ('2026-01-01') to ('2027-01-01');\ncreate table public.ev_27 (id int, at date);\nalter table only public.ev attach partition public.ev_27 for values from ('2027-01-01') to ('2028-01-01');\n"
     );
-    expect(found()).toEqual(missing(1, 'public.ev'));
+    expect(found()).toEqual(
+      [
+        ...missing(1, 'public.ev'),
+        `${file(1)}: public.ev_26: no enable row level security`,
+        `${file(1)}: public.ev_26: no revoke from anon`,
+        `${file(1)}: public.ev_27: no enable row level security`,
+        `${file(1)}: public.ev_27: no revoke from anon`,
+      ].sort()
+    );
+  });
+
+  it('passes a partition with RLS and revoke but no policy; skip-table exempts one', () => {
+    mig(
+      1,
+      [
+        'create table public.ev (id int) partition by range (id);',
+        'alter table public.ev enable row level security;',
+        'create policy p on public.ev for select using (true);',
+        'create table public.ev_1 partition of public.ev for values from (1) to (2);',
+        'alter table public.ev_1 enable row level security;',
+        'create table public.ev_2 partition of public.ev for values from (2) to (3);',
+        '-- rls-gate: skip-table public.ev_2 reached only through the parent',
+        'revoke all on table public.ev, public.ev_1 from anon;',
+      ].join('\n')
+    );
+    expect(found()).toEqual([]);
   });
 });
 
