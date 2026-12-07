@@ -1,0 +1,94 @@
+/**
+ * `submitTeacherLead` against the real dev database: the action, the
+ * `submit_teacher_lead` function and the table. Only SMTP is faked (and
+ * `next/headers`, which jest.config.rls.ts maps for every suite).
+ */
+import transporter from '@/lib/email/smtp-client';
+import { actAsAnonymous, createServiceClient, describeIfRls } from '@/lib/testing/rls';
+
+import { submitTeacherLead } from './teacher-leads';
+
+jest.mock('@/lib/email/smtp-client', () => ({
+  __esModule: true,
+  default: { sendMail: jest.fn() },
+  MAIL_FROM: 'from@example.com',
+  MAIL_REPLY_TO: 'owner@example.com',
+  isSmtpConfigured: () => true,
+}));
+
+const sendMail = transporter.sendMail as jest.Mock;
+
+describeIfRls('submitTeacherLead — action against the dev database', () => {
+  const service = createServiceClient();
+  const token = `${Date.now()}`;
+  const email = (label: string) => `action-${label}-${token}@example.com`;
+  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp'].map(email);
+
+  const rowsFor = async (address: string) => {
+    const { data, error } = await service.from('teacher_leads').select('*').eq('email', address);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  };
+
+  beforeEach(() => {
+    actAsAnonymous();
+    sendMail.mockResolvedValue({});
+  });
+
+  afterAll(async () => {
+    const leads = await service.from('teacher_leads').delete().in('email', emails);
+    const limits = await service.from('auth_rate_limits').delete().in('identifier', emails);
+    const failed = leads.error ?? limits.error;
+    if (failed) throw new Error(`cleanup failed: ${failed.message}`);
+  });
+
+  it('stores the lead of an anonymous visitor and notifies the owner', async () => {
+    const result = await submitTeacherLead({
+      fullName: 'Anna Testowa',
+      email: email('ok'),
+      wantsContact: true,
+      source: 'facebook',
+    });
+
+    expect(result).toEqual({ success: true });
+    const [row] = await rowsFor(email('ok'));
+    expect(row).toMatchObject({ full_name: 'Anna Testowa', source: 'facebook' });
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ replyTo: email('ok') }));
+  });
+
+  it('returns the validation key as the error and writes nothing', async () => {
+    const result = await submitTeacherLead({ fullName: 'A', email: email('invalid') });
+
+    expect(result).toEqual({ error: 'validation.nameRequired' });
+    expect(await rowsFor(email('invalid'))).toHaveLength(0);
+  });
+
+  it('writes and sends nothing when the hidden field is filled', async () => {
+    await submitTeacherLead({
+      fullName: 'Bot Testowy',
+      email: email('honeypot'),
+      website: 'http://spam.example' as '',
+    });
+
+    expect(await rowsFor(email('honeypot'))).toHaveLength(0);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('reports the hourly cap with its own key', async () => {
+    const lead = { fullName: 'Spam Testowy', email: email('cap') };
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(await submitTeacherLead(lead)).toEqual({ success: true });
+    }
+
+    expect(await submitTeacherLead(lead)).toEqual({ error: 'errors.rateLimited' });
+  });
+
+  it('keeps the success when the owner notification fails', async () => {
+    sendMail.mockRejectedValue(new Error('relay down'));
+
+    const result = await submitTeacherLead({ fullName: 'Ola Testowa', email: email('smtp') });
+
+    expect(result).toEqual({ success: true });
+    expect(await rowsFor(email('smtp'))).toHaveLength(1);
+  });
+});

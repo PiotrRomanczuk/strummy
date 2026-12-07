@@ -9,6 +9,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import FormAlert from '@/components/shared/FormAlert';
 import { submitTeacherLead } from '@/app/actions/teacher-leads';
+import { isActionError } from '@/lib/api/action-result';
 import { TeacherLeadFields, type LeadFieldValues } from './TeacherLeadForm.Fields';
 
 const EMPTY: LeadFieldValues = {
@@ -59,11 +60,11 @@ export const TeacherLeadForm = () => {
     });
 
     setSubmitting(false);
-    if (result.success) {
-      setDone(true);
+    if (isActionError(result)) {
+      setError(result.error);
       return;
     }
-    setError(result.error ?? 'errors.generic');
+    setDone(true);
   };
 
   if (done) {

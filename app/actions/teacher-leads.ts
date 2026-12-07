@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import type { ActionResult } from '@/lib/api/action-result';
 import transporter, { MAIL_FROM, MAIL_REPLY_TO, isSmtpConfigured } from '@/lib/email/smtp-client';
 import { LOCALE_COOKIE, isAppLocale, resolveLocaleFromAcceptLanguage } from '@/i18n/locales';
 import {
@@ -14,11 +15,8 @@ import {
 import { generateTeacherLeadNotificationHtml } from '@/lib/email/templates/teacher-lead-notification';
 import { cookies } from 'next/headers';
 
-export interface SubmitTeacherLeadResult {
-  success: boolean;
-  /** i18n key, not prose — the form renders it through next-intl. */
-  error?: string;
-}
+/** `error` of the refusal is an i18n key, not prose — the form renders it through next-intl. */
+export type SubmitTeacherLeadResult = ActionResult<{ success: true }>;
 
 /**
  * Public interest form. Callable with no session at all, and deliberately NOT
@@ -33,7 +31,7 @@ export async function submitTeacherLead(
 ): Promise<SubmitTeacherLeadResult> {
   const parsed = TeacherLeadFormSchema.safeParse(formData);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? 'validation.generic' };
+    return { error: parsed.error.issues[0]?.message ?? 'validation.generic' };
   }
 
   // Honeypot: report success so a bot has nothing to tune against, and write
@@ -63,7 +61,7 @@ export async function submitTeacherLead(
     // cap; the cap is the only one a valid form can hit, so say so.
     const isRateLimited = error.message.includes('too many submissions');
     logger.error('[teacher-leads] submit failed', { message: error.message });
-    return { success: false, error: isRateLimited ? 'errors.rateLimited' : 'errors.generic' };
+    return { error: isRateLimited ? 'errors.rateLimited' : 'errors.generic' };
   }
 
   // Best-effort: a lead is already safely stored, so a dead SMTP relay must not
