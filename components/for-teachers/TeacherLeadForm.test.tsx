@@ -95,4 +95,62 @@ describe('TeacherLeadForm', () => {
     fireEvent.change(screen.getByTestId('lead-email'), { target: { value: 'anna@fixed.com' } });
     expect(screen.queryByText(messages.ForTeachers.errors.generic)).not.toBeInTheDocument();
   });
+
+  it('shows each validation message under its field and focuses the first one', () => {
+    renderForm();
+    fireEvent.change(screen.getByTestId('lead-name'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByTestId('lead-email'), { target: { value: 'anna@' } });
+    fireEvent.click(screen.getByTestId('lead-submit'));
+
+    const { validation } = messages.ForTeachers;
+    expect(screen.getByTestId('lead-name')).toHaveAccessibleDescription(validation.nameRequired);
+    expect(screen.getByTestId('lead-email')).toHaveAccessibleDescription(validation.emailInvalid);
+    expect(screen.getByTestId('lead-name')).toHaveFocus();
+    expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
+  it('validates a filled field on blur and leaves an empty one alone', () => {
+    renderForm();
+    fireEvent.blur(screen.getByTestId('lead-name'));
+    expect(screen.getByTestId('lead-name')).not.toHaveAttribute('aria-invalid');
+
+    fireEvent.change(screen.getByTestId('lead-email'), { target: { value: 'anna@' } });
+    fireEvent.blur(screen.getByTestId('lead-email'));
+    expect(screen.getByTestId('lead-email')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('locks the form while sending', () => {
+    mockSubmit.mockReturnValue(new Promise(() => undefined));
+    renderForm();
+    fillRequired();
+    fireEvent.click(screen.getByTestId('lead-submit'));
+
+    expect(screen.getByTestId('lead-submit')).toHaveTextContent(
+      messages.ForTeachers.form.submitting
+    );
+    expect(screen.getByTestId('lead-submit')).toBeDisabled();
+    expect(screen.getByTestId('lead-name')).toBeDisabled();
+  });
+
+  it('keeps the typed data and offers a retry when the network fails', async () => {
+    mockSubmit.mockRejectedValue(new Error('offline'));
+    renderForm();
+    fillRequired();
+    fireEvent.click(screen.getByTestId('lead-submit'));
+
+    await waitFor(() =>
+      expect(screen.getByText(messages.ForTeachers.errors.generic)).toBeInTheDocument()
+    );
+    expect(screen.getByTestId('lead-submit')).toHaveTextContent(messages.ForTeachers.form.retry);
+    expect(screen.getByTestId('lead-name')).toHaveValue('Anna Kowalska');
+  });
+
+  it('counts the free-text field and links the beta notice', () => {
+    renderForm();
+    fireEvent.change(screen.getByTestId('lead-pain'), { target: { value: 'abcd' } });
+
+    expect(screen.getByTestId('lead-pain-count')).toHaveTextContent('4 / 1000');
+    const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(links).toContain('/beta');
+  });
 });

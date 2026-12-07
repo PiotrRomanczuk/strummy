@@ -2500,9 +2500,11 @@
         "placeholder": "Dopytywanie kto co ćwiczył, przepisywanie tego samego zadania, szukanie notatek sprzed miesiąca…"
       },
       "consent": "Możesz do mnie pisać w sprawie Strummy",
+      "retry": "Wyślij ponownie",
+      "honeypot": "Strona WWW",
       "submit": "Wyślij",
       "submitting": "Wysyłam…",
-      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz notę o becie."
+      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz <beta>notę o becie</beta>."
     },
     "success": {
       "heading": "Dziękuję — wiadomość dotarła",
