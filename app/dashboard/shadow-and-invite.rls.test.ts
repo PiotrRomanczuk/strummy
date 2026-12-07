@@ -1,0 +1,186 @@
+/**
+ * createShadowUser and the invite scope (PR #1344) under real sessions
+ * (`actAs`) on the dev stack. The actions write with the service role, so
+ * their own checks are the access control; rows are read back with the
+ * service role. Only the e-mail send and the auth-event log are faked.
+ *
+ * @see lib/services/shadow-profile.ts
+ * @see lib/auth/invite-scope.ts
+ */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { mayInviteProfile, INVITE_OUT_OF_SCOPE } from '@/lib/auth/invite-scope';
+import {
+  actAs,
+  describeIfRls,
+  RLS_EMAIL_DOMAIN,
+  seedTwoTeachers,
+  type TwoTeacherFixture,
+} from '@/lib/testing/rls';
+import { SHADOW_ADDRESS_TAKEN } from '@/lib/services/shadow-profile';
+import type { Database } from '@/types/database.types';
+import { createShadowUser, sendUserInvite } from './actions';
+
+const mockDispatchInvite = jest.fn();
+jest.mock('@/lib/auth/invite-delivery', () => ({
+  ...jest.requireActual('@/lib/auth/invite-delivery'),
+  dispatchInvite: (...args: unknown[]) => mockDispatchInvite(...args),
+}));
+// The logger writes auth_events rows; a test run leaves none behind.
+jest.mock('@/lib/auth/auth-event-logger', () => ({
+  ...jest.requireActual('@/lib/auth/auth-event-logger'),
+  logInviteSent: jest.fn(),
+  logInviteFailed: jest.fn(),
+  logShadowUserCreated: jest.fn(),
+}));
+
+type Client = SupabaseClient<Database>;
+const RUN = `rls-shadow-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const PROFILE_COLUMNS =
+  'id, user_id, email, invite_email, full_name, is_shadow, is_student, is_teacher, is_admin, is_parent';
+
+describeIfRls('shadow students and invite scope on the real database', () => {
+  let fx: TwoTeacherFixture;
+  const createdProfileIds: string[] = [];
+
+  const profilesWithEmail = async (address: string) => {
+    const { data, error } = await fx.service
+      .from('profiles')
+      .select(PROFILE_COLUMNS)
+      .eq('email', address);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  };
+
+  /** Collects every profile holding `address`, so afterAll deletes it even if an assertion failed. */
+  const collect = async (address: string) => {
+    const rows = await profilesWithEmail(address);
+    for (const row of rows) {
+      if (!createdProfileIds.includes(row.id)) createdProfileIds.push(row.id);
+    }
+    return rows;
+  };
+
+  const activeLink = async (teacherId: string, studentId: string) => {
+    const { data } = await fx.service
+      .from('teacher_student_links')
+      .select('id')
+      .eq('teacher_id', teacherId)
+      .eq('student_id', studentId)
+      .is('ended_at', null);
+    return (data ?? []).length === 1;
+  };
+
+  /** A shadow student created by teacher A through the action. */
+  const shadowOfTeacherA = async (label: string) => {
+    const address = `${RUN}-${label}@${RLS_EMAIL_DOMAIN}`;
+    await actAs(fx.teacherA);
+    try {
+      return { address, result: await createShadowUser(address) };
+    } finally {
+      await collect(address);
+    }
+  };
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+  }, 60_000);
+
+  beforeEach(() => {
+    mockDispatchInvite.mockResolvedValue(null);
+  });
+
+  afterAll(async () => {
+    if (!fx) return;
+    const failures: string[] = [];
+    if (createdProfileIds.length > 0) {
+      const links = await fx.service
+        .from('teacher_student_links')
+        .delete()
+        .in('student_id', createdProfileIds);
+      if (links.error) failures.push(`links: ${links.error.message}`);
+      const profiles = await fx.service.from('profiles').delete().in('id', createdProfileIds);
+      if (profiles.error) failures.push(`profiles: ${profiles.error.message}`);
+    }
+    await fx.cleanup();
+    if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
+  });
+
+  it('teacher A creates a shadow student for a new address, linked to teacher A', async () => {
+    const { address, result } = await shadowOfTeacherA('new');
+
+    expect(result).toEqual({ success: true, userId: expect.any(String) });
+    const rows = await profilesWithEmail(address);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: result.userId,
+        user_id: null,
+        is_shadow: true,
+        is_student: true,
+        is_teacher: false,
+        is_admin: false,
+        invite_email: address,
+      }),
+    ]);
+    expect(await activeLink(fx.teacherA.id, result.userId)).toBe(true);
+    expect(await activeLink(fx.teacherB.id, result.userId)).toBe(false);
+  });
+
+  it("refuses an address another profile holds and leaves that profile's row unchanged", async () => {
+    const taken = fx.studentB1.email;
+    const before = await profilesWithEmail(taken);
+    expect(before).toHaveLength(1);
+
+    await actAs(fx.teacherA);
+    await expect(createShadowUser(taken)).rejects.toThrow(SHADOW_ADDRESS_TAKEN);
+    // Written differently, the same address is still taken.
+    await expect(createShadowUser(`  ${taken.toUpperCase()} `)).rejects.toThrow(
+      SHADOW_ADDRESS_TAKEN
+    );
+
+    expect(await profilesWithEmail(taken)).toEqual(before);
+    expect(await activeLink(fx.teacherA.id, fx.studentB1.id)).toBe(false);
+  });
+
+  it("mayInviteProfile: teacher A may invite own student, not teacher B's", async () => {
+    const service = fx.service as unknown as Client;
+    const teacherA = fx.teacherA.client as unknown as Client;
+    const actorA = { profileId: fx.teacherA.id, isAdmin: false };
+
+    await expect(mayInviteProfile(teacherA, service, actorA, fx.studentA1.id)).resolves.toBe(true);
+    await expect(mayInviteProfile(teacherA, service, actorA, fx.studentB1.id)).resolves.toBe(false);
+    // Another teacher is not a student of A either.
+    await expect(mayInviteProfile(teacherA, service, actorA, fx.teacherB.id)).resolves.toBe(false);
+  });
+
+  it("sendUserInvite: teacher A cannot invite teacher B's student; nothing is sent", async () => {
+    await actAs(fx.teacherA);
+    await expect(sendUserInvite(fx.studentB1.id)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
+  });
+
+  it('sendUserInvite: teacher A invites own shadow student; teacher B cannot', async () => {
+    const { address, result } = await shadowOfTeacherA('invite');
+
+    await actAs(fx.teacherB);
+    await expect(sendUserInvite(result.userId)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
+
+    await actAs(fx.teacherA);
+    await expect(sendUserInvite(result.userId)).resolves.toEqual({
+      success: true,
+      delivery: 'invite',
+    });
+    expect(mockDispatchInvite).toHaveBeenCalledTimes(1);
+    expect(mockDispatchInvite).toHaveBeenCalledWith(
+      expect.anything(),
+      address,
+      'invite',
+      expect.any(String),
+      { inviter_name: expect.stringContaining('RLS teacher') }
+    );
+  });
+});
