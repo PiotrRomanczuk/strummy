@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 
 import { createClient } from '@/lib/supabase/server';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
 import type { ActionResult } from '@/lib/api/action-result';
 import transporter, { MAIL_FROM, MAIL_REPLY_TO, isSmtpConfigured } from '@/lib/email/smtp-client';
 import { LOCALE_COOKIE, isAppLocale, resolveLocaleFromAcceptLanguage } from '@/i18n/locales';
@@ -14,6 +14,8 @@ import {
 } from '@/schemas/TeacherLeadSchema';
 import { generateTeacherLeadNotificationHtml } from '@/lib/email/templates/teacher-lead-notification';
 import { cookies } from 'next/headers';
+
+const log = createLogger('teacher-leads');
 
 /** `error` of the refusal is an i18n key, not prose — the form renders it through next-intl. */
 export type SubmitTeacherLeadResult = ActionResult<{ success: true }>;
@@ -37,7 +39,7 @@ export async function submitTeacherLead(
   // Honeypot: report success so a bot has nothing to tune against, and write
   // nothing. A real submission can never populate this field.
   if (parsed.data.website) {
-    logger.info('[teacher-leads] honeypot submission dropped');
+    log.info('honeypot submission dropped', { action: 'submit' });
     return { success: true };
   }
 
@@ -60,20 +62,23 @@ export async function submitTeacherLead(
     // The function raises check_violation for both bad input and the hourly
     // cap; the cap is the only one a valid form can hit, so say so.
     const isRateLimited = error.message.includes('too many submissions');
-    logger.error('[teacher-leads] submit failed', { message: error.message });
+    log.error('submit failed', undefined, { action: 'submit', code: error.code, isRateLimited });
     return { error: isRateLimited ? 'errors.rateLimited' : 'errors.generic' };
   }
 
   // Best-effort: a lead is already safely stored, so a dead SMTP relay must not
   // turn a successful submission into a visible failure.
-  void notifyOwner(parsed.data, String(data), locale).catch((notifyError) => {
-    logger.error('[teacher-leads] owner notification failed', {
-      message: notifyError instanceof Error ? notifyError.message : String(notifyError),
-    });
+  const leadId = String(data);
+  void notifyOwner(parsed.data, leadId, locale).catch((notifyError) => {
+    // A relay's message can quote the recipient, so only its codes are logged.
+    const { code, responseCode } = (notifyError ?? {}) as MailFailure;
+    log.error('owner notification failed', undefined, { leadId, code, responseCode });
   });
 
   return { success: true };
 }
+
+type MailFailure = { code?: string; responseCode?: number };
 
 async function resolveLocale(): Promise<string> {
   const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
@@ -87,7 +92,7 @@ async function notifyOwner(
   locale: string
 ): Promise<void> {
   if (!isSmtpConfigured()) {
-    logger.warn('[teacher-leads] SMTP not configured — skipping owner notification');
+    log.warn('SMTP not configured, skipping owner notification', { leadId });
     return;
   }
 

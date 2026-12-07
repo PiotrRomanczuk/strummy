@@ -84,11 +84,22 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
   });
 
   it('keeps the success when the owner notification fails', async () => {
-    sendMail.mockRejectedValue(new Error('relay down'));
+    sendMail.mockRejectedValue(
+      Object.assign(new Error(`rejected <${email('smtp')}>`), { responseCode: 550 })
+    );
+    const written: string[] = [];
+    const stdout = jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
 
     const result = await submitTeacherLead({ fullName: 'Ola Testowa', email: email('smtp') });
 
     expect(result).toEqual({ success: true });
     expect(await rowsFor(email('smtp'))).toHaveLength(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    stdout.mockRestore();
+    expect(written.join('')).toContain('owner notification failed');
+    expect(written.join('')).not.toContain(email('smtp'));
   });
 });
