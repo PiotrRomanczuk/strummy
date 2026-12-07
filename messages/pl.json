@@ -3004,13 +3004,63 @@
     "acceptSignedInBody": "To zaproszenie jest dla innego konta. Wyloguj się na tym urządzeniu, żeby je przyjąć; Twoje konto pozostanie bez zmian.",
     "acceptSignOutContinue": "Wyloguj i kontynuuj",
     "acceptKeepSession": "Wróć do mojego pulpitu",
-    "acceptSigningOut": "Wylogowywanie…"
+    "acceptSigningOut": "Wylogowywanie…",
+    "acceptEyebrow": "Zaproszenie",
+    "acceptWelcome": "Witaj.",
+    "acceptWelcomeName": "Witaj, <em>{name}</em>.",
+    "acceptIntro": "Ustaw hasło do swojego konta. Zobaczysz w nim plan każdej lekcji, zadania na tydzień i nagrania do ćwiczeń.",
+    "acceptLogin": "Twój login",
+    "acceptPasswordLabel": "Hasło",
+    "acceptShow": "Pokaż",
+    "acceptHide": "Ukryj",
+    "acceptRule_length": "8 znaków",
+    "acceptRule_letter": "litera",
+    "acceptRule_number": "cyfra",
+    "acceptMismatch": "Hasła się różnią. Wpisz je jeszcze raz.",
+    "acceptMatch": "Hasła są takie same",
+    "acceptSaving": "Zapisujemy hasło…",
+    "acceptHaveAccount": "Masz już hasło?",
+    "acceptNotYou": "Nie Ty?",
+    "acceptWriteTeacher": "Napisz do nauczyciela",
+    "inviteExpiredTitle": "Ten link już <em>wygasł</em>.",
+    "inviteExpiredBody": "Linki z zaproszeniem działają przez ograniczony czas. Twoje konto czeka, potrzebny jest tylko nowy link.",
+    "inviteInvalidTitle": "Ten link nie działa.",
+    "inviteInvalidBody": "Najczęściej jest niepełny. Otwórz go jeszcze raz prosto z maila, przyciskiem „Przyjmij zaproszenie”.",
+    "inviteHavePassword": "Mam już hasło, zaloguj mnie",
+    "acceptGateEyebrow": "Zaproszenie dla innego konta",
+    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto."
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
     "title": "Nie ma takiej strony",
     "body": "Strona, której szukasz, nie istnieje albo została przeniesiona.",
     "cta": "Wróć do panelu"
+  },
+  "RouteError": {
+    "title": "Nie udało się wczytać {place}",
+    "hint": "Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.",
+    "codeHint": "Podaj mu ten kod:",
+    "retry": "Spróbuj ponownie",
+    "back": "Wróć do panelu",
+    "places": {
+      "page": "tej strony",
+      "admin": "panelu administratora",
+      "ai": "asystenta AI",
+      "assignments": "zadań",
+      "calendar": "kalendarza",
+      "fretboard": "gryfu",
+      "lessons": "lekcji",
+      "logs": "dzienników",
+      "notifications": "powiadomień",
+      "practice": "ćwiczeń",
+      "profile": "profilu",
+      "repertoire": "repertuaru",
+      "settings": "ustawień",
+      "skills": "umiejętności",
+      "songs": "utworów",
+      "theory": "teorii",
+      "users": "użytkowników"
+    }
   },
   "RepertoireStats": {
     "title": "Statystyki repertuaru",
@@ -4068,6 +4118,62 @@
       "title": "Twoje konto nauczyciela czeka na zatwierdzenie",
       "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
       "signOut": "Wyloguj się"
+    }
+  },
+  "StatusBadge": {
+    "lesson": {
+      "SCHEDULED": "Zaplanowana",
+      "IN_PROGRESS": "W trakcie",
+      "COMPLETED": "Zakończona",
+      "CANCELLED": "Odwołana"
+    },
+    "lessonDerived": {
+      "overdue": "Zaległa",
+      "awaiting_confirmation": "Czeka na potwierdzenie"
+    },
+    "assignment": {
+      "not_started": "Nierozpoczęte",
+      "in_progress": "W trakcie",
+      "completed": "Ukończone",
+      "overdue": "Zaległe",
+      "cancelled": "Anulowane"
+    },
+    "songProgress": {
+      "to_learn": "Do nauki",
+      "started": "Rozpoczęty",
+      "remembered": "Zapamiętany",
+      "slow_tempo": "Wolne tempo",
+      "with_author": "Gra z nagraniem",
+      "mastered": "Opanowany"
+    },
+    "purchase": {
+      "pending": "Do zapłaty",
+      "paid": "Opłacony",
+      "cancelled": "Anulowany",
+      "disabled": "Wyłączony"
+    },
+    "student": {
+      "active": "Aktywny",
+      "archived": "Zarchiwizowany",
+      "shadow": "Nieodebrany",
+      "invited": "Zaproszenie wysłane"
+    },
+    "studentPipeline": {
+      "lead": "Zapytanie",
+      "trial": "Lekcja próbna",
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "churned": "Zrezygnował"
+    },
+    "health": {
+      "on_track": "W normie",
+      "watch": "Wymaga uwagi",
+      "at_risk": "Zagrożony"
+    },
+    "songRequest": {
+      "pending": "Oczekuje",
+      "approved": "Przyjęta",
+      "rejected": "Odrzucona"
     }
   }
 }

@@ -88,6 +88,7 @@ describe('authenticateRequest', () => {
 
       expect(result.status).toBe(200);
       expect(result.user).toEqual(MOCK_USER);
+      expect(result.via).toBe('session');
     });
 
     it('returns 401 when there is no valid session', async () => {
@@ -127,6 +128,7 @@ describe('authenticateRequest', () => {
 
       expect(result.status).toBe(200);
       expect(result.user).toEqual(MOCK_USER);
+      expect(result.via).toBe('api-key');
       expect(createAdminClient).toHaveBeenCalled();
       // Never queries the DB with the plaintext key — only its hash.
       expect(createClient).not.toHaveBeenCalled();
@@ -191,6 +193,7 @@ describe('authenticateRequest', () => {
 
       expect(result.status).toBe(200);
       expect(result.user).toEqual(MOCK_USER);
+      expect(result.via).toBe('session');
       expect(createAdminClient).not.toHaveBeenCalled();
     });
 

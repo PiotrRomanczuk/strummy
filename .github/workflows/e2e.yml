@@ -307,7 +307,11 @@ jobs:
   db-parity:
     needs: [guard]
     if: needs.guard.outputs.trusted == 'true' && github.event_name != 'push'
-    runs-on: [self-hosted, e2e]
+    # e2e-light, not e2e (2026-12-07): it only reads schemas, and the e2e
+    # runner was the queue — median wait 52 min, 90th percentile 3.6 h, while
+    # e2e-light sat mostly idle. One runner runs one job at a time, so the fixed
+    # scratch database name (strummy_parity_shadow) still cannot collide.
+    runs-on: [self-hosted, e2e-light]
     timeout-minutes: 5
     env:
       E2E_DEV_DB_CONTAINER: ${{ github.base_ref == 'main' && 'supabase_db_StrummyTest' || 'supabase_db_StrummyDevelopment' }}
