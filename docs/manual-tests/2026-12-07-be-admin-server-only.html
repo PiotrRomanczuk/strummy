@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Moduły z kluczem serwisowym tylko po stronie serwera (reguły 12 i 22)</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 900px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1c1b19;
+        background: #fbfaf6;
+      }
+      h1 {
+        font-size: 26px;
+        margin-bottom: 4px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-top: 32px;
+      }
+      .meta {
+        color: #6b675f;
+        font-size: 14px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0;
+        font-size: 14px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd8cc;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f1eee5;
+      }
+      code {
+        background: #f1eee5;
+        padding: 1px 4px;
+        border-radius: 3px;
+        font-size: 14px;
+      }
+      pre {
+        background: #f1eee5;
+        padding: 10px 12px;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 13px;
+      }
+      .ok {
+        color: #2f6b2f;
+        font-weight: 600;
+      }
+      .warn {
+        color: #8a5a00;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Moduły z kluczem serwisowym tylko po stronie serwera</h1>
+    <p class="meta">
+      2026-12-07 · gałąź <code>refactor/be-admin-server-only</code> ·
+      <code>docs/BACKEND_STANDARDS.md</code> reguły 12 i 22
+    </p>
+
+    <h2>Co zrobione</h2>
+    <ul>
+      <li>
+        <code>lib/supabase/admin.ts</code> oraz każdy plik w <code>lib/</code>, który sam woła
+        <code>createAdminClient()</code> albo sam składa klienta lub nagłówki z kluczem serwisowym,
+        zaczyna się od <code>import 'server-only'</code> (23 pliki, lista niżej). Import takiego
+        modułu z komponentu klienckiego (<code>'use client'</code>) kończy teraz
+        <code>next build</code> błędem.
+      </li>
+      <li>
+        Pliki, które tylko przyjmują klienta parametrem albo biorą z <code>admin.ts</code> sam typ
+        (<code>calcom-family.ts</code>, <code>calcom-intake.helpers.ts</code>,
+        <code>calcom-teacher.ts</code>, <code>invite-delivery.ts</code>,
+        <code>lesson-transcript-matching.ts</code>, <code>weekly-insights.ts</code>), zostają bez
+        zmian.
+      </li>
+      <li>
+        <b>Logger:</b> fasadę <code>lib/logger</code> importują też komponenty klienckie, więc
+        backend Pino nie może importować strumienia
+        <code>system_logs</code> (<code>supabase-destination.ts</code>, który teraz jest
+        <code>server-only</code>) — build by tego nie przepuścił. Strumień podpina teraz
+        <code>instrumentation.ts</code> w gałęzi <code>NEXT_RUNTIME === 'nodejs'</code> (<code
+          >attachPersistStream</code
+        >
+        w <code>lib/logger/pino-backend.ts</code>); backend tylko przekazuje linie warn/error do
+        tego, co podpięto. Na serwerze Next.js zapis do <code>system_logs</code> działa jak
+        wcześniej (dalej wyłącza go <code>SYSTEM_LOGS_PERSIST=off</code>, w dev nadal nie ma
+        zapisu).
+      </li>
+      <li>
+        <b>Zmiana poza aplikacją:</b> skrypty <code>tsx</code> i Jest nie podpinają strumienia, więc
+        ich warn/error idą tylko na stdout (wcześniej skrypt bez
+        <code>NODE_ENV=development</code> zapisywał je też do <code>system_logs</code>). Dzięki temu
+        skrypty, które używają loggera (backfille, sync Drive, testy maili), dalej się uruchamiają
+        mimo <code>server-only</code> w <code>admin.ts</code>.
+      </li>
+      <li>
+        Test <code>lib/logger/pino-backend.unit.test.ts</code>: podpięty strumień dostaje warn i
+        error (bez info), brak strumienia = tylko stdout bez błędu, strumień podpięty po zbudowaniu
+        loggera też dostaje linie, <code>SYSTEM_LOGS_PERSIST=off</code> nic nie przekazuje, a
+        <code>register()</code> z <code>instrumentation.ts</code> podpina
+        <code>supabaseLogStream</code> tylko przy <code>NEXT_RUNTIME=nodejs</code> (nie na edge).
+      </li>
+      <li>
+        Jest: <code>next/jest</code> już mapuje <code>server-only</code> na pusty moduł (wszystkie
+        trzy konfiguracje używają <code>nextJest</code>), więc nie ma nowego mapowania ani nowych
+        <code>jest.mock</code>.
+      </li>
+      <li>
+        Formatowanie: hook prettier (ten sam, co w <code>lint-staged</code>) przeformatował przy
+        okazji <code>account-lockout.ts</code>, <code>email/rate-limiter.ts</code>,
+        <code>student-activity-helpers.ts</code>, <code>lesson-transcript-draft-access.ts</code> i
+        cudzysłowy w <code>instrumentation.ts</code> — tylko białe znaki i cudzysłowy (<code
+          >git diff -w</code
+        >).
+      </li>
+    </ul>
+
+    <h2>Pliki z dodanym <code>import 'server-only'</code></h2>
+    <table>
+      <tr>
+        <th>Obszar</th>
+        <th>Pliki</th>
+      </tr>
+      <tr>
+        <td>Supabase</td>
+        <td><code>lib/supabase/admin.ts</code></td>
+      </tr>
+      <tr>
+        <td>Auth</td>
+        <td>
+          <code>lib/auth/account-lockout.ts</code>, <code>lib/auth/api-auth.ts</code>,
+          <code>lib/auth/rate-limiter.ts</code>
+        </td>
+      </tr>
+      <tr>
+        <td>E-mail</td>
+        <td><code>lib/email/rate-limiter.ts</code>, <code>lib/email/retry-handler.ts</code></td>
+      </tr>
+      <tr>
+        <td>Logger</td>
+        <td><code>lib/logger/supabase-destination.ts</code></td>
+      </tr>
+      <tr>
+        <td>Google</td>
+        <td><code>lib/google.ts</code></td>
+      </tr>
+      <tr>
+        <td>Serwisy</td>
+        <td>
+          <code>assignment-completion-notifier.ts</code>, <code>calcom-booking-changes.ts</code>,
+          <code>calcom.ts</code>, <code>calendar-reconcile.ts</code>,
+          <code>calendar-sync-service.ts</code>, <code>google-calendar-sync.ts</code>,
+          <code>lesson-transcript-draft-access.ts</code>, <code>notification-guardian.ts</code>,
+          <code>notification-helpers.ts</code>, <code>song-analytics.ts</code>,
+          <code>student-activity-helpers.ts</code>, <code>student-activity-service.ts</code>,
+          <code>webhook-renewal.ts</code> (wszystkie w <code>lib/services/</code>)
+        </td>
+      </tr>
+      <tr>
+        <td>Routing bazy</td>
+        <td>
+          <code>lib/database/middleware.ts</code> (klient z kluczem serwisowym),
+          <code>lib/database/connection.ts</code> (nagłówki z kluczem serwisowym)
+        </td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <h3>1. Build przechodzi</h3>
+    <pre>npm run build</pre>
+    <p>
+      Oczekiwane: <span class="ok">✓ Compiled successfully</span>, brak błędu o
+      <code>server-only</code>.
+    </p>
+
+    <h3>2. Próbny import modułu admina w komponencie klienckim psuje build</h3>
+    <p>
+      Na chwilę dopisz do <code>app/dashboard/error.tsx</code> (plik ma <code>'use client'</code>):
+    </p>
+    <pre>
+import { createAdminClient } from '@/lib/supabase/admin';
+void createAdminClient;</pre>
+    <pre>npm run build</pre>
+    <p>
+      Oczekiwane: <span class="warn">Build error occurred</span>, wskazany
+      <code>./lib/supabase/admin.ts:1:1 import 'server-only'</code> i ślad importu
+      <code>[Client Component Browser]</code> / <code>[Client Component SSR]</code> przez
+      <code>app/dashboard/error.tsx</code>. Sprawdzone 2026-12-07: dokładnie ten błąd. Potem cofnij
+      zmianę: <code>git checkout -- app/dashboard/error.tsx</code>.
+    </p>
+
+    <h3>3. Strumień <code>system_logs</code> jest tylko w kodzie serwera</h3>
+    <pre>
+npm run build
+grep -rl "supabase-log-destination" .next/static | wc -l   # 0
+grep -rl "supabase-log-destination" .next/server | head    # tylko chunk serwera</pre>
+
+    <h3>4. Zapis do <code>system_logs</code> na serwerze (dev stack)</h3>
+    <p>
+      Nie sprawdzone lokalnie (worktree bez <code>.env.local</code>). Na buildzie produkcyjnym
+      (<code>npm run build &amp;&amp; npm start</code> z <code>.env.local</code> wskazującym
+      <b>tylko</b> dev stack, bez <code>SYSTEM_LOGS_PERSIST=off</code>) wywołaj akcję, która
+      zapisuje warn albo error w logach serwera. Po ok. 5 s w
+      <code>select * from system_logs order by occurred_at desc limit 5</code> na dev stacku jest ta
+      linia. Na produkcji: po wdrożeniu nowe wpisy warn/error w <code>system_logs</code>
+      pojawiają się jak przed zmianą.
+    </p>
+
+    <h3>5. Skrypty z loggerem dalej startują</h3>
+    <pre>
+npx tsx -e "import('./lib/services/song-suggestions.ts').then(async () =&gt; { const m = await import('./lib/logger/index.ts'); m.logger.warn('probe'); console.log('OK'); })"</pre>
+    <p>
+      Oczekiwane: linia JSON z <code>"msg":"probe"</code> i <code>OK</code>. Skrypty importujące
+      <code>@/lib/supabase/admin</code> wprost (<code>scripts/development/calendar-sync.ts</code>,
+      <code>scripts/drive/test-sync-direct.ts</code>) pod gołym <code>tsx</code> kończą się teraz
+      <code>Cannot find module 'server-only'</code> — opisane jako zadanie na kolejny PR.
+    </p>
+
+    <h2>Bramki</h2>
+    <table>
+      <tr>
+        <th>Komenda</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td><code>npm run lint</code></td>
+        <td class="ok">0 błędów (806 ostrzeżeń, baza 810)</td>
+      </tr>
+      <tr>
+        <td><code>npm run typecheck</code></td>
+        <td class="ok">OK</td>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td class="ok">
+          589 zestawów, 7928 testów zielonych (1 pominięty); pokrycie zmienionych plików 65,5% linii
+          — nowy kod: <code>instrumentation.ts</code> 100%, <code>pino-backend.ts</code> ok. 92%;
+          pozostałe pliki dostały tylko linię importu
+        </td>
+      </tr>
+      <tr>
+        <td><code>npm run build</code></td>
+        <td class="ok">OK</td>
+      </tr>
+      <tr>
+        <td><code>npm run check:structure</code></td>
+        <td class="ok">brak nowych znalezisk</td>
+      </tr>
+      <tr>
+        <td><code>npm run check:lint-baseline</code></td>
+        <td class="ok">OK (żaden zmieniony plik nie przekroczył limitu rozmiaru)</td>
+      </tr>
+      <tr>
+        <td>
+          bramka <code>admin-client-no-server-only</code> z <code>chore/gate-admin-client</code>
+        </td>
+        <td class="ok">
+          23 → 2 (zostają <code>app/actions/lesson-edit.helpers.ts</code>,
+          <code>app/actions/onboarding.helpers.ts</code>)
+        </td>
+      </tr>
+      <tr>
+        <td>bramka <code>admin-client-outside-server</code></td>
+        <td class="ok">0 → 0</td>
+      </tr>
+      <tr>
+        <td><code>npm run test:rls</code></td>
+        <td>
+          nie uruchomione lokalnie (worktree bez zmiennych <code>RLS_TEST_*</code>) — zostaje dla CI
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import 'server-only';
 import { google } from 'googleapis';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
