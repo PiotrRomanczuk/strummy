@@ -19,8 +19,8 @@ export default async function rlsGlobalSetup(): Promise<void> {
     // "99 tests green, nothing executed". Fine on a laptop, a lie in CI.
     if (process.env.RLS_REQUIRED === '1') {
       throw new Error(
-        'RLS_REQUIRED=1 but no RLS database credentials were found ' +
-          '(RLS_TEST_* or the .env.local Supabase keys). Refusing to skip every suite.'
+        'RLS_REQUIRED=1 but no RLS database address or credentials were found ' +
+          '(RLS_TEST_* or the .env.local Supabase URL and keys). Refusing to skip every suite.'
       );
     }
     return;
