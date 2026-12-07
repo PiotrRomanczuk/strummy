@@ -30,7 +30,7 @@ const STATUS_BY_CODE = { not_found: 404, already_applied: 409, generation_failed
  * Auth: cookie session or `Bearer gcrm_…`; admin or the lesson's teacher.
  */
 export async function GET(request: Request, { params }: Params) {
-  return withApiAuth(request, async (authed) => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     const parsed = parseId((await params).id, 'Lesson');
     if (!parsed.ok) return parsed.response;
     const access = await managedLessonClient(parsed.id, authed);
@@ -41,7 +41,8 @@ export async function GET(request: Request, { params }: Params) {
       .select('draft, draft_status, draft_model, draft_error, draft_generated_at, draft_applied_at')
       .eq('lesson_id', parsed.id)
       .maybeSingle();
-    if (!data) return NextResponse.json({ error: 'No transcript for this lesson' }, { status: 404 });
+    if (!data)
+      return NextResponse.json({ error: 'No transcript for this lesson' }, { status: 404 });
     return NextResponse.json(data);
   });
 }
@@ -53,7 +54,7 @@ export async function GET(request: Request, { params }: Params) {
  * Writes only lesson_transcripts.draft; 409 once the draft has been applied.
  */
 export async function POST(request: Request, { params }: Params) {
-  return withApiAuth(request, async (authed) => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     if (isDemoMutationBlocked(authed.flags.isDevelopment)) {
       return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
@@ -69,7 +70,10 @@ export async function POST(request: Request, { params }: Params) {
     }
     const body = GenerateBodySchema.safeParse(json);
     if (!body.success) {
-      return NextResponse.json({ error: 'Invalid body', issues: body.error.issues }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Invalid body', issues: body.error.issues },
+        { status: 400 }
+      );
     }
 
     const access = await managedLessonClient(parsed.id, authed);
@@ -81,11 +85,16 @@ export async function POST(request: Request, { params }: Params) {
         aliases: body.data.aliases,
       });
       if (!result.ok) {
-        return NextResponse.json({ error: result.message, code: result.code }, { status: STATUS_BY_CODE[result.code] });
+        return NextResponse.json(
+          { error: result.message, code: result.code },
+          { status: STATUS_BY_CODE[result.code] }
+        );
       }
       return NextResponse.json({ draft: result.draft, model: result.model });
     } catch (err: unknown) {
-      log.error('[transcript-draft] generation crashed', { error: err instanceof Error ? err.message : String(err) });
+      log.error('[transcript-draft] generation crashed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });

@@ -4,10 +4,7 @@ import { parseId } from '@/lib/api/validate-id';
 import { mapSupabaseError } from '@/lib/api/errors';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { updateLessonHandler, deleteLessonHandler } from '../handlers';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
 
 /**
@@ -19,7 +16,7 @@ import { logger } from '@/lib/logger';
  * returns null and we respond 404, indistinguishable from a real not-found.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { id } = await params;
 
@@ -57,7 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  * Update a lesson (admin/teacher only)
  */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
@@ -91,7 +88,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
