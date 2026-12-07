@@ -1,26 +1,24 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * Server-side pagination for a browsable list — see
  * `docs/app-blueprint/reference/LIST_TABLE_PATTERN.md` §3.4.
  *
- * No numbered page links: at this scale they cost layout and buy little. The
- * disabled ends stay in the DOM rather than unmounting, so the control does not
- * jump around as you page through.
+ * Design v2 1d (`.pgn`): status text on the left, previous / next as small
+ * secondary buttons on the right, a rule above. No numbered page links.
+ * The disabled ends stay in the DOM rather than unmounting, so the control does
+ * not jump around as you page through.
  */
 
-const linkStyle = (enabled: boolean): CSSProperties => ({
-  padding: '6px 14px',
-  borderRadius: 8,
-  border: '1px solid var(--rule)',
-  fontSize: 12,
-  fontFamily: 'var(--sans)',
-  color: enabled ? 'var(--ink)' : 'var(--ink-5)',
-  textDecoration: 'none',
-  pointerEvents: enabled ? 'auto' : 'none',
-  opacity: enabled ? 1 : 0.5,
-});
+const linkClass = (enabled: boolean) =>
+  cn(
+    buttonVariants({ variant: 'outline', size: 'sm' }),
+    'ui-tap text-[12.5px]',
+    !enabled && 'pointer-events-none opacity-50'
+  );
 
 type Props = {
   page: number;
@@ -39,40 +37,28 @@ export const ListPagination = ({ page, totalPages, hrefForPage, labels }: Props)
 
   return (
     <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: 16,
-      }}
+      data-slot="list-pagination"
+      className="border-border text-muted-foreground mt-4 flex items-center justify-between gap-3 border-t px-4 py-3 text-[12.5px]"
     >
-      <Link
-        href={hrefForPage(page - 1)}
-        aria-disabled={!hasPrev}
-        style={linkStyle(hasPrev)}
-        className="ui-tap"
-      >
-        {labels.prev}
-      </Link>
-      <span
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          textTransform: 'uppercase',
-          letterSpacing: '.12em',
-          color: 'var(--ink-4)',
-        }}
-      >
-        {labels.status}
-      </span>
-      <Link
-        href={hrefForPage(page + 1)}
-        aria-disabled={!hasNext}
-        style={linkStyle(hasNext)}
-        className="ui-tap"
-      >
-        {labels.next}
-      </Link>
+      <span>{labels.status}</span>
+      <div className="flex items-center gap-1.5">
+        <Link
+          href={hrefForPage(page - 1)}
+          aria-disabled={!hasPrev}
+          tabIndex={hasPrev ? undefined : -1}
+          className={linkClass(hasPrev)}
+        >
+          {labels.prev}
+        </Link>
+        <Link
+          href={hrefForPage(page + 1)}
+          aria-disabled={!hasNext}
+          tabIndex={hasNext ? undefined : -1}
+          className={linkClass(hasNext)}
+        >
+          {labels.next}
+        </Link>
+      </div>
     </div>
   );
 };
