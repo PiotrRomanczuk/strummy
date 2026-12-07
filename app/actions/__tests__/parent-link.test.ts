@@ -8,15 +8,17 @@
 
 import { inviteParent, resendParentInvite, unlinkParent } from '../parent-link';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { sendUserInvite } from '@/app/dashboard/actions';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+// The action gate (lib/auth/action-auth.ts) reads the session from here too.
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
-jest.mock('@/lib/auth/test-account-guard', () => ({ guardTestAccountMutation: jest.fn() }));
 jest.mock('@/app/dashboard/actions', () => ({ sendUserInvite: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }),
+  generateRequestId: () => 'request-1',
+  runWithRequestContext: (_context: unknown, run: () => unknown) => run(),
 }));
 
 type Call = { op: string; values?: unknown; filters: Array<[string, unknown]> };
@@ -65,7 +67,7 @@ jest.mock('@/lib/supabase/admin', () => ({
 
 const STUDENT = '9a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const PARENT = 'parent-1';
-const asRole = (role: Partial<{ isAdmin: boolean; isTeacher: boolean }>) =>
+const asRole = (role: Partial<{ isAdmin: boolean; isTeacher: boolean; isDevelopment: boolean }>) =>
   (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
     user: { id: 'auth-1' },
     profileId: 'teacher-a',
@@ -85,7 +87,6 @@ beforeEach(() => {
   teaches = true;
   reads = [];
   insertResult = { data: { id: PARENT }, error: null };
-  (guardTestAccountMutation as jest.Mock).mockReturnValue(null);
   (sendUserInvite as jest.Mock).mockResolvedValue({ success: true });
   asRole({ isTeacher: true });
 });
@@ -169,9 +170,16 @@ describe('inviteParent', () => {
   });
 
   it('refuses a demo account', async () => {
-    (guardTestAccountMutation as jest.Mock).mockReturnValue({ error: 'blocked' });
-    await expect(inviteParent(input)).resolves.toEqual({ error: 'blocked' });
+    asRole({ isTeacher: true, isDevelopment: true });
+    await expect(inviteParent(input)).resolves.toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
     expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a signed-out caller before touching the database', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null, profileId: null });
+    await expect(inviteParent(input)).resolves.toEqual({ error: 'Unauthorized' });
+    expect(calls).toHaveLength(0);
+    expect(teachesCalls).toHaveLength(0);
   });
 });
 
