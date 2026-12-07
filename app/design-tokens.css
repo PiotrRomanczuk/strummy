@@ -1048,9 +1048,6 @@
   .theme-strummy .ui-land-container {
     padding: 0 22px;
   }
-  .theme-strummy .ui-land-float {
-    display: none;
-  }
   .theme-strummy .ui-land-cols-2,
   .theme-strummy .ui-land-cols-3 {
     grid-template-columns: minmax(0, 1fr);

@@ -16,4 +16,15 @@ describe('HeroDashboard', () => {
     expect(screen.getByText('Practice streak')).toBeInTheDocument();
     expect(screen.queryByText('Sarah')).not.toBeInTheDocument();
   });
+
+  it('lists the day in 24h time with health badges and no dead buttons', async () => {
+    await render(<HeroDashboard />);
+
+    expect(screen.getByText('16:00')).toBeInTheDocument();
+    expect(screen.getByText('Blackbird · G · 45 min')).toBeInTheDocument();
+    expect(screen.getAllByText('On track')).toHaveLength(2);
+    expect(screen.getByText('Needs attention')).toBeInTheDocument();
+    expect(screen.queryByText('Start')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
