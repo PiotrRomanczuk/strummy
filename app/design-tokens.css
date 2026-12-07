@@ -970,17 +970,6 @@
 .theme-strummy .ui-land-metric:first-child {
   border-left: none;
 }
-.theme-strummy .ui-land-feature-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  grid-template-areas: 'copy shot';
-  gap: 72px;
-  align-items: center;
-}
-.theme-strummy .ui-land-feature-grid.is-flipped {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  grid-template-areas: 'shot copy';
-}
 .theme-strummy .ui-land-feature-copy {
   grid-area: copy;
 }
@@ -1025,8 +1014,6 @@
   .theme-strummy .ui-land-container {
     padding: 0 48px;
   }
-  .theme-strummy .ui-land-feature-grid,
-  .theme-strummy .ui-land-feature-grid.is-flipped,
   .theme-strummy .ui-land-founder-grid,
   .theme-strummy .ui-land-integrations {
     grid-template-columns: minmax(0, 1fr);

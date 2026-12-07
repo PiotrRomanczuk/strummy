@@ -1370,7 +1370,8 @@
       "feature3Bullet0": "Every scale and chord, in every key",
       "feature3Bullet1": "Interval labels & root highlighting",
       "feature3Bullet2": "Tap a note to identify it",
-      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings"
+      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings",
+      "openFretboard": "Open the free fretboard →"
     },
     "featureShot": {
       "studentsLabel": "Students · Intermediate",
