@@ -51,8 +51,3 @@ export const HERO_AGENDA = [
     health: 'on_track',
   },
 ];
-
-// Timeline copy (the prose) lives in messages/*.json under Landing.dayInTheLife
-// (before0..4 / after0..4) — only the times are structural/non-translatable.
-export const DAY_BEFORE_TIMES = ['7:45a', '11:20a', '2:10p', '4:00p', '9:30p'];
-export const DAY_AFTER_TIMES = ['7:45a', '11:20a', '2:10p', '4:00p', '9:30p'];
