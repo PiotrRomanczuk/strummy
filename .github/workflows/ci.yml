@@ -169,6 +169,14 @@ jobs:
         id: gates_ratchet
         run: npm run check:gates
 
+      # Duplicate code (#3040): jscpd counts clones of >= 50 tokens in app/
+      # components/ lib/ hooks/ (.jscpd.json); the clone count and the duplicated
+      # lines in scripts/ci/.jscpd-baseline.json may never grow. Fixed some?
+      # `npm run check:duplication -- --update-baseline` (it refuses to raise).
+      - name: Duplicate code ratchet
+        id: duplication
+        run: npm run check:duplication
+
       # Do NOT add --testPathIgnorePatterns: the Jest CLI flag REPLACES the config
       # array rather than merging, which would wipe the quarantine list in
       # jest.config.ts and let rotted tests run. (--maxWorkers is a scalar
@@ -228,6 +236,7 @@ jobs:
             echo "|---|---|"
             echo "| Lint + type check | $(fmt '${{ steps.checks.outcome }}') |"
             echo "| Structure check | $(fmt '${{ steps.structure.outcome }}') |"
+            echo "| Duplicate code ratchet | $(fmt '${{ steps.duplication.outcome }}') |"
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
             echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
