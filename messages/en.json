@@ -63,7 +63,10 @@
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeSystem": "System"
+    "themeSystem": "System",
+    "moreLabel": "More",
+    "moreTitle": "More",
+    "mobileNavAriaLabel": "Dashboard bottom navigation"
   },
   "Topbar": {
     "account": "Account",

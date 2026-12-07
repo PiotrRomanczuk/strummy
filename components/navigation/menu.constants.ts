@@ -250,3 +250,23 @@ export function getMenuGroups({
   if (isParent) return [];
   return [];
 }
+
+/**
+ * Items pinned to the phone bottom bar (design v2 1l/1m), by menu-item id.
+ * "Panel" (`home`) is added by the sidebar helpers, so it leads every role.
+ * Everything else a role can reach lives in the bar's "More" sheet.
+ */
+const MOBILE_PRIMARY_IDS = {
+  staff: ['home', 'lessons', 'songs', 'students'],
+  student: ['home', 'my-lessons', 'my-assignments', 'repertoire'],
+} as const;
+
+export function getMobilePrimaryIds({
+  isAdmin,
+  isTeacher,
+  isStudent,
+}: Pick<RoleFlags, 'isAdmin' | 'isTeacher' | 'isStudent'>): readonly string[] {
+  if (isAdmin || isTeacher) return MOBILE_PRIMARY_IDS.staff;
+  if (isStudent) return MOBILE_PRIMARY_IDS.student;
+  return ['home'];
+}

@@ -1,6 +1,4 @@
-import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
-import { SidebarMobileSheet, getRoleLabel } from '@/components/dashboard/sidebar';
+import { MobileTitle } from '@/components/dashboard/mobile-nav';
 import { DatabaseStatus } from '@/components/debug/DatabaseStatus';
 import { TopbarActions } from './Topbar.Actions';
 import { TopbarRoleSwitcher } from './Topbar.RoleSwitcher';
@@ -22,8 +20,6 @@ interface TopbarProps {
 /** Claude Design `TopBar`: 56px paper bar — search pill, week chip, bell, New lesson. */
 export async function Topbar({
   profileId = null,
-  email,
-  fullName,
   isAdmin,
   isTeacher,
   isStudent,
@@ -36,8 +32,6 @@ export async function Topbar({
   const roleCount = [isAdmin, isTeacher, isStudent, isParent].filter(Boolean).length;
   const hasMultipleRoles = roleCount > 1;
   const roles = { isAdmin, isTeacher, isStudent, isParent, hasPrivateData };
-  const tRoles = await getTranslations('Roles');
-  const roleLabel = getRoleLabel(roles, tRoles);
   const isStaff = isAdmin || isTeacher;
   // Read at request time on the server — avoids relying on NEXT_PUBLIC_* being
   // inlined into the client bundle (which is stale until a full dev restart).
@@ -48,16 +42,10 @@ export async function Topbar({
       className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-[var(--rule)] bg-[var(--paper)] px-3 md:px-5"
       data-testid="dashboard-topbar"
     >
-      <div className="md:hidden">
-        <SidebarMobileSheet roles={roles} email={email} fullName={fullName} roleLabel={roleLabel} />
-      </div>
-      <Link
-        prefetch={false}
-        href="/dashboard"
-        className="flex min-h-11 items-center font-[family-name:var(--serif)] text-[17px] font-semibold md:hidden"
-      >
-        Strummy
-      </Link>
+      {/* Phone (design v2 1l): the screen title replaces the hamburger + brand;
+          every menu item is reached through the bottom bar and its "More" sheet.
+          SidebarMobileSheet stays in the codebase, no longer mounted here. */}
+      <MobileTitle roles={roles} />
       {/* Both groups may shrink (`min-w-0`), so the bar is never wider than its
           column. When it was — the admin DB badge on a 320px phone, or beside
           the search on an 834px tablet — the page scrolled sideways, touch
