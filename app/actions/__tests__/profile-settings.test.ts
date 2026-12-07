@@ -1,3 +1,9 @@
+/**
+ * The paths of the profile actions that never reach the database: refusals,
+ * validation and the language cookie. The writes themselves are checked on the
+ * real database in profile-settings.rls.test.ts — no Supabase client is faked
+ * here.
+ */
 import { updateProfileNameAction, updateLocaleAction } from '../profile-settings';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -7,13 +13,6 @@ jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 const mockCookieSet = jest.fn();
 jest.mock('next/headers', () => ({
   cookies: jest.fn(() => Promise.resolve({ set: mockCookieSet })),
-}));
-
-const mockSelect = jest.fn();
-const mockEq = jest.fn(() => ({ select: mockSelect }));
-const mockUpdate = jest.fn(() => ({ eq: mockEq }));
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() => Promise.resolve({ from: () => ({ update: mockUpdate }) })),
 }));
 
 const mockRoles = getUserWithRolesSSR as jest.MockedFunction<typeof getUserWithRolesSSR>;
@@ -41,7 +40,6 @@ const form = (fullName: string) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSelect.mockResolvedValue({ data: [{ id: 'profile-123' }], error: null });
 });
 
 describe('updateProfileNameAction', () => {
@@ -49,22 +47,19 @@ describe('updateProfileNameAction', () => {
     signedOut();
     const result = await updateProfileNameAction({}, form('Ada Lovelace'));
     expect(result).toEqual({ error: 'Not signed in.' });
-    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('refuses a demo account', async () => {
     signedIn(true);
     const result = await updateProfileNameAction({}, form('Ada Lovelace'));
     expect(result).toEqual({ error: 'This action is not available on test accounts' });
-    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('saves the profile of the signed-in owner', async () => {
-    signedIn();
-    const result = await updateProfileNameAction({}, form('Ada Lovelace'));
-    expect(result).toEqual({ saved: true });
-    expect(mockUpdate).toHaveBeenCalledWith({ full_name: 'Ada Lovelace' });
-    expect(mockEq).toHaveBeenCalledWith('user_id', 'user-123');
+  it('rejects an empty name before looking at the session', async () => {
+    signedOut();
+    const result = await updateProfileNameAction({}, form('   '));
+    expect(result).toEqual({ error: 'Name is required' });
+    expect(mockRoles).not.toHaveBeenCalled();
   });
 });
 
@@ -73,15 +68,13 @@ describe('updateLocaleAction', () => {
     signedOut();
     const result = await updateLocaleAction('pl');
     expect(result).toEqual({});
-    expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockCookieSet).toHaveBeenCalled();
+    expect(mockCookieSet).toHaveBeenCalledWith('NEXT_LOCALE', 'pl', expect.any(Object));
   });
 
-  it('persists the locale for the signed-in owner', async () => {
-    signedIn();
-    const result = await updateLocaleAction('pl');
-    expect(result).toEqual({});
-    expect(mockUpdate).toHaveBeenCalledWith({ locale: 'pl' });
-    expect(mockEq).toHaveBeenCalledWith('user_id', 'user-123');
+  it('refuses an unknown language without touching the cookie', async () => {
+    signedOut();
+    const result = await updateLocaleAction('xx' as never);
+    expect(result).toEqual({ error: 'Invalid language.' });
+    expect(mockCookieSet).not.toHaveBeenCalled();
   });
 });
