@@ -64,7 +64,7 @@ describe('check-gates write-untested-entrypoints: routes', () => {
     route('export async function POST() {}\n');
     fx.put('app/api/other/route.ts', 'export async function PUT() {}\n');
     rlsTest(
-      'a.integration.test.ts',
+      'a.rls.test.ts',
       "import { POST } from '@/app/api/things/route';\nconst m = await import('../other/route');\n"
     );
     expect(found()).toEqual([]);
@@ -73,10 +73,48 @@ describe('check-gates write-untested-entrypoints: routes', () => {
   it('is not covered by a test that mocks lib/supabase', () => {
     route('export async function POST() {}\n');
     rlsTest(
-      'route.integration.test.ts',
+      'route.rls.test.ts',
       `import { POST } from './route';\n${MOCK}('@/lib/supabase/server', () => ({}));\n`
     );
     expect(found()).toEqual([`route:${ROUTE}#POST`]);
+  });
+
+  it('is not covered by an integration test, even without a mock of lib/supabase', () => {
+    route('export async function POST() {}\n');
+    rlsTest('route.integration.test.ts', "import { POST } from './route';\n");
+    expect(found()).toEqual([`route:${ROUTE}#POST`]);
+  });
+
+  it('is not covered by a test that builds a stand-in client', () => {
+    route('export async function POST() {}\nexport async function PUT() {}\n');
+    rlsTest(
+      'route.rls.test.ts',
+      "import { POST } from './route';\nconst db = createMockQueryBuilder();\n"
+    );
+    fx.put(
+      'app/api/things/other.rls.test.ts',
+      "import { PUT } from './route';\nconst auth = createMockAuthContext();\n"
+    );
+    expect(found()).toEqual([`route:${ROUTE}#POST`, `route:${ROUTE}#PUT`]);
+  });
+
+  it('is covered by a test that imports the lib/testing/rls harness', () => {
+    route('export async function POST() {}\n');
+    fx.put('lib/testing/rls/index.ts', 'export const adminClient = () => ({});\n');
+    rlsTest(
+      'route.unit.test.ts',
+      "import { adminClient } from '@/lib/testing/rls';\nimport { POST } from './route';\n"
+    );
+    expect(found()).toEqual([]);
+  });
+
+  it('does not count an import type', () => {
+    route('export async function POST() {}\nexport async function PUT() {}\n');
+    rlsTest(
+      'route.rls.test.ts',
+      "import type { POST } from './route';\nexport type { PUT } from './route';\n"
+    );
+    expect(found()).toEqual([`route:${ROUTE}#POST`, `route:${ROUTE}#PUT`]);
   });
 
   it('is not covered by a plain unit test', () => {
@@ -138,9 +176,9 @@ describe('check-gates write-untested-entrypoints: server actions', () => {
   it('is covered through the alias from another folder, not by a mocked test', () => {
     fx.put(ACTIONS, `${USE}export async function save() {}\n`);
     fx.put('app/actions/other.ts', `${USE}export async function other() {}\n`);
-    fx.put('lib/x/a.integration.test.ts', "import { save } from '@/app/actions/save';\n");
+    fx.put('lib/x/a.rls.test.ts', "import { save } from '@/app/actions/save';\n");
     fx.put(
-      'lib/x/b.integration.test.ts',
+      'lib/x/b.rls.test.ts',
       `import { other } from '@/app/actions/other';\n${MOCK}('@/lib/supabase/server');\n`
     );
     expect(found()).toEqual(['action:app/actions/other.ts#other']);

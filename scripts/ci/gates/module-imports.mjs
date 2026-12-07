@@ -5,7 +5,7 @@
 import { posix } from 'node:path';
 import { stripComments } from './object-keys.mjs';
 
-const FROM_IMPORT = /\b(?:import|export)\s+(?:type\s+)?([^'"`;]*?)\s*from\s*(['"])([^'"]+)\2/g;
+const FROM_IMPORT = /\b(?:import|export)\s+(type\s+)?([^'"`;]*?)\s*from\s*(['"])([^'"]+)\3/g;
 const BARE_IMPORT = /\bimport\s*(['"])([^'"]+)\1/g;
 const CALL_IMPORT = /\b(?:require|import)\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g;
 const MOCK_CALL = /jest\s*\.\s*(?:mock|doMock|unstable_mockModule)\s*\(\s*(['"`])([^'"`]+)\1/g;
@@ -40,14 +40,15 @@ function boundNames(clause) {
   return names;
 }
 
-/** { specs, bindings }: every specifier the text imports and { local name -> specifier }. */
+/** { specs, bindings }: every specifier the text imports at run time (type-only imports skipped) and { local name -> specifier }. */
 export function readImports(text) {
   const src = stripComments(text);
   const specs = new Set();
   const bindings = new Map();
   for (const m of src.matchAll(FROM_IMPORT)) {
-    specs.add(m[3]);
-    boundNames(m[1]).forEach((name) => bindings.set(name, m[3]));
+    if (m[1]) continue; // `import type` / `export type ... from` is erased at build time
+    specs.add(m[4]);
+    boundNames(m[2]).forEach((name) => bindings.set(name, m[4]));
   }
   for (const m of src.matchAll(BARE_IMPORT)) specs.add(m[2]);
   for (const m of src.matchAll(CALL_IMPORT)) specs.add(m[2]);
