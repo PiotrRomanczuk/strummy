@@ -11,6 +11,11 @@ name: RLS (hosted)
 # turned every RLS run red for two hours. Pilot results:
 # docs/manual-tests/2026-12-07-ci-rls-hosted-pilot.html.
 #
+# The only Jest suites that touch a real database. Every other suite aliases
+# @supabase/supabase-js to a mock, which cannot fail on an RLS policy or on an
+# id compared in the wrong space — the class of bug that reached production
+# twice in July 2026. Hence no label gate: every PR.
+#
 # The job name "RLS policies" is a contract with branch protection (required
 # check on `main`). Rename it here and in the protection rule together, or
 # neither. The manual elite job must never take this name back while this job
