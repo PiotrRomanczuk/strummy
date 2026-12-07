@@ -14,26 +14,38 @@ import {
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
-import { requireInviter, requireInviteScope } from '@/lib/auth/invite-scope';
+import { requireInviteScope } from '@/lib/auth/invite-scope';
+import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import type { TablesUpdate } from '@/types/database.types';
 
+// Every export of this file is a server action, so each one establishes its
+// caller through the action gate first. Refusals keep the texts they always had.
+const AUTH_REQUIRED = 'Unauthorized: Authentication required';
+const ADMIN_ONLY = {
+  unauthorized: 'Unauthorized',
+  forbidden: 'Unauthorized: Admin access required',
+};
+const INVITER = {
+  roles: ['admin', 'teacher'],
+  texts: {
+    unauthorized: AUTH_REQUIRED,
+    forbidden: 'Unauthorized: Only admins and teachers can send invites',
+  },
+} as const;
+
+/** The caller as the invite-scope check takes it. */
+const inviterOf = (caller: ActionCaller) => ({ id: caller.profileId, is_admin: caller.isAdmin });
+
 export async function sendUserInvite(userId: string) {
+  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const currentUser = caller.user;
   const supabase = await createClient();
-  const {
-    data: { user: currentUser },
-  } = await supabase.auth.getUser();
-
-  if (!currentUser) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-
-  const callerProfile = await requireInviter(supabase, currentUser.id);
 
   // Read with the admin client: the caller's role and scope (own student, or
   // the parent of one) were verified above, and the profiles SELECT policy does
   // not grant teachers read access to a shadow student's row.
   const supabaseAdmin = createAdminClient();
-  await requireInviteScope(supabase, supabaseAdmin, callerProfile, userId);
+  await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
 
   // NOTE: do not re-add `sign_in_count` here. The July 2026 identity rebuild
   // dropped it (along with last_sign_in_at) and it exists only in the stale
@@ -118,16 +130,9 @@ export async function inviteShadowUser(userId: string, inviteEmail: string) {
     throw new Error('An invite email is required');
   }
 
+  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
   const supabase = await createClient();
-  const {
-    data: { user: currentUser },
-  } = await supabase.auth.getUser();
-  if (!currentUser) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-
-  const callerProfile = await requireInviter(supabase, currentUser.id);
-  await requireInviteScope(supabase, createAdminClient(), callerProfile, userId);
+  await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
 
   const { error: updateError } = await supabase
     .from('profiles')
@@ -149,24 +154,10 @@ export async function inviteUser(
   role: 'student' | 'teacher' | 'admin' = 'student',
   phone?: string
 ) {
-  const supabase = await createClient();
-  const {
-    data: { user: currentUser },
-  } = await supabase.auth.getUser();
-
-  if (!currentUser) {
-    throw new Error('Unauthorized: Authentication required');
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('user_id', currentUser.id)
-    .single();
-
-  if (!profile?.is_admin) {
-    throw new Error('Unauthorized: Only admins can invite users');
-  }
+  const { user: currentUser } = await requireActionCaller(
+    { roles: ['admin'] },
+    { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
+  );
 
   const supabaseAdmin = createAdminClient();
 
@@ -224,165 +215,26 @@ export async function inviteUser(
   return { success: true, userId: authUserId };
 }
 
-export async function findOrCreateAuthUser(
-  supabaseAdmin: ReturnType<typeof createAdminClient>,
-  studentEmail: string
-): Promise<string> {
-  // 1. Search existing auth users
-  let page = 1;
-  while (page <= 5) {
-    const {
-      data: { users },
-      error,
-    } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
-
-    if (error || !users || users.length === 0) break;
-
-    const found = users.find((u) => u.email?.toLowerCase() === studentEmail.toLowerCase());
-    if (found) return found.id;
-    page++;
-  }
-
-  // 2. Try generateLink, then createUser as fallback
-  const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-    type: 'magiclink',
-    email: studentEmail,
-    options: {
-      data: { is_student: true },
-    },
-  });
-
-  if (linkError) {
-    const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: studentEmail,
-      email_confirm: true,
-      user_metadata: { is_student: true },
-    });
-
-    if (createError) throw new Error(`Failed to create/find user: ${createError.message}`);
-    return newUser.user.id;
-  }
-
-  if (linkData?.user) {
-    if (!linkData.user.email_confirmed_at) {
-      await supabaseAdmin.auth.admin.updateUserById(linkData.user.id, { email_confirm: true });
-    }
-    return linkData.user.id;
-  }
-
-  throw new Error('Could not obtain user ID for shadow user');
-}
-
-export async function upsertStudentProfile(
-  supabaseAdmin: ReturnType<typeof createAdminClient>,
-  userId: string,
-  studentEmail: string
-): Promise<void> {
-  const { error } = await supabaseAdmin.from('profiles').upsert(
-    {
-      id: userId,
-      email: studentEmail,
-      full_name: null,
-      is_student: true,
-      is_teacher: false,
-      is_admin: false,
-      is_development: false,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' }
-  );
-
-  if (!error) return;
-
-  // Handle duplicate email (orphan profile)
-  if (error.code === '23505' && error.message?.includes('email')) {
-    await cleanupOrphanProfiles(supabaseAdmin, userId, studentEmail);
-    return;
-  }
-
-  logger.error('Failed to upsert shadow profile:', error);
-  throw new Error('Failed to ensure shadow profile exists');
-}
-
-async function cleanupOrphanProfiles(
-  supabaseAdmin: ReturnType<typeof createAdminClient>,
-  userId: string,
-  studentEmail: string
-): Promise<void> {
-  const { data: orphan } = await supabaseAdmin
-    .from('profiles')
-    .select('id')
-    .eq('email', studentEmail)
-    .single();
-
-  if (!orphan || orphan.id === userId) return;
-
-  // Rename orphan email to free constraint
-  const tempEmail = `${studentEmail}_migrated_${Date.now()}`;
-  await supabaseAdmin.from('profiles').update({ email: tempEmail }).eq('id', orphan.id);
-
-  // Create new profile
-  const { error } = await supabaseAdmin.from('profiles').upsert(
-    {
-      id: userId,
-      email: studentEmail,
-      full_name: null,
-      is_student: true,
-      is_teacher: false,
-      is_admin: false,
-      is_development: false,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' }
-  );
-
-  if (error) throw new Error(`Failed to create profile after cleanup: ${error.message}`);
-
-  // Migrate related data
-  await supabaseAdmin.from('lessons').update({ student_id: userId }).eq('student_id', orphan.id);
-  await supabaseAdmin.from('lessons').update({ teacher_id: userId }).eq('teacher_id', orphan.id);
-  await supabaseAdmin
-    .from('assignments')
-    .update({ student_id: userId })
-    .eq('student_id', orphan.id);
-  await supabaseAdmin
-    .from('assignments')
-    .update({ teacher_id: userId })
-    .eq('teacher_id', orphan.id);
-
-  // Delete orphan
-  await supabaseAdmin.from('profiles').delete().eq('id', orphan.id);
-}
-
 export async function createShadowUser(studentEmail: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Unauthorized');
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile?.id || (!profile.is_admin && !profile.is_teacher)) {
-    throw new Error('Unauthorized: Only teachers and admins can create shadow users');
-  }
+  const caller = await requireActionCaller(
+    { roles: ['admin', 'teacher'] },
+    {
+      unauthorized: 'Unauthorized',
+      forbidden: 'Unauthorized: Only teachers and admins can create shadow users',
+    }
+  );
 
   // A profile only, no sign-in account: the student claims it through the
   // invite. An address some profile already holds is refused, never merged.
-  // (findOrCreateAuthUser / upsertStudentProfile / cleanupOrphanProfiles are
-  // no longer called: they created an auth account and rewrote, moved and
-  // deleted existing profiles. Kept for review, not deleted.)
+  // (The older account helpers in lib/services/student-auth-account.ts are no
+  // longer called. Kept for review, not deleted.)
   const userId = await createShadowProfileFor(
     createAdminClient(),
-    { profileId: profile.id, isTeacher: Boolean(profile.is_teacher) },
+    { profileId: caller.profileId, isTeacher: caller.isTeacher },
     studentEmail
   );
 
-  logShadowUserCreated(studentEmail, user.id, userId);
+  logShadowUserCreated(studentEmail, caller.user.id, userId);
   return { success: true, userId };
 }
 
@@ -393,30 +245,13 @@ export async function createShadowUser(studentEmail: string) {
  * Reactivation is the admin PUT /api/users/[id] with isActive=true.
  */
 export async function deleteUser(userId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error('Unauthorized');
-  }
-
   // `userId` is a profiles.id (target), while `user.id` is an auth id (caller).
   // These only coincided for pre-rebuild accounts, so the self-deactivation
   // guard below compares the caller's own profiles.id against `userId`
   // instead of the raw auth id.
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, is_admin')
-    .eq('user_id', user.id)
-    .single();
+  const caller = await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
 
-  if (!profile?.is_admin) {
-    throw new Error('Unauthorized: Admin access required');
-  }
-
-  if (profile.id === userId) {
+  if (caller.profileId === userId) {
     throw new Error('You cannot deactivate your own account');
   }
 
@@ -473,25 +308,8 @@ export interface AuthEventFilters {
 }
 
 export async function getAuthEvents(filters: AuthEventFilters = {}): Promise<AuthEvent[]> {
+  await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error('Unauthorized');
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile?.is_admin) {
-    throw new Error('Unauthorized: Admin access required');
-  }
-
   const limit = filters.limit ?? 100;
 
   // Use supabase client (RLS enforces admin-only SELECT)
@@ -528,22 +346,14 @@ export async function getAuthEvents(filters: AuthEventFilters = {}): Promise<Aut
 }
 
 export async function deleteShadowUser(userId: string) {
+  await requireActionCaller(
+    { roles: ['admin', 'teacher'] },
+    {
+      unauthorized: AUTH_REQUIRED,
+      forbidden: 'Unauthorized: Only admins and teachers can delete shadow profiles',
+    }
+  );
   const supabase = await createClient();
-  const {
-    data: { user: currentUser },
-  } = await supabase.auth.getUser();
-
-  if (!currentUser) throw new Error('Unauthorized: Authentication required');
-
-  const { data: callerProfile } = await supabase
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', currentUser.id)
-    .single();
-
-  if (!callerProfile?.is_admin && !callerProfile?.is_teacher) {
-    throw new Error('Unauthorized: Only admins and teachers can delete shadow profiles');
-  }
 
   const { data: target } = await supabase
     .from('profiles')

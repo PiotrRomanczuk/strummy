@@ -60,6 +60,25 @@ export async function authorizeAction(options: ActionAuthOptions = {}): Promise<
   return { caller };
 }
 
+/** The texts a throwing action has always used for its two refusals. */
+export type ActionRefusalTexts = { unauthorized: string; forbidden: string };
+
+/**
+ * {@link authorizeAction} for actions that throw on refusal instead of
+ * returning `{ error }`: the caller, or an `Error` with the action's own text.
+ * The demo block (`write`) throws its standard text.
+ */
+export async function requireActionCaller(
+  options: ActionAuthOptions,
+  texts: ActionRefusalTexts
+): Promise<ActionCaller> {
+  const auth = await authorizeAction(options);
+  if (!('error' in auth)) return auth.caller;
+  if (auth.error === ACTION_UNAUTHORIZED) throw new Error(texts.unauthorized);
+  if (auth.error === ACTION_FORBIDDEN) throw new Error(texts.forbidden);
+  throw new Error(auth.error);
+}
+
 const ROLE_ORDER = ['admin', 'teacher', 'student', 'parent'] as const;
 /** The strongest role the caller holds, for the log context. */
 const logRole = (caller: ActionCaller) => ROLE_ORDER.find((role) => holdsRole(caller, role));

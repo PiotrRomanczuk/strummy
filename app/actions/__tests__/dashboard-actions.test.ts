@@ -75,6 +75,29 @@ jest.mock('@/lib/supabase/server', () => ({
   ),
 }));
 
+// The action gate (lib/auth/action-auth.ts) reads the caller through
+// getUserWithRolesSSR. Here the caller's session and profile row come from the
+// same mockGetUser / mockSingle the tests set, so each case states one caller.
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: async () => {
+    const empty = { user: null, profileId: '', isAdmin: false, isTeacher: false };
+    const flags = { isStudent: false, isParent: false, isDevelopment: false };
+    const {
+      data: { user },
+    } = await mockGetUser();
+    if (!user) return { ...empty, ...flags };
+    const { data: row } = await mockSingle();
+    if (!row) return { ...empty, ...flags, user };
+    return {
+      ...flags,
+      user,
+      profileId: row.id ?? `profile-of-${user.id}`,
+      isAdmin: Boolean(row.is_admin),
+      isTeacher: Boolean(row.is_teacher),
+    };
+  },
+}));
+
 // Mock createAdminClient
 const mockAdminListUsers = jest.fn();
 const mockAdminInviteUserByEmail = jest.fn();
@@ -222,9 +245,8 @@ describe('inviteUser - Authorization Tests', () => {
 
     expect(result.success).toBe(true);
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com');
-    // Caller's own admin check must resolve profiles by `user_id` (auth id
-    // space), never by `id` (profile id space) — see 20260727 identity rebuild.
-    expect(mockEq).toHaveBeenCalledWith('user_id', adminId);
+    // The caller's own profile is resolved by the action gate (loadAuthedProfile,
+    // by `user_id`), covered in lib/auth/action-auth.unit.test.ts.
     // The role/profile update must target the resolved PROFILE id, not the
     // freshly-minted auth id — otherwise it silently matches 0 rows.
     expect(mockAdminSelectEq).toHaveBeenCalledWith('user_id', 'new-student-id');
@@ -342,9 +364,11 @@ describe('inviteUser - Authorization Tests', () => {
       data: null,
     });
 
+    // A session without a profile row is no caller at all for the action gate.
     await expect(inviteUser('student@example.com', 'New Student', 'student')).rejects.toThrow(
-      'Unauthorized: Only admins can invite users'
+      'Unauthorized: Authentication required'
     );
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('should surface an error and NOT persist role/details when the invited profile cannot be located', async () => {
@@ -421,8 +445,6 @@ describe('createShadowUser - Authorization Tests', () => {
     expect(row.user_id ?? null).toBeNull();
     expect(mockAdminRpc).not.toHaveBeenCalled();
     expectNoExistingProfileTouched();
-    // Caller's own admin/teacher check must resolve profiles by `user_id`.
-    expect(mockEq).toHaveBeenCalledWith('user_id', adminId);
   });
 
   it('teacher: creates the shadow profile and links it to the teacher', async () => {
@@ -519,9 +541,9 @@ describe('createShadowUser - Authorization Tests', () => {
       data: null,
     });
 
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow(
-      'Unauthorized: Only teachers and admins can create shadow users'
-    );
+    // A session without a profile row is no caller at all for the action gate.
+    await expect(createShadowUser('shadow@example.com')).rejects.toThrow('Unauthorized');
+    expect(mockAdminInsert).not.toHaveBeenCalled();
   });
 });
 
