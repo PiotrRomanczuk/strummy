@@ -1233,12 +1233,18 @@
     "weeksRange": "Weeks must be between 1 and 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — every student, song and lesson in one place",
+      "description": "Lesson history, repertoire and progress for guitar teachers, so you always know where you left off. Built in Warsaw by a working teacher."
+    },
     "nav": {
       "features": "Features",
       "howItWorks": "How it works",
       "forTeachers": "For teachers",
       "signIn": "Sign in",
-      "tryTheDemo": "Try the demo",
+      "menu": "Open menu",
+      "close": "Close",
+      "fretboard": "Free fretboard",
       "getStarted": "See the demo",
       "leaveContact": "Get in touch"
     },
@@ -3034,7 +3040,9 @@
     "eyebrow": "Error 404",
     "title": "Page not found",
     "body": "The page you're looking for doesn't exist or has been moved.",
-    "cta": "Go to Dashboard"
+    "cta": "Go to Dashboard",
+    "homeCta": "Back to the home page",
+    "signIn": "Sign in"
   },
   "RouteError": {
     "title": "Couldn't load {place}",

@@ -878,28 +878,6 @@
   margin: 0 auto;
   padding: 0 96px;
 }
-.theme-strummy .ui-land-nav {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: color-mix(in oklab, var(--ivory) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid color-mix(in oklab, var(--rule) 65%, transparent);
-}
-.theme-strummy .ui-land-nav-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 14px 48px;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-}
-.theme-strummy .ui-land-nav-links {
-  display: flex;
-  gap: 24px;
-  margin-left: 16px;
-}
 .theme-strummy a.ui-land-link {
   font-size: 13px;
   color: var(--ink-3);
@@ -1076,14 +1054,6 @@
 @media (max-width: 860px) {
   .theme-strummy .ui-land-container {
     padding: 0 22px;
-  }
-  .theme-strummy .ui-land-nav-inner {
-    padding: 14px 20px;
-    gap: 16px;
-  }
-  .theme-strummy .ui-land-nav-links,
-  .theme-strummy .ui-land-nav-secondary {
-    display: none;
   }
   .theme-strummy .ui-land-float {
     display: none;

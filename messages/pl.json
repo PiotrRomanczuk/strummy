@@ -1233,12 +1233,18 @@
     "weeksRange": "Liczba tygodni musi wynosić od 1 do 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — wszyscy uczniowie, utwory i lekcje w jednym miejscu",
+      "description": "Historia lekcji, repertuar i postępy dla nauczycieli gitary, żebyś zawsze wiedział, na czym stanęło. Stworzone w Warszawie przez pracującego nauczyciela."
+    },
     "nav": {
       "features": "Funkcje",
       "howItWorks": "Jak to działa",
       "forTeachers": "Dla nauczycieli",
       "signIn": "Zaloguj się",
-      "tryTheDemo": "Wypróbuj demo",
+      "menu": "Otwórz menu",
+      "close": "Zamknij",
+      "fretboard": "Darmowy gryf",
       "getStarted": "Zobacz demo",
       "leaveContact": "Napisz do mnie"
     },
@@ -3034,7 +3040,9 @@
     "eyebrow": "Błąd 404",
     "title": "Nie ma takiej strony",
     "body": "Strona, której szukasz, nie istnieje albo została przeniesiona.",
-    "cta": "Wróć do panelu"
+    "cta": "Wróć do panelu",
+    "homeCta": "Wróć na stronę główną",
+    "signIn": "Zaloguj się"
   },
   "RouteError": {
     "title": "Nie udało się wczytać {place}",
