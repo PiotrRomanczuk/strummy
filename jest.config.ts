@@ -105,9 +105,16 @@ const config: Config = {
   // Two tiers:
   //  1. `global` — a floor for everything NOT matched by a path key below.
   //     Note Jest REMOVES every path-matched file from the global bucket, so
-  //     these numbers describe the remainder, not the whole repo. Measured at
-  //     53.6 lines / 77.4 branches / 59.2 functions on 2026-07-20; set a little
-  //     under that so ordinary work does not trip the gate.
+  //     these numbers describe the remainder, not the whole repo.
+  //     2026-12-07 (#3038), from `npm run test:ci` (579 suites): repo total
+  //     74.73 statements / 87.71 branches / 79.27 functions / 74.73 lines; the
+  //     remainder this gate checks (total minus the 41 locked files below)
+  //     71.02 statements / 84.75 branches / 77.10 functions / 71.02 lines.
+  //     Rule: per metric min(floor(remainder - 1), target) and never below the
+  //     number that was there; targets branches 70, functions 75, lines 80,
+  //     statements 80. Lines and statements sit at floor(71.02 - 1) = 70, below
+  //     their 80 target; functions and branches are already at theirs.
+  //     Ratchet upward: raise when the measurement allows, never lower.
   //  2. Per-file 100s — the Assignments / Lessons / Songs / Students core
   //     (docs/app-blueprint/91-testing-strategy.md, "Core Coverage Target").
   //     These are locked so the core can never silently regress.
@@ -120,13 +127,14 @@ const config: Config = {
   coverageThreshold: {
     global: {
       branches: 70,
-      functions: 55,
-      lines: 50,
-      statements: 50,
+      functions: 75,
+      lines: 70,
+      statements: 70,
     },
     // Files whose tests moved to the real dev database keep their lock in
     // jest.config.rls.ts, measured by the `rls` CI job (app/actions/lesson-edit.ts,
-    // app/actions/assignment-status.ts since 2026-11-25).
+    // app/actions/assignment-status.ts since 2026-11-25; also
+    // app/actions/billing-purchases.ts and lib/services/billing/*-queries.ts).
     //
     // ── app/actions/
     './app/actions/assignment-checklist.ts': {
@@ -342,11 +350,11 @@ const config: Config = {
     'scripts/database/shadow-user-linking.test.ts',
 
     // ─── Quarantined: rotted tests revealed when testMatch was broadened ───
-    // Each of these files exists on disk but has not run for some time and
-    // currently fails (stale mocks, renamed components, drifted assertions,
-    // outdated Supabase query builder shapes). Triage backlog — see
-    // tasks/test-coverage-analysis.md §3 and §P0. Remove an entry only after
-    // the file passes locally.
+    // The quarantine list is empty (verified 2026-12-07: all 579 suites run and
+    // pass). A file added here exists on disk but currently fails (stale mocks,
+    // renamed components, drifted assertions, outdated Supabase query builder
+    // shapes). Triage backlog — see tasks/test-coverage-analysis.md §3 and §P0.
+    // Remove an entry only after the file passes locally.
   ],
 
   // Transform files
