@@ -2,8 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { runAction } from '@/lib/auth/action-auth';
 import { PracticeSessionInputSchema } from '@/schemas/PracticeSessionSchema';
 import { createLogger } from '@/lib/logger';
 
@@ -57,21 +56,12 @@ function isLoggedToday(createdAt: string): boolean {
 export async function logPracticeSession(
   input: unknown
 ): Promise<{ success: true; sessionId: string } | { error: string }> {
-  // 1. Test account guard
-  const { isDevelopment, profileId } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  // 1–2. Session, profile and the demo-account block: the action gate.
+  return runAction({ write: true }, ({ profileId }) => insertPracticeSession(profileId, input));
+}
 
-  // 2. Auth check
+async function insertPracticeSession(profileId: string, input: unknown) {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user || !profileId) {
-    return { error: 'Unauthorized' };
-  }
 
   // 3. Validate input
   const parsed = PracticeSessionInputSchema.safeParse(input);
@@ -104,7 +94,7 @@ export async function logPracticeSession(
   revalidatePath('/dashboard/repertoire');
   revalidatePath('/dashboard/practice');
 
-  return { success: true, sessionId: data.id };
+  return { success: true as const, sessionId: data.id };
 }
 
 /**
@@ -114,11 +104,10 @@ export async function logPracticeSession(
 export async function getStudentRepertoireSongs(): Promise<
   { songs: Array<{ songId: string; title: string; author: string | null }> } | { error: string }
 > {
-  const { profileId } = await getUserWithRolesSSR();
-  if (!profileId) {
-    return { error: 'Unauthorized' };
-  }
+  return runAction({}, ({ profileId }) => readRepertoireSongs(profileId));
+}
 
+async function readRepertoireSongs(profileId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('student_repertoire')
@@ -149,13 +138,11 @@ export async function getStudentRepertoireSongs(): Promise<
 export async function getPracticeSessions(
   studentId?: string
 ): Promise<{ sessions: PracticeSessionWithSong[] } | { error: string }> {
-  const { profileId } = await getUserWithRolesSSR();
-  if (!profileId) {
-    return { error: 'Unauthorized' };
-  }
+  return runAction({}, ({ profileId }) => readPracticeSessions(studentId ?? profileId));
+}
 
+async function readPracticeSessions(targetId: string) {
   const supabase = await createClient();
-  const targetId = studentId ?? profileId;
 
   const { data, error } = await supabase
     .from('practice_sessions')
@@ -198,20 +185,11 @@ export async function getPracticeSessions(
 export async function deletePracticeSession(
   id: string
 ): Promise<{ success: true } | { error: string }> {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  return runAction({ write: true }, () => deleteSessionLoggedToday(id));
+}
 
+async function deleteSessionLoggedToday(id: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { error: 'Unauthorized' };
-  }
-
   const { data, error } = await supabase
     .from('practice_sessions')
     .delete()
@@ -232,5 +210,5 @@ export async function deletePracticeSession(
   revalidatePath('/dashboard/repertoire');
   revalidatePath('/dashboard/practice');
 
-  return { success: true };
+  return { success: true as const };
 }
