@@ -31,40 +31,14 @@ export const HeroDashboard = async () => {
       <HeroSidebar />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <HeroTopbar />
         <div
           style={{ flex: 1, padding: '22px 24px', background: 'var(--ivory)', overflow: 'hidden' }}
         >
-          <div style={{ marginBottom: 18 }}>
-            <div
-              style={{
-                color: 'var(--ink-4)',
-                fontSize: 11,
-                textTransform: 'uppercase',
-                letterSpacing: '.18em',
-                fontFamily: 'var(--mono)',
-                marginBottom: 4,
-              }}
-            >
-              {t('date')}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: 26,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.05,
-              }}
-            >
-              {t('greetingPrefix')}
-              <em style={{ color: 'var(--gold-2)' }}>Sarah</em>
-              {t('greetingSuffix')}
-            </div>
-          </div>
+          <HeroTopbar />
 
           <HeroStatsRow />
 
-          <div style={{ ...CARD, padding: '14px 18px' }}>
+          <div style={{ ...CARD, padding: '14px 18px', marginTop: 12 }}>
             <div
               style={{
                 display: 'flex',

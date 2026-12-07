@@ -1281,6 +1281,7 @@
     "heroDashboard": {
       "date": "Thursday · April 23",
       "greetingPrefix": "Good afternoon, ",
+      "greetingName": "Anna",
       "greetingSuffix": ".",
       "agendaLabel": "Today's agenda",
       "agendaSummary": "3 lessons · 2h 0m",
@@ -1290,6 +1291,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Search students, songs…",
       "newLesson": "+ New lesson",
+      "week": "Week 17",
       "statsLessonsToday": "Lessons today",
       "statsLessonsTodaySub": "2h 0m total",
       "statsActiveStudents": "Active students",

@@ -1281,6 +1281,7 @@
     "heroDashboard": {
       "date": "Czwartek · 23 kwietnia",
       "greetingPrefix": "Dzień dobry, ",
+      "greetingName": "Anno",
       "greetingSuffix": ".",
       "agendaLabel": "Dzisiejszy plan",
       "agendaSummary": "3 lekcje · 2 godz. 0 min",
@@ -1290,6 +1291,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Szukaj uczniów, utworów…",
       "newLesson": "+ Nowa lekcja",
+      "week": "Tydzień 17",
       "statsLessonsToday": "Lekcje dzisiaj",
       "statsLessonsTodaySub": "2 godz. 0 min razem",
       "statsActiveStudents": "Aktywni uczniowie",
