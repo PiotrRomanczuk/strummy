@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { signInAs } from './clients';
 import { RLS_EMAIL_DOMAIN, rlsUserMetadata } from './run-marker';
@@ -33,6 +35,16 @@ export type SeededUser = {
 export type RlsRole = 'admin' | 'teacher' | 'student';
 
 /**
+ * Every call gets its own address, even for a fixed tag. A cancelled run never
+ * reaches teardown, and global setup sweeps its accounts only after two hours;
+ * with a fixed address (`rls-student-billing-parent@…`) every run in between
+ * failed with "already registered" (2026-12-03, 24 tests in 4 suites).
+ */
+function uniqueRlsEmail(role: RlsRole, tag: string): string {
+  return `rls-${role}-${tag}-${randomUUID().slice(0, 8)}@${RLS_EMAIL_DOMAIN}`;
+}
+
+/**
  * Create an auth user and seed its profile THROUGH the real handle_new_user
  * trigger — no direct profile insert/upsert, and no forcing id == user_id.
  *
@@ -50,7 +62,7 @@ export async function createRlsUser(
   tag: string,
   profileOverrides: Record<string, unknown> = {}
 ): Promise<Omit<SeededUser, 'client'>> {
-  const email = `rls-${role}-${tag}@${RLS_EMAIL_DOMAIN}`;
+  const email = uniqueRlsEmail(role, tag);
   const { data, error } = await service.auth.admin.createUser({
     email,
     password: RLS_TEST_PASSWORD,
