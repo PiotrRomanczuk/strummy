@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { checkAuthRateLimit } from '@/lib/auth/rate-limiter';
 import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
-import { checkSignUpGate } from '@/lib/auth/signup-gate';
+import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import {
   checkAccountLockout,
   incrementFailedAttempts,
@@ -119,7 +119,13 @@ export async function signUp(
   password: string,
   confirmPassword: string
 ) {
-  // Rate limit first: a flood must never reach validation or the profile lookup.
+  // Shape first (no database), then the rate limit, then the lookup: a flood of
+  // well-formed requests never reaches the profile lookup, and a typo does not
+  // spend one of the caller's sign-up attempts.
+  const input = { firstName, lastName, email, password, confirmPassword };
+  const invalid = validateSignUpInput(input);
+  if (invalid) return invalid;
+
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
   if (!rateLimit.allowed) {
@@ -127,7 +133,7 @@ export async function signUp(
     return rateLimitError('sign-up', rateLimit.retryAfter!);
   }
 
-  const refusal = await checkSignUpGate({ firstName, lastName, email, password, confirmPassword });
+  const refusal = await checkSignUpGate(input);
   if (refusal) return refusal;
 
   logSignupAttempt(email);

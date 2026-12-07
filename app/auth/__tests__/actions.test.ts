@@ -256,15 +256,19 @@ describe('Auth Actions', () => {
       ['an invalid address', ['John', 'Doe', 'not-an-email', 'Password123!', 'Password123!']],
       ['a weak password', ['John', 'Doe', 'john@example.com', 'short', 'short']],
       ['mismatched passwords', ['John', 'Doe', 'john@example.com', 'Password123!', 'Other1234!']],
-    ] as const)('refuses %s without looking up profiles', async (_label, args) => {
-      mockAdminClaimable([{ id: 'shadow-1' }]);
+    ] as const)(
+      'refuses %s without looking up profiles or spending the limit',
+      async (_label, args) => {
+        mockAdminClaimable([{ id: 'shadow-1' }]);
 
-      const result = await signUp(...args);
+        const result = await signUp(...args);
 
-      expect(result.error).toBeDefined();
-      expect(mockAdminLimit).not.toHaveBeenCalled();
-      expect(mockSignUp).not.toHaveBeenCalled();
-    });
+        expect(result.error).toBeDefined();
+        expect(checkAuthRateLimit).not.toHaveBeenCalled();
+        expect(mockAdminLimit).not.toHaveBeenCalled();
+        expect(mockSignUp).not.toHaveBeenCalled();
+      }
+    );
 
     it('refuses a disposable address without looking up profiles', async () => {
       mockAdminClaimable([{ id: 'shadow-1' }]);

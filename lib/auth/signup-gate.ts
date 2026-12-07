@@ -1,3 +1,4 @@
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SignUpSchema } from '@/schemas/AuthSchema';
 import { isDisposableEmail } from '@/lib/auth/disposable-email-checker';
@@ -54,19 +55,23 @@ async function findClaimableProfile(email: string): Promise<boolean> {
 }
 
 /**
- * What can refuse a sign-up once the caller is within the rate limit: input
- * shape, disposable address, and only then the profile lookup — so malformed
- * input never reaches the admin client. A refusal after the lookup is always
- * the same closed-sign-up message, whatever the lookup found.
+ * Input shape only — no database, no limit. Runs before the rate limit, so a
+ * typo in the form does not spend one of the caller's few sign-up attempts.
+ * Returns `null` when the input is well formed.
+ */
+export function validateSignUpInput(input: SignUpInput): { error: string } | null {
+  const parsed = SignUpSchema.safeParse(input);
+  return parsed.success ? null : { error: parsed.error.issues[0].message };
+}
+
+/**
+ * What can refuse well-formed input once the caller is within the rate limit:
+ * a disposable address, and only then the profile lookup. A refusal after the
+ * lookup is always the same closed-sign-up message, whatever the lookup found.
  *
  * Returns `null` when the sign-up may go ahead.
  */
 export async function checkSignUpGate(input: SignUpInput): Promise<{ error: string } | null> {
-  const parsed = SignUpSchema.safeParse(input);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
   if (isDisposableEmail(input.email)) {
     return {
       error: 'Disposable email addresses are not allowed. Please use a permanent email address.',
