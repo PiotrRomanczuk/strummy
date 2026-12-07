@@ -1,0 +1,12 @@
+{
+  "count": 7,
+  "items": [
+    "app/api/spotify/callback/route.ts#1",
+    "lib/api/database-router.ts#1",
+    "lib/database/connection.ts#1",
+    "lib/health/checkers.ts#1",
+    "lib/health/checkers.ts#2",
+    "lib/health/checkers.ts#3",
+    "lib/health/checkers.ts#4"
+  ]
+}
