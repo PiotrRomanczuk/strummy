@@ -151,9 +151,9 @@ jobs:
         id: structure
         run: npm run check:structure:strict
 
-      # Cost guard (#3059): every runs-on must be a free standard Linux runner
-      # or a self-hosted label set. Larger, macOS and Windows runners are billed
-      # even on a public repo — scripts/ci/check-workflow-runners.mjs.
+      # Cost guard (#3059): every runs-on must be a standard x64 Linux runner
+      # or a self-hosted label set. Larger runners are billed even on a public
+      # repo; why the rest is refused: scripts/ci/check-workflow-runners.mjs.
       - name: Workflow runners are free
         id: runners
         run: npm run check:workflow-runners

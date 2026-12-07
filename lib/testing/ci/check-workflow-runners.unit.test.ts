@@ -35,10 +35,27 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('check-workflow-runners', () => {
   it('passes the free hosted Linux runners, quoted or not', () => {
-    workflow('ci.yml', { a: 'ubuntu-latest', b: "'ubuntu-24.04'", c: '"ubuntu-22.04"' });
+    workflow('ci.yml', {
+      a: 'ubuntu-latest',
+      b: "'ubuntu-24.04'",
+      c: '"ubuntu-22.04"',
+      d: 'ubuntu-26.04',
+    });
     const r = run();
     expect(r.code).toBe(0);
-    expect(r.out).toContain('OK: 3 runs-on values in 1 workflow files');
+    expect(r.out).toContain('OK: 4 runs-on values in 1 workflow files');
+  });
+
+  it('fails the arm, larger and GPU variants of the free labels', () => {
+    workflow('ci.yml', {
+      arm: 'ubuntu-26.04-arm',
+      arm24: 'ubuntu-24.04-arm',
+      cores: 'ubuntu-26.04-16-cores',
+      gpu: 'gpu-t4-4-core',
+    });
+    const r = run();
+    expect(r.code).toBe(1);
+    for (const job of ['arm', 'arm24', 'cores', 'gpu']) expect(r.out).toContain(`job "${job}"`);
   });
 
   it('fails a larger runner and names the file, the job and the value', () => {

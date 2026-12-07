@@ -1,6 +1,6 @@
 # CI scripts
 
-_updated 2026-12-07 (added `check-workflow-runners.mjs`) — the map; each script's header is the source of truth._
+_updated 2026-11-13 — the map; each script's header is the source of truth._
 
 | Script                                            | Called by                                               | What it does                                                                                                             |
 | ------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -11,6 +11,6 @@ _updated 2026-12-07 (added `check-workflow-runners.mjs`) — the map; each scrip
 | `nightly-e2e-report.mjs`, `nightly-e2e-issue.sh`  | `nightly-e2e.yml`                                       | Turn the nightly Playwright reports into one triage report and one reused GitHub issue                                   |
 | `run-bruno.sh`                                    | `e2e.yml` (`extended-ci`), `npm run test:bruno`         | Bruno API collection against an env (`--get-only` never mutates)                                                         |
 | `quality-check.sh`, `deploy-check.sh`             | `npm run quality`, `npm run deploy:check`               | Older all-in-one local checks; the real gates are `npm run lint && npm run typecheck && npm test`                        |
-| `check-workflow-runners.mjs`                      | `npm run check:workflow-runners`, `ci.yml`              | Cost guard: every `runs-on` is `ubuntu-latest`/`-24.04`/`-22.04` or a `self-hosted` set; tests in `lib/testing/ci/`      |
+| `check-workflow-runners.mjs`                      | `npm run check:workflow-runners`, `ci.yml`              | Cost guard: every `runs-on` is a standard x64 `ubuntu-*` label or a `self-hosted` set; tests in `lib/testing/ci/`        |
 
 The pre-commit hook is `.husky/pre-commit` → `npx lint-staged` (config in `package.json`: eslint, prettier and related Jest tests for staged `.ts/.tsx`; prettier for the rest).
