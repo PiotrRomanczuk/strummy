@@ -32,6 +32,7 @@
     "setup": "./scripts/setup/setup-env.sh",
     "setup:db": "./scripts/setup/setup-db.sh",
     "quality": "./scripts/ci/quality-check.sh",
+    "check:workflow-runners": "node scripts/ci/check-workflow-runners.mjs",
     "check:structure": "bash scripts/ci/check-structure.sh",
     "check:structure:strict": "bash scripts/ci/check-structure.sh --strict",
     "check:lint-baseline": "node scripts/ci/check-lint-baseline.mjs",

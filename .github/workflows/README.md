@@ -1,6 +1,6 @@
 # GitHub Actions CI/CD
 
-Seven workflow files: `ci.yml` and `e2e.yml` run on every PR and every push to
+Eight workflow files (the eighth, `rls-hosted.yml`, is a pilot — section below): `ci.yml` and `e2e.yml` run on every PR and every push to
 the long-lived branches; `deploy-db.yml` migrates each branch's own database
 after a push to `dev`, `test` or `main` (plus an hourly fallback on `main`);
 `e2e-test.yml` runs the suite against StrummyTest nightly (self-hosted `uwh`
@@ -112,6 +112,17 @@ stay strict. A migration nobody applied changes nothing; an object no open PR
 explains still fails (#1100). `types-drift` sidesteps the question: it generates
 the types from the branch's migrations alone, in the dev container, whichever
 branch the PR targets.
+
+## `rls-hosted.yml` — pilot: the RLS suites on a hosted runner (2026-12-07, #3059)
+
+Every PR into `dev`/`test`/`main` and on dispatch, `ubuntu-latest` only: the
+Supabase CLI (2.122.1) starts a throwaway stack inside the job on ports 553xx
+(Postgres, GoTrue, PostgREST, Kong, Mailpit), `supabase/migrations` is applied
+with psql the way `migrate-db.sh` does it, then `npm run test:rls` runs as in
+the `rls` job above, which stays the required check. No secret, no
+self-hosted runner — so forks may run it; keep it that way. The job summary
+records the minutes (stack vs tests). `check:workflow-runners` (ci.yml) fails
+any `runs-on` that is billed on a public repo.
 
 ## `deploy-db.yml` — each branch's migrations to its own database
 

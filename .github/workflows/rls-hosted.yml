@@ -1,0 +1,214 @@
+name: RLS (hosted pilot)
+
+# PILOT (OpenProject #3059, 2026-12-07): the RLS suites (`npm run test:rls`,
+# lib/testing/rls/) on a free GitHub-hosted runner, against a fresh Supabase
+# stack built inside the job. It runs BESIDE the `rls` job of e2e.yml, which
+# stays as it is (self-hosted `e2e` runner, shared dev database, the required
+# check). Why: the one self-hosted runner is a queue for every database job
+# (median wait 52 min); this job never waits for it. Whether it replaces the
+# self-hosted job is decided after the pilot.
+#
+# Trust model — read before editing:
+#   - No repository secret, no `vars.`, no write permission, no self-hosted
+#     runner. The database lives and dies inside the job; its keys are the
+#     ones `supabase start` makes for that throwaway stack. That is why fork
+#     and Dependabot PRs may run it without e2e.yml's `guard` job: there is
+#     nothing here worth stealing.
+#   - So this workflow must NEVER gain a secret or a self-hosted runner. Either
+#     one reopens the hole `guard` closes for e2e.yml.
+#   - `pull_request` only, never `pull_request_target` (that one hands a fork's
+#     code the base repository's secrets and a write token).
+#
+# Cost: `ubuntu-latest` is free on a public repository; larger, macOS and
+# Windows runners are billed even here (ci.yml's check:workflow-runners fails
+# on them). One job, no matrix, no schedule, a 15-minute cap, superseded runs
+# cancelled. The job summary records where the minutes go (stack vs tests).
+on:
+  pull_request:
+    branches: [dev, test, main]
+  workflow_dispatch:
+
+concurrency:
+  group: rls-hosted-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rls-hosted:
+    name: RLS policies (hosted pilot)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash # -eo pipefail
+    env:
+      # The throwaway stack: own project id (= container names) and dev-shaped
+      # ports. The harness refuses 54321 on purpose (production's Kong on uwh,
+      # lib/testing/rls/env.ts) — move the stack, never that guard.
+      STACK_ID: StrummyCiRls
+      API_URL_WANT: http://127.0.0.1:55321
+    steps:
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # 2.122.1 = `v2.stable`: CLI 3.x refuses a config.toml with `[inbucket]`
+      # (renamed `[local_smtp]`), and the stacks on uwh run 2.122.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
+
+      - run: npm ci --no-audit --no-fund
+
+      # A CI-only copy of supabase/config.toml in the runner's temp dir — the
+      # repo's file is untouched and nothing is committed. Changes: project id;
+      # every 543xx port → 553xx (API 55321, DB 55322, Mailpit SMTP 55325 = API
+      # + 4, where lib/testing/rls/jest.setup-env.ts sends the app's mail); no
+      # seed and no CLI migrations (the step after next applies them); no
+      # Studio, analytics or Google sign-in (it needs a client id). Images are
+      # production's, as for StrummyTest (scripts/test-stack/stack/stack-start.sh).
+      - name: Write the stack's config (CI-only copy)
+        run: |
+          dir="$RUNNER_TEMP/rls-stack/supabase"
+          mkdir -p "$dir/.temp"
+          echo "STACK_DIR=$RUNNER_TEMP/rls-stack" >> "$GITHUB_ENV"
+          awk -v id="$STACK_ID" '
+            /^\[/ { section = $0 }
+            /^project_id = / { print "project_id = \"" id "\""; next }
+            /^(port|shadow_port) = 543[0-9][0-9]$/ { sub(/= 543/, "= 553"); print; next }
+            section == "[db.migrations]" && /^\[/ { print; print "enabled = false"; next }
+            section == "[inbucket]" && /^\[/ { print; print "smtp_port = 55325"; next }
+            /^enabled = true$/ && section ~ /^\[(db\.seed|studio|analytics|auth\.external\.google)\]$/ {
+              print "enabled = false"; next
+            }
+            { print }
+          ' supabase/config.toml > "$dir/config.toml"
+          for want in "^project_id = \"$STACK_ID\"$" '^port = 55321$' '^port = 55322$' '^smtp_port = 55325$'; do
+            grep -qE "$want" "$dir/config.toml" || { echo "::error::CI config lacks $want"; exit 1; }
+          done
+          if grep -nE '^[a-z_]*port = 543' "$dir/config.toml"; then
+            echo "::error::a production-shaped 543xx port survived the patch"; exit 1
+          fi
+          printf '17.6.1.132' > "$dir/.temp/postgres-version"
+          printf 'v2.189.0' > "$dir/.temp/gotrue-version"
+          printf 'v14.12' > "$dir/.temp/rest-version"
+          grep -vE '^[[:space:]]*(#|$)' "$dir/config.toml"
+
+      # Only what the RLS suites use: Postgres, GoTrue, PostgREST, Kong and
+      # Mailpit (GoTrue's invite mail and the app's mail land there). Realtime,
+      # Storage (off on the deployed stacks too), Studio, pg-meta, analytics,
+      # edge functions, imgproxy and the pooler stay off. The key table
+      # `supabase start` prints is redacted before it reaches the log.
+      - name: Start the Supabase stack
+        run: |
+          echo "T_STACK=$(date +%s)" >> "$GITHUB_ENV"
+          supabase start --workdir "$STACK_DIR" \
+            -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor 2>&1 |
+            sed -E 's/eyJ[A-Za-z0-9._-]{20,}/<redacted-jwt>/g; s/sb_(publishable|secret)_[A-Za-z0-9_-]+/sb_\1_<redacted>/g; s/[A-Za-z0-9_-]{32,}/<redacted>/g'
+          echo "T_STACK_UP=$(date +%s)" >> "$GITHUB_ENV"
+
+      # The throwaway stack's address and keys, from the CLI — not repository
+      # secrets. Masked before anything else can print them.
+      - name: Export the stack's address and keys for the harness
+        run: |
+          status="$(supabase status --workdir "$STACK_DIR" -o env 2>/dev/null)"
+          val() { sed -nE "s/^$1=\"?([^\"]*)\"?$/\1/p" <<<"$status" | head -1; }
+          url="$(val API_URL)" anon="$(val ANON_KEY)" service="$(val SERVICE_ROLE_KEY)"
+          [ -n "$anon" ] && [ -n "$service" ] || { echo "::error::supabase status gave no keys"; exit 1; }
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          [ "$url" = "$API_URL_WANT" ] || { echo "::error::stack API is $url, expected $API_URL_WANT"; exit 1; }
+          {
+            echo "RLS_TEST_SUPABASE_URL=$url"
+            echo "RLS_TEST_ANON_KEY=$anon"
+            echo "RLS_TEST_SERVICE_ROLE_KEY=$service"
+          } >> "$GITHUB_ENV"
+
+      # The schema comes from supabase/migrations exactly as the real databases
+      # get it (scripts/e2e-remote/migrate-db.sh `apply`): psql as `postgres`,
+      # one transaction per file unless the file has its own BEGIN/COMMIT, stop
+      # at the first error, 5 s lock / 120 s statement timeouts. Every file in
+      # name order, the baseline included — a fresh database, as in
+      # check-migrations-replay.sh. Nothing is seeded: the suites create and
+      # delete their own users and rows (lib/testing/rls/seed*.ts).
+      - name: Apply supabase/migrations
+        run: |
+          db="supabase_db_$STACK_ID"
+          log="$RUNNER_TEMP/migrations.log"
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -name '*.sql' | sort)
+          for file in "${files[@]}"; do
+            wrap=(--single-transaction)
+            grep -qiE '^[[:space:]]*(begin|commit)[[:space:]]*;' "$file" && wrap=()
+            echo "--- $file" >> "$log"
+            if ! docker exec -i -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' "$db" \
+              psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "${wrap[@]}" < "$file" >> "$log" 2>&1; then
+              echo "::error file=$file::did not apply to a fresh database"
+              tail -30 "$log"
+              exit 1
+            fi
+          done
+          echo "Applied ${#files[@]} migrations."
+          docker exec "$db" psql -U postgres -d postgres -qc "notify pgrst, 'reload schema'"
+          for _ in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/profiles?select=id&limit=1" \
+              -H "apikey: $RLS_TEST_SERVICE_ROLE_KEY" -H "Authorization: Bearer $RLS_TEST_SERVICE_ROLE_KEY")"
+            [ "$code" = 200 ] && break
+            sleep 1
+          done
+          [ "$code" = 200 ] || { echo "::error::PostgREST does not serve public.profiles (HTTP $code)"; exit 1; }
+          echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
+
+      # Same command and the same assertion as the `rls` job of e2e.yml:
+      # RLS_REQUIRED=1 fails a run without credentials instead of skipping every
+      # suite, and --coverage enforces the locks in jest.config.rls.ts.
+      - name: RLS suites (fresh stack, real PostgREST, real policies)
+        env:
+          RLS_REQUIRED: '1'
+        run: |
+          echo "T_TESTS=$(date +%s)" >> "$GITHUB_ENV"
+          rc=0
+          npm run test:rls -- --coverage --json --outputFile=rls-results.json || rc=$?
+          echo "T_TESTS_END=$(date +%s)" >> "$GITHUB_ENV"
+          exit "$rc"
+
+      - name: RLS suites executed tests
+        run: |
+          node -e '
+            const r = require("./rls-results.json");
+            console.log(`passed ${r.numPassedTests}, failed ${r.numFailedTests}, skipped ${r.numPendingTests}`);
+            if (r.numPassedTests === 0) { console.error("RLS job executed no tests"); process.exit(1); }
+          '
+
+      # The cost record: where this run's minutes went, on which runner image.
+      - name: Job summary
+        if: always()
+        run: |
+          now=$(date +%s)
+          secs() { if [ -n "$1" ] && [ -n "$2" ]; then echo "$(($2 - $1)) s"; else echo "—"; fi; }
+          tests="—"
+          if [ -f rls-results.json ]; then
+            tests="$(node -e 'const r = require("./rls-results.json");
+              console.log(`${r.numPassedTests} passed, ${r.numFailedTests} failed, ${r.numPendingTests} skipped (${r.numTotalTestSuites} suites)`)')"
+          fi
+          {
+            echo "## RLS on a hosted runner (pilot)"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tests | $tests |"
+            echo "| Stack: pull + start | $(secs "${T_STACK:-}" "${T_STACK_UP:-}") |"
+            echo "| Stack: migrations + schema cache | $(secs "${T_STACK_UP:-}" "${T_STACK_READY:-}") |"
+            echo "| Tests | $(secs "${T_TESTS:-}" "${T_TESTS_END:-}") |"
+            echo "| Total, first step → summary | $(secs "${T_JOB:-}" "$now") |"
+            echo "| Runner | \`ubuntu-latest\` → ${ImageOS:-?} ${ImageVersion:-?}, $(nproc) vCPU, ${RUNNER_NAME:-?} |"
+          } >> "$GITHUB_STEP_SUMMARY"
