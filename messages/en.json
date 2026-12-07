@@ -1311,11 +1311,7 @@
       "step2Body": "Mark what each student played and how it's landing. Their repertoire and progress status advance forward on their own, never sliding back by accident.",
       "step3Title": "Walk in ready",
       "step3Body": "Before the lesson starts, last session's notes, their song list, and what to work on next are already on the screen.",
-      "step3Chip": "AI-drafted lesson notes & recap",
-      "flowToLearn": "to learn",
-      "flowStarted": "started",
-      "flowRemembered": "remembered",
-      "flowMastered": "mastered"
+      "step3Chip": "AI-drafted lesson notes & recap"
     },
     "dayInTheLife": {
       "kicker": "A Thursday",

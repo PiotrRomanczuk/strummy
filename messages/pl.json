@@ -1311,11 +1311,7 @@
       "step2Body": "Zaznacz, co każdy uczeń zagrał i jak mu idzie. Ich repertuar i status postępów przesuwają się do przodu same, nigdy przypadkiem się nie cofając.",
       "step3Title": "Wejdź przygotowany",
       "step3Body": "Zanim zacznie się lekcja, notatki z ostatniej sesji, lista utworów i to, nad czym pracować dalej, są już na ekranie.",
-      "step3Chip": "Notatki z lekcji tworzone przez AI",
-      "flowToLearn": "do nauki",
-      "flowStarted": "rozpoczęty",
-      "flowRemembered": "zapamiętany",
-      "flowMastered": "opanowany"
+      "step3Chip": "Notatki z lekcji tworzone przez AI"
     },
     "dayInTheLife": {
       "kicker": "Pewien czwartek",
