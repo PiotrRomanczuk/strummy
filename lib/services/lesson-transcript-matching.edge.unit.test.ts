@@ -24,7 +24,7 @@ function fakeAdmin(results: Result[]) {
   const from = jest.fn(() => {
     const result = results.shift() ?? { data: [], error: null };
     const query: Record<string, unknown> = {};
-    for (const m of ['select', 'ilike', 'limit', 'eq', 'is', 'gte', 'lte', 'insert']) {
+    for (const m of ['select', 'ilike', 'limit', 'eq', 'neq', 'is', 'gte', 'lte', 'insert']) {
       query[m] = (...args: unknown[]) => (calls.push([m, args]), query);
     }
     query.maybeSingle = async () => result;
@@ -225,7 +225,8 @@ describe('createLesson and fail: edges', () => {
       [
         expect.objectContaining({
           title: expected,
-          status: 'COMPLETED',
+          // Waits for the teacher's confirmation before the balance counts it (#1297).
+          status: 'SCHEDULED',
           student_id: 's1',
           teacher_id: 'teacher-1',
         }),
