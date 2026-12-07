@@ -16,20 +16,20 @@ Tool-agnostic guide (Cursor, Codex, Claude Code, …). Self-sufficient; `CLAUDE.
 
 ## 1. What this app is
 
-Strummy is a student-management system for guitar teachers: profiles, lessons, songs, repertoire, assignments. Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4 + Supabase (Postgres, Auth, RLS). One bounded context, one repo, one branch (`main` = production on Vercel).
+Strummy is a student-management system for guitar teachers: profiles, lessons, songs, repertoire, assignments. Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4 + Supabase (Postgres, Auth, RLS). One bounded context, one repo, three long-lived branches: `dev` (integration) → `test` (verification) → `main` (production on Vercel).
 
-| Term                 | Meaning — use this, not that                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Profile**          | App-level user row (`profiles`); every authed user has exactly one. Not "User" (that is the Supabase `auth.users` row), not "Account".                                   |
-| **Role**             | Exactly three: Admin, Teacher, Student. Boolean columns `is_admin / is_teacher / is_student`, surfaced as `roles.isAdmin…`. Not "permission", not "user type".           |
-| **Flag**             | Non-Role boolean on Profile: `isParent`, `isDevelopment`. Modifies behaviour; never gates routes. Never treat as a Role.                                                 |
-| **Teaches**          | Teacher teaches Student iff ≥1 non-deleted Lesson exists between them (`teacher_students` view). The only membership definition.                                         |
-| **Visible Students** | Students a Profile may see (Admin → all, Teacher → taught, Student → self). From `StudentAccess.visibleStudentIds()`; RLS enforces it, queries do not.                   |
-| **StudentAccess**    | `lib/access/StudentAccess.ts` — `visibleStudentIds()` and `canView(id)`. No `scope(query)`; RLS does that.                                                               |
-| **Repertoire**       | Student × Song rows in `student_repertoire`, created by trigger on first Lesson use. Not "song list", not `lesson_songs`.                                                |
-| **Progress Status**  | Enum `song_progress_status`: `to_learn → started → remembered → with_author → mastered`. Not "level"/"difficulty"; never duplicate as string literals.                   |
-| **Song Progress**    | Two write paths only: via Lesson (`lesson_songs.status`, trigger advances forward-only) and direct override (`updateRepertoireEntryAction`, may regress). No third path. |
-| **Progress History** | Append-only `song_status_history`, written by trigger only. App code reads, never writes.                                                                                |
+| Term                 | Meaning — use this, not that                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Profile**          | App-level user row (`profiles`); every authed user has exactly one. Not "User" (that is the Supabase `auth.users` row), not "Account".                                                         |
+| **Role**             | Exactly three: Admin, Teacher, Student. Boolean columns `is_admin / is_teacher / is_student`, surfaced as `roles.isAdmin…`. Not "permission", not "user type".                                 |
+| **Flag**             | Non-Role boolean on Profile: `isParent`, `isDevelopment`. Modifies behaviour; never gates routes. Never treat as a Role.                                                                       |
+| **Teaches**          | Teacher teaches Student iff an active `teacher_student_links` row exists between them (`teacher_students` view, `teacher_teaches_student()` function). The only membership definition.         |
+| **Visible Students** | Students a Profile may see (Admin → all, Teacher → taught, Student → self). RLS enforces it, queries do not; pre-write checks use `teachesStudent` from `lib/access/teacher-student-check.ts`. |
+| **StudentAccess**    | `lib/access/StudentAccess.ts` — `visibleStudentIds()` and `canView(id)` (no production caller today). No `scope(query)`; RLS does that.                                                        |
+| **Repertoire**       | Student × Song rows in `student_repertoire`, created by trigger on first Lesson use. Not "song list", not `lesson_songs`.                                                                      |
+| **Progress Status**  | Enum `song_progress_status`: `to_learn → started → remembered → with_author → mastered`. Not "level"/"difficulty"; never duplicate as string literals.                                         |
+| **Song Progress**    | Two write paths only: via Lesson (`lesson_songs.status`, trigger advances forward-only) and direct override (`updateRepertoireEntryAction`, may regress). No third path.                       |
+| **Progress History** | Append-only `song_status_history`, written by trigger only. App code reads, never writes.                                                                                                      |
 
 ## 2. Hard constraints — NEVER
 
@@ -108,7 +108,7 @@ Apply on dev: `docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d
 
 ## 6. Testing rules
 
-Pyramid: **70 % unit (Jest) · 20 % integration (Jest) · 10 % E2E (Playwright)**. TDD: failing test → implement → refactor. Mock external APIs in unit/integration; never in E2E.
+Pyramid: **70 % unit (Jest) · 20 % integration (Jest) · 10 % E2E (Playwright)**. TDD: failing test → implement → refactor. Code that touches data is tested against the real dev database (RLS harness, two teachers, cleanup by id); fakes are only for external services, the clock and randomness. Never mock anything in E2E. Rules: `docs/BACKEND_STANDARDS.md`.
 
 | Layer              | Command                    | Notes                                                                         |
 | ------------------ | -------------------------- | ----------------------------------------------------------------------------- |
@@ -148,7 +148,7 @@ npm run seed                # Mac local stack only (refuses on uwh); dev data: s
 | `app/`                       | App Router pages, API routes, Server Actions (one dir per route — exempt from "no single-file layers") |
 | `components/<domain>/`       | UI by domain; `components/ui/` = shadcn registry                                                       |
 | `hooks/`                     | Shared React hooks                                                                                     |
-| `lib/access/`                | `StudentAccess` — the only visibility resolver                                                         |
+| `lib/access/`                | `teachesStudent` pre-write check; `StudentAccess` (UI visibility helper, no production caller)         |
 | `lib/auth/`                  | API auth, cron auth, `loadAuthedProfile`                                                               |
 | `lib/supabase/`              | `server.ts`, `client.ts`, `admin.ts`, `middleware.ts`                                                  |
 | `lib/services/`              | Business logic and `*-queries.ts`                                                                      |
