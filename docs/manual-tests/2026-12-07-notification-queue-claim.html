@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kolejka powiadomień: rezerwacja partii — test ręczny</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1d1d1f;
+      }
+      code,
+      pre {
+        background: #f2f2f4;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow: auto;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.5rem;
+        text-align: left;
+      }
+      table {
+        border-collapse: collapse;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kolejka powiadomień: rezerwacja partii i jeden wpis na obiekt</h1>
+    <p>
+      <em
+        >2026-12-07 · reguła 27 standardów backendu · test bez przeglądarki (zmiana tylko po stronie
+        serwera)</em
+      >
+    </p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Migracja <code>20261207221000_notification_queue_claim.sql</code>: kolumna
+        <code>claimed_at</code> i funkcja
+        <code>claim_pending_notifications(p_batch_size, p_claim_ttl_seconds)</code>. Funkcja wybiera
+        należne wpisy <code>pending</code> i w tym samym poleceniu stempluje je
+        <code>claimed_at</code>, więc drugi równoległy przebieg ich nie dostanie. Rezerwacja starsza
+        niż 10 minut wygasa (przebieg zabity przez limit czasu nie blokuje wpisów).
+      </li>
+      <li>
+        Procesor kolejki (<code>notification-queue-processor.ts</code>) woła nową funkcję zamiast
+        <code>get_pending_notifications</code> (stara zostaje w bazie — expand → contract).
+      </li>
+      <li>
+        Indeks unikalny <code>uq_notification_queue_one_pending_per_entity</code>: jeden wpis
+        <code>pending</code> na (typ, odbiorca, obiekt). Obejmuje tylko wpisy dodane po migracji
+        (kolumna <code>dedup_pending</code>: istniejące wiersze <code>false</code>, nowe
+        <code>true</code>), więc nie może się wywrócić na starych duplikatach i niczego nie kasuje.
+      </li>
+      <li>
+        <code>queueNotification</code> przeniesione do
+        <code>lib/notifications/queue-notification.ts</code> (re-eksport z
+        <code>notification-service</code>, wywołania bez zmian). Powtórzony wpis kończy się
+        <code>{ success: true, skipped: true }</code> zamiast błędu.
+      </li>
+      <li>Funkcję może wywołać tylko rola serwisowa.</li>
+    </ul>
+    <h2>Jak przetestować (stos dev)</h2>
+    <ol>
+      <li>
+        Migracja na StrummyDevelopment (już nałożona przez sesję 2026-12-07):
+        <pre>
+ssh elite 'docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres' &lt; supabase/migrations/20261207221000_notification_queue_claim.sql</pre>
+      </li>
+      <li>
+        Dwie rezerwacje naraz w psql (dwie sesje, każda w <code>begin;</code>):
+        <pre>select id from claim_pending_notifications(2);</pre>
+        Oczekiwane: rozłączne identyfikatory.
+      </li>
+      <li>
+        Duplikat:
+        <pre>
+insert into notification_queue (notification_type, recipient_profile_id, template_data, entity_type, entity_id)
+values ('assignment_due_reminder', '&lt;profil&gt;', '{}', 'assignment', '&lt;uuid&gt;');  -- drugi raz: 23505</pre>
+        Po zmianie statusu pierwszego wpisu na <code>sent</code> kolejny wpis przechodzi.
+      </li>
+      <li>
+        Uruchom <code>/api/cron/lesson-reminders</code> dwa razy z rzędu (<code>npm run dev</code>,
+        nagłówek z <code>CRON_SECRET</code>): drugi przebieg nie dodaje drugiego wpisu
+        <code>pending</code> dla tej samej lekcji.
+      </li>
+      <li>Usuń wpisy testowe po identyfikatorach.</li>
+    </ol>
+    <h2>Testy automatyczne</h2>
+    <table>
+      <tr>
+        <th>Plik</th>
+        <th>Co sprawdza</th>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/notifications/queue-notification.rls.test.ts</code> (<code
+            >npm run test:rls</code
+          >, prawdziwa baza dev)
+        </td>
+        <td>
+          rozłączne partie przy dwóch równoległych rezerwacjach, wygasanie rezerwacji, odrzucenie
+          drugiego <code>pending</code>, zgoda po wysyłce, <code>queueNotification</code> →
+          <code>skipped</code>, brak dostępu dla anon / ucznia / nauczyciela
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/testing/rls/__tests__/notification-log-queue.rls.test.ts</code></td>
+        <td>dotychczasowe RLS kolejki (bez zmian, zielone)</td>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td>8459 testów, w tym procesor i trasy cronów</td>
+      </tr>
+    </table>
+    <h2>Cofnięcie na dev</h2>
+    <pre>
+drop function if exists public.claim_pending_notifications(integer, integer);
+drop index if exists public.uq_notification_queue_one_pending_per_entity;
+alter table public.notification_queue drop column if exists dedup_pending;
+alter table public.notification_queue drop column if exists claimed_at;</pre>
+  </body>
+</html>
