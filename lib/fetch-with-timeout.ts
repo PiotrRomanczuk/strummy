@@ -27,12 +27,28 @@ export class FetchTimeoutError extends Error {
   }
 }
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Sleeps `ms`, but rejects with the signal's reason as soon as the caller aborts. */
+const sleep = (ms: number, signal?: AbortSignal | null) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 
-const parseRetryAfterMs = (response: Response): number | null => {
-  const seconds = Number(response.headers.get('Retry-After'));
-  if (!Number.isFinite(seconds) || seconds < 0) return null;
-  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
+/** Retry-After as delay-seconds or HTTP-date; null (= use backoff) when absent or unusable. */
+const parseRetryAfterMs = (response: Response, now = Date.now()): number | null => {
+  const raw = response.headers.get('Retry-After')?.trim();
+  if (!raw) return null;
+  const delayMs = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - now;
+  if (!Number.isFinite(delayMs) || delayMs < 0) return null;
+  return Math.min(delayMs, MAX_RETRY_AFTER_MS);
 };
 
 interface AttemptResult {
@@ -98,6 +114,6 @@ export async function fetchWithTimeout(
     const delay = response
       ? (parseRetryAfterMs(response) ?? retryDelayMs * 2 ** attempt)
       : retryDelayMs * 2 ** attempt;
-    await sleep(delay);
+    await sleep(delay, requestInit.signal);
   }
 }

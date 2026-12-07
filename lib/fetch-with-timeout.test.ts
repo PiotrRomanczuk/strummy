@@ -153,6 +153,124 @@ describe('fetchWithTimeout', () => {
     expect((await promise).status).toBe(200);
   });
 
+  it.each([429, 502, 503, 504])(
+    'waits the growing backoff (100 ms, 200 ms) on %i without Retry-After',
+    async (status) => {
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValueOnce(res(status))
+        .mockResolvedValueOnce(res(status))
+        .mockResolvedValueOnce(res(200));
+      const promise = fetchWithTimeout('https://x.test', {
+        fetchImpl,
+        retries: 2,
+        retryDelayMs: 100,
+      });
+      await jest.advanceTimersByTimeAsync(99);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(199);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect((await promise).status).toBe(200);
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+    }
+  );
+
+  it.each([
+    ['empty', ''],
+    ['blank', '   '],
+    ['garbage', 'soon'],
+    ['negative', '-5'],
+    ['a date in the past', 'Wed, 21 Oct 2015 07:28:00 GMT'],
+  ])('falls back to backoff when Retry-After is %s', async (_label, value) => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(res(503, { 'Retry-After': value }))
+      .mockResolvedValueOnce(res(200));
+    const promise = fetchWithTimeout('https://x.test', {
+      fetchImpl,
+      retries: 1,
+      retryDelayMs: 100,
+    });
+    await jest.advanceTimersByTimeAsync(99);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect((await promise).status).toBe(200);
+  });
+
+  it('honours Retry-After given as an HTTP date', async () => {
+    jest.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(res(429, { 'Retry-After': 'Mon, 07 Dec 2026 10:00:03 GMT' }))
+      .mockResolvedValueOnce(res(200));
+    const promise = fetchWithTimeout('https://x.test', {
+      fetchImpl,
+      retries: 1,
+      retryDelayMs: 10,
+    });
+    await jest.advanceTimersByTimeAsync(2999);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect((await promise).status).toBe(200);
+  });
+
+  it('honours Retry-After of zero seconds as an immediate retry', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(res(503, { 'Retry-After': '0' }))
+      .mockResolvedValueOnce(res(200));
+    const promise = fetchWithTimeout('https://x.test', {
+      fetchImpl,
+      retries: 1,
+      retryDelayMs: 100,
+    });
+    await jest.advanceTimersByTimeAsync(0);
+    expect((await promise).status).toBe(200);
+  });
+
+  it('caps an HTTP-date Retry-After far in the future', async () => {
+    jest.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(res(503, { 'Retry-After': 'Tue, 08 Dec 2026 10:00:00 GMT' }))
+      .mockResolvedValueOnce(res(200));
+    const promise = fetchWithTimeout('https://x.test', { fetchImpl, retries: 1 });
+    await jest.advanceTimersByTimeAsync(9999);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect((await promise).status).toBe(200);
+  });
+
+  it('stops waiting between retries when the caller aborts', async () => {
+    const caller = new AbortController();
+    const fetchImpl = jest.fn().mockResolvedValue(res(503, { 'Retry-After': '10' }));
+    const promise = fetchWithTimeout('https://x.test', {
+      fetchImpl,
+      signal: caller.signal,
+      retries: 2,
+    });
+    const assertion = expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    await jest.advanceTimersByTimeAsync(1000);
+    caller.abort(new DOMException('stop', 'AbortError'));
+    await assertion;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait at all when the caller already aborted before the retry', async () => {
+    const caller = new AbortController();
+    const fetchImpl = jest.fn().mockImplementation(async () => {
+      caller.abort(new DOMException('stop', 'AbortError'));
+      return res(503);
+    });
+    await expect(
+      fetchWithTimeout('https://x.test', { fetchImpl, signal: caller.signal, retries: 2 })
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('caps Retry-After', async () => {
     const fetchImpl = jest
       .fn()
