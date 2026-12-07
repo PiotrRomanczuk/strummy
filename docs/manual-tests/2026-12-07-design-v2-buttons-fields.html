@@ -142,8 +142,26 @@
     <h2>Notes</h2>
     <p>
       No screenshots: the dev server would not start in the worktree (Turbopack rejects the
-      symlinked <code>node_modules</code>). Not done: Label call-sites beside checkboxes were not
-      switched to <code>variant="plain"</code> (about 70 Label usages in the app).
+      symlinked <code>node_modules</code>).
     </p>
+
+    <h2>Poprawki po recenzji</h2>
+    <ul>
+      <li>
+        <code>Label</code>: the default variant is now <code>plain</code> (identical to the
+        pre-v2 label), so labels beside Checkbox, Switch and RadioGroup (TeacherLeadForm.Fields,
+        TheoryLessonForm, NotificationPreferences and the rest) look as before. The mono-caps field
+        label is opt-in: <code>variant="field"</code>. No call-site changed.
+      </li>
+      <li>
+        <code>Input</code>: <code>text-base md:text-sm</code> (16 px on a phone, no iOS focus zoom;
+        14 px from md). <code>Textarea</code> already had this. <code>Select</code> trigger is a
+        button, not a text field, so iOS does not zoom it; left at 14 px.
+      </li>
+      <li>
+        Test manually: open a public lead form on a phone width, focus a field (no zoom), check the
+        consent text beside the checkbox is sentence-case, not mono caps.
+      </li>
+    </ul>
   </body>
 </html>

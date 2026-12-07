@@ -6,12 +6,12 @@ import * as LabelPrimitive from '@radix-ui/react-label';
 import { cn } from '@/lib/utils';
 
 /**
- * Design v2 1c: the default is the field label (mono caps above the field).
- * `variant="plain"` keeps the sentence-case look for labels beside checkboxes and switches.
+ * Design v2 1c: the default (`plain`) is the unchanged sentence-case label, safe beside
+ * checkboxes, switches and radios. `variant="field"` opts into the mono-caps label above a field.
  */
 function Label({
   className,
-  variant = 'field',
+  variant = 'plain',
   ...props
 }: React.ComponentProps<typeof LabelPrimitive.Root> & {
   variant?: 'field' | 'plain';

@@ -6,10 +6,39 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 
 describe('Form fields (design v2 1c)', () => {
-  it('renders a 44 px input with a mono label above it', () => {
+  it('default label stays sentence-case beside a checkbox and a switch', () => {
     render(
       <>
-        <Label htmlFor="t">Tytuł</Label>
+        <Checkbox id="c1" />
+        <Label htmlFor="c1">Zgoda</Label>
+        <Switch id="s1" />
+        <Label htmlFor="s1">Powiadomienia</Label>
+      </>
+    );
+    for (const name of ['Zgoda', 'Powiadomienia']) {
+      const label = screen.getByText(name);
+      expect(label).toHaveAttribute('data-variant', 'plain');
+      expect(label).toHaveClass('text-sm');
+      expect(label).not.toHaveClass('font-mono', 'uppercase');
+    }
+  });
+
+  it('input is 16 px on a phone and 14 px from md', () => {
+    render(<Input aria-label="i" />);
+    expect(screen.getByLabelText('i')).toHaveClass('text-base', 'md:text-sm');
+  });
+
+  it('textarea is 16 px on a phone and 14 px from md', () => {
+    render(<Textarea aria-label="t" />);
+    expect(screen.getByLabelText('t')).toHaveClass('text-base', 'md:text-sm');
+  });
+
+  it('renders a 44 px input with a mono label above it when variant="field"', () => {
+    render(
+      <>
+        <Label htmlFor="t" variant="field">
+          Tytuł
+        </Label>
         <Input id="t" />
       </>
     );
