@@ -3012,6 +3012,32 @@
     "body": "Strona, której szukasz, nie istnieje albo została przeniesiona.",
     "cta": "Wróć do panelu"
   },
+  "RouteError": {
+    "title": "Nie udało się wczytać {place}",
+    "hint": "Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.",
+    "codeHint": "Podaj mu ten kod:",
+    "retry": "Spróbuj ponownie",
+    "back": "Wróć do panelu",
+    "places": {
+      "page": "tej strony",
+      "admin": "panelu administratora",
+      "ai": "asystenta AI",
+      "assignments": "zadań",
+      "calendar": "kalendarza",
+      "fretboard": "gryfu",
+      "lessons": "lekcji",
+      "logs": "dzienników",
+      "notifications": "powiadomień",
+      "practice": "ćwiczeń",
+      "profile": "profilu",
+      "repertoire": "repertuaru",
+      "settings": "ustawień",
+      "skills": "umiejętności",
+      "songs": "utworów",
+      "theory": "teorii",
+      "users": "użytkowników"
+    }
+  },
   "RepertoireStats": {
     "title": "Statystyki repertuaru",
     "eyebrow": "Analityka · stan na {date}",
