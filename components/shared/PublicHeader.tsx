@@ -25,6 +25,8 @@ export type PublicHeaderProps = {
   tone?: 'primary' | 'secondary';
   /** Documents offer only the sign-in. */
   showDemo?: boolean;
+  /** For a page that exists in one language: a disabled switch with this hint. */
+  fixedLanguage?: { code: string; hint: string };
 };
 
 /**
@@ -38,6 +40,7 @@ export const PublicHeader = ({
   showLanguage = true,
   tone = 'secondary',
   showDemo = true,
+  fixedLanguage,
 }: PublicHeaderProps) => {
   const t = useTranslations('PublicHeader');
   const button = `${BUTTON} ${BUTTON_TONES[tone]}`;
@@ -59,7 +62,20 @@ export const PublicHeader = ({
       </Link>
 
       <nav className="ml-auto flex items-center gap-1.5 md:gap-4">
-        {showLanguage && <LanguageToggle />}
+        {fixedLanguage ? (
+          <span title={fixedLanguage.hint}>
+            <button
+              type="button"
+              disabled
+              aria-label={fixedLanguage.hint}
+              className="h-9 min-w-9 rounded-full border border-[var(--rule)] px-3 text-[12.5px] font-medium text-[var(--ink-4)] disabled:cursor-not-allowed"
+            >
+              {fixedLanguage.code}
+            </button>
+          </span>
+        ) : (
+          showLanguage && <LanguageToggle />
+        )}
         {isSignedIn ? (
           <Link href="/dashboard" data-testid={`${testIdPrefix}-studio`} className={button}>
             {labels?.studio ?? t('studio')}
