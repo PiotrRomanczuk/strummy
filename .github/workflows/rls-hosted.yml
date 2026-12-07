@@ -128,10 +128,15 @@ jobs:
           echo "::add-mask::$anon"
           echo "::add-mask::$service"
           [ "$url" = "$API_URL_WANT" ] || { echo "::error::stack API is $url, expected $API_URL_WANT"; exit 1; }
+          # The *_LOCAL_* names are what `.env.local` gives the self-hosted job
+          # (tests/helpers/seed-ids.ts reads them); here they name this stack.
           {
             echo "RLS_TEST_SUPABASE_URL=$url"
             echo "RLS_TEST_ANON_KEY=$anon"
             echo "RLS_TEST_SERVICE_ROLE_KEY=$service"
+            echo "NEXT_PUBLIC_SUPABASE_LOCAL_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY=$anon"
+            echo "SUPABASE_LOCAL_SERVICE_ROLE_KEY=$service"
           } >> "$GITHUB_ENV"
 
       # The schema comes from supabase/migrations exactly as the real databases
@@ -139,8 +144,7 @@ jobs:
       # one transaction per file unless the file has its own BEGIN/COMMIT, stop
       # at the first error, 5 s lock / 120 s statement timeouts. Every file in
       # name order, the baseline included — a fresh database, as in
-      # check-migrations-replay.sh. Nothing is seeded: the suites create and
-      # delete their own users and rows (lib/testing/rls/seed*.ts).
+      # check-migrations-replay.sh.
       - name: Apply supabase/migrations
         run: |
           db="supabase_db_$STACK_ID"
@@ -166,6 +170,18 @@ jobs:
             sleep 1
           done
           [ "$code" = 200 ] || { echo "::error::PostgREST does not serve public.profiles (HTTP $code)"; exit 1; }
+
+      # The suites make their own rows, but two expect what every dev stack has:
+      # the E2E role logins (CAL-3 reads teacher@/student@dev.local) and a song
+      # (PRA-1 takes any). Logins as StrummyTest gets them, with a throwaway
+      # password no suite uses. Seeded before the run, so the leak check skips them.
+      - name: Seed the E2E role logins and one song
+        run: |
+          db="supabase_db_$STACK_ID"
+          pw="$(openssl rand -hex 16)" && echo "::add-mask::$pw"
+          docker exec -i "$db" psql -U postgres -d postgres -q -v test_password="$pw" < scripts/test-stack/e2e-accounts.sql
+          docker exec "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qc \
+            "insert into public.songs (title) values ('CI fixture song (rls-hosted)')"
           echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
 
       # Same command and the same assertion as the `rls` job of e2e.yml:
@@ -207,7 +223,7 @@ jobs:
             echo "|---|---|"
             echo "| Tests | $tests |"
             echo "| Stack: pull + start | $(secs "${T_STACK:-}" "${T_STACK_UP:-}") |"
-            echo "| Stack: migrations + schema cache | $(secs "${T_STACK_UP:-}" "${T_STACK_READY:-}") |"
+            echo "| Stack: migrations + seed | $(secs "${T_STACK_UP:-}" "${T_STACK_READY:-}") |"
             echo "| Tests | $(secs "${T_TESTS:-}" "${T_TESTS_END:-}") |"
             echo "| Total, first step → summary | $(secs "${T_JOB:-}" "$now") |"
             echo "| Runner | \`ubuntu-latest\` → ${ImageOS:-?} ${ImageVersion:-?}, $(nproc) vCPU, ${RUNNER_NAME:-?} |"

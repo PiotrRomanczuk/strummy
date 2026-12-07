@@ -118,8 +118,9 @@ branch the PR targets.
 Every PR into `dev`/`test`/`main` and on dispatch, `ubuntu-latest` only: the
 Supabase CLI (2.122.1) starts a throwaway stack inside the job on ports 553xx
 (Postgres, GoTrue, PostgREST, Kong, Mailpit), `supabase/migrations` is applied
-with psql the way `migrate-db.sh` does it, then `npm run test:rls` runs as in
-the `rls` job above, which stays the required check. No secret, no
+with psql the way `migrate-db.sh` does it, the E2E role logins and one song are
+seeded, then `npm run test:rls` runs as in the `rls` job above, which stays the
+required check. No secret, no
 self-hosted runner — so forks may run it; keep it that way. The job summary
 records the minutes (stack vs tests). `check:workflow-runners` (ci.yml) fails
 any `runs-on` that is billed on a public repo.
