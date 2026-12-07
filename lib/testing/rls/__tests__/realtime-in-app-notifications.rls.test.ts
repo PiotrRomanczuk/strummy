@@ -13,7 +13,8 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { describeIfRls, rlsRunId, seedTwoTeachers, type TwoTeacherFixture } from '../index';
 
-const WAIT_MS = 8000;
+const DELIVERY_WINDOW_MS = 25_000;
+const RETRY_MS = 5000;
 
 type Received = { ids: string[] };
 
@@ -88,25 +89,30 @@ describeIfRls('realtime: in_app_notifications', () => {
     const chB = await subscribe(b.client, a.id, `rt-other-${tag}`, otherGot);
     channels.push({ client: b.client, channel: chB });
 
-    const { data, error } = await fx.service
-      .from('in_app_notifications')
-      .insert({
-        profile_id: a.id,
-        notification_type: 'lesson_rescheduled',
-        title: `RLS realtime ${tag}`,
-        body: 'realtime delivery check',
-      })
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    const id = (data as { id: string }).id;
-    insertedIds.push(id);
-
-    await waitFor(() => ownerGot.ids.includes(id), WAIT_MS);
-    expect(ownerGot.ids).toContain(id);
+    // SUBSCRIBED can arrive before the server streams changes for the new
+    // binding, and under load (the whole RLS suite on one runner) the first
+    // event may be missed. Insert again until one of ours arrives (~25 s).
+    const delivered = () => insertedIds.some((id) => ownerGot.ids.includes(id));
+    const until = Date.now() + DELIVERY_WINDOW_MS;
+    while (!delivered() && Date.now() < until) {
+      const { data, error } = await fx.service
+        .from('in_app_notifications')
+        .insert({
+          profile_id: a.id,
+          notification_type: 'lesson_rescheduled',
+          title: `RLS realtime ${tag} #${insertedIds.length + 1}`,
+          body: 'realtime delivery check',
+        })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      insertedIds.push((data as { id: string }).id);
+      await waitFor(delivered, RETRY_MS);
+    }
+    expect(delivered()).toBe(true);
 
     // Give the other subscriber the same window; it must stay empty.
     await new Promise((r) => setTimeout(r, 1500));
-    expect(otherGot.ids).not.toContain(id);
-  }, 30_000);
+    expect(otherGot.ids.filter((id) => insertedIds.includes(id))).toEqual([]);
+  }, 45_000);
 });
