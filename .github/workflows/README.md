@@ -135,7 +135,9 @@ self-hosted job's own functions (`scripts/e2e-remote/app-server.lib.sh`,
 port 3300) and runs `npm run test:flows` with `playwright.remote.config.ts`,
 no fail-fast and the strict leak check. App mail goes to the stack's Mailpit
 with `STUDENT_EMAILS_ENABLED=true`, so the four mail-delivery steps run here
-(they skip on the self-hosted job). No third-party key is set. The job summary
+(they skip on the self-hosted job). `TZ=Europe/Warsaw` gives the browser the
+self-hosted runner's clock (the server renders in that zone). No third-party
+key is set. The job summary
 has a pass/fail/skip row per flow and the minutes per step; on failure the
 Playwright report, traces and `server.log` are kept for 3 days. The `flows`
 job in `e2e.yml` stays as it is.

@@ -60,6 +60,11 @@ jobs:
       SMTP_SECURE: 'false'
       STUDENT_EMAILS_ENABLED: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
+      # The browser's clock, as on the self-hosted runner (uwh). The server
+      # renders in Europe/Warsaw (instrumentation.ts); a UTC browser renders
+      # the lesson form's time 2 h off, hydration re-renders the form and a
+      # status picked before that is lost (F04.5 on the first run).
+      TZ: Europe/Warsaw
     steps:
       - name: Start the clock
         run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
