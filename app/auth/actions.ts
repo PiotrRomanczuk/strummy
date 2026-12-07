@@ -1,12 +1,10 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { headers } from 'next/headers';
 import { checkAuthRateLimit } from '@/lib/auth/rate-limiter';
-import { SignInSchema, SignUpSchema } from '@/schemas/AuthSchema';
-import { isDisposableEmail } from '@/lib/auth/disposable-email-checker';
-import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
+import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
+import { checkSignUpGate } from '@/lib/auth/signup-gate';
 import {
   checkAccountLockout,
   incrementFailedAttempts,
@@ -107,45 +105,11 @@ export async function signIn(email: string, password: string) {
   return { error: 'An unexpected error occurred' };
 }
 
-/**
- * Registration is closed to strangers, but NOT to people a teacher has already
- * added.
- *
- * There are two ways a student gets an account, and only one of them is an
- * invitation email. The other is the shadow claim: a teacher creates the
- * student as a profile with no auth user, the student registers with that same
- * address, and `handle_new_user` links the two — carrying their existing
- * lessons and repertoire across (migration 20260727110000).
- *
- * Closing sign-up outright killed that second path, which is a regression, not
- * a feature: it is not self-service registration, because it only works for an
- * address the teacher entered first. So the gate is "is someone expecting
- * you?" rather than "are you allowed to register?".
- *
- * The check runs with the admin client on purpose — an anonymous caller cannot
- * see shadow profiles under RLS, which is the point.
- */
-async function findClaimableProfile(email: string): Promise<boolean> {
-  const admin = createAdminClient();
-  // Two exact lookups: the address is untrusted form input, and inside an
-  // `.or()` filter a `,` or `)` in it would change which rows match.
-  const lookups = await Promise.all(
-    (['invite_email', 'email'] as const).map((column) =>
-      admin.from('profiles').select('id').eq(column, email).is('user_id', null).limit(1)
-    )
-  );
-  const error = lookups.find((result) => result.error)?.error;
-  const data = lookups.flatMap((result) => result.data ?? []);
-
-  if (error) {
-    // Fail closed. An unreadable profiles table must not become an open door.
-    logger.error('[Auth] Claimable-profile lookup failed; refusing sign-up', {
-      message: error.message,
-    });
-    return false;
+function signUpErrorMessage(message: string): string {
+  if (message.includes('already registered') || message.includes('already been registered')) {
+    return 'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.';
   }
-
-  return (data?.length ?? 0) > 0;
+  return message;
 }
 
 export async function signUp(
@@ -155,35 +119,16 @@ export async function signUp(
   password: string,
   confirmPassword: string
 ) {
-  // Invite-only beta: nobody registers unless a teacher already added them.
-  if (!(await findClaimableProfile(email))) {
-    logger.warn('[Auth] Blocked sign-up with no profile awaiting it', { email });
-    return { error: SIGNUP_CLOSED_ERROR };
-  }
-
-  const parsed = SignUpSchema.safeParse({
-    firstName,
-    lastName,
-    email,
-    password,
-    confirmPassword,
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
-  if (isDisposableEmail(email)) {
-    return {
-      error: 'Disposable email addresses are not allowed. Please use a permanent email address.',
-    };
-  }
-
+  // Rate limit first: a flood must never reach validation or the profile lookup.
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
   if (!rateLimit.allowed) {
     logger.warn(`[Auth] Rate limit exceeded for signup: ${email}`);
     return rateLimitError('sign-up', rateLimit.retryAfter!);
   }
+
+  const refusal = await checkSignUpGate({ firstName, lastName, email, password, confirmPassword });
+  if (refusal) return refusal;
 
   logSignupAttempt(email);
 
@@ -201,16 +146,7 @@ export async function signUp(
 
   if (error) {
     logSignupFailure(email, error.message);
-    if (
-      error.message.includes('already registered') ||
-      error.message.includes('already been registered')
-    ) {
-      return {
-        error:
-          'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.',
-      };
-    }
-    return { error: error.message };
+    return { error: signUpErrorMessage(error.message) };
   }
 
   // Shadow user detection: identities array is empty for admin-created accounts
@@ -240,6 +176,11 @@ export async function resendVerificationEmail(email: string) {
     return rateLimitError('resend', rateLimit.retryAfter!);
   }
 
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: 'signup',
@@ -264,6 +205,11 @@ export async function resetPassword(email: string) {
       `[Auth] Rate limit exceeded for password reset: ${email}, retry after ${rateLimit.retryAfter}s`
     );
     return rateLimitError('password reset', rateLimit.retryAfter!);
+  }
+
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
   }
 
   const supabase = await createClient();
