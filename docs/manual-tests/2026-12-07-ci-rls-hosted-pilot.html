@@ -84,9 +84,10 @@
   <body>
     <h1>Pilot: testy RLS na runnerze GitHuba ze świeżą bazą</h1>
     <p class="meta">
-      2026-12-07 · gałąź <code>chore/ci-rls-hosted-pilot</code> (od <code>origin/dev</code>
-      ce76eaa7) · OpenProject #3059 · tylko CI: bez zmian w aplikacji, testach i migracjach, bez
-      ekranów
+      2026-12-07 · gałąź <code>chore/ci-rls-hosted-pilot</code> (od
+      <code>origin/dev</code> ce76eaa7, potem scalony <code>origin/dev</code> 8c73649f z #1256) ·
+      OpenProject #3059 · tylko CI: bez zmian w aplikacji, testach i migracjach, bez ekranów ·
+      sekcja „Przestawienie” na końcu opisuje stan docelowy; sekcje przed nią to pomiar pilota
     </p>
 
     <h2>Co się zmieniło</h2>
@@ -271,8 +272,150 @@ npx jest lib/testing/ci</pre>
       <li>
         <code>ubuntu-latest</code> to już obraz <code>ubuntu-26.04</code>. Strażnik kosztów nie zna
         jeszcze nazwy <code>ubuntu-26.04</code>; jeśli ktoś ją wpisze wprost, trzeba ją dopisać do
-        listy (jest darmowa).
+        listy (jest darmowa). <em>Załatwione w przestawieniu, niżej.</em>
       </li>
     </ul>
+
+    <h2>Przestawienie (2026-12-07): „RLS policies” na runnerze GitHuba</h2>
+    <p>
+      Po scaleniu #1256 (unikalne adresy kont RLS, 8c73649f) wymagany check
+      <strong>„RLS policies”</strong> pochodzi z <code>rls-hosted.yml</code>, a job na elite
+      uruchamia się tylko ręcznie.
+    </p>
+
+    <h3>Co się zmieniło</h3>
+    <ul>
+      <li>
+        <code>rls-hosted.yml</code>: workflow „RLS (hosted)”, job <code>rls</code> o nazwie
+        <strong>„RLS policies”</strong> (ta sama nazwa co dotąd, więc reguła ochrony
+        <code>main</code> działa bez zmian). Wyzwalacze: <code>pull_request</code> do
+        <code>dev</code>/<code>test</code>/<code>main</code> (typy jak w <code>e2e.yml</code>, z
+        <code>edited</code> na zmianę bazy), <code>push</code> do <code>main</code> (tam, gdzie
+        stary job też działał), <code>workflow_dispatch</code>. Nigdy
+        <code>pull_request_target</code>.
+      </li>
+      <li>
+        <code>concurrency</code>: osobna grupa na PR, nowszy push anuluje starszy przebieg; push do
+        <code>main</code> ma grupę z SHA i nie jest anulowany.
+      </li>
+      <li>
+        Maskowanie: każda wartość <code>*KEY*</code>/<code>*SECRET*</code> z
+        <code>supabase status</code> (anon, service role, JWT secret, publishable/secret, klucze S3)
+        idzie przez <code>::add-mask::</code>, zanim cokolwiek ją wypisze.
+      </li>
+      <li>
+        Seed: pierwszy <code>psql</code> (<code>e2e-accounts.sql</code>) dostał
+        <code>-v ON_ERROR_STOP=1</code> (uwaga z recenzji).
+      </li>
+      <li>
+        <code>e2e.yml</code>: job <code>rls</code> zostaje w pliku jako
+        <strong>„RLS policies (elite, manual)”</strong>, warunek
+        <code>trusted == 'true' &amp;&amp; github.event_name == 'workflow_dispatch'</code>. Żaden
+        inny job nie ma <code>needs: rls</code> ani warunku na jego wyniku (sprawdzone parserem YAML
+        na całym grafie), więc pozostałe joby na <code>pull_request</code> i
+        <code>push</code> działają jak dotąd.
+      </li>
+      <li>
+        Strażnik kosztów: <code>ubuntu-26.04</code> dopisane do listy dozwolonych (standardowy
+        runner dla repo publicznych wg docs.github.com „GitHub-hosted runners”; w
+        <code>actions/runner-images</code> <code>ubuntu-latest</code> = 26.04; przebieg pilota
+        pokazał „Image: ubuntu-26.04”). Warianty <code>-arm</code>, <code>-N-cores</code>, GPU,
+        macOS i Windows nadal odrzucane. Poprawiony powód w komunikacie: płatne w repo publicznym są
+        większe runnery; standardowe macOS/Windows/arm są tu darmowe, ale droższe od Linuksa, gdyby
+        repo stało się prywatne. 8 testów (było 7).
+      </li>
+      <li>
+        Dokumentacja: <code>.github/workflows/README.md</code>, <code>scripts/ci/README.md</code>,
+        jedno zdanie w <code>CLAUDE.md</code> i <code>.claude/rules/workflow.md</code> (gdzie CI
+        uruchamia testy RLS).
+      </li>
+    </ul>
+
+    <h3>Nazwy checków: przed → po</h3>
+    <table>
+      <tr>
+        <th>Workflow / job</th>
+        <th>Przed</th>
+        <th>Po</th>
+      </tr>
+      <tr>
+        <td><code>e2e.yml</code> / <code>rls</code> (elite)</td>
+        <td>„RLS policies” — PR, push do <code>main</code>, dispatch; wymagany</td>
+        <td>„RLS policies (elite, manual)” — tylko dispatch; niewymagany</td>
+      </tr>
+      <tr>
+        <td><code>rls-hosted.yml</code> / <code>rls</code> (GitHub)</td>
+        <td>„RLS policies (hosted pilot)” — PR do dev/test/main, dispatch</td>
+        <td>
+          „RLS policies” — PR do dev/test/main, push do <code>main</code>, dispatch; spełnia
+          wymagany check
+        </td>
+      </tr>
+    </table>
+    <p>
+      Ochrony gałęzi ta zmiana nie dotyka: wymagany check ma tę samą nazwę, a oba joby pochodzą z
+      GitHub Actions. Czy „RLS policies (elite, manual)” ma kiedyś zniknąć z pliku — decyzja
+      właściciela.
+    </p>
+
+    <h3>Jak sprawdzić ręcznie</h3>
+    <ol>
+      <li>
+        PR #1336 → Checks: jest „RLS (hosted) / RLS policies” (zielony) i „E2E / RLS policies
+        (elite, manual)” jako <em>skipped</em>; „RLS policies (hosted pilot)” już nie powstaje.
+        Summary joba: liczba testów i sekundy etapów.
+      </li>
+      <li>Log kroku „Export the stack's address and keys”: zamiast kluczy <code>***</code>.</li>
+      <li>
+        Lokalnie: <code>npm run check:workflow-runners</code> →
+        <code>OK: 26 runs-on values in 8 workflow files</code>;
+        <code>npx jest lib/testing/ci</code> → 8 zielonych.
+      </li>
+    </ol>
+
+    <h3>Jak wrócić</h3>
+    <ol>
+      <li>
+        Drugie zdanie na jednym commicie (bez zmiany wymagań):
+        <code>gh workflow run e2e.yml --ref &lt;gałąź&gt;</code> uruchamia „RLS policies (elite,
+        manual)” na elite przeciw bazie dev. Uwaga: dispatch <code>e2e.yml</code> uruchamia też
+        pozostałe joby dispatch tego workflow (pełne E2E, db-parity, migrations-replay,
+        types-drift).
+      </li>
+      <li>
+        Powrót na stałe: w <code>e2e.yml</code> przywrócić jobowi <code>rls</code> nazwę „RLS
+        policies” i warunek <code>needs.guard.outputs.trusted == 'true'</code>, a w
+        <code>rls-hosted.yml</code> zmienić nazwę joba (np. z powrotem na „RLS policies (hosted
+        pilot)”) — w jednym commicie, nigdy dwa joby „RLS policies” naraz. Albo
+        <code>git revert</code> commita przestawienia.
+      </li>
+    </ol>
+
+    <h3>Wyniki przestawienia</h3>
+    <table>
+      <tr>
+        <th>Sprawdzenie</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>
+          <code>check:workflow-runners</code>, <code>npx jest lib/testing/ci</code>,
+          <code>lint</code>, <code>typecheck</code>, <code>check:lint-baseline</code>,
+          <code>check:structure</code>, parser YAML (<code>yaml</code>) trzech workflow
+        </td>
+        <td class="ok">
+          OK 26/8; 8/8; 0 błędów; czysto; 806 ostrzeżeń przy bazie 810; bez nowych; składnia OK,
+          żaden job nie zależy od <code>rls</code> (actionlint niedostępny lokalnie)
+        </td>
+      </tr>
+      <tr>
+        <td>Próbny merge <code>origin/chore/gate-supabase-mock-ratchet</code> (#1332)</td>
+        <td class="ok">
+          <code>ci.yml</code> i <code>package.json</code> scalają się czysto. Jedyny konflikt był w
+          linii <code>_updated</code> w <code>scripts/ci/README.md</code>; ta gałąź jej już nie
+          zmienia, więc #1332 przejdzie bez konfliktu.
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

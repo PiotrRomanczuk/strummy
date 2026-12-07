@@ -1,12 +1,21 @@
-name: RLS (hosted pilot)
+name: RLS (hosted)
 
-# PILOT (OpenProject #3059, 2026-12-07): the RLS suites (`npm run test:rls`,
-# lib/testing/rls/) on a free GitHub-hosted runner, against a fresh Supabase
-# stack built inside the job. It runs BESIDE the `rls` job of e2e.yml, which
-# stays as it is (self-hosted `e2e` runner, shared dev database, the required
-# check). Why: the one self-hosted runner is a queue for every database job
-# (median wait 52 min); this job never waits for it. Whether it replaces the
-# self-hosted job is decided after the pilot.
+# The required check "RLS policies" (OpenProject #3059, since 2026-12-07): the
+# RLS suites (`npm run test:rls`, lib/testing/rls/) on a free GitHub-hosted
+# runner, against a fresh Supabase stack built inside the job from
+# supabase/migrations. It replaced the `rls` job of e2e.yml (self-hosted `e2e`
+# runner on uwh, shared dev database), which stays in that file as
+# "RLS policies (elite, manual)" and runs only on dispatch. Why: the one
+# self-hosted runner is a queue for every database job (median wait 52 min),
+# and a run cancelled mid-way left fixture accounts in the shared database that
+# turned every RLS run red for two hours. Pilot results:
+# docs/manual-tests/2026-12-07-ci-rls-hosted-pilot.html.
+#
+# The job name "RLS policies" is a contract with branch protection (required
+# check on `main`). Rename it here and in the protection rule together, or
+# neither. The manual elite job must never take this name back while this job
+# exists: two check runs with one name on one commit make the required check
+# ambiguous.
 #
 # Trust model — read before editing:
 #   - No repository secret, no `vars.`, no write permission, no self-hosted
@@ -19,25 +28,39 @@ name: RLS (hosted pilot)
 #   - `pull_request` only, never `pull_request_target` (that one hands a fork's
 #     code the base repository's secrets and a write token).
 #
-# Cost: `ubuntu-latest` is free on a public repository; larger, macOS and
-# Windows runners are billed even here (ci.yml's check:workflow-runners fails
-# on them). One job, no matrix, no schedule, a 15-minute cap, superseded runs
-# cancelled. The job summary records where the minutes go (stack vs tests).
+# Cost: `ubuntu-latest` (today the ubuntu-26.04 image) is a standard runner,
+# free on a public repository; larger runners are billed even here (ci.yml's
+# check:workflow-runners fails on them and on any non-Linux label). One job, no
+# matrix, no schedule, a 15-minute cap, superseded PR runs cancelled; about
+# 5.5 runner minutes per run. The job summary records where they go.
+#
+# Pinned: actions by full SHA, the Supabase CLI by exact version (it fixes the
+# Kong and Mailpit images), and Postgres, GoTrue and PostgREST by the version
+# files written below (production's images).
 on:
   pull_request:
     branches: [dev, test, main]
+    # As e2e.yml and ci.yml: `edited` re-runs the check when a stacked PR's
+    # base is retargeted to one of these branches (an `edited` event, not
+    # `synchronize`), so a required check never stays missing.
+    types: [opened, synchronize, reopened, edited]
+  # The self-hosted job ran on every push to main; so does this one.
+  push:
+    branches: [main]
   workflow_dispatch:
 
+# Per PR, newest push wins. Each push to main has its own group (its SHA) and
+# is never cancelled: the merged result gets its full run.
 concurrency:
-  group: rls-hosted-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: rls-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  rls-hosted:
-    name: RLS policies (hosted pilot)
+  rls:
+    name: RLS policies
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -118,15 +141,20 @@ jobs:
           echo "T_STACK_UP=$(date +%s)" >> "$GITHUB_ENV"
 
       # The throwaway stack's address and keys, from the CLI — not repository
-      # secrets. Masked before anything else can print them.
+      # secrets. Every *KEY* / *SECRET* value `supabase status` reports is
+      # masked before anything else can print it (the database password is
+      # the CLI's public default `postgres`, not worth masking every
+      # "postgres" in the log for).
       - name: Export the stack's address and keys for the harness
         run: |
           status="$(supabase status --workdir "$STACK_DIR" -o env 2>/dev/null)"
+          secret_re='^[A-Z0-9_]*(KEY|SECRET)[A-Z0-9_]*="?([^"]+)"?$'
+          while IFS= read -r line; do
+            if [[ "$line" =~ $secret_re ]]; then echo "::add-mask::${BASH_REMATCH[2]}"; fi
+          done <<<"$status"
           val() { sed -nE "s/^$1=\"?([^\"]*)\"?$/\1/p" <<<"$status" | head -1; }
           url="$(val API_URL)" anon="$(val ANON_KEY)" service="$(val SERVICE_ROLE_KEY)"
           [ -n "$anon" ] && [ -n "$service" ] || { echo "::error::supabase status gave no keys"; exit 1; }
-          echo "::add-mask::$anon"
-          echo "::add-mask::$service"
           [ "$url" = "$API_URL_WANT" ] || { echo "::error::stack API is $url, expected $API_URL_WANT"; exit 1; }
           # The *_LOCAL_* names are what `.env.local` gives the self-hosted job
           # (tests/helpers/seed-ids.ts reads them); here they name this stack.
@@ -179,12 +207,13 @@ jobs:
         run: |
           db="supabase_db_$STACK_ID"
           pw="$(openssl rand -hex 16)" && echo "::add-mask::$pw"
-          docker exec -i "$db" psql -U postgres -d postgres -q -v test_password="$pw" < scripts/test-stack/e2e-accounts.sql
+          docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -v test_password="$pw" \
+            < scripts/test-stack/e2e-accounts.sql
           docker exec "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qc \
             "insert into public.songs (title) values ('CI fixture song (rls-hosted)')"
           echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
 
-      # Same command and the same assertion as the `rls` job of e2e.yml:
+      # Same command and the same assertion as the manual elite job in e2e.yml:
       # RLS_REQUIRED=1 fails a run without credentials instead of skipping every
       # suite, and --coverage enforces the locks in jest.config.rls.ts.
       - name: RLS suites (fresh stack, real PostgREST, real policies)
@@ -217,7 +246,7 @@ jobs:
               console.log(`${r.numPassedTests} passed, ${r.numFailedTests} failed, ${r.numPendingTests} skipped (${r.numTotalTestSuites} suites)`)')"
           fi
           {
-            echo "## RLS on a hosted runner (pilot)"
+            echo "## RLS policies on a hosted runner"
             echo
             echo "| | |"
             echo "|---|---|"
