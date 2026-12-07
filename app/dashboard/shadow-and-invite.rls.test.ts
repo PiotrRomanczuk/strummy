@@ -20,7 +20,11 @@ import {
   seedTwoTeachers,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { SHADOW_ADDRESS_TAKEN } from '@/lib/services/shadow-profile';
+import {
+  createShadowProfileFor,
+  SHADOW_ADDRESS_TAKEN,
+  SHADOW_LINK_FAILED,
+} from '@/lib/services/shadow-profile';
 import type { Database } from '@/types/database.types';
 import { createShadowUser, sendUserInvite } from './actions';
 
@@ -143,6 +147,18 @@ describeIfRls('shadow students and invite scope on the real database', () => {
 
     expect(await profilesWithEmail(taken)).toEqual(before);
     expect(await activeLink(fx.teacherA.id, fx.studentB1.id)).toBe(false);
+  });
+
+  it('rolls back the new profile when it cannot be linked to its teacher', async () => {
+    const address = `${RUN}-nolink@${RLS_EMAIL_DOMAIN}`;
+    const missingTeacher = { profileId: crypto.randomUUID(), isTeacher: true };
+
+    await expect(
+      createShadowProfileFor(fx.service as unknown as Client, missingTeacher, address)
+    ).rejects.toThrow(SHADOW_LINK_FAILED);
+    await collect(address);
+
+    expect(await profilesWithEmail(address)).toEqual([]);
   });
 
   it("mayInviteProfile: teacher A may invite own student, not teacher B's", async () => {
