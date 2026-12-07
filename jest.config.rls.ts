@@ -6,9 +6,9 @@ const createJestConfig = nextJest({ dir: './' });
 /**
  * Jest config for RLS-real integration tests against a live Supabase instance.
  *
- * Crucially, this config DOES NOT mock `@supabase/supabase-js` — every other
- * test setup in this repo aliases it to a mock, which would defeat the
- * purpose of testing RLS policies.
+ * Crucially, this config DOES NOT mock `@supabase/supabase-js` — the unit and
+ * integration configs alias it to a stub, which would defeat the purpose of
+ * testing RLS policies. This is the config for any test of code that touches data.
  *
  * Run via: `npm run test:rls`. Suites auto-skip via `describeIfRls` if no
  * service-role key is available (e.g. on contributor machines without local

@@ -1,6 +1,6 @@
 ---
 created: 2026-06-16
-updated: 2026-07-26
+updated: 2026-12-06
 ---
 
 # Strummy — API & Authentication Reference
@@ -132,7 +132,9 @@ curl -X DELETE http://localhost:3000/api/api-keys/[id] \
   -H "Authorization: Bearer gcrm_[your-key]"
 ```
 
-### Use a key against any protected endpoint
+### Use a key on an endpoint that accepts keys
+
+A key works only where the route opts in (`withApiAuth(…, { allowApiKey: true }, …)`): `/api/song/**`, `/api/lessons` and `/api/lessons/[id]` (with the transcript draft), `/api/teacher/lessons`, `/api/lessons/stats/{advanced,daily}`, `/api/assignments/**`, `/api/external/*`, `/api/widget/*`, `/api/transcripts/ingest` and `/api/spotify/send-to-strummy`; other endpoints answer `403`.
 
 ```bash
 curl http://localhost:3000/api/song/[id] \

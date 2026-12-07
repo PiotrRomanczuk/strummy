@@ -8,7 +8,7 @@ interface LessonRow {
 }
 
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ roles, profileId }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, profileId }) => {
     try {
       if (!roles.isAdmin && !roles.isTeacher) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
