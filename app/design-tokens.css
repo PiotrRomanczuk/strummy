@@ -943,26 +943,6 @@
 .theme-strummy .ui-land-display-34 {
   font-size: clamp(26px, 3vw, 34px);
 }
-.theme-strummy .ui-land-cols-2 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-}
-.theme-strummy .ui-land-feature-copy {
-  grid-area: copy;
-}
-.theme-strummy .ui-land-feature-shot {
-  grid-area: shot;
-  position: relative;
-  min-width: 0;
-}
-.theme-strummy .ui-land-founder-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  grid-template-areas: 'shot copy';
-  gap: 80px;
-  align-items: center;
-}
 .theme-strummy .ui-land-footer-grid {
   max-width: 1440px;
   margin: 0 auto;
@@ -986,11 +966,6 @@
   .theme-strummy .ui-land-container {
     padding: 0 48px;
   }
-  .theme-strummy .ui-land-founder-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'copy' 'shot';
-    gap: 40px;
-  }
   .theme-strummy .ui-land-footer-grid,
   .theme-strummy .ui-land-footer-base {
     padding-left: 48px;
@@ -1000,9 +975,6 @@
 @media (max-width: 860px) {
   .theme-strummy .ui-land-container {
     padding: 0 22px;
-  }
-  .theme-strummy .ui-land-cols-2 {
-    grid-template-columns: minmax(0, 1fr);
   }
   .theme-strummy .ui-land-footer-grid {
     grid-template-columns: minmax(0, 1fr);
