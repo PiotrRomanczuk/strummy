@@ -55,10 +55,52 @@ function MobileNavItem({
   );
 }
 
+/** Floating primary action ("new lesson") above the bottom bar. */
+function MobileNavFab() {
+  const tTop = useTranslations('Topbar');
+  return (
+    <Link
+      prefetch={false}
+      href="/dashboard/lessons/new"
+      aria-label={tTop('newLesson')}
+      data-testid="mobile-nav-fab"
+      className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full bg-[var(--ink)] text-[var(--paper)] shadow-lg md:hidden"
+    >
+      <Plus className="size-5" strokeWidth={1.8} aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** The fifth slot: opens the "More" sheet with every remaining menu item. */
+function MobileNavMoreButton({
+  isActive: active,
+  isOpen,
+  onOpen,
+}: {
+  isActive: boolean;
+  isOpen: boolean;
+  onOpen: () => void;
+}) {
+  const t = useTranslations('Sidebar');
+  return (
+    <button
+      type="button"
+      data-testid="mobile-nav-more"
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      onClick={onOpen}
+      className={cn(slotClass, active ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]')}
+    >
+      {active && <GoldMark />}
+      <MoreHorizontal className="size-5" strokeWidth={1.6} aria-hidden="true" />
+      <span>{t('moreLabel')}</span>
+    </button>
+  );
+}
+
 /** Design v2 1l: phone bottom bar (4 role items + More) and the floating primary action. */
 export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }: MobileNavProps) {
   const t = useTranslations('Sidebar');
-  const tTop = useTranslations('Topbar');
   const pathname = usePathname();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const { primary, more, allPaths } = useMemo(() => getMobileNav(roles), [roles]);
@@ -68,17 +110,7 @@ export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }
 
   return (
     <>
-      {canCreateLesson && showsPrimaryAction(pathname) && (
-        <Link
-          prefetch={false}
-          href="/dashboard/lessons/new"
-          aria-label={tTop('newLesson')}
-          data-testid="mobile-nav-fab"
-          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full bg-[var(--ink)] text-[var(--paper)] shadow-lg md:hidden"
-        >
-          <Plus className="size-5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
-      )}
+      {canCreateLesson && showsPrimaryAction(pathname) && <MobileNavFab />}
       <nav
         aria-label={t('mobileNavAriaLabel')}
         data-testid="mobile-nav"
@@ -91,21 +123,11 @@ export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }
             isActive={isActive(pathname, item.path, item.id === 'home', allPaths)}
           />
         ))}
-        <button
-          type="button"
-          data-testid="mobile-nav-more"
-          aria-haspopup="dialog"
-          aria-expanded={isMoreOpen}
-          onClick={() => setIsMoreOpen(true)}
-          className={cn(
-            slotClass,
-            isMoreActive ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'
-          )}
-        >
-          {isMoreActive && <GoldMark />}
-          <MoreHorizontal className="size-5" strokeWidth={1.6} aria-hidden="true" />
-          <span>{t('moreLabel')}</span>
-        </button>
+        <MobileNavMoreButton
+          isActive={isMoreActive}
+          isOpen={isMoreOpen}
+          onOpen={() => setIsMoreOpen(true)}
+        />
       </nav>
       <MobileNavMore
         isOpen={isMoreOpen}
