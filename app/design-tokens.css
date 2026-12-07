@@ -948,28 +948,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
 }
-.theme-strummy .ui-land-cols-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-}
-.theme-strummy .ui-land-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: var(--card);
-  overflow: hidden;
-}
-.theme-strummy .ui-land-metric {
-  padding: 36px 32px;
-  border-left: 1px solid var(--rule);
-  position: relative;
-  overflow: hidden;
-}
-.theme-strummy .ui-land-metric:first-child {
-  border-left: none;
-}
 .theme-strummy .ui-land-feature-copy {
   grid-area: copy;
 }
@@ -983,12 +961,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   grid-template-areas: 'shot copy';
   gap: 80px;
-  align-items: center;
-}
-.theme-strummy .ui-land-integrations {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  gap: 48px;
   align-items: center;
 }
 .theme-strummy .ui-land-footer-grid {
@@ -1014,8 +986,7 @@
   .theme-strummy .ui-land-container {
     padding: 0 48px;
   }
-  .theme-strummy .ui-land-founder-grid,
-  .theme-strummy .ui-land-integrations {
+  .theme-strummy .ui-land-founder-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'copy' 'shot';
     gap: 40px;
@@ -1033,19 +1004,6 @@
   .theme-strummy .ui-land-cols-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .theme-strummy .ui-land-cols-4,
-  .theme-strummy .ui-land-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .theme-strummy .ui-land-metric {
-    padding: 20px;
-  }
-  .theme-strummy .ui-land-metric:nth-child(odd) {
-    border-left: none;
-  }
-  .theme-strummy .ui-land-metric:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
-  }
   .theme-strummy .ui-land-footer-grid {
     grid-template-columns: minmax(0, 1fr);
     padding: 32px 20px;
@@ -1053,11 +1011,6 @@
   }
   .theme-strummy .ui-land-footer-base {
     padding: 20px;
-  }
-}
-@media (max-width: 560px) {
-  .theme-strummy .ui-land-cols-4 {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
