@@ -16,8 +16,8 @@ import {
   checkFailureRate,
   checkBounceRate,
   checkQueueBacklog,
-  sendDailyAdminSummary,
 } from '@/lib/services/notification-monitoring';
+import { sendDailyAdminSummaryOnce } from '@/lib/cron/owner-mails';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { logger } from '@/lib/logger';
 
@@ -64,8 +64,8 @@ export async function GET(request: Request) {
     const currentHour = new Date().getUTCHours();
     if (currentHour === 8) {
       try {
-        await sendDailyAdminSummary();
-        results.dailySummary = 'sent';
+        const outcome = await sendDailyAdminSummaryOnce();
+        results.dailySummary = outcome.skipped ? 'skipped' : 'sent';
       } catch (error) {
         logger.error('[Cron] Daily summary error:', error);
         results.dailySummary = 'failed';
@@ -79,9 +79,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     logger.error('[Cron] Unexpected error in admin monitoring:', error);
-    return NextResponse.json(
-      { success: false, error: 'Internal Server Error' },
-      { status: 200 }
-    );
+    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 200 });
   }
 }
