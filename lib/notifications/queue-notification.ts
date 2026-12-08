@@ -2,7 +2,7 @@
  * Queue a notification for later delivery by the queue processor.
  *
  * The database keeps one `pending` row per (type, recipient, entity)
- * (`uq_notification_queue_one_pending_per_entity`, 2026-12-08). A producer that
+ * (`uq_notification_queue_one_pending_per_entity`, 20261207221000). A producer that
  * runs twice — a cron rerun, a retried request — hits that index; the entry is
  * already queued, so the call succeeds with `skipped: true` instead of failing.
  * The trigger tr_notification_queue_skip_duplicate_pending drops such a row
