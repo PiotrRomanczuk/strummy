@@ -4,7 +4,7 @@
  * real database in profile-settings.rls.test.ts — no Supabase client is faked
  * here.
  */
-import { updateProfileNameAction, updateLocaleAction } from '../profile-settings';
+import { updateProfileNameAction, updateLocaleAction } from './profile-settings';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
