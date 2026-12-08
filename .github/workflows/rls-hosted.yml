@@ -132,16 +132,18 @@ jobs:
           printf 'v14.12' > "$dir/.temp/rest-version"
           grep -vE '^[[:space:]]*(#|$)' "$dir/config.toml"
 
-      # Only what the RLS suites use: Postgres, GoTrue, PostgREST, Kong and
-      # Mailpit (GoTrue's invite mail and the app's mail land there). Realtime,
-      # Storage (off on the deployed stacks too), Studio, pg-meta, analytics,
+      # Only what the RLS suites use: Postgres, GoTrue, PostgREST, Kong,
+      # Mailpit (GoTrue's invite mail and the app's mail land there) and
+      # Realtime (realtime-in-app-notifications.rls.test.ts checks that a
+      # subscription only delivers rows RLS lets through). Storage (off on
+      # the deployed stacks too), Studio, pg-meta, analytics,
       # edge functions, imgproxy and the pooler stay off. The key table
       # `supabase start` prints is redacted before it reaches the log.
       - name: Start the Supabase stack
         run: |
           echo "T_STACK=$(date +%s)" >> "$GITHUB_ENV"
           supabase start --workdir "$STACK_DIR" \
-            -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor 2>&1 |
+            -x storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor 2>&1 |
             sed -E 's/eyJ[A-Za-z0-9._-]{20,}/<redacted-jwt>/g; s/sb_(publishable|secret)_[A-Za-z0-9_-]+/sb_\1_<redacted>/g; s/[A-Za-z0-9_-]{32,}/<redacted>/g'
           echo "T_STACK_UP=$(date +%s)" >> "$GITHUB_ENV"
 
