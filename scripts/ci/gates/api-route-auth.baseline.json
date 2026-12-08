@@ -1,5 +1,5 @@
 {
-  "count": 53,
+  "count": 52,
   "items": [
     "app/api/admin/drive-sync/route.ts",
     "app/api/admin/drive-videos/create-from-spotify/route.ts",
@@ -52,7 +52,6 @@
     "app/api/teacher/students/route.ts",
     "app/api/teachers/performance/route.ts",
     "app/api/users/[id]/route.ts",
-    "app/api/users/profile/route.ts",
     "app/api/users/route.ts"
   ]
 }
