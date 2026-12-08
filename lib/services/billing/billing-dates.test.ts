@@ -4,7 +4,7 @@
  * evening hours that are already "tomorrow" in Warsaw, month/year/leap ends
  * and the two DST changes.
  */
-import { addDays, dueOnFor, formatBillingDay, warsawToday } from '../billing-dates';
+import { addDays, dueOnFor, formatBillingDay, warsawToday } from './billing-dates';
 
 describe('warsawToday', () => {
   it('is already the next day in Warsaw late in the evening UTC (winter, UTC+1)', () => {

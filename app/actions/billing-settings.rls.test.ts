@@ -25,7 +25,7 @@ import {
   saveBillingSettings,
   saveLessonPackage,
   setLessonPackageActive,
-} from '../billing-settings';
+} from './billing-settings';
 
 type Login = { email: string; password: string; id: string; userId: string };
 
