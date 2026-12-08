@@ -7,7 +7,7 @@ export const cardSection =
 
 export const sectionTitle = 'font-serif text-2xl font-normal tracking-[-0.01em] text-[var(--ink)]';
 
-export const eyebrow = 'font-mono text-[10.5px] uppercase tracking-[.14em] text-[var(--ink-4)]';
+export const eyebrow = 'font-mono text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]';
 
 export const hint = 'text-[12.5px] leading-snug text-[var(--ink-3)]';
 

@@ -265,17 +265,8 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
     const heroHeading = page.getByRole('heading', { level: 1 });
     await expect(heroHeading).toBeVisible();
 
-    // Anchored on the href, not the label: registration is closed and the
-    // primary call to action is now the demo, so pinning the wording here
-    // just breaks the layout test every time the copy is rewritten.
-    //
-    // Direct child on purpose. Two links in the bar point at the demo: this
-    // button, and a ghost one inside `.ui-land-nav-secondary` that is hidden
-    // below 860px by design. A descendant selector matches both and asserts on
-    // the hidden one. An unscoped `.first()` was worse still — it matched a
-    // hero link inside a scroll-reveal wrapper, which sits at
-    // `visibility: hidden` until it enters the viewport.
-    const primaryCta = page.locator('.ui-land-nav-inner > a[href="/sign-in?demo=true"]');
+    // The nav bar's demo button stays visible at every width.
+    const primaryCta = page.getByTestId('landing-nav-demo');
     await expect(primaryCta).toBeVisible();
 
     // Verify page doesn't have horizontal overflow
@@ -293,26 +284,23 @@ test.describe('Landing Page Mobile @mobile', { tag: '@mobile' }, () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // The editorial landing header has no hamburger/drawer: below 860px both
-    // the nav links (.ui-land-nav-links) and the secondary cluster holding
-    // "Sign in" (.ui-land-nav-secondary) are display:none, leaving the logo
-    // and the primary CTA, which is the demo since registration closed. Branch on the real viewport width so
-    // wider isMobile projects (tablets) stay correct. Scope to the nav bar —
-    // the footer and final CTA band also contain "Sign in" links.
+    // Up to 860px the links and "Sign in" move into the full-screen menu;
+    // branch on the real width so wider isMobile projects (tablets) stay correct.
     const viewportWidth = await page.evaluate(() => window.innerWidth);
+    const nav = page.getByTestId('landing-nav');
+    const featuresLink = nav.getByRole('link', { name: 'Features' });
+    const signInLink = nav.getByRole('link', { name: 'Sign in' });
+    const primaryCta = page.getByTestId('landing-nav-demo');
 
-    const navLinks = page.locator('.ui-land-nav-links');
-    const signInLink = page.locator('a.ui-land-nav-secondary').filter({ hasText: 'Sign in' });
-    // Direct child: a second, ghost demo link lives in `.ui-land-nav-secondary`
-    // and is hidden at this width by design, so a descendant selector matches
-    // the hidden one and fails an assertion the page satisfies.
-    const primaryCta = page.locator('.ui-land-nav-inner > a[href="/sign-in?demo=true"]');
-
-    if (viewportWidth < 860) {
-      await expect(navLinks).toBeHidden();
+    if (viewportWidth <= 860) {
+      await expect(featuresLink).toBeHidden();
       await expect(signInLink).toBeHidden();
+      await page.getByTestId('landing-menu-open').click();
+      const menu = page.getByRole('dialog');
+      await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
+      await page.keyboard.press('Escape');
     } else {
-      await expect(navLinks).toBeVisible();
+      await expect(featuresLink).toBeVisible();
       await expect(signInLink).toBeVisible();
     }
 

@@ -45,7 +45,7 @@ export function ConversationItem({
         <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" />
         <span className="flex-1 min-w-0">
           <span className="block text-xs font-medium truncate">{title}</span>
-          <span className="block text-[10px] text-muted-foreground mt-0.5">{dateLabel}</span>
+          <span className="block text-[11px] text-muted-foreground mt-0.5">{dateLabel}</span>
         </span>
       </button>
       <button

@@ -81,7 +81,7 @@ export const StudioRosterCard = ({
             {t('activeStudents', { count: total })}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="flex gap-1 max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11">
           {(
             [
               ['health', t('sortHealth')],
@@ -100,7 +100,7 @@ export const StudioRosterCard = ({
                 background: sort === k ? 'var(--ink)' : 'transparent',
                 color: sort === k ? 'var(--paper)' : 'var(--ink-3)',
                 border: sort === k ? 'none' : '1px solid var(--rule)',
-                fontSize: 10,
+                fontSize: 11,
                 cursor: 'pointer',
               }}
             >
@@ -162,7 +162,7 @@ export const StudioRosterCard = ({
                 {s.level ? levelLabel(t, s.level) : '—'}
               </div>
             </div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
               <div>{t('songCount', { count: s.songs })}</div>
               <div>
                 {s.daysSincePractice == null
@@ -194,7 +194,7 @@ export const StudioRosterCard = ({
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: next.isToday ? 'var(--gold-2)' : 'var(--ink-3)',
                 fontWeight: next.isToday ? 500 : 400,
                 textAlign: 'right',

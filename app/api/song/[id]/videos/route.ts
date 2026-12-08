@@ -3,10 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { CreateSongVideoInputSchema } from '@/schemas/SongVideoSchema';
 import { setFilePublicReadable, getVideoMetadata } from '@/lib/services/google-drive';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('SongVideosAPI');
@@ -16,7 +13,7 @@ const log = createLogger('SongVideosAPI');
  * List all videos for a song
  */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(_request, async () => {
+  return withApiAuth(_request, { allowApiKey: true }, async () => {
     try {
       const { id: songId } = await params;
       const supabase = await createClient();
@@ -46,7 +43,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
  * Register an uploaded video (after client-side Drive upload)
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const { id: songId } = await params;
       const supabase = await createClient();

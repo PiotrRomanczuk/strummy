@@ -66,7 +66,7 @@ export function MobileMoreMenu({
         >
           {groups.map((group) => (
             <motion.div key={group.label} variants={listItem}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#d5c4ad] px-3 mb-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#d5c4ad] px-3 mb-1.5">
                 {tNav(`groups.${group.label.toLowerCase().replace(/\s+/g, '-')}`)}
               </p>
               <div className="space-y-0.5">

@@ -16,7 +16,7 @@ type Props = {
 
 const eyebrowStyle: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.14em',
   color: 'var(--gold-2)',

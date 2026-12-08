@@ -23,7 +23,7 @@ export function ChordMapSummary({ playable, total, knownCount, isChanged, onRese
           {playable}
         </span>
         <div className="flex flex-col gap-1 pb-1">
-          <span className="font-[family-name:var(--mono)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
+          <span className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
             {t('playableLabel', { count: playable })}
           </span>
           <span className="text-sm tabular-nums text-[var(--ink-3)]">

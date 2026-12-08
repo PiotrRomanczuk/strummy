@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ShieldAlert, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 /**
@@ -31,9 +31,8 @@ export const ForbiddenNotice = () => {
     <div
       role="alert"
       data-testid="forbidden-notice"
-      className="mx-4 mt-4 flex items-center gap-3 rounded-lg border border-[var(--rule)] bg-[var(--gold-tint)] px-4 py-3 text-sm text-[var(--ink)] sm:mx-8"
+      className="mx-4 mt-4 flex items-start gap-2.5 rounded-[9px] border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3.5 py-2.5 text-[13px] leading-normal text-[var(--ink-2)] sm:mx-8"
     >
-      <ShieldAlert size={18} aria-hidden="true" className="shrink-0 text-[var(--gold-2)]" />
       <span className="flex-1">{t('forbiddenNotice')}</span>
       <button
         type="button"

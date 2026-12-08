@@ -60,6 +60,7 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
         type="button"
         onClick={handleInvite}
         disabled={isPending}
+        className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
         style={{
           background: 'none',
           border: 'none',
@@ -79,7 +80,7 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
             : t('inviteInlineButtonLabel')}
       </button>
       {error && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--danger)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)' }}>
           {error}
         </span>
       )}

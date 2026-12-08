@@ -24,7 +24,7 @@ export const SongMapRepeats = ({ parts, name, picked, onPick }: Props) => {
 
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-1 font-mono text-[10px] uppercase tracking-[.14em] text-[var(--ink-4)]">
+      <span className="mr-1 font-mono text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]">
         {t('mapRepeat')}
       </span>
       <div role="group" aria-label={t('mapRepeats', { name })} className="flex flex-wrap gap-1">

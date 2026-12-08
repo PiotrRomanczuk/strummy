@@ -5,10 +5,17 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleOAuth2Client, stopCalendarWatch } from '@/lib/google';
 import { google, calendar_v3 } from 'googleapis';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { createShadowUser } from './actions';
 import { isGuitarLesson } from '@/lib/calendar/calendar-utils';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { logger } from '@/lib/logger';
 import { revalidatePath } from 'next/cache';
+import {
+  canSyncCalendar,
+  resolveSyncStudent,
+  syncWindow,
+  SYNC_REFUSED,
+  type CalendarSyncResult,
+} from './calendar-sync.helpers';
 
 /**
  * Disconnect Google: revoke the OAuth token with Google, stop any active
@@ -196,58 +203,40 @@ export async function getPotentialCustomerEvents() {
   }
 }
 
-export async function syncLessonsFromCalendar(studentEmail: string, studentId?: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Unauthorized');
+/**
+ * Import the lessons of one student from the caller's Google Calendar. Teachers
+ * and admins only, and only for a student they may teach (`resolveSyncStudent`).
+ * `lessons.teacher_id` is the caller's PROFILE id, not their auth id.
+ */
+export async function syncLessonsFromCalendar(
+  studentEmail: string,
+  studentId?: string
+): Promise<CalendarSyncResult> {
+  const caller = await getUserWithRolesSSR();
+  if (!caller.user) return { success: false, error: SYNC_REFUSED };
 
-  let targetStudentId = studentId;
-  if (!targetStudentId) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('email', studentEmail)
-      .single();
+  const supabaseAdmin = createAdminClient();
+  const student = await resolveSyncStudent(supabaseAdmin, caller, studentEmail, studentId);
+  if ('error' in student) return { success: false, error: student.error };
 
-    if (profile) {
-      targetStudentId = profile.id;
-    } else {
-      // Create shadow user
-      const result = await createShadowUser(studentEmail);
-      targetStudentId = result.userId;
-    }
-  }
-
-  const calendar = await getAuthenticatedCalendarClient(user.id);
-
-  const now = new Date();
-  const fourteenDaysAgo = new Date(now);
-  fourteenDaysAgo.setDate(now.getDate() - 14);
-  const sevenDaysFuture = new Date(now);
-  sevenDaysFuture.setDate(now.getDate() + 7);
+  const calendar = await getAuthenticatedCalendarClient(caller.user.id);
 
   try {
     const response = await calendar.events.list({
       calendarId: 'primary',
-      timeMin: fourteenDaysAgo.toISOString(),
-      timeMax: sevenDaysFuture.toISOString(),
+      ...syncWindow(),
       q: studentEmail,
       singleEvents: true,
       orderBy: 'startTime',
     });
 
-    const events = response.data.items || [];
-    const supabaseAdmin = createAdminClient();
     let createdCount = 0;
-
-    for (const event of events) {
+    for (const event of response.data.items || []) {
       const created = await syncSingleEvent(
         supabaseAdmin,
         event,
-        user.id,
-        targetStudentId!,
+        caller.profileId,
+        student.studentId,
         studentEmail
       );
       if (created) createdCount++;
@@ -260,27 +249,19 @@ export async function syncLessonsFromCalendar(studentEmail: string, studentId?: 
   }
 }
 
-export async function syncAllLessonsFromCalendar() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Unauthorized');
+/** Import every guitar lesson in the window, one student per attendee (same rules as above). */
+export async function syncAllLessonsFromCalendar(): Promise<CalendarSyncResult> {
+  const caller = await getUserWithRolesSSR();
+  const user = caller.user;
+  if (!user || !canSyncCalendar(caller)) return { success: false, error: SYNC_REFUSED };
 
   const calendar = await getAuthenticatedCalendarClient(user.id);
   const supabaseAdmin = createAdminClient();
 
-  const now = new Date();
-  const fourteenDaysAgo = new Date(now);
-  fourteenDaysAgo.setDate(now.getDate() - 14);
-  const sevenDaysFuture = new Date(now);
-  sevenDaysFuture.setDate(now.getDate() + 7);
-
   try {
     const response = await calendar.events.list({
       calendarId: 'primary',
-      timeMin: fourteenDaysAgo.toISOString(),
-      timeMax: sevenDaysFuture.toISOString(),
+      ...syncWindow(),
       singleEvents: true,
       orderBy: 'startTime',
     });
@@ -299,11 +280,16 @@ export async function syncAllLessonsFromCalendar() {
 
       for (const email of studentEmails) {
         try {
-          const userResult = await createShadowUser(email);
-          const studentId = userResult.userId;
+          const student = await resolveSyncStudent(supabaseAdmin, caller, email);
+          if ('error' in student) continue;
 
-          const created = await syncSingleEvent(supabaseAdmin, event, user.id, studentId, email);
-
+          const created = await syncSingleEvent(
+            supabaseAdmin,
+            event,
+            caller.profileId,
+            student.studentId,
+            email
+          );
           if (created) totalSynced++;
         } catch (err) {
           logger.error(`Failed to sync event ${event.id} for student ${email}:`, err);
@@ -387,10 +373,13 @@ async function syncSingleEvent(
 ): Promise<boolean> {
   if (!isEventRelevant(event, studentEmail)) return false;
 
+  // Only the caller's own lesson follows the event; google_event_id is unique,
+  // so a lesson of another teacher makes the insert below fail instead.
   const { data: existing } = await supabaseAdmin
     .from('lessons')
     .select('id')
     .eq('google_event_id', event.id!)
+    .eq('teacher_id', teacherId)
     .single();
 
   if (existing) {

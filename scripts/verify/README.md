@@ -1,6 +1,6 @@
 ---
 created: 2026-06-08
-updated: 2026-06-08
+updated: 2026-12-06
 ---
 
 # Backend Correctness CLI
@@ -32,7 +32,7 @@ npx tsx scripts/verify/index.ts email you@gmail.com --prod   # REAL email via pr
 The CLI reads (in order of preference):
 
 ```
-NEXT_PUBLIC_SUPABASE_LOCAL_URL          (default: http://127.0.0.1:54321)
+NEXT_PUBLIC_SUPABASE_LOCAL_URL          (required; production-shaped URLs are refused — lib/testing/rls/env.ts)
 SUPABASE_LOCAL_SERVICE_ROLE_KEY         (required)
 NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY     (required)
 ```
@@ -125,7 +125,7 @@ scripts/verify/
     └── matrix.ts                # the data-only RLS expectation table
 ```
 
-`lib/supabase-clients.ts` is a CLI-local copy of `lib/testing/rls/clients.ts` — needed because the test harness's `env.ts` references Jest's `describe` global at module load (throws when imported outside Jest). When that coupling is split, this file can be deleted.
+`lib/supabase-clients.ts` is a CLI-local copy of `lib/testing/rls/clients.ts`. It shares the production guard of `lib/testing/rls/env.ts` (importable outside Jest since `describeIfRls` decides at call time) but keeps its own variable precedence; it can be deleted once the CLI uses `RLS_TEST_*` too.
 
 ## What the verifier has caught (2026-06-08, first run)
 

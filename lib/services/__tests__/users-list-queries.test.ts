@@ -25,6 +25,7 @@ const mockRpc = jest.fn();
 
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+  createLogger: () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }),
 }));
 
 jest.mock('@/lib/supabase/server', () => ({

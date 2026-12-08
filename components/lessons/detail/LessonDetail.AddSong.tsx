@@ -29,6 +29,7 @@ export const LessonAddSong = ({
       songs={library.filter((s) => !currentIds.includes(s.id))}
       value=""
       disabled={isPending}
+      className="ui-tap"
       style={{ ...lessonGhostButton, opacity: isPending ? 0.6 : 1 }}
       onChange={(id) => {
         if (!id) return;

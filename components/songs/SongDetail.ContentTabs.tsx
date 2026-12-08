@@ -57,6 +57,7 @@ export const SongDetailContentTabs = ({ chords, lyrics, tabs: tablature, product
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
+            className="max-md:min-h-11"
             style={tabButtonStyle(tab === key)}
           >
             {label}
