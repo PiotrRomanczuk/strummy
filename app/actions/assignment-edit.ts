@@ -12,7 +12,7 @@ import {
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 import { getVoicingById } from '@/lib/music-theory/chord-voicings';
-import { queueNotification } from '@/lib/services/notification-service';
+import { notifyAssignmentCreated } from '@/lib/services/assignment-created-notifier';
 import { createLogger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
@@ -105,7 +105,7 @@ export async function createAssignmentAction(
     return { error: error?.message ?? 'Failed to create assignment' };
   }
 
-  await notifyStudent(data.id as string, data.student_id as string, data.title as string);
+  await notifyAssignmentCreated(data.id as string, data.student_id as string, data.title as string);
 
   revalidatePath('/dashboard/assignments');
   return { assignmentId: data.id as string };
@@ -162,25 +162,4 @@ export async function updateAssignmentAction(
   revalidatePath('/dashboard/assignments');
   revalidatePath(`/dashboard/assignments/${assignmentId}`);
   return { assignmentId };
-}
-
-/** Best-effort in-app notification; never blocks assignment creation. */
-async function notifyStudent(id: string, studentId: string, title: string): Promise<void> {
-  try {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE || '';
-    await queueNotification({
-      type: 'assignment_created',
-      recipientUserId: studentId,
-      templateData: {
-        assignmentTitle: title,
-        assignmentLink: `${baseUrl}/dashboard/assignments/${id}`,
-      },
-      entityType: 'assignment',
-      entityId: id,
-      priority: 6,
-    });
-  } catch (notificationError) {
-    log.error('Failed to queue assignment_created notification', { error: notificationError });
-  }
 }

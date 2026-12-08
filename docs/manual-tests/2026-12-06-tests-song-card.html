@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>2026-12-06 Tests: song card and song data (#2732)</title>
+<style>body{font:14px/1.5 system-ui;max-width:980px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;vertical-align:top;text-align:left}code{background:#f3f3f3;padding:1px 4px}</style></head><body>
+<p><em>2026-12-06</em></p>
+<h1>Tester stage: song card and song data (#2732)</h1>
+<p>Tests only, no app code changed. Branch <code>tests/song-card-coverage</code> (the local branch <code>test</code> blocks the name <code>test/song-card-coverage</code>), base <code>origin/test</code> 1d1bc506.</p>
+
+<h2>New tests</h2>
+<table><tr><th>PRs</th><th>File</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1167 #1173 #1174</td><td><code>lib/testing/rls/__tests__/song-card-actions.rls.test.ts</code></td><td>Real <code>saveSongCardReview</code> and card loaders as teacher, student, anonymous: teacher gets any card; student gets only a repertoire song card, nothing through the staff loader; student/anonymous save is forbidden and stores nothing; malformed input is refused; approve/chord/strum patches accumulate and a second teacher reads them; student sees the teacher review; review of another recording ignored.</td><td>RLS (real session via actAs)</td></tr>
+<tr><td>#1117 #1293</td><td><code>song-suggestions-actions.rls.test.ts</code></td><td>Real <code>decideSuggestion</code> / <code>acceptConfidentSuggestions</code>: teacher and student forbidden, song unchanged; admin accept writes the empty field and records decided_by; double accept refused; reject leaves the song; field filled meanwhile makes the proposal stale without overwrite; invalid input.</td><td>RLS</td></tr>
+<tr><td>#1266</td><td><code>song-sections-actions.rls.test.ts</code></td><td>Real <code>saveSongSection</code> / <code>deleteSongSection</code>: teacher create/edit/delete (blank text stored as null); id only acts under its own song; student and anonymous refused, nothing changed; invalid type/number refused.</td><td>RLS</td></tr>
+<tr><td>#1285 #1172</td><td><code>songs-list-difficulty.rls.test.ts</code></td><td>Real <code>getSongsForList</code> as teacher and student with real metrics: each of no_barre / easy_changes / steady_strum keeps the right songs; unanalysed songs drop out; deleted songs never show; combines with level and search; level breakdown follows the filter; student cannot read song_analyses.</td><td>RLS</td></tr>
+<tr><td>#1285</td><td><code>tests/e2e/cross-role/songs-difficulty-filter.spec.ts</code></td><td>Teacher and student open the list with <code>difficulty=no_barre</code>: the easy song stays, the barre and unanalysed songs drop out.</td><td>Playwright E2E (2 tests)</td></tr></table>
+
+<h2>How to run</h2>
+<pre>npm run test:rls -- lib/testing/rls/__tests__/song-card-actions lib/testing/rls/__tests__/song-suggestions-actions lib/testing/rls/__tests__/song-sections-actions lib/testing/rls/__tests__/songs-list-difficulty
+PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/cross-role/songs-difficulty-filter.spec.ts --project="Desktop Chrome" --repeat-each=2</pre>
+
+<h2>Results</h2>
+<ul><li>RLS: 4 suites, 26 tests passed (7 + 7 + 5 + 7).</li>
+<li>E2E: 4 passed with <code>--repeat-each=2</code>; leak check: nothing left behind.</li>
+<li>typecheck clean; eslint clean on the four Jest files (the spec lies in an eslint-ignored folder).</li>
+<li>Note: the RLS global teardown reported leftover rows (lessons, users, API keys) created by other agents running at the same time on the shared dev stack; none were created by these suites (each afterAll cleanup passed).</li></ul>
+
+<h2>Bugs found</h2><p>None.</p>
+
+<h2>Edge cases at the unit level</h2>
+<p>Added after review (&ldquo;I don't see edge-case testing&rdquo;). Unit tests only, no database, no network, no app code changed. Counts are expanded cases (<code>it.each</code> rows count one each): 1153 cases in 20 files, all in the default Jest config. Classes covered: boundaries (capo 0/1/11/12/13/negative, tempo 19/20/300/301, scores on a level boundary, 1 and 500 bars), empty and missing, malformed input (NaN, Infinity, numbers as text, invalid UUID, 10&nbsp;000 characters, Polish letters, emoji, non-chord tokens), music (enharmonics, Polish H, minor keys, slash chords, borrowed chords), time (0, end, past end, negative, clock jumping back), duplicates and order (input not mutated, order independent), dependency failure (model answer empty, broken or an error).</p>
+<table><tr><th>File</th><th>Cases</th></tr>
+<tr><td><code>lib/music-theory/song-card.edge.unit.test.ts</code></td><td>53</td></tr>
+<tr><td><code>lib/music-theory/song-card-clock.edge.unit.test.ts</code></td><td>42</td></tr>
+<tr><td><code>lib/music-theory/song-card-backing.edge.unit.test.ts</code></td><td>45</td></tr>
+<tr><td><code>lib/music-theory/song-card-review.edge.unit.test.ts</code></td><td>42</td></tr>
+<tr><td><code>lib/music-theory/roman-numeral.edge.unit.test.ts</code></td><td>89</td></tr>
+<tr><td><code>lib/music-theory/song-difficulty.edge.unit.test.ts</code> (includes the filter value check behind <code>?difficulty=</code>)</td><td>58</td></tr>
+<tr><td><code>lib/music-theory/song-map.edge.unit.test.ts</code></td><td>54</td></tr>
+<tr><td><code>lib/music-theory/song-techniques.edge.unit.test.ts</code></td><td>46</td></tr>
+<tr><td><code>components/songs/song-card/song-card-edge.helpers.unit.test.ts</code></td><td>41</td></tr>
+<tr><td><code>components/songs/song-card/song-card-capo-edge.helpers.unit.test.ts</code></td><td>19</td></tr>
+<tr><td><code>components/songs/song-card/song-card-grid-edge.helpers.unit.test.ts</code></td><td>41</td></tr>
+<tr><td><code>components/songs/song-card/song-card-link-edge.helpers.unit.test.ts</code></td><td>65</td></tr>
+<tr><td><code>lib/song-suggestions/generate.edge.unit.test.ts</code></td><td>15</td></tr>
+<tr><td><code>lib/song-suggestions/prompt.edge.unit.test.ts</code> (answer parsing, field values)</td><td>86</td></tr>
+<tr><td><code>lib/song-suggestions/genre-sources.edge.unit.test.ts</code> (genre proposals)</td><td>73</td></tr>
+<tr><td><code>lib/data-quality/song-checks.edge.unit.test.ts</code></td><td>132</td></tr>
+<tr><td><code>lib/data-quality/song-profile.edge.unit.test.ts</code></td><td>46</td></tr>
+<tr><td><code>lib/data-quality/song-quality-record.edge.unit.test.ts</code></td><td>19</td></tr>
+<tr><td><code>schemas/SongSectionEdgeSchema.test.ts</code> (section save and delete schema)</td><td>77</td></tr>
+<tr><td><code>schemas/SongCardReviewEdgeSchema.test.ts</code> (card review patch and row schema)</td><td>110</td></tr></table>
+<p>The two schema files carry <code>Edge</code> in the name because <code>npm run check:structure</code> (C10) accepts only <code>*Schema.ts</code> or <code>*Schema.test.ts</code> under <code>schemas/</code>.</p>
+<p>Run them:</p>
+<pre>npx jest --testPathPatterns '(\.edge|-edge\.helpers)\.unit\.test\.tsx?$|EdgeSchema\.test\.ts$'</pre>
+<p>Defects these tests exposed in application code are not committed as failing tests; they were reported separately to the owner (five low-to-medium findings, none fixed here).</p>
+
+<h2>Already covered (skipped)</h2>
+<p>#1005 #1106 #1122 table policies and backfills (own RLS and unit tests); #1006/#1007 chord sources card (unit + <code>song-chord-sources.spec.ts</code>); #1156 new chords (unit); #1168/#1170/#1171 card grid, player, clocks, backing (many unit tests); #1167/#1174 card E2E (<code>song-card.spec.ts</code>); genre sources and Deezer mapping (<code>genre-sources.test.ts</code>; the Deezer data is a local file, no HTTP).</p>
+
+<h2>Gaps left</h2>
+<ul><li>#1293 backfill script against the real database: it reads the whole shared catalog and would write proposals for other people's songs, so it stays unit-tested with mocks.</li>
+<li>#1246 / #1268 / #1229 / #1292 touch the song card tests: not edited.</li>
+<li>Bulk <code>acceptConfidentSuggestions</code> happy path: acts on every open proposal on the shared stack, only its permission is tested.</li></ul>
+</body></html>

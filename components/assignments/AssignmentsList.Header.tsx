@@ -55,6 +55,7 @@ export const AssignmentsListHeader = async ({ asStudent, counts, canCreate }: Pr
       {canCreate && (
         <Link
           href="/dashboard/assignments/new"
+          className="ui-tap"
           style={{
             padding: '10px 16px',
             borderRadius: 8,

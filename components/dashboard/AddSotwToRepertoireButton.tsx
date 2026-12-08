@@ -44,6 +44,7 @@ export function AddSotwToRepertoireButton() {
   if (success) {
     return (
       <button
+        className="max-md:min-h-11"
         disabled
         style={{ ...buttonStyle, color: 'var(--success)', borderColor: 'var(--success)' }}
       >
@@ -53,7 +54,7 @@ export function AddSotwToRepertoireButton() {
   }
 
   return (
-    <button onClick={handleAdd} disabled={isAdding} style={buttonStyle}>
+    <button onClick={handleAdd} disabled={isAdding} style={buttonStyle} className="max-md:min-h-11">
       <Plus size={14} />
       {isAdding ? t('adding') : t('addToRepertoire')}
     </button>

@@ -286,6 +286,7 @@ export default function SignInPage() {
         <Link
           href="/for-teachers"
           data-testid="signin-for-teachers"
+          className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
           style={{ color: 'var(--gold-2)', fontWeight: 500, textDecoration: 'none' }}
         >
           {t('startStudio')}

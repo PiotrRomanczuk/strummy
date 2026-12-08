@@ -48,7 +48,7 @@ export function AIAssistantMobile({
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
+            className="w-10 h-10 max-md:size-11 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-muted-foreground" />
           </Link>
@@ -60,7 +60,7 @@ export function AIAssistantMobile({
           type="button"
           aria-label={t('assistantNewConversationAriaLabel')}
           onClick={onNewConversation}
-          className="hover:bg-muted flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+          className="hover:bg-muted flex h-10 w-10 max-md:size-11 items-center justify-center rounded-full transition-colors"
         >
           <SquarePen className="text-primary h-5 w-5" />
         </button>

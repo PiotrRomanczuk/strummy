@@ -12,7 +12,7 @@ type Props = { songId: string; songTitle: string; field: FillField; value: strin
 type State = 'idle' | 'confirming' | 'saved' | { error: string };
 
 const BUTTON =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
+  'inline-flex min-h-9 max-md:min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] disabled:opacity-60';
 
 /** Proposes one value from the recording; nothing is written until the admin confirms. */
 export function RepertoireStatsFillButton({ songId, songTitle, field, value }: Props) {

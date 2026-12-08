@@ -22,7 +22,7 @@ export function sanitizePostgrestFilter(input: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  return withApiAuth(req, async () => {
+  return withApiAuth(req, { allowApiKey: true }, async () => {
     try {
       const { searchParams } = new URL(req.url);
       const supabase = await createClient();

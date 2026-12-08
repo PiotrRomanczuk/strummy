@@ -73,7 +73,7 @@ export default function CourseListDesktop({ courses, isStaff }: CourseListDeskto
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0">
-                    <div className="font-mono text-[10px] uppercase tracking-[.14em] text-muted-foreground font-medium">
+                    <div className="font-mono text-[11px] uppercase tracking-[.14em] text-muted-foreground font-medium">
                       {levelLabel(course.level, t)}
                     </div>
                     <h3 className="font-serif text-xl leading-tight line-clamp-2 group-hover:text-primary transition-colors">
@@ -84,27 +84,26 @@ export default function CourseListDesktop({ courses, isStaff }: CourseListDeskto
                     <span
                       className={cn(
                         'inline-flex items-center rounded-full px-2.5 py-0.5',
-                        'text-[10px] font-medium border',
+                        'text-[11px] font-medium border',
                         LEVEL_STYLES[course.level] ?? 'bg-muted text-muted-foreground border-border'
                       )}
                     >
                       {levelLabel(course.level, t)}
                     </span>
-                    {isStaff && (
-                      course.is_published
-                        ? <Eye className="h-4 w-4 text-green-600 dark:text-green-400" />
-                        : <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    )}
+                    {isStaff &&
+                      (course.is_published ? (
+                        <Eye className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <EyeOff className="h-4 w-4 text-muted-foreground" />
+                      ))}
                   </div>
                 </div>
 
                 {course.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {course.description}
-                  </p>
+                  <p className="text-sm text-muted-foreground line-clamp-2">{course.description}</p>
                 )}
 
-                <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground uppercase tracking-[.14em]">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground uppercase tracking-[.14em]">
                   <BookOpen className="h-3.5 w-3.5" />
                   <span>{t('courseCardChapterCount', { count: course.lesson_count })}</span>
                 </div>

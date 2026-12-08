@@ -14,6 +14,7 @@ export const SongHeroEditLink = async ({ songId }: Props) => {
       href={`/dashboard/songs/${songId}/edit`}
       aria-label={t('editSongLink')}
       style={songGhostButton}
+      className="ui-tap"
     >
       <Pencil size={12} strokeWidth={1.6} aria-hidden="true" /> {t('editShort')}
     </Link>

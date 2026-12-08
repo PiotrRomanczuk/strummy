@@ -32,7 +32,7 @@ export const AdminCohortsCard = ({ cohorts, total }: { cohorts: AdminCohort[]; t
           {total} students across the platform
         </div>
       </div>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
         by practice recency
       </span>
     </div>
@@ -77,7 +77,7 @@ export const AdminCohortsCard = ({ cohorts, total }: { cohorts: AdminCohort[]; t
               gap: 14,
               marginTop: 6,
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-3)',
               flexWrap: 'wrap',
             }}

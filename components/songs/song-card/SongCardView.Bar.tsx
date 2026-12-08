@@ -63,11 +63,11 @@ export const SongCardBar = (props: Props) => {
             {chordLabel(chord)}
           </span>
         ))}
-        <span className="absolute bottom-1.5 left-2.5 font-mono text-[10px] text-[var(--ink-4)]">
+        <span className="absolute bottom-1.5 left-2.5 font-mono text-[11px] text-[var(--ink-4)]">
           {bar + 1}
         </span>
         {degree && (
-          <span className="absolute bottom-1.5 right-2 font-mono text-[10px] text-[var(--ink-4)]">
+          <span className="absolute bottom-1.5 right-2 font-mono text-[11px] text-[var(--ink-4)]">
             {degree}
           </span>
         )}
