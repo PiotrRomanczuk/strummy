@@ -252,10 +252,13 @@ jobs:
   # Chrome only, against the dev stack. Unlike `e2e` above it is not label-gated:
   # a PR that breaks a core flow must go red here. ~2 min; the runner is serial
   # (`e2e` label), so it shares the port with the full suite without clashing.
+  # Since 2026-12-08 (#3061) the PR check `Core flows (Desktop Chrome)` runs in
+  # flows-hosted.yml on a fresh stack; this job is the manual way back
+  # (`gh workflow run e2e.yml --ref <branch>`) against the shared dev stack.
   flows:
-    name: Core flows (Desktop Chrome)
+    name: Core flows (elite, manual)
     needs: [guard]
-    if: needs.guard.outputs.trusted == 'true' && github.event_name == 'pull_request'
+    if: needs.guard.outputs.trusted == 'true' && github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, e2e]
     timeout-minutes: 20
     steps:
