@@ -47,6 +47,7 @@ describe('Sync All Lessons', () => {
 
   const mockAdminSupabase = {
     from: jest.fn(),
+    rpc: jest.fn().mockResolvedValue({ error: null }),
     auth: {
       admin: {
         createUser: jest.fn(),
@@ -115,9 +116,10 @@ describe('Sync All Lessons', () => {
         return {
           select: () => ({
             eq: () => ({
-              single: jest
-                .fn()
-                .mockResolvedValue({ data: { is_admin: false, is_teacher: true }, error: null }),
+              single: jest.fn().mockResolvedValue({
+                data: { id: teacherId, is_admin: false, is_teacher: true },
+                error: null,
+              }),
             }),
           }),
         };
@@ -158,33 +160,17 @@ describe('Sync All Lessons', () => {
       },
     });
 
-    // 3. Mock User Existence Check (createShadowUser logic)
-    // We'll simulate that Student 1 exists, but Student 2 needs creation
-
-    // listUsers mock
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    mockAdminSupabase.auth.admin.listUsers.mockImplementation(async ({ page }) => {
-      // For simplicity, return empty list so it falls back to generateLink for both
-      // In a real scenario, we might want to return one found and one not.
-      return { data: { users: [] }, error: null };
-    });
-
-    // generateLink mock (simulates finding/creating user)
-    mockAdminSupabase.auth.admin.generateLink.mockImplementation(async ({ email }) => {
-      if (email === student1Email) {
-        return { data: { user: { id: 'student-1-id', email: student1Email } }, error: null };
-      }
-      if (email === student2Email) {
-        return { data: { user: { id: 'student-2-id', email: student2Email } }, error: null };
-      }
-      return { data: null, error: 'Not found' };
-    });
-
-    // updateUserById mock (auto-confirm)
-    mockAdminSupabase.auth.admin.updateUserById.mockResolvedValue({ data: {}, error: null });
-
-    // upsert profile mock
-    const mockUpsertProfile = jest.fn().mockResolvedValue({ error: null });
+    // 3. createShadowUser inserts a shadow profile (no sign-in account) per
+    // new address, through createShadowStudent.
+    const idFor: Record<string, string> = {
+      [student1Email]: 'student-1-id',
+      [student2Email]: 'student-2-id',
+    };
+    const mockInsertProfile = jest.fn((row: { email: string }) => ({
+      select: () => ({
+        single: () => Promise.resolve({ data: { id: idFor[row.email] }, error: null }),
+      }),
+    }));
 
     // upsert lesson mock (syncSingleEvent logic)
     const mockSelectLesson = jest.fn().mockResolvedValue({ data: null }); // No existing lesson
@@ -194,7 +180,7 @@ describe('Sync All Lessons', () => {
       .mockResolvedValue({ data: { lesson_teacher_number: 5 } });
 
     mockAdminSupabase.from.mockImplementation((table) => {
-      if (table === 'profiles') return { upsert: mockUpsertProfile };
+      if (table === 'profiles') return { insert: mockInsertProfile };
       if (table === 'lessons') {
         return {
           select: () => ({
@@ -226,13 +212,14 @@ describe('Sync All Lessons', () => {
     expect(result.success).toBe(true);
     expect(result.count).toBe(2); // Should sync event-1 and event-2
 
-    // Verify createShadowUser was called (via generateLink) for both students
-    expect(mockAdminSupabase.auth.admin.generateLink).toHaveBeenCalledWith(
-      expect.objectContaining({ email: student1Email })
-    );
-    expect(mockAdminSupabase.auth.admin.generateLink).toHaveBeenCalledWith(
-      expect.objectContaining({ email: student2Email })
-    );
+    // Verify createShadowUser made a shadow profile for both students, and no
+    // sign-in account
+    for (const email of [student1Email, student2Email]) {
+      expect(mockInsertProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ email, is_shadow: true, user_id: null })
+      );
+    }
+    expect(mockAdminSupabase.auth.admin.generateLink).not.toHaveBeenCalled();
 
     // Verify lessons were inserted
     expect(mockInsertLesson).toHaveBeenCalledTimes(2);
