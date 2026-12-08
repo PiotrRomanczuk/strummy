@@ -19,6 +19,11 @@ TEACHER_NOTES = {
 SELF = {"mastered": 5, "with_author": 4, "remembered": 3, "started": 2, "to_learn": None}
 
 
+def not_future(expr: str) -> str:
+    """A "now" lesson may not have happened yet: never stamp a row after the seed run."""
+    return f"LEAST({expr}, now())"
+
+
 def _intro_and_mastery(student, key):
     first = last_open = None
     for l in LESSONS:
@@ -35,11 +40,12 @@ def repertoire_sql() -> list[str]:
             i += 1
             first, last_open = _intro_and_mastery(s, key)
             minutes, count, last = totals(s, key)
-            mastered = (f"{ts(last_open)} + interval '7 days'"
+            mastered = (not_future(f"{ts(last_open)} + interval '7 days'")
                         if status == "mastered" and last_open else "NULL")
+            started = not_future(ts(first)) if first else "now()"
             rows.append([
                 q(uid("repertoire", i)), student_ref(s, profile_id), song(key),
-                q(status) + "::song_progress_status", ts(first) if first else "now()", mastered,
+                q(status) + "::song_progress_status", started, mastered,
                 q(minutes), q(count), ago(last) if last is not None else "NULL",
                 q(SELF[status]), q(3 if status != "to_learn" else None),
                 q("high" if status in ("started", "remembered") else "normal"),
@@ -47,7 +53,7 @@ def repertoire_sql() -> list[str]:
                 q(key == "jolka"), q("Zagrać na urodzinach taty" if key == "perfect" else None),
                 day(21) if key == "perfect" else "NULL",
                 q("Kostka cienka, bicie lżej w zwrotce" if key == "letitbe" else None),
-                q(2 if key == "riptide" else None), ts(first) if first else "now()",
+                q(2 if key == "riptide" else None), started,
             ])
     cols = ["id", "student_id", "song_id", "current_status", "started_at", "mastered_at",
             "total_practice_minutes", "practice_session_count", "last_practiced_at", "self_rating",
@@ -66,13 +72,13 @@ def status_history_sql() -> list[str]:
                 if current.get(key) != st:
                     i += 1
                     rows.append([q(uid("status", i)), student_ref(s, profile_id), song(key),
-                                 q(current.get(key)), q(st), ts(l), ts(l)])
+                                 q(current.get(key)), q(st), not_future(ts(l)), not_future(ts(l))])
                     current[key] = st
         for key, st in repertoire_status(s).items():
             if st == "mastered" and current.get(key) != "mastered":
                 _, last_open = _intro_and_mastery(s, key)
                 i += 1
-                when = f"{ts(last_open)} + interval '7 days'"
+                when = not_future(f"{ts(last_open)} + interval '7 days'")
                 rows.append([q(uid("status", i)), student_ref(s, profile_id), song(key),
                              q(current.get(key)), "'mastered'", when, when])
     cols = ["id", "student_id", "song_id", "previous_status", "new_status", "changed_at", "created_at"]

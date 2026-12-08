@@ -48,8 +48,15 @@ def header() -> list[str]:
         "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM profiles WHERE email = 'teacher@dev.local') THEN",
         "    RAISE EXCEPTION 'not the dev stack: teacher@dev.local is missing'; END IF; END $$;",
         "BEGIN;",
-        "-- Triggers off: no e-mails or notification queue rows for fictional people; the seed",
-        "-- writes links, history, ledger and repertoire totals itself.",
+    ]
+
+
+def triggers_off() -> list[str]:
+    """After the cleanup, so its deletes still cascade and respect foreign keys."""
+    return [
+        "",
+        "-- Triggers off for the inserts: no e-mails or notification queue rows for fictional",
+        "-- people; the seed writes links, history, ledger and repertoire totals itself.",
         "SET LOCAL session_replication_role = replica;",
     ]
 
@@ -95,7 +102,7 @@ SECTIONS = [
 
 
 def main() -> None:
-    out = header() + cleanup() + songs()
+    out = header() + cleanup() + triggers_off() + songs()
     for name, fn in SECTIONS:
         out += ["", f"-- ===== {name} ====="] + fn()
     out += ["", "COMMIT;", "",

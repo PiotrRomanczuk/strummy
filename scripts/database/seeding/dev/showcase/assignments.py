@@ -55,7 +55,7 @@ def assignments_sql() -> list[str]:
             q(status) + "::assignment_status", day(due), _checklist(items, done),
             q(json.dumps({"chord_ids": drill})) + "::jsonb" if drill else "NULL",
             f"jsonb_build_object('score', 18, 'total', 20, 'completed_at', {ago(-due + 1)})" if drill and status == "completed" else "NULL",
-            q(mins), q(sub), ago(-due + 7), ago(1 if status == "in_progress" else -due + 6),
+            q(mins), q(sub), ago(max(-due + 7, 0)), ago(1 if status == "in_progress" else max(-due + 6, 0)),
         ])
     cols = ["id", "teacher_id", "student_id", "lesson_id", "song_id", "title", "description", "status",
             "due_date", "checklist", "chord_drill", "chord_drill_result", "daily_target_minutes",
