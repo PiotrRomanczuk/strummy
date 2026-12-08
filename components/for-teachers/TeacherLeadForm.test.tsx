@@ -56,6 +56,21 @@ describe('TeacherLeadForm', () => {
     expect(mockSubmit).toHaveBeenCalledWith(expect.objectContaining({ wantsContact: true }));
   });
 
+  it('passes a filled honeypot through so the server can drop it', async () => {
+    mockSubmit.mockResolvedValue({ success: true });
+    renderForm();
+    fillRequired();
+    fireEvent.change(document.getElementById('lead-website') as HTMLInputElement, {
+      target: { value: 'http://spam.example' },
+    });
+    fireEvent.click(screen.getByTestId('lead-submit'));
+
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
+    expect(mockSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ website: 'http://spam.example' })
+    );
+  });
+
   it('carries the campaign source from the URL rather than a field', async () => {
     // The promo link is what knows where the visitor came from; asking them
     // would be both noise and unreliable.

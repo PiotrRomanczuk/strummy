@@ -35,7 +35,7 @@ export const TeacherLeadFormSchema = z.object({
    * Honeypot. Real people never see this field, so anything in it is a bot and
    * the submission is dropped — silently, so the bot cannot learn to skip it.
    */
-  website: z.literal('').optional(),
+  website: z.string().max(200).optional(),
 });
 
 export type TeacherLeadFormData = z.input<typeof TeacherLeadFormSchema>;

@@ -14,7 +14,7 @@ export const EMPTY_LEAD: LeadFieldValues = {
 };
 
 export function toSubmission(values: LeadFieldValues, source: string): TeacherLeadFormData {
-  return { ...values, source, website: values.website === '' ? '' : undefined };
+  return { ...values, source };
 }
 
 export function validateLead(values: LeadFieldValues): LeadFieldErrors {
