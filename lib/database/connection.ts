@@ -1,4 +1,7 @@
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+
+const CONNECTION_TEST_TIMEOUT_MS = 5_000;
 /**
  * Database Connection Layer
  *
@@ -265,9 +268,11 @@ export async function testConnection(config?: DatabaseConfig): Promise<Connectio
     const url = buildRestUrl('/profiles?select=count&limit=1', dbConfig);
     const headers = getSupabaseHeaders(dbConfig);
 
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: 'GET',
       headers,
+      timeoutMs: CONNECTION_TEST_TIMEOUT_MS,
+      retries: 1,
     });
 
     const latency = Date.now() - startTime;
