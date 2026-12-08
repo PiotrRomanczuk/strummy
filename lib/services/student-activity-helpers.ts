@@ -11,6 +11,7 @@
 // profiles — every query silently returned 0 rows and the whole
 // automatic status update was a no-op. Callers are cron routes only
 // (app/api/cron/dispatcher, app/api/cron/update-student-status).
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const INACTIVITY_DAYS = 28;
@@ -87,33 +88,31 @@ export async function updateSingleStudentStatus(studentId: string): Promise<{
       .update({
         student_status: newStatus,
         status_changed_at: now.toISOString(),
-        updated_at: now.toISOString()
+        updated_at: now.toISOString(),
       })
       .eq('id', studentId);
 
     // Log to history
-    await supabase
-      .from('user_history')
-      .insert({
-        profile_id: studentId,
-        changed_by: null,
-        change_type: 'status_changed',
-        previous_data: { student_status: student.student_status },
-        new_data: { student_status: newStatus },
-        notes: `Activity-based status update: ${student.student_status} → ${newStatus}`
-      });
+    await supabase.from('user_history').insert({
+      profile_id: studentId,
+      changed_by: null,
+      change_type: 'status_changed',
+      previous_data: { student_status: student.student_status },
+      new_data: { student_status: newStatus },
+      notes: `Activity-based status update: ${student.student_status} → ${newStatus}`,
+    });
 
     return {
       updated: true,
       previousStatus: student.student_status,
-      newStatus
+      newStatus,
     };
   }
 
   return {
     updated: false,
     previousStatus: student.student_status,
-    newStatus: student.student_status
+    newStatus: student.student_status,
   };
 }
 
@@ -148,7 +147,7 @@ export async function getStudentActivityInfo(studentId: string): Promise<{
       nextScheduledLessonDate: null,
       daysSinceLastLesson: null,
       shouldBeInactive: false,
-      shouldBeActive: false
+      shouldBeActive: false,
     };
   }
 
@@ -189,6 +188,6 @@ export async function getStudentActivityInfo(studentId: string): Promise<{
     nextScheduledLessonDate: nextScheduledDate,
     daysSinceLastLesson,
     shouldBeInactive: !hasRecentLesson && !hasFutureLesson,
-    shouldBeActive: hasRecentLesson || hasFutureLesson
+    shouldBeActive: hasRecentLesson || hasFutureLesson,
   };
 }

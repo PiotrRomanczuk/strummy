@@ -2463,6 +2463,11 @@
     "addToRepertoire": "Add to Repertoire",
     "hi": "Hi,"
   },
+  "PublicHeader": {
+    "signIn": "Sign in",
+    "demo": "See the demo",
+    "studio": "Back to the dashboard"
+  },
   "ForTeachers": {
     "meta": {
       "title": "Strummy for guitar teachers",
