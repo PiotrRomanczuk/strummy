@@ -13,6 +13,7 @@ _updated 2026-12-07 (added `check-gates.mjs`) — the map; each script's header 
 | `nightly-e2e-report.mjs`, `nightly-e2e-issue.sh`        | `nightly-e2e.yml`                                       | Turn the nightly Playwright reports into one triage report and one reused GitHub issue                                                               |
 | `run-bruno.sh`                                          | `e2e.yml` (`extended-ci`), `npm run test:bruno`         | Bruno API collection against an env (`--get-only` never mutates)                                                                                     |
 | `quality-check.sh`, `deploy-check.sh`                   | `npm run quality`, `npm run deploy:check`               | Older all-in-one local checks; the real gates are `npm run lint && npm run typecheck && npm test`                                                    |
+| `check-workflow-runners.mjs`                            | `npm run check:workflow-runners`, `ci.yml`              | Cost guard: every `runs-on` is a standard x64 `ubuntu-*` label or a `self-hosted` set; tests in `lib/testing/ci/`                                    |
 
 ## Backend gates (check:gates)
 

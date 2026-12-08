@@ -37,16 +37,16 @@ jest.mock('@/lib/supabase/server', () => ({
  * chain fails here rather than silently returning undefined.
  */
 const mockAdminLimit = jest.fn();
+const mockAdminEq = jest.fn();
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     from: () => ({
       select: () => ({
-        eq: () => ({
-          is: () => ({
-            limit: mockAdminLimit,
-          }),
-        }),
+        eq: (column: string, value: string) => {
+          mockAdminEq(column, value);
+          return { is: () => ({ limit: mockAdminLimit }) };
+        },
       }),
     }),
   })),
@@ -218,6 +218,28 @@ describe('Auth Actions', () => {
       expect(result.error).toBeUndefined();
     });
 
+    it('matches the invited address whatever its capitalisation', async () => {
+      // invite_email is plain text stored lower-case; phones capitalise the
+      // first letter, and that must not shut an invited student out.
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({
+        data: { user: { id: 'user-1', identities: [{ id: 'i-1' }] }, session: null },
+        error: null,
+      });
+
+      const result = await signUp(
+        'John',
+        'Doe',
+        'John@Example.COM',
+        'Password123!',
+        'Password123!'
+      );
+
+      expect(mockAdminEq).toHaveBeenCalledWith('invite_email', 'john@example.com');
+      expect(mockAdminEq).toHaveBeenCalledWith('email', 'john@example.com');
+      expect(result.error).toBeUndefined();
+    });
+
     it('fails closed when the lookup itself breaks', async () => {
       // An unreadable profiles table must not become an open door.
       mockAdminClaimableError('connection refused');
@@ -307,6 +329,29 @@ describe('Auth Actions', () => {
     });
   });
 
+  describe('provider failures never reach the page', () => {
+    const providerText = 'db connection reset at 10.0.0.5:5432';
+
+    it('signIn answers a fixed sentence for an unrecognised provider error', async () => {
+      mockSignInWithPassword.mockResolvedValue({ data: {}, error: { message: providerText } });
+      const result = await signIn('test@example.com', 'Password123!');
+      expect(result.error).toBe('An unexpected error occurred');
+    });
+
+    it('signUp answers a fixed sentence for an unrecognised provider error', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({ data: {}, error: { message: providerText } });
+      const result = await signUp(
+        'John',
+        'Doe',
+        'john@example.com',
+        'Password123!',
+        'Password123!'
+      );
+      expect(result.error).toBe('An unexpected error occurred');
+    });
+  });
+
   describe('resendVerificationEmail', () => {
     beforeEach(() => {
       mockResend.mockResolvedValue({ error: null });
@@ -344,7 +389,7 @@ describe('Auth Actions', () => {
       });
 
       const result = await resendVerificationEmail('test@example.com');
-      expect(result.error).toBe('Email rate limit exceeded');
+      expect(result.error).toBe('An unexpected error occurred');
     });
 
     it('refuses an invalid address without calling Supabase', async () => {
@@ -405,7 +450,7 @@ describe('Auth Actions', () => {
       });
 
       const result = await resetPassword('test@example.com');
-      expect(result.error).toBe('Invalid email format');
+      expect(result.error).toBe('An unexpected error occurred');
     });
 
     it('refuses an invalid address without calling Supabase', async () => {

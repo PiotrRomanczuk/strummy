@@ -25,6 +25,14 @@ import {
 } from '@/lib/auth/auth-event-logger';
 import { logger } from '@/lib/logger';
 
+/**
+ * What the forms show when the auth provider fails in a way they have no
+ * message for. The provider's own text goes to the logs, never to the page
+ * (`docs/BACKEND_STANDARDS.md` rule 5); the forms translate this sentence
+ * (`components/auth/auth-messages.helpers.ts`).
+ */
+const UNEXPECTED_ERROR = 'An unexpected error occurred';
+
 async function getClientIdentifier(email: string): Promise<string> {
   const headersList = await headers();
   const forwarded = headersList.get('x-forwarded-for');
@@ -90,7 +98,7 @@ export async function signIn(email: string, password: string) {
         emailNotConfirmed: true,
       };
     }
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   if (data.user) {
@@ -102,14 +110,14 @@ export async function signIn(email: string, password: string) {
     return { success: true };
   }
 
-  return { error: 'An unexpected error occurred' };
+  return { error: UNEXPECTED_ERROR };
 }
 
 function signUpErrorMessage(message: string): string {
   if (message.includes('already registered') || message.includes('already been registered')) {
     return 'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.';
   }
-  return message;
+  return UNEXPECTED_ERROR;
 }
 
 export async function signUp(
@@ -171,7 +179,7 @@ export async function signUp(
     return { success: true };
   }
 
-  return { error: 'An unexpected error occurred' };
+  return { error: UNEXPECTED_ERROR };
 }
 
 export async function resendVerificationEmail(email: string) {
@@ -195,7 +203,7 @@ export async function resendVerificationEmail(email: string) {
 
   if (error) {
     logResendVerification(email, false, error.message);
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   logResendVerification(email, true);
@@ -236,7 +244,7 @@ export async function resetPassword(email: string) {
   if (error) {
     logger.error(`[Auth] Password reset failed for ${email}`, error);
     logPasswordResetFailed(email, error.message);
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   logPasswordResetRequested(email);
