@@ -7,7 +7,7 @@ import { LandingNav } from './Landing.Nav';
 import { BetaCard } from './Landing.BetaCard';
 import { FinalCTA } from './Landing.FinalCTA';
 import { FounderStory } from './Landing.Founder';
-import { IntegrationsBar, MetricsStrip } from './Landing.Strips';
+import { LandingStrips } from './Landing.Strips';
 
 /**
  * The public marketing landing page — direction (matches the app's
@@ -23,8 +23,7 @@ export const Landing = () => (
       <HowItWorks />
       <DayInTheLife />
       <FeatureShowcases />
-      <IntegrationsBar />
-      <MetricsStrip />
+      <LandingStrips />
       <FounderStory />
       <BetaCard />
       <FinalCTA />

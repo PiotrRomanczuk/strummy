@@ -4,83 +4,49 @@ import { getTranslations } from 'next-intl/server';
 import { Display, LandingContainer, SectionKicker } from './Landing.primitives';
 import { LandingReveal } from './Landing.Reveal';
 
-/** Founder story — portrait + first-person quote. */
+/** Founder story — portrait + first-person quote. On a phone the text comes first. */
 export const FounderStory = async () => {
   const t = await getTranslations('Landing.founder');
 
   return (
-    <div
-      style={{
-        padding: '96px 0',
-        background: 'var(--paper)',
-        borderTop: '1px solid var(--rule)',
-        borderBottom: '1px solid var(--rule)',
-      }}
-    >
+    <div className="border-y border-[var(--rule)] bg-[var(--paper)] py-16 min-[861px]:py-24">
       <LandingContainer>
-        <div className="ui-land-founder-grid">
-          <LandingReveal>
-            <div className="ui-land-feature-shot">
-              <div
-                style={{
-                  width: '100%',
-                  aspectRatio: '4 / 5',
-                  border: '1px solid var(--rule)',
-                  borderRadius: 12,
-                  position: 'relative',
-                  overflow: 'hidden',
-                }}
-              >
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 min-[861px]:grid-cols-[300px_minmax(0,1fr)] min-[861px]:gap-12">
+          <LandingReveal delay={0.12}>
+            <div>
+              <SectionKicker>{t('kicker')}</SectionKicker>
+              <Display className="mb-4">
+                {t('headlinePrefix')}
+                <em className="text-[var(--gold-2)]">{t('headlineEmphasis')}</em>
+                {t('headlineSuffix')}
+              </Display>
+              <p className="m-0 max-w-[640px] text-pretty font-[family-name:var(--serif)] text-lg italic leading-relaxed text-[var(--ink-2)]">
+                {t('quote')}
+              </p>
+              <p className="mt-4 mb-0 text-sm text-[var(--ink-3)]">
+                <b className="font-medium text-[var(--ink-2)]">Piotr</b>
+                {t('bylineSuffix')}
+              </p>
+            </div>
+          </LandingReveal>
+
+          {/* `order` sits on the wrapper: it is the grid item, not the reveal's child. */}
+          <div className="w-full max-w-[300px] min-[861px]:-order-1">
+            <LandingReveal>
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[14px] border border-[var(--rule)]">
                 <Image
                   src="/landing/founder.jpg"
                   alt={t('photoAlt')}
                   fill
-                  sizes="(max-width: 900px) 100vw, 480px"
-                  style={{ objectFit: 'cover' }}
+                  sizes="300px"
+                  className="object-cover"
                 />
               </div>
-              <div
-                style={{
-                  marginTop: 14,
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  color: 'var(--ink-4)',
-                  letterSpacing: '.08em',
-                  textTransform: 'uppercase',
-                }}
-              >
+              <div className="mt-2 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] text-[var(--ink-4)]">
                 {t('location')}
               </div>
-            </div>
-          </LandingReveal>
-
-          <LandingReveal delay={0.12}>
-            <div className="ui-land-feature-copy">
-              <SectionKicker>{t('kicker')}</SectionKicker>
-              <Display sizeClass="ui-land-display-44" style={{ marginBottom: 24 }}>
-                {t('headlinePrefix')}
-                <em style={{ color: 'var(--gold-2)' }}>{t('headlineEmphasis')}</em>
-                {t('headlineSuffix')}
-              </Display>
-              <div
-                style={{
-                  fontSize: 17,
-                  lineHeight: 1.7,
-                  color: 'var(--ink-2)',
-                  fontFamily: 'var(--serif)',
-                  fontStyle: 'italic',
-                  marginBottom: 22,
-                  textWrap: 'pretty',
-                }}
-              >
-                {t('quote')}
-              </div>
-              <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>
-                <span style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Piotr</span>
-                {t('bylineSuffix')}
-              </div>
-            </div>
-          </LandingReveal>
+            </LandingReveal>
+          </div>
         </div>
       </LandingContainer>
     </div>
