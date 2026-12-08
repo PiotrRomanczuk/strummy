@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
+import { purgeByToken } from '../../helpers/purge';
 
 /**
  * Shadow Claim With Data — the highest-value flow in the app (ADR-0002):
@@ -106,6 +107,10 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     if (claimedAuthUserId) {
       await db.auth.admin.deleteUser(claimedAuthUserId);
     }
+    // Step 1 can create the shadow and then time out before the spec learns
+    // its id (waitForURL). That row still carries this run's token in its
+    // name, so sweep by it — otherwise the leak check fails the whole job.
+    await purgeByToken('profiles', 'full_name', RUN_TS);
     // Own the songs, so remove them too — lesson_songs rows go with the
     // lessons deleted above.
     if (songIds.length) await db.from('songs').delete().in('id', songIds);

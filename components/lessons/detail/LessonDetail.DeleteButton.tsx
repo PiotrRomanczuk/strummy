@@ -43,6 +43,7 @@ export const LessonDeleteButton = ({ lessonId }: { lessonId: string }) => {
           aria-label={t('deleteLesson')}
           title={error ?? t('deleteLesson')}
           disabled={isBusy}
+          className="ui-tap"
           style={{ ...lessonGhostButton, color: 'var(--danger)' }}
         >
           <Trash2 size={12} strokeWidth={1.6} />

@@ -537,6 +537,18 @@
         "updated_at"
       ]
     },
+    "song_week_projects": {
+      "keep": [
+        "completed_at",
+        "created_at",
+        "id",
+        "owner_id",
+        "published_at",
+        "song_id",
+        "updated_at",
+        "week_start"
+      ]
+    },
     "song_sections": {
       "keep": [
         "chords",

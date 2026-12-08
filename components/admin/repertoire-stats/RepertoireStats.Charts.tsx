@@ -56,7 +56,7 @@ export function Histogram({
         {bins.map((bin, i) => (
           <div
             key={bin.label}
-            className={`flex-1 whitespace-nowrap text-center font-mono text-[10px] ${bin.isSelected ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'}`}
+            className={`flex-1 whitespace-nowrap text-center font-mono text-[11px] ${bin.isSelected ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'}`}
           >
             {i % every === 0 || bin.isSelected ? bin.label : ''}
           </div>
@@ -109,7 +109,7 @@ export function Dots({
         {ticks.map((tick) => (
           <span
             key={tick}
-            className="absolute -translate-x-1/2 font-mono text-[10px] text-[var(--ink-4)]"
+            className="absolute -translate-x-1/2 font-mono text-[11px] text-[var(--ink-4)]"
             style={{ left: `${position(tick)}%` }}
           >
             {format(tick)}
@@ -172,7 +172,7 @@ export function KeyChart({
         {cells.map((cell) => (
           <div
             key={cell.pitch}
-            className={`flex-1 text-center font-mono text-[10px] ${selected?.pitch === cell.pitch ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'}`}
+            className={`flex-1 text-center font-mono text-[11px] ${selected?.pitch === cell.pitch ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'}`}
           >
             {cell.label}
           </div>

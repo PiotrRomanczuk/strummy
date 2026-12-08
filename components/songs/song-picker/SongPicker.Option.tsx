@@ -92,7 +92,7 @@ export const SongPickerOption = ({
           style={{
             flexShrink: 0,
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.08em',
             color: 'var(--ink-4)',

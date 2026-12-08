@@ -104,6 +104,15 @@ const QUALITY: QualityReportInput = {
           reason: 'Proste akordy',
           source: 'claude:haiku',
         },
+        {
+          id: 'p2',
+          songId: 'j',
+          field: 'category' as const,
+          value: 'Polish Rock',
+          confidence: 0.6,
+          reason: 'Deezer (wykonawca): Rock',
+          source: 'deezer:artist-genres',
+        },
       ],
     ],
   ]),
@@ -166,16 +175,17 @@ describe('RepertoireStats', () => {
     expect(screen.getByText('2 of 2 songs')).toBeInTheDocument();
   });
 
-  it('shows AI proposals to accept or reject, and the bulk actions', async () => {
+  it('shows proposals by their source to accept or reject, and the bulk actions', async () => {
     await render({ view: 'quality', rule: 'ai' });
     expect(screen.getByText('AI proposes level: Beginner')).toBeInTheDocument();
     expect(screen.getByText('85% sure')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
+    expect(screen.getByText('Deezer suggests genre: Polish Rock')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Accept' })).toHaveLength(2);
     expect(
       screen.getByRole('button', { name: 'Enter everything from the recordings (1)' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Accept AI proposals from 80% (1)' })
+      screen.getByRole('button', { name: 'Accept proposals from 80% (1)' })
     ).toBeInTheDocument();
   });
 

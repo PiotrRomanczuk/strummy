@@ -79,7 +79,7 @@ export const ExerciseFilters = ({
       <div className="flex items-center gap-2">
         <button
           type="submit"
-          className="inline-flex h-9 items-center rounded-lg bg-[var(--ink)] px-3.5 text-[13px] font-medium text-[var(--paper)]"
+          className="inline-flex h-9 max-md:min-h-11 items-center rounded-lg bg-[var(--ink)] px-3.5 text-[13px] font-medium text-[var(--paper)]"
         >
           {t('filter')}
         </button>

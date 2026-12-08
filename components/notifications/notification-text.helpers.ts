@@ -92,6 +92,11 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
     pattern: /^Welcome to (?:Guitar CRM|Strummy), (.*)!$/,
     values: ['name'],
   },
+  student_joined: {
+    title: 'Student Joined',
+    pattern: /^(.*) set a password and can now sign in$/,
+    values: ['name'],
+  },
   trial_ending_reminder: {
     title: 'Trial Ending Soon',
     pattern: /^Your trial period ends (.*)$/,
@@ -139,6 +144,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Resolve Conflict': 'resolveConflict',
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
+  'View Student': 'viewStudent',
 };
 
 export type NotificationTextSource = {

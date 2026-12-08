@@ -37,7 +37,7 @@ const LessonHeader = ({
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.08em',
             color: 'var(--gold-2)',

@@ -18,6 +18,7 @@ import { generateAssignmentCompletedHtml } from './templates/assignment-complete
 import { generateSongMasteryAchievementHtml } from './templates/song-mastery-achievement';
 import { generateMilestoneReachedHtml } from './templates/milestone-reached';
 import { generateStudentWelcomeHtml } from './templates/student-welcome';
+import { generateStudentJoinedHtml } from './templates/student-joined';
 import { generateTrialEndingReminderHtml } from './templates/trial-ending-reminder';
 import { generateTeacherDailySummaryHtml } from './templates/teacher-daily-summary';
 import { generateWeeklyProgressDigestHtml } from './templates/weekly-progress-digest';
@@ -173,7 +174,20 @@ function renderStudentTemplate(
   }
 }
 
-function renderTeacherTemplate(type: string, d: TemplateData, name: string): string | null {
+function renderTeacherTemplate(
+  type: string,
+  d: TemplateData,
+  name: string,
+  locale: AppLocale
+): string | null {
+  if (type === 'student_joined') {
+    return generateStudentJoinedHtml({
+      teacherName: name,
+      studentName: d.studentName as string | undefined,
+      studentId: d.studentId as string | undefined,
+      locale,
+    });
+  }
   if (type !== 'teacher_daily_summary') return null;
   return generateTeacherDailySummaryHtml({
     teacherName: (d.teacherName as string) || name,
@@ -266,7 +280,7 @@ export function renderNotificationHtml(
   return (
     renderLessonTemplate(type, templateData, name, locale) ||
     renderStudentTemplate(type, templateData, name, locale) ||
-    renderTeacherTemplate(type, templateData, name) ||
+    renderTeacherTemplate(type, templateData, name, locale) ||
     renderSystemTemplate(type, templateData, name) ||
     renderGenericNotification(type, templateData, name, recipient.email)
   );

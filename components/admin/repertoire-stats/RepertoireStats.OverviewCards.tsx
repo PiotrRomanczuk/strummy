@@ -31,7 +31,10 @@ export function OverviewHeadline({ label, value, unit, lines, href, action }: He
           {line}
         </div>
       ))}
-      <Link href={href} className="mt-2.5 inline-flex items-center gap-1.5 text-[var(--gold-2)]">
+      <Link
+        href={href}
+        className="mt-2.5 inline-flex items-center gap-1.5 text-[var(--gold-2)] max-md:min-h-11"
+      >
         {action}
         <ArrowRight aria-hidden className="size-3.5" />
       </Link>

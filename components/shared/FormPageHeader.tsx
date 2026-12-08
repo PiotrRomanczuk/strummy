@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 
 type Props = {
   crumbLabel: string;
@@ -25,7 +25,7 @@ type Props = {
 
 /** The one gold-italic word in a form title ("Schedule a *lesson*."). */
 export const FormTitleAccent = ({ children }: { children: ReactNode }) => (
-  <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>{children}</em>
+  <em className="italic text-[var(--gold-2)]">{children}</em>
 );
 
 export const formSecondaryButton = {
@@ -42,95 +42,62 @@ export const formSecondaryButton = {
   alignItems: 'center',
 } as const;
 
+const CANCEL_CLASS =
+  'inline-flex items-center rounded-lg text-[var(--ink-2)] no-underline max-md:-ml-2 max-md:size-11 max-md:justify-center md:border md:border-[var(--rule)] md:bg-[var(--card)] md:px-3.5 md:py-2 md:text-[13px]';
+
+const SUBMIT_CLASS =
+  'flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--ink)] px-4 text-[17px] font-medium text-[var(--paper)] disabled:cursor-wait disabled:opacity-70 md:min-h-0 md:py-2 md:text-[13px] max-md:ml-auto';
+
+const Breadcrumb = ({ href, label, current }: Record<'href' | 'label' | 'current', string>) => (
+  <nav
+    aria-label="Breadcrumb"
+    className="mb-3.5 hidden items-center gap-2 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)] md:flex"
+  >
+    <Link href={href} className="text-inherit no-underline">
+      {label}
+    </Link>
+    <ChevronRight size={11} strokeWidth={1.6} aria-hidden="true" />
+    <span className="text-[var(--ink-2)]">{current}</span>
+  </nav>
+);
+
 /**
- * Claude Design `FormHeader`: mono breadcrumb, 40px serif title with subtitle,
- * and Cancel + primary submit top-right. The submit is tied to the form by
- * `form={formId}` so it can sit outside the `<form>` element.
+ * Form header. Desktop: breadcrumb, title, Cancel + submit on the right.
+ * Phones (§10): a toolbar stuck under the topbar — back chevron leading, the
+ * primary action trailing — with the title below it. The submit is tied to the
+ * form by `form={formId}` so it can sit outside the `<form>` element.
  */
-export const FormPageHeader = ({
-  crumbLabel,
-  crumbHref,
-  current,
-  title,
-  sub,
-  cancelHref,
-  cancelLabel,
-  submitLabel,
-  formId,
-  isSaving = false,
-  extraActions,
-  onSubmitClick,
-  submitTestId,
-}: Props) => (
+export const FormPageHeader = (props: Props) => (
   <>
-    <nav
-      aria-label="Breadcrumb"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        color: 'var(--ink-4)',
-        fontSize: 12,
-        fontFamily: 'var(--mono)',
-        marginBottom: 14,
-      }}
-    >
-      <Link href={crumbHref} style={{ color: 'inherit', textDecoration: 'none' }}>
-        {crumbLabel}
-      </Link>
-      <ChevronRight size={11} strokeWidth={1.6} aria-hidden="true" />
-      <span style={{ color: 'var(--ink-2)' }}>{current}</span>
-    </nav>
-    <div className="ui-form-header">
-      <div>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: 'var(--serif)',
-            fontWeight: 400,
-            fontSize: 40,
-            letterSpacing: '-0.02em',
-            lineHeight: 1,
-          }}
-        >
-          {title}
-        </h1>
-        {sub && (
-          <div style={{ color: 'var(--ink-3)', fontSize: 14, marginTop: 8, maxWidth: 520 }}>
-            {sub}
-          </div>
-        )}
-      </div>
-      <div style={{ display: 'flex', gap: 10 }}>
-        <Link href={cancelHref} style={formSecondaryButton}>
-          {cancelLabel}
+    <Breadcrumb href={props.crumbHref} label={props.crumbLabel} current={props.current} />
+    <div className="contents md:mb-6 md:flex md:flex-row-reverse md:flex-wrap md:items-end md:justify-between md:gap-4">
+      <div className="flex gap-2.5 max-md:sticky max-md:top-14 max-md:z-20 max-md:mb-3 max-md:items-center max-md:bg-[var(--ivory)] max-md:py-1.5">
+        <Link href={props.cancelHref} aria-label={props.cancelLabel} className={CANCEL_CLASS}>
+          <ChevronLeft size={24} aria-hidden="true" className="md:hidden" />
+          <span className="max-md:hidden">{props.cancelLabel}</span>
         </Link>
-        {extraActions}
+        {props.extraActions}
         <button
           type="submit"
-          form={formId}
-          disabled={isSaving}
-          onClick={onSubmitClick}
-          data-testid={submitTestId}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 8,
-            border: 'none',
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 13,
-            cursor: isSaving ? 'wait' : 'pointer',
-            fontWeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontFamily: 'var(--sans)',
-            opacity: isSaving ? 0.7 : 1,
-          }}
+          form={props.formId}
+          disabled={props.isSaving}
+          onClick={props.onSubmitClick}
+          data-testid={props.submitTestId}
+          className={SUBMIT_CLASS}
         >
           <Check size={13} strokeWidth={2} aria-hidden="true" />
-          {submitLabel}
+          {props.submitLabel}
         </button>
+      </div>
+      <div className="max-md:mb-5">
+        <h1 className="m-0 font-[family-name:var(--serif)] text-[34px] leading-none font-normal tracking-[-0.02em] md:text-[40px]">
+          {props.title}
+        </h1>
+        {props.sub && (
+          <div className="mt-2 max-w-[520px] text-[17px] text-[var(--ink-3)] md:text-sm">
+            {props.sub}
+          </div>
+        )}
       </div>
     </div>
   </>

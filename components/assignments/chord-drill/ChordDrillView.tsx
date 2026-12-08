@@ -39,7 +39,7 @@ export const ChordDrillView = async ({ assignmentId, drill, result, canAct }: Pr
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '.12em',
           color: 'var(--ink-4)',

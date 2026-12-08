@@ -14,6 +14,7 @@ design-mockups/
 ├── batch-01-core/  # batch 1: the 9 core CRUD views (forms, lists, details)
 ├── batch-02-incoming/        # drop the NEXT batch of *.html bundles here
 ├── claude-designs-2026-05/   # earlier Claude design exports (bundle, canvas, chats) — moved from .claude/designs on 2026-11-13
+├── claude-design-2026-12-06/ # full copy of the 4 Claude Design projects + CATALOG.md (68 designs ↔ OpenProject Funkcje)
 └── tools/
     └── extract_bundle.py     # decode a bundle → its JSX design source
 ```
