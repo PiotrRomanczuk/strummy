@@ -1,6 +1,6 @@
 /**
  * Grants of SECURITY DEFINER RPCs and RLS helpers
- * (migration `20261207200300_definer_grants_rpc.sql`), reached through
+ * (migration `20261208090300_definer_grants_rpc.sql`), reached through
  * PostgREST the way a browser would:
  *   - anon is refused every function except submit_teacher_lead (the public
  *     lead form; covered by teacher-leads.rls.test.ts),
