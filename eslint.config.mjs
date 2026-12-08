@@ -173,6 +173,29 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Layering (.claude/rules/structure.md S11): lib/ is below the UI and route layers.
+  // Warning, held by the lint ratchet — existing imports are in the baseline, a new
+  // one fails CI. `import type` counts too. No other block sets no-restricted-imports
+  // for lib/** (the one above is components/** only), so nothing is replaced.
+  {
+    name: 'project/lib-layering',
+    files: ['lib/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/__tests__/**', 'lib/testing/**'],
+    rules: {
+      'no-restricted-imports': [
+        'warn',
+        {
+          patterns: [
+            {
+              regex: '^(@/|(\\.\\./)+)(app|components)(/|$)',
+              message:
+                'lib/ must not import from app/ or components/ (layering). Move the shared piece into lib/ or pass it in.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     name: 'project/restrict-as-any-casting',
     files: ['components/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'lib/**/*.ts'],

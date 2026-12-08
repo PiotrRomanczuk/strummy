@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-10-21
+updated: 2026-12-07
 domain: Admin & Observability
 tables:
   [
@@ -80,7 +80,10 @@ error tracking had been inert. If Sentry ever looks quiet again, check this firs
 
 - **Logging** — unified pino logger (ADR 0003); warn/error entries are tee'd to `system_logs`
   via `lib/logger/supabase-destination.ts`. Admin read API: `app/api/admin/logs/route.ts`
-  (no UI consumer yet — see ADM-1).
+  (no UI consumer yet — see ADM-1). The destination uses the service-role client and is
+  `server-only`, so `instrumentation.ts` attaches it on the Node.js server
+  (`attachPersistStream`); the logger itself never imports it. Scripts (`tsx`) and Jest
+  attach nothing and log to stdout only.
 - **`logger.error` accepts a context wrapper** — `log.error(msg, { error, ...ctx })` is
   unwrapped by `lib/logger/normalize-error.ts` (ADR 0003 amendment 2026-07-29). Before that,
   the 90 call sites using this shape persisted as `message: '[object Object]'`. Passing a real

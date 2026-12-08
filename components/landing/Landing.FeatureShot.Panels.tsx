@@ -1,137 +1,67 @@
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 
+import { cn } from '@/lib/utils';
+
 /** Repertoire + practice/notes panels inside the feature-01 student-profile shot. */
-
-const CARD: React.CSSProperties = {
-  background: 'var(--card)',
-  border: '1px solid var(--rule)',
-  borderRadius: 10,
-};
-
 const REPERTOIRE = [
-  { title: 'Blackbird', author: 'The Beatles', status: 'started', tone: 'var(--gold-2)', key: 'G' },
-  {
-    title: 'Landslide',
-    author: 'Fleetwood Mac',
-    status: 'remembered',
-    tone: 'var(--gold-2)',
-    key: 'C',
-  },
-  {
-    title: 'Classical Gas',
-    author: 'Mason Williams',
-    status: 'toLearn',
-    tone: 'var(--ink-4)',
-    key: 'Am',
-  },
-  {
-    title: 'Dust in the Wind',
-    author: 'Kansas',
-    status: 'mastered',
-    tone: 'var(--success)',
-    key: 'C',
-  },
+  { title: 'Blackbird', author: 'The Beatles', status: 'Started', tone: 'text-[var(--gold-2)]', key: 'G' }, // prettier-ignore
+  { title: 'Landslide', author: 'Fleetwood Mac', status: 'Remembered', tone: 'text-[var(--gold-2)]', key: 'C' }, // prettier-ignore
+  { title: 'Classical Gas', author: 'Mason Williams', status: 'ToLearn', tone: 'text-[var(--ink-4)]', key: 'Am' }, // prettier-ignore
+  { title: 'Dust in the Wind', author: 'Kansas', status: 'Mastered', tone: 'text-[var(--success)]', key: 'C' }, // prettier-ignore
 ] as const;
 
-const PRACTICE_BARS = [18, 24, 12, 30, 22, 36, 28, 40, 34, 26, 32, 38, 44, 40];
+// Last 14 days; heights are the bar values as a share of the tallest (44).
+const PRACTICE_BARS = [
+  'h-[41%]', 'h-[55%]', 'h-[27%]', 'h-[68%]', 'h-1/2', 'h-[82%]', 'h-[64%]',
+  'h-[91%]', 'h-[77%]', 'h-[59%]', 'h-[73%]', 'h-[86%]', 'h-full', 'h-[91%]',
+]; // prettier-ignore
+
+const Panel = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--card)] px-3.5 py-3">
+    <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
+      {label}
+    </div>
+    {children}
+  </div>
+);
 
 export const FeatureShotPanels = async () => {
   const t = await getTranslations('Landing.featureShotPanels');
-  const statusLabel: Record<(typeof REPERTOIRE)[number]['status'], string> = {
-    started: t('statusStarted'),
-    remembered: t('statusRemembered'),
-    toLearn: t('statusToLearn'),
-    mastered: t('statusMastered'),
-  };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
-      <div style={{ ...CARD, padding: '12px 14px' }}>
-        <div
-          style={{
-            color: 'var(--ink-4)',
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.14em',
-            marginBottom: 8,
-            fontWeight: 500,
-          }}
-        >
-          {t('repertoireLabel')}
-        </div>
-        {REPERTOIRE.map((sg, i) => (
+    <div className="grid gap-2.5 sm:grid-cols-[1.3fr_1fr]">
+      <Panel label={t('repertoireLabel')}>
+        {REPERTOIRE.map((song) => (
           <div
-            key={sg.title}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '24px 1fr auto',
-              gap: 10,
-              padding: '7px 0',
-              borderTop: i === 0 ? '1px solid var(--rule)' : 'none',
-              borderBottom: '1px solid var(--rule)',
-              alignItems: 'center',
-            }}
+            key={song.title}
+            className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-[var(--rule)] py-1.5 text-[11px]"
           >
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--gold-2)' }}>
-              {sg.key}
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontStyle: 'italic', fontFamily: 'var(--serif)', fontSize: 12 }}>
-                {sg.title}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--ink-4)' }}>{sg.author}</div>
+            <span className="font-[family-name:var(--mono)] text-[var(--gold-2)]">{song.key}</span>
+            <div>
+              <div className="font-[family-name:var(--serif)] text-xs italic">{song.title}</div>
+              <div className="text-[var(--ink-4)]">{song.author}</div>
             </div>
-            <span style={{ fontSize: 11, fontWeight: 500, color: sg.tone }}>
-              {statusLabel[sg.status]}
-            </span>
+            <span className={cn('font-medium', song.tone)}>{t(`status${song.status}`)}</span>
           </div>
         ))}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ ...CARD, padding: '12px 14px' }}>
-          <div
-            style={{
-              color: 'var(--ink-4)',
-              fontSize: 11,
-              textTransform: 'uppercase',
-              letterSpacing: '.14em',
-              marginBottom: 6,
-              fontWeight: 500,
-            }}
-          >
-            {t('practiceLabel')}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 40 }}>
-            {PRACTICE_BARS.map((v, i) => (
+      </Panel>
+      <div className="flex flex-col gap-2.5">
+        <Panel label={t('practiceLabel')}>
+          <div className="flex h-10 items-end gap-[3px]" aria-hidden>
+            {PRACTICE_BARS.map((height, i) => (
               <div
                 key={i}
-                style={{
-                  flex: 1,
-                  height: `${(v / 44) * 100}%`,
-                  background: i >= 12 ? 'var(--gold)' : 'var(--ink-5)',
-                  borderRadius: 1.5,
-                }}
+                className={cn('flex-1 rounded-sm', height, i >= 12 ? 'bg-[var(--gold)]' : 'bg-[var(--ink-5)]')} // prettier-ignore
               />
             ))}
           </div>
-        </div>
-        <div style={{ ...CARD, padding: '12px 14px' }}>
-          <div
-            style={{
-              color: 'var(--ink-4)',
-              fontSize: 11,
-              textTransform: 'uppercase',
-              letterSpacing: '.14em',
-              marginBottom: 6,
-              fontWeight: 500,
-            }}
-          >
-            {t('lessonNotesLabel')}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-            <em style={{ fontFamily: 'var(--serif)', fontSize: 12 }}>{t('lessonNoteQuote')}</em>
-          </div>
-        </div>
+        </Panel>
+        <Panel label={t('lessonNotesLabel')}>
+          <em className="font-[family-name:var(--serif)] text-xs leading-normal text-[var(--ink-2)]">
+            {t('lessonNoteQuote')}
+          </em>
+        </Panel>
       </div>
     </div>
   );
