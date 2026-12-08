@@ -10,8 +10,6 @@ import { songCardFromRows } from '@/lib/services/song-card-queries';
 
 import { SongCardHeader } from './SongCardHeader';
 
-jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
-
 const cardWith = (songBpm: number | null) => {
   const card = songCardFromRows(CARD_ANALYSIS_ROW, CARD_SEGMENTS_ROW, songBpm);
   if (!card) throw new Error('fixture card');
