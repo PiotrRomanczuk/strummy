@@ -13,6 +13,8 @@ import {
 } from '@/lib/auth/invite-delivery';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
+import { createShadowProfileFor } from '@/lib/services/shadow-profile';
+import { requireInviter, requireInviteScope } from '@/lib/auth/invite-scope';
 import type { TablesUpdate } from '@/types/database.types';
 
 export async function sendUserInvite(userId: string) {
@@ -25,20 +27,13 @@ export async function sendUserInvite(userId: string) {
     throw new Error('Unauthorized: Authentication required');
   }
 
-  const { data: callerProfile } = await supabase
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', currentUser.id)
-    .single();
+  const callerProfile = await requireInviter(supabase, currentUser.id);
 
-  if (!callerProfile?.is_admin && !callerProfile?.is_teacher) {
-    throw new Error('Unauthorized: Only admins and teachers can send invites');
-  }
-
-  // Read with the admin client: the caller's authorization was verified above,
-  // and the profiles SELECT policy does not grant teachers read access to a
-  // shadow student's row (only UPDATE, via inviteShadowUser).
+  // Read with the admin client: the caller's role and scope (own student, or
+  // the parent of one) were verified above, and the profiles SELECT policy does
+  // not grant teachers read access to a shadow student's row.
   const supabaseAdmin = createAdminClient();
+  await requireInviteScope(supabase, supabaseAdmin, callerProfile, userId);
 
   // NOTE: do not re-add `sign_in_count` here. The July 2026 identity rebuild
   // dropped it (along with last_sign_in_at) and it exists only in the stale
@@ -131,15 +126,8 @@ export async function inviteShadowUser(userId: string, inviteEmail: string) {
     throw new Error('Unauthorized: Authentication required');
   }
 
-  const { data: callerProfile } = await supabase
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', currentUser.id)
-    .single();
-
-  if (!callerProfile?.is_admin && !callerProfile?.is_teacher) {
-    throw new Error('Unauthorized: Only admins and teachers can send invites');
-  }
+  const callerProfile = await requireInviter(supabase, currentUser.id);
+  await requireInviteScope(supabase, createAdminClient(), callerProfile, userId);
 
   const { error: updateError } = await supabase
     .from('profiles')
@@ -375,17 +363,24 @@ export async function createShadowUser(studentEmail: string) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_admin, is_teacher')
+    .select('id, is_admin, is_teacher')
     .eq('user_id', user.id)
     .single();
 
-  if (!profile?.is_admin && !profile?.is_teacher) {
+  if (!profile?.id || (!profile.is_admin && !profile.is_teacher)) {
     throw new Error('Unauthorized: Only teachers and admins can create shadow users');
   }
 
-  const supabaseAdmin = createAdminClient();
-  const userId = await findOrCreateAuthUser(supabaseAdmin, studentEmail);
-  await upsertStudentProfile(supabaseAdmin, userId, studentEmail);
+  // A profile only, no sign-in account: the student claims it through the
+  // invite. An address some profile already holds is refused, never merged.
+  // (findOrCreateAuthUser / upsertStudentProfile / cleanupOrphanProfiles are
+  // no longer called: they created an auth account and rewrote, moved and
+  // deleted existing profiles. Kept for review, not deleted.)
+  const userId = await createShadowProfileFor(
+    createAdminClient(),
+    { profileId: profile.id, isTeacher: Boolean(profile.is_teacher) },
+    studentEmail
+  );
 
   logShadowUserCreated(studentEmail, user.id, userId);
   return { success: true, userId };
