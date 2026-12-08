@@ -4,6 +4,7 @@ import { SignUpSchema } from '@/schemas/AuthSchema';
 import { isDisposableEmail } from '@/lib/auth/disposable-email-checker';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import { logger } from '@/lib/logger';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
 export type SignUpInput = {
   firstName: string;
@@ -33,11 +34,14 @@ export type SignUpInput = {
  */
 async function findClaimableProfile(email: string): Promise<boolean> {
   const admin = createAdminClient();
+  // `invite_email` is plain `text` and stored normalised, so a phone that
+  // capitalises "Jan@…" must not turn an invited student away.
+  const needle = normalizeEmail(email);
   // Two exact lookups: the address is untrusted form input, and inside an
   // `.or()` filter a `,` or `)` in it would change which rows match.
   const lookups = await Promise.all(
     (['invite_email', 'email'] as const).map((column) =>
-      admin.from('profiles').select('id').eq(column, email).is('user_id', null).limit(1)
+      admin.from('profiles').select('id').eq(column, needle).is('user_id', null).limit(1)
     )
   );
   const error = lookups.find((result) => result.error)?.error;
@@ -80,7 +84,10 @@ export async function checkSignUpGate(input: SignUpInput): Promise<{ error: stri
 
   // Invite-only beta: nobody registers unless a teacher already added them.
   if (!(await findClaimableProfile(input.email))) {
-    logger.warn('[Auth] Blocked sign-up with no profile awaiting it', { email: input.email });
+    // No address in log context (backend rule 25): the domain is enough to spot abuse.
+    logger.warn('[Auth] Blocked sign-up with no profile awaiting it', {
+      emailDomain: normalizeEmail(input.email).split('@')[1] ?? null,
+    });
     return { error: SIGNUP_CLOSED_ERROR };
   }
 

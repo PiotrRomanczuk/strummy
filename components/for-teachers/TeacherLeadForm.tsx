@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import FormAlert from '@/components/shared/FormAlert';
 import { submitTeacherLead } from '@/app/actions/teacher-leads';
 import { isActionError } from '@/lib/api/action-result';
-import { TeacherLeadFields, type LeadFieldValues } from './TeacherLeadForm.Fields';
+import { TeacherLeadFields } from './TeacherLeadForm.Fields';
+import type { LeadFieldValues } from './teacher-lead-form.types';
 
 const EMPTY: LeadFieldValues = {
   fullName: '',
@@ -92,7 +93,13 @@ export const TeacherLeadForm = () => {
 
       {error && <FormAlert type="error" message={t(error)} />}
 
-      <TeacherLeadFields values={values} disabled={submitting} onChange={setField} />
+      <TeacherLeadFields
+        values={values}
+        errors={{}}
+        disabled={submitting}
+        onChange={setField}
+        onBlur={() => undefined}
+      />
 
       <Button
         type="submit"
