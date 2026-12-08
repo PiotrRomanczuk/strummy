@@ -229,6 +229,84 @@ describe('Auth Actions', () => {
     });
   });
 
+  describe('signUp — order of checks', () => {
+    const validArgs = ['John', 'Doe', 'john@example.com', 'Password123!', 'Password123!'] as const;
+
+    it('refuses a request over the limit without looking up profiles', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce({
+        allowed: false,
+        remaining: 0,
+        resetTime: Date.now() + 3600000,
+        retryAfter: 3600,
+      });
+
+      const result = await signUp(...validArgs);
+
+      expect(checkAuthRateLimit).toHaveBeenCalledWith(
+        expect.stringContaining('john@example.com'),
+        'signup'
+      );
+      expect(result.error).toContain('Too many sign-up attempts');
+      expect(mockAdminLimit).not.toHaveBeenCalled();
+      expect(mockSignUp).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an invalid address', ['John', 'Doe', 'not-an-email', 'Password123!', 'Password123!']],
+      ['a weak password', ['John', 'Doe', 'john@example.com', 'short', 'short']],
+      ['mismatched passwords', ['John', 'Doe', 'john@example.com', 'Password123!', 'Other1234!']],
+    ] as const)(
+      'refuses %s without looking up profiles or spending the limit',
+      async (_label, args) => {
+        mockAdminClaimable([{ id: 'shadow-1' }]);
+
+        const result = await signUp(...args);
+
+        expect(result.error).toBeDefined();
+        expect(checkAuthRateLimit).not.toHaveBeenCalled();
+        expect(mockAdminLimit).not.toHaveBeenCalled();
+        expect(mockSignUp).not.toHaveBeenCalled();
+      }
+    );
+
+    it('refuses a disposable address without looking up profiles', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+
+      const result = await signUp(
+        'John',
+        'Doe',
+        'x@mailinator.com',
+        'Password123!',
+        'Password123!'
+      );
+
+      expect(result.error).toContain('Disposable');
+      expect(mockAdminLimit).not.toHaveBeenCalled();
+    });
+
+    it('answers a refused request the same whether or not a profile is waiting', async () => {
+      const refused = ['John', 'Doe', 'bad', 'Password123!', 'Password123!'] as const;
+
+      mockAdminClaimable([]);
+      const unknown = await signUp(...refused);
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      const known = await signUp(...refused);
+
+      expect(known).toEqual(unknown);
+    });
+
+    it('answers an unknown address and a failed lookup identically', async () => {
+      mockAdminClaimable([]);
+      const unknown = await signUp(...validArgs);
+      mockAdminClaimableError('connection refused');
+      const failed = await signUp(...validArgs);
+
+      expect(failed).toEqual(unknown);
+      expect(mockSignUp).not.toHaveBeenCalled();
+    });
+  });
+
   describe('resendVerificationEmail', () => {
     beforeEach(() => {
       mockResend.mockResolvedValue({ error: null });
@@ -267,6 +345,12 @@ describe('Auth Actions', () => {
 
       const result = await resendVerificationEmail('test@example.com');
       expect(result.error).toBe('Email rate limit exceeded');
+    });
+
+    it('refuses an invalid address without calling Supabase', async () => {
+      const result = await resendVerificationEmail('not-an-email');
+      expect(result.error).toBe('Valid email required');
+      expect(mockResend).not.toHaveBeenCalled();
     });
   });
 
@@ -322,6 +406,12 @@ describe('Auth Actions', () => {
 
       const result = await resetPassword('test@example.com');
       expect(result.error).toBe('Invalid email format');
+    });
+
+    it('refuses an invalid address without calling Supabase', async () => {
+      const result = await resetPassword('not-an-email');
+      expect(result.error).toBe('Valid email required');
+      expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
     });
   });
 });

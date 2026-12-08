@@ -168,6 +168,14 @@ jobs:
         id: lint_ratchet
         run: npm run check:lint-baseline
 
+      # Backend gates (#3034): every scripts/ci/gates/*.gate.mjs counts one
+      # kind of violation (first: test files that mock the Supabase client) and
+      # its <id>.baseline.json may never grow. Fixed some? Lower the baselines
+      # with `npm run check:gates -- --update-baseline` (it refuses to raise).
+      - name: Backend gates ratchet
+        id: gates_ratchet
+        run: npm run check:gates
+
       # Do NOT add --testPathIgnorePatterns: the Jest CLI flag REPLACES the config
       # array rather than merging, which would wipe the quarantine list in
       # jest.config.ts and let rotted tests run. (--maxWorkers is a scalar
@@ -229,6 +237,7 @@ jobs:
             echo "| Structure check | $(fmt '${{ steps.structure.outcome }}') |"
             echo "| Workflow runners | $(fmt '${{ steps.runners.outcome }}') |"
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
+            echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
             echo "| Integration | $(fmt '${{ steps.integration.outcome }}') |"
             echo "| Build | $(fmt '${{ steps.build.outcome }}') |"
