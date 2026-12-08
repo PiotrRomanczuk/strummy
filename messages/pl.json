@@ -1233,12 +1233,18 @@
     "weeksRange": "Liczba tygodni musi wynosić od 1 do 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — wszyscy uczniowie, utwory i lekcje w jednym miejscu",
+      "description": "Historia lekcji, repertuar i postępy dla nauczycieli gitary, żebyś zawsze wiedział, na czym stanęło. Stworzone w Warszawie przez pracującego nauczyciela."
+    },
     "nav": {
       "features": "Funkcje",
       "howItWorks": "Jak to działa",
       "forTeachers": "Dla nauczycieli",
       "signIn": "Zaloguj się",
-      "tryTheDemo": "Wypróbuj demo",
+      "menu": "Otwórz menu",
+      "close": "Zamknij",
+      "fretboard": "Darmowy gryf",
       "getStarted": "Zobacz demo",
       "leaveContact": "Napisz do mnie"
     },
@@ -1275,6 +1281,7 @@
     "heroDashboard": {
       "date": "Czwartek · 23 kwietnia",
       "greetingPrefix": "Dzień dobry, ",
+      "greetingName": "Anno",
       "greetingSuffix": ".",
       "agendaLabel": "Dzisiejszy plan",
       "agendaSummary": "3 lekcje · 2 godz. 0 min",
@@ -1284,6 +1291,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Szukaj uczniów, utworów…",
       "newLesson": "+ Nowa lekcja",
+      "week": "Tydzień 17",
       "statsLessonsToday": "Lekcje dzisiaj",
       "statsLessonsTodaySub": "2 godz. 0 min razem",
       "statsActiveStudents": "Aktywni uczniowie",
@@ -1303,11 +1311,7 @@
       "step2Body": "Zaznacz, co każdy uczeń zagrał i jak mu idzie. Ich repertuar i status postępów przesuwają się do przodu same, nigdy przypadkiem się nie cofając.",
       "step3Title": "Wejdź przygotowany",
       "step3Body": "Zanim zacznie się lekcja, notatki z ostatniej sesji, lista utworów i to, nad czym pracować dalej, są już na ekranie.",
-      "step3Chip": "Notatki z lekcji tworzone przez AI",
-      "flowToLearn": "do nauki",
-      "flowStarted": "rozpoczęty",
-      "flowRemembered": "zapamiętany",
-      "flowMastered": "opanowany"
+      "step3Chip": "Notatki z lekcji tworzone przez AI"
     },
     "dayInTheLife": {
       "kicker": "Pewien czwartek",
@@ -1319,6 +1323,11 @@
       "afterLabel": "Potem",
       "beforeHeadline": "Czwartek, po staremu.",
       "afterHeadline": "Czwartek, ze Strummy.",
+      "time0": "7:45",
+      "time1": "11:20",
+      "time2": "14:10",
+      "time3": "16:00",
+      "time4": "21:30",
       "before0": "Przekopujesz się przez 6 wątków na WhatsAppie, żeby przypomnieć sobie, nad czym pracowała Emma w zeszłym tygodniu.",
       "before1": "Wysyłasz rodzicowi „raport postępów”, który w połowie zmyślasz z pamięci.",
       "before2": "Nie możesz znaleźć tabulatury do „Blackbird”, którą obiecałeś Carlosowi trzy tygodnie temu.",
@@ -1361,7 +1370,8 @@
       "feature3Bullet0": "Każda gama i akord, w każdej tonacji",
       "feature3Bullet1": "Oznaczenia interwałów i podświetlenie prymy",
       "feature3Bullet2": "Dotknij dźwięku, by go zidentyfikować",
-      "feature3Alt": "Interaktywny gryf pokazujący gamę a-moll pentatoniczną na wszystkich sześciu strunach"
+      "feature3Alt": "Interaktywny gryf pokazujący gamę a-moll pentatoniczną na wszystkich sześciu strunach",
+      "openFretboard": "Otwórz darmowy gryf →"
     },
     "featureShot": {
       "studentsLabel": "Uczniowie · Średniozaawansowany",
@@ -1441,9 +1451,10 @@
       "legalTitle": "Prawne",
       "features": "Funkcje",
       "howItWorks": "Jak to działa",
-      "forTeachers": "Dla nauczycieli",
+      "fretboard": "Darmowy gryf",
       "signIn": "Zaloguj się",
-      "createAccount": "Dla nauczycieli",
+      "seeDemo": "Zobacz demo",
+      "contact": "Napisz do mnie",
       "betaNotice": "Informacja o becie",
       "privacyPolicy": "Polityka prywatności",
       "copyright": "© 2026 Strummy · Publiczna beta"
@@ -3034,7 +3045,9 @@
     "eyebrow": "Błąd 404",
     "title": "Nie ma takiej strony",
     "body": "Strona, której szukasz, nie istnieje albo została przeniesiona.",
-    "cta": "Wróć do panelu"
+    "cta": "Wróć do panelu",
+    "homeCta": "Wróć na stronę główną",
+    "signIn": "Zaloguj się"
   },
   "RouteError": {
     "title": "Nie udało się wczytać {place}",
