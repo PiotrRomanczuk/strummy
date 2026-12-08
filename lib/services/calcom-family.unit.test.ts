@@ -4,7 +4,8 @@
  * filter syntax (`,` `)`) must not match, or update, another person's profile.
  */
 import type { createAdminClient } from '@/lib/supabase/admin';
-import { findProfileByEmail, resolveParentProfile } from './calcom-family';
+import { resolveParentProfile } from './calcom-family';
+import { findProfileByEmail } from './profile-email-lookup';
 import { resolveStudentId, type IntakeAnswers } from './calcom-intake.helpers';
 
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
