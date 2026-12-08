@@ -3,14 +3,11 @@
  * student's, and the part labels come from where marks are keyed (song_segments), not from the card.
  */
 
-import { createClient } from '@/lib/supabase/server';
-
 import { getStudentOptions } from './lesson-form-data';
 import { getSongCardProgress } from './song-card-progress';
 import { getSongPartLabels, getSongProgressMarks } from './song-part-progress';
 
 jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
-jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 jest.mock('./lesson-form-data', () => ({ getStudentOptions: jest.fn() }));
 jest.mock('./song-part-progress', () => ({
   getSongProgressMarks: jest.fn(),
@@ -32,24 +29,24 @@ function lessonsClient(row: { id: string } | null) {
     is: () => chain,
     maybeSingle: () => Promise.resolve({ data: row, error: null }),
   };
-  jest.mocked(createClient).mockResolvedValue({ from: () => chain } as never);
-  return filters;
+  return { filters, db: { from: () => chain } as never };
 }
 
 beforeEach(() => {
   jest.mocked(getStudentOptions).mockResolvedValue([{ id: STUDENT, name: 'Ala', email: null }]);
   jest.mocked(getSongProgressMarks).mockReset().mockResolvedValue([MARK]);
   jest.mocked(getSongPartLabels).mockReset().mockResolvedValue(['A', 'B']);
-  jest.mocked(createClient).mockReset();
 });
 
 describe('getSongCardProgress', () => {
   it("loads the student's marks, the stored part labels and a lesson of that student", async () => {
-    const filters = lessonsClient({ id: LESSON });
-    const result = await getSongCardProgress('song-1', viewer, {
-      student: STUDENT,
-      lesson: LESSON,
-    });
+    const { filters, db } = lessonsClient({ id: LESSON });
+    const result = await getSongCardProgress(
+      'song-1',
+      viewer,
+      { student: STUDENT, lesson: LESSON },
+      db
+    );
     expect(result).toMatchObject({
       studentId: STUDENT,
       lessonId: LESSON,
@@ -65,31 +62,39 @@ describe('getSongCardProgress', () => {
   });
 
   it('drops a lesson that is not the picked student’s (or not visible to the viewer)', async () => {
-    lessonsClient(null);
-    const result = await getSongCardProgress('song-1', viewer, {
-      student: STUDENT,
-      lesson: LESSON,
-    });
+    const { db } = lessonsClient(null);
+    const result = await getSongCardProgress(
+      'song-1',
+      viewer,
+      { student: STUDENT, lesson: LESSON },
+      db
+    );
     expect(result.lessonId).toBeNull();
     expect(result.studentId).toBe(STUDENT);
   });
 
   it('ignores a student outside the roster and then any lesson, but still returns the parts', async () => {
-    const result = await getSongCardProgress('song-1', viewer, { student: OTHER, lesson: LESSON });
+    const from = jest.fn();
+    const result = await getSongCardProgress('song-1', viewer, { student: OTHER, lesson: LESSON }, {
+      from,
+    } as never);
     expect(result).toMatchObject({ studentId: null, lessonId: null, marks: [] });
     expect(result.partLabels).toEqual(['A', 'B']);
     expect(getSongProgressMarks).not.toHaveBeenCalled();
-    expect(createClient).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
   });
 
   it('drops a lesson that is not an id without asking the database', async () => {
-    const result = await getSongCardProgress('song-1', viewer, {
-      student: [STUDENT],
-      lesson: 'nope',
-    });
+    const from = jest.fn();
+    const result = await getSongCardProgress(
+      'song-1',
+      viewer,
+      { student: [STUDENT], lesson: 'nope' },
+      { from } as never
+    );
     expect(result.lessonId).toBeNull();
     expect(result.studentId).toBe(STUDENT);
-    expect(createClient).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
   });
 
   it('passes on that the parts could not be read', async () => {

@@ -27,8 +27,12 @@ const UUID = z.string().uuid();
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 /** The lesson from the address, kept only when it is the student's and visible to the viewer (RLS). */
-async function lessonOfStudent(lessonId: string, studentId: string): Promise<string | null> {
-  const supabase = await createClient();
+async function lessonOfStudent(
+  lessonId: string,
+  studentId: string,
+  db?: Awaited<ReturnType<typeof createClient>>
+): Promise<string | null> {
+  const supabase = db ?? (await createClient());
   const { data, error } = await supabase
     .from('lessons')
     .select('id')
@@ -48,7 +52,8 @@ async function lessonOfStudent(lessonId: string, studentId: string): Promise<str
 export async function getSongCardProgress(
   songId: string,
   viewer: { profileId: string; isAdmin: boolean },
-  query: Record<string, string | string[] | undefined>
+  query: Record<string, string | string[] | undefined>,
+  db?: Awaited<ReturnType<typeof createClient>>
 ): Promise<SongCardProgressData> {
   const [students, partLabels] = await Promise.all([
     getStudentOptions(viewer.profileId, viewer.isAdmin),
@@ -60,7 +65,7 @@ export async function getSongCardProgress(
 
   const lesson = UUID.safeParse(one(query.lesson));
   const [lessonId, marks] = await Promise.all([
-    lesson.success ? lessonOfStudent(lesson.data, studentId) : null,
+    lesson.success ? lessonOfStudent(lesson.data, studentId, db) : null,
     getSongProgressMarks(studentId, songId),
   ]);
   return { students, studentId, lessonId, partLabels, marks };
