@@ -23,7 +23,10 @@ function classify(files: Record<string, string>): Record<string, string> {
       .split('\n')
       .map((line) => {
         const match = line.match(/^(NEEDS APPROVAL|additive) (\S+?):?(?: (.*))?$/);
-        return [match?.[2] ?? line, match?.[1] === 'additive' ? 'additive' : `approval: ${match?.[3]}`];
+        return [
+          match?.[2] ?? line,
+          match?.[1] === 'additive' ? 'additive' : `approval: ${match?.[3]}`,
+        ];
       })
   );
 }
@@ -63,7 +66,9 @@ describe('migrate-db.sh classify', () => {
       '7_delete.sql': 'delete from public.t where true;',
       '8_truncate.sql': 'truncate public.t;',
     });
-    Object.entries(result).forEach(([file, verdict]) => expect([file, verdict]).toEqual([file, expect.stringMatching(/^approval: /)]));
+    Object.entries(result).forEach(([file, verdict]) =>
+      expect([file, verdict]).toEqual([file, expect.stringMatching(/^approval: /)])
+    );
     expect(result['3_fn_only.sql']).toBe('approval: drop function f');
   });
 
@@ -83,15 +88,70 @@ describe('migrate-db.sh classify', () => {
     const result = classify({
       '1_fn_body.sql': `create or replace function public.g() returns trigger language plpgsql as $fn$
         begin update public.t set x = 1; delete from public.u where true; return new; end; $fn$;`,
-      '2_trigger.sql': 'create trigger tr before update on public.t for each row execute function public.g();',
-      '3_fk.sql': 'alter table public.t add column if not exists p uuid references public.p (id) on delete cascade on update cascade;',
+      '2_trigger.sql':
+        'create trigger tr before update on public.t for each row execute function public.g();',
+      '3_fk.sql':
+        'alter table public.t add column if not exists p uuid references public.p (id) on delete cascade on update cascade;',
       '4_policy.sql': 'create policy p_upd on public.t for update using (true);',
     });
     expect(Object.values(result)).toEqual(['additive', 'additive', 'additive', 'additive']);
   });
 
+  // OpenProject 1501: `update public.profiles p set …` (table alias) was read as
+  // additive, and so was any statement split over lines.
+  const DESTRUCTIVE: Record<string, string> = {
+    alias: 'update public.profiles p set notes = null;',
+    alias_as: 'update public.profiles as p set notes = null where p.id is not null;',
+    alias_upper: 'UPDATE Public.Profiles P SET notes = NULL;',
+    quoted_alias: 'update "public"."profiles" "p" set notes = null;',
+    only: 'update only public.t set x = 1;',
+    only_alias: 'update only public.t a set x = 1;',
+    multiline_update: 'update public.t\n   set x = 1\n where true;',
+    multiline_alias: 'update public.t sr\n\tset x = 1;',
+    update_from: 'update public.t a set x = b.x from public.b b where a.id = b.id;',
+    cte_update: 'with s as (select 1) update public.t set x = 1;',
+    do_alias: `do $$ begin update public.t a set x = 1; end $$;`,
+    delete_alias: 'delete from public.t as a where a.x is null;',
+    delete_only: 'delete from only public.t;',
+    delete_multiline: 'DELETE\nFROM public.t\nWHERE true;',
+    delete_using: 'delete from public.t a using public.b b where a.id = b.id;',
+    truncate_upper: 'TRUNCATE TABLE public.t;',
+    drop_multiline: 'drop\n  table if exists public.t;',
+    drop_cascade_multiline: `drop function if exists public.f()\n  cascade;
+      create or replace function public.f() returns int language sql as $$ select 1 $$;`,
+  };
+
+  it.each(Object.entries(DESTRUCTIVE))('needs approval: %s', (name, sql) => {
+    expect(classify({ [`1_${name}.sql`]: sql })[`1_${name}.sql`]).toMatch(/^approval: /);
+  });
+
+  const ADDITIVE: Record<string, string> = {
+    upsert:
+      'insert into public.t (id, x) values (1, 2) on conflict (id) do update set x = excluded.x;',
+    trigger_of:
+      'create trigger tr after update of status on public.t for each row execute function public.g();',
+    policy_update:
+      'create policy p on public.t for update to authenticated using (true) with check (true);',
+    grant_update: 'grant update on public.t to authenticated;',
+    fk_multiline: `alter table public.t drop constraint if exists t_p_fkey,
+      add constraint t_p_fkey foreign key (p) references public.p (id)
+      on delete cascade;`,
+    fk_on_update:
+      'alter table public.t add column if not exists q uuid references public.q (id)\n on update cascade on delete set null;',
+    fn_body_alias: `create or replace function public.h() returns void language plpgsql as $b$
+      begin update public.t a set x = 1; delete from public.t as z where true; end $b$;`,
+    set_config: "select set_config('x.y', 'z', true);",
+  };
+
+  it.each(Object.entries(ADDITIVE))('stays additive: %s', (name, sql) => {
+    expect(classify({ [`1_${name}.sql`]: sql })[`1_${name}.sql`]).toBe('additive');
+  });
+
   it('ignores the same words inside comments', () => {
-    const result = classify({ '1_comment.sql': '-- we used to drop table old here\ncreate table if not exists public.x (id int);' });
+    const result = classify({
+      '1_comment.sql':
+        '-- we used to drop table old here\ncreate table if not exists public.x (id int);',
+    });
     expect(result['1_comment.sql']).toBe('additive');
   });
 });

@@ -7,6 +7,7 @@ import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
 import {
   ParentInviteSchema,
   StudentIdSchema,
@@ -21,16 +22,24 @@ export type ParentLinkResult =
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Teachers and admins only. Profiles are written with the service role —
- * `profiles_update_own` lets a teacher change no one else's row — so this check
- * is the whole access control for the actions below.
+ * Admins, or the teacher who teaches this student. Profiles are written with the
+ * service role — `profiles_update_own` lets a teacher change no one else's row —
+ * so this check is the whole access control for the actions below. "Teaches" is
+ * the database's own answer (`teacher_teaches_student`), never a role alone:
+ * a parent linked here sees the child's lessons and assignments.
  */
-async function requireStaff(): Promise<{ error: string } | null> {
-  const { user, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+async function requireStudentsTeacher(
+  admin: AdminClient,
+  studentId: string
+): Promise<{ error: string } | null> {
+  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return { error: guard.error };
   if (!user) return { error: 'Unauthorized' };
   if (!isAdmin && !isTeacher) return { error: 'Only teachers and admins can link parents' };
+  if (!(await canActOnStudent(admin, { profileId, isAdmin }, studentId))) {
+    return { error: 'You can only manage parents of your own students' };
+  }
   return null;
 }
 
@@ -88,13 +97,13 @@ async function invite(parentId: string): Promise<{ invited: boolean; inviteError
 
 /** Link a parent to a student by e-mail and send them the invite to Strummy. */
 export async function inviteParent(input: ParentInviteInput): Promise<ParentLinkResult> {
-  const denied = await requireStaff();
-  if (denied) return denied;
   const parsed = ParentInviteSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid name or email' };
   const { studentId, fullName, email } = parsed.data;
 
   const admin = createAdminClient();
+  const denied = await requireStudentsTeacher(admin, studentId);
+  if (denied) return denied;
   const { data: student } = await admin
     .from('profiles')
     .select('id, email, invite_email')
@@ -125,12 +134,13 @@ export async function inviteParent(input: ParentInviteInput): Promise<ParentLink
 
 /** Send the linked parent's invite again (an expired or lost e-mail). */
 export async function resendParentInvite(input: { studentId: string }): Promise<ParentLinkResult> {
-  const denied = await requireStaff();
-  if (denied) return denied;
   const parsed = StudentIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
+  const admin = createAdminClient();
+  const denied = await requireStudentsTeacher(admin, parsed.data.studentId);
+  if (denied) return denied;
 
-  const { data: student } = await createAdminClient()
+  const { data: student } = await admin
     .from('profiles')
     .select('parent_id')
     .eq('id', parsed.data.studentId)
@@ -143,12 +153,13 @@ export async function resendParentInvite(input: { studentId: string }): Promise<
 
 /** Remove the link. The parent's account stays; they just stop seeing this student. */
 export async function unlinkParent(input: { studentId: string }): Promise<ParentLinkResult> {
-  const denied = await requireStaff();
-  if (denied) return denied;
   const parsed = StudentIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
+  const admin = createAdminClient();
+  const denied = await requireStudentsTeacher(admin, parsed.data.studentId);
+  if (denied) return denied;
 
-  const { error } = await createAdminClient()
+  const { error } = await admin
     .from('profiles')
     .update({ parent_id: null })
     .eq('id', parsed.data.studentId);

@@ -37,10 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     );
 
     if (!authCheck.allowed) {
-      return NextResponse.json(
-        { error: authCheck.reason || 'Access denied' },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: authCheck.reason || 'Access denied' }, { status: 403 });
     }
 
     // Fetch student profile
@@ -93,12 +90,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       lessons?.map((lesson) => ({
         ...lesson,
         songs:
-          lesson.lesson_songs?.map(
-            (ls: { songs: Record<string, unknown>; status: string }) => ({
-              ...ls.songs,
-              status: ls.status,
-            })
-          ) || [],
+          lesson.lesson_songs?.map((ls: { songs: Record<string, unknown>; status: string }) => ({
+            ...ls.songs,
+            status: ls.status,
+          })) || [],
       })) || [];
 
     const exportData = {
@@ -239,7 +234,8 @@ async function generatePDF(data: ExportData): Promise<Buffer> {
 
   // Recent lessons table
   if (lessons.length > 0) {
-    const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY || 105;
+    const finalY =
+      (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY || 105;
     doc.setFontSize(14);
     doc.setTextColor(30, 58, 95);
     doc.text('Recent Lessons', 20, finalY + 15);
@@ -247,12 +243,14 @@ async function generatePDF(data: ExportData): Promise<Buffer> {
     autoTable(doc, {
       startY: finalY + 20,
       head: [['Date', 'Status', 'Songs Covered', 'Notes']],
-      body: lessons.slice(0, 10).map((lesson) => [
-        lesson.date ? new Date(lesson.date).toLocaleDateString() : 'N/A',
-        lesson.status || 'N/A',
-        lesson.songs?.map((s) => s.title).join(', ') || 'None',
-        (lesson.notes || '').substring(0, 40) + ((lesson.notes?.length || 0) > 40 ? '...' : ''),
-      ]),
+      body: lessons
+        .slice(0, 10)
+        .map((lesson) => [
+          lesson.date ? new Date(lesson.date).toLocaleDateString() : 'N/A',
+          lesson.status || 'N/A',
+          lesson.songs?.map((s) => s.title).join(', ') || 'None',
+          (lesson.notes || '').substring(0, 40) + ((lesson.notes?.length || 0) > 40 ? '...' : ''),
+        ]),
       headStyles: { fillColor: [40, 167, 69] },
       alternateRowStyles: { fillColor: [245, 247, 250] },
       styles: { fontSize: 9 },

@@ -1,5 +1,5 @@
 {
-  "total": 813,
+  "total": 815,
   "rules": {
     "(no rule)": 2,
     "@next/next/no-img-element": 1,
@@ -7,8 +7,9 @@
     "@next/next/no-page-custom-font": 1,
     "@typescript-eslint/no-unused-vars": 21,
     "max-lines": 115,
-    "max-lines-per-function": 651,
+    "max-lines-per-function": 648,
     "no-console": 2,
+    "no-restricted-imports": 5,
     "no-restricted-syntax": 2,
     "react-hooks/exhaustive-deps": 2,
     "react-hooks/immutability": 2,

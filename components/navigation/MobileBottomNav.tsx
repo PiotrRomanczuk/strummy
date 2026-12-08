@@ -82,7 +82,7 @@ export function MobileBottomNav({ isStudent, onOpenMore }: MobileBottomNavProps)
               <tab.icon className="relative z-10 h-5 w-5" strokeWidth={active ? 2.5 : 1.75} />
               <span
                 className={cn(
-                  'relative z-10 text-[10px]',
+                  'relative z-10 text-[11px]',
                   active ? 'font-semibold' : 'font-medium'
                 )}
               >
@@ -101,7 +101,7 @@ export function MobileBottomNav({ isStudent, onOpenMore }: MobileBottomNavProps)
           aria-label="Open more menu"
         >
           <MoreHorizontal className="h-5 w-5" strokeWidth={1.75} />
-          <span className="text-[10px] font-medium">More</span>
+          <span className="text-[11px] font-medium">More</span>
         </button>
       </div>
     </nav>

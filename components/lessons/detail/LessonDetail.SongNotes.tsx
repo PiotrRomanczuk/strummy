@@ -9,7 +9,7 @@ import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
 
 const monoLabel = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.12em',

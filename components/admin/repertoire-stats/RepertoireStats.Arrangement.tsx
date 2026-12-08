@@ -48,7 +48,7 @@ export async function RepertoireStatsArrangement({ songs, params }: Props) {
             key={song.id}
             href={statsHref(params, { arrangement: ids.filter((id) => id !== song.id) })}
             scroll={false}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px]"
+            className="inline-flex max-md:min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px]"
           >
             <span className="font-mono font-medium">{LETTERS[i]}</span>
             <i className={`h-[5px] w-3.5 rounded-full ${BARS[i]}`} />

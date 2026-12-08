@@ -16,6 +16,9 @@
  * The teacher must already have a Google integration row in the TARGET database
  * (connect via /api/auth/google while pointed at that Supabase first).
  *
+ * The services it imports are server-only: run it through the npm script, which
+ * passes `--conditions=react-server` to tsx (plain `npx tsx` stops on `server-only`).
+ *
  * Local-host note (CLAUDE.md): if Node fetch can't reach the LAN Supabase IP,
  * override the URL at invocation, e.g.
  *   NEXT_PUBLIC_SUPABASE_LOCAL_URL=http://100.86.245.121:54321 npm run dev:calendar-sync

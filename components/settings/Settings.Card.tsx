@@ -20,7 +20,7 @@ export const CardHeader = ({ eyebrow, title }: { eyebrow: string; title: string 
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         color: 'var(--gold-2)',
         textTransform: 'uppercase',
         letterSpacing: '.14em',
@@ -47,7 +47,7 @@ export const FieldLabel = ({ label }: { label: string }) => (
   <div
     style={{
       fontFamily: 'var(--mono)',
-      fontSize: 10,
+      fontSize: 11,
       color: 'var(--ink-4)',
       textTransform: 'uppercase',
       letterSpacing: '.12em',

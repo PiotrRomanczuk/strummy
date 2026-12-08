@@ -81,7 +81,7 @@ export const OnbField = ({
         {label}
       </label>
       {hint && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
           {hint}
         </span>
       )}

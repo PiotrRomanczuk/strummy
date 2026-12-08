@@ -3,7 +3,7 @@
  *
  * Covers the role-scoped profile list used by the users surface:
  * - student-only scope (self row only)
- * - teacher scope (students via lessons)
+ * - teacher scope (students via teacher_students links)
  * - admin scope (full list)
  * - filter branches (search, role, studentStatus, active)
  * - row mapping defaults and shadow-email masking
@@ -14,7 +14,7 @@ import { logger } from '@/lib/logger';
 
 const mockProfileSingle = jest.fn();
 const mockProfilesLimit = jest.fn();
-const mockLessonsIs = jest.fn();
+const mockLinkRows = jest.fn();
 const mockEq = jest.fn();
 const mockIn = jest.fn();
 const mockOr = jest.fn();
@@ -25,6 +25,7 @@ const mockRpc = jest.fn();
 
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+  createLogger: () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }),
 }));
 
 jest.mock('@/lib/supabase/server', () => ({
@@ -42,12 +43,12 @@ type ProfilesChain = {
 };
 
 function mockFrom(table: string) {
-  if (table === 'lessons') {
+  if (table === 'teacher_students') {
     return {
       select: () => ({
         eq: (...args: unknown[]) => {
           mockEq(...args);
-          return { is: () => mockLessonsIs() };
+          return mockLinkRows();
         },
       }),
     };
@@ -128,7 +129,7 @@ describe('getUsersList', () => {
     jest.clearAllMocks();
     mockProfileSingle.mockResolvedValue({ data: null, error: null });
     mockProfilesLimit.mockResolvedValue({ data: [], error: null });
-    mockLessonsIs.mockResolvedValue({ data: [], error: null });
+    mockLinkRows.mockResolvedValue({ data: [], error: null });
     mockRpc.mockResolvedValue({ data: [], error: null });
   });
 
@@ -182,7 +183,7 @@ describe('getUsersList', () => {
     });
 
     it('does not use the self path for a student who is also teacher', async () => {
-      mockLessonsIs.mockResolvedValue({ data: [{ student_id: 's-1' }], error: null });
+      mockLinkRows.mockResolvedValue({ data: [{ student_id: 's-1' }], error: null });
 
       await getUsersList({ ...studentScope, isTeacher: true });
 
@@ -192,8 +193,8 @@ describe('getUsersList', () => {
   });
 
   describe('teacher scope', () => {
-    it('scopes the list to deduped student ids from lessons', async () => {
-      mockLessonsIs.mockResolvedValue({
+    it('scopes the list to deduped student ids from teacher_students', async () => {
+      mockLinkRows.mockResolvedValue({
         data: [{ student_id: 's-1' }, { student_id: 's-2' }, { student_id: 's-1' }],
         error: null,
       });
@@ -206,23 +207,23 @@ describe('getUsersList', () => {
       expect(rows).toHaveLength(1);
     });
 
-    it('returns empty list when the teacher has no lessons', async () => {
-      mockLessonsIs.mockResolvedValue({ data: [], error: null });
+    it('returns empty list when the teacher has no linked students', async () => {
+      mockLinkRows.mockResolvedValue({ data: [], error: null });
 
       await expect(getUsersList(teacherScope)).resolves.toEqual([]);
       expect(mockProfilesLimit).not.toHaveBeenCalled();
     });
 
-    it('returns empty list when lesson data is null', async () => {
-      mockLessonsIs.mockResolvedValue({ data: null, error: null });
+    it('returns empty list when link data is null', async () => {
+      mockLinkRows.mockResolvedValue({ data: null, error: null });
 
       await expect(getUsersList(teacherScope)).resolves.toEqual([]);
     });
 
-    it('skips lesson scoping for a teacher who is also admin', async () => {
+    it('skips link scoping for a teacher who is also admin', async () => {
       await getUsersList({ ...teacherScope, isAdmin: true });
 
-      expect(mockLessonsIs).not.toHaveBeenCalled();
+      expect(mockLinkRows).not.toHaveBeenCalled();
       expect(mockIn).not.toHaveBeenCalled();
     });
   });

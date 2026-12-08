@@ -60,7 +60,7 @@ BACKUP_DIR="${MIGRATE_BACKUP_DIR:-$HOME/backups}"
 # Adding never does. `drop function|view|trigger|policy|index|constraint|sequence`
 # is allowed only when the same file recreates that name (see
 # dropped_without_recreate): the idempotency idiom, not a removal.
-DESTRUCTIVE_RE='(^|[^a-z_])(drop[[:space:]]+(table|column|type|schema|materialized[[:space:]]+view)|rename[[:space:]]+(to|column)|alter[[:space:]]+column[[:space:]]+[a-z_"]+[[:space:]]+(set[[:space:]]+data[[:space:]]+)?type|truncate[[:space:]]|delete[[:space:]]+from|update[[:space:]]+(only[[:space:]]+)?[a-z0-9_.]+[[:space:]]+set[[:space:]]|drop[[:space:]][^;]*[[:space:]]cascade)'
+DESTRUCTIVE_RE='(^|[^a-z_])(drop[[:space:]]+(table|column|type|schema|materialized[[:space:]]+view)|rename[[:space:]]+(to|column)|alter[[:space:]]+column[[:space:]]+[a-z_"]+[[:space:]]+(set[[:space:]]+data[[:space:]]+)?type|truncate[[:space:]]|delete[[:space:]]+from|update[[:space:]]+(only[[:space:]]+)?[a-z0-9_.]+([[:space:]]+(as[[:space:]]+)?[a-z0-9_]+)?[[:space:]]+set[[:space:]]|drop[[:space:]][^;]*[[:space:]]cascade)'
 
 psql_q() { docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
 psql_c() { docker exec "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
@@ -91,9 +91,15 @@ checksum_of() {
 # Lowercase, no comments, no quotes — and no function/procedure BODIES: an
 # `update`/`delete` inside `create function … as $$ … $$` is stored code, not
 # run by the migration. `do $$ … $$` blocks DO run, so they stay in.
+# A foreign key's `on delete|update cascade` is renamed so the `drop … cascade`
+# rule cannot read it, and the file becomes ONE line: a statement split over
+# lines (`update public.t` / `set …`, `delete` / `from …`) is still one
+# statement (2026-12-03: `update public.profiles p set` slipped past, #1257).
 normalized() {
   sed 's/--.*$//' "$1" | tr '[:upper:]' '[:lower:]' | tr -d '"' |
-    perl -0pe 's/(create\s+(?:or\s+replace\s+)?(?:function|procedure)\b[^;]*?\bas\s+)\$(\w*)\$.*?\$\2\$/$1 \x27\x27/gs'
+    perl -0pe 's/(create\s+(?:or\s+replace\s+)?(?:function|procedure)\b[^;]*?\bas\s+)\$(\w*)\$.*?\$\2\$/$1 \x27\x27/gs;
+      s/\bon\s+(delete|update)\s+cascade\b/on $1 fk_cascade/gs' |
+    tr '\n\t' '  '
 }
 
 # Objects a migration may drop only to recreate them (the idempotency idiom).
@@ -235,7 +241,7 @@ classify() {
   local file sql reasons
   for file in "$@"; do
     sql="$(normalized "$file")"
-    reasons="$(grep -oE "$DESTRUCTIVE_RE" <<<"$sql" | sed -E 's/^[^a-z]//' | sort -u; dropped_without_recreate "$sql")"
+    reasons="$(grep -oE "$DESTRUCTIVE_RE" <<<"$sql" | sed -E 's/^[^a-z]//; s/[[:space:]]+/ /g; s/ $//' | sort -u; dropped_without_recreate "$sql")"
     if [ -n "$reasons" ]; then
       echo "NEEDS APPROVAL $(basename "$file"): $(tr '\n' ';' <<<"$reasons" | sed 's/;$//')"
     else

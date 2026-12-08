@@ -64,6 +64,7 @@ export const SongFormFieldsDetails = (p: Props) => {
           <button
             type="button"
             style={stepBtn}
+            className="ui-tap"
             aria-label={t('formDecreaseCapoFretAria')}
             onClick={() => p.onCapoFret(Math.max(0, (p.capoFret ?? 0) - 1))}
           >
@@ -89,6 +90,7 @@ export const SongFormFieldsDetails = (p: Props) => {
           <button
             type="button"
             style={stepBtn}
+            className="ui-tap"
             aria-label={t('formIncreaseCapoFretAria')}
             onClick={() => p.onCapoFret(Math.min(20, (p.capoFret ?? 0) + 1))}
           >

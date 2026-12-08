@@ -4,10 +4,10 @@ import { RouteError } from '@/components/shared/RouteError';
 
 export default function NotificationsError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
-  return <RouteError error={error} reset={reset} context="notifications" />;
+  return <RouteError error={error} retry={retry} place="notifications" />;
 }

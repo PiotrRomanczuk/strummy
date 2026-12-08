@@ -75,7 +75,7 @@ export const LockedAccountsCard = ({ accounts }: Props) => {
               <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
                 {account.fullName ?? account.email}
               </span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                 {account.failedLoginAttempts} failed attempts · locked until{' '}
                 {formatLockedUntil(account.lockedUntil)}
               </span>

@@ -5,6 +5,7 @@
  * Stateless per invocation — works correctly on Vercel serverless.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 

@@ -91,7 +91,7 @@ const CagedPositions = ({ fb }: { fb: FretboardExplorerApi }) => {
         <div style={sectionLabel}>{t('caged.positions')}</div>
         <span
           data-testid="fb-caged-count"
-          style={{ fontSize: 10, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}
+          style={{ fontSize: 11, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}
         >
           {t('caged.shapeCount', { count: fb.cagedPositions.length })}
         </span>
@@ -177,7 +177,7 @@ const NoteChip = ({
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 9,
+        fontSize: 11,
         letterSpacing: '.08em',
         color: isRoot ? 'rgba(255,255,255,.75)' : 'var(--ink-4)',
       }}

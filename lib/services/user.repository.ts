@@ -14,6 +14,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
 import { cleanSearchTerm } from '@/lib/supabase/filter-pattern';
 
 // ============================================================================
@@ -165,20 +166,14 @@ export function applyUserFilters(query: any, filters: UserFilters) {
 // ============================================================================
 
 /**
- * Get student IDs that a teacher can access (via active lessons)
- * Used for teacher access control
+ * Get student IDs that a teacher can access: the students they teach (an
+ * active teacher_student_links row, not a lesson). Used for teacher access control.
  */
 export async function getStudentIdsForTeacher(
   supabase: SupabaseClient,
   teacherId: string
 ): Promise<string[]> {
-  const { data: lessonData } = await supabase
-    .from('lessons')
-    .select('student_id')
-    .eq('teacher_id', teacherId)
-    .is('deleted_at', null);
-
-  return Array.from(new Set((lessonData || []).map((l) => l.student_id)));
+  return getTeacherStudentIds(supabase, teacherId);
 }
 
 // ============================================================================
@@ -215,7 +210,9 @@ export async function getUserById(
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_shadow, is_active, is_development, student_status, status_changed_at, notes, created_at, updated_at')
+    .select(
+      'id, email, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_shadow, is_active, is_development, student_status, status_changed_at, notes, created_at, updated_at'
+    )
     .eq('id', userId)
     .single();
 
@@ -289,16 +286,14 @@ export async function getUsersWithStats(
   }
 
   // Build query with aggregated stats (single query instead of N+1)
-  let query = supabase
-    .from('profiles')
-    .select(
-      `
+  let query = supabase.from('profiles').select(
+    `
       *,
       lessons:lessons(count),
       assignments:assignments(count)
     `,
-      { count: 'exact' }
-    );
+    { count: 'exact' }
+  );
 
   // Apply role-based access
   if (profile.isAdmin) {
@@ -427,7 +422,9 @@ export async function getUserByEmail(
 ): Promise<{ data: UserRow | null; error: string | null }> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_shadow, is_active, is_development, student_status, status_changed_at, notes, created_at, updated_at')
+    .select(
+      'id, email, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_shadow, is_active, is_development, student_status, status_changed_at, notes, created_at, updated_at'
+    )
     .eq('email', email)
     .maybeSingle();
 
