@@ -1,7 +1,7 @@
 /**
  * SECURITY DEFINER trigger functions keep firing after EXECUTE on them was
  * taken from public, anon and authenticated
- * (migration `20261207200100_definer_triggers_search_path_grants.sql`).
+ * (migration `20261208090100_definer_triggers_search_path_grants.sql`).
  *
  * Postgres checks EXECUTE on a trigger function only when the trigger is
  * created, never when it fires. These tests pin that: a signed-in teacher
