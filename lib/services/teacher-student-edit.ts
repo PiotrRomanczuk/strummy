@@ -18,10 +18,14 @@ export type EditScope = {
  * A UI / pre-write gate only — `teacher_update_student` enforces the same rule
  * in the database (ADR-0001).
  */
-export async function canEditStudent(scope: EditScope, studentId: string): Promise<boolean> {
+export async function canEditStudent(
+  scope: EditScope,
+  studentId: string,
+  db?: Supabase
+): Promise<boolean> {
   if (scope.isAdmin) return true;
   if (!scope.isTeacher) return false;
-  const supabase = await createClient();
+  const supabase = db ?? (await createClient());
   const [{ data: link }, { data: target }] = await Promise.all([
     supabase
       .from('teacher_students')

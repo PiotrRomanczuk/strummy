@@ -1,11 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createClient } from '@/lib/supabase/server';
-
 import { canEditStudent, toTeacherChanges } from './teacher-student-edit';
-
-jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 
 type Target = { is_student: boolean; is_admin: boolean; is_teacher: boolean } | null;
 
@@ -20,43 +16,40 @@ function mockDb(link: { student_id: string } | null, target: Target) {
     };
     return builder;
   });
-  (createClient as jest.Mock).mockResolvedValue({ from });
-  return from;
+  return { from, db: { from } as unknown as Parameters<typeof canEditStudent>[2] };
 }
 
 const STUDENT = { is_student: true, is_admin: false, is_teacher: false };
 const teacher = { profileId: 'teacher-1', isAdmin: false, isTeacher: true };
 
 describe('canEditStudent (#1178)', () => {
-  beforeEach(() => jest.clearAllMocks());
-
   it('lets an admin edit anyone without a lookup', async () => {
-    const from = mockDb(null, null);
+    const { from, db } = mockDb(null, null);
     await expect(
-      canEditStudent({ profileId: 'a', isAdmin: true, isTeacher: false }, 's')
+      canEditStudent({ profileId: 'a', isAdmin: true, isTeacher: false }, 's', db)
     ).resolves.toBe(true);
     expect(from).not.toHaveBeenCalled();
   });
 
   it('lets a teacher edit a student they teach', async () => {
-    mockDb({ student_id: 's' }, STUDENT);
-    await expect(canEditStudent(teacher, 's')).resolves.toBe(true);
+    const { db } = mockDb({ student_id: 's' }, STUDENT);
+    await expect(canEditStudent(teacher, 's', db)).resolves.toBe(true);
   });
 
   it("refuses another teacher's student", async () => {
-    mockDb(null, STUDENT);
-    await expect(canEditStudent(teacher, 's')).resolves.toBe(false);
+    const { db } = mockDb(null, STUDENT);
+    await expect(canEditStudent(teacher, 's', db)).resolves.toBe(false);
   });
 
   it('refuses a taught profile that is also staff', async () => {
-    mockDb({ student_id: 's' }, { ...STUDENT, is_teacher: true });
-    await expect(canEditStudent(teacher, 's')).resolves.toBe(false);
+    const { db } = mockDb({ student_id: 's' }, { ...STUDENT, is_teacher: true });
+    await expect(canEditStudent(teacher, 's', db)).resolves.toBe(false);
   });
 
   it('refuses a student viewer', async () => {
-    const from = mockDb({ student_id: 's' }, STUDENT);
+    const { from, db } = mockDb({ student_id: 's' }, STUDENT);
     await expect(
-      canEditStudent({ profileId: 's', isAdmin: false, isTeacher: false }, 's')
+      canEditStudent({ profileId: 's', isAdmin: false, isTeacher: false }, 's', db)
     ).resolves.toBe(false);
     expect(from).not.toHaveBeenCalled();
   });
