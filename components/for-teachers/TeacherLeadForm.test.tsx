@@ -72,7 +72,7 @@ describe('TeacherLeadForm', () => {
   });
 
   it('renders the server error as translated copy, not a raw key', async () => {
-    mockSubmit.mockResolvedValue({ success: false, error: 'errors.rateLimited' });
+    mockSubmit.mockResolvedValue({ error: 'errors.rateLimited' });
     renderForm();
     fillRequired();
     fireEvent.click(screen.getByTestId('lead-submit'));
@@ -84,7 +84,7 @@ describe('TeacherLeadForm', () => {
   });
 
   it('clears the error once the visitor starts correcting the form', async () => {
-    mockSubmit.mockResolvedValue({ success: false, error: 'errors.generic' });
+    mockSubmit.mockResolvedValue({ error: 'errors.generic' });
     renderForm();
     fillRequired();
     fireEvent.click(screen.getByTestId('lead-submit'));
