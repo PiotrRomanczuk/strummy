@@ -12,7 +12,7 @@ import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
-import { getDeliverableEmail } from '@/lib/email/recipient';
+import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import {
   logNotificationSent,
@@ -74,7 +74,7 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
     // 1. Get recipient info (include is_student for student email kill switch)
     const { data: recipient, error: recipientError } = await supabase
       .from('profiles')
-      .select('id, email, full_name, is_student, is_shadow, invite_email, locale')
+      .select('id, email, full_name, is_student, is_shadow, invite_email, is_development, locale')
       .eq('id', recipientUserId)
       .single();
 
@@ -292,22 +292,23 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
       // 5.4b. Deliverable-email chokepoint (ADR-0002 §3, spec 06 §6.2).
       // Shadow profiles with no invite_email (or placeholder addresses) are
       // skipped — never bounced to shadow_*@placeholder.com.
-      const deliverableEmail = getDeliverableEmail({
+      // Demo/development accounts get no mail either (rule 29).
+      const deliverableProfile = {
         is_shadow: recipient.is_shadow ?? false,
         email: recipient.email,
         invite_email: recipient.invite_email ?? null,
-      });
+        is_development: recipient.is_development,
+      };
+      const deliverableEmail = getDeliverableEmail(deliverableProfile);
 
       if (!deliverableEmail) {
+        const reason = undeliverableReason(deliverableProfile) ?? 'skipped: no deliverable email';
         await supabase
           .from('notification_log')
-          .update({
-            status: 'skipped',
-            error_message: 'skipped_shadow: no deliverable email (un-invited shadow)',
-          })
+          .update({ status: 'skipped', error_message: reason })
           .eq('id', logEntry.id);
 
-        logNotificationSkipped(recipientUserId, type, 'skipped_shadow: no deliverable email', {
+        logNotificationSkipped(recipientUserId, type, reason, {
           notification_id: logEntry.id,
           entity_type: entityType,
           entity_id: entityId,
