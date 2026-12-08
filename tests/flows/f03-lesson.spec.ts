@@ -144,6 +144,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
       .select('id', { count: 'exact', head: true })
       .eq('entity_id', lesson!.id)
       .eq('notification_type', 'lesson_reminder_24h')
+      // Only the student's own row: the linked parent gets a copy of the reminder
+      // (PARENT_COPY_TYPES in notification-guardian.ts) as a second sent row.
+      .eq('recipient_profile_id', studentId)
       .eq('status', 'sent');
     expect(count).toBe(1);
   });
