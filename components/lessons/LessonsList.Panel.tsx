@@ -24,7 +24,7 @@ type Props = {
 
 const factLabel = {
   fontFamily: 'var(--mono)',
-  fontSize: 9.5,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase' as const,
   letterSpacing: '.12em',
@@ -126,7 +126,7 @@ const PanelSongs = ({
             <span
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: 'var(--ink-4)',
                 flexShrink: 0,
               }}
@@ -180,7 +180,7 @@ export const LessonsListPanel = async ({ lesson: l, filters, showStudent }: Prop
             label={lessonStatusLabel(l.status, t, l.scheduledAt, isStudentView)}
             colour={lessonStatusColour(l.status, l.scheduledAt, isStudentView)}
           />
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
             #{l.lessonNumber}
           </span>
         </div>

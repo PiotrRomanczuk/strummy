@@ -1,20 +1,37 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
-import { PasswordInput } from '@/components/auth/PasswordInput';
-import { Button } from '@/components/ui/button';
-import FormAlert from '@/components/shared/FormAlert';
-import { ArrowRight, Loader2 } from 'lucide-react';
 import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
+import { toInviteUser, type InviteUser } from '@/components/auth/accept-invitation.helpers';
+import {
+  PasswordField,
+  PasswordRules,
+  ReadOnlyEmail,
+} from '@/components/auth/AcceptInvitationForm.Fields';
+import {
+  ACCENT,
+  CheckingState,
+  DeadLinkState,
+  EYEBROW,
+  FOOT,
+  FOOT_LINK,
+  TITLE,
+} from '@/components/auth/AcceptInvitationForm.States';
 
-const EXPECTED_HASH_TYPES = ['invite'] as const;
+// `recovery`: a student who opened the invite but never set a password gets a
+// password-set link instead of a second invite (sendUserInvite). It lands here
+// because /accept-invitation is already on GoTrue's redirect allowlist.
+const EXPECTED_HASH_TYPES = ['invite', 'recovery'] as const;
+
+const NO_USER: InviteUser = { email: '', firstName: null };
 
 export default function AcceptInvitationForm() {
   const t = useTranslations('Auth');
@@ -23,7 +40,8 @@ export default function AcceptInvitationForm() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [invitee, setInvitee] = useState<InviteUser>(NO_USER);
 
   // Shared with ResetPasswordForm — GoTrue hands the session over in the URL
   // fragment for links not initiated with a PKCE challenge. Keeping one
@@ -34,6 +52,21 @@ export default function AcceptInvitationForm() {
     expiredMessage: t('inviteExpired'),
     invalidMessage: t('inviteInvalid'),
   });
+
+  // The session exists once the phase is `ready`: read who it belongs to.
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    let isCancelled = false;
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => !isCancelled && setInvitee(toInviteUser(data.user)))
+      .catch(() => undefined);
+    return () => {
+      isCancelled = true;
+    };
+  }, [phase]);
+
+  const isMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,12 +82,11 @@ export default function AcceptInvitationForm() {
       return;
     }
 
-    setSubmitting(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password });
+    setIsSubmitting(true);
+    const { error } = await createClient().auth.updateUser({ password });
 
     if (error) {
-      setSubmitting(false);
+      setIsSubmitting(false);
       setSubmitError(error.message);
       return;
     }
@@ -70,62 +102,97 @@ export default function AcceptInvitationForm() {
     router.push('/onboarding');
   };
 
-  if (phase === 'loading') {
-    return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('verifyingInvite')}
-      </div>
-    );
-  }
-
+  if (phase === 'loading') return <CheckingState />;
   if (phase === 'error') {
-    return (
-      <div className="text-center text-sm text-muted-foreground">
-        <p>{initError}</p>
-        <p className="mt-2">{t('inviteAskTeacher')}</p>
-        <p className="mt-2">
-          {t('inviteSignInPrompt')}{' '}
-          <a href="/sign-in" className="text-primary hover:underline">
-            {t('inviteSignInLink')}
-          </a>
-        </p>
-      </div>
-    );
+    return <DeadLinkState reason={initError === t('inviteExpired') ? 'expired' : 'invalid'} />;
   }
 
+  const name = invitee.firstName;
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <PasswordInput
+    <form onSubmit={handleSubmit} noValidate>
+      <div className={EYEBROW}>{t('acceptEyebrow')}</div>
+      <h1 className={TITLE}>
+        {name
+          ? t.rich('acceptWelcomeName', { name, em: (c) => <em className={ACCENT}>{c}</em> })
+          : t('acceptWelcome')}
+      </h1>
+      <p className="mb-[22px] text-sm leading-[1.55] text-[var(--ink-3)]">{t('acceptIntro')}</p>
+
+      {invitee.email && <ReadOnlyEmail email={invitee.email} />}
+
+      <PasswordField
         id="password"
-        label={t('createPassword')}
+        label={t('acceptPasswordLabel')}
         value={password}
-        onChange={(e) => {
-          setPassword(e.target.value);
+        isDisabled={isSubmitting}
+        onChange={(v) => {
+          setPassword(v);
           setSubmitError(null);
         }}
-        showStrength
-        autoComplete="new-password"
-      />
-      <PasswordInput
+      >
+        <PasswordRules password={password} />
+      </PasswordField>
+
+      <PasswordField
         id="confirmPassword"
         label={t('confirmPassword')}
         value={confirmPassword}
-        onChange={(e) => {
-          setConfirmPassword(e.target.value);
+        isDisabled={isSubmitting}
+        hasError={isMismatch || submitError === t('passwordsDontMatch')}
+        onChange={(v) => {
+          setConfirmPassword(v);
           setSubmitError(null);
         }}
-        autoComplete="new-password"
-      />
-      {submitError && <FormAlert type="error" message={submitError} />}
-      <Button
-        type="submit"
-        disabled={submitting}
-        className="w-full h-12 rounded-lg font-bold text-base mt-2"
       >
-        {submitting ? t('settingUp') : t('setPasswordContinue')}
-        {!submitting && <ArrowRight className="ml-2 h-5 w-5" />}
-      </Button>
+        {isMismatch ? (
+          <p role="alert" className="mt-[7px] text-[12.5px] text-[var(--danger)]">
+            {t('acceptMismatch')}
+          </p>
+        ) : (
+          confirmPassword && (
+            <p className="mt-[7px] text-[12.5px] text-[var(--success)]">{t('acceptMatch')}</p>
+          )
+        )}
+      </PasswordField>
+
+      {submitError && submitError !== t('passwordsDontMatch') && (
+        <p role="alert" className="mb-3 text-[13px] text-[var(--danger)]">
+          {submitError}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-5 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-lg bg-[var(--ink)] px-4 text-[14.5px] font-medium text-[var(--paper)] disabled:bg-[var(--ink-4)]"
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t('acceptSaving')}
+          </>
+        ) : (
+          <>
+            {t('setPasswordContinue')}
+            <ArrowRight className="h-4 w-4" />
+          </>
+        )}
+      </button>
+
+      <div className={FOOT}>
+        <span>
+          {t('acceptHaveAccount')}{' '}
+          <a href="/sign-in" className={FOOT_LINK}>
+            {t('inviteSignInLink')}
+          </a>
+        </span>
+        <span>
+          {t('acceptNotYou')}{' '}
+          <a href="mailto:p.romanczuk@gmail.com" className={FOOT_LINK}>
+            {t('acceptWriteTeacher')}
+          </a>
+        </span>
+      </div>
     </form>
   );
 }

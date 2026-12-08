@@ -315,7 +315,8 @@
     "summaryResend": "Send again",
     "summarySentAt": "Sent {date}",
     "summaryNotSent": "Not sent yet",
-    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending."
+    "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
+    "quickAssignHomeworkTitle": "Practice: {song}"
   },
   "Songs": {
     "save": "Save",
@@ -453,6 +454,15 @@
     "filterTechniqueLabel": "Technique",
     "filterByTechniqueAria": "Filter by technique",
     "filterAnyTechniqueOption": "Any technique",
+    "filterDifficultyLabel": "From the recording",
+    "filterByDifficultyAria": "Filter by difficulty measured from the recording",
+    "filterAnyDifficultyOption": "Any difficulty",
+    "difficultyFilter": {
+      "no_barre": "No barre chords",
+      "easy_changes": "Slow chord changes",
+      "steady_strum": "Steady strumming"
+    },
+    "suggestedLevel": "Level from the recording: {level}",
     "authorPlaceholder": "Author…",
     "filterByAuthorAria": "Filter by author",
     "searchPlaceholder": "Search by title…",
@@ -887,7 +897,16 @@
       "Andalusian": "Andalusian (iv–III–II–I)",
       "Jazz ii-V-I": "jazz (ii–V–I)",
       "Canon": "Pachelbel's canon"
-    }
+    },
+    "sectionModalAddTitle": "Add section",
+    "sectionModalEditTitle": "Edit section",
+    "sectionModalType": "Type",
+    "sectionModalNumber": "Number",
+    "sectionModalOrder": "Position",
+    "sectionModalChords": "Chords",
+    "sectionModalLyrics": "Lyrics",
+    "sectionModalDelete": "Delete section",
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
   },
   "Users": {
     "listEyebrow": "Studio",
@@ -990,6 +1009,14 @@
     "deleteShadowYesButton": "Yes, delete",
     "deleteShadowDeletingLabel": "Deleting…",
     "deleteShadowErrorFallback": "Failed to delete",
+    "collaborationEyebrow": "Collaboration",
+    "collaborationTitle": "Your student",
+    "collaborationBody": "Ending the collaboration removes this student from your list. Their account, lessons and history stay.",
+    "collaborationEndButton": "End collaboration",
+    "collaborationConfirmPrompt": "End the collaboration with this student?",
+    "collaborationConfirmButton": "Yes, end it",
+    "collaborationEnding": "Ending…",
+    "collaborationErrorFallback": "Could not end the collaboration",
     "shadowBadgeLabel": "Unclaimed",
     "cancelButton": "Cancel",
     "sendingLabel": "Sending…",
@@ -1167,7 +1194,14 @@
     "parentErrorTaken": "This address already belongs to a student or a teacher.",
     "parentErrorOwnEmail": "That is the student's own address — enter the parent's email.",
     "parentErrorInvalid": "Check the name and email address.",
-    "parentErrorGeneric": "Could not save. Try again."
+    "parentErrorGeneric": "Could not save. Try again.",
+    "createInviteFailedTitle": "Student saved, but the invitation was not sent.",
+    "createInviteFailedBody": "The e-mail could not be delivered right now. Try again, or send it later from the student’s profile.",
+    "createInviteRetry": "Retry invitation",
+    "createInviteRetrying": "Sending…",
+    "createInviteOpenProfile": "Open student profile",
+    "createInviteRetryFailed": "Still not sent: {message}",
+    "invitePasswordLinkSentLabel": "Password link sent"
   },
   "Validation": {
     "emailInvalid": "Valid email is required",
@@ -1206,12 +1240,18 @@
     "weeksRange": "Weeks must be between 1 and 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — every student, song and lesson in one place",
+      "description": "Lesson history, repertoire and progress for guitar teachers, so you always know where you left off. Built in Warsaw by a working teacher."
+    },
     "nav": {
       "features": "Features",
       "howItWorks": "How it works",
       "forTeachers": "For teachers",
       "signIn": "Sign in",
-      "tryTheDemo": "Try the demo",
+      "menu": "Open menu",
+      "close": "Close",
+      "fretboard": "Free fretboard",
       "getStarted": "See the demo",
       "leaveContact": "Get in touch"
     },
@@ -1248,6 +1288,7 @@
     "heroDashboard": {
       "date": "Thursday · April 23",
       "greetingPrefix": "Good afternoon, ",
+      "greetingName": "Anna",
       "greetingSuffix": ".",
       "agendaLabel": "Today's agenda",
       "agendaSummary": "3 lessons · 2h 0m",
@@ -1257,6 +1298,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Search students, songs…",
       "newLesson": "+ New lesson",
+      "week": "Week 17",
       "statsLessonsToday": "Lessons today",
       "statsLessonsTodaySub": "2h 0m total",
       "statsActiveStudents": "Active students",
@@ -1276,11 +1318,7 @@
       "step2Body": "Mark what each student played and how it's landing. Their repertoire and progress status advance forward on their own, never sliding back by accident.",
       "step3Title": "Walk in ready",
       "step3Body": "Before the lesson starts, last session's notes, their song list, and what to work on next are already on the screen.",
-      "step3Chip": "AI-drafted lesson notes & recap",
-      "flowToLearn": "to learn",
-      "flowStarted": "started",
-      "flowRemembered": "remembered",
-      "flowMastered": "mastered"
+      "step3Chip": "AI-drafted lesson notes & recap"
     },
     "dayInTheLife": {
       "kicker": "A Thursday",
@@ -1292,6 +1330,11 @@
       "afterLabel": "After",
       "beforeHeadline": "Thursday, the hard way.",
       "afterHeadline": "Thursday, with Strummy.",
+      "time0": "7:45a",
+      "time1": "11:20a",
+      "time2": "2:10p",
+      "time3": "4:00p",
+      "time4": "9:30p",
       "before0": "Dig through 6 WhatsApp threads to remember what Emma worked on last week.",
       "before1": "Email a parent a \"progress update\" you half-invent from memory.",
       "before2": "Can't find the tab for \"Blackbird\" you promised Carlos three weeks ago.",
@@ -1334,7 +1377,8 @@
       "feature3Bullet0": "Every scale and chord, in every key",
       "feature3Bullet1": "Interval labels & root highlighting",
       "feature3Bullet2": "Tap a note to identify it",
-      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings"
+      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings",
+      "openFretboard": "Open the free fretboard →"
     },
     "featureShot": {
       "studentsLabel": "Students · Intermediate",
@@ -1414,9 +1458,10 @@
       "legalTitle": "Legal",
       "features": "Features",
       "howItWorks": "How it works",
-      "forTeachers": "For teachers",
+      "fretboard": "Free fretboard",
       "signIn": "Sign in",
-      "createAccount": "For teachers",
+      "seeDemo": "See the demo",
+      "contact": "Get in touch",
       "betaNotice": "Beta notice",
       "privacyPolicy": "Privacy Policy",
       "copyright": "© 2026 Strummy · Public beta"
@@ -2081,6 +2126,10 @@
         "title": "Welcome!",
         "body": "Welcome to Strummy, {name}!"
       },
+      "student_joined": {
+        "title": "Student joined",
+        "body": "{name} set a password and can now sign in"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -2118,7 +2167,8 @@
         "viewSummary": "View Summary",
         "resolveConflict": "Resolve Conflict",
         "renewNow": "Renew Now",
-        "viewLogs": "View Logs"
+        "viewLogs": "View Logs",
+        "viewStudent": "View student"
       }
     },
     "activityTitle": "Activity",
@@ -2237,6 +2287,8 @@
     "notifPrefsTypeMilestoneReachedDescription": "Celebrate learning milestones and achievements",
     "notifPrefsTypeStudentWelcomeLabel": "Welcome Email",
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
+    "notifPrefsTypeStudentJoinedLabel": "Student joined",
+    "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",
@@ -2417,6 +2469,11 @@
     "adding": "Adding...",
     "addToRepertoire": "Add to Repertoire",
     "hi": "Hi,"
+  },
+  "PublicHeader": {
+    "signIn": "Sign in",
+    "demo": "See the demo",
+    "studio": "Back to the dashboard"
   },
   "ForTeachers": {
     "meta": {
@@ -2965,13 +3022,70 @@
     "requestNewLink": "Request a new reset link",
     "hashExpired": "Your invitation link has expired. Please ask your teacher to send a new invite.",
     "hashDenied": "Access denied. Please request a new invitation link.",
-    "hashProblem": "There was a problem with your link. Please try again."
+    "hashProblem": "There was a problem with your link. Please try again.",
+    "acceptSignedInAs": "You are signed in as {email}.",
+    "acceptSignedInBody": "This invitation is for a different account. Sign out on this device to accept it; your own account stays as it is.",
+    "acceptSignOutContinue": "Sign out and continue",
+    "acceptKeepSession": "Back to my dashboard",
+    "acceptSigningOut": "Signing out…",
+    "acceptEyebrow": "Invitation",
+    "acceptWelcome": "Welcome.",
+    "acceptWelcomeName": "Welcome, <em>{name}</em>.",
+    "acceptIntro": "Set a password for your account. In it you will see each lesson's plan, the week's tasks and practice recordings.",
+    "acceptLogin": "Your login",
+    "acceptPasswordLabel": "Password",
+    "acceptShow": "Show",
+    "acceptHide": "Hide",
+    "acceptRule_length": "8 characters",
+    "acceptRule_letter": "letter",
+    "acceptRule_number": "number",
+    "acceptMismatch": "The passwords differ. Enter them again.",
+    "acceptMatch": "Passwords match",
+    "acceptSaving": "Saving your password…",
+    "acceptHaveAccount": "Already have a password?",
+    "acceptNotYou": "Not you?",
+    "acceptWriteTeacher": "Write to your teacher",
+    "inviteExpiredTitle": "This link has <em>expired</em>.",
+    "inviteExpiredBody": "Invitation links work for a limited time. Your account is waiting, you only need a new link.",
+    "inviteInvalidTitle": "This link does not work.",
+    "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
+    "inviteHavePassword": "I already have a password, sign me in",
+    "acceptGateEyebrow": "Invitation for another account",
+    "acceptGateTitle": "<em>Sign out</em> of the current account first."
   },
   "NotFound": {
     "eyebrow": "Error 404",
     "title": "Page not found",
     "body": "The page you're looking for doesn't exist or has been moved.",
-    "cta": "Go to Dashboard"
+    "cta": "Go to Dashboard",
+    "homeCta": "Back to the home page",
+    "signIn": "Sign in"
+  },
+  "RouteError": {
+    "title": "Couldn't load {place}",
+    "hint": "Please try again. If the error keeps coming back, tell your teacher.",
+    "codeHint": "Give them this code:",
+    "retry": "Try again",
+    "back": "Back to dashboard",
+    "places": {
+      "page": "this page",
+      "admin": "the admin panel",
+      "ai": "the AI assistant",
+      "assignments": "assignments",
+      "calendar": "the calendar",
+      "fretboard": "the fretboard",
+      "lessons": "lessons",
+      "logs": "logs",
+      "notifications": "notifications",
+      "practice": "practice",
+      "profile": "your profile",
+      "repertoire": "the repertoire",
+      "settings": "settings",
+      "skills": "skills",
+      "songs": "songs",
+      "theory": "theory",
+      "users": "users"
+    }
   },
   "RepertoireStats": {
     "title": "Repertoire statistics",
@@ -3332,8 +3446,8 @@
           "save-failed": "Could not save. Try again."
         }
       },
-      "aiRule": "AI proposals",
-      "aiRuleHint": "Genre, level or artist a model proposed, waiting for your decision.",
+      "aiRule": "Proposals",
+      "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
       "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
       "ai": {
         "field": {
@@ -3342,6 +3456,8 @@
           "author": "artist"
         },
         "proposal": "AI proposes {field}: {value}",
+        "proposalCatalog": "The artist's other songs suggest {field}: {value}",
+        "proposalDeezer": "Deezer suggests {field}: {value}",
         "confidence": "{percent}% sure",
         "accept": "Accept",
         "reject": "Reject",
@@ -3357,9 +3473,9 @@
       },
       "bulk": {
         "fill": "Enter everything from the recordings ({count})",
-        "ai": "Accept AI proposals from {percent}% ({count})",
+        "ai": "Accept proposals from {percent}% ({count})",
         "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields?",
-        "aiConfirm": "Accept {count, plural, one {# AI proposal} other {# AI proposals}} at {percent}% or more?",
+        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more?",
         "confirmLabel": "Confirm the change",
         "save": "Save",
         "cancel": "Cancel",
@@ -3838,6 +3954,7 @@
     "rowStrum": "Strum",
     "rowBass": "Bass",
     "approxTitle": "Bass and drums · approximate",
+    "approxBassTitle": "Bass · approximate",
     "strumRule": "Strum direction by the rule: ↓ on the eighths, ↑ between.",
     "strumRuleTeacher": "Hits from the recording, direction by the rule: ↓ on the eighths, ↑ between. The analysis cannot hear the hand's direction.",
     "noStrum": "This analysis has no guitar strum pattern yet.",
@@ -3900,6 +4017,11 @@
     "strumByTeacher": "Strum from the teacher.",
     "reviewFailed": "The change could not be saved — the card is back to the stored version.",
     "capoHint": "The analysis suggests a capo on fret {fret}: {shapes} instead of {chords}.",
+    "capoStudent": "Capo: fret {fret} — play the shapes {shapes} (on the card they sound as {chords}).",
+    "capoDiffers": "The song page says capo on fret {songFret} — the shapes on this card assume fret {fret} from the recording's analysis.",
+    "capoSongOnly": "The card's chords are the recording as it sounds, without a capo. The song page says capo on fret {songFret} — with it the shapes differ.",
+    "degreesToggle": "Chord degrees",
+    "degreesHint": "Roman numerals under the bars: the chord's role in the key.",
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
     "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording."
@@ -3940,7 +4062,7 @@
       },
       "doneTeacher": {
         "title": "Done",
-        "sub": "You're ready to teach"
+        "sub": "Request sent for approval"
       }
     },
     "journey": {
@@ -4004,8 +4126,79 @@
       "title": "You're all set, {name}.",
       "titleNoName": "You're all set, there.",
       "copyStudent": "Your profile is ready. Your first lesson plan is waiting on your dashboard.",
-      "copyTeacher": "Your studio is set up. Invite students and book lessons whenever you are ready.",
+      "copyTeacher": "Your request is in. An admin approves every teacher account and will get in touch with you.",
       "cta": "Go to dashboard"
+    },
+    "role": {
+      "eyebrow": "One last thing",
+      "title": "How will you use",
+      "sub": "Pick the role that best matches you. Parents are invited by their child's teacher.",
+      "teacherTitle": "I teach guitar",
+      "teacherSub": "Request a teacher account. An admin approves it before you can run lessons and see students.",
+      "studentTitle": "I take lessons",
+      "studentSub": "Practice, track progress, receive assignments, see your repertoire."
+    },
+    "pending": {
+      "eyebrow": "Awaiting approval",
+      "title": "Your teacher account is waiting for approval",
+      "body": "We saved your studio details. An admin reviews every teacher account before it can see students and will get in touch with you. If you came here to take lessons, ask your teacher to invite you instead.",
+      "signOut": "Sign out"
+    }
+  },
+  "StatusBadge": {
+    "lesson": {
+      "SCHEDULED": "Scheduled",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "lessonDerived": {
+      "overdue": "Overdue",
+      "awaiting_confirmation": "Awaiting confirmation"
+    },
+    "assignment": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
+    },
+    "songProgress": {
+      "to_learn": "To learn",
+      "started": "Started",
+      "remembered": "Remembered",
+      "slow_tempo": "Slow tempo",
+      "with_author": "Plays with recording",
+      "mastered": "Mastered"
+    },
+    "purchase": {
+      "pending": "To pay",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "disabled": "Disabled"
+    },
+    "student": {
+      "active": "Active",
+      "archived": "Archived",
+      "shadow": "Not claimed",
+      "invited": "Invitation sent"
+    },
+    "studentPipeline": {
+      "lead": "Enquiry",
+      "trial": "Trial lesson",
+      "active": "Active",
+      "inactive": "Inactive",
+      "churned": "Left"
+    },
+    "health": {
+      "on_track": "On track",
+      "watch": "Needs attention",
+      "at_risk": "At risk"
+    },
+    "songRequest": {
+      "pending": "Pending",
+      "approved": "Accepted",
+      "rejected": "Declined"
     }
   }
 }

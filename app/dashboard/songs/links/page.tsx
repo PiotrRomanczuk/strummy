@@ -49,7 +49,7 @@ export default async function SongLinksPage() {
             <Link
               href="/dashboard/songs"
               aria-label={t('linksBack')}
-              className="mt-1 rounded-full p-2 text-[var(--ink-3)] hover:bg-[var(--card)]"
+              className="ui-tap mt-1 rounded-full p-2 text-[var(--ink-3)] hover:bg-[var(--card)]"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>

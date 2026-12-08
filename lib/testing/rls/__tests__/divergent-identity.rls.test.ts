@@ -74,7 +74,18 @@ describeIfRls('divergent identity RLS lock — profiles.id ≠ auth uid', () => 
     });
     if (ins.error) throw new Error(`insert divergent profile failed: ${ins.error.message}`);
 
-    // 3. The teacher (RLS-real client) creates an assignment for the PROFILE id.
+    // 3. The teacher teaches this student (a lesson together), since the
+    //    assignments insert policy admits only own students (20261203133000).
+    //    The lesson cascades with the profiles in afterAll.
+    const lesson = await service.from('lessons').insert({
+      teacher_id: teacher.id,
+      student_id: studentProfileId,
+      title: 'Divergent identity lesson',
+      scheduled_at: new Date().toISOString(),
+    });
+    if (lesson.error) throw new Error(`seed lesson failed: ${lesson.error.message}`);
+
+    //    Then the teacher (RLS-real client) creates an assignment for the PROFILE id.
     const { data, error } = await teacher.client
       .from('assignments')
       .insert({

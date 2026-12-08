@@ -1,9 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import type { SongSection } from '@/components/songs/types';
-import { saveSongSection } from '@/app/actions/song-sections';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import type { SongSection } from '@/components/songs/types';
+import { deleteSongSection, saveSongSection } from '@/app/actions/song-sections';
+import { SONG_SECTION_TYPES } from '@/schemas/SongSectionSchema';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 type Props = {
   songId: string;
@@ -11,169 +24,146 @@ type Props = {
   onClose: () => void;
 };
 
+function readForm(form: HTMLFormElement, songId: string, id: string | undefined) {
+  const formData = new FormData(form);
+  const text = (name: string) => (formData.get(name) as string | null) ?? '';
+  return {
+    id,
+    song_id: songId,
+    section_type: text('section_type') as (typeof SONG_SECTION_TYPES)[number],
+    section_number: text('section_number') ? Number(text('section_number')) : null,
+    order_position: Number(text('order_position')),
+    chords: text('chords')
+      .split(/[\s,]+/)
+      .filter(Boolean),
+    lyrics: text('lyrics') || null,
+    // No visible tab/notes fields: hidden inputs carry existing values so an edit keeps them.
+    tab_notation: text('tab_notation') || null,
+    notes: text('notes') || null,
+  };
+}
+
 export const EditSongSectionModal = ({ songId, section, onClose }: Props) => {
+  const t = useTranslations('Songs');
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const finish = (res: { error: string } | { success: true }) => {
+    if ('error' in res) {
+      setError(res.error);
+      setIsLoading(false);
+      return;
+    }
+    router.refresh();
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
+    setIsLoading(true);
     setError('');
+    finish(await saveSongSection(readForm(e.currentTarget, songId, section?.id)));
+  };
 
-    const formData = new FormData(e.currentTarget);
-    const data = {
-      id: section?.id,
-      song_id: songId,
-      section_type: formData.get('section_type') as string,
-      section_number: formData.get('section_number')
-        ? Number(formData.get('section_number'))
-        : null,
-      order_position: Number(formData.get('order_position')),
-      chords: formData.get('chords')
-        ? (formData.get('chords') as string).split(/[\s,]+/).filter(Boolean)
-        : [],
-      lyrics: (formData.get('lyrics') as string) || null,
-      tab_notation: (formData.get('tab_notation') as string) || null,
-      notes: (formData.get('notes') as string) || null,
-    };
-
-    const res = await saveSongSection(data);
-    if (res?.error) {
-      setError(res.error);
-      setLoading(false);
-    } else {
-      router.refresh();
-      onClose();
-    }
+  const handleDelete = async () => {
+    if (!section || !window.confirm(t('sectionModalDeleteConfirm'))) return;
+    setIsLoading(true);
+    setError('');
+    finish(await deleteSongSection({ id: section.id, song_id: songId }));
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
-    >
-      <div
-        data-testid="song-section-modal"
-        style={{
-          background: 'var(--ivory)',
-          padding: 24,
-          borderRadius: 8,
-          width: 500,
-          maxWidth: '90vw',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          color: 'var(--ink)',
-        }}
-      >
-        <h2 style={{ fontFamily: 'var(--font-fraunces)' }}>
-          {section ? 'Edit Section' : 'Add Section'}
-        </h2>
-        {error && <div style={{ color: 'red', marginBottom: 12 }}>{error}</div>}
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 12, fontFamily: 'var(--font-geist-mono)' }}>Type</span>
-            <input
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent data-testid="song-section-modal" className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {section ? t('sectionModalEditTitle') : t('sectionModalAddTitle')}
+          </DialogTitle>
+        </DialogHeader>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <input type="hidden" name="tab_notation" defaultValue={section?.tab_notation ?? ''} />
+          <input type="hidden" name="notes" defaultValue={section?.notes ?? ''} />
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="section_type">{t('sectionModalType')}</Label>
+            <select
+              id="section_type"
               name="section_type"
               defaultValue={section?.section_type ?? 'verse'}
-              required
-              style={{ padding: 8, borderRadius: 4, border: '1px solid var(--rule)' }}
-            />
-          </label>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-              <span style={{ fontSize: 12, fontFamily: 'var(--font-geist-mono)' }}>
-                Number (optional)
-              </span>
-              <input
+              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+            >
+              {SONG_SECTION_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-3">
+            <div className="flex flex-1 flex-col gap-1">
+              <Label htmlFor="section_number">{t('sectionModalNumber')}</Label>
+              <Input
+                id="section_number"
                 name="section_number"
                 type="number"
+                min={1}
                 defaultValue={section?.section_number ?? ''}
-                style={{ padding: 8, borderRadius: 4, border: '1px solid var(--rule)' }}
               />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-              <span style={{ fontSize: 12, fontFamily: 'var(--font-geist-mono)' }}>
-                Order Position
-              </span>
-              <input
+            </div>
+            <div className="flex flex-1 flex-col gap-1">
+              <Label htmlFor="order_position">{t('sectionModalOrder')}</Label>
+              <Input
+                id="order_position"
                 name="order_position"
                 type="number"
-                defaultValue={section?.order_position ?? 1}
+                min={0}
                 required
-                style={{ padding: 8, borderRadius: 4, border: '1px solid var(--rule)' }}
+                defaultValue={section?.order_position ?? 1}
               />
-            </label>
+            </div>
           </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 12, fontFamily: 'var(--font-geist-mono)' }}>Chords</span>
-            <textarea
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="chords">{t('sectionModalChords')}</Label>
+            <Textarea
+              id="chords"
               name="chords"
+              className="font-mono"
               defaultValue={section?.chords?.join(' ') ?? ''}
-              style={{
-                padding: 8,
-                borderRadius: 4,
-                border: '1px solid var(--rule)',
-                minHeight: 80,
-                fontFamily: 'var(--font-geist-mono)',
-              }}
             />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 12, fontFamily: 'var(--font-geist-mono)' }}>Lyrics</span>
-            <textarea
-              name="lyrics"
-              defaultValue={section?.lyrics ?? ''}
-              style={{
-                padding: 8,
-                borderRadius: 4,
-                border: '1px solid var(--rule)',
-                minHeight: 80,
-              }}
-            />
-          </label>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 12 }}>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              style={{
-                padding: '8px 16px',
-                background: 'transparent',
-                border: '1px solid var(--ink)',
-                borderRadius: 4,
-                cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                padding: '8px 16px',
-                background: 'var(--ink)',
-                color: 'var(--ivory)',
-                border: 'none',
-                borderRadius: 4,
-                cursor: 'pointer',
-              }}
-            >
-              Save
-            </button>
           </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="lyrics">{t('sectionModalLyrics')}</Label>
+            <Textarea id="lyrics" name="lyrics" defaultValue={section?.lyrics ?? ''} />
+          </div>
+          <DialogFooter className="mt-2 gap-2 sm:justify-between">
+            {section ? (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isLoading}
+                onClick={handleDelete}
+              >
+                {t('sectionModalDelete')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" disabled={isLoading} onClick={onClose}>
+                {t('cancel')}
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {t('save')}
+              </Button>
+            </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

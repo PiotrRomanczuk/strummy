@@ -99,7 +99,7 @@ export const AdminPulseCard = ({ pulse, totals, watchCount }: Props) => {
                 <span
                   style={{
                     fontFamily: 'var(--mono)',
-                    fontSize: 10,
+                    fontSize: 11,
                     color: m.delta.startsWith('-') ? 'var(--danger)' : 'var(--success)',
                   }}
                 >
@@ -139,7 +139,7 @@ export const AdminPulseCard = ({ pulse, totals, watchCount }: Props) => {
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 9,
+                fontSize: 11,
                 textTransform: 'uppercase',
                 letterSpacing: '.12em',
                 color: 'var(--ink-3)',

@@ -30,7 +30,7 @@ export const LessonDateBlock = ({
         style={{
           background: 'var(--rule-2)',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '.14em',
           color: 'var(--gold-2)',
@@ -54,7 +54,7 @@ export const LessonDateBlock = ({
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           textTransform: 'uppercase',
           letterSpacing: '.12em',

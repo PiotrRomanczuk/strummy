@@ -151,6 +151,13 @@ jobs:
         id: structure
         run: npm run check:structure:strict
 
+      # Cost guard (#3059): every runs-on must be a standard x64 Linux runner
+      # or a self-hosted label set. Larger runners are billed even on a public
+      # repo; why the rest is refused: scripts/ci/check-workflow-runners.mjs.
+      - name: Workflow runners are free
+        id: runners
+        run: npm run check:workflow-runners
+
       # Warnings never fail `npm run lint`, so their count is held here
       # (structure.md S9, #1218): any rule with more warnings than
       # scripts/ci/.lint-baseline.json fails the job. Reuses the .eslintcache
@@ -160,6 +167,14 @@ jobs:
       - name: Lint warning ratchet
         id: lint_ratchet
         run: npm run check:lint-baseline
+
+      # Backend gates (#3034): every scripts/ci/gates/*.gate.mjs counts one
+      # kind of violation (first: test files that mock the Supabase client) and
+      # its <id>.baseline.json may never grow. Fixed some? Lower the baselines
+      # with `npm run check:gates -- --update-baseline` (it refuses to raise).
+      - name: Backend gates ratchet
+        id: gates_ratchet
+        run: npm run check:gates
 
       # Do NOT add --testPathIgnorePatterns: the Jest CLI flag REPLACES the config
       # array rather than merging, which would wipe the quarantine list in
@@ -220,7 +235,9 @@ jobs:
             echo "|---|---|"
             echo "| Lint + type check | $(fmt '${{ steps.checks.outcome }}') |"
             echo "| Structure check | $(fmt '${{ steps.structure.outcome }}') |"
+            echo "| Workflow runners | $(fmt '${{ steps.runners.outcome }}') |"
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
+            echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
             echo "| Integration | $(fmt '${{ steps.integration.outcome }}') |"
             echo "| Build | $(fmt '${{ steps.build.outcome }}') |"

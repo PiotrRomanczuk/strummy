@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ user }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user }) => {
     const userId = user.id;
 
     try {
@@ -107,7 +107,9 @@ export async function GET(request: NextRequest) {
       const teacherLessonCounts = (activeTeachers || []).reduce(
         (acc: Record<string, { name: string; count: number }>, lesson) => {
           const teacherId = (lesson as { teacher_id: string }).teacher_id;
-          const teacherData = (lesson as { teacher?: { full_name: string } | { full_name: string }[] | null }).teacher;
+          const teacherData = (
+            lesson as { teacher?: { full_name: string } | { full_name: string }[] | null }
+          ).teacher;
           const teacherName = Array.isArray(teacherData)
             ? teacherData[0]?.full_name
             : teacherData?.full_name || 'Unknown';

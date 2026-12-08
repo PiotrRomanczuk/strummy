@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar sync: role and student-relation check</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --fg: #1d1d1f;
+        --muted: #666;
+        --line: #ddd;
+        --code: #f4f4f6;
+        --ok: #1a7f37;
+        --no: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111;
+          --fg: #eee;
+          --muted: #aaa;
+          --line: #333;
+          --code: #1d1d22;
+          --ok: #4ac26b;
+          --no: #ff7b72;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin-top: 2rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+      }
+      code,
+      pre {
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      code {
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 10px 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--no);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Calendar sync: role and student-relation check</h1>
+    <p class="meta">
+      2026-12-06 · branch <code>fix/calendar-sync-caller-check</code> (from <code>origin/dev</code>
+      42893182) · OpenProject #2899 · server actions only, no UI change (no screenshots), no
+      migration
+    </p>
+
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        <code>syncLessonsFromCalendar(studentEmail, studentId?)</code> and
+        <code>syncAllLessonsFromCalendar()</code> (<code>app/dashboard/calendar-actions.ts</code>)
+        now check the caller first: teachers and admins only. For an existing student, a teacher
+        must teach the student or the student must have no teacher yet (the same rule the lessons
+        insert policy applies, <code>mayTeachStudentAs</code>); admins pass. Otherwise the action
+        returns <code>{ success: false, error: 'You cannot sync lessons for this student' }</code>
+        before Google is read, and writes nothing.
+      </li>
+      <li>
+        The student is looked up by address on <code>email</code> and <code>invite_email</code>
+        with the service role (<code>findProfileByEmail</code>). A new shadow profile is created
+        only when no profile holds the address. An address or id of a profile that is not a student
+        is refused.
+      </li>
+      <li>
+        Lessons are written with the caller's <strong>profile</strong> id as
+        <code>teacher_id</code> (it was the auth id; the two are equal for older accounts only).
+      </li>
+      <li>
+        An event already imported as a lesson is followed (title and time) only when that lesson
+        belongs to the caller.
+      </li>
+      <li>
+        Success is unchanged: <code>{ success: true, count }</code>. Google and database failures
+        still throw <code>Failed to sync lessons</code> / <code>Failed to sync all lessons</code>.
+      </li>
+      <li>
+        The check lives in <code>app/dashboard/calendar-sync.helpers.ts</code> (not a
+        <code>'use server'</code> module), so <code>calendar-actions.ts</code> got shorter (402 →
+        391 lines) instead of longer.
+      </li>
+    </ul>
+
+    <h2>How to check it by hand</h2>
+    <p>
+      No screen calls these two actions today; the checks below run them for real against the dev
+      stack (<code>StrummyDevelopment</code>, <code>.env.local</code> pointing at
+      <code>:55321</code>). Only the Google Calendar client is replaced by a fake that returns the
+      events each test sets.
+    </p>
+    <ol>
+      <li>
+        <code>git checkout fix/calendar-sync-caller-check &amp;&amp; npm ci</code> (or link
+        <code>node_modules</code>).
+      </li>
+      <li>
+        Run the real-database suite:
+        <pre>npm run test:rls -- app/dashboard/calendar-actions.rls.test.ts</pre>
+        Expected: 12 tests pass, the run ends without a leak-check error.
+      </li>
+      <li>
+        Read what each case does in
+        <code>app/dashboard/calendar-actions.rls.test.ts</code>:
+        <table>
+          <tr>
+            <th>Caller</th>
+            <th>Call</th>
+            <th>Expected</th>
+          </tr>
+          <tr>
+            <td>student A1</td>
+            <td>
+              <code>syncLessonsFromCalendar(own address)</code>,
+              <code>syncAllLessonsFromCalendar()</code>
+            </td>
+            <td>refusal; Google not read; no lesson; A1's profile unchanged</td>
+          </tr>
+          <tr>
+            <td>teacher B</td>
+            <td>A1's address, then A1's id</td>
+            <td>refusal; Google not read; no lesson; A1's profile unchanged</td>
+          </tr>
+          <tr>
+            <td>teacher A</td>
+            <td>teacher B's address and id</td>
+            <td>refusal (not a student)</td>
+          </tr>
+          <tr>
+            <td>teacher A</td>
+            <td>A1 by address, A1 by id</td>
+            <td><code>{ success: true, count: 1 }</code>; lesson with teacher A, student A1</td>
+          </tr>
+          <tr>
+            <td>teacher A</td>
+            <td>event whose id is teacher A's own lesson / teacher B's lesson</td>
+            <td>own lesson takes the event's title; B's lesson stays as it was</td>
+          </tr>
+          <tr>
+            <td>teacher A</td>
+            <td><code>syncAllLessonsFromCalendar()</code>, events with A1 and with B1</td>
+            <td><code>count: 1</code>; lesson for A1 only; B1's profile unchanged</td>
+          </tr>
+          <tr>
+            <td>teacher A / B</td>
+            <td><code>getGoogleEvents()</code>, <code>getPotentialCustomerEvents()</code></td>
+            <td>A gets the events; B (no Google connected) gets <code>null</code></td>
+          </tr>
+          <tr>
+            <td>teacher A</td>
+            <td>Google fails</td>
+            <td>both syncs throw the generic message, without Google's text</td>
+          </tr>
+        </table>
+      </li>
+      <li>
+        Unit checks of the decision table and of the two older mocked tests:
+        <pre>
+npx jest app/dashboard/calendar-sync.helpers.unit.test.ts __tests__/shadow-users.test.ts __tests__/sync-all-lessons.test.ts</pre>
+        Expected: 14 tests pass.
+      </li>
+      <li>
+        Optional, in Studio on the dev stack: while step 2 runs, the <code>lessons</code> rows with
+        <code>google_event_id</code> starting <code>rls-cal-</code> appear only for teacher A and
+        are gone when it ends.
+      </li>
+    </ol>
+
+    <h2>Results (2026-12-06, on this branch)</h2>
+    <table>
+      <tr>
+        <th>Run</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run test:rls -- app/dashboard/calendar-actions.rls.test.ts</code> (dev stack)
+        </td>
+        <td class="ok">12 / 12 passed, leak check clean</td>
+      </tr>
+      <tr>
+        <td>Same suite against the previous version of <code>calendar-actions.ts</code></td>
+        <td class="ok">the refusal cases and the other-teacher event case fail, as expected</td>
+      </tr>
+      <tr>
+        <td><code>npm run test:rls</code> (all suites, dev stack, 233 s)</td>
+        <td class="ok">72 suites, 508 / 508 passed, leak check clean</td>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td class="ok">577 suites, 7 691 passed, 1 skipped</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run lint</code>, <code>npm run typecheck</code>,
+          <code>npm run check:structure</code>, <code>npm run check:lint-baseline</code>
+        </td>
+        <td class="ok">
+          0 errors; typecheck clean; no new structure findings; 808 warnings against a baseline of
+          810 (809 before this branch)
+        </td>
+      </tr>
+      <tr>
+        <td>Line coverage, unit + real-database runs merged</td>
+        <td class="ok">
+          <code>calendar-sync.helpers.ts</code> 100 %, <code>calendar-actions.ts</code> 92 % (every
+          changed line covered)
+        </td>
+      </tr>
+    </table>
+
+    <h2>Not changed here</h2>
+    <ul>
+      <li>
+        The shadow-profile path itself (<code>createShadowUser</code> in
+        <code>app/dashboard/actions.ts</code>) is called exactly as before, so it has no
+        real-database test here; what it does on the current schema is reported to the owner
+        separately.
+      </li>
+      <li>
+        The Google webhook / daily cron import (<code>lib/services/google-calendar-sync.ts</code>)
+        is a separate path and is not touched.
+      </li>
+    </ul>
+  </body>
+</html>

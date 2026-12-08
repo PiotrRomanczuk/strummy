@@ -10,7 +10,7 @@ export const card: CSSProperties = {
 };
 export const eyebrow: CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.14em',
   fontWeight: 500,

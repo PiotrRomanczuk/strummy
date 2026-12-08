@@ -23,7 +23,7 @@ export async function LabNav({ active }: Props) {
           href={section.href}
           aria-current={section.id === active ? 'page' : undefined}
           className={cn(
-            'rounded-full px-3 py-1',
+            'rounded-full px-3 py-1 max-md:inline-flex max-md:min-h-11 max-md:items-center',
             section.id === active
               ? 'bg-foreground text-background'
               : 'border text-muted-foreground hover:text-foreground'

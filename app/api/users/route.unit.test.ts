@@ -186,10 +186,10 @@ describe('Users API - GET endpoint', () => {
         isDevelopment: false,
       });
 
-      const lessonEq = jest.fn(() => ({ is: jest.fn(() => Promise.resolve({ data: [] })) }));
+      const linkEq = jest.fn(() => Promise.resolve({ data: [] }));
       const mockSupabase = {
         from: jest.fn(() => ({
-          select: jest.fn(() => ({ eq: lessonEq })),
+          select: jest.fn(() => ({ eq: linkEq })),
         })),
       };
       (createClient as jest.Mock).mockResolvedValue(mockSupabase);
@@ -197,8 +197,11 @@ describe('Users API - GET endpoint', () => {
       const req = new NextRequest('http://localhost:3000/api/users');
       await GET(req);
 
-      expect(lessonEq).toHaveBeenCalledWith('teacher_id', TEACHER_PROFILE_ID);
-      expect(lessonEq).not.toHaveBeenCalledWith('teacher_id', TEACHER_AUTH_ID);
+      expect(linkEq).toHaveBeenCalledWith('teacher_id', TEACHER_PROFILE_ID);
+      expect(linkEq).not.toHaveBeenCalledWith('teacher_id', TEACHER_AUTH_ID);
+      // Own students come from the explicit links (#1073), not from lessons.
+      expect(mockSupabase.from).toHaveBeenCalledWith('teacher_students');
+      expect(mockSupabase.from).not.toHaveBeenCalledWith('lessons');
     });
   });
 
@@ -328,6 +331,54 @@ describe('Users API - GET endpoint', () => {
 
       expect(response.status).toBe(200);
     });
+
+    // #3014: student_status is an enum. An unknown value used to go straight
+    // into .eq() and come back from Postgres as a 500 (22P02).
+    describe('studentStatus filter', () => {
+      const rosterQuery = () => {
+        const range = jest.fn(() => Promise.resolve({ data: [], error: null, count: 0 }));
+        const order = jest.fn(() => ({ range }));
+        const eq = jest.fn(() => ({ order }));
+        const mockSupabase = { from: jest.fn(() => ({ select: jest.fn(() => ({ eq, order })) })) };
+        (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+        return { mockSupabase, eq };
+      };
+
+      it('filters by a student_status enum value', async () => {
+        const { eq } = rosterQuery();
+
+        const response = await GET(
+          new NextRequest('http://localhost:3000/api/users?studentStatus=archived')
+        );
+
+        expect(response.status).toBe(200);
+        expect(eq).toHaveBeenCalledWith('student_status', 'archived');
+      });
+
+      it('treats "all" and an empty value as no filter', async () => {
+        const { eq } = rosterQuery();
+
+        for (const value of ['all', '']) {
+          const response = await GET(
+            new NextRequest(`http://localhost:3000/api/users?studentStatus=${value}`)
+          );
+          expect(response.status).toBe(200);
+        }
+        expect(eq).not.toHaveBeenCalled();
+      });
+
+      it('rejects a value outside the enum with 400 before querying', async () => {
+        const { mockSupabase } = rosterQuery();
+
+        const response = await GET(
+          new NextRequest('http://localhost:3000/api/users?studentStatus=pending')
+        );
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'Invalid studentStatus' });
+        expect(mockSupabase.from).not.toHaveBeenCalled();
+      });
+    });
   });
 });
 
@@ -407,24 +458,20 @@ describe('Users API - POST endpoint', () => {
     const req = {
       url: 'http://localhost:3000/api/users',
       method: 'POST',
-      text: jest
-        .fn()
-        .mockResolvedValue(
-          JSON.stringify({
-            email: '',
-            full_name: 'Emma',
-            isStudent: true,
-            inviteEmail: 'emma@example.com',
-          })
-        ),
+      text: jest.fn().mockResolvedValue(
+        JSON.stringify({
+          email: '',
+          full_name: 'Emma',
+          isStudent: true,
+          inviteEmail: 'emma@example.com',
+        })
+      ),
     } as unknown as Request;
 
     const response = await POST(req);
     expect(response.status).toBe(201);
     // The route mints the shadow id itself (randomUUID) and invites that profile.
-    expect(mockSendUserInvite).toHaveBeenCalledWith(
-      expect.stringMatching(/^[0-9a-f-]{36}$/)
-    );
+    expect(mockSendUserInvite).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
     expect((await response.json()).inviteSent).toBe(true);
   });
 
@@ -444,16 +491,14 @@ describe('Users API - POST endpoint', () => {
     const req = {
       url: 'http://localhost:3000/api/users',
       method: 'POST',
-      text: jest
-        .fn()
-        .mockResolvedValue(
-          JSON.stringify({
-            email: '',
-            full_name: 'Emma',
-            isStudent: true,
-            inviteEmail: 'emma@example.com',
-          })
-        ),
+      text: jest.fn().mockResolvedValue(
+        JSON.stringify({
+          email: '',
+          full_name: 'Emma',
+          isStudent: true,
+          inviteEmail: 'emma@example.com',
+        })
+      ),
     } as unknown as Request;
 
     const response = await POST(req);
@@ -575,5 +620,109 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(403);
     const data = await response.json();
     expect(data.error).toBe('Teachers can only create students');
+  });
+
+  it('links a student created with an e-mail to the creating teacher (#1073)', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
+      profileId: 'teacher-profile-id',
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isDevelopment: false,
+    });
+    const noExisting = {
+      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
+    };
+    (createClient as jest.Mock).mockResolvedValue({ from: () => noExisting });
+
+    const rpc = jest.fn(() => Promise.resolve({ error: null }));
+    const created = { id: 'student-profile-id', is_student: true };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      rpc,
+      auth: {
+        admin: {
+          createUser: () =>
+            Promise.resolve({ data: { user: { id: 'student-auth' } }, error: null }),
+        },
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({ single: () => Promise.resolve({ data: { id: created.id }, error: null }) }),
+        }),
+        update: () => ({
+          eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: created }) }) }),
+        }),
+      }),
+    });
+
+    const req = {
+      url: 'http://localhost:3000/api/users',
+      method: 'POST',
+      text: jest
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({ email: 'new@example.com', firstName: 'New', isStudent: true })
+        ),
+    } as unknown as Request;
+
+    const response = await POST(req);
+
+    expect(response.status).toBe(201);
+    expect(rpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
+      p_teacher_id: 'teacher-profile-id',
+      p_student_id: 'student-profile-id',
+      p_source: 'created',
+    });
+  });
+  it('returns linkError when the new student cannot be linked to the teacher', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
+      profileId: 'teacher-profile-id',
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isDevelopment: false,
+    });
+    const noExisting = {
+      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
+    };
+    (createClient as jest.Mock).mockResolvedValue({ from: () => noExisting });
+
+    const rpc = jest.fn(() => Promise.resolve({ error: { message: 'link failed' } }));
+    const created = { id: 'student-profile-id', is_student: true };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      rpc,
+      auth: {
+        admin: {
+          createUser: () =>
+            Promise.resolve({ data: { user: { id: 'student-auth' } }, error: null }),
+        },
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({ single: () => Promise.resolve({ data: { id: created.id }, error: null }) }),
+        }),
+        update: () => ({
+          eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: created }) }) }),
+        }),
+      }),
+    });
+
+    const req = {
+      url: 'http://localhost:3000/api/users',
+      method: 'POST',
+      text: jest
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({ email: 'new@example.com', firstName: 'New', isStudent: true })
+        ),
+    } as unknown as Request;
+
+    const response = await POST(req);
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.linkError).toMatch(/not linked/);
   });
 });

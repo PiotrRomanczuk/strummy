@@ -51,7 +51,7 @@ export const SystemLogsTableRow = ({ row, isFirst }: Props) => {
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.1em',
             color: levelColor[row.level],
@@ -60,10 +60,10 @@ export const SystemLogsTableRow = ({ row, isFirst }: Props) => {
         >
           {row.level}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
           {formatTimestamp(row.occurredAt)}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
           {row.prefix}
         </span>
       </div>
@@ -71,10 +71,11 @@ export const SystemLogsTableRow = ({ row, isFirst }: Props) => {
       {details && (
         <details style={{ marginTop: 6 }}>
           <summary
+            className="max-md:py-[15px]"
             style={{
               cursor: 'pointer',
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-4)',
               textTransform: 'uppercase',
               letterSpacing: '.1em',

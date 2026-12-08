@@ -39,6 +39,8 @@ type Props = {
   enabledFeatures?: StudentFeature[];
   /** Staff only — the "Rozliczenia" tab. */
   billing?: StudentBilling | null;
+  /** The viewer teaches this student (active link) and may end the collaboration. */
+  canEndCollaboration?: boolean;
   /** Staff only — the "Parent or guardian" card. */
   parent?: StudentParent | null;
 };
@@ -59,6 +61,7 @@ export const StudentDetail = ({
   enabledFeatures = [],
   billing = null,
   parent = null,
+  canEndCollaboration = false,
 }: Props) => {
   const now = new Date();
   const lastPracticed = latestOf(
@@ -108,6 +111,7 @@ export const StudentDetail = ({
         enabledFeatures={enabledFeatures}
         billing={billing}
         parent={parent}
+        canEndCollaboration={canEndCollaboration}
         isAtRisk={SHOW_PRACTICE_FEATURES && health.status === 'at_risk'}
       />
     </div>

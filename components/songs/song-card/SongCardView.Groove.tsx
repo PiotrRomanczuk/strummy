@@ -14,7 +14,10 @@ type Props = { part: CardPart; bar: number; slot: number };
 // Toms, crash and ride tick in every bar of most analyses (bleed between drum stems): left out.
 const KIT = ['Hi-hat', 'Werbel', 'Stopa'] as const;
 
-/** The teacher's extra rows of the bar grid: the bar's bass and the part's drums, marked approximate. */
+/**
+ * The extra rows of the bar grid, marked approximate: the bar's bass and the part's drums. A student's card carries
+ * no drums (`song_card_for_student`), so the student sees the bass alone.
+ */
 export const SongCardGroove = ({ part, bar, slot }: Props) => {
   const t = useTranslations('SongCard');
   const ts = useTranslations('Songs');
@@ -32,7 +35,7 @@ export const SongCardGroove = ({ part, bar, slot }: Props) => {
   return (
     <>
       <div className="flex items-center gap-2 pt-3">
-        <span className={eyebrow}>{t('approxTitle')}</span>
+        <span className={eyebrow}>{t(drums.length > 0 ? 'approxTitle' : 'approxBassTitle')}</span>
         <span className="h-px flex-1 bg-[var(--rule)]" />
       </div>
       {notes && (

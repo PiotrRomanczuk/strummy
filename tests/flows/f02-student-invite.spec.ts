@@ -104,7 +104,11 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     test.skip(!profileId, 'F02.1 did not create a profile');
     // No second click: adding a student with an e-mail sends the invite.
     const mail = await waitForEmail(EMAIL, 20_000, createdAt - 2_000);
-    expect(mail.Subject).toMatch(/invite/i);
+    // The subject is the stack's GoTrue setting, not app code: a stack built
+    // from supabase/config.toml says "Zaproszenie do Strummy", the long-lived
+    // stacks on uwh still send an English one (2026-12-08). The step checks
+    // that the invite arrives; the link below is what matters.
+    expect(mail.Subject).toMatch(/zaproszenie|invite/i);
     const { html, text } = await fetchMessageBody(mail.ID);
     inviteLink = extractVerifyLink(text || html);
     expect(inviteLink, 'the invite email carries a verify link').toContain('/auth/v1/verify');

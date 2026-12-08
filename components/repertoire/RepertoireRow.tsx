@@ -38,7 +38,7 @@ const toggleStyle = (hasNote: boolean): CSSProperties => ({
   background: 'none',
   color: hasNote ? 'var(--gold-2)' : 'var(--ink-4)',
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.1em',
   cursor: 'pointer',
@@ -126,7 +126,11 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
       }
     >
       <DataListTitle>
-        <Link href={`/dashboard/songs/${entry.song.id}`} style={titleLinkStyle}>
+        <Link
+          href={`/dashboard/songs/${entry.song.id}`}
+          className="max-md:inline-block max-md:min-w-11 max-md:max-w-full max-md:truncate max-md:py-[13px] max-md:align-top"
+          style={titleLinkStyle}
+        >
           {entry.song.title}
         </Link>
       </DataListTitle>
@@ -146,6 +150,7 @@ export const RepertoireRow = ({ entry, canEdit, template }: Props) => {
           aria-expanded={isOpen}
           aria-label={t('toggleDetailsAriaLabel', { title: entry.song.title })}
           style={toggleStyle(hasNote)}
+          className="ui-tap"
         >
           {hasNote ? t('hasNoteLabel') : t('notesLabel')}
           <ChevronDown className="h-3.5 w-3.5" style={chevronStyle(isOpen)} />

@@ -37,7 +37,7 @@ const ContinuityEntry = async ({
       <span
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           padding: '2px 6px',
           background: 'var(--rule-2)',
