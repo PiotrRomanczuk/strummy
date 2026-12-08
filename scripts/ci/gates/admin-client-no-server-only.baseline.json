@@ -1,28 +1,7 @@
 {
-  "count": 23,
+  "count": 2,
   "items": [
     "app/actions/lesson-edit.helpers.ts",
-    "app/actions/onboarding.helpers.ts",
-    "lib/auth/account-lockout.ts",
-    "lib/auth/api-auth.ts",
-    "lib/auth/rate-limiter.ts",
-    "lib/email/rate-limiter.ts",
-    "lib/email/retry-handler.ts",
-    "lib/google.ts",
-    "lib/logger/supabase-destination.ts",
-    "lib/services/assignment-completion-notifier.ts",
-    "lib/services/calcom-booking-changes.ts",
-    "lib/services/calcom.ts",
-    "lib/services/calendar-reconcile.ts",
-    "lib/services/calendar-sync-service.ts",
-    "lib/services/google-calendar-sync.ts",
-    "lib/services/lesson-transcript-draft-access.ts",
-    "lib/services/notification-guardian.ts",
-    "lib/services/notification-helpers.ts",
-    "lib/services/song-analytics.ts",
-    "lib/services/student-activity-helpers.ts",
-    "lib/services/student-activity-service.ts",
-    "lib/services/webhook-renewal.ts",
-    "lib/supabase/admin.ts"
+    "app/actions/onboarding.helpers.ts"
   ]
 }
