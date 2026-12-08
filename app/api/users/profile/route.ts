@@ -1,5 +1,6 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { apiErrorResponse } from '@/lib/api/error-response';
 import { z } from 'zod';
 import { PhoneSchema } from '@/schemas/shared/phone';
 import type { TablesUpdate } from '@/types/database.types';
@@ -12,57 +13,43 @@ const ProfileUpdateSchema = z.object({
   avatar_url: z.string().url().optional().nullable(),
 });
 
-export async function GET() {
-  try {
-    const { user } = await getUserWithRolesSSR();
+const PROFILE_COLUMNS =
+  'id, email, first_name, last_name, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_active, deletion_requested_at, created_at, updated_at';
 
-    if (!user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export async function GET(request: Request) {
+  return withApiAuth(request, async ({ user }) => {
     const supabase = await createTypedClient();
 
     // `profiles.id` is an independent PK from `auth.uid()` since the July 27
     // rebuild — `user.id` here is the auth session id, so match on `user_id`.
     const { data, error } = await supabase
       .from('profiles')
-      .select(
-        'id, email, first_name, last_name, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_active, deletion_requested_at, created_at, updated_at'
-      )
+      .select(PROFILE_COLUMNS)
       .eq('user_id', user.id)
       .single();
 
-    if (error || !data) {
-      return Response.json({ error: 'Profile not found' }, { status: 404 });
-    }
+    if (error || !data) return apiErrorResponse('Profile not found', 404);
 
     return Response.json(data, { status: 200 });
-  } catch {
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }
 
 export async function PUT(request: Request) {
-  try {
-    const { user } = await getUserWithRolesSSR();
-
-    if (!user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+  return withApiAuth(request, async ({ user }) => {
     let body;
     try {
       body = await request.json();
     } catch {
-      return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
+      return apiErrorResponse('Invalid JSON body', 400);
     }
 
     const parsed = ProfileUpdateSchema.safeParse(body);
 
     if (!parsed.success) {
-      return Response.json(
-        { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
-        { status: 400 }
+      return apiErrorResponse(
+        'Validation failed',
+        400,
+        parsed.error.flatten().fieldErrors as Record<string, string[]>
       );
     }
 
@@ -73,9 +60,7 @@ export async function PUT(request: Request) {
     if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
     if (parsed.data.avatar_url !== undefined) updates.avatar_url = parsed.data.avatar_url;
 
-    if (Object.keys(updates).length === 0) {
-      return Response.json({ error: 'No fields to update' }, { status: 400 });
-    }
+    if (Object.keys(updates).length === 0) return apiErrorResponse('No fields to update', 400);
 
     const supabase = await createTypedClient();
 
@@ -85,17 +70,11 @@ export async function PUT(request: Request) {
       .from('profiles')
       .update(updates)
       .eq('user_id', user.id)
-      .select(
-        'id, email, first_name, last_name, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_active, deletion_requested_at, created_at, updated_at'
-      )
+      .select(PROFILE_COLUMNS)
       .single();
 
-    if (error) {
-      return Response.json({ error: 'Failed to update profile' }, { status: 500 });
-    }
+    if (error) return apiErrorResponse('Failed to update profile', 500);
 
     return Response.json(data, { status: 200 });
-  } catch {
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }
