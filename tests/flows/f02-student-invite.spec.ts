@@ -102,7 +102,8 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     test.skip(!profileId, 'F02.1 did not create a profile');
     // No second click: adding a student with an e-mail sends the invite.
     const mail = await waitForEmail(EMAIL, 20_000, createdAt - 2_000);
-    expect(mail.Subject).toMatch(/invite/i);
+    // The invite template is Polish since ba9903de (supabase/config.toml).
+    expect(mail.Subject).toMatch(/zaproszenie do strummy/i);
     const { html, text } = await fetchMessageBody(mail.ID);
     inviteLink = extractVerifyLink(text || html);
     expect(inviteLink, 'the invite email carries a verify link').toContain('/auth/v1/verify');
