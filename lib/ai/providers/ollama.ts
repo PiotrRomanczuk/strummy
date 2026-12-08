@@ -16,6 +16,7 @@ import type {
 import { withRetry, AI_PROVIDER_RETRY_CONFIG } from '../retry';
 import { logger } from '@/lib/logger';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { cancelReaderOnAbort, throwIfStreamAborted } from './stream-abort';
 
 // Default Ollama configuration
 // Local model inference is slower than cloud; larger models (e.g. gemma3:12b)
@@ -144,6 +145,7 @@ async function* completeStream(
   config: AIProviderConfig,
   signal?: AbortSignal
 ): AsyncGenerator<AIStreamChunk, void, undefined> {
+  const streamSignal = signal ?? AbortSignal.timeout(config.timeout || 120000);
   const response = await fetchWithTimeout(`${config.baseUrl}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -157,9 +159,10 @@ async function* completeStream(
         num_predict: request.maxTokens,
       },
     }),
-    // Time-to-first-byte limit always applies; without a caller signal the whole stream is capped too.
+    // timeoutMs bounds the wait for headers; streamSignal (caller's or a whole-stream cap)
+    // also ends a body that goes silent, see cancelReaderOnAbort below.
     timeoutMs: config.timeout || 120000,
-    signal: signal ?? AbortSignal.timeout(config.timeout || 120000),
+    signal: streamSignal,
   });
 
   if (!response.ok || !response.body) {
@@ -175,6 +178,7 @@ async function* completeStream(
   }
 
   const reader = response.body.getReader();
+  const stopListening = cancelReaderOnAbort(reader, streamSignal);
   const decoder = new TextDecoder();
   let buffer = '';
 
@@ -195,7 +199,10 @@ async function* completeStream(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        throwIfStreamAborted(streamSignal);
+        break;
+      }
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? ''; // keep the trailing incomplete line
@@ -210,6 +217,7 @@ async function* completeStream(
     for (const chunk of handleLine(buffer)) yield chunk;
     yield { content: '', done: true };
   } finally {
+    stopListening();
     reader.releaseLock();
   }
 }

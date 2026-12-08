@@ -15,6 +15,7 @@ import type {
 import { withRetry, AI_PROVIDER_RETRY_CONFIG } from '../retry';
 import { resolveOpenRouterModel } from '../model-mappings';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { cancelReaderOnAbort, throwIfStreamAborted } from './stream-abort';
 import { logger } from '@/lib/logger';
 
 // Functional implementation
@@ -136,6 +137,8 @@ async function* completeStream(
     return;
   }
 
+  const streamSignal = signal || AbortSignal.timeout(config.timeout || 30000);
+
   try {
     const response = await fetchWithTimeout(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -151,9 +154,10 @@ async function* completeStream(
         max_tokens: request.maxTokens,
         stream: true, // Enable streaming
       }),
-      // Time-to-first-byte limit always applies; without a caller signal the whole stream is capped too.
+      // timeoutMs bounds the wait for headers; streamSignal (caller's or a whole-stream cap)
+      // also ends a body that goes silent, see cancelReaderOnAbort below.
       timeoutMs: config.timeout || 30000,
-      signal: signal || AbortSignal.timeout(config.timeout || 30000),
+      signal: streamSignal,
     });
 
     if (!response.ok) {
@@ -181,6 +185,7 @@ async function* completeStream(
 
     // Parse SSE stream
     const reader = response.body.getReader();
+    const stopListening = cancelReaderOnAbort(reader, streamSignal);
     const decoder = new TextDecoder();
     let buffer = '';
     let fullReasoning = '';
@@ -191,6 +196,7 @@ async function* completeStream(
         const { done, value } = await reader.read();
 
         if (done) {
+          throwIfStreamAborted(streamSignal);
           break;
         }
 
@@ -276,6 +282,7 @@ async function* completeStream(
         }
       }
     } finally {
+      stopListening();
       reader.releaseLock();
     }
   } catch (error) {

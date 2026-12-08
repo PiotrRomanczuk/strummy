@@ -68,3 +68,46 @@ describe('AI stream time-to-first-byte timeout', () => {
     expect(chunks.at(-1)?.error).toMatch(/timeout/i);
   });
 });
+
+describe('AI stream with headers received but a silent body', () => {
+  const request = { model: 'm', messages: [{ role: 'user' as const, content: 'hi' }] };
+
+  beforeEach(() => {
+    jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(async () => new Response(new ReadableStream({ start: () => undefined })));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('Ollama: a caller abort ends the stream', async () => {
+    const provider = createOllamaProvider({ baseUrl: 'http://localhost:11434', timeout: 60_000 });
+    const caller = new AbortController();
+    const run = (async () => {
+      for await (const chunk of provider.completeStream!(request, caller.signal)) void chunk;
+    })();
+    const outcome = expect(run).rejects.toBeDefined();
+    setTimeout(() => caller.abort(new Error('user cancelled')), 20);
+    await outcome;
+  });
+
+  it('OpenRouter: a caller abort yields a cancelled chunk', async () => {
+    const provider = createOpenRouterProvider({ apiKey: 'test-key', timeout: 60_000 });
+    const caller = new AbortController();
+    const chunks: { finishReason?: string; done?: boolean }[] = [];
+    const run = (async () => {
+      for await (const chunk of provider.completeStream!(request, caller.signal)) {
+        chunks.push(chunk);
+      }
+    })();
+    setTimeout(() => caller.abort(), 20);
+    await run;
+    expect(chunks.at(-1)).toMatchObject({ finishReason: 'cancelled', done: true });
+  });
+
+  it('OpenRouter: without a caller signal the provider timeout ends the stream', async () => {
+    const provider = createOpenRouterProvider({ apiKey: 'test-key', timeout: 50 });
+    const chunks: { finishReason?: string; done?: boolean }[] = [];
+    for await (const chunk of provider.completeStream!(request)) chunks.push(chunk);
+    expect(chunks.at(-1)).toMatchObject({ finishReason: 'error', done: true });
+  });
+});
