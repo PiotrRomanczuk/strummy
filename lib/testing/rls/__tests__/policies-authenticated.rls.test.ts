@@ -1,6 +1,6 @@
 /**
  * Policies apply `to authenticated` (or `to service_role`), never to every
- * role (migration `20261207200400_policies_to_authenticated.sql`, DB-18).
+ * role (migration `20261208090400_policies_to_authenticated.sql`, DB-18).
  *
  *   - anon reads nothing from the tables whose policies moved, even where
  *     rows exist (skills holds the shared catalogue; the fixture adds lessons),
@@ -61,6 +61,9 @@ describeIfRls('policies apply to signed-in roles only (DB-18)', () => {
     await fx?.cleanup();
   });
 
+  // Smoke check, not proof of the role change: most of these policies were
+  // already false for anon before the migration (auth.uid() is null). It
+  // guards against the move opening anything to signed-out callers.
   it.each(MOVED_TABLES)('anon reads nothing from %s', async (table) => {
     const { data, error } = await anon.from(table).select('*').limit(1);
     // Either no policy applies (empty result) or the table grant refuses.
