@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import crypto from 'crypto';
 import { withRetry, AI_PROVIDER_RETRY_CONFIG } from '@/lib/ai/retry';
 import { logger } from '@/lib/logger';
+import { GOOGLE_TRANSPORTER_OPTIONS } from '@/lib/google-http-timeout';
 
 export const getGoogleOAuth2Client = (redirectUri?: string) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -14,7 +15,12 @@ export const getGoogleOAuth2Client = (redirectUri?: string) => {
     throw new Error('Missing Google OAuth2 credentials');
   }
 
-  return new google.auth.OAuth2(clientId, clientSecret, uri);
+  return new google.auth.OAuth2({
+    clientId,
+    clientSecret,
+    redirectUri: uri,
+    transporterOptions: GOOGLE_TRANSPORTER_OPTIONS,
+  });
 };
 
 /**
