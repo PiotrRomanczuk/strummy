@@ -7,6 +7,8 @@ import {
 } from '../helpers/mailpit';
 import { adminClient, teacherEmail } from '../helpers/seed-ids';
 
+/** Subject of the password mail: English template or the Polish "Ustaw hasło do Strummy". */
+const RESET_SUBJECT = /reset|password|hasło/i;
 const RUN = Date.now();
 // Not "E2E …": the global teardown deletes those by name mid-run (see F02).
 const NEW_TEACHER_EMAIL = `flow.teacher.${RUN}@dev.local`;
@@ -55,7 +57,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
 
     // Subject "Ustaw hasło do Strummy" since 2026-12-06 (#2712); the old English
     // one stays accepted until each stack is rebuilt from config.toml.
-    const subject = /reset|password|hasło/i;
+    const subject = RESET_SUBJECT;
     const mail = await waitForEmail(teacherEmail(), 20_000, requestedAt - 2_000, subject);
     expect(mail.Subject).toMatch(subject);
     const { html, text } = await fetchMessageBody(mail.ID);
@@ -100,7 +102,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
         timeout: 15_000,
       });
 
-      const mail = await waitForEmail(RESET_EMAIL, 20_000, requestedAt - 2_000, /reset|password/i);
+      const mail = await waitForEmail(RESET_EMAIL, 20_000, requestedAt - 2_000, RESET_SUBJECT);
       const { html, text } = await fetchMessageBody(mail.ID);
       const link = extractVerifyLink(text || html);
       expect(link, 'the reset email carries a verify link').not.toBeNull();
