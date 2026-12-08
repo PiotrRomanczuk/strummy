@@ -72,11 +72,12 @@ describe('Google Library', () => {
   describe('getGoogleOAuth2Client', () => {
     it('should create an OAuth2 client with correct credentials', () => {
       getGoogleOAuth2Client();
-      expect(google.auth.OAuth2).toHaveBeenCalledWith(
-        'mock-client-id',
-        'mock-client-secret',
-        'http://localhost:3000/api/oauth2/callback'
-      );
+      expect(google.auth.OAuth2).toHaveBeenCalledWith({
+        clientId: 'mock-client-id',
+        clientSecret: 'mock-client-secret',
+        redirectUri: 'http://localhost:3000/api/oauth2/callback',
+        transporterOptions: { timeout: 30_000 },
+      });
     });
 
     it('should throw error if credentials are missing', () => {
