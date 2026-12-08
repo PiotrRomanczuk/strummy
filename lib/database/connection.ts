@@ -1,3 +1,4 @@
+import 'server-only';
 import { logger } from '@/lib/logger';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 

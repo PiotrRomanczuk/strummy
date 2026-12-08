@@ -5,6 +5,7 @@
  * Implements a 5-attempt retry schedule: 1min, 5min, 30min, 2hr, 24hr
  */
 
+import 'server-only';
 import type { TablesUpdate } from '@/types/database.types';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
