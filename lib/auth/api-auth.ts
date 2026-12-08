@@ -3,6 +3,7 @@
  * Supports both cookie-based session auth and API key bearer tokens
  */
 
+import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hashApiKey } from '@/lib/api-keys';
