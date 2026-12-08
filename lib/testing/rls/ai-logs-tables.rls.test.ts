@@ -22,7 +22,7 @@ import {
   seedTwoTeachers,
   type SeededUser,
   type TwoTeacherFixture,
-} from '../index';
+} from './index';
 import { createClient } from '@supabase/supabase-js';
 
 const TAG = `rls-ai-${rlsRunId()}-${Date.now().toString(36)}`;
