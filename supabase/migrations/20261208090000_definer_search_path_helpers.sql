@@ -14,12 +14,14 @@
 --   * service role only: the maintenance, notification and rate-limit
 --     functions (callers: lib/services/notification-queue-processor.ts,
 --     notification-monitoring.ts, lib/email/rate-limiter.ts,
---     lib/auth/rate-limiter.ts — all with the admin client) and the ones only
---     other SECURITY DEFINER functions call (audit_log_changes from the
---     tr_audit_* triggers, is_notification_enabled from the tr_notify_*
---     triggers; a definer function runs them with its owner's rights).
+--     lib/auth/rate-limiter.ts — all with the admin client) and the ones with
+--     no SQL caller today (audit_log_changes, is_notification_enabled: only
+--     their definitions exist in the migrations; a future definer caller
+--     runs them with its owner's rights).
 --   * signed-in users and the service role: has_active_lesson_assignments
---     (lib/api/unified-db.ts, with the caller's session).
+--     (lib/api/unified-db.ts, with the caller's session; that call passes
+--     `song_uuid` instead of `p_song_id`, a pre-existing mismatch outside
+--     this migration).
 --
 -- Additive: CREATE OR REPLACE keeps existing grants; the revokes and grants
 -- below are idempotent. Safe to re-run.

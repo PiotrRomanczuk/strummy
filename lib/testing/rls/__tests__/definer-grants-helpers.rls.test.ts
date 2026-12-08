@@ -1,6 +1,6 @@
 /**
  * Grants of the SECURITY DEFINER helpers whose search_path moved into their
- * definition (migration `20261207200000_definer_search_path_helpers.sql`).
+ * definition (migration `20261208090000_definer_search_path_helpers.sql`).
  *
  * A definer function is not fenced by RLS — its grant is the only fence. These
  * tests reach the functions the way a browser would, through PostgREST:
