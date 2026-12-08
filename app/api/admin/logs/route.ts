@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { parseLogsQuery } from './query';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { parseForceRemoteFromCookieHeader } from '@/lib/supabase/provider-preference';
@@ -7,16 +7,6 @@ import { createLogger } from '@/lib/logger';
 import { listResponse } from '@/lib/api/response';
 
 const log = createLogger('api:admin/logs');
-
-const LogLevelEnum = z.enum(['debug', 'info', 'warn', 'error']);
-
-const QuerySchema = z.object({
-  level: LogLevelEnum.optional(),
-  prefix: z.string().min(1).max(100).optional(),
-  since: z.string().datetime().optional(),
-  page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().positive().max(200).default(50),
-});
 
 interface SystemLogRow {
   id: string;
@@ -80,7 +70,7 @@ function buildDetails(row: SystemLogRow): string {
  *   prefix  filter by createLogger() namespace (e.g. "cron:lesson-reminders")
  *   since   ISO8601 lower bound on occurred_at
  *   page    1-indexed page number (default 1)
- *   limit   page size 1-200 (default 50)
+ *   limit   page size, default 50, clamped to 200 (never rejected)
  *
  * RLS enforces admin-only SELECT on `system_logs`; we double-check the
  * role in app code so non-admins get a 403 instead of an empty list.
@@ -91,22 +81,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const parsed = QuerySchema.safeParse({
-      level: searchParams.get('level') ?? undefined,
-      prefix: searchParams.get('prefix') ?? undefined,
-      since: searchParams.get('since') ?? undefined,
-      page: searchParams.get('page') ?? undefined,
-      limit: searchParams.get('limit') ?? undefined,
-    });
+    const parsed = parseLogsQuery(new URL(request.url).searchParams);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid query', details: parsed.error.flatten().fieldErrors },
+        { error: 'Invalid query', details: parsed.fieldErrors },
         { status: 400 }
       );
     }
 
-    const { level, prefix, since, page, limit } = parsed.data;
+    const { level, prefix, since, page, limit, offset } = parsed.query;
     const forceRemote = parseForceRemoteFromCookieHeader(request.headers.get('cookie'));
     const supabase = createAdminClient({ forceRemote });
     // `system_logs` is added by the 20260518000000 migration; generated types
@@ -121,7 +104,7 @@ export async function GET(request: Request) {
         count: 'exact',
       })
       .order('occurred_at', { ascending: false })
-      .range((page - 1) * limit, page * limit - 1);
+      .range(offset, offset + limit - 1);
 
     if (level) query = query.eq('level', level);
     if (prefix) query = query.eq('prefix', prefix);

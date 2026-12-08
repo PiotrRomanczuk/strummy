@@ -21,6 +21,7 @@ export const LessonAddAssignmentLink = async ({ studentId }: { studentId?: strin
           ? `/dashboard/assignments/new?studentId=${encodeURIComponent(studentId)}`
           : '/dashboard/assignments/new'
       }
+      className="ui-tap"
       style={lessonGhostButton}
     >
       <Plus size={11} strokeWidth={1.8} aria-hidden="true" /> {t('addShort')}
@@ -53,7 +54,7 @@ const AssignmentEntry = async ({ item, isFirst }: { item: LessonAssignment; isFi
           color: '#fff',
           display: 'grid',
           placeItems: 'center',
-          fontSize: 10,
+          fontSize: 11,
           flex: '0 0 16px',
         }}
         aria-hidden
@@ -63,6 +64,7 @@ const AssignmentEntry = async ({ item, isFirst }: { item: LessonAssignment; isFi
       <div style={{ flex: 1, minWidth: 0 }}>
         <Link
           href={`/dashboard/assignments/${item.id}`}
+          className="max-md:py-3"
           style={{
             fontSize: 13,
             lineHeight: 1.4,

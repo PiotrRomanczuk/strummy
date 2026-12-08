@@ -1,57 +1,52 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
-import { CtaLink, PlayGlyph, Wordmark } from './Landing.primitives';
 import { LanguageToggle } from '@/components/layout/LanguageToggle';
+import { Button } from '@/components/ui/button';
+import { LandingMenu } from './Landing.Menu';
+import { Wordmark } from './Landing.primitives';
 
-/** Sticky, blurred top nav. Link row collapses away below 860px (CSS). */
+const LINK = 'text-[13px] text-[var(--ink-3)] no-underline hover:text-[var(--ink)]';
+
+/** Sticky, blurred top bar. Below 861px the links, language and sign-in move into `LandingMenu`. */
 export const LandingNav = async () => {
   const t = await getTranslations('Landing.nav');
 
-  const navLinks = [
+  const anchors = [
     { label: t('features'), href: '#features' },
     { label: t('howItWorks'), href: '#how-it-works' },
     { label: t('forTeachers'), href: '#for-teachers' },
   ];
 
   return (
-    <div className="ui-land-nav">
-      <div className="ui-land-nav-inner">
+    <header
+      data-testid="landing-nav"
+      className="sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--ivory)]/90 backdrop-blur-md"
+    >
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-5 min-[861px]:gap-6 min-[861px]:px-12">
         <Wordmark />
-
-        <nav className="ui-land-nav-links">
-          {navLinks.map((l) => (
-            <a key={l.label} href={l.href} className="ui-land-link">
-              {l.label}
+        <div className="flex-1" />
+        <nav className="hidden items-center gap-6 min-[861px]:flex">
+          {anchors.map((a) => (
+            <a key={a.href} href={a.href} className={LINK}>
+              {a.label}
             </a>
           ))}
         </nav>
-
-        <div style={{ flex: 1 }} />
-
-        <span className="ui-land-nav-secondary" style={{ marginRight: 4 }}>
+        <div className="hidden items-center gap-6 min-[861px]:flex">
           <LanguageToggle />
-        </span>
-
-        <a
-          href="/sign-in"
-          className="ui-land-link ui-land-nav-secondary"
-          style={{ marginRight: 4 }}
-        >
-          {t('signIn')}
-        </a>
-        <span className="ui-land-nav-secondary">
-          {/* `?demo=true` is what actually starts the demo — the sign-in page
-              only auto-fills and submits the demo credentials when it sees it.
-              Without it this button was indistinguishable from "Sign in", and
-              a visitor who came to try the product landed on an empty login
-              form and had to find a second button to get anywhere. */}
-          <CtaLink href="/sign-in?demo=true" variant="ghost">
-            <PlayGlyph />
-            {t('tryTheDemo')}
-          </CtaLink>
-        </span>
-        <CtaLink href="/sign-in?demo=true">{t('getStarted')}</CtaLink>
+          <Link href="/sign-in" className={LINK}>
+            {t('signIn')}
+          </Link>
+        </div>
+        {/* `?demo=true` is what starts the demo; without it this is just "Sign in". */}
+        <Button asChild size="sm">
+          <Link href="/sign-in?demo=true" data-testid="landing-nav-demo">
+            {t('getStarted')}
+          </Link>
+        </Button>
+        <LandingMenu anchors={anchors} />
       </div>
-    </div>
+    </header>
   );
 };

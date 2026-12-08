@@ -19,7 +19,7 @@ import type { SpotifyApiTrack } from '@/types/spotify';
  * Requires API key auth with teacher/admin role.
  */
 export async function POST(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     try {
       if (
         !validateMutationPermission({

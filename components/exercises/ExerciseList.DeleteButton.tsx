@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { deleteSongExercise } from '@/app/actions/song-exercises';
 
 const button =
-  'rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-3)] hover:bg-[var(--rule-2)] disabled:opacity-40';
+  'rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 max-md:min-h-11 max-md:min-w-11 text-[12.5px] text-[var(--ink-3)] hover:bg-[var(--rule-2)] disabled:opacity-40';
 
 /** Removes an exercise after a second click ("Delete" → "Sure?"). */
 export const ExerciseDeleteButton = ({

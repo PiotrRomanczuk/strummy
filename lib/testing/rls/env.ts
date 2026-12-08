@@ -2,14 +2,17 @@
  * Env discovery for RLS-real integration tests.
  *
  * These tests require:
- *  - A reachable Supabase instance (local on 127.0.0.1:54321 by default, OR a
- *    dedicated Supabase **branch** DB in CI — never production).
+ *  - An explicit Supabase address (the StrummyDevelopment stack, OR a
+ *    dedicated Supabase **branch** DB — never production). There is no
+ *    default: on uwh, where the CI runner lives, a localhost default would be
+ *    StudentProduction.
  *  - The service-role key for seeding.
  *  - The anon key for signing in as a user (RLS-real client).
  *
  * If any of these are missing we expose `isRlsTestEnvAvailable() === false`,
  * which the test harness uses to skip the suite gracefully — so contributors
- * without a local DB don't see red CI noise.
+ * without a local DB don't see red CI noise. CI sets `RLS_REQUIRED=1`, which
+ * turns that skip into a failure (jest.global-setup.ts).
  *
  * ## Pointing the suite at a Supabase branch (Phase 0.5 / spec 11A.5)
  *
@@ -36,22 +39,49 @@ const PROD_PROJECT_REF = 'zmlluqqqwrfhygvpfqka';
  * project ref we block every known production-shaped URL:
  *
  *   - `192.168.1.75:54321`            — StudentProduction Kong on uwh
- *                                       (⚠️ 55321 is the DEV stack and stays allowed)
+ *   - `127.0.0.1:54321`, `localhost:54321`, `[::1]:54321` — the same Kong
+ *                                       seen from uwh itself, where the CI
+ *                                       runner lives. On a Mac this port is
+ *                                       the CLI's local stack, but the suite
+ *                                       cannot tell the two hosts apart.
+ *                                       (⚠️ 55321 is the DEV stack — on the LAN
+ *                                       and on loopback — and stays allowed)
  *   - `strummy-db.marszal-arts.online`— Cloudflare tunnel to the prod stack
  *   - `StudentProduction`             — prod stack name, in case it appears in a URL
  *   - `strummy.online` / `strummy.vercel.app` — deployed app domains (never a
- *                                       valid Supabase target at all)
+ *                                       valid Supabase target at all; covers
+ *                                       `db.strummy.online` too)
  *
- * If a marker matches we THROW (not skip) so the misconfiguration is loud.
+ * Matching ignores case. If a marker matches we THROW (not skip) so the
+ * misconfiguration is loud.
  */
-const BLOCKED_URL_MARKERS = [
+export const BLOCKED_URL_MARKERS: readonly string[] = [
   PROD_PROJECT_REF,
   '192.168.1.75:54321',
+  '127.0.0.1:54321',
+  'localhost:54321',
+  '[::1]:54321',
   'strummy-db.marszal-arts.online',
   'StudentProduction',
   'strummy.online',
   'strummy.vercel.app',
 ];
+
+/**
+ * Throw when `url` matches a production marker. Shared by every tool that
+ * seeds or deletes with a service-role key (also scripts/verify).
+ */
+export function assertNotProductionUrl(url: string, who = 'The RLS harness'): void {
+  const normalized = url.toLowerCase();
+  const blocked = BLOCKED_URL_MARKERS.find((marker) => normalized.includes(marker.toLowerCase()));
+  if (!blocked) return;
+  throw new Error(
+    `${who} refuses to run against production-shaped URL "${url}" ` +
+      `(matched blocked marker "${blocked}"). ` +
+      'Point it at the StrummyDevelopment stack (192.168.1.75:55321; RLS suites: ' +
+      'RLS_TEST_SUPABASE_URL) or a throwaway Supabase branch DB instead.'
+  );
+}
 
 export type RlsEnv = {
   supabaseUrl: string;
@@ -60,11 +90,12 @@ export type RlsEnv = {
 };
 
 export function readRlsEnv(): RlsEnv | null {
+  // No default address: an implicit http://127.0.0.1:54321 is production on uwh.
   const supabaseUrl =
     process.env.RLS_TEST_SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_LOCAL_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    'http://127.0.0.1:54321';
+    '';
 
   const serviceRoleKey =
     process.env.RLS_TEST_SERVICE_ROLE_KEY ||
@@ -79,19 +110,11 @@ export function readRlsEnv(): RlsEnv | null {
     process.env.SUPABASE_ANON_KEY ||
     '';
 
-  if (!serviceRoleKey || !anonKey) return null;
+  if (!supabaseUrl || !serviceRoleKey || !anonKey) return null;
 
   // Hard safety guard: never run the destructive RLS seed against production.
   // See BLOCKED_URL_MARKERS above — matches THROW so misconfiguration is loud.
-  const blocked = BLOCKED_URL_MARKERS.find((marker) => supabaseUrl.includes(marker));
-  if (blocked) {
-    throw new Error(
-      `RLS tests refuse to run against production-shaped URL "${supabaseUrl}" ` +
-        `(matched blocked marker "${blocked}"). ` +
-        'Set RLS_TEST_SUPABASE_URL to the StrummyDevelopment stack (192.168.1.75:55321) ' +
-        'or a throwaway Supabase branch DB instead.'
-    );
-  }
+  assertNotProductionUrl(supabaseUrl);
 
   return { supabaseUrl, serviceRoleKey, anonKey };
 }

@@ -40,6 +40,7 @@ export const SongHeroHeaderActions = ({ songId }: Props) => {
         onClick={handleDuplicate}
         disabled={isDuplicating}
         style={songGhostButton}
+        className="ui-tap"
       >
         <Copy size={12} strokeWidth={1.6} aria-hidden="true" /> {t('duplicateShort')}
       </button>

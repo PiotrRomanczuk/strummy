@@ -46,16 +46,20 @@ export interface BaseEmailTemplateOptions {
  * Get the base URL for links in emails
  */
 export function getBaseUrl(): string {
-  let baseUrl =
+  return getConfiguredBaseUrl() ?? 'http://localhost:3000';
+}
+
+/**
+ * The app URL from the environment, or null when none is set. For a call to
+ * action that must never point at a placeholder: no URL, no button.
+ */
+export function getConfiguredBaseUrl(): string | null {
+  const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-    'http://localhost:3000';
-
-  if (baseUrl.endsWith('/')) {
-    baseUrl = baseUrl.slice(0, -1);
-  }
-
-  return baseUrl;
+    ''
+  ).trim();
+  return baseUrl ? baseUrl.replace(/\/+$/, '') : null;
 }
 
 /**

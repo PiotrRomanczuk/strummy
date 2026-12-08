@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
 import { logger } from '@/lib/logger';
+import { getTeacherStudentIds } from '@/lib/services/teacher-students';
 
 export type UserListRow = {
   id: string;
@@ -99,7 +100,7 @@ async function loadSignedIn(
 /**
  * Role-scoped Profile list for the users surface (SSR, RLS-bound).
  * - student-only → just their own row
- * - teacher (non-admin) → students linked via their lessons (inactive hidden by RLS)
+ * - teacher (non-admin) → their active teacher_student_links (inactive hidden by RLS)
  * - admin → all (RLS bypass via is_admin())
  * `active='false'` reveals deactivated rows (admin only, by RLS).
  */
@@ -123,12 +124,9 @@ export async function getUsersList(
 
   let allowedStudentIds: string[] | null = null;
   if (scope.isTeacher && !scope.isAdmin) {
-    const { data: lessonData } = await supabase
-      .from('lessons')
-      .select('student_id')
-      .eq('teacher_id', scope.profileId)
-      .is('deleted_at', null);
-    allowedStudentIds = Array.from(new Set((lessonData ?? []).map((l) => l.student_id)));
+    // Own students = active teacher_student_links (via the teacher_students
+    // view), so a student appears as soon as they are added, before any lesson.
+    allowedStudentIds = await getTeacherStudentIds(supabase, scope.profileId);
     if (allowedStudentIds.length === 0) return [];
   }
 

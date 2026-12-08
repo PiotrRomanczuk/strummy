@@ -93,6 +93,7 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
           const isPrimary = next === primaryTarget;
           const buttonEl = (
             <button
+              className="max-md:min-h-11"
               type="button"
               data-testid={`assignment-status-${next}`}
               disabled={busy !== null}

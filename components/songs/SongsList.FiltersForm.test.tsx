@@ -50,3 +50,38 @@ describe('buildHref', () => {
     );
   });
 });
+
+describe('difficulty filter', () => {
+  beforeEach(() => push.mockReset());
+
+  it('offers "any difficulty" and the three rules from the recording', () => {
+    renderWithIntl(<SongsListFiltersForm filters={FILTERS} />);
+    const select = screen.getByLabelText(
+      'Filter by difficulty measured from the recording'
+    ) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      'Any difficulty',
+      'No barre chords',
+      'Slow chord changes',
+      'Steady strumming',
+    ]);
+  });
+
+  it('pushes the picked rule and keeps the technique', () => {
+    renderWithIntl(<SongsListFiltersForm filters={{ ...FILTERS, technique: 'slide' }} />);
+    fireEvent.change(screen.getByLabelText('Filter by difficulty measured from the recording'), {
+      target: { value: 'no_barre' },
+    });
+    expect(push).toHaveBeenCalledWith('/dashboard/songs?technique=slide&difficulty=no_barre', {
+      scroll: false,
+    });
+  });
+
+  it('drops the rule when "any difficulty" is picked', () => {
+    renderWithIntl(<SongsListFiltersForm filters={{ ...FILTERS, difficulty: 'steady_strum' }} />);
+    fireEvent.change(screen.getByLabelText('Filter by difficulty measured from the recording'), {
+      target: { value: '' },
+    });
+    expect(push).toHaveBeenCalledWith('/dashboard/songs', { scroll: false });
+  });
+});
