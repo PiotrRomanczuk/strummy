@@ -12,23 +12,10 @@ import {
   StudentField,
   type StudentSectionProps,
 } from './student-fields.shared';
+import { INSTRUMENT_KEYS, LEVEL_KEYS } from './student-labels.helpers';
 
 type SkillLevelSelectorProps = Pick<StudentSectionProps, 'values' | 'onChange'> & {
   t: ReturnType<typeof useTranslations>;
-};
-
-/** `Users.*` label per stored value; the stored values stay English. */
-const LEVEL_KEYS: Record<string, string> = {
-  beginner: 'skillLevelBeginner',
-  novice: 'skillLevelNovice',
-  intermediate: 'skillLevelIntermediate',
-  advanced: 'skillLevelAdvanced',
-};
-const INSTRUMENT_KEYS: Record<string, string> = {
-  Guitar: 'instrumentGuitar',
-  Bass: 'instrumentBass',
-  Ukulele: 'instrumentUkulele',
-  Piano: 'instrumentPiano',
 };
 
 /**
@@ -46,6 +33,7 @@ const SkillLevelSelector = ({ values, onChange, t }: SkillLevelSelectorProps) =>
         aria-pressed={values.skillLevel === lvl}
         // Translated labels carry their own casing; `capitalize` would turn
         // "Średnio zaawansowany" into "Średnio Zaawansowany".
+        className="max-md:min-h-11"
         style={{ ...segmentBtnStyle(values.skillLevel === lvl), textTransform: 'none' }}
       >
         {t(LEVEL_KEYS[lvl])}
@@ -60,7 +48,7 @@ type AvatarColorSelectorProps = Pick<StudentSectionProps, 'values' | 'onChange'>
 
 /** Avatar colour swatches. */
 const AvatarColorSelector = ({ values, onChange, t }: AvatarColorSelectorProps) => (
-  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+  <div className="flex items-center gap-1.5 max-md:-mx-[11px] max-md:gap-0">
     {AVATAR_COLORS.map((c) => (
       <button
         type="button"
@@ -68,15 +56,17 @@ const AvatarColorSelector = ({ values, onChange, t }: AvatarColorSelectorProps) 
         aria-label={t('fieldsIdentityAvatarColorAriaLabel', { color: c })}
         aria-pressed={values.avatarColor === c}
         onClick={() => onChange('avatarColor', c)}
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: '50%',
-          background: c,
-          cursor: 'pointer',
-          border: values.avatarColor === c ? '2px solid var(--ink)' : '2px solid transparent',
-        }}
-      />
+        // The swatch stays 22px; on phones the button around it is 44pt.
+        className="flex size-[22px] shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-0 max-md:size-11"
+      >
+        <span
+          className="block size-[22px] rounded-full border-2"
+          style={{
+            background: c,
+            borderColor: values.avatarColor === c ? 'var(--ink)' : 'transparent',
+          }}
+        />
+      </button>
     ))}
   </div>
 );

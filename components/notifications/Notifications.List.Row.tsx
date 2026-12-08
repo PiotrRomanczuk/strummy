@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { InAppNotification } from '@/lib/services/in-app-notification-service';
+import { localizeNotification } from './notification-text.helpers';
 import { formatRelative } from './notifications.helpers';
 import { NotificationKindIcon } from './Notifications.KindIcon';
 
@@ -20,14 +21,16 @@ type RowProps = {
  */
 export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }: RowProps) => {
   const t = useTranslations('Notifications');
+  const locale = useLocale();
+  const text = localizeNotification(n, t);
   const body = (
     <>
       <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.4 }}>
-        {n.title}
+        {text.title}
       </div>
-      {n.body && (
+      {text.body && (
         <div style={{ fontSize: 12, color: 'var(--ink-4)', marginTop: 3, lineHeight: 1.45 }}>
-          {n.body}
+          {text.body}
         </div>
       )}
     </>
@@ -55,6 +58,7 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
           onClick={() => {
             if (!n.is_read) onMarkRead(n.id);
           }}
+          className="max-md:min-h-11"
           style={{ minWidth: 0, textDecoration: 'none', color: 'inherit', display: 'block' }}
         >
           {body}
@@ -66,23 +70,24 @@ export const NotificationRowItem = ({ notification: n, now, isLast, onMarkRead }
         <span
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             whiteSpace: 'nowrap',
           }}
         >
-          {formatRelative(n.created_at, now, t)}
+          {formatRelative(n.created_at, now, t, locale)}
         </span>
         {!n.is_read && (
           <button
             type="button"
             onClick={() => onMarkRead(n.id)}
+            className="ui-tap"
             style={{
               padding: 0,
               border: 'none',
               background: 'transparent',
               color: 'var(--ink-4)',
-              fontSize: 10,
+              fontSize: 11,
               cursor: 'pointer',
               fontFamily: 'var(--mono)',
               textTransform: 'uppercase',

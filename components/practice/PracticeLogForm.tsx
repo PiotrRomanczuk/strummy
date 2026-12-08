@@ -121,7 +121,7 @@ export function PracticeLogForm({ songs }: PracticeLogFormProps) {
               type="button"
               onClick={() => setDuration(preset)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-sm transition-colors',
+                'ui-tap rounded-full border px-3 py-1.5 text-sm transition-colors',
                 duration === preset
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border hover:bg-muted'

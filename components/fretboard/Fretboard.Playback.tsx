@@ -78,7 +78,7 @@ export const FretboardPlayback = ({
       aside={
         <span
           data-testid="fb-audio-state"
-          style={{ ...sectionLabel, fontSize: 10, letterSpacing: '.1em' }}
+          style={{ ...sectionLabel, fontSize: 11, letterSpacing: '.1em' }}
         >
           {!audioSupported
             ? t('playback.unsupported')

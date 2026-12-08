@@ -35,7 +35,7 @@ export async function StudentStreakCard({ streak }: { streak: number }) {
       >
         {streak}
         <span style={{ fontSize: 22, color: 'var(--ink-4)', marginLeft: 8, fontStyle: 'italic' }}>
-          {t('days')}
+          {t('days', { count: streak })}
         </span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
@@ -125,7 +125,7 @@ export async function StudentAchievementsCard({
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: a.isUnlocked ? 'var(--success)' : 'var(--ink-4)',
               }}
             >

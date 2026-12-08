@@ -42,7 +42,7 @@ export const StudentPracticeLog = async ({
                 style={{
                   textAlign: 'center',
                   fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   marginTop: 4,
                 }}

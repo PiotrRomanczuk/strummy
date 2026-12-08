@@ -48,10 +48,15 @@ const PracticeRow = ({
       {item.isDoneToday && <Check size={11} color="#fff" strokeWidth={2.6} />}
     </span>
     <div
-      style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)', textAlign: 'right' }}
+      style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)', textAlign: 'right' }}
     >
       <span
-        style={{ display: 'block', fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase' }}
+        style={{
+          display: 'block',
+          fontSize: 11,
+          letterSpacing: '.1em',
+          textTransform: 'uppercase',
+        }}
       >
         {keyLabel}
       </span>
@@ -153,7 +158,9 @@ export async function StudentPracticeSet({ items, minutesToday, lesson }: Props)
           </div>
         </div>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-          {t('todayProgress', { done: minutesToday, goal })}
+          {goal > 0
+            ? t('todayProgress', { done: minutesToday, goal })
+            : t('todayProgressNoGoal', { done: minutesToday })}
         </div>
       </div>
 

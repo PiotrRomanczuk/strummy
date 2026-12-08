@@ -3,8 +3,7 @@
 import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { validateStatusTransition, type AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { createLogger } from '@/lib/logger';
 import { notifyTeacherOfCompletion } from '@/lib/services/assignment-completion-notifier';
@@ -28,16 +27,22 @@ const STUDENT_TARGETS: AssignmentStatus[] = ['in_progress', 'completed'];
  *
  * Teachers/admins are unaffected — they still own the full state machine via
  * the existing teacher/admin UPDATE policy and go through a plain `.update()`.
+ *
+ * Any signed-in profile passes the gate; who may move THIS assignment is
+ * decided below, from ownership.
  */
 export async function updateAssignmentStatusAction(
   assignmentId: string,
   newStatus: AssignmentStatus
 ): Promise<StatusResult> {
-  const { user, isAdmin, isTeacher, isStudent, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-  if (!user) return { error: 'Unauthorized' };
+  return runAction({ write: true }, (caller) => moveAssignment(caller, assignmentId, newStatus));
+}
 
+async function moveAssignment(
+  { profileId, isAdmin, isTeacher, isStudent }: ActionCaller,
+  assignmentId: string,
+  newStatus: AssignmentStatus
+): Promise<StatusResult> {
   const supabase = await createClient();
   const { data: assignment, error: fetchError } = await supabase
     .from('assignments')
@@ -48,8 +53,10 @@ export async function updateAssignmentStatusAction(
 
   if (fetchError || !assignment) return { error: 'Assignment not found' };
 
-  const isOwningStudent = isStudent && assignment.student_id === user.id;
-  const isOwningTeacher = isTeacher && assignment.teacher_id === user.id;
+  // student_id / teacher_id hold profile ids. A student who claimed a shadow
+  // profile has profile id ≠ auth id, so comparing with user.id locked them out.
+  const isOwningStudent = isStudent && assignment.student_id === profileId;
+  const isOwningTeacher = isTeacher && assignment.teacher_id === profileId;
   if (!isAdmin && !isOwningTeacher && !isOwningStudent) {
     return { error: 'You cannot change this assignment' };
   }

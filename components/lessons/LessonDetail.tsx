@@ -26,7 +26,7 @@ import { LessonTranscriptCard } from './detail/LessonDetail.Transcript';
 import { LessonTranscriptDraftCard } from './detail/LessonDetail.TranscriptDraft';
 
 export const LessonDetail = async ({
-  lesson,
+  lesson: lessonRow,
   canEdit = false,
   assignments = [],
   continuity = [],
@@ -48,13 +48,21 @@ export const LessonDetail = async ({
   /** Teacher/admin only — the page passes `null` for everyone else. */
   transcript?: LessonTranscript | null;
 }) => {
+  // A generated summary is the teacher's draft until it is sent: a student
+  // never receives it, not even in the props of a client component.
+  const lesson = canEdit || lessonRow.summarySentAt ? lessonRow : { ...lessonRow, summary: null };
   const showTranscript = canEdit && transcript !== null;
   // Teacher: once the lesson happened (a summary of a future lesson would be
-  // fiction). Student: only when there is a message to read.
+  // fiction). Student: only a summary the teacher sent.
   const showSummary = canEdit
     ? SHOW_AI_FEATURES && lesson.status?.toLowerCase() === 'completed'
     : Boolean(lesson.summary);
-  const summaryProps = { lessonId: lesson.id, summary: lesson.summary, sentAt: lesson.summarySentAt, canEdit };
+  const summaryProps = {
+    lessonId: lesson.id,
+    summary: lesson.summary,
+    sentAt: lesson.summarySentAt,
+    canEdit,
+  };
   const t = await getTranslations('Lessons');
   const studentDisplay = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
   // "with X" / "With X" name the *other* party in the lesson. Hardcoding the
@@ -81,6 +89,7 @@ export const LessonDetail = async ({
           canEdit={canEdit}
           assignments={assignments}
           counterpartDisplay={counterpartDisplay}
+          isStudentView={viewerIsStudent}
           library={library}
           transcript={showTranscript ? transcript : null}
         />
@@ -97,7 +106,11 @@ export const LessonDetail = async ({
           history={history}
           counterpartDisplay={counterpartDisplay}
         />
-        <LessonHero lesson={lesson} counterpartDisplay={counterpartDisplay} />
+        <LessonHero
+          lesson={lesson}
+          counterpartDisplay={counterpartDisplay}
+          isStudentView={viewerIsStudent}
+        />
 
         <div className="ui-grid-hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -134,7 +147,6 @@ export const LessonDetail = async ({
             />
           </div>
         </div>
-
       </div>
     </div>
   );

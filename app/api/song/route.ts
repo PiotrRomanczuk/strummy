@@ -33,7 +33,7 @@ function parseQueryParams(searchParams: URLSearchParams) {
  * List all songs with filtering, searching, and pagination
  */
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       // NOTE: this route intentionally uses the admin client (RLS bypassed).
       // It backs the external/unscoped song widget which must see the full
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
  * Supports both cookie-based session auth and API key bearer tokens.
  */
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const supabase = createAdminClient();
       const profile = {
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
  * Update a song (requires teacher or admin role)
  */
 export async function PUT(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const { searchParams } = new URL(request.url);
       const songId = searchParams.get('id');
@@ -169,7 +169,7 @@ export async function PUT(request: NextRequest) {
  * Delete a song (requires teacher or admin role)
  */
 export async function DELETE(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const { searchParams } = new URL(request.url);
       const songId = searchParams.get('id');

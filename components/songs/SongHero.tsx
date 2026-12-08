@@ -8,16 +8,24 @@ import { getTranslations } from 'next-intl/server';
 import type { Song } from '@/components/songs/types';
 
 import { msToClock, levelLabel } from './song-format.helpers';
+import { SongHeroCardLink } from './SongHero.CardLink';
 import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroDeleteButton } from './SongHero.DeleteButton';
 import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
+import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 
-type Props = { song: Song; chordTokens: string[]; canEdit?: boolean };
+type Props = {
+  song: Song;
+  chordTokens: string[];
+  canEdit?: boolean;
+  /** Staff, or a student with the song in their repertoire: the song card (SNG-17) is theirs to open. */
+  canOpenCard?: boolean;
+};
 
 const META_ITEM: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 9,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.16em',
@@ -38,7 +46,12 @@ const Meta = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-export const SongHero = async ({ song, chordTokens, canEdit = false }: Props) => {
+export const SongHero = async ({
+  song,
+  chordTokens,
+  canEdit = false,
+  canOpenCard = canEdit,
+}: Props) => {
   const t = await getTranslations('Songs');
   const duration = msToClock(song.duration_ms ?? null);
   const tags: string[] = [];
@@ -81,6 +94,7 @@ export const SongHero = async ({ song, chordTokens, canEdit = false }: Props) =>
           </span>
         </nav>
         <div style={{ flex: 1 }} />
+        {canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <>
             <SongOfTheWeekAdmin songId={song.id} />
@@ -172,6 +186,7 @@ export const SongHero = async ({ song, chordTokens, canEdit = false }: Props) =>
                 <span>{levelLabel(song.level, t)}</span>
               </>
             )}
+            {!song.level && canEdit && <SongHeroSuggestedLevel songId={song.id} />}
             {song.release_year != null && (
               <>
                 <span>·</span>
@@ -241,7 +256,7 @@ export const SongHero = async ({ song, chordTokens, canEdit = false }: Props) =>
                       key={tag}
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         padding: '4px 9px',
                         background: 'var(--paper)',
                         border: '1px solid var(--rule)',

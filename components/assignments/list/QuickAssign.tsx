@@ -63,7 +63,7 @@ export const QuickAssign = ({
         <div
           style={{
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             textTransform: 'uppercase',
             letterSpacing: '.14em',
@@ -146,6 +146,7 @@ export const QuickAssign = ({
                   role="radio"
                   aria-checked={isOn}
                   onClick={() => setSubmissionType(opt)}
+                  className="ui-tap"
                   style={{
                     padding: '6px 10px',
                     borderRadius: 6,
@@ -170,6 +171,7 @@ export const QuickAssign = ({
         <button
           type="submit"
           disabled={isSaving}
+          className="max-md:min-h-11"
           style={{
             marginTop: 6,
             padding: 12,

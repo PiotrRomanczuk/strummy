@@ -5,6 +5,8 @@
  * notification types, statuses, preferences, logs, and queue items.
  */
 
+import type { AppLocale } from '@/i18n/locales';
+
 // ============================================================================
 // ENUMS (matching database enums)
 // ============================================================================
@@ -26,6 +28,7 @@ export type NotificationType =
   // Student lifecycle
   | 'student_welcome'
   | 'trial_ending_reminder'
+  | 'student_joined'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -60,7 +63,7 @@ export const NOTIFICATION_CATEGORIES = {
     'assignment_completed',
   ] as const,
   achievements: ['song_mastery_achievement', 'milestone_reached'] as const,
-  lifecycle: ['student_welcome', 'trial_ending_reminder'] as const,
+  lifecycle: ['student_welcome', 'trial_ending_reminder', 'student_joined'] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
 } as const;
@@ -132,6 +135,12 @@ export interface SendNotificationParams {
    * (a student finishing an assignment); email still follows the preference.
    */
   alwaysInApp?: boolean;
+  /**
+   * This send is a parent's copy of a student's notification
+   * (`lib/services/notification-guardian.ts`). It follows the student e-mail
+   * kill switch like the student's own, and is never copied again.
+   */
+  isGuardianCopy?: boolean;
 }
 
 export interface QueueNotificationParams extends SendNotificationParams {
@@ -142,6 +151,8 @@ export interface NotificationResult {
   success: boolean;
   logId?: string;
   error?: string;
+  /** Machine-readable reason for a failure the caller may need to branch on. */
+  errorCode?: 'no_email_address';
   skipped?: boolean;
 }
 
@@ -179,6 +190,10 @@ export interface LessonCancellationData {
   lessonTime: string;
   reason?: string;
   rescheduleLink?: string;
+  /** Language of the parent notice (the body is English-only). */
+  locale?: AppLocale;
+  /** Set when the email goes to a parent: the child the lesson is for. */
+  guardianFor?: string;
 }
 
 export interface LessonRescheduledData {
@@ -188,6 +203,10 @@ export interface LessonRescheduledData {
   oldTime: string;
   newDate: string;
   newTime: string;
+  /** Language of the parent notice (the body is English-only). */
+  locale?: AppLocale;
+  /** Set when the email goes to a parent: the child the lesson is for. */
+  guardianFor?: string;
 }
 
 export interface AssignmentDueReminderData {
@@ -216,9 +235,10 @@ export interface SongMasteryAchievementData {
 
 export interface StudentWelcomeData {
   studentName: string;
-  teacherName: string;
-  loginLink: string;
+  /** Omitted (or a stale placeholder from an old queue row) → the email names no teacher. */
+  teacherName?: string;
   firstLessonDate?: string;
+  locale?: AppLocale;
 }
 
 export interface TeacherDailySummaryData {
@@ -405,6 +425,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
   trial_ending_reminder: {
     label: 'Trial Ending',
     description: 'Reminder when trial period is ending',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  student_joined: {
+    label: 'Student Joined',
+    description: 'When an invited student sets their password and can sign in',
     defaultEnabled: true,
     category: 'lifecycle',
   },

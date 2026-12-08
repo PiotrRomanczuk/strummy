@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { submitAIFeedback } from '@/app/actions/ai-feedback';
@@ -35,7 +35,7 @@ function FeedbackButtons({ messageId }: { messageId: string }) {
 
   if (submitted !== null) {
     return (
-      <span className="text-[10px] text-muted-foreground px-1" data-testid="ai-feedback-thanks">
+      <span className="text-[11px] text-muted-foreground px-1" data-testid="ai-feedback-thanks">
         {t('chatBubbleFeedbackThanks')}
       </span>
     );
@@ -77,6 +77,7 @@ function TypingIndicator() {
 
 export function ChatBubble({ message, isStreaming = false }: ChatBubbleProps) {
   const t = useTranslations('AI');
+  const format = useFormatter();
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
   const isAssistant = message.role === 'assistant';
@@ -126,8 +127,8 @@ export function ChatBubble({ message, isStreaming = false }: ChatBubbleProps) {
             A static greeting has no meaningful clock time, so it shows none;
             real messages are only ever created client-side. */}
         {!isSystem && (
-          <span className="text-[10px] text-muted-foreground px-1">
-            {message.timestamp.toLocaleTimeString('en-US', {
+          <span className="text-[11px] text-muted-foreground px-1">
+            {format.dateTime(message.timestamp, {
               hour: '2-digit',
               minute: '2-digit',
             })}

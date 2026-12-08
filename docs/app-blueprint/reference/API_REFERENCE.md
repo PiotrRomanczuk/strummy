@@ -1,6 +1,6 @@
 ---
 created: 2026-06-16
-updated: 2026-07-26
+updated: 2026-12-06
 ---
 
 # Strummy — API & Authentication Reference
@@ -132,7 +132,9 @@ curl -X DELETE http://localhost:3000/api/api-keys/[id] \
   -H "Authorization: Bearer gcrm_[your-key]"
 ```
 
-### Use a key against any protected endpoint
+### Use a key on an endpoint that accepts keys
+
+A key works only where the route opts in (`withApiAuth(…, { allowApiKey: true }, …)`): `/api/song/**`, `/api/lessons` and `/api/lessons/[id]` (with the transcript draft), `/api/teacher/lessons`, `/api/lessons/stats/{advanced,daily}`, `/api/assignments/**`, `/api/external/*`, `/api/widget/*`, `/api/transcripts/ingest` and `/api/spotify/send-to-strummy`; other endpoints answer `403`.
 
 ```bash
 curl http://localhost:3000/api/song/[id] \
@@ -287,11 +289,11 @@ curl -H "Authorization: Bearer gcrm_YOUR_KEY" \
 
 ## 5. Related integrations (quick reference)
 
-| Integration     | Key routes                                                                                                         | Notes                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Google Calendar | `GET /api/auth/google`, `GET /api/oauth2/callback`, `GET /api/calendar-sync`, `POST /api/webhooks/google-calendar` | OAuth via `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI`; lesson import matches students by email, dedupes via `google_event_id` |
-| Spotify         | `GET /api/spotify/search`, `GET /api/spotify/authorize`, `POST /api/spotify/sync`, `POST /api/song/from-spotify`   | `SPOTIFY_CLIENT_ID/SECRET`; imports title, artist, duration, release year, cover, link                                   |
-| Email / cron    | `GET /api/cron/daily-report`, `…/weekly-digest`, etc.                                                              | Vercel Cron; authorized by `CRON_SECRET` (`Authorization: Bearer <CRON_SECRET>`); `GMAIL_USER` / `GMAIL_APP_PASSWORD`    |
+| Integration     | Key routes                                                                                                                 | Notes                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Google Calendar | `GET /api/auth/google`, `GET /api/oauth2/callback`, `POST /api/calendar/sync/stream`, `POST /api/webhooks/google-calendar` | OAuth via `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI`; lesson import resolves the student with `resolveLessonStudent` (student → a parent's only child → new shadow, else skipped), dedupes via `google_event_id` |
+| Spotify         | `GET /api/spotify/search`, `GET /api/spotify/authorize`, `POST /api/spotify/sync`, `POST /api/song/from-spotify`           | `SPOTIFY_CLIENT_ID/SECRET`; imports title, artist, duration, release year, cover, link                                                                                                                       |
+| Email / cron    | `GET /api/cron/daily-report`, `…/weekly-digest`, etc.                                                                      | Vercel Cron; authorized by `CRON_SECRET` (`Authorization: Bearer <CRON_SECRET>`); `GMAIL_USER` / `GMAIL_APP_PASSWORD`                                                                                        |
 
 ---
 

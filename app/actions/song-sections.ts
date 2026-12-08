@@ -2,23 +2,65 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import type { SongSection } from '@/components/songs/types';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import {
+  DeleteSongSectionSchema,
+  SongSectionInputSchema,
+  type SongSectionInput,
+} from '@/schemas/SongSectionSchema';
 
-type SongSectionInput = Partial<SongSection> & Pick<SongSection, 'song_id'>;
+type Result = { success: true } | { error: string };
 
-export async function saveSongSection(data: SongSectionInput) {
+/** Admins and teachers edit the song catalogue; RLS (song_sections_write_staff) enforces the same. */
+async function requireStaff(): Promise<{ error: string } | null> {
+  const { user, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+  const guard = guardTestAccountMutation(isDevelopment);
+  if (guard) return { error: guard.error };
+  if (!user || !(isAdmin || isTeacher)) return { error: 'Only a teacher can edit song sections' };
+  return null;
+}
+
+export async function saveSongSection(input: SongSectionInput): Promise<Result> {
+  const denied = await requireStaff();
+  if (denied) return denied;
+
+  const parsed = SongSectionInputSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
   const supabase = await createClient();
+  const { id, ...section } = parsed.data;
 
-  const { id, ...rest } = data;
+  const { error } = id
+    ? await supabase
+        .from('song_sections')
+        .update(section)
+        .eq('id', id)
+        .eq('song_id', section.song_id)
+    : await supabase.from('song_sections').insert(section);
+  if (error) return { error: error.message };
 
-  if (id) {
-    const { error } = await supabase.from('song_sections').update(rest).eq('id', id);
-    if (error) return { error: error.message };
-  } else {
-    const { error } = await supabase.from('song_sections').insert(rest);
-    if (error) return { error: error.message };
-  }
+  revalidatePath(`/dashboard/songs/${section.song_id}`);
+  return { success: true };
+}
 
-  revalidatePath(`/dashboard/songs/${data.song_id}`);
+export async function deleteSongSection(input: { id: string; song_id: string }): Promise<Result> {
+  const denied = await requireStaff();
+  if (denied) return denied;
+
+  const parsed = DeleteSongSectionSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('song_sections')
+    .delete()
+    .eq('id', parsed.data.id)
+    .eq('song_id', parsed.data.song_id)
+    .select('id');
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: 'Section not found' };
+
+  revalidatePath(`/dashboard/songs/${parsed.data.song_id}`);
   return { success: true };
 }

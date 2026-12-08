@@ -182,7 +182,7 @@ remain visible on the PR.
 
 ## S9 — Warning counts ratchet; they never grow
 
-`npm run lint` emits ~295 warnings and 0 errors. A number that only rises is
+`npm run lint` emitted ~295 warnings and 0 errors (351 by 2026-11-27). A number that only rises is
 indistinguishable from no rule — which is how 53 files quietly passed a limit
 the docs called "Enforced".
 
@@ -194,7 +194,12 @@ big-bang pass. `check-structure.sh` works this way: pre-existing findings sit in
 within a week.
 
 **Enforced:** `check-structure.sh --strict` fails on any finding not in the
-baseline. Accept reviewed findings with `--update-baseline`.
+baseline. Accept reviewed findings with `--update-baseline`. ESLint warnings
+the same way since 2026-11-27 (#1218): `npm run check:lint-baseline` (CI step
+"Lint warning ratchet") fails when any rule has more warnings than
+`scripts/ci/.lint-baseline.json` (813 at the start, after the size limits were
+tightened to the documented 150/200/50). Lower it with `--update-baseline`,
+which refuses to raise anything.
 
 ---
 
@@ -277,5 +282,26 @@ shrug. Never add a role outside the closed vocabulary without extending
 
 **Enforced:** `C6`. Settled and applied tree-wide 2026-07-31 (25 files, 5
 directories renamed); `components/ui/` is exempt as the shadcn registry.
+
+## S11 — lib/ does not import from app/ or components/
+
+_2026-12-07 (#3041)._ On this date 3 non-test files in `lib/` import from the
+UI or route layer, 5 import lines in all: `lib/demo/demo-ai-conversation.ts`
+(`@/components/ai/chat/ai-chat.types`), `lib/music-theory/song-difficulty.ts`
+(`@/components/shared/level-label.helpers`) and `lib/services/songs-list-queries.ts`
+(`@/app/api/song/handlers`, `@/components/songs/types`,
+`@/components/shared/level-label.helpers`). Business logic then depends on the
+layer that calls it.
+
+**Do:** move the shared type or constant down into `lib/` (or `types/`) and let
+`components/` and `app/` import it from there; or pass the value in as an argument.
+
+**Never:** import `@/app/*` or `@/components/*` (or a relative path that climbs
+to them) from `lib/`, `import type` included.
+
+**Enforced:** ESLint `no-restricted-imports` as a warning on `lib/**` (tests and
+`lib/testing/**` exempt), block `project/lib-layering` in `eslint.config.mjs`.
+The warning is counted per rule in `scripts/ci/.lint-baseline.json` (5 today),
+so a new import fails the lint ratchet (S9); fixing one lowers it.
 
 ---

@@ -18,6 +18,7 @@ import { generateAssignmentCompletedHtml } from './templates/assignment-complete
 import { generateSongMasteryAchievementHtml } from './templates/song-mastery-achievement';
 import { generateMilestoneReachedHtml } from './templates/milestone-reached';
 import { generateStudentWelcomeHtml } from './templates/student-welcome';
+import { generateStudentJoinedHtml } from './templates/student-joined';
 import { generateTrialEndingReminderHtml } from './templates/trial-ending-reminder';
 import { generateTeacherDailySummaryHtml } from './templates/teacher-daily-summary';
 import { generateWeeklyProgressDigestHtml } from './templates/weekly-progress-digest';
@@ -45,6 +46,7 @@ function renderLessonTemplate(
         location: d.location as string | undefined,
         agenda: d.agenda as string | undefined,
         locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_recap':
       return generateLessonRecapHtml({
@@ -56,6 +58,7 @@ function renderLessonTemplate(
         lessonId: (d.lessonId as string) || null,
         songs: d.songs as LessonEmailData['songs'],
         locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_cancelled':
       return generateLessonCancellationHtml({
@@ -65,6 +68,8 @@ function renderLessonTemplate(
         lessonTime: (d.lessonTime as string) || '',
         reason: d.reason as string | undefined,
         rescheduleLink: d.rescheduleLink as string | undefined,
+        locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     case 'lesson_rescheduled':
       return generateLessonRescheduledHtml({
@@ -74,6 +79,8 @@ function renderLessonTemplate(
         oldTime: (d.oldTime as string) || '',
         newDate: (d.newDate as string) || '',
         newTime: (d.newTime as string) || '',
+        locale,
+        guardianFor: d.guardianFor as string | undefined,
       });
     default:
       return null;
@@ -138,9 +145,11 @@ function renderStudentTemplate(
     case 'student_welcome':
       return generateStudentWelcomeHtml({
         studentName: (d.studentName as string) || name,
-        teacherName: (d.teacherName as string) || '',
-        loginLink: (d.loginLink as string) || '',
+        // d.loginLink is ignored on purpose: rows queued before 2026-12-03
+        // carry https://example.com/dashboard. The link comes from the app URL.
+        teacherName: d.teacherName as string | undefined,
         firstLessonDate: d.firstLessonDate as string | undefined,
+        locale,
       });
     case 'trial_ending_reminder':
       return generateTrialEndingReminderHtml({
@@ -165,7 +174,20 @@ function renderStudentTemplate(
   }
 }
 
-function renderTeacherTemplate(type: string, d: TemplateData, name: string): string | null {
+function renderTeacherTemplate(
+  type: string,
+  d: TemplateData,
+  name: string,
+  locale: AppLocale
+): string | null {
+  if (type === 'student_joined') {
+    return generateStudentJoinedHtml({
+      teacherName: name,
+      studentName: d.studentName as string | undefined,
+      studentId: d.studentId as string | undefined,
+      locale,
+    });
+  }
   if (type !== 'teacher_daily_summary') return null;
   return generateTeacherDailySummaryHtml({
     teacherName: (d.teacherName as string) || name,
@@ -258,7 +280,7 @@ export function renderNotificationHtml(
   return (
     renderLessonTemplate(type, templateData, name, locale) ||
     renderStudentTemplate(type, templateData, name, locale) ||
-    renderTeacherTemplate(type, templateData, name) ||
+    renderTeacherTemplate(type, templateData, name, locale) ||
     renderSystemTemplate(type, templateData, name) ||
     renderGenericNotification(type, templateData, name, recipient.email)
   );

@@ -41,6 +41,7 @@ export const FretboardMobileBar = ({ fb, isOpen, onToggle }: Props) => {
         onClick={onToggle}
         aria-expanded={isOpen}
         data-testid="fb-controls-toggle"
+        className="ui-tap"
         style={{
           display: 'inline-flex',
           alignItems: 'center',

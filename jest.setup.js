@@ -81,11 +81,20 @@ jest.mock('next/navigation', () => ({
   usePathname() {
     return '/';
   },
+  // The real check: withApiAuth rethrows Next's redirect/notFound errors through it.
+  unstable_rethrow(error) {
+    return jest.requireActual('next/navigation').unstable_rethrow(error);
+  },
 }));
 
 // Mock next/server to avoid requiring global Response/Request in skipped route tests
 jest.mock('next/server', () => {
   return {
+    // Runs the task at once: a test sees its effects without a response lifecycle.
+    after: (task) => {
+      const run = typeof task === 'function' ? task() : task;
+      Promise.resolve(run).catch(() => {});
+    },
     NextRequest: class {
       constructor(url, init) {
         this.url = url;

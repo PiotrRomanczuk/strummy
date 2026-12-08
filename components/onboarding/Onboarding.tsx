@@ -1,12 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { OnboardingNavBar } from './Onboarding.NavBar';
 import { OnboardingRail } from './Onboarding.Rail';
 import { OnboardingSteps } from './Onboarding.Steps';
 import { useOnboarding } from './useOnboarding';
-import type { OnboardingRole } from '@/types/onboarding';
+import type { OnboardingRole, SkillLevel } from '@/types/onboarding';
 
-type Props = { firstName?: string; lockedRole?: OnboardingRole };
+type Props = { firstName?: string; lockedRole?: OnboardingRole; initialSkillLevel?: SkillLevel };
 
 /**
  * Onboarding wizard shell: a two-pane card (step rail + content).
@@ -14,12 +16,13 @@ type Props = { firstName?: string; lockedRole?: OnboardingRole };
  * captures level, goals, and a daily practice target. Persistence and the step
  * machinery live in useOnboarding.
  */
-export const Onboarding = ({ firstName, lockedRole }: Props) => {
-  const wizard = useOnboarding({ lockedRole });
+export const Onboarding = ({ firstName, lockedRole, initialSkillLevel }: Props) => {
+  const t = useTranslations('Onboarding');
+  const wizard = useOnboarding({ lockedRole, initialSkillLevel });
   const { steps, step, role } = wizard;
   const stepKey = steps[step]?.key ?? 'role';
   const isDone = stepKey === 'done';
-  const nextLabel = steps[step + 1]?.key === 'done' ? 'Finish setup' : 'Continue';
+  const nextLabel = steps[step + 1]?.key === 'done' ? t('nav.finish') : t('nav.continue');
 
   return (
     <div className="ui-onb-page">

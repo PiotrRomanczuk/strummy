@@ -3,10 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { AssignmentInputSchema } from '@/schemas/AssignmentSchema';
 import { getAssignmentsHandler, createAssignmentHandler } from './handlers';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
 import { createListResponse } from '@/lib/api/response';
 
@@ -35,7 +32,7 @@ function extractQueryParams(searchParams: URLSearchParams) {
  * List assignments with role-based filtering
  */
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ profileId, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles }) => {
     try {
       const supabase = createAdminClient();
       const { searchParams } = new URL(request.url);
@@ -73,7 +70,7 @@ export async function GET(request: NextRequest) {
  * - Teacher: Can create assignments for their students (teacher_id must match user)
  */
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ profileId, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });

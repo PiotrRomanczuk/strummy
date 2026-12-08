@@ -58,6 +58,7 @@ export async function LessonsListMobile({
   showStudent,
   filters,
 }: Props) {
+  const isStudentView = !showStudent;
   const t = await getTranslations('Lessons');
   const locale = await getLocale();
   const active = filters.statuses.length === 1 ? filters.statuses[0] : 'all';
@@ -89,6 +90,7 @@ export async function LessonsListMobile({
               prefetch={false}
               href="/dashboard/lessons/new"
               aria-label={t('newLesson')}
+              className="ui-tap"
               style={{
                 width: 36,
                 height: 36,
@@ -125,6 +127,7 @@ export async function LessonsListMobile({
               key={key}
               href={buildHref({ statuses: key === 'all' ? [] : [key] }, filters)}
               aria-current={isActive ? 'true' : undefined}
+              className="ui-tap"
               style={{
                 padding: '6px 12px',
                 borderRadius: 999,
@@ -154,7 +157,7 @@ export async function LessonsListMobile({
                 gap: 8,
                 padding: '8px 4px',
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: 'var(--ink-4)',
                 textTransform: 'uppercase',
                 letterSpacing: '.14em',
@@ -186,7 +189,7 @@ export async function LessonsListMobile({
                     <span
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         color: 'var(--ink-4)',
                         padding: '2px 6px',
                         background: 'var(--rule-2)',
@@ -202,8 +205,8 @@ export async function LessonsListMobile({
                     </span>
                   </div>
                   <LessonStatusPill
-                    label={lessonStatusLabel(l.status, t, l.scheduledAt)}
-                    colour={lessonStatusColour(l.status, l.scheduledAt)}
+                    label={lessonStatusLabel(l.status, t, l.scheduledAt, isStudentView)}
+                    colour={lessonStatusColour(l.status, l.scheduledAt, isStudentView)}
                   />
                 </div>
                 <div

@@ -17,17 +17,23 @@ const STATUS_COLOURS: Record<string, string> = {
 export const lessonStatusLabel = (
   s: string,
   t: (key: string) => string,
-  scheduledAt?: string
+  scheduledAt?: string,
+  isStudentView = false
 ): string => {
   if (s.toLowerCase() === 'scheduled' && scheduledAt && new Date(scheduledAt) < new Date()) {
+    if (isStudentView) return t('statusAwaitingConfirmation');
     return t('statusOverdue') !== 'statusOverdue' ? t('statusOverdue') : 'Overdue';
   }
   const key = STATUS_KEYS[s] ?? STATUS_KEYS[s.toUpperCase()];
   return key ? t(key) : s;
 };
-export const lessonStatusColour = (s: string, scheduledAt?: string): string => {
+export const lessonStatusColour = (
+  s: string,
+  scheduledAt?: string,
+  isStudentView = false
+): string => {
   if (s.toLowerCase() === 'scheduled' && scheduledAt && new Date(scheduledAt) < new Date()) {
-    return 'var(--warn)';
+    return isStudentView ? 'var(--ink-4)' : 'var(--warn)';
   }
   return STATUS_COLOURS[s] ?? STATUS_COLOURS[s.toUpperCase()] ?? 'var(--ink-4)';
 };
@@ -83,7 +89,7 @@ export const CardHeader = ({
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           textTransform: 'uppercase',
           letterSpacing: '.14em',
@@ -113,7 +119,7 @@ export const InfoRow = ({ label, children }: { label: string; children: ReactNod
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         color: 'var(--ink-4)',
         textTransform: 'uppercase',
         letterSpacing: '.12em',

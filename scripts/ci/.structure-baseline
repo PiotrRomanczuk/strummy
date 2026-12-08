@@ -3,7 +3,6 @@ C11 AI_USE_VERCEL_SDK
 C11 APP_URL
 C11 BACKUP_DIR
 C11 CALCOM_WEBHOOK_SECRET
-C11 CALENDAR_WEBHOOK_SKIP_TOKEN
 C11 DEMO_WRITES_ENABLED
 C11 HOME
 C11 LOG_VERBOSE
@@ -76,7 +75,6 @@ C15 app/api/spotify/callback/route.ts
 C15 app/api/webhooks/google-calendar/route.ts
 C16 app/api/admin/drive-sync/route.ts
 C16 app/api/admin/lessons/route.ts
-C16 app/api/admin/link-shadow-user/route.ts
 C16 app/api/calendar/sync/stream/route.ts
 C16 app/api/content/posts/route.ts
 C16 app/api/external/database/status/route.ts
@@ -94,7 +92,6 @@ C17 app/actions/ai-conversations.ts
 C17 app/actions/ai/shared.ts
 C17 app/actions/assignment-templates.ts
 C17 app/actions/calendar-webhook.ts
-C17 app/actions/email/send-admin-report.ts
 C17 app/actions/songs.ts
 C17 app/actions/student/dashboard.ts
 C17 app/actions/teacher/dashboard.ts
@@ -128,7 +125,6 @@ C2 lib/calendar
 C2 lib/config
 C2 lib/demo
 C2 lib/lessons
-C2 lib/roles
 C22 components/auth/AuthLayout.tsx
 C22 components/auth/ForgotPasswordForm.Sent.tsx
 C22 components/auth/ResetPasswordForm.LinkError.tsx
@@ -169,9 +165,11 @@ C4 getStudentLatestNote
 C4 getStudentNextLesson
 C4 getStudentPracticeHistory
 C4 getUsersList
+C5 components/dashboard/admin/AIConversationHistory.tsx
 C5 components/ui/accordion.tsx
 C5 lib/ai/workflows/engine.ts
 C5 lib/demo/demo-ai-conversation.ts
 C5 lib/logger/edge-logger.ts
+C5 lib/services/song-week-checklist-queries.ts
 C5 types/history.types.ts
 C6 components/repertoire/repertoire-filters.unit.test.ts

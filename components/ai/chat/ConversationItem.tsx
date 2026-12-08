@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { MessageSquare, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AIConversationSummary } from '@/types/ai-conversation';
@@ -19,8 +19,9 @@ export function ConversationItem({
   onDelete,
 }: ConversationItemProps) {
   const t = useTranslations('AI');
+  const format = useFormatter();
   const title = conversation.title || t('conversationItemUntitled');
-  const dateLabel = new Date(conversation.updated_at).toLocaleDateString('en-US', {
+  const dateLabel = format.dateTime(new Date(conversation.updated_at), {
     month: 'short',
     day: 'numeric',
   });
@@ -44,7 +45,7 @@ export function ConversationItem({
         <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" />
         <span className="flex-1 min-w-0">
           <span className="block text-xs font-medium truncate">{title}</span>
-          <span className="block text-[10px] text-muted-foreground mt-0.5">{dateLabel}</span>
+          <span className="block text-[11px] text-muted-foreground mt-0.5">{dateLabel}</span>
         </span>
       </button>
       <button

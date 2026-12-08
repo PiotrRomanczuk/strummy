@@ -28,7 +28,10 @@ const config: Config = {
   // Module name mapping for absolute imports
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
-    // Mock heavy dependencies for performance
+    // Legacy alias: the unit config swaps the Supabase client for a stub. Do not add
+    // new tests that rely on it for code touching data — those run on the real dev
+    // database (`npm run test:rls`, `docs/BACKEND_STANDARDS.md`); stubs are for
+    // external services, the clock and randomness.
     '^@supabase/supabase-js$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     '^@/lib/supabase$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     // Pure-ESM packages: mock instead of transforming the full transitive dep tree
@@ -52,6 +55,7 @@ const config: Config = {
     '<rootDir>/__tests__/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/backfill/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/e2e-remote/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/scripts/test-stack/**/*.test.{js,jsx,ts,tsx}',
   ],
 
   // Performance optimizations
@@ -120,6 +124,10 @@ const config: Config = {
       lines: 50,
       statements: 50,
     },
+    // Files whose tests moved to the real dev database keep their lock in
+    // jest.config.rls.ts, measured by the `rls` CI job (app/actions/lesson-edit.ts,
+    // app/actions/assignment-status.ts since 2026-11-25).
+    //
     // ── app/actions/
     './app/actions/assignment-checklist.ts': {
       branches: 100,
@@ -133,28 +141,19 @@ const config: Config = {
       lines: 100,
       statements: 100,
     },
-    './app/actions/assignment-status.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
     './app/actions/assignment-templates.ts': {
       branches: 100,
       functions: 100,
       lines: 100,
       statements: 100,
     },
-    './app/actions/assignments.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/lesson-edit.helpers.ts': {
       branches: 100,
       functions: 100,
       lines: 100,
       statements: 100,
     },
-    './app/actions/lesson-edit.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/repertoire.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
-    './app/actions/self-rating.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-edit.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-form.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-requests.ts': {
@@ -306,7 +305,6 @@ const config: Config = {
       statements: 100,
     },
     './schemas/LessonSchema.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
-    './schemas/SelfRatingSchema.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './schemas/SongRequestSchema.ts': {
       branches: 100,
       functions: 100,
