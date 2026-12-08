@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Changed backend files need >= 90% line coverage (2026-12-07, #3038).
 // A global coverage threshold lets new untested code hide in the average; this
-// checks only the backend files a PR adds or modifies (lib/, app/api/,
-// app/actions/ and *actions.ts under app/), against the Jest json-summary.
+// checks only the backend files a PR adds or modifies (lib/ and
+// app/actions/, the roots Jest measures), against the Jest json-summary.
 //
 //   node scripts/ci/check-changed-coverage.mjs [--base origin/dev]
 //     [--summary coverage/coverage-summary.json]... [--min 90] [--json]

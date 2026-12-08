@@ -196,7 +196,7 @@ jobs:
           CI: true
           SKIP_DB_TESTS: true
 
-      # Changed backend files (lib/, app/api/, app/actions/) need >= 90% line
+      # Changed backend files (lib/, app/actions/) need >= 90% line
       # coverage, so new untested code cannot hide in the global average
       # (#3038). Files covered only by an RLS suite (a different job) go in
       # scripts/ci/.changed-coverage-exceptions.json with the reason. Base ref

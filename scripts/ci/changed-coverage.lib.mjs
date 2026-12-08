@@ -3,17 +3,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 
-const BACKEND_ROOTS = ['lib/', 'app/api/', 'app/actions/'];
-const ACTION_FILE = /(^|\/)(actions[^/]*|[^/]*actions)\.tsx?$/;
+// Only what jest.config.ts collectCoverageFrom measures: a file outside it can never
+// reach the summary, so requiring coverage of it would fail every PR that touches it.
+const BACKEND_ROOTS = ['lib/', 'app/actions/'];
 const NOT_MEASURED = 'not measured';
 
 /** True for backend source files that the changed-files coverage rule applies to. */
 export function isBackendFile(file) {
   if (!/\.tsx?$/.test(file)) return false;
-  const isBackend =
-    BACKEND_ROOTS.some((p) => file.startsWith(p)) ||
-    (file.startsWith('app/') && ACTION_FILE.test(file));
-  if (!isBackend) return false;
+  if (!BACKEND_ROOTS.some((p) => file.startsWith(p))) return false;
   const base = file.slice(file.lastIndexOf('/') + 1);
   const excluded =
     /\.(test|spec)\./.test(base) ||
@@ -22,6 +20,7 @@ export function isBackendFile(file) {
     file.startsWith('types/') ||
     /\.d\.ts$/.test(base) ||
     /\.(types|constants)\.ts$/.test(base) ||
+    base === 'types.ts' ||
     base === 'index.ts' ||
     base === 'database.types.ts';
   return !excluded;
@@ -47,7 +46,7 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 /** Changed (added/modified) backend files between base and HEAD; throws if base is unknown. */
 export function changedBackendFiles(base, cwd) {
   git(['rev-parse', '--verify', '--quiet', `${base}^{commit}`], cwd);
-  const out = git(['diff', '--name-only', '--diff-filter=AM', `${base}...HEAD`], cwd);
+  const out = git(['diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`], cwd);
   return out.split('\n').filter(Boolean).filter(isBackendFile);
 }
 

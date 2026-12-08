@@ -83,11 +83,22 @@ describe('check-changed-coverage', () => {
   });
 
   it('fails a file missing from the summary as not measured', () => {
-    commitChange({ 'app/api/x/route.ts': 'export const x = 1;\n' });
+    commitChange({ 'lib/x.ts': 'export const x = 1;\n' });
     summary({ 'lib/other.ts': 100 });
     const r = run('--base', 'base');
     expect(r.code).toBe(1);
     expect(r.out).toContain('not measured');
+  });
+
+  it('ignores files jest does not measure (app/api routes, named types.ts)', () => {
+    commitChange({
+      'app/api/x/route.ts': 'export const x = 1;\n',
+      'lib/ai/registry/types.ts': 'export type T = 1;\n',
+    });
+    summary({});
+    const r = run('--base', 'base');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('no changed backend files');
   });
 
   it('passes a listed exception and prints its reason', () => {
