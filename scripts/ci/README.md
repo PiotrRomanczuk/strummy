@@ -21,4 +21,13 @@ _2026-12-07 (#3034)._ `check-gates.mjs` loads every `gates/*.gate.mjs` (sorted).
 - **Lower a baseline** after fixing violations: `npm run check:gates -- --update-baseline`. It refuses to raise anything; a raise is a hand edit of the JSON that a reviewer has to accept.
 - Options: `--gate <id>` (one gate), `--json`. Tests: `lib/testing/ci/check-gates.unit.test.ts` (outside `scripts/` because jest's `testMatch` does not cover `scripts/ci`).
 
+## Migration gates
+
+_2026-12-07._ Gates `migration-rls` (and its sibling `migration-definer`) read new files in `supabase/migrations/`, not the whole history. `gates/sql-scan.mjs` is the shared tokenizer (comments, strings, dollar quotes, `DO` blocks), `gates/sql-clauses.mjs` the shared identifier and clause parsing; neither is a gate.
+
+- **Cutoff:** only migrations with a version above `GATE_CUTOFF` (`gates/sql-scan.mjs`) are read, because merged migrations are immutable (`.claude/rules/migrations.md`). Do not edit an older file to satisfy a gate; if one ever has to be covered, add its items to the gate's baseline.
+- **`migration-rls`:** a table created in `public` needs, in the same file, `enable row level security`, a policy and `revoke ... from anon`. Temp tables are not checked. **Partitions are checked as tables** (`partition of`, or a table later `attach partition`ed): a query straight at a partition uses the partition's own RLS, not the parent's policies, so it needs RLS enabled and the revoke; the policy is optional for it (RLS without a policy denies everything).
+- **Opt-outs** are `--` comments: `-- rls-gate: skip-table <name> <reason>` for one table, `-- rls-gate: skip <reason>` for the file. The reason is required. Comments are read from the top level of the file only: a table created inside a `DO` block is checked, but its opt-out has to be written outside the block.
+- Tests: `lib/testing/ci/migration-rls.gate.unit.test.ts` (fixtures from `lib/testing/ci/gate-fixture.ts`).
+
 The pre-commit hook is `.husky/pre-commit` → `npx lint-staged` (config in `package.json`: eslint, prettier and related Jest tests for staged `.ts/.tsx`; prettier for the rest).
