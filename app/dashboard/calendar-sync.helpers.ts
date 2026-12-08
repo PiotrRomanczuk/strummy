@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
-import { findProfileByEmail, type EmailProfileMatch } from '@/lib/services/profile-email-lookup';
+import {
+  findProfileByEmail,
+  normalizeEmail,
+  type EmailProfileMatch,
+} from '@/lib/services/profile-email-lookup';
 import { createShadowUser } from './actions';
 
 /**
@@ -38,7 +42,22 @@ export function syncWindow(now = new Date()): { timeMin: string; timeMax: string
   return { timeMin: from.toISOString(), timeMax: to.toISOString() };
 }
 
-/** Lookup errors throw: read as "no profile" they would create a second one. */
+type ProfileAddresses = { email: string | null; invite_email: string | null };
+
+/** Whether `address` is the profile's `email` or `invite_email`, compared normalised. */
+export function hasAddress(profile: ProfileAddresses, address: string): boolean {
+  const needle = normalizeEmail(address);
+  if (!needle) return false;
+  return [profile.email, profile.invite_email].some(
+    (own) => own !== null && normalizeEmail(own) === needle
+  );
+}
+
+/**
+ * Lookup errors throw: read as "no profile" they would create a second one.
+ * The import picks events by `studentEmail`, so with `studentId` the address
+ * has to be that profile's own; otherwise there is no match.
+ */
 async function findStudent(
   admin: Admin,
   studentEmail: string,
@@ -47,18 +66,19 @@ async function findStudent(
   if (!studentId) return findProfileByEmail(admin, studentEmail);
   const { data, error } = await admin
     .from('profiles')
-    .select('id, is_student, is_parent')
+    .select('id, is_student, is_parent, email, invite_email')
     .eq('id', studentId)
     .maybeSingle();
   if (error) throw new Error(`Profile lookup by id failed: ${error.message}`);
-  return data;
+  if (!data || !hasAddress(data, studentEmail)) return null;
+  return { id: data.id, is_student: data.is_student, is_parent: data.is_parent };
 }
 
 /**
  * The student a sync writes lessons for. The profile is read with the service
  * role, so every existing profile is found whatever the caller may see; only
  * an address no profile holds (`email` or `invite_email`) gets a new shadow
- * profile.
+ * profile. With `studentId`, `studentEmail` must be that profile's address.
  */
 export async function resolveSyncStudent(
   admin: Admin,
