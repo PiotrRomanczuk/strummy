@@ -1,7 +1,7 @@
 /**
  * The four lesson and song notification triggers keep firing after their
  * definition took over the search_path and EXECUTE was taken from public, anon
- * and authenticated (migration `20261207200200_definer_notify_triggers_search_path.sql`).
+ * and authenticated (migration `20261208090200_definer_notify_triggers_search_path.sql`).
  *
  * A signed-in teacher changes its own lesson through its own session; each
  * trigger's notification is read back with the service client:
