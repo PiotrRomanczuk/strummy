@@ -54,7 +54,7 @@ export async function Topbar({
       <Link
         prefetch={false}
         href="/dashboard"
-        className="font-[family-name:var(--serif)] text-[17px] font-semibold md:hidden"
+        className="flex min-h-11 items-center font-[family-name:var(--serif)] text-[17px] font-semibold md:hidden"
       >
         Strummy
       </Link>

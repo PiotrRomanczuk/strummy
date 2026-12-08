@@ -16,15 +16,7 @@ const SocialIconLink = ({
     href={href}
     {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     aria-label={label}
-    style={{
-      width: 32,
-      height: 32,
-      border: '1px solid var(--rule)',
-      borderRadius: '50%',
-      display: 'grid',
-      placeItems: 'center',
-      color: 'var(--ink-3)',
-    }}
+    className="grid size-8 place-items-center rounded-full border border-[var(--rule)] text-[var(--ink-3)] max-md:size-11"
   >
     {children}
   </a>
@@ -39,14 +31,15 @@ export const LandingFooter = async () => {
       items: [
         { label: t('features'), href: '#features' },
         { label: t('howItWorks'), href: '#how-it-works' },
+        { label: t('fretboard'), href: '/fretboard' },
       ],
     },
     {
       title: t('studioTitle'),
       items: [
-        { label: t('forTeachers'), href: '#for-teachers' },
         { label: t('signIn'), href: '/sign-in' },
-        { label: t('createAccount'), href: '/for-teachers' },
+        { label: t('seeDemo'), href: '/sign-in?demo=true' },
+        { label: t('contact'), href: '/for-teachers' },
       ],
     },
     {
@@ -59,16 +52,14 @@ export const LandingFooter = async () => {
   ];
 
   return (
-    <div style={{ borderTop: '1px solid var(--rule)', background: 'var(--paper)' }}>
-      <div className="ui-land-footer-grid">
-        <div>
-          <div style={{ marginBottom: 10 }}>
-            <Wordmark fontSize={26} />
-          </div>
-          <div style={{ color: 'var(--ink-3)', fontSize: 13, maxWidth: 300, lineHeight: 1.55 }}>
+    <footer className="border-t border-[var(--rule)] bg-[var(--paper)]">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-6 px-5 pt-8 pb-4 min-[861px]:grid-cols-[1.6fr_1fr_1fr_1fr] min-[861px]:gap-8 min-[861px]:px-12 min-[861px]:pt-11">
+        <div className="col-span-2 min-[861px]:col-span-1">
+          <Wordmark fontSize={26} />
+          <p className="mt-2.5 mb-0 max-w-[300px] text-[13px] leading-relaxed text-[var(--ink-3)]">
             {t('tagline')}
-          </div>
-          <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+          </p>
+          <div className="mt-4 flex gap-2.5">
             <SocialIconLink href="https://github.com/PiotrRomanczuk" label="GitHub">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.8c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z" />
@@ -94,43 +85,25 @@ export const LandingFooter = async () => {
 
         {columns.map((col) => (
           <div key={col.title}>
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 10,
-                letterSpacing: '.18em',
-                textTransform: 'uppercase',
-                color: 'var(--ink-4)',
-                marginBottom: 12,
-              }}
-            >
+            <h4 className="mt-0 mb-2.5 font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[.12em] text-[var(--ink-4)]">
               {col.title}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {col.items.map((it) => (
-                <a
-                  key={it.href}
-                  href={it.href}
-                  className="ui-land-link"
-                  {...(it.href.startsWith('http')
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                >
-                  {it.label}
-                </a>
-              ))}
-            </div>
+            </h4>
+            {col.items.map((it) => (
+              <a
+                key={it.href}
+                href={it.href}
+                className="flex items-center py-1 text-[13.5px] text-[var(--ink-2)] no-underline hover:underline max-md:min-h-11"
+              >
+                {it.label}
+              </a>
+            ))}
           </div>
         ))}
       </div>
-      <div className="ui-land-footer-base">
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-          {t('copyright')}
-        </div>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-          strummy.online
-        </div>
+      <div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-2 px-5 pt-3 pb-6 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)] min-[861px]:px-12">
+        <div>{t('copyright')}</div>
+        <div>strummy.online</div>
       </div>
-    </div>
+    </footer>
   );
 };

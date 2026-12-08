@@ -15,8 +15,9 @@ const ResultSchema = z.object({
 
 /**
  * The card as a student gets it (SNG-17): through `song_card_for_student`, which answers only for a song of the
- * student's own repertoire and leaves out the teacher's material (degrees, bass, drums, capo advice). Null when
- * the student may not open it or there is no analysis.
+ * student's own repertoire. It carries the capo advice, the degrees and the bass (#2421) and leaves out the drums
+ * and the stem levels; they reach the card through the same parsing as the teacher's. Null when the student may
+ * not open it or there is no analysis.
  */
 export async function getSongCardForStudent(
   songId: string

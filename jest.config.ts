@@ -28,7 +28,10 @@ const config: Config = {
   // Module name mapping for absolute imports
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
-    // Mock heavy dependencies for performance
+    // Legacy alias: the unit config swaps the Supabase client for a stub. Do not add
+    // new tests that rely on it for code touching data — those run on the real dev
+    // database (`npm run test:rls`, `docs/BACKEND_STANDARDS.md`); stubs are for
+    // external services, the clock and randomness.
     '^@supabase/supabase-js$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     '^@/lib/supabase$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     // Pure-ESM packages: mock instead of transforming the full transitive dep tree

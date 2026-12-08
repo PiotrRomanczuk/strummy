@@ -54,7 +54,7 @@ function AuthLayout({ children, className, width = 440 }: AuthLayoutProps) {
       <StaffLines />
       <Link
         href="/"
-        className="absolute left-4 top-4 flex items-center gap-2 sm:left-6 sm:top-6"
+        className="absolute left-4 top-4 flex items-center gap-2 max-md:top-2 max-md:min-h-11 sm:left-6 sm:top-6"
         style={{
           fontFamily: 'var(--mono)',
           fontSize: 11,

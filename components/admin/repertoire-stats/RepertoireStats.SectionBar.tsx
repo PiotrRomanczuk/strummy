@@ -46,7 +46,7 @@ export function RepertoireStatsSectionBar({ sections, names, barsLabel }: Props)
                 <span className="hidden font-mono text-[11px] md:inline">{section.bars}</span>
               )}
             </div>
-            <div className="mb-1.5 mt-1 truncate font-mono text-[10.5px] text-[var(--ink-4)]">
+            <div className="mb-1.5 mt-1 truncate font-mono text-[11px] text-[var(--ink-4)]">
               {clock(section.startS)}
             </div>
             {!isCompact && (

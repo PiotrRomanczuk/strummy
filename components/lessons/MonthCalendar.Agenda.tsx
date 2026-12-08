@@ -45,7 +45,7 @@ export const MonthCalendarAgenda = ({
     <ol className="m-0 list-none border-t border-[var(--rule)] p-0 md:hidden">
       {days.map(([key, lessons]) => (
         <li key={key} className="border-b border-[var(--rule)] px-4 py-3 last:border-b-0">
-          <p className="m-0 mb-1.5 font-[family-name:var(--mono)] text-[10px] uppercase tracking-[.14em] text-[var(--gold-2)]">
+          <p className="m-0 mb-1.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.14em] text-[var(--gold-2)]">
             {dayLabel(key)}
           </p>
           <ul className="m-0 list-none space-y-1 p-0">

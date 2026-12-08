@@ -10,7 +10,7 @@ type Props = { studentId: string; studentName: string };
 
 const fieldLabel: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.12em',
@@ -285,7 +285,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
                           <div
                             style={{
                               fontFamily: 'var(--mono)',
-                              fontSize: 10,
+                              fontSize: 11,
                               color: 'var(--ink-4)',
                               textTransform: 'uppercase',
                               letterSpacing: '.1em',
@@ -342,7 +342,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
                                 style={{
                                   marginLeft: 8,
                                   fontFamily: 'var(--mono)',
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   color: 'var(--danger)',
                                 }}
                               >
@@ -353,7 +353,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
                           <span
                             style={{
                               fontFamily: 'var(--mono)',
-                              fontSize: 10,
+                              fontSize: 11,
                               color: MATCH_COLOUR[r.matchStatus] ?? 'var(--ink-4)',
                               textTransform: 'uppercase',
                               letterSpacing: '.06em',
@@ -364,7 +364,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
                           <span
                             style={{
                               fontFamily: 'var(--mono)',
-                              fontSize: 10,
+                              fontSize: 11,
                               color: r.success ? 'var(--success)' : 'var(--danger)',
                               textTransform: 'uppercase',
                               letterSpacing: '.06em',

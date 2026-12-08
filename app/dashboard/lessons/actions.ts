@@ -1,5 +1,8 @@
 'use server';
 
+import { notifyAssignmentCreated } from '@/lib/services/assignment-created-notifier';
+import { homeworkTitle, nextLessonDueDate } from '@/lib/services/lesson-quick-assign.helpers';
+
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { Database } from '@/types/database.types';
@@ -227,29 +230,24 @@ export async function quickAssignSongFromLesson(
     .from('assignments')
     .select('id')
     .eq('lesson_id', lessonId)
-    .eq('title', `Practice: ${songTitle}`)
+    .eq('song_id', songId)
     .eq('student_id', studentId)
+    .is('deleted_at', null)
+    .limit(1)
     .maybeSingle();
 
   if (existing) return { alreadyExists: true };
 
-  const { data: nextLesson } = await supabase
-    .from('lessons')
-    .select('scheduled_at')
-    .eq('student_id', studentId)
-    .eq('status', 'SCHEDULED')
-    .gt('scheduled_at', new Date().toISOString())
-    .order('scheduled_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const dueDate = nextLesson?.scheduled_at
-    || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const [dueDate, title] = await Promise.all([
+    nextLessonDueDate(supabase, studentId),
+    homeworkTitle(supabase, studentId, songTitle),
+  ]);
 
   const { data, error } = await supabase
     .from('assignments')
     .insert({
-      title: `Practice: ${songTitle}`,
+      title,
+      song_id: songId,
       student_id: studentId,
       teacher_id: profileId,
       lesson_id: lessonId,
@@ -264,6 +262,7 @@ export async function quickAssignSongFromLesson(
     return { error: error.message };
   }
 
+  await notifyAssignmentCreated(data.id, studentId, title);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return { success: true, assignmentId: data.id };
 }

@@ -32,7 +32,7 @@ const openLinkStyle: CSSProperties = {
 
 const eyebrowStyle: CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.14em',
@@ -76,7 +76,7 @@ export const ListDetailPanel = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
           <span style={eyebrowStyle}>{eyebrow}</span>
           <div style={{ flex: 1 }} />
-          <Link href={fullPageHref} style={openLinkStyle}>
+          <Link href={fullPageHref} style={openLinkStyle} className="ui-tap">
             {labels.openFullPage}
           </Link>
           <Link href={closeHref} aria-label={labels.close} style={chromeLinkStyle}>

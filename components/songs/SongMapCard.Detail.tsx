@@ -35,7 +35,7 @@ export const SUBDIVISION = {
   sixteenths: 'mapCymbalSixteenths',
 } as const;
 
-const heading = 'font-mono text-[10px] uppercase tracking-[.14em] text-[var(--ink-4)]';
+const heading = 'font-mono text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]';
 export const lookup = <T extends Record<string, string>>(
   map: T,
   key?: string | null
@@ -80,7 +80,7 @@ export const SongMapPartDetail = ({ part, name, slots }: Props) => {
           {bars.chords.map((chord, i) => (
             <li key={i} className="rounded border border-[var(--rule)] px-2 py-1">
               <span className="block truncate font-medium text-[var(--ink)]">{chord}</span>
-              <span className="block truncate font-mono text-[10px] text-[var(--ink-3)]">
+              <span className="block truncate font-mono text-[11px] text-[var(--ink-3)]">
                 {bars.roman[i]}
               </span>
             </li>

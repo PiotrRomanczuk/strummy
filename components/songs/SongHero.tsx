@@ -13,6 +13,7 @@ import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroDeleteButton } from './SongHero.DeleteButton';
 import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
+import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 
 type Props = {
   song: Song;
@@ -24,7 +25,7 @@ type Props = {
 
 const META_ITEM: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 9,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.16em',
@@ -185,6 +186,7 @@ export const SongHero = async ({
                 <span>{levelLabel(song.level, t)}</span>
               </>
             )}
+            {!song.level && canEdit && <SongHeroSuggestedLevel songId={song.id} />}
             {song.release_year != null && (
               <>
                 <span>·</span>
@@ -254,7 +256,7 @@ export const SongHero = async ({
                       key={tag}
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         padding: '4px 9px',
                         background: 'var(--paper)',
                         border: '1px solid var(--rule)',

@@ -2,10 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import {
-  LESSON_DAY_LABELS,
-  type LessonDayNumber,
-} from '@/schemas/StudentIntakeSchema';
+import { LESSON_DAY_LABELS, type LessonDayNumber } from '@/schemas/StudentIntakeSchema';
 
 import { formatLessonTime } from './student-fields.helpers';
 
@@ -22,7 +19,7 @@ const initialsFor = (name: string): string => {
 const labelStyle: React.CSSProperties = {
   color: 'var(--ink-4)',
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
 };
 

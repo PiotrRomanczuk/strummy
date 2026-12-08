@@ -58,7 +58,7 @@ export const SongCardReview = ({
   return (
     <div className={panel} data-group={part.group}>
       <p className={hint}>
-        <span className="mr-2 rounded-full border border-[var(--gold-dim)] px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-[.08em] text-[var(--gold-2)]">
+        <span className="mr-2 rounded-full border border-[var(--gold-dim)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[.08em] text-[var(--gold-2)]">
           {t('proposal')}
         </span>
         {t('proposalBody')}

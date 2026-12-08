@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html>
+  <head>
+
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet data-dc-atomics>
+        <link rel="stylesheet" href="./strummy.css" />
+        <script src="./song-ccr-songlab.js"></script>
+        <script src="./karta-model.js"></script>
+        <script src="./karta-logic.js"></script>
+        <style>
+          a{color:var(--gold-ink)}
+          a:hover{color:var(--gold-2)}
+          .root{min-height:100vh;font-size:14px;line-height:1.45}
+          .tn{font-variant-numeric:tabular-nums}
+          .mono{font-family:var(--mono)}
+          .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4)}
+          .mock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px;border-bottom:1px dashed var(--ink-5);background:var(--paper);font-size:12px}
+          .mock-t{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink)}
+          .mgroup{display:flex;align-items:center;gap:8px}
+          .seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--radius-sm);overflow:hidden;background:var(--card)}
+          .opt{border:0;background:transparent;padding:6px 11px;cursor:pointer;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+          .opt + .opt{border-left:1px solid var(--rule)}
+          .opt:hover{background:var(--rule-2);color:var(--ink)}
+          .opt.on{background:var(--gold-tint);color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
+          .opt.off{opacity:.4;cursor:not-allowed}
+          .page{max-width:1180px;margin:0 auto;padding:24px 24px 64px;display:grid;gap:18px}
+          .crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--ink-4)}
+          .crumbs b{font-weight:400;color:var(--ink-2)}
+          .tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border:1px solid var(--rule);border-radius:99px;color:var(--ink-3);background:var(--paper);white-space:nowrap}
+          .tag.gold{border-color:var(--gold-dim);color:var(--gold-ink);background:var(--gold-tint)}
+          .push{margin-left:auto}
+          .title{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(38px,5.4vw,60px);line-height:.98;letter-spacing:-.03em;text-wrap:balance}
+          .artist{font-family:var(--serif);font-size:19px;color:var(--ink-3);margin-top:6px}
+          .facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:6px}
+          .flabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-4)}
+          .fval{font-family:var(--mono);font-size:14px;color:var(--ink-2);margin-top:2px}
+          .capo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:var(--ink-3)}
+          .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--card);border-radius:var(--radius-sm);padding:6px 12px;cursor:pointer;font-size:13px;color:var(--ink-2);white-space:nowrap;text-decoration:none}
+          .btn:hover{background:var(--rule-2)}
+          .btn.gold{background:var(--gold-2);border-color:var(--gold-2);color:var(--on-accent)}
+          .btn.gold:hover{background:var(--gold)}
+          .transport{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 14px;background:var(--card);border:1px solid var(--rule);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+          .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;cursor:pointer;flex:none}
+          .tri{width:13px;height:15px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:3px}
+          .pp{width:4px;height:14px;background:currentColor}
+          .time{font-family:var(--mono);font-size:20px;color:var(--ink)}
+          .dur{font-family:var(--mono);font-size:12px;color:var(--ink-4)}
+          .where{font-size:13px;color:var(--ink-3);min-width:150px}
+          .tctl{display:flex;align-items:center;gap:8px}
+          .slider{accent-color:var(--gold-2);width:120px}
+          .linkrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border:1px dashed var(--gold-dim);border-radius:var(--radius);background:var(--gold-tint)}
+          .linkurl{font-family:var(--mono);font-size:12px;color:var(--ink-2);word-break:break-all;flex:1;min-width:220px}
+          .hint{font-size:12.5px;color:var(--ink-3)}
+          .card{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius-lg);padding:16px 18px;display:grid;gap:12px;align-content:start;min-width:0}
+          .ch{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+          .h2{margin:0;font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.01em}
+          .top{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px}
+          .video{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--rule-2) 0 8px,var(--card) 8px 16px);border:1px solid var(--rule)}
+          .vtxt{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink-3);background:var(--card);padding:6px 10px;text-align:center;border-radius:4px}
+          .blocked{aspect-ratio:16/9;border-radius:var(--radius);border:1px solid var(--rule);background:var(--paper);display:grid;align-content:center;gap:10px;padding:20px 24px}
+          .btitle{font-family:var(--serif);font-size:22px;line-height:1.15}
+          .bbody{font-size:13.5px;color:var(--ink-3);max-width:46ch;text-wrap:pretty}
+          .now{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
+          .big{font-family:var(--serif);font-weight:400;font-size:clamp(84px,10vw,128px);line-height:.8;letter-spacing:-.04em}
+          .big.unsure{color:var(--ink-4)}
+          .next{display:grid;gap:3px;padding:0 0 6px 18px;border-left:1px solid var(--rule)}
+          .nchord{font-family:var(--serif);font-size:38px;line-height:1;color:var(--ink-3)}
+          .sounds{font-family:var(--mono);font-size:11px;color:var(--ink-4)}
+          .warn{font-size:12.5px;color:var(--ink-3);padding:8px 10px;border-radius:var(--radius-sm);background:var(--rule-2)}
+          .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+          .shape{display:grid;justify-items:center;gap:4px;padding:8px 4px 6px;border:1px solid transparent;border-radius:var(--radius)}
+          .shape.now{border-color:var(--gold);background:var(--gold-tint)}
+          .shape.unsure{opacity:.7}
+          .sname{font-family:var(--serif);font-weight:600;font-size:19px;line-height:1}
+          .marks{position:relative;width:64px;height:13px}
+          .mk{position:absolute;top:0;transform:translateX(-50%);font-size:10px;line-height:13px;color:var(--ink-4)}
+          .neck{position:relative;width:64px;height:76px;border-top:3px solid var(--ink)}
+          .string{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--ink-4)}
+          .fret{position:absolute;left:0;right:0;height:1px;background:var(--ink-5)}
+          .dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
+          .barre{position:absolute;left:-5px;right:-5px;height:10px;border-radius:5px;background:var(--ink);transform:translateY(-50%)}
+          .sfr{font-family:var(--mono);font-size:10px;color:var(--ink-4);letter-spacing:.08em}
+          .parts{display:flex;gap:3px}
+          .part{min-width:0;flex-basis:0;border:0;border-top:3px solid var(--p-intro);background:transparent;text-align:left;padding:6px 6px 7px;cursor:pointer;display:grid;gap:1px;overflow:hidden;border-radius:2px}
+          .part:hover{background:var(--rule-2)}
+          .part.verse{border-top-color:var(--p-verse)}
+          .part.chorus{border-top-color:var(--p-chorus)}
+          .part.bridge{border-top-color:var(--p-bridge)}
+          .part.solo{border-top-color:var(--p-solo)}
+          .part.on{border-top-width:6px;padding-top:3px;background:var(--rule-2)}
+          .pname{font-family:var(--serif);font-weight:600;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .ptime{font-family:var(--mono);font-size:10.5px;color:var(--ink-4)}
+          .pmark{font-family:var(--mono);font-size:10px;color:var(--danger);white-space:nowrap}
+          .pmark.ok{color:var(--success)}
+          .line{position:relative;height:26px;cursor:pointer;border-bottom:1px solid var(--rule)}
+          .tick{position:absolute;bottom:0;width:1px;height:7px;background:var(--ink-5)}
+          .tick.four{height:13px;background:var(--ink-4)}
+          .loopzone{position:absolute;top:0;bottom:0;background:var(--gold-tint);border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
+          .head{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
+          .low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px}
+          .bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+          .bar{position:relative;height:64px;border:0;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);background:transparent;cursor:pointer;padding:0;overflow:hidden;text-align:left}
+          .bar:hover{background:var(--rule-2)}
+          .bar.now{background:var(--gold-tint);box-shadow:inset 0 0 0 2px var(--gold)}
+          .bar.rep .bch{color:var(--ink-4)}
+          .bar.unsure .bch{color:var(--ink-4);text-decoration:underline dotted var(--ink-5);text-underline-offset:5px}
+          .bar.fixed .bch{color:var(--gold-ink)}
+          .bar.editing{cursor:cell}
+          .bar.editing:hover{box-shadow:inset 0 0 0 2px var(--gold-dim)}
+          .bch{position:absolute;top:12px;padding-left:10px;font-family:var(--serif);font-weight:600;font-size:22px;line-height:1;white-space:nowrap}
+          .bdeg{position:absolute;right:8px;bottom:5px;font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+          .bn{position:absolute;left:10px;bottom:5px;font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+          .bhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+          .approve{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--gold-dim);border-radius:var(--radius);background:var(--gold-tint)}
+          .arow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+          .okline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--success)}
+          .gwrap{overflow-x:auto}
+          .grow{display:grid;grid-template-columns:64px repeat(16,minmax(19px,1fr));min-width:380px;border-bottom:1px solid var(--rule)}
+          .glab{display:flex;align-items:center;height:32px;font-size:12px;color:var(--ink-3)}
+          .c{height:32px;display:flex;align-items:center;justify-content:center;font-size:13px;white-space:nowrap;border:0;background:transparent;padding:0;min-width:0}
+          .c.beat{box-shadow:inset 1px 0 0 var(--rule)}
+          .c.cur{background:var(--gold-tint)}
+          .c.count{font-family:var(--mono);font-size:10.5px;color:var(--ink-4)}
+          .c.name{justify-content:flex-start;padding-left:3px;font-family:var(--serif);font-weight:600;font-size:16px;overflow:visible}
+          .c.strum{font-size:19px;color:var(--gold-ink)}
+          .c.strum.weak{color:var(--gold-dim)}
+          .c.strum.edit{cursor:pointer}
+          .c.strum.edit:hover{background:var(--rule-2)}
+          .c.note{font-family:var(--mono);font-size:11px}
+          .c.note.on{justify-content:flex-start;padding-left:5px;margin:4px 1px;height:24px;border-radius:4px;background:var(--rule-2);color:var(--ink-2)}
+          .c.hit{font-size:12px;color:var(--ink-2)}
+          .sep{display:flex;align-items:center;gap:8px;padding-top:12px}
+          .sep span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4)}
+          .rule{flex:1;height:1px;background:var(--rule)}
+          .notes{border-top:1px solid var(--rule);padding-top:14px;font-size:13px;color:var(--ink-3)}
+          .notes summary{cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+          .ncols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:12px}
+          .ncols h4{margin:0 0 6px;font-family:var(--serif);font-weight:600;font-size:16px;color:var(--ink-2)}
+          .ncols ul{margin:0;padding-left:18px;display:grid;gap:4px}
+          @media (max-width:900px){.top,.low{grid-template-columns:minmax(0,1fr)}.page{padding:16px 16px 56px}.mock{padding:10px 16px}}
+          @media (max-width:560px){.bars{grid-template-columns:repeat(2,minmax(0,1fr))}.where{min-width:0;flex-basis:100%;order:3}.parts .ptime{display:none}.pname{font-size:13px}.transport{gap:8px 12px}.big{font-size:88px}}
+        </style>
+      </helmet>
+      <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+        <div class="{{ rootCls }}">
+          <div class="mock" data-screen-label="Makieta — stany">
+            <span class="mock-t">Makieta · przełącz stan</span>
+            <sc-for list="{{ mock }}" as="g" hint-placeholder-count="4">
+              <div class="mgroup">
+                <span class="eyebrow">{{ g.label }}</span>
+                <div class="seg">
+                  <sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="2">
+                    <button class="{{ o.cls }}" onClick="{{ o.set }}">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div class="page" data-screen-label="Karta utworu">
+            <header class="fx col gap8">
+              <div class="crumbs">
+                <span>Piosenki</span><span>/</span><b>{{ title }}</b>
+                <sc-if value="{{ hasAnalysis }}" hint-placeholder-val="{{ true }}">
+                  <span class="tag gold push">{{ sourceNote }}</span>
+                </sc-if>
+              </div>
+              <h1 class="title">{{ title }}</h1>
+              <div class="artist">{{ artist }}</div>
+              <div class="facts">
+                <sc-for list="{{ facts }}" as="f" hint-placeholder-count="6">
+                  <div>
+                    <div class="flabel">{{ f.label }}</div>
+                    <div class="fval tn">{{ f.value }}</div>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ capoOffer }}" hint-placeholder-val="{{ false }}">
+                <div class="capo"><span>{{ capoText }}</span><button class="btn" onClick="{{ toggleCapo }}">Pokaż z kapodastrem</button></div>
+              </sc-if>
+              <sc-if value="{{ capoOn }}" hint-placeholder-val="{{ false }}">
+                <div class="capo"><span>Chwyty względem kapodastra — uczeń zobaczy je tak samo.</span><button class="btn" onClick="{{ toggleCapo }}">Bez kapodastra</button></div>
+              </sc-if>
+            </header>
+
+            <div class="transport" data-screen-label="Odtwarzanie">
+              <button class="play" onClick="{{ toggle }}" aria-label="Odtwórz albo zatrzymaj">
+                <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}"><span class="tri"></span></sc-if>
+                <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><span class="fx gap4"><span class="pp"></span><span class="pp"></span></span></sc-if>
+              </button>
+              <div class="fx gap6" style="align-items:baseline"><span class="time tn">{{ timeText }}</span><span class="dur tn">/ {{ durText }}</span></div>
+              <span class="where">{{ whereText }}</span>
+              <div class="tctl">
+                <span class="eyebrow">Tempo</span>
+                <sc-if value="{{ isVideo }}" hint-placeholder-val="{{ true }}">
+                  <div class="seg">
+                    <sc-for list="{{ rates }}" as="r" hint-placeholder-count="3"><button class="{{ r.cls }}" onClick="{{ r.set }}">{{ r.label }}</button></sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ isSynth }}" hint-placeholder-val="{{ false }}">
+                  <input class="slider" type="range" min="40" max="100" step="5" value="{{ synth }}" onInput="{{ setSynth }}" aria-label="Tempo podkładu w procentach" />
+                  <span class="mono tn" style="font-size:12px">{{ synth }}% · {{ bpmNow }}</span>
+                </sc-if>
+              </div>
+              <div class="seg">
+                <sc-for list="{{ sources }}" as="s" hint-placeholder-count="2"><button class="{{ s.cls }}" onClick="{{ s.set }}">{{ s.label }}</button></sc-for>
+              </div>
+              <sc-if value="{{ hasParts }}" hint-placeholder-val="{{ true }}">
+                <div class="seg"><button class="{{ loopCls }}" onClick="{{ toggleLoop }}">Pętla części</button></div>
+              </sc-if>
+              <sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ true }}">
+                <div class="seg push"><button class="{{ linkCls }}" onClick="{{ toggleLink }}">Link do ćwiczenia</button></div>
+              </sc-if>
+            </div>
+
+            <sc-if value="{{ linkOpen }}" hint-placeholder-val="{{ false }}">
+              <div class="linkrow">
+                <span class="linkurl">{{ link }}</span>
+                <button class="btn gold" onClick="{{ copy }}">{{ copyLabel }}</button>
+                <span class="hint">{{ linkHint }}</span>
+              </div>
+            </sc-if>
+
+            <div class="top">
+              <section class="card" data-screen-label="Nagranie">
+                <sc-if value="{{ notBlocked }}" hint-placeholder-val="{{ true }}">
+                  <div class="video"><span class="vtxt">odtwarzacz YouTube osadzony · {{ ytId }}<br />jedyne źródło dźwięku, zegar całej karty</span></div>
+                </sc-if>
+                <sc-if value="{{ isBlocked }}" hint-placeholder-val="{{ false }}">
+                  <div class="blocked">
+                    <div class="eyebrow">Nagranie niedostępne</div>
+                    <div class="btitle">Wydawca nie pozwala odtwarzać tego teledysku poza YouTube.</div>
+                    <div class="bbody">Karta działa dalej z podkładem: akordy w biciu z karty i metronom, w dowolnym tempie. Nagranie możesz puścić obok na YouTube.</div>
+                    <div class="arow"><a class="btn" href="{{ openYt }}" target="_blank" rel="noopener">Otwórz na YouTube ↗</a></div>
+                  </div>
+                </sc-if>
+              </section>
+
+              <section class="card" data-screen-label="Teraz gra">
+                <div class="eyebrow">{{ nowLabel }}</div>
+                <sc-if value="{{ hasAnalysis }}" hint-placeholder-val="{{ true }}">
+                  <div class="now">
+                    <div class="fx col gap4">
+                      <div class="{{ bigCls }}">{{ chord }}</div>
+                      <span class="sounds">{{ chordSounds }}</span>
+                    </div>
+                    <div class="next"><span class="eyebrow">Potem, {{ nextIn }}</span><span class="nchord">{{ nextChord }}</span></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ noAnalysis }}" hint-placeholder-val="{{ false }}">
+                  <div class="warn">Nagranie tej piosenki nie ma jeszcze analizy. Karta pokazuje chwyty wpisane przy piosence; akordy w czasie, części i bicie pojawią się po analizie.</div>
+                </sc-if>
+                <div class="shapes">
+                  <sc-for list="{{ shapes }}" as="d" hint-placeholder-count="4">
+                    <div class="{{ d.cls }}">
+                      <span class="sname">{{ d.name }}</span>
+                      <div class="marks"><sc-for list="{{ d.top }}" as="m" hint-placeholder-count="2"><span class="mk" style="{{ m.style }}">{{ m.txt }}</span></sc-for></div>
+                      <div class="neck">
+                        <sc-for list="{{ strings }}" as="s" hint-placeholder-count="6"><div class="string" style="{{ s.style }}"></div></sc-for>
+                        <sc-for list="{{ frets }}" as="f" hint-placeholder-count="4"><div class="fret" style="{{ f.style }}"></div></sc-for>
+                        <sc-for list="{{ d.barre }}" as="br" hint-placeholder-count="0"><div class="barre" style="{{ br.style }}"></div></sc-for>
+                        <sc-for list="{{ d.dots }}" as="dt" hint-placeholder-count="3"><div class="dot" style="{{ dt.style }}"></div></sc-for>
+                      </div>
+                      <span class="sfr">{{ d.frets }}</span>
+                      <span class="sounds">{{ d.sounds }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+            </div>
+
+            <sc-if value="{{ hasAnalysis }}" hint-placeholder-val="{{ true }}">
+              <section class="card" data-screen-label="Mapa utworu">
+                <div class="ch"><h2 class="h2">Mapa utworu</h2><span class="eyebrow">kliknij część albo miejsce na osi</span></div>
+                <div class="parts">
+                  <sc-for list="{{ parts }}" as="p" hint-placeholder-count="8">
+                    <button class="{{ p.cls }}" style="{{ p.style }}" onClick="{{ p.seek }}">
+                      <span class="pname">{{ p.name }}</span>
+                      <span class="ptime tn">{{ p.time }}</span>
+                      <span class="{{ p.markCls }}">{{ p.mark }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <div class="line" onClick="{{ onLine }}">
+                  <sc-if value="{{ hasLoop }}" hint-placeholder-val="{{ false }}"><div class="loopzone" style="{{ loopStyle }}"></div></sc-if>
+                  <sc-for list="{{ ticks }}" as="k" hint-placeholder-count="40"><div class="{{ k.cls }}" style="{{ k.style }}"></div></sc-for>
+                  <div class="head" style="{{ headStyle }}"></div>
+                </div>
+                <sc-if value="{{ teacherNoParts }}" hint-placeholder-val="{{ false }}">
+                  <div class="hint">Analiza części jeszcze nie przeszła dla tego nagrania: akordy i bicie są z analizy całego utworu, bas i perkusja pojawią się później.</div>
+                </sc-if>
+              </section>
+
+              <div class="low">
+                <section class="card" data-screen-label="Akordy części">
+                  <div class="ch"><h2 class="h2">{{ chartTitle }}</h2><span class="eyebrow tn">{{ chartRange }}</span></div>
+                  <sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ true }}"><div class="hint mono">{{ loopText }}</div></sc-if>
+                  <sc-if value="{{ showApprove }}" hint-placeholder-val="{{ true }}">
+                    <div class="approve">
+                      <div class="arow"><span class="tag gold">Propozycja z analizy</span><span class="hint">Na nagraniach wzorcowych analiza trafia w dur/moll w ok. 60–65% czasu. Posłuchaj, popraw i zatwierdź, zanim zobaczy je uczeń.</span></div>
+                      <div class="arow"><button class="btn gold" onClick="{{ approve }}">Zatwierdź akordy</button><button class="btn" onClick="{{ startEdit }}">Popraw</button><span class="hint">{{ approveText }}</span></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ showApproved }}" hint-placeholder-val="{{ false }}">
+                    <div class="okline"><span>✓ Akordy zatwierdzone — uczeń je widzi</span><button class="btn" onClick="{{ startEdit }}">Popraw</button><button class="btn" onClick="{{ unapprove }}">Cofnij zatwierdzenie</button></div>
+                  </sc-if>
+                  <sc-if value="{{ editingChords }}" hint-placeholder-val="{{ false }}">
+                    <div class="approve"><div class="arow"><span class="hint">Kliknij takt, żeby zmienić akord (kolejne akordy z tonacji). Poprawione takty mają złoty akord.</span><button class="btn gold" onClick="{{ endEdit }}">Gotowe</button></div></div>
+                  </sc-if>
+                  <sc-if value="{{ studentUnsure }}" hint-placeholder-val="{{ false }}">
+                    <div class="warn">Nauczyciel jeszcze nie sprawdził akordów tej części — mogą się różnić od nagrania.</div>
+                  </sc-if>
+                  <div class="bars">
+                    <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12">
+                      <button class="{{ b.cls }}" onClick="{{ b.onClick }}">
+                        <sc-for list="{{ b.chords }}" as="c" hint-placeholder-count="1"><span class="bch" style="{{ c.style }}">{{ c.n }}</span></sc-for>
+                        <span class="bn tn">{{ b.n }}</span>
+                        <span class="bdeg">{{ b.deg }}</span>
+                        <sc-if value="{{ b.isNow }}" hint-placeholder-val="{{ false }}"><span class="bhead" style="{{ b.headStyle }}"></span></sc-if>
+                      </button>
+                    </sc-for>
+                  </div>
+                </section>
+
+                <section class="card" data-screen-label="Rytm taktu">
+                  <div class="ch"><h2 class="h2">Takt {{ barNo }}</h2>
+                    <sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ true }}">
+                      <div class="fx gap6"><sc-if value="{{ showResetStrum }}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{ resetStrum }}">Wróć do zasady</button></sc-if><div class="seg"><button class="{{ editStrumCls }}" onClick="{{ toggleEditStrum }}">Popraw bicie</button></div></div>
+                    </sc-if>
+                  </div>
+                  <div class="gwrap">
+                    <sc-for list="{{ rows }}" as="row" hint-placeholder-count="2">
+                      <div class="grow"><div class="glab">{{ row.label }}</div>
+                        <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="16"><div class="{{ c.cls }}">{{ c.txt }}</div></sc-for>
+                      </div>
+                    </sc-for>
+                    <div class="grow"><div class="glab">Bicie</div>
+                      <sc-for list="{{ strumRow }}" as="c" hint-placeholder-count="16"><button class="{{ c.cls }}" onClick="{{ c.onClick }}" aria-label="{{ c.label }}">{{ c.txt }}</button></sc-for>
+                    </div>
+                    <sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ true }}">
+                      <sc-if value="{{ hasGroove }}" hint-placeholder-val="{{ true }}">
+                        <div class="sep"><span>Bas i perkusja · przybliżone</span><div class="rule"></div></div>
+                      </sc-if>
+                      <sc-for list="{{ teacherRows }}" as="row" hint-placeholder-count="4">
+                        <div class="grow"><div class="glab">{{ row.label }}</div>
+                          <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="16"><div class="{{ c.cls }}" style="{{ c.style }}" title="{{ c.title }}">{{ c.txt }}</div></sc-for>
+                        </div>
+                      </sc-for>
+                    </sc-if>
+                  </div>
+                  <div class="hint">{{ strumNote }}</div>
+                  <sc-if value="{{ hasGroove }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ true }}"><div class="hint">Groove części: {{ groove }}. Tomy, crash i ride pominięte — analiza słyszy je w każdym takcie.</div></sc-if></sc-if>
+                </section>
+              </div>
+            </sc-if>
+
+            <details class="notes" data-screen-label="Notatki do projektu">
+              <summary>Notatki do projektu · skąd dane i co jest do decyzji</summary>
+              <div class="ncols">
+                <div><h4>Dane (tylko z analizy nagrania)</h4><ul>
+                  <li>Części, takty, akordy na takt, stopnie: <span class="mono">song_segments</span> + <span class="mono">song_analyses</span> (songlab 22.11.2026, CCR).</li>
+                  <li>Bicie: jeden wzór gitary na utwór z <span class="mono">analysis.rhythm</span>; kierunek z zasady ↓ na ósemkach.</li>
+                  <li>Bas nuta po nucie: <span class="mono">bass_bars</span>; perkusja: wzór części. Nic z tabów Guitar Pro.</li>
+                </ul></div>
+                <div><h4>Dźwięk i tempo</h4><ul>
+                  <li>Tylko osadzony YouTube; przy błędzie 101/150 stan „Nagranie niedostępne” i podkład.</li>
+                  <li>Tempo nagrania: prędkości, które zwraca odtwarzacz (zwykle 50 / 75 / 100%).</li>
+                  <li>Podkład (Tone.js): akordy z karty w biciu z karty + metronom, 40–100%; ten sam zegar taktów.</li>
+                </ul></div>
+                <div><h4>Do decyzji</h4><ul>
+                  <li>Uczeń i niezatwierdzone akordy: pokazać wyszarzone (jak tu) czy ukryć?</li>
+                  <li>Bicie: jedna poprawka na utwór (jak tu) czy na część?</li>
+                  <li>Mapa utworu dla ucznia: nazwy części i oś czasu — bez stopni, basu i perkusji.</li>
+                </ul></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </sc-if>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{}'>
+      class Component extends DCLogic {
+        state = { t: 49.2, playing: false, view: "teacher", rec: "ok", data: "full", theme: "light", src: "video", rate: 1, synth: 70,
+          loop: false, loopPart: 0, approved: { A: true, B: true }, editChords: false, edits: {}, strum: null, editStrum: false,
+          capo: false, linkOpen: false, copied: false };
+
+        componentDidMount() {
+          try { const saved = parseFloat(localStorage.getItem("karta-strummy-t")); if (!isNaN(saved)) this.setState({ t: saved }); } catch (e) {}
+          this._last = performance.now(); this._saved = 0;
+          const step = (now) => {
+            const dt = (now - this._last) / 1000; this._last = now;
+            if (window.SONG && window.Karta && window.KartaView && !this._seen) { this._seen = true; this.forceUpdate(); }
+            if (this._seen && this.state.playing) {
+              const st = this.state, synth = st.rec === "blocked" || st.src === "synth";
+              let t = st.t + dt * (synth ? st.synth / 100 : st.rate);
+              if (st.loop && st.data === "full") { const p = this.model().parts[st.loopPart]; if (t >= p.end || t < p.start) t = p.start + 0.01; }
+              if (t >= window.SONG.duration) { t = window.SONG.duration; this.setState({ playing: false }); }
+              this.setState({ t: t });
+              if (now - this._saved > 2000) { this._saved = now; this.save(t); }
+            }
+            this._raf = requestAnimationFrame(step);
+          };
+          this._raf = requestAnimationFrame(step);
+        }
+        componentWillUnmount() { cancelAnimationFrame(this._raf); }
+
+        model() { if (!this._m) this._m = window.Karta.model(window.SONG); return this._m; }
+        save(t) { try { localStorage.setItem("karta-strummy-t", String(Math.round(t * 10) / 10)); } catch (e) {} }
+        seek(t) { this.setState({ t: t }); this.save(t); }
+        seekPart(k) { const p = this.model().parts[k]; if (this.state.data !== "full") return; this.setState({ loopPart: k }); this.seek(p.start + 0.01); }
+        toggle() { const st = this.state; if (!st.playing && st.t >= window.SONG.duration) this.setState({ t: 0 }); this.setState({ playing: !st.playing }); this.save(st.t); }
+        cycleChord(bar) {
+          const M = this.model(), cur = window.Karta.chordOf(M, this.state.edits, bar, 0), i = M.vocab.indexOf(cur);
+          const edits = Object.assign({}, this.state.edits); edits[bar] = M.vocab[(i + 1) % M.vocab.length]; this.setState({ edits: edits });
+        }
+        cycleStrum(i, current) { const s = current.slice(); s[i] = window.KartaView.NEXT_MARK[s[i]]; this.setState({ strum: s }); }
+
+        renderVals() {
+          if (!this._seen) return { ready: false };
+          const v = window.KartaView(this);
+          v.bigCls = v.unsureNow ? "big unsure" : "big";
+          return v;
+        }
+      }
+    </script>
+  </body>
+</html>
