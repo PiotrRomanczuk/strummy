@@ -14,7 +14,7 @@ type RouteParams = { params: Promise<{ id: string; videoId: string }> };
  * Update video title, order, etc.
  */
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     try {
       const { id: songId, videoId } = await params;
       const supabase = await createClient();
@@ -62,7 +62,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
  * Delete video from DB and Google Drive
  */
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
-  return withApiAuth(_request, async ({ user, roles }) => {
+  return withApiAuth(_request, { allowApiKey: true }, async ({ user, roles }) => {
     try {
       const { id: songId, videoId } = await params;
       const supabase = await createClient();

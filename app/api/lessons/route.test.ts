@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server';
 // Mock withApiAuth — bypass real auth; pass through to handler with admin context
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    (_request: Request, handler: (auth: unknown) => Promise<Response>, _options?: unknown) =>
+    (_request: Request, _options: unknown, handler: (auth: unknown) => Promise<Response>) =>
       handler({
         user: { id: 'mock-user-id', email: 'test@example.com' },
         profileId: 'mock-profile-id',
@@ -280,7 +280,7 @@ describe('Lesson API - Main Route', () => {
         withApiAuth: jest.Mock;
       };
       withApiAuth.mockImplementationOnce(
-        (_req: Request, handler: (auth: unknown) => Promise<Response>) =>
+        (_req: Request, _options: unknown, handler: (auth: unknown) => Promise<Response>) =>
           handler({
             user: { id: 'mock-user-id', email: 'student@example.com' },
             profileId: 'mock-student-profile-id',

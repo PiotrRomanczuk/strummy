@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
-import { Button } from '@/components/ui/button';
 import AcceptInvitationForm from '@/components/auth/AcceptInvitationForm';
+import { ACCENT, EYEBROW, TITLE } from '@/components/auth/AcceptInvitationForm.States';
 
 /** GoTrue types that land here carrying a session for the INVITED account. */
 const INVITE_HASH_TYPES = ['invite', 'recovery'];
@@ -24,6 +24,20 @@ type Phase = 'conflict' | 'signingOut' | 'accept';
 const noSubscribe = () => () => {};
 const readHash = () => window.location.hash;
 const serverHash = () => null;
+
+const SignedInCard = ({ email }: { email: string }) => {
+  const t = useTranslations('Auth');
+  return (
+    <div className="mb-1.5 flex items-center gap-3 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
+      <div className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] font-mono text-xs font-medium uppercase text-[var(--gold-2)]">
+        {email.slice(0, 2)}
+      </div>
+      <div className="min-w-0 text-[13.5px] font-medium break-words">
+        {t('acceptSignedInAs', { email })}
+      </div>
+    </div>
+  );
+};
 
 /**
  * Someone is already signed in on this device (typically the teacher's laptop
@@ -58,15 +72,32 @@ export const AcceptInvitationSessionGate = ({ email }: { email: string }) => {
   if (!isInviteLink) return null;
 
   return (
-    <div className="flex flex-col gap-4" data-testid="accept-invite-session-conflict">
-      <p className="text-sm font-medium text-foreground">{t('acceptSignedInAs', { email })}</p>
-      <p className="text-sm text-muted-foreground">{t('acceptSignedInBody')}</p>
-      <Button type="button" onClick={signOutAndContinue} disabled={phase === 'signingOut'}>
-        {phase === 'signingOut' ? t('acceptSigningOut') : t('acceptSignOutContinue')}
-      </Button>
-      <Button type="button" variant="ghost" onClick={() => router.replace('/dashboard')}>
-        {t('acceptKeepSession')}
-      </Button>
+    <div data-testid="accept-invite-session-conflict">
+      <div className={EYEBROW}>{t('acceptGateEyebrow')}</div>
+      <h1 className={TITLE}>
+        {t.rich('acceptGateTitle', { em: (c) => <em className={ACCENT}>{c}</em> })}
+      </h1>
+      <SignedInCard email={email} />
+      <p className="mb-0 mt-3 text-sm leading-[1.55] text-[var(--ink-3)]">
+        {t('acceptSignedInBody')}
+      </p>
+      <div className="mt-5 grid gap-2">
+        <button
+          type="button"
+          onClick={signOutAndContinue}
+          disabled={phase === 'signingOut'}
+          className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[var(--ink)] px-4 text-[14.5px] font-medium text-[var(--paper)] disabled:bg-[var(--ink-4)]"
+        >
+          {phase === 'signingOut' ? t('acceptSigningOut') : t('acceptSignOutContinue')}
+        </button>
+        <button
+          type="button"
+          onClick={() => router.replace('/dashboard')}
+          className="flex min-h-[46px] w-full items-center justify-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3.5 text-[13.5px] font-medium text-[var(--ink-2)] hover:bg-[var(--paper)]"
+        >
+          {t('acceptKeepSession')}
+        </button>
+      </div>
     </div>
   );
 };

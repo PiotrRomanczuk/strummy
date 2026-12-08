@@ -73,8 +73,11 @@ jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
 
 let authed: AuthedProfile;
 jest.mock('@/lib/auth/withApiAuth', () => ({
-  withApiAuth: (req: Request, handler: (a: AuthedProfile, r: Request) => Promise<Response>) =>
-    handler(authed, req),
+  withApiAuth: (
+    req: Request,
+    _options: unknown,
+    handler: (a: AuthedProfile, r: Request) => Promise<Response>
+  ) => handler(authed, req),
 }));
 
 const as = (profileId: string, roles: Partial<AuthedProfile['roles']>): AuthedProfile => ({
