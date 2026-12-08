@@ -3,7 +3,7 @@
 // paths) that the caller must never see; the response says what happened in our
 // words and the detail goes to the log. Counted: a `NextResponse.json(` /
 // `Response.json(` call in app/api/ whose arguments contain `error.message`
-// (also err / e, `?.`, `(error as X).message`), and, in files starting with the
+// (also err / e / <op>Error such as insertError, `?.`, `(error as X).message`), and, in files starting with the
 // use server directive, a `return { ... }` whose `error:` value contains one.
 // One item per occurrence, `<path>#<n>` (n = ordinal in the file).
 import { balancedBody, stripComments } from './object-keys.mjs';
@@ -15,7 +15,7 @@ const EXCLUDED = /(\.(test|spec)\.tsx?$)|(^|\/)__tests__\/|(^|\/)__mocks__\/|^li
 const USE_SERVER = /^\s*(['"])use server\1/;
 const RESPONSE_JSON = /\b(?:NextResponse|Response)\s*\.\s*json\s*\(/g;
 const RETURN_LITERAL = /\breturn\s*\{/g;
-const MESSAGE = String.raw`(?:\b(?:error|err|e)|\(\s*(?:error|err|e)\s+as\s+[\w.]+\s*\))\s*\??\.\s*message\b`;
+const MESSAGE = String.raw`(?:\b(?:\w*[eE]rr(?:or)?|e)\b|\(\s*(?:\w*[eE]rr(?:or)?|e)\s+as\s+[\w.]+\s*\))\s*\??\.\s*message\b`;
 const ANY_MESSAGE = new RegExp(MESSAGE);
 const ERROR_VALUE = new RegExp(String.raw`\berror\s*:[^,}]*${MESSAGE}`);
 

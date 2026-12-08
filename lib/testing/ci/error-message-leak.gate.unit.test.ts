@@ -31,6 +31,18 @@ describe('check-gates error-message-leak: counted', () => {
     expect(r.out).toContain('new: app/api/b/route.ts#1');
   });
 
+  it('counts errors named after the operation, such as insertError.message', () => {
+    fx.put('app/api/c/route.ts', 'C(NextResponse.json({ error: insertError.message }));\n');
+    fx.put('app/api/d/route.ts', 'D(NextResponse.json({ error: usersError?.message }));\n');
+    fx.put('app/actions/x.ts', ACTION('return { error: dbError.message };'));
+    const r = fx.run();
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('1 -> 4');
+    expect(r.out).toContain('new: app/api/c/route.ts#1');
+    expect(r.out).toContain('new: app/api/d/route.ts#1');
+    expect(r.out).toContain('new: app/actions/x.ts#1');
+  });
+
   it('counts optional chaining, casts, ternaries and template strings', () => {
     fx.put(
       'app/api/a/route.ts',
