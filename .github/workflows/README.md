@@ -1,7 +1,8 @@
 # GitHub Actions CI/CD
 
-Seven workflow files: `ci.yml` and `e2e.yml` run on every PR and every push to
-the long-lived branches; `deploy-db.yml` migrates each branch's own database
+Eight workflow files: `ci.yml`, `e2e.yml` and `rls-hosted.yml` (the required
+`RLS policies` check) run on PRs and on pushes to `main` (`ci.yml` also on
+`dev` and `test`); `deploy-db.yml` migrates each branch's own database
 after a push to `dev`, `test` or `main` (plus an hourly fallback on `main`);
 `e2e-test.yml` runs the suite against StrummyTest nightly (self-hosted `uwh`
 runner, zero billed minutes); `nightly-e2e.yml` runs the full suite against dev,
@@ -92,9 +93,10 @@ test:flows` — `tests/flows/` F01–F11, the definition of basic full
   `database.types.ts` vs the schema the branch's own migrations build in a
   scratch database (not the shared dev stack, which may hold other open PRs'
   migrations — #1100).
-- **rls** (`RLS policies`, **required**): RLS policy suites against the real
-  dev database — ungated, runs on every PR (~20s, free). The only automated
-  tests other than `bruno` that hit a real database.
+- **rls** (`RLS policies (elite, manual)`, dispatch only since 2026-12-07): the
+  RLS suites against the shared dev database on the self-hosted runner — a
+  second opinion and the way back if the hosted job fails for reasons of its
+  own. The required `RLS policies` check runs in `rls-hosted.yml` (below).
 
 The three schema checks cover one triangle and none of them substitutes for
 another: `db-parity` = prod vs dev, `types-drift` = generated types vs the branch's
@@ -112,6 +114,31 @@ stay strict. A migration nobody applied changes nothing; an object no open PR
 explains still fails (#1100). `types-drift` sidesteps the question: it generates
 the types from the branch's migrations alone, in the dev container, whichever
 branch the PR targets.
+
+## `rls-hosted.yml` — `RLS policies` (**required**) on a hosted runner (since 2026-12-07, #3059)
+
+The only Jest suites that hit a real database: every other Jest suite mocks
+the Supabase client, which cannot fail on an RLS policy. Every PR
+into `dev`/`test`/`main` (`edited` included, as in `e2e.yml`), every push to
+`main` and on dispatch, `ubuntu-latest` only: the Supabase CLI (2.122.1)
+starts a throwaway stack inside the job on ports 553xx (Postgres, GoTrue,
+PostgREST, Kong, Mailpit; production's image versions), `supabase/migrations`
+is applied with psql the way `migrate-db.sh` does it, the E2E role logins and
+one song are seeded, then `npm run test:rls` runs with the same assertion the
+self-hosted job had. About 5.5 min per run, no queue; a fresh database per run,
+so a cancelled run leaves nothing behind for the next one. No secret, no
+`vars`, `contents: read`, no self-hosted runner — so forks and Dependabot may
+run it; keep it that way. The job summary records the minutes (stack vs
+tests). The pilot's measurements: `docs/manual-tests/2026-12-07-ci-rls-hosted-pilot.html`.
+
+Way back: `gh workflow run e2e.yml --ref <branch>` runs the old job
+(`RLS policies (elite, manual)`) against the dev stack. To make it the
+required check again, give it back its name and `if:` in `e2e.yml` and rename
+the job here in the same commit — never two `RLS policies` jobs at once.
+
+`check:workflow-runners` (ci.yml) fails any `runs-on` other than a standard
+x64 Linux label (`ubuntu-latest`, `-26.04`, `-24.04`, `-22.04`) or a
+self-hosted set: larger runners are billed even on a public repo.
 
 ## `deploy-db.yml` — each branch's migrations to its own database
 

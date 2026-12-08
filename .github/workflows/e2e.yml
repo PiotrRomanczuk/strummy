@@ -33,11 +33,11 @@ name: E2E
 # General → require approval for all outside collaborators) should also be on;
 # this job-level guard is what still holds if that setting is ever changed.
 #
-# The `rls` job is the deliberate exception to the label gate. It needs the dev
-# database (so it cannot live in ci.yml) but costs ~20s of free self-hosted
-# time, and its entire value is catching identity/policy regressions the moment
-# they land instead of whenever someone remembers to apply a label. Billed
-# minutes: still zero.
+# The required check "RLS policies" left this file on 2026-12-07 (#3059): it
+# runs in rls-hosted.yml on a GitHub-hosted runner against a fresh stack, on
+# every PR, with no secret and no queue. The `rls` job below is the old
+# self-hosted version, kept as "RLS policies (elite, manual)" for a second
+# opinion against the shared dev database; it runs only on workflow_dispatch.
 on:
   workflow_dispatch:
   push:
@@ -461,17 +461,10 @@ jobs:
             replay-check/migration-replay.log
           retention-days: 14
 
-  # The only automated tests that touch a real database. Every other suite in
-  # the repo aliases @supabase/supabase-js to a mock, which cannot fail on an
-  # RLS policy or on an id compared in the wrong space — the class of bug that
-  # reached production twice in July 2026.
-  #
-  # Unlabelled by design (see the header): ~20s, free, runs on every PR.
   # Generated DB types must match the live schema. Lives here, not ci.yml,
-  # because it needs the dev database — same rationale (and cost: zero) as the
-  # rls job above. Ungated for the same reason: the failure it catches is a
-  # silent runtime 42703, and catching it whenever someone remembers a label
-  # is not catching it.
+  # because it needs the dev database (self-hosted, cost: zero). Ungated: the
+  # failure it catches is a silent runtime 42703, and catching it whenever
+  # someone remembers a label is not catching it.
   types-drift:
     name: DB types drift
     needs: [guard]
@@ -618,10 +611,16 @@ jobs:
           path: bruno-check/bruno-results-local.json
           retention-days: 14
 
+  # Manual since 2026-12-07 (#3059): the required "RLS policies" check runs in
+  # rls-hosted.yml. This copy runs the same suites against the shared dev
+  # database on uwh, only on dispatch (`gh workflow run e2e.yml --ref <branch>`,
+  # which starts this workflow's other dispatch jobs too). Its name must differ
+  # from the required check's: two "RLS policies" runs on one commit would make
+  # that check ambiguous. No other job needs this one.
   rls:
-    name: RLS policies
+    name: RLS policies (elite, manual)
     needs: [guard]
-    if: needs.guard.outputs.trusted == 'true'
+    if: needs.guard.outputs.trusted == 'true' && github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, e2e]
     timeout-minutes: 10
     steps:
