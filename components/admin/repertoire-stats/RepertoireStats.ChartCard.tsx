@@ -44,7 +44,7 @@ export function RepertoireStatsChartCard({
               type="button"
               aria-pressed={isTable === option}
               onClick={() => setIsTable(option)}
-              className={`px-2.5 py-1.5 text-[12px] ${isTable === option ? 'bg-[var(--rule-2)] font-medium text-[var(--ink)]' : 'text-[var(--ink-3)]'}`}
+              className={`px-2.5 py-1.5 max-md:inline-flex max-md:min-h-11 max-md:items-center text-[12px] ${isTable === option ? 'bg-[var(--rule-2)] font-medium text-[var(--ink)]' : 'text-[var(--ink-3)]'}`}
             >
               {t(option ? 'table' : 'chart')}
             </button>

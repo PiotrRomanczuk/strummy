@@ -1,10 +1,13 @@
 import { RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+
 import { formatNote } from '@/lib/music-theory';
 
 import { FRET_COLUMNS } from './fretboard.helpers';
 import { FretboardSVG } from './FretboardSVG';
+import { BOARD_GEOMETRY } from './fretboard.constants';
 import { card } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -12,6 +15,8 @@ import type { FretboardExplorerApi } from './useFretboardExplorer';
 export const FretboardBoard = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   const selected = fb.selected;
+  // Same breakpoint as the full-size scroller in design-tokens.css.
+  const isScrolled = useMediaQuery('(max-width: 860px)');
 
   return (
     <div style={{ minWidth: 0 }}>
@@ -34,6 +39,7 @@ export const FretboardBoard = ({ fb }: { fb: FretboardExplorerApi }) => {
             playingCell={fb.playback.playingCell}
             selectedCell={fb.selected}
             onSelect={fb.selectCell}
+            height={isScrolled ? BOARD_GEOMETRY.scrollHeight : undefined}
           />
         </div>
 

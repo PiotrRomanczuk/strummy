@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Typed session and browser Supabase clients (#3014)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Typed session and browser Supabase clients (#3014)</h1>
+    <p>
+      Branch <code>refactor/be-typed-clients</code>, base <code>origin/dev</code> 42893182. No
+      migration, no database access.
+    </p>
+
+    <h2>Why</h2>
+    <p>
+      The session client (<code>lib/supabase/server.ts</code>) and the browser client
+      (<code>lib/supabase/client.ts</code>) have no <code>&lt;Database&gt;</code> generic, so a
+      query against a missing table or column compiles and fails in Postgres. Giving both the
+      generic surfaced <strong>167 type errors in 62 files</strong>; 98 of them are real schema
+      mismatches (tables that no longer exist, renamed columns, enum values that do not exist). Too
+      many for one PR, so the typed client arrives beside the untyped one and code moves over one
+      area at a time.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>File</th>
+        <th>Change</th>
+      </tr>
+      <tr>
+        <td><code>lib/supabase/typed-client.ts</code></td>
+        <td>Type <code>TypedSupabaseClient = SupabaseClient&lt;Database&gt;</code>.</td>
+      </tr>
+      <tr>
+        <td><code>lib/supabase/typed-server.ts</code></td>
+        <td>
+          <code>createTypedClient()</code>: the session client, typed. Delegates to
+          <code>createClient()</code> of <code>./server</code>, so tests that mock
+          <code>@/lib/supabase/server</code> keep working unchanged.
+        </td>
+      </tr>
+      <tr>
+        <td><code>lib/supabase/typed-browser.ts</code></td>
+        <td><code>createTypedBrowserClient()</code>: the browser client, typed. Not used yet.</td>
+      </tr>
+      <tr>
+        <td><code>lib/supabase/typed-client.type-test.ts</code></td>
+        <td>
+          Type test compiled by <code>npm run typecheck</code>: six
+          <code>@ts-expect-error</code> cases (missing table, missing column in a filter and in an
+          update, enum value outside the enum, select of a missing column). If the generic is lost,
+          typecheck fails with TS2578.
+        </td>
+      </tr>
+      <tr>
+        <td><code>scripts/ci/check-structure.sh</code></td>
+        <td>
+          C5 skips <code>*.type-test.ts</code> (compiled, never imported), like
+          <code>*.test.ts</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>app/api/users/route.ts</code>, <code>app/api/users/[id]/route.ts</code>,
+          <code>app/api/users/profile/route.ts</code>
+        </td>
+        <td>
+          Pilot area on the typed client. Profile update payloads are typed as
+          <code>TablesUpdate&lt;'profiles'&gt;</code> instead of
+          <code>Record&lt;string, unknown&gt;</code>.
+          <code>GET /api/users?studentStatus=</code> accepts <code>active</code>,
+          <code>archived</code>, <code>all</code> or nothing; any other value now returns 400
+          instead of a 500 from Postgres.
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/api/users/route.unit.test.ts</code></td>
+        <td>
+          Three tests for the <code>studentStatus</code> filter (enum value filters,
+          <code>all</code>/empty do not, unknown value is 400 before any query).
+        </td>
+      </tr>
+    </table>
+
+    <h2>How to test manually</h2>
+    <ol>
+      <li><code>npm run typecheck</code>: clean.</li>
+      <li>
+        In <code>lib/supabase/typed-client.ts</code> change
+        <code>SupabaseClient&lt;Database&gt;</code> to <code>SupabaseClient</code> and run
+        <code>npm run typecheck</code>: six TS2578 errors in <code>typed-client.type-test.ts</code>.
+        Revert.
+      </li>
+      <li>
+        <code>npm run dev</code> against the dev stack, sign in as the admin, open People
+        (<code>/dashboard/users</code>): the list loads; the student-status filter (active /
+        archived / all) still filters.
+      </li>
+      <li>
+        Same session, in the browser: <code>/api/users?studentStatus=archived</code> returns only
+        archived students; <code>/api/users?studentStatus=pending</code> returns
+        <code>400 {"error":"Invalid studentStatus"}</code>; <code>/api/users</code> returns
+        everyone.
+      </li>
+      <li>
+        Settings, edit your name and phone (PUT <code>/api/users/profile</code>), and as admin edit
+        a student (PUT <code>/api/users/[id]</code>): both save as before.
+      </li>
+    </ol>
+
+    <h2>Automated results</h2>
+    <ul>
+      <li><code>npm run typecheck</code>: 0 errors.</li>
+      <li>
+        <code>npx jest app/api/users __tests__/api/users</code>: all pass, including the three new
+        tests.
+      </li>
+      <li><code>npm test</code>: 576 suites, 7683 passed, 1 skipped.</li>
+      <li>
+        <code>npm run lint</code>: 0 errors; <code>npm run check:lint-baseline</code>: OK (809
+        warnings, baseline 810); <code>npm run check:structure:strict</code>: no new findings.
+      </li>
+      <li><code>npm run build</code>: compiled, TypeScript step clean, 94 static pages.</li>
+    </ul>
+
+    <h2>Not in this change</h2>
+    <ul>
+      <li>
+        The other areas. The plan, ordered by error count, and the full list of real schema errors
+        are in the planner vault
+        (<code>3-Zasoby/analysis/2026-12-06-strummy-standardy-backend/tsc-typed-clients-summary.json</code>).
+      </li>
+      <li>
+        <code>toProfileColumns()</code> (<code>schemas/StudentIntakeSchema.ts</code>) still returns
+        <code>Record&lt;string, string | number&gt;</code>, so its keys are not checked against
+        <code>profiles</code>.
+      </li>
+    </ul>
+  </body>
+</html>

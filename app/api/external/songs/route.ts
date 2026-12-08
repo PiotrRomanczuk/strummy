@@ -29,7 +29,7 @@ const isSongKey = (value: string): value is SongKey =>
  */
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { searchParams } = new URL(request.url);
 
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     try {
       // The admin client below skips RLS, so the rule songs_update_staff
       // enforces for in-app writes is checked here: staff only.

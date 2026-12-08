@@ -49,7 +49,9 @@ function SectionBody({ sourceId, row, labels }: BodyProps) {
       return (
         <div className="space-y-2">
           <LabRecordFields row={row} />
-          {Array.isArray(row.chords) && <p className="font-mono text-xs">{row.chords.join('  ')}</p>}
+          {Array.isArray(row.chords) && (
+            <p className="font-mono text-xs">{row.chords.join('  ')}</p>
+          )}
         </div>
       );
     case 'mcgill-billboard':
@@ -58,7 +60,9 @@ function SectionBody({ sourceId, row, labels }: BodyProps) {
           <LabRecordFields row={row} />
           {typeof row.salami_chords === 'string' && (
             <details>
-              <summary className="cursor-pointer text-xs text-muted-foreground">{labels.annotation}</summary>
+              <summary className="cursor-pointer text-xs text-muted-foreground max-md:py-[14px]">
+                {labels.annotation}
+              </summary>
               <pre className="mt-2 max-h-80 overflow-auto rounded bg-muted p-2 text-[11px] dark:bg-muted/50">
                 {row.salami_chords}
               </pre>
@@ -80,7 +84,9 @@ export async function LabEntitySection({ sourceId, label, value }: Props) {
     <section className="space-y-3 rounded-md border p-4 dark:border-input" aria-label={label}>
       <h2 className="text-base font-semibold">
         {label}
-        {rows.length > 1 && <span className="ml-2 text-xs text-muted-foreground">×{rows.length}</span>}
+        {rows.length > 1 && (
+          <span className="ml-2 text-xs text-muted-foreground">×{rows.length}</span>
+        )}
       </h2>
       {rows.map((row, index) => (
         <div key={index} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0">

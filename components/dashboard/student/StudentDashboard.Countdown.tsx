@@ -122,6 +122,7 @@ export async function StudentCountdown({ lesson, week, now }: Props) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <Link
+          className="ui-tap"
           href="/dashboard/practice"
           style={{
             padding: '12px 20px',

@@ -66,7 +66,10 @@ function PracticeRow({
         <div className="flex items-center gap-2 text-sm font-medium">
           <Music className="h-4 w-4 shrink-0 text-muted-foreground" />
           {session.song ? (
-            <Link href={`/dashboard/songs/${session.song.id}`} className="truncate hover:underline">
+            <Link
+              href={`/dashboard/songs/${session.song.id}`}
+              className="truncate hover:underline max-md:py-3"
+            >
               {session.song.title}
             </Link>
           ) : (

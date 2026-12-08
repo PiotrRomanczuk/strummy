@@ -21,11 +21,14 @@ export async function LabSources({ sources }: Props) {
             <h2 className="text-lg font-semibold tracking-tight">{t(`groups.${group}`)}</h2>
             <ul className="divide-y rounded-md border">
               {inGroup.map((source) => (
-                <li key={source.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-6">
+                <li
+                  key={source.id}
+                  className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-6"
+                >
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`${LAB_PATH}/sources/${source.id}`}
-                      className="font-medium text-foreground underline-offset-2 hover:underline"
+                      className="font-medium text-foreground underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
                     >
                       {source.label}
                     </Link>

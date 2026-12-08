@@ -13,7 +13,7 @@ const statBox = {
 
 const tagStyle = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   padding: '4px 9px',
   background: 'var(--paper)',
   border: '1px solid var(--rule)',
@@ -28,7 +28,7 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 8.5,
+        fontSize: 11,
         color: 'var(--ink-4)',
         textTransform: 'uppercase',
         letterSpacing: '.12em',
@@ -70,7 +70,7 @@ export const SongsListPanelHero = ({ song, title, t }: Props) => {
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--gold-2)',
           textTransform: 'uppercase',
           letterSpacing: '.14em',

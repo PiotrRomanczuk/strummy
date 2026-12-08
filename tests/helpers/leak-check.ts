@@ -37,6 +37,19 @@ export const DERIVED_TABLES = new Set([
   'user_history',
 ]);
 
+/**
+ * Rows of a watched table that a trigger derives from another table's rows.
+ * A spec that only changes a setting can make the trigger delete and re-insert
+ * such a row: it is new, but nobody created it. `lesson_credit_entries` with
+ * `reason = 'lesson'` mirror lessons (`sync_lesson_credit_entry`,
+ * `rebuild_lesson_credit_entries`); billing.spec.ts moves the billing start and
+ * back, which re-inserts the entry of every older counted lesson. Manual,
+ * purchase and refund entries stay watched.
+ */
+export const DERIVED_ROWS: Record<string, { column: string; value: string }> = {
+  lesson_credit_entries: { column: 'reason', value: 'lesson' },
+};
+
 const LABEL_COLUMNS = ['title', 'name', 'email', 'full_name', 'label'];
 const SAMPLE = 20;
 
@@ -80,11 +93,10 @@ async function leaksOf(
   since: string
 ): Promise<Leak | null> {
   const columns = table.label ? `id, ${table.label}` : 'id';
-  const { data, count, error } = await db
-    .from(table.name)
-    .select(columns, { count: 'exact' })
-    .gte('created_at', since)
-    .limit(SAMPLE);
+  const derived = DERIVED_ROWS[table.name];
+  let query = db.from(table.name).select(columns, { count: 'exact' }).gte('created_at', since);
+  if (derived) query = query.neq(derived.column, derived.value);
+  const { data, count, error } = await query.limit(SAMPLE);
   if (error) throw new Error(`leak check: ${table.name}: ${error.message}`);
   if (!count) return null;
   const rows = (data as unknown as Record<string, unknown>[]).map((row) => ({

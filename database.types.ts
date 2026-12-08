@@ -4307,6 +4307,96 @@ export type Database = {
           },
         ]
       }
+      song_week_projects: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          owner_id: string
+          published_at: string | null
+          song_id: string
+          updated_at: string
+          week_start: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          published_at?: string | null
+          song_id: string
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          published_at?: string | null
+          song_id?: string
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
       songs: {
         Row: {
           audio_files: Json | null
@@ -6202,6 +6292,14 @@ export type Database = {
       }
       mark_overdue_assignments: { Args: never; Returns: number }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      profiles_invite_status: {
+        Args: { p_profile_ids: string[] }
+        Returns: {
+          has_credential: boolean
+          invite_sent_at: string
+          profile_id: string
+        }[]
+      }
       profiles_signed_in: {
         Args: { p_profile_ids: string[] }
         Returns: {
@@ -6505,6 +6603,7 @@ export type Database = {
         | "calendar_conflict_alert"
         | "webhook_expiration_notice"
         | "admin_error_alert"
+        | "student_joined"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -6805,6 +6904,7 @@ export const Constants = {
         "calendar_conflict_alert",
         "webhook_expiration_notice",
         "admin_error_alert",
+        "student_joined",
       ],
       song_progress_status: [
         "to_learn",

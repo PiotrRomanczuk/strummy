@@ -46,6 +46,7 @@ function createMockAdmin(resolve: Resolver): { admin: Admin; calls: Call[] } {
       }),
       eq: filter('eq'),
       is: filter('is'),
+      neq: filter('neq'),
       gte: filter('gte'),
       lte: filter('lte'),
       or: filter('or'),
@@ -109,6 +110,8 @@ describe('ingestTranscript', () => {
       student: { id: 'student-1', name: 'Jan Kowalski' },
     });
     expect(calls.some((c) => c.table === 'lessons' && c.op === 'insert')).toBe(false);
+    const lookup = calls.find((c) => c.table === 'lessons' && c.op === 'select');
+    expect(lookup?.filters.status).toBe('CANCELLED'); // neq: a cancelled lesson is never matched
     const insert = calls.find((c) => c.table === 'lesson_transcripts' && c.op === 'insert');
     expect(insert?.payload).toMatchObject({
       lesson_id: 'lesson-near',
@@ -118,7 +121,7 @@ describe('ingestTranscript', () => {
     });
   });
 
-  it('creates a COMPLETED lesson when nothing is scheduled within ±90 min', async () => {
+  it('creates an unconfirmed (SCHEDULED) lesson when nothing is scheduled within ±90 min', async () => {
     const { admin, calls } = createMockAdmin((call) => {
       if (call.table === 'profiles') return ok([STUDENT]);
       if (call.table === 'lessons' && call.op === 'select') return ok([]);
@@ -141,7 +144,7 @@ describe('ingestTranscript', () => {
       scheduled_at: baseInput.started_at,
       duration_minutes: 45,
       title: 'Lekcja 2026-10-13',
-      status: 'COMPLETED',
+      status: 'SCHEDULED',
     });
   });
 

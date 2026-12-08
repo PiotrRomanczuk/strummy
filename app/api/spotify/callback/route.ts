@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import {
   SPOTIFY_TOKEN_COOKIE,
   SPOTIFY_TOKEN_COOKIE_MAX_AGE_SECONDS,
   SPOTIFY_TOKEN_COOKIE_PATH,
 } from '@/lib/spotify-token-handoff';
+
+const TOKEN_EXCHANGE_TIMEOUT_MS = 10_000;
 
 /**
  * GET /api/spotify/callback?code=...
@@ -40,8 +43,11 @@ export async function GET(request: Request) {
   }
 
   // Exchange code for tokens
-  const tokenResponse = await fetch('https://accounts.spotify.com/api/token', {
+  // Authorization codes are single-use: time limit only, never retry.
+  const tokenResponse = await fetchWithTimeout('https://accounts.spotify.com/api/token', {
     method: 'POST',
+    timeoutMs: TOKEN_EXCHANGE_TIMEOUT_MS,
+    retries: 0,
     headers: {
       Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
       'Content-Type': 'application/x-www-form-urlencoded',

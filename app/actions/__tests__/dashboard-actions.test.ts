@@ -102,8 +102,37 @@ const mockResetPasswordForEmail = jest.fn(
   (_email: string, _opts: unknown): Promise<{ error: unknown }> => Promise.resolve({ error: null })
 );
 
+const mockAdminDelete = jest.fn();
+const mockAdminInsert = jest.fn();
+const mockAdminInsertSingle = jest.fn(() =>
+  Promise.resolve({ data: { id: 'new-shadow-profile-id' } as unknown, error: null as unknown })
+);
+const mockAdminRpc = jest.fn((_fn: string, _args: unknown) => Promise.resolve({ error: null }));
+
+// The shadow-profile address lookup and the teacher–student relation are the
+// database's answers; here they are faked per test (the real ones run on the
+// dev stack in the *.rls.test.ts suites).
+const mockFindProfileByEmail = jest.fn();
+jest.mock('@/lib/services/profile-email-lookup', () => ({
+  ...jest.requireActual('@/lib/services/profile-email-lookup'),
+  findProfileByEmail: (...args: unknown[]) => mockFindProfileByEmail(...args),
+}));
+const mockCanActOnStudent = jest.fn();
+const mockGetTeacherStudentIds = jest.fn();
+jest.mock('@/lib/access/teacher-student-check', () => ({
+  canActOnStudent: (...args: unknown[]) => mockCanActOnStudent(...args),
+  getTeacherStudentIds: (...args: unknown[]) => mockGetTeacherStudentIds(...args),
+}));
+
+beforeEach(() => {
+  mockFindProfileByEmail.mockResolvedValue(null);
+  mockCanActOnStudent.mockResolvedValue(true);
+  mockGetTeacherStudentIds.mockResolvedValue([]);
+});
+
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
+    rpc: (fn: string, args: unknown) => mockAdminRpc(fn, args),
     auth: {
       resetPasswordForEmail: (email: string, opts: unknown) =>
         mockResetPasswordForEmail(email, opts),
@@ -129,6 +158,14 @@ jest.mock('@/lib/supabase/admin', () => ({
       upsert: (data: unknown, options?: unknown) => {
         mockAdminUpsert(data, options);
         return Promise.resolve({ error: null });
+      },
+      delete: () => {
+        mockAdminDelete();
+        return { eq: () => Promise.resolve({ error: null }) };
+      },
+      insert: (row: unknown) => {
+        mockAdminInsert(row);
+        return { select: () => ({ single: () => mockAdminInsertSingle() }) };
       },
       select: (fields: string) => {
         mockAdminSelect(fields);
@@ -346,56 +383,100 @@ describe('createShadowUser - Authorization Tests', () => {
     jest.clearAllMocks();
   });
 
-  it('should allow admin to create shadow user', async () => {
+  /** Nothing an existing profile could be changed by, and no sign-in account. */
+  function expectNoExistingProfileTouched() {
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+    expect(mockAdminUpsert).not.toHaveBeenCalled();
+    expect(mockAdminDelete).not.toHaveBeenCalled();
+    expect(mockAdminGenerateLink).not.toHaveBeenCalled();
+    expect(mockAdminCreateUser).not.toHaveBeenCalled();
+  }
+
+  it('admin: inserts a shadow profile (is_shadow, no user_id) and links no teacher', async () => {
     const adminId = '123e4567-e89b-12d3-a456-426614174000';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: adminId, email: 'admin@example.com' } },
-    });
-
+    mockGetUser.mockResolvedValue({ data: { user: { id: adminId, email: 'admin@example.com' } } });
     mockSingle.mockResolvedValue({
-      data: { is_admin: true, is_teacher: false },
+      data: { id: 'admin-profile', is_admin: true, is_teacher: false },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
+    const result = await createShadowUser('  Shadow@Example.com ');
 
-    mockAdminGenerateLink.mockResolvedValue({
-      data: { user: { id: 'shadow-user-id', email_confirmed_at: null } },
-      error: null,
-    });
-
-    const result = await createShadowUser('shadow@example.com');
-
-    expect(result.success).toBe(true);
-    expect(result.userId).toBe('shadow-user-id');
-    expect(mockAdminUpsert).toHaveBeenCalled();
+    expect(result).toEqual({ success: true, userId: 'new-shadow-profile-id' });
+    // The other insert is the auth_events log line (logShadowUserCreated).
+    const profileRows = mockAdminInsert.mock.calls
+      .map(([inserted]) => inserted as Record<string, unknown>)
+      .filter((inserted) => 'is_shadow' in inserted);
+    expect(profileRows).toHaveLength(1);
+    const row = profileRows[0];
+    expect(row).toEqual(
+      expect.objectContaining({
+        email: 'shadow@example.com',
+        invite_email: 'shadow@example.com',
+        is_shadow: true,
+        is_student: true,
+        is_teacher: false,
+        is_admin: false,
+      })
+    );
+    expect(row.user_id ?? null).toBeNull();
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expectNoExistingProfileTouched();
     // Caller's own admin/teacher check must resolve profiles by `user_id`.
     expect(mockEq).toHaveBeenCalledWith('user_id', adminId);
   });
 
-  it('should allow teacher to create shadow user', async () => {
-    const teacherId = '223e4567-e89b-12d3-a456-426614174001';
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: teacherId, email: 'teacher@example.com' } },
-    });
-
+  it('teacher: creates the shadow profile and links it to the teacher', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'teacher-auth' } } });
     mockSingle.mockResolvedValue({
-      data: { is_admin: false, is_teacher: true },
-    });
-
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
-    mockAdminGenerateLink.mockResolvedValue({
-      data: { user: { id: 'shadow-user-id', email_confirmed_at: null } },
-      error: null,
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
     });
 
     const result = await createShadowUser('shadow@example.com');
 
-    expect(result.success).toBe(true);
+    expect(result.userId).toBe('new-shadow-profile-id');
+    expect(mockAdminInsert).toHaveBeenCalledWith(expect.objectContaining({ is_shadow: true }));
+    expect(mockAdminRpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
+      p_teacher_id: 'teacher-profile',
+      p_student_id: 'new-shadow-profile-id',
+      p_source: 'created',
+    });
+    expectNoExistingProfileTouched();
+  });
+
+  it('an address a profile already holds: refused, and that profile is not modified', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'teacher-auth' } } });
+    mockSingle.mockResolvedValue({
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
+    });
+    mockFindProfileByEmail.mockResolvedValue({
+      id: 'existing',
+      is_student: true,
+      is_parent: false,
+    });
+
+    await expect(createShadowUser('taken@example.com')).rejects.toThrow(
+      'A profile with this email address already exists'
+    );
+    expect(mockAdminInsert).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expectNoExistingProfileTouched();
+  });
+
+  it('a failed insert (e.g. a concurrent duplicate) is reported, nothing else is written', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'teacher-auth' } } });
+    mockSingle.mockResolvedValue({
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
+    });
+    mockAdminInsertSingle.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'duplicate key value violates unique constraint' },
+    });
+
+    await expect(createShadowUser('race@example.com')).rejects.toThrow(
+      'Failed to create the student profile'
+    );
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expectNoExistingProfileTouched();
   });
 
   it('should reject student attempting to create shadow user', async () => {
@@ -405,13 +486,15 @@ describe('createShadowUser - Authorization Tests', () => {
     });
 
     mockSingle.mockResolvedValue({
-      data: { is_admin: false, is_teacher: false },
+      data: { id: 'student-profile', is_admin: false, is_teacher: false },
     });
 
     await expect(createShadowUser('shadow@example.com')).rejects.toThrow(
       'Unauthorized: Only teachers and admins can create shadow users'
     );
 
+    expect(mockFindProfileByEmail).not.toHaveBeenCalled();
+    expect(mockAdminInsert).not.toHaveBeenCalled();
     expect(mockAdminGenerateLink).not.toHaveBeenCalled();
     expect(mockAdminCreateUser).not.toHaveBeenCalled();
   });
@@ -486,7 +569,9 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
       data: { user: { id: teacherId, email: 'teacher@example.com' } },
     });
     // Caller authorization check (RLS client, profiles.user_id = auth id).
-    mockSingle.mockResolvedValue({ data: { is_admin: false, is_teacher: true } });
+    mockSingle.mockResolvedValue({
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
+    });
     mockAdminInviteUserByEmail.mockResolvedValue({ data: {}, error: null });
   });
 
@@ -700,5 +785,75 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
       'Unauthorized: Only admins and teachers can send invites'
     );
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendUserInvite / inviteShadowUser - only the teacher’s own students', () => {
+  const shadowRow = {
+    email: 'placeholder@shadow.internal',
+    is_shadow: true,
+    invite_email: 'real.student@example.com',
+    user_id: null,
+    full_name: 'Student',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'teacher-auth' } } });
+    mockSingle.mockResolvedValue({
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
+    });
+    mockAdminInviteUserByEmail.mockResolvedValue({ data: {}, error: null });
+  });
+
+  it("refuses a teacher inviting another teacher's student, before any admin read", async () => {
+    mockCanActOnStudent.mockResolvedValue(false);
+
+    await expect(sendUserInvite('other-teachers-student')).rejects.toThrow(
+      'You can only invite your own students'
+    );
+    expect(mockCanActOnStudent).toHaveBeenCalledWith(
+      expect.anything(),
+      { profileId: 'teacher-profile', isAdmin: false },
+      'other-teachers-student'
+    );
+    expect(mockAdminSelect).not.toHaveBeenCalled();
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses inviteShadowUser for another teacher's student without writing invite_email", async () => {
+    mockCanActOnStudent.mockResolvedValue(false);
+
+    await expect(inviteShadowUser('other-teachers-student', 'x@example.com')).rejects.toThrow(
+      'You can only invite your own students'
+    );
+    expect(mockRlsUpdate).not.toHaveBeenCalled();
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it('lets a teacher invite their own student', async () => {
+    mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
+
+    await expect(sendUserInvite('own-student')).resolves.toEqual(
+      expect.objectContaining({ success: true })
+    );
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
+      'real.student@example.com',
+      expect.anything()
+    );
+  });
+
+  it('lets an admin invite anyone, without asking the relation', async () => {
+    mockSingle.mockResolvedValue({
+      data: { id: 'admin-profile', is_admin: true, is_teacher: false },
+    });
+    mockCanActOnStudent.mockResolvedValue(false);
+    mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
+
+    await expect(sendUserInvite('any-student')).resolves.toEqual(
+      expect.objectContaining({ success: true })
+    );
+    expect(mockCanActOnStudent).not.toHaveBeenCalled();
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalled();
   });
 });

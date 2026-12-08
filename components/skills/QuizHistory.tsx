@@ -135,7 +135,7 @@ export async function QuizHistory({ history }: { history: ChordQuizHistory }) {
               alignItems: 'center',
               gap: 6,
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-4)',
             }}
           >
@@ -168,7 +168,7 @@ export async function QuizHistory({ history }: { history: ChordQuizHistory }) {
             justifyContent: 'space-between',
             marginTop: 12,
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-4)',
             maxWidth: 12 * 18,
           }}

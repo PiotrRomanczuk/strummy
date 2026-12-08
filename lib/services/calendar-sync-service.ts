@@ -11,6 +11,7 @@
  * for every calendar attendee; two paths for one job is how they drifted.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAndSyncRecentEvents } from '@/lib/services/google-calendar-sync';
 import { logger } from '@/lib/logger';

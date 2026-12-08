@@ -191,10 +191,7 @@ describe('buildUserQuery', () => {
 
     buildUserQuery(mockSupabase as unknown as SupabaseClient, 'no-role-id', noRoleProfile);
 
-    expect(mockQuery.eq).toHaveBeenCalledWith(
-      'id',
-      '00000000-0000-0000-0000-000000000000'
-    );
+    expect(mockQuery.eq).toHaveBeenCalledWith('id', '00000000-0000-0000-0000-000000000000');
   });
 });
 
@@ -220,9 +217,7 @@ describe('applyUserFilters', () => {
     applyUserFilters(mockQuery, filters);
 
     // Should sanitize % to prevent injection
-    expect(mockQuery.or).toHaveBeenCalledWith(
-      expect.stringContaining('johndoe')
-    );
+    expect(mockQuery.or).toHaveBeenCalledWith(expect.stringContaining('johndoe'));
   });
 
   it('should skip empty search queries', () => {
@@ -327,7 +322,7 @@ describe('applyUserFilters', () => {
 // ============================================================================
 
 describe('getStudentIdsForTeacher', () => {
-  it('should return unique student IDs from lessons', async () => {
+  it('should return unique student IDs from the teacher_students view (active links)', async () => {
     const mockData = [
       { student_id: 'student-1' },
       { student_id: 'student-2' },
@@ -336,8 +331,7 @@ describe('getStudentIdsForTeacher', () => {
 
     const mockQuery = {
       select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      is: jest.fn().mockResolvedValue({ data: mockData }),
+      eq: jest.fn().mockResolvedValue({ data: mockData }),
     };
 
     mockSupabase.from.mockReturnValue(mockQuery);
@@ -348,16 +342,14 @@ describe('getStudentIdsForTeacher', () => {
     );
 
     expect(result).toEqual(['student-1', 'student-2']);
-    expect(mockSupabase.from).toHaveBeenCalledWith('lessons');
+    expect(mockSupabase.from).toHaveBeenCalledWith('teacher_students');
     expect(mockQuery.eq).toHaveBeenCalledWith('teacher_id', 'teacher-id');
-    expect(mockQuery.is).toHaveBeenCalledWith('deleted_at', null);
   });
 
-  it('should handle no lessons', async () => {
+  it('should handle no linked students', async () => {
     const mockQuery = {
       select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      is: jest.fn().mockResolvedValue({ data: null }),
+      eq: jest.fn().mockResolvedValue({ data: null }),
     };
 
     mockSupabase.from.mockReturnValue(mockQuery);
@@ -436,9 +428,7 @@ describe('getUserById', () => {
     const mockQuery = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest
-        .fn()
-        .mockResolvedValue({ data: null, error: { message: 'Database error' } }),
+      single: jest.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }),
     };
 
     mockSupabase.from.mockReturnValue(mockQuery);
@@ -580,10 +570,7 @@ describe('createUserProfile', () => {
 
     mockSupabase.from.mockReturnValue(mockQuery);
 
-    const result = await createUserProfile(
-      mockSupabase as unknown as SupabaseClient,
-      input
-    );
+    const result = await createUserProfile(mockSupabase as unknown as SupabaseClient, input);
 
     expect(result.data).toEqual(input);
     expect(result.error).toBeNull();
@@ -663,10 +650,7 @@ describe('deleteUserProfile', () => {
 
     mockSupabase.from.mockReturnValue(mockQuery);
 
-    const result = await deleteUserProfile(
-      mockSupabase as unknown as SupabaseClient,
-      'user-id'
-    );
+    const result = await deleteUserProfile(mockSupabase as unknown as SupabaseClient, 'user-id');
 
     expect(result.error).toBeNull();
     expect(mockQuery.eq).toHaveBeenCalledWith('id', 'user-id');
