@@ -155,11 +155,8 @@ describeIfRls('song side tables RLS', () => {
       expect(data).toEqual([{ section_type: 'verse' }]);
     });
 
-    // Known bug (#1216), narrower than intended rather than wider: the write policies still look a
-    // teacher up through the retired `user_roles` table and the old `profiles.id = auth.uid()`
-    // identity, so a teacher created today is refused (saveSongSection writes with the user's
-    // client). Drop `it.failing` once the policies use public.is_admin_or_teacher().
-    it.failing('a teacher adds a section', async () => {
+    // The write policy uses public.is_admin_or_teacher() since 20261203190000_song_sections_policies.
+    it('a teacher adds a section', async () => {
       const { error } = await fx.teacherA.client
         .from('song_sections')
         .insert({ song_id: songId, section_type: 'bridge', order_position: 3 });

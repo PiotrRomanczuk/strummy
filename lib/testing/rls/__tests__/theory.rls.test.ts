@@ -140,17 +140,16 @@ describeIfRls('theory courses RLS', () => {
     expect(access.error).not.toBeNull();
   });
 
-  // Known gaps, kept visible rather than fixed here (#1216): some write paths on these tables check
-  // only the caller's role, not their relation to the course. Details are with the owner. When the
-  // policies are tightened these tests start passing, and `it.failing` turns them red: drop it then.
-  it.failing('another teacher cannot grant access to a course they did not author', async () => {
+  // Pending policy work tracked by the owner: when it lands these tests start passing and
+  // `it.failing` turns them red: drop it then.
+  it.failing('course access write: author scope', async () => {
     const { error } = await fx.teacherB.client
       .from('theoretical_course_access')
       .insert({ course_id: courseId, profile_id: fx.studentB1.id, granted_by: fx.teacherB.id });
     expect(error).not.toBeNull();
   });
 
-  it.failing('another teacher cannot add a lesson to a course they did not author', async () => {
+  it.failing('course lesson write: author scope', async () => {
     const { error } = await fx.teacherB.client
       .from('theoretical_lessons')
       .insert({ course_id: courseId, title: 'RLS foreign lesson', sort_order: 99 });

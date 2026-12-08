@@ -102,13 +102,12 @@
     <h2>What the real database showed</h2>
     <ul>
       <li>
-        Two write paths of the theory tables are wider than intended. They are pinned with
+        Two theory-table cases wait for pending policy work and are pinned with
         <code>it.failing</code>; details are with the owner.
       </li>
       <li>
-        <code>song_sections</code> is narrower than intended: the write policies still identify
-        staff the pre-split way, so a teacher created today cannot add a section. Pinned with
-        <code>it.failing</code>.
+        <code>song_sections</code>: a teacher adds a section (write policy on the current role model
+        since <code>20261203190000_song_sections_policies</code>; the marker was removed).
       </li>
       <li>Everything else behaves as the policies say.</li>
     </ul>
@@ -118,7 +117,7 @@
 RLS_TEST_SUPABASE_URL=&lt;dev stack&gt; RLS_TEST_SERVICE_ROLE_KEY=… RLS_TEST_ANON_KEY=… \
   npx jest --config jest.config.rls.ts quiz-skills theory.rls ai.rls song-extras other-tables</pre>
     <p>
-      Expected: 5 suites, 42 tests passed (3 of them <code>it.failing</code>), and global teardown
+      Expected: 5 suites, 42 tests passed (2 of them <code>it.failing</code>), and global teardown
       ends without a "left rows behind" error. When a policy above is fixed, its
       <code>it.failing</code> test turns red: remove the marker in the same PR.
     </p>
