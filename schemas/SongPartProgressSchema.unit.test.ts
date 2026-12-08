@@ -3,8 +3,8 @@ import {
   PRACTICE_TEMPO_MAX,
   PRACTICE_TEMPO_MIN,
   PracticeTempoPercentSchema,
-} from '../PracticeTempoSchema';
-import { SongPartTempoInputSchema } from '../SongPartProgressSchema';
+} from './PracticeTempoSchema';
+import { SongPartTempoInputSchema } from './SongPartProgressSchema';
 
 const STUDENT = '3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6b';
 const SONG = '8d9e0f1a-2b3c-4d5e-8f6a-7b8c9d0e1f2a';
