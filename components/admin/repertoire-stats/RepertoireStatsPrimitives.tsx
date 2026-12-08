@@ -23,7 +23,7 @@ export function StatsLabel({
 }) {
   return (
     <div
-      className={`font-mono text-[10.5px] font-medium uppercase tracking-[0.13em] text-[var(--ink-4)] ${className}`}
+      className={`font-mono text-[11px] font-medium uppercase tracking-[0.13em] text-[var(--ink-4)] ${className}`}
     >
       {children}
     </div>

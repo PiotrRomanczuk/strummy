@@ -119,4 +119,25 @@ describe('GET /api/spotify/callback', () => {
 
     expect(new URL(res.headers.get('location') as string).search).toBe('?error=missing_code');
   });
+
+  it('aborts a hung token exchange after 10 s without retrying (codes are single-use)', async () => {
+    jest.useFakeTimers();
+    try {
+      (global.fetch as jest.Mock).mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          })
+      );
+
+      const pending = callback('?code=abc');
+      const assertion = expect(pending).rejects.toThrow('Request timeout after 10000ms');
+      await jest.advanceTimersByTimeAsync(10_000);
+      await assertion;
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

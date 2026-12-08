@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 
 /** A booked student (shadow profile, e.g. from Cal.com) who has had a lesson but no account yet. */
 export type StudentToInvite = {
@@ -9,13 +10,17 @@ export type StudentToInvite = {
   firstLessonAt: string;
 };
 
+type ProfileRow = {
+  full_name: string | null;
+  is_shadow: boolean | null;
+  email: string | null;
+  invite_email: string | null;
+};
+
 type LessonWithProfile = {
   student_id: string;
   scheduled_at: string;
-  profiles:
-    | { full_name: string | null; is_shadow: boolean | null; invite_email: string | null }
-    | { full_name: string | null; is_shadow: boolean | null; invite_email: string | null }[]
-    | null;
+  profiles: ProfileRow | ProfileRow[] | null;
 };
 
 /**
@@ -27,24 +32,31 @@ export function pickStudentsToInvite(rows: LessonWithProfile[]): StudentToInvite
   const byStudent = new Map<string, StudentToInvite>();
   for (const row of rows) {
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    if (!profile?.is_shadow || !profile.invite_email) continue;
+    if (!profile?.is_shadow) continue;
+    const email = shadowInviteAddress(profile);
+    if (!email) continue;
     const seen = byStudent.get(row.student_id);
     if (seen && seen.firstLessonAt <= row.scheduled_at) continue;
     byStudent.set(row.student_id, {
       studentId: row.student_id,
       name: profile.full_name,
-      email: profile.invite_email,
+      email,
       firstLessonAt: row.scheduled_at,
     });
   }
   return [...byStudent.values()].sort((a, b) => b.firstLessonAt.localeCompare(a.firstLessonAt));
 }
 
-export async function getStudentsToInvite(teacherId: string, now: Date): Promise<StudentToInvite[]> {
+export async function getStudentsToInvite(
+  teacherId: string,
+  now: Date
+): Promise<StudentToInvite[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lessons')
-    .select('student_id, scheduled_at, profiles:student_id(full_name, is_shadow, invite_email)')
+    .select(
+      'student_id, scheduled_at, profiles:student_id(full_name, is_shadow, email, invite_email)'
+    )
     .eq('teacher_id', teacherId)
     .is('deleted_at', null)
     .neq('status', 'CANCELLED')

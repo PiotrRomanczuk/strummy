@@ -51,6 +51,7 @@ export const SongHeroDeleteButton = ({ songId, songTitle }: Props) => {
           aria-label={t('deleteSongLink')}
           title={t('deleteSongLink')}
           style={{ ...songGhostButton, color: 'var(--danger)' }}
+          className="ui-tap"
         >
           <Trash2 size={12} strokeWidth={1.6} />
         </button>

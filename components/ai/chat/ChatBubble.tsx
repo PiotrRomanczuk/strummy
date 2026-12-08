@@ -35,7 +35,7 @@ function FeedbackButtons({ messageId }: { messageId: string }) {
 
   if (submitted !== null) {
     return (
-      <span className="text-[10px] text-muted-foreground px-1" data-testid="ai-feedback-thanks">
+      <span className="text-[11px] text-muted-foreground px-1" data-testid="ai-feedback-thanks">
         {t('chatBubbleFeedbackThanks')}
       </span>
     );
@@ -127,7 +127,7 @@ export function ChatBubble({ message, isStreaming = false }: ChatBubbleProps) {
             A static greeting has no meaningful clock time, so it shows none;
             real messages are only ever created client-side. */}
         {!isSystem && (
-          <span className="text-[10px] text-muted-foreground px-1">
+          <span className="text-[11px] text-muted-foreground px-1">
             {format.dateTime(message.timestamp, {
               hour: '2-digit',
               minute: '2-digit',

@@ -11,6 +11,7 @@ import { getSongCardReview } from '@/lib/services/song-card-review';
 import { getSongCardForStudent } from '@/lib/services/song-card-student';
 import { getSongCardProgress } from '@/lib/services/song-card-progress';
 import { SongCardProgress } from '@/components/songs/song-card/SongCardProgress';
+import { SongCardCapo } from '@/components/songs/song-card/SongCardCapo';
 import { SongCardEmpty } from '@/components/songs/song-card/SongCardEmpty';
 import { SongCardHeader } from '@/components/songs/song-card/SongCardHeader';
 import { SongCardView } from '@/components/songs/song-card/SongCardView';
@@ -35,7 +36,7 @@ async function loadSong(songId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('songs')
-    .select('id, title, author')
+    .select('id, title, author, capo_fret')
     .eq('id', songId)
     .is('deleted_at', null)
     .maybeSingle();
@@ -82,6 +83,9 @@ export default async function SongCardPage({ params, searchParams }: PageProps) 
           card={loaded?.card ?? null}
           showCapoHint={isStaff}
         />
+        {!isStaff && loaded && (
+          <SongCardCapo capo={loaded.card.capo} songFret={song.capo_fret ?? null} />
+        )}
         {loaded ? (
           <SongCardView
             songId={id}

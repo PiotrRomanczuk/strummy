@@ -44,6 +44,7 @@ export const ChordDrillEditor = ({ selected, onChange, disabled }: Props) => {
               onClick={() => toggle(v.id)}
               disabled={disabled}
               aria-pressed={on}
+              className="ui-tap"
               style={chip(on)}
             >
               {v.name}

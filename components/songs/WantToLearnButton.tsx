@@ -100,6 +100,7 @@ export const WantToLearnButton = ({ songId, initial, variant = 'full' }: Props) 
             ? run(() => removeSongFromMyRepertoireAction(songId), { kind: 'absent' })
             : run(() => addSongToMyRepertoireAction(songId), { kind: 'added-removable' })
         }
+        className="ui-tap"
         style={{
           ...style,
           color: error ? 'var(--danger)' : isAdded ? 'var(--success)' : style.color,

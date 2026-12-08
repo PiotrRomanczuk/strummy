@@ -1,8 +1,15 @@
 import type {
   OnboardingRole,
+  SkillLevel,
   StudentJourneyData,
   TeacherStudioData,
 } from '@/types/onboarding';
+
+const SKILL_LEVELS: readonly string[] = ['beginner', 'novice', 'intermediate', 'advanced'];
+
+/** profiles.skill_level is free text in the schema; only the wizard's four levels seed it. */
+export const isSkillLevel = (value: unknown): value is SkillLevel =>
+  typeof value === 'string' && SKILL_LEVELS.includes(value);
 
 /** Initials for the studio avatar chip, from the studio (or owner) name. */
 export const studioInitials = (name: string): string => {

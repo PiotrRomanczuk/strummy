@@ -1,12 +1,8 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import type { CalcomAttendee, CalcomBookingPayload } from './calcom';
-import {
-  findProfileByEmail,
-  intakeNoteText,
-  resolveChildProfile,
-  resolveParentProfile,
-} from './calcom-family';
+import { intakeNoteText, resolveChildProfile, resolveParentProfile } from './calcom-family';
+import { findProfileByEmail, normalizeEmail } from './profile-email-lookup';
 
 const log = createLogger('calcom');
 
@@ -81,7 +77,7 @@ export async function resolveStudentId(
     .from('profiles')
     .insert({
       full_name: attendee.name,
-      invite_email: email,
+      invite_email: normalizeEmail(email),
       is_shadow: true,
       is_student: true,
       student_status: 'active',

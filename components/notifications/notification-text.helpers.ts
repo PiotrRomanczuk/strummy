@@ -88,7 +88,13 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
   },
   student_welcome: {
     title: 'Welcome!',
-    pattern: /^Welcome to Guitar CRM, (.*)!$/,
+    // Rows written before 2026-12-03 still say the old working title.
+    pattern: /^Welcome to (?:Guitar CRM|Strummy), (.*)!$/,
+    values: ['name'],
+  },
+  student_joined: {
+    title: 'Student Joined',
+    pattern: /^(.*) set a password and can now sign in$/,
     values: ['name'],
   },
   trial_ending_reminder: {
@@ -138,6 +144,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Resolve Conflict': 'resolveConflict',
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
+  'View Student': 'viewStudent',
 };
 
 export type NotificationTextSource = {

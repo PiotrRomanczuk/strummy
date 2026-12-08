@@ -140,7 +140,7 @@ describe('SongCardView', () => {
     expect(within(shapes).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'true');
   });
 
-  it('gives the teacher the bass and drums of the bar, the student only chord and strum', () => {
+  it('gives the teacher and the student the bass of the bar, marked approximate', () => {
     const { unmount } = renderWithIntl(
       <SongCardView
         songId="s1"
@@ -156,7 +156,8 @@ describe('SongCardView', () => {
     const rowLabel = (label: string) => (_: string, el: Element | null) =>
       el?.tagName === 'SPAN' && el.firstChild?.textContent === label;
     expect(grid().getByText(rowLabel('Bass'))).toHaveTextContent('Bass: 1: C');
-    expect(grid().getByText('Bass and drums · approximate')).toBeInTheDocument();
+    // The fixture has no drums: the title names the bass alone.
+    expect(grid().getByText('Bass · approximate')).toBeInTheDocument();
     unmount();
     renderWithIntl(
       <SongCardView
@@ -170,7 +171,28 @@ describe('SongCardView', () => {
     );
     fireEvent.click(parts().getByRole('button', { name: /verse/i }));
     expect(grid().getByText(rowLabel('Strum'))).toHaveTextContent('Strum: 1: ↓, 3: ↓');
-    expect(grid().queryByText(rowLabel('Bass'))).not.toBeInTheDocument();
+    expect(grid().getByText(rowLabel('Bass'))).toHaveTextContent('Bass: 1: C');
+  });
+
+  it('lets the student switch the degrees on; the teacher always has them', () => {
+    renderWithIntl(
+      <SongCardView
+        songId="s1"
+        review={REVIEW}
+        card={card}
+        isTeacher={false}
+        start={START}
+        linkPath={null}
+      />
+    );
+    fireEvent.click(parts().getByRole('button', { name: /verse/i }));
+    const firstBar = () => chart().getAllByRole('button', { name: /^Bar \d+/ })[0];
+    expect(firstBar()).not.toHaveTextContent('I');
+    const toggle = screen.getByRole('button', { name: 'Chord degrees' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(firstBar()).toHaveTextContent('I');
   });
   it('opens on the part, loop and tempo of a practice link and writes them back', () => {
     renderWithIntl(

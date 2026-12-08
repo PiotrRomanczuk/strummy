@@ -527,6 +527,18 @@
         "updated_at"
       ]
     },
+    "song_week_projects": {
+      "keep": [
+        "completed_at",
+        "created_at",
+        "id",
+        "owner_id",
+        "published_at",
+        "song_id",
+        "updated_at",
+        "week_start"
+      ]
+    },
     "song_sections": {
       "keep": [
         "chords",
@@ -776,6 +788,9 @@
       ],
       "name": ["display_name"],
       "text": ["studio_name", "tagline"]
+    },
+    "teacher_student_links": {
+      "keep": ["created_at", "ended_at", "id", "source", "student_id", "teacher_id"]
     },
     "theoretical_course_access": {
       "keep": ["course_id", "granted_at", "granted_by", "id", "profile_id"]

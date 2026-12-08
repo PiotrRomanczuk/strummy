@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import type { SongCard } from '@/lib/music-theory/song-card';
@@ -7,6 +8,7 @@ import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
 import { hint } from './song-card.styles';
 import { SongCardBars } from './SongCardView.Bars';
+import { SongCardDegreesToggle } from './SongCardView.Degrees';
 import { SongCardMap } from './SongCardView.Map';
 import { SongCardReview } from './SongCardView.Review';
 import { SongCardRhythm } from './SongCardView.Rhythm';
@@ -38,6 +40,19 @@ export const SongCardStudy = ({
   const partName = usePartName();
   const controls = useReviewControls(card, position, reviewState);
   const { review } = reviewState;
+  const [isShowingDegrees, setShowingDegrees] = useState(false);
+  const hasDegrees = card.parts.some((part) => part.roman.length > 0);
+  const showDegrees = isTeacher || isShowingDegrees;
+  const studentPanel = (
+    <>
+      {hasDegrees && (
+        <SongCardDegreesToggle isShowing={isShowingDegrees} onToggle={setShowingDegrees} />
+      )}
+      {!controls.isApproved && (
+        <p className={`${hint} rounded-md bg-[var(--rule-2)] px-2.5 py-2`}>{t('unsure')}</p>
+      )}
+    </>
+  );
   const panel =
     isTeacher && controls.part ? (
       <SongCardReview
@@ -48,9 +63,9 @@ export const SongCardStudy = ({
         onApprove={controls.approve}
         onEdit={controls.setCorrecting}
       />
-    ) : !isTeacher && !controls.isApproved ? (
-      <p className={`${hint} rounded-md bg-[var(--rule-2)] px-2.5 py-2`}>{t('unsure')}</p>
-    ) : null;
+    ) : isTeacher ? null : (
+      studentPanel
+    );
 
   return (
     <>
@@ -71,7 +86,7 @@ export const SongCardStudy = ({
         <SongCardBars
           card={card}
           position={position}
-          showDegrees={isTeacher}
+          showDegrees={showDegrees}
           onSeek={onSeek}
           edits={review.chordEdits}
           panel={panel}

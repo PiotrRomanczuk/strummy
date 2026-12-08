@@ -1,12 +1,14 @@
 /**
  * Student Welcome Email Template
  *
- * Sent when a new student account is created.
+ * Sent once, after an invited (or self-registered) student has completed
+ * onboarding — queued by tr_notify_student_welcome (migration
+ * 20261203135000), never together with the invite.
  */
 
 import {
   generateBaseEmailHtml,
-  getBaseUrl,
+  getConfiguredBaseUrl,
   createKicker,
   createSectionHeading,
   createGreeting,
@@ -16,55 +18,55 @@ import {
   createSubsectionHeading,
   createNumberedFeatureList,
 } from './base-template';
+import { escapeHtml } from './guardian-notice';
+import { studentWelcomeCopy } from './student-welcome-copy';
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 import type { StudentWelcomeData } from '@/types/notifications';
 
+/** Placeholders older queue rows carry instead of a real teacher name. */
+const TEACHER_PLACEHOLDERS = new Set(['your teacher', 'guitar teacher']);
+
+function realTeacherName(name: string | undefined): string | null {
+  const trimmed = name?.trim();
+  if (!trimmed || TEACHER_PLACEHOLDERS.has(trimmed.toLowerCase())) return null;
+  return escapeHtml(trimmed);
+}
+
 export function generateStudentWelcomeHtml(data: StudentWelcomeData): string {
-  const { studentName, teacherName, loginLink, firstLessonDate } = data;
+  const { studentName, firstLessonDate, locale = DEFAULT_LOCALE } = data;
+  const t = studentWelcomeCopy[locale];
+  const teacher = realTeacherName(data.teacherName);
+  const baseUrl = getConfiguredBaseUrl();
+
+  const intro = teacher
+    ? t.introWithTeacher.replace('{teacher}', `<strong>${teacher}</strong>`)
+    : t.introWithoutTeacher;
+  const details = [
+    teacher ? createDetailRow(t.teacherLabel, teacher) : '',
+    firstLessonDate ? createDetailRow(t.firstLessonLabel, escapeHtml(firstLessonDate)) : '',
+  ].join('');
 
   const bodyContent = `
-    ${createKicker('Welcome')}
-    ${createSectionHeading('Your guitar journey begins here')}
-    ${createGreeting(studentName)}
-    ${createParagraph(
-      `We&rsquo;re delighted to have you. You&rsquo;ve been enrolled with <strong>${teacherName}</strong>, and everything is ready for your first lesson.`
-    )}
-
-    ${createCardSection(`
-      ${createDetailRow('Your teacher', teacherName)}
-      ${firstLessonDate ? createDetailRow('First lesson', firstLessonDate) : ''}
-    `)}
-
-    ${createSubsectionHeading("What you'll find on your dashboard")}
-    ${createNumberedFeatureList([
-      {
-        title: 'Lessons',
-        description: 'Your upcoming schedule and the full history of what you&rsquo;ve covered.',
-      },
-      {
-        title: 'Songs &amp; progress',
-        description: 'Every song you&rsquo;re learning, from first read-through to mastered.',
-      },
-      {
-        title: 'Assignments',
-        description: 'Practice work from your teacher, with due dates and checklists.',
-      },
-      {
-        title: 'Practice log',
-        description: 'Track your practice time and watch your streaks and achievements grow.',
-      },
-    ])}
-
-    ${createParagraph('Practice regularly, stay curious, and never hesitate to ask your teacher questions.')}
+    ${createKicker(t.kicker)}
+    ${createSectionHeading(t.heading)}
+    ${createGreeting(escapeHtml(studentName), locale)}
+    ${createParagraph(intro)}
+    ${details ? createCardSection(details) : ''}
+    ${createSubsectionHeading(t.featuresHeading)}
+    ${createNumberedFeatureList(t.features)}
+    ${createParagraph(t.closing)}
   `;
 
   return generateBaseEmailHtml({
-    subject: 'Welcome to Strummy Guitar CRM!',
-    preheader: `Get started with ${teacherName} and begin your guitar journey`,
+    subject: t.subject,
+    preheader: teacher
+      ? t.preheaderWithTeacher.replace('{teacher}', teacher)
+      : t.preheaderWithoutTeacher,
     bodyContent,
-    footerNote: 'Happy strumming!',
-    ctaButton: {
-      text: 'Log In to Your Dashboard',
-      url: loginLink || `${getBaseUrl()}/sign-in`,
-    },
+    locale,
+    footerNote: t.footerNote,
+    // Fail closed: without a configured app URL there is no button rather
+    // than a link to localhost or a placeholder domain.
+    ...(baseUrl ? { ctaButton: { text: t.cta, url: `${baseUrl}/dashboard` } } : {}),
   });
 }

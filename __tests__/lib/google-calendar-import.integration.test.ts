@@ -46,6 +46,15 @@ describe('Google Calendar Import (Journey 6)', () => {
       expect(determineLessonStatus(past.toISOString())).toBe('COMPLETED');
       expect(determineLessonStatus(future.toISOString())).toBe('SCHEDULED');
     });
+
+    it('leaves a past lesson the balance would count unconfirmed', () => {
+      const now = new Date('2026-12-06T12:00:00Z');
+      // 2026-11-30 23:30 UTC is already 1 December in Warsaw.
+      expect(determineLessonStatus('2026-11-30T23:30:00Z', '2026-12-01', now)).toBe('SCHEDULED');
+      expect(determineLessonStatus('2026-11-30T22:30:00Z', '2026-12-01', now)).toBe('COMPLETED');
+      expect(determineLessonStatus('2026-12-05T17:00:00Z', null, now)).toBe('COMPLETED');
+      expect(determineLessonStatus('2026-12-07T17:00:00Z', '2026-12-01', now)).toBe('SCHEDULED');
+    });
   });
 
   describe('detectConflict', () => {
