@@ -26,18 +26,28 @@ export const HEALTH_COLOR: Record<SampleStudent['health'], string> = {
 };
 
 export const HERO_AGENDA = [
-  { time: '4:00p', dur: '45m', student: SAMPLE_STUDENTS[0], song: 'Blackbird', key: 'G' },
-  { time: '5:00p', dur: '30m', student: SAMPLE_STUDENTS[1], song: 'Wonderwall', key: 'Em' },
   {
-    time: '6:30p',
-    dur: '45m',
+    time: '16:00',
+    minutes: 45,
+    student: SAMPLE_STUDENTS[0],
+    song: 'Blackbird',
+    key: 'G',
+    health: 'on_track',
+  },
+  {
+    time: '17:00',
+    minutes: 30,
+    student: SAMPLE_STUDENTS[1],
+    song: 'Wonderwall',
+    key: 'Em',
+    health: 'watch',
+  },
+  {
+    time: '18:30',
+    minutes: 45,
     student: SAMPLE_STUDENTS[2],
     song: 'House of the Rising Sun',
     key: 'Am',
+    health: 'on_track',
   },
 ];
-
-// Timeline copy (the prose) lives in messages/*.json under Landing.dayInTheLife
-// (before0..4 / after0..4) — only the times are structural/non-translatable.
-export const DAY_BEFORE_TIMES = ['7:45a', '11:20a', '2:10p', '4:00p', '9:30p'];
-export const DAY_AFTER_TIMES = ['7:45a', '11:20a', '2:10p', '4:00p', '9:30p'];

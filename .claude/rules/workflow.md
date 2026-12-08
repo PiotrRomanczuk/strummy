@@ -62,10 +62,10 @@ environment is configured with the dev tunnel (`docs/remote-dev-db-access.md`):
 check for `RLS_TEST_SUPABASE_URL` in the environment and probe it
 (`curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/"` —
 401 means reachable) before deciding. Reachable → `npm run test:rls` and
-API-level dev-DB work run normally. Not reachable → DB-touching work goes
-through the self-hosted runner (push the branch; `e2e.yml` runs rls/parity
-next to the stack). psql-level work (applying migrations) always stays on
-`uwh` either way.
+API-level dev-DB work run normally. Not reachable → push the branch: the RLS
+suites run on a GitHub-hosted runner with a fresh stack (`rls-hosted.yml`),
+and `e2e.yml` runs parity next to the dev stack on the self-hosted runner.
+psql-level work (applying migrations) always stays on `uwh` either way.
 
 ## PR Descriptions
 
