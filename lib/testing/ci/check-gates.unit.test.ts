@@ -4,55 +4,21 @@
  * Runs scripts/ci/check-gates.mjs as a child process against a throw-away git
  * repo. Lives here because jest's testMatch does not cover scripts/ci.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { createGateFixture, type GateFixture } from './gate-fixture';
 
-const REPO = join(__dirname, '..', '..', '..');
 const mockOf = (spec: string) => `jest.mock('${spec}');\n`;
-let root: string;
-
-// A pre-commit hook exports GIT_DIR / GIT_INDEX_FILE; inherited, they would make
-// the fixture's `git add` write into the real repository's index.
-const cleanEnv = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
-);
-
-function git(...args: string[]) {
-  execFileSync('git', args, { cwd: root, stdio: 'ignore', env: cleanEnv });
-}
-
-function put(rel: string, body: string) {
-  mkdirSync(dirname(join(root, rel)), { recursive: true });
-  writeFileSync(join(root, rel), body);
-}
-
-function run(...args: string[]) {
-  git('add', '-A');
-  const r = spawnSync('node', ['scripts/ci/check-gates.mjs', ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    env: cleanEnv,
-  });
-  return { code: r.status, out: `${r.stdout}${r.stderr}` };
-}
+let fx: GateFixture;
+const put = (rel: string, body: string) => fx.put(rel, body);
+const run = (...args: string[]) => fx.run(...args);
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'check-gates-'));
-  cpSync(join(REPO, 'scripts/ci/check-gates.mjs'), join(root, 'scripts/ci/check-gates.mjs'));
-  cpSync(join(REPO, 'scripts/ci/gates/lib.mjs'), join(root, 'scripts/ci/gates/lib.mjs'));
-  cpSync(
-    join(REPO, 'scripts/ci/gates/supabase-mock.gate.mjs'),
-    join(root, 'scripts/ci/gates/supabase-mock.gate.mjs')
-  );
-  git('init', '-q');
+  fx = createGateFixture(['supabase-mock']);
   put('lib/a/a.test.ts', mockOf('@/lib/supabase/server'));
   put('lib/b/b.test.ts', "import x from 'y';\n");
   expect(run('--update-baseline').code).toBe(0);
 });
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => fx.cleanup());
 
 describe('check-gates supabase-mock', () => {
   it('passes when the count equals the baseline', () => {
