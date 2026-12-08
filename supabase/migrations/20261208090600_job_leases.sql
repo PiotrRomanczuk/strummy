@@ -18,6 +18,8 @@
 --
 -- Service role only, like the other queue functions (20261125190000).
 -- Additive and idempotent.
+--
+-- rls-gate: skip-table public.job_leases service role only; RLS on with no policy denies every other role
 
 create table if not exists public.job_leases (
   name text primary key,

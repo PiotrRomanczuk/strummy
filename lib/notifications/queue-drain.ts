@@ -9,7 +9,7 @@
  * failed `notification_log` rows.
  *
  * So a drain runs only while it holds the database lease `notification-queue-drain`
- * (`public.try_acquire_job_lease`, migration 20261203121000). A second caller
+ * (`public.try_acquire_job_lease`, migration 20261208090600). A second caller
  * gets `skipped: true` and sends nothing; the next trigger picks up whatever is
  * left. The lease outlives any run (`DRAIN_LEASE_TTL_SECONDS` > the routes'
  * `maxDuration` of 60 s), so it cannot expire under a live drain, and a run that
@@ -68,8 +68,11 @@ async function releaseLease(supabase: AdminClient, holder: string): Promise<void
  * Send due queue rows, then retry failed ones — only if no other drain is
  * running. Every caller of the queue processor goes through here.
  */
-export async function drainNotificationQueue(batchSize: number = 100): Promise<DrainResult> {
-  const supabase = createAdminClient();
+export async function drainNotificationQueue(
+  batchSize: number = 100,
+  client?: AdminClient
+): Promise<DrainResult> {
+  const supabase = client ?? createAdminClient();
   const holder = crypto.randomUUID();
 
   if (!(await acquireLease(supabase, holder))) {

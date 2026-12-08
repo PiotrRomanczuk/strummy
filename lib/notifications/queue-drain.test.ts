@@ -10,10 +10,6 @@
 
 jest.mock('server-only', () => ({}));
 
-const mockRpc = jest.fn();
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ rpc: mockRpc }),
-}));
 jest.mock('@/lib/notifications/notification-logger', () => ({
   logError: jest.fn(),
   logInfo: jest.fn(),
@@ -28,6 +24,11 @@ import {
   processQueuedNotifications,
   retryFailedNotifications,
 } from '@/lib/services/notification-queue-processor';
+import type { createAdminClient } from '@/lib/supabase/admin';
+
+// A stand-in client passed to drainNotificationQueue: only `rpc` is used.
+const mockRpc = jest.fn();
+const client = { rpc: mockRpc } as unknown as ReturnType<typeof createAdminClient>;
 
 type LeaseArgs = { p_name: string; p_holder: string; p_ttl_seconds?: number };
 
@@ -65,7 +66,7 @@ beforeEach(() => {
 describe('drainNotificationQueue', () => {
   it('takes the lease, drains, retries and releases it', async () => {
     const leases = useFakeLease();
-    const result = await drainNotificationQueue(50);
+    const result = await drainNotificationQueue(50, client);
 
     expect(result).toEqual({
       skipped: false,
@@ -89,8 +90,8 @@ describe('drainNotificationQueue', () => {
     });
 
     const [first, second] = await Promise.all([
-      drainNotificationQueue(100),
-      drainNotificationQueue(100),
+      drainNotificationQueue(100, client),
+      drainNotificationQueue(100, client),
     ]);
 
     expect([first.skipped, second.skipped].sort()).toEqual([false, true]);
@@ -100,8 +101,8 @@ describe('drainNotificationQueue', () => {
 
   it('runs again once the previous drain has finished', async () => {
     useFakeLease();
-    await drainNotificationQueue();
-    const again = await drainNotificationQueue();
+    await drainNotificationQueue(undefined, client);
+    const again = await drainNotificationQueue(undefined, client);
     expect(again.skipped).toBe(false);
     expect(processQueuedNotifications).toHaveBeenCalledTimes(2);
   });
@@ -109,14 +110,14 @@ describe('drainNotificationQueue', () => {
   it('releases the lease when the drain throws', async () => {
     const leases = useFakeLease();
     (processQueuedNotifications as jest.Mock).mockRejectedValue(new Error('boom'));
-    await expect(drainNotificationQueue()).rejects.toThrow('boom');
+    await expect(drainNotificationQueue(undefined, client)).rejects.toThrow('boom');
     expect(leases.size).toBe(0);
   });
 
   it('uses a fresh holder per call, so one run never releases another', async () => {
     useFakeLease();
-    await drainNotificationQueue();
-    await drainNotificationQueue();
+    await drainNotificationQueue(undefined, client);
+    await drainNotificationQueue(undefined, client);
     const holders = mockRpc.mock.calls
       .filter(([fn]) => fn === 'try_acquire_job_lease')
       .map(([, args]) => (args as LeaseArgs).p_holder);
@@ -125,7 +126,9 @@ describe('drainNotificationQueue', () => {
 
   it('sends nothing and throws when the lease cannot be read (fail-closed)', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'permission denied' } });
-    await expect(drainNotificationQueue()).rejects.toThrow(/lease could not be acquired/);
+    await expect(drainNotificationQueue(undefined, client)).rejects.toThrow(
+      /lease could not be acquired/
+    );
     expect(processQueuedNotifications).not.toHaveBeenCalled();
   });
 
@@ -135,7 +138,7 @@ describe('drainNotificationQueue', () => {
         ? { data: true, error: null }
         : { data: null, error: { message: 'timeout' } }
     );
-    const result = await drainNotificationQueue();
+    const result = await drainNotificationQueue(undefined, client);
     expect(result.skipped).toBe(false);
   });
 

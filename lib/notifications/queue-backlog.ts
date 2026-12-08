@@ -55,8 +55,11 @@ export function backlogCutoff(now: Date = new Date()): string {
  * Read the backlog. Throws on a query error: the caller reports it as a failed
  * run, so an unreadable queue alarms instead of passing as "no backlog".
  */
-export async function readQueueBacklog(now: Date = new Date()): Promise<QueueBacklog> {
-  const supabase = createAdminClient();
+export async function readQueueBacklog(
+  now: Date = new Date(),
+  client?: ReturnType<typeof createAdminClient>
+): Promise<QueueBacklog> {
+  const supabase = client ?? createAdminClient();
   const { data, count, error } = await supabase
     .from('notification_queue')
     .select('scheduled_for', { count: 'exact' })

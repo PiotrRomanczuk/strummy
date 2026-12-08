@@ -10,11 +10,17 @@ jest.mock('@/lib/services/notification-queue-processor', () => ({
   processQueuedNotifications: jest.fn(),
   retryFailedNotifications: jest.fn(),
 }));
-// The drain holds a database lease (lib/notifications/queue-drain.ts, real here).
+// The drain holds a database lease (lib/notifications/queue-drain.ts, real here),
+// given a stand-in client whose `rpc` answers the lease calls.
 const mockRpc = jest.fn();
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ rpc: mockRpc }),
-}));
+jest.mock('@/lib/notifications/queue-drain', () => {
+  const actual = jest.requireActual('@/lib/notifications/queue-drain');
+  return {
+    ...actual,
+    drainNotificationQueue: (batchSize?: number) =>
+      actual.drainNotificationQueue(batchSize, { rpc: mockRpc }),
+  };
+});
 jest.mock('@/lib/auth/rate-limiter', () => ({
   cleanupExpiredAuthEntries: jest.fn(),
 }));

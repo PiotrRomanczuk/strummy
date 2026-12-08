@@ -8,10 +8,11 @@ import {
   summarizeBacklog,
 } from './queue-backlog';
 
+import type { createAdminClient } from '@/lib/supabase/admin';
+
+// A stand-in client passed to readQueueBacklog: only `from` is used.
 const mockFrom = jest.fn();
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: mockFrom }),
-}));
+const client = { from: mockFrom } as unknown as ReturnType<typeof createAdminClient>;
 
 const NOW = new Date('2026-11-27T12:00:00.000Z');
 
@@ -72,7 +73,7 @@ describe('readQueueBacklog', () => {
       error: null,
     });
 
-    await expect(readQueueBacklog(NOW)).resolves.toMatchObject({
+    await expect(readQueueBacklog(NOW, client)).resolves.toMatchObject({
       overdue: 2,
       oldestAgeMinutes: 120,
       isStale: true,
@@ -86,11 +87,14 @@ describe('readQueueBacklog', () => {
 
   it('reports an empty queue as not stale', async () => {
     mockQuery({ data: [], count: 0, error: null });
-    await expect(readQueueBacklog(NOW)).resolves.toMatchObject({ isStale: false, overdue: 0 });
+    await expect(readQueueBacklog(NOW, client)).resolves.toMatchObject({
+      isStale: false,
+      overdue: 0,
+    });
   });
 
   it('throws on a query error so the run is reported as failed', async () => {
     mockQuery({ data: null, count: null, error: { message: 'boom' } });
-    await expect(readQueueBacklog(NOW)).rejects.toThrow('queue backlog query failed: boom');
+    await expect(readQueueBacklog(NOW, client)).rejects.toThrow('queue backlog query failed: boom');
   });
 });

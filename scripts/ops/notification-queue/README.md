@@ -137,7 +137,7 @@ overlapping drains could both read the same `pending` row and send it twice.
 The schedule does not prevent that; the drain does. Every drain runs inside
 `drainNotificationQueue()` (`lib/notifications/queue-drain.ts`), which first
 takes the database lease `notification-queue-drain` (`public.job_leases`,
-`try_acquire_job_lease`, migration `20261203121000`). Postgres hands an
+`try_acquire_job_lease`, migration `20261208090600`). Postgres hands an
 unexpired lease to exactly one caller; the other sends nothing and answers
 `skipped: true`, logged here as `ok skipped=locked …`. The lease is released
 when the drain ends and expires on its own after 10 minutes (longer than the
