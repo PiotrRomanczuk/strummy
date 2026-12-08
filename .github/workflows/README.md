@@ -124,7 +124,7 @@ the Supabase client, which cannot fail on an RLS policy. Every PR
 into `dev`/`test`/`main` (`edited` included, as in `e2e.yml`), every push to
 `main` and on dispatch, `ubuntu-latest` only: the Supabase CLI (2.122.1)
 starts a throwaway stack inside the job on ports 553xx (Postgres, GoTrue,
-PostgREST, Kong, Mailpit; production's image versions), `supabase/migrations`
+PostgREST, Kong, Mailpit, Realtime; production's image versions), `supabase/migrations`
 is applied with psql the way `migrate-db.sh` does it, the E2E role logins and
 one song are seeded, then `npm run test:rls` runs with the same assertion the
 self-hosted job had. About 5.5 min per run, no queue; a fresh database per run,
