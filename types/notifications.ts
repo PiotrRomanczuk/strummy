@@ -28,6 +28,7 @@ export type NotificationType =
   // Student lifecycle
   | 'student_welcome'
   | 'trial_ending_reminder'
+  | 'student_joined'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -62,7 +63,7 @@ export const NOTIFICATION_CATEGORIES = {
     'assignment_completed',
   ] as const,
   achievements: ['song_mastery_achievement', 'milestone_reached'] as const,
-  lifecycle: ['student_welcome', 'trial_ending_reminder'] as const,
+  lifecycle: ['student_welcome', 'trial_ending_reminder', 'student_joined'] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
 } as const;
@@ -234,9 +235,10 @@ export interface SongMasteryAchievementData {
 
 export interface StudentWelcomeData {
   studentName: string;
-  teacherName: string;
-  loginLink: string;
+  /** Omitted (or a stale placeholder from an old queue row) → the email names no teacher. */
+  teacherName?: string;
   firstLessonDate?: string;
+  locale?: AppLocale;
 }
 
 export interface TeacherDailySummaryData {
@@ -423,6 +425,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
   trial_ending_reminder: {
     label: 'Trial Ending',
     description: 'Reminder when trial period is ending',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  student_joined: {
+    label: 'Student Joined',
+    description: 'When an invited student sets their password and can sign in',
     defaultEnabled: true,
     category: 'lifecycle',
   },

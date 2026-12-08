@@ -55,4 +55,33 @@ describe('getSongCardForStudent', () => {
     rpcReturning(null, { message: 'boom' });
     expect(await getSongCardForStudent('s1')).toBeNull();
   });
+
+  it('carries the capo, the degrees and the bass the function now returns (#2421)', async () => {
+    rpcReturning({ analysis: CARD_ANALYSIS_ROW, segments: CARD_SEGMENTS_ROW, review: null });
+    const card = (await getSongCardForStudent('s1'))?.card;
+    expect(card?.capo).toEqual({ fret: 5, shapes: { Am: 'Em', F: 'C', C: 'G', G: 'D' } });
+    expect(card?.parts.map((part) => part.roman)).toEqual([
+      ['vi', 'IV', 'I'],
+      ['I', 'I', 'I', 'V', 'V'],
+      ['IV'],
+    ]);
+    expect(card?.parts[0].bass).toBeNull();
+    expect(card?.parts[1].bass?.[0]).toEqual([{ slot: 0, sixteenths: 6, note: 'C2', degree: '1' }]);
+  });
+
+  it('keeps the card without capo, degrees or bass when the function has none', async () => {
+    const { capo: _capo, ...analysis } = CARD_ANALYSIS_ROW;
+    rpcReturning({
+      analysis: { ...analysis, capo: null },
+      segments: {
+        ...CARD_SEGMENTS_ROW,
+        parts: CARD_SEGMENTS_ROW.parts.map((part) => ({ ...part, roman: [] })),
+        bass_bars: [null, null, null],
+      },
+      review: null,
+    });
+    const card = (await getSongCardForStudent('s1'))?.card;
+    expect(card?.capo).toBeNull();
+    expect(card?.parts.every((part) => part.roman.length === 0 && part.bass === null)).toBe(true);
+  });
 });

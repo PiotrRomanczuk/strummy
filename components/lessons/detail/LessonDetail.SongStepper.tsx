@@ -96,7 +96,7 @@ export const LessonSongStepper = ({
             display: 'flex',
             justifyContent: 'space-between',
             fontFamily: 'var(--mono)',
-            fontSize: 10,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.06em',
           }}

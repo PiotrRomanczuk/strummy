@@ -19,7 +19,7 @@ const MARKS = ['ok', 'error', 'review', 'explained'] as const;
 const SHOWN_CATEGORIES = 4;
 
 const pill = (isActive: boolean) =>
-  `inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[13px] ${
+  `inline-flex min-h-9 max-md:min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[13px] ${
     isActive
       ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
       : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--ink-5)]'
@@ -76,7 +76,7 @@ export function RepertoireStatsSongsFilters({ params, categories, levels }: Prop
           </option>
         ))}
       </select>
-      <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink-2)]">
+      <label className="inline-flex min-h-9 max-md:min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink-2)]">
         <input
           type="checkbox"
           checked={params.hasMismatches}

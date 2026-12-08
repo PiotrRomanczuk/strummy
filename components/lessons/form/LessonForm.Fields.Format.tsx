@@ -32,6 +32,7 @@ export const LessonFormFormatToggle = ({ value, onChange }: Props) => {
               type="button"
               aria-pressed={isActive}
               onClick={() => onChange(opt.value)}
+              className="ui-tap"
               style={{
                 flex: 1,
                 textAlign: 'center',

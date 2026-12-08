@@ -3,6 +3,7 @@ import { containsPattern } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
 import { logger } from '@/lib/logger';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
 /**
  * Assignment API Handlers
@@ -212,6 +213,13 @@ export async function createAssignmentHandler(
     const studentCheck = await verifyStudent(supabase, input.student_id);
     if (!studentCheck.valid) {
       return { error: studentCheck.error, status: 400 };
+    }
+
+    // The route writes with the service role (API keys have no session), so
+    // the assignments insert policy does not run: ask the same question here.
+    const actor = { profileId: userId, isAdmin: profile.isAdmin };
+    if (!(await canActOnStudent(supabase, actor, input.student_id))) {
+      return { error: 'You can only create assignments for your own students', status: 403 };
     }
 
     // Verify lesson if provided

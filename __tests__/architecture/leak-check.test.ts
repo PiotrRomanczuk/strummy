@@ -1,6 +1,11 @@
 import { readFileSync } from 'fs';
 
-import { DERIVED_TABLES, formatLeaks, watchedTables } from '@/tests/helpers/leak-check';
+import {
+  DERIVED_ROWS,
+  DERIVED_TABLES,
+  formatLeaks,
+  watchedTables,
+} from '@/tests/helpers/leak-check';
 
 // The leak check reads its table list from the generated types. If their
 // layout changes and the parser finds nothing, the check passes on every run
@@ -36,6 +41,11 @@ describe('leak check table list', () => {
   it('every derived table exists, so a renamed one cannot hide a real table', () => {
     const source = readFileSync('database.types.ts', 'utf8');
     for (const table of DERIVED_TABLES) expect(source).toContain(`      ${table}: {`);
+  });
+
+  it('skips only the derived rows of a table it still watches', () => {
+    for (const table of Object.keys(DERIVED_ROWS)) expect(names).toContain(table);
+    expect(DERIVED_ROWS.lesson_credit_entries).toEqual({ column: 'reason', value: 'lesson' });
   });
 
   it('prints the table, the count and a sample', () => {

@@ -13,7 +13,7 @@ export const SongHeroCardLink = async ({ songId }: Props) => {
   return (
     <Link
       href={`/dashboard/songs/${songId}/card`}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 font-[family-name:var(--sans)] text-xs text-[var(--ink-2)] no-underline hover:bg-[var(--rule-2)]"
+      className="ui-tap inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 font-[family-name:var(--sans)] text-xs text-[var(--ink-2)] no-underline hover:bg-[var(--rule-2)]"
     >
       <AudioLines size={12} strokeWidth={1.6} aria-hidden="true" /> {t('heroLink')}
     </Link>

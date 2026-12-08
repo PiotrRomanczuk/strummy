@@ -34,7 +34,7 @@ export const AdminPendingCard = ({
       }}
     >
       <span style={eyebrow}>Pending invites</span>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
         {invites.length} open
       </span>
     </div>
@@ -70,11 +70,12 @@ export const AdminPendingCard = ({
         </div>
         <Link
           href={`/dashboard/users/${p.id}`}
+          className="ui-tap"
           style={{
             padding: '4px 10px',
             borderRadius: 6,
             border: '1px solid var(--rule)',
-            fontSize: 10,
+            fontSize: 11,
             color: 'var(--ink-3)',
             textDecoration: 'none',
           }}
@@ -132,6 +133,7 @@ export const AdminAssistantStrip = ({ topName }: { topName: string | null }) => 
       </div>
       <Link
         href="/dashboard/ai"
+        className="ui-tap"
         style={{
           padding: '8px 14px',
           borderRadius: 8,

@@ -1,9 +1,10 @@
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
+import type { TablesUpdate } from '@/types/database.types';
 
 const UpdateUserSchema = z
   .object({
@@ -30,8 +31,8 @@ type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
  * silently clobbering columns (notably role flags) on partial updates.
  * Always sets updated_at. See STRUM-253.
  */
-function buildUserUpdatePayload(body: UpdateUserInput): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
+function buildUserUpdatePayload(body: UpdateUserInput): TablesUpdate<'profiles'> {
+  const payload: TablesUpdate<'profiles'> = {
     updated_at: new Date().toISOString(),
   };
 
@@ -70,7 +71,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
 
     const { id } = await params;
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
     // Teacher notes live in the staff-only student_private_notes (#1096); the
     // response keeps its `notes` field.
@@ -132,7 +133,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
     // Validate parentId if provided
     if (body.parentId !== undefined) {
@@ -217,7 +218,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return Response.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
     }
 
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
     const { error } = await supabase
       .from('profiles')

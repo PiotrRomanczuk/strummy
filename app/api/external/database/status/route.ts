@@ -14,7 +14,7 @@ import { logger } from '@/lib/logger';
  */
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const dbInfo = unifiedDB.getDatabaseInfo();
 
@@ -71,8 +71,9 @@ export async function GET(request: NextRequest) {
   });
 }
 
+// Demo accounts may call it: both actions only reconnect and read, no data is written.
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true, blockDemo: false }, async () => {
     try {
       const body = await request.json();
 

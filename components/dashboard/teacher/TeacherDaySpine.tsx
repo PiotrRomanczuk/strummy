@@ -61,7 +61,7 @@ export const TeacherDaySpine = async ({ lessons, now }: Props) => {
           <div
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--gold-2)',
               textTransform: 'uppercase',
               letterSpacing: '.14em',
@@ -148,7 +148,7 @@ export const TeacherDaySpine = async ({ lessons, now }: Props) => {
               <div
                 style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   textAlign: 'right',
                 }}
@@ -183,7 +183,7 @@ export const TeacherDaySpine = async ({ lessons, now }: Props) => {
             <div
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 10,
+                fontSize: 11,
                 color: 'var(--gold-2)',
                 textAlign: 'right',
                 fontWeight: 600,
@@ -203,7 +203,7 @@ export const TeacherDaySpine = async ({ lessons, now }: Props) => {
                   background: 'var(--gold-2)',
                   color: '#fff',
                   fontFamily: 'var(--mono)',
-                  fontSize: 9,
+                  fontSize: 11,
                   letterSpacing: '.12em',
                   fontWeight: 600,
                   boxShadow: 'inset 0 -1px 0 rgba(0,0,0,.18)',

@@ -83,7 +83,7 @@ export const SongMapParts = ({ parts, beatsPerBar, tempoScale = 1 }: Props) => {
             >
               <span className="whitespace-nowrap">{nameOf(parts[item.start])}</span>
               {item.count > 1 && (
-                <span className="shrink-0 text-[10px] text-[var(--ink-3)]">×{item.count}</span>
+                <span className="shrink-0 text-[11px] text-[var(--ink-3)]">×{item.count}</span>
               )}
             </button>
           ))}

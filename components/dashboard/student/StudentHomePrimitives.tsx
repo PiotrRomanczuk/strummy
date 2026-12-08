@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 export const eyebrow: CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   textTransform: 'uppercase',
   letterSpacing: '.16em',
   color: 'var(--ink-4)',

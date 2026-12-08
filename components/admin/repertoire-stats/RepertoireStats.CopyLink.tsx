@@ -15,7 +15,7 @@ export function RepertoireStatsCopyLink() {
         await navigator.clipboard.writeText(window.location.href);
         setIsCopied(true);
       }}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--ink-2)] hover:border-[var(--ink-5)]"
+      className="inline-flex max-md:min-h-11 items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--ink-2)] hover:border-[var(--ink-5)]"
     >
       {isCopied ? (
         <Check aria-hidden className="size-3.5" />

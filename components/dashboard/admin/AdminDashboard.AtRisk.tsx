@@ -111,7 +111,7 @@ export const AdminAtRiskCard = ({
                   style={{
                     textAlign: 'right',
                     fontFamily: 'var(--mono)',
-                    fontSize: 10,
+                    fontSize: 11,
                     color: tone(days),
                   }}
                 >
@@ -143,7 +143,7 @@ export const AdminAtRiskCard = ({
                     border: '1px solid var(--rule)',
                     background: 'var(--card)',
                     color: 'var(--ink-2)',
-                    fontSize: 10,
+                    fontSize: 11,
                     textDecoration: 'none',
                   }}
                 >

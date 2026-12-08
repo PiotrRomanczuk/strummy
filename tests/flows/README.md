@@ -54,6 +54,7 @@ while no CI E2E job is using the shared dev stack — its seed and teardown race
 | F09 | Fretboard explorer + save preset                                                              | 2     | `f09-fretboard.spec.ts`      |
 | F10 | Notifications: bell, inbox, preference toggle, queued mail delivered                          | 4     | `f10-notifications.spec.ts`  |
 | F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                         | 7     | `f11-admin.spec.ts`          |
+| F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)         | 3     | `f12-own-students.spec.ts`   |
 
 **Mail-delivery steps** (F03.4, F04.5, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
 dev stack's Mailpit and `STUDENT_EMAILS_ENABLED=true` — otherwise the app would use the real Gmail

@@ -115,6 +115,7 @@ export const NotificationsList = ({
               type="button"
               aria-pressed={isActive}
               onClick={() => setFilter(f)}
+              className="ui-tap"
               style={{
                 padding: '6px 12px',
                 borderRadius: 99,
@@ -161,6 +162,7 @@ export const NotificationsList = ({
           <button
             type="button"
             onClick={handleLoadMore}
+            className="ui-tap"
             disabled={isLoadingMore}
             style={{
               padding: '8px 14px',
