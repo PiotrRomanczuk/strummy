@@ -1,7 +1,7 @@
 {
-  "clones": 355,
-  "duplicatedLines": 4902,
-  "percentage": 3.3,
-  "measured": "2026-12-07",
+  "clones": 348,
+  "duplicatedLines": 4806,
+  "percentage": 3.25,
+  "measured": "2026-12-08",
   "minTokens": 50
 }
