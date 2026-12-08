@@ -60,13 +60,38 @@ const baseOptions = {
   },
 };
 
+/** A stream Pino can write log lines to. */
+interface LineStream {
+  write(chunk: string): unknown;
+}
+
+// The `system_logs` stream (`supabaseLogStream`) writes through the
+// service-role client, which is server-only. This backend is reachable from
+// client components through the facade, so it must not import that stream:
+// instrumentation.ts attaches it on the Node.js server. Scripts and tests
+// attach nothing and log to stdout only. The slot is on globalThis because
+// every Next.js bundle layer gets its own copy of this module.
+const PERSIST_SLOT = '__strummyLogPersistStream';
+type PersistSlot = { [PERSIST_SLOT]?: LineStream };
+
+/** Called once by instrumentation.ts (Node.js runtime) with `supabaseLogStream`. */
+export function attachPersistStream(stream: LineStream): void {
+  (globalThis as PersistSlot)[PERSIST_SLOT] = stream;
+}
+
+const persistForwarder = {
+  write(chunk: string): void {
+    (globalThis as PersistSlot)[PERSIST_SLOT]?.write(chunk);
+  },
+};
+
 /**
  * Build the destination Pino writes to.
  *
  * - Dev: pino-pretty transport (terminal-friendly).
  * - Prod with `SYSTEM_LOGS_PERSIST` ≠ 'off': multistream tee — stdout for
- *   the full firehose (Vercel logs) + `supabaseLogStream` for warn/error
- *   (admin UI). The supabase stream filters internally, but pino's
+ *   the full firehose (Vercel logs) + the attached `supabaseLogStream` for
+ *   warn/error (admin UI). The supabase stream filters internally, but pino's
  *   `level` per-stream still gates by level — both are belt-and-suspenders.
  * - Prod with persist disabled: default stdout only.
  */
@@ -87,19 +112,12 @@ function buildRootLogger(): PinoLogger {
   }
 
   if (persistEnabled) {
-    // Lazy require — keeps lib/supabase/admin (Node-only) out of the
-    // client/Edge bundles. This branch only runs server-side, and `require`
-    // is unreachable at bundle-eval time so Webpack/Turbopack tree-shake it.
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    const { supabaseLogStream } =
-      require('./supabase-destination') as typeof import('./supabase-destination');
-    /* eslint-enable @typescript-eslint/no-require-imports */
     // Indirect reference keeps Next.js static analysis from flagging this as
     // an Edge Runtime incompatibility — this branch only runs in Node.js prod.
     const nodeStdout = process['stdout' as keyof typeof process] as NodeJS.WriteStream;
     const streams: pino.StreamEntry[] = [
       { level: getLogLevel() as pino.Level, stream: nodeStdout },
-      { level: 'warn' as pino.Level, stream: supabaseLogStream },
+      { level: 'warn' as pino.Level, stream: persistForwarder },
     ];
     return pino(baseOptions, pino.multistream(streams));
   }

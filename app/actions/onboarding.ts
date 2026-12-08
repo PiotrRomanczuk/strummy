@@ -3,10 +3,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { logger } from '@/lib/logger';
+import { runWithRequestContext, generateRequestId, logger } from '@/lib/logger';
+import type { ActionCaller } from '@/lib/auth/action-auth';
 import type { OnboardingSavePayload, OnboardingSaveResult } from '@/types/onboarding';
+import { resolveOnboardingCaller } from './onboarding.caller';
 import {
   fileTeacherRequest,
   namesFromMetadata,
@@ -15,64 +15,36 @@ import {
   skillLevelUpdate,
 } from './onboarding.helpers';
 
-/**
- * Create the `profiles` row for an authenticated user that has none.
- *
- * Mirrors what `trigger_handle_new_user` writes on sign-up, so a row healed
- * here is indistinguishable from one created normally. Returns the new profile
- * id, or null if the insert failed (the caller reports the generic error).
- */
-async function createMissingProfile(
-  adminClient: ReturnType<typeof createAdminClient>,
-  user: { id: string; email?: string; user_metadata?: Record<string, unknown> }
-): Promise<string | null> {
-  logger.warn('[onboarding] no profile row for authenticated user — creating one', {
-    userId: user.id,
-  });
-
-  const { data, error } = await adminClient
-    .from('profiles')
-    .insert({
-      user_id: user.id,
-      email: user.email ?? '',
-      first_name: (user.user_metadata?.first_name as string) || '',
-      last_name: (user.user_metadata?.last_name as string) || '',
-    })
-    .select('id')
-    .single();
-
-  if (error || !data) {
-    logger.error('[onboarding] could not create missing profile', error);
-    return null;
-  }
-  return data.id;
-}
-
-type ProfileFlags = {
-  id: string;
-  is_student: boolean | null;
-  is_teacher: boolean | null;
-  is_admin: boolean | null;
+type ProfileState = {
   onboarding_completed: boolean | null;
   skill_level: string | null;
 };
 
 /**
- * Onboarding is only legitimate for a profile that has no role yet. The page
- * already redirects role-holders, but the action is callable directly: an
- * invited student (is_student set by the teacher's invite) could otherwise
- * post `role: 'teacher'`.
+ * Onboarding is only legitimate for an account that has no role yet — admin,
+ * teacher, student and parent all count. The page already redirects
+ * role-holders, but the action is callable directly: an invited student
+ * (is_student set by the teacher's invite) could otherwise post
+ * `role: 'teacher'`, and a parent could post `role: 'student'`.
  */
-const hasAnyRole = (p: ProfileFlags): boolean =>
-  Boolean(p.is_student || p.is_teacher || p.is_admin);
+const hasAnyRole = (c: ActionCaller): boolean =>
+  c.isStudent || c.isTeacher || c.isAdmin || c.isParent;
 
 /**
  * An invited student already holds the student role but has not answered the
  * journey step. They may save it — as a student, once — without the role flags
  * being written at all.
  */
-const isJourneyOnlySave = (p: ProfileFlags, role: OnboardingSavePayload['role']): boolean =>
-  Boolean(p.is_student && !p.is_teacher && !p.is_admin && !p.onboarding_completed) &&
+const isJourneyOnlySave = (
+  c: ActionCaller,
+  p: ProfileState | null,
+  role: OnboardingSavePayload['role']
+): boolean =>
+  c.isStudent &&
+  !c.isTeacher &&
+  !c.isAdmin &&
+  !c.isParent &&
+  !p?.onboarding_completed &&
   role === 'student';
 
 /**
@@ -95,47 +67,43 @@ const roleUpdate = (journeyOnly: boolean, wantsToTeach: boolean) => {
 export async function saveOnboarding(
   payload: OnboardingSavePayload
 ): Promise<OnboardingSaveResult> {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  const auth = await resolveOnboardingCaller();
+  if ('error' in auth) return { error: auth.error };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !user) return { error: 'Unauthorized' };
+  const context = { requestId: generateRequestId(), userId: auth.caller.user.id };
+  return runWithRequestContext(context, () => saveForCaller(auth.caller, payload));
+}
 
-  const adminClient = createAdminClient();
+async function saveForCaller(
+  caller: ActionCaller,
+  payload: OnboardingSavePayload
+): Promise<OnboardingSaveResult> {
+  const { user, profileId } = caller;
   const wantsToTeach = payload.role === 'teacher';
+  const adminClient = createAdminClient();
 
   try {
-    // profiles.id is an independent PK (≠ auth.uid()): resolve it once and
-    // write in profile-id space (the class of bug 20260727140000 swept out).
+    // profiles.id is an independent PK (≠ auth.uid()): the gate resolved it
+    // once, and every write below is in profile-id space.
     const { data: profile, error: profileLookupError } = await adminClient
       .from('profiles')
-      .select('id, is_student, is_teacher, is_admin, onboarding_completed, skill_level')
-      .eq('user_id', user.id)
-      .maybeSingle<ProfileFlags>();
+      .select('onboarding_completed, skill_level')
+      .eq('id', profileId)
+      .maybeSingle<ProfileState>();
 
     if (profileLookupError) {
       logger.error('[onboarding] profile lookup failed', profileLookupError);
       return { error: 'Failed to update profile' };
     }
 
-    const journeyOnly = Boolean(profile && isJourneyOnlySave(profile, payload.role));
-    if (profile && hasAnyRole(profile) && !journeyOnly) {
+    const journeyOnly = isJourneyOnlySave(caller, profile, payload.role);
+    if (hasAnyRole(caller) && !journeyOnly) {
       logger.warn('[onboarding] rejected role change for a profile that already has a role', {
         userId: user.id,
         requestedRole: payload.role,
       });
       return { error: 'Onboarding is already complete for this account' };
     }
-
-    // A signed-in user with no profile row is stuck in a redirect loop (the
-    // 2026-08-17 demo cohort); heal it here, mirroring trigger_handle_new_user.
-    const profileId = profile?.id ?? (await createMissingProfile(adminClient, user));
-    if (!profileId) return { error: 'Failed to update profile' };
 
     const { error: profileError } = await adminClient
       .from('profiles')
@@ -158,7 +126,7 @@ export async function saveOnboarding(
 
     if (wantsToTeach && payload.teacher) {
       await saveTeacherAnswers(profileId, payload.teacher);
-      await fileTeacherRequest(supabase, user.email, payload.teacher);
+      await fileTeacherRequest(await createClient(), user.email, payload.teacher);
     }
     if (!wantsToTeach && payload.student) await saveStudentPreferences(profileId, payload.student);
   } catch (error) {
