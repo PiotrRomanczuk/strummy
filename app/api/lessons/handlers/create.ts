@@ -5,6 +5,7 @@ import { syncLessonCreation } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { resolveStudent } from '@/app/actions/lesson-edit.helpers';
 import { logger } from '@/lib/logger';
+import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 import type { UserProfile, SupabaseClient } from './types';
 
 /**
@@ -65,6 +66,13 @@ export async function createLessonHandler(
 
       if (studentError || !student) return { error: 'Student not found', status: 400 };
       if (!student.is_student) return { error: 'Specified user is not a student', status: 400 };
+
+      // The route writes with the service role (API keys have no session), so
+      // the lessons insert policy (may_teach_student) does not run: ask it here.
+      const actor = { profileId: actorProfileId, isAdmin: profile.isAdmin };
+      if (!(await mayTeachStudentAs(supabase, actor, lessonData.student_id))) {
+        return { error: 'You can only create lessons for your own students', status: 403 };
+      }
     }
 
     const { data, error } = await insertLessonRecord(supabase, lessonData);

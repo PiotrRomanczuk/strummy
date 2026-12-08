@@ -50,7 +50,7 @@ export const DesignCardHeader = ({
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: eyebrowColor,
           textTransform: 'uppercase',
           letterSpacing: '.14em',

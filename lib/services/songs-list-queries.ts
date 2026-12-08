@@ -3,7 +3,9 @@ import { getSongsHandler, type SongQueryParams } from '@/app/api/song/handlers';
 import type { Song } from '@/components/songs/types';
 import { fetchAllRows } from '@/lib/services/fetch-all-rows';
 import { getSongIdsWithTechnique } from '@/lib/services/song-techniques-queries';
+import { getSongIdsByDifficulty } from '@/lib/services/song-difficulty-queries';
 import type { TechniqueKey } from '@/lib/music-theory/song-techniques';
+import type { DifficultyFilter } from '@/lib/music-theory/song-difficulty';
 import { SONG_LEVELS, type SongLevel } from '@/components/shared/level-label.helpers';
 
 export type SongListLevel = SongLevel;
@@ -36,6 +38,8 @@ export type SongsListFilters = {
   category?: string;
   /** Only songs that have this technique (rule in `lib/music-theory/song-techniques.ts`). */
   technique?: TechniqueKey;
+  /** Only songs whose recording passes this rule (`lib/music-theory/song-difficulty.ts`); unanalysed songs drop out. */
+  difficulty?: DifficultyFilter;
   sort: SongsListSort;
   page: number;
   /** Song id shown in the slide-in detail panel, if any. */
@@ -145,6 +149,24 @@ async function loadCategoryBreakdown(
 }
 
 /**
+ * Song ids the technique and difficulty filters allow — their intersection when both are set, undefined when
+ * neither is (no id restriction).
+ */
+async function resolveFilterIds(
+  supabase: SupabaseLike,
+  filters: SongsListFilters
+): Promise<string[] | undefined> {
+  const [byTechnique, byDifficulty] = await Promise.all([
+    filters.technique ? getSongIdsWithTechnique(supabase, filters.technique) : undefined,
+    filters.difficulty ? getSongIdsByDifficulty(supabase, filters.difficulty) : undefined,
+  ]);
+  if (!byTechnique) return byDifficulty;
+  if (!byDifficulty) return byTechnique;
+  const allowed = new Set(byDifficulty);
+  return byTechnique.filter((id) => allowed.has(id));
+}
+
+/**
  * List songs for the list page.
  *
  * Reads through an RLS-respecting client (`createClient`) so the database —
@@ -167,9 +189,7 @@ export async function getSongsForList(
   const profile = { isAdmin: roles.isAdmin, isTeacher: roles.isTeacher };
   const page = Math.max(1, filters.page || 1);
 
-  const ids = filters.technique
-    ? await getSongIdsWithTechnique(supabase, filters.technique)
-    : undefined;
+  const ids = await resolveFilterIds(supabase, filters);
 
   const params: SongQueryParams = {
     ...resolveSort(filters.sort),

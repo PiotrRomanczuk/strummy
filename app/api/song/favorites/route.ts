@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { UserFavoriteInputSchema } from '@/schemas/UserFavoriteSchema';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import { createListResponse } from '@/lib/api/response';
 
 export async function GET(req: NextRequest) {
-  return withApiAuth(req, async ({ user, roles }) => {
+  return withApiAuth(req, { allowApiKey: true }, async ({ user, roles }) => {
     try {
       const { searchParams } = new URL(req.url);
       const userId = searchParams.get('userId');
@@ -55,7 +52,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withApiAuth(req, async ({ user, roles, flags }) => {
+  return withApiAuth(req, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const supabase = await createClient();
       const body = await req.json();
@@ -124,7 +121,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  return withApiAuth(req, async ({ user, roles, flags }) => {
+  return withApiAuth(req, { allowApiKey: true }, async ({ user, roles, flags }) => {
     try {
       const { searchParams } = new URL(req.url);
       const userId = searchParams.get('userId');

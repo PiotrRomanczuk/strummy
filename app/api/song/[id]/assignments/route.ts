@@ -10,7 +10,7 @@ const log = createLogger('SongAssignmentsAPI');
  * Get all assignments linked to lessons that contain this song
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     const { id } = await params;
     const supabase = await createClient();
 

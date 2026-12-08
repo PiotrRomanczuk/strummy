@@ -12,7 +12,7 @@ const log = createLogger('SongVideoUploadURL');
  * Generate a resumable upload URL for Google Drive
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async ({ user, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles }) => {
     try {
       const { id: songId } = await params;
       const supabase = await createClient();
