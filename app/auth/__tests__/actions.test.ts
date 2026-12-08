@@ -37,16 +37,16 @@ jest.mock('@/lib/supabase/server', () => ({
  * chain fails here rather than silently returning undefined.
  */
 const mockAdminLimit = jest.fn();
+const mockAdminEq = jest.fn();
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     from: () => ({
       select: () => ({
-        eq: () => ({
-          is: () => ({
-            limit: mockAdminLimit,
-          }),
-        }),
+        eq: (column: string, value: string) => {
+          mockAdminEq(column, value);
+          return { is: () => ({ limit: mockAdminLimit }) };
+        },
       }),
     }),
   })),
@@ -215,6 +215,28 @@ describe('Auth Actions', () => {
       const result = await signUp(...validArgs);
 
       expect(mockSignUp).toHaveBeenCalled();
+      expect(result.error).toBeUndefined();
+    });
+
+    it('matches the invited address whatever its capitalisation', async () => {
+      // invite_email is plain text stored lower-case; phones capitalise the
+      // first letter, and that must not shut an invited student out.
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({
+        data: { user: { id: 'user-1', identities: [{ id: 'i-1' }] }, session: null },
+        error: null,
+      });
+
+      const result = await signUp(
+        'John',
+        'Doe',
+        'John@Example.COM',
+        'Password123!',
+        'Password123!'
+      );
+
+      expect(mockAdminEq).toHaveBeenCalledWith('invite_email', 'john@example.com');
+      expect(mockAdminEq).toHaveBeenCalledWith('email', 'john@example.com');
       expect(result.error).toBeUndefined();
     });
 
