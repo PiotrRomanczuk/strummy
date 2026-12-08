@@ -45,7 +45,7 @@ export const MobileSection = ({
         gap: 8,
         padding: '6px 2px',
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         color: 'var(--ink-4)',
         textTransform: 'uppercase',
         letterSpacing: '.14em',

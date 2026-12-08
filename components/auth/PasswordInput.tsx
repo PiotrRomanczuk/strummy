@@ -77,7 +77,7 @@ function PasswordInput({
         {showForgotPassword && (
           <a
             href="/forgot-password"
-            className="text-xs font-medium text-primary hover:underline underline-offset-4"
+            className="text-xs font-medium text-primary hover:underline underline-offset-4 max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
           >
             {t('forgotPassword')}
           </a>
@@ -108,7 +108,7 @@ function PasswordInput({
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors max-md:right-0.5 max-md:flex max-md:size-11 max-md:items-center max-md:justify-center"
           aria-label={showPassword ? t('hidePassword') : t('showPassword')}
         >
           {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -157,7 +157,7 @@ function PasswordInput({
             >
               {t(`strength${strength.level}`)}
             </span>
-            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground">
               {strength.metCount}/4
             </span>
           </div>

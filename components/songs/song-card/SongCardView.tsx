@@ -19,7 +19,7 @@ type Props = {
   card: SongCard;
   /** The teacher's stored review of the card (approved chords, corrections, strums). */
   review: CardReview;
-  /** Staff see the reading aids (degrees, loops, bass, drums) and get the practice link. */
+  /** Staff review the card, always see the degrees and loops (a student switches them on) and the drums. */
   isTeacher: boolean;
   /** Where to open: a part, its loop and the tempo from the address. */
   start: CardStart;

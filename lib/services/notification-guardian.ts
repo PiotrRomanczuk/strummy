@@ -1,3 +1,4 @@
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import {

@@ -60,7 +60,7 @@ export const ErrorNote = ({ message }: { message: string | null }) => {
       style={{
         padding: '0 22px 16px',
         fontFamily: 'var(--mono)',
-        fontSize: 10,
+        fontSize: 11,
         color: 'var(--danger, #b3452e)',
       }}
     >

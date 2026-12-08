@@ -73,14 +73,15 @@ export const Field = ({
               target="_blank"
               rel="noopener noreferrer"
               title={openHref}
+              // 44pt tall on phones without moving the label row: the
+              // negative margin gives the extra height back to the layout.
+              className="underline decoration-[var(--gold-dim)] underline-offset-[3px] max-md:-my-[14px] max-md:inline-flex max-md:min-h-11 max-md:items-center"
               style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 9,
+                fontSize: 11,
                 color: 'var(--gold-2)',
                 textTransform: 'uppercase',
                 letterSpacing: '.12em',
-                textDecoration: 'none',
-                borderBottom: '1px solid var(--gold-dim)',
               }}
             >
               {t('formOpenLinkLabel')} ↗

@@ -128,6 +128,7 @@ export const Notifications = async ({ notifications, userId, now, unreadTotal }:
                 type="submit"
                 aria-label={t('listMarkAllRead')}
                 title={t('listMarkAllRead')}
+                className="ui-tap"
                 style={{
                   width: 36,
                   height: 36,

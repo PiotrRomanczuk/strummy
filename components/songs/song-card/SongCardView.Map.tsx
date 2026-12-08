@@ -57,12 +57,12 @@ export const SongCardMap = (props: Props) => {
                 <span className="truncate font-serif text-[15px] font-semibold leading-tight text-[var(--ink)]">
                   {`${key ? ts(key) : part.label}${ordinal ? ` ${ordinal}` : ''}`}
                 </span>
-                <span className="font-mono text-[10.5px] text-[var(--ink-4)]">
+                <span className="font-mono text-[11px] text-[var(--ink-4)]">
                   {formatClock(part.start)}
                 </span>
                 {isPartApproved && (
                   <span
-                    className={`font-mono text-[10px] ${isPartApproved(i) ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}
+                    className={`font-mono text-[11px] ${isPartApproved(i) ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}
                   >
                     {t(isPartApproved(i) ? 'partApproved' : 'partProposal')}
                   </span>

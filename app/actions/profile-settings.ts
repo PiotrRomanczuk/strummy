@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { createClient } from '@/lib/supabase/server';
 import { PhoneSchema } from '@/schemas/shared/phone';
+import { ACTION_UNAUTHORIZED, authorizeAction, runAction } from '@/lib/auth/action-auth';
 import { logger } from '@/lib/logger';
 import { LOCALES, LOCALE_COOKIE, type AppLocale } from '@/i18n/locales';
 
@@ -26,6 +27,11 @@ const opt = (v: FormDataEntryValue | null): string | undefined => {
   const s = String(v ?? '').trim();
   return s === '' ? undefined : s;
 };
+
+/** Callers read `error` as text: keep the wording this form always showed. */
+const notSignedIn = (error: string): ProfileSettingsState => ({
+  error: error === ACTION_UNAUTHORIZED ? 'Not signed in.' : error,
+});
 
 /**
  * Self-edit of the caller's own Profile (RLS-scoped to auth.uid()). Covers
@@ -48,20 +54,21 @@ export async function updateProfileNameAction(
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: 'Not signed in.' };
-  }
+  const { data } = parsed;
+  return runAction({ write: true }, ({ user }) => saveProfile(user.id, data), notSignedIn);
+}
 
-  const updates: Record<string, unknown> = { full_name: parsed.data.full_name };
-  if (parsed.data.first_name !== undefined) updates.first_name = parsed.data.first_name;
-  if (parsed.data.last_name !== undefined) updates.last_name = parsed.data.last_name;
-  if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
-  if (parsed.data.avatar_url !== undefined) {
-    updates.avatar_url = parsed.data.avatar_url === '' ? null : parsed.data.avatar_url;
+async function saveProfile(
+  userId: string,
+  parsedData: z.infer<typeof ProfileUpdateSchema>
+): Promise<ProfileSettingsState> {
+  const supabase = await createClient();
+  const updates: Record<string, unknown> = { full_name: parsedData.full_name };
+  if (parsedData.first_name !== undefined) updates.first_name = parsedData.first_name;
+  if (parsedData.last_name !== undefined) updates.last_name = parsedData.last_name;
+  if (parsedData.phone !== undefined) updates.phone = parsedData.phone;
+  if (parsedData.avatar_url !== undefined) {
+    updates.avatar_url = parsedData.avatar_url === '' ? null : parsedData.avatar_url;
   }
 
   // `.select('id')` makes a 0-row update detectable — without it supabase-js
@@ -72,7 +79,7 @@ export async function updateProfileNameAction(
   const { data: updatedRows, error } = await supabase
     .from('profiles')
     .update(updates)
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .select('id');
 
   if (error) {
@@ -80,7 +87,7 @@ export async function updateProfileNameAction(
     return { error: 'Could not save. Try again.' };
   }
   if (!updatedRows || updatedRows.length === 0) {
-    logger.warn('[profile-settings] update matched no rows', { userId: user.id });
+    logger.warn('[profile-settings] update matched no rows', { userId });
     return { error: 'Could not save. Try again.' };
   }
 
@@ -102,22 +109,22 @@ export async function updateLocaleAction(locale: AppLocale): Promise<{ error?: s
     return { error: 'Invalid language.' };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // A logged-out visitor only gets the cookie, so a refusal here is not an error.
+  const auth = await authorizeAction();
 
-  if (user) {
+  if ('caller' in auth) {
+    const userId = auth.caller.user.id;
+    const supabase = await createClient();
     const { data: updatedRows, error } = await supabase
       .from('profiles')
       .update({ locale: parsed.data })
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .select('id');
 
     if (error || !updatedRows || updatedRows.length === 0) {
       logger.warn('[profile-settings] locale update error', {
         error: error?.message,
-        userId: user.id,
+        userId,
       });
       return { error: 'Could not save. Try again.' };
     }

@@ -31,7 +31,7 @@ export const StudentWeekStrip = ({ week, label }: { week: WeekStripDay[]; label:
             >
               <div
                 style={{
-                  fontSize: 9,
+                  fontSize: 11,
                   textTransform: 'uppercase',
                   letterSpacing: '.12em',
                   fontFamily: 'var(--mono)',
@@ -65,7 +65,7 @@ export const StudentWeekStrip = ({ week, label }: { week: WeekStripDay[]; label:
               <div
                 style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 9,
+                  fontSize: 11,
                   color: tone,
                   fontWeight: d.isToday ? 600 : 400,
                 }}

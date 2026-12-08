@@ -1,10 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { SAMPLE_STUDENTS } from './landing.data';
-import { ArrowRight, CtaLink, PlayGlyph, SampleAvatar } from './Landing.primitives';
+import { ArrowRight, SampleAvatar } from './Landing.primitives';
 
 type HeroRole = 'teacher' | 'student';
 
@@ -23,15 +26,7 @@ const HeroRoleToggle = ({
     <div
       role="tablist"
       aria-label={t('toggleTeacher') + ' / ' + t('toggleStudent')}
-      style={{
-        display: 'inline-flex',
-        gap: 2,
-        padding: 3,
-        border: '1px solid var(--rule)',
-        borderRadius: 999,
-        background: 'var(--card)',
-        marginBottom: 28,
-      }}
+      className="inline-flex gap-0.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] p-[3px]"
     >
       {ROLES.map((r) => (
         <button
@@ -40,18 +35,12 @@ const HeroRoleToggle = ({
           role="tab"
           aria-selected={role === r}
           onClick={() => onChange(r)}
-          style={{
-            padding: '7px 16px',
-            borderRadius: 999,
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 13,
-            fontFamily: 'var(--sans)',
-            fontWeight: 500,
-            background: role === r ? 'var(--ink)' : 'transparent',
-            color: role === r ? 'var(--ivory)' : 'var(--ink-3)',
-            transition: 'background 0.15s ease, color 0.15s ease',
-          }}
+          className={cn(
+            'cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium max-md:min-h-11',
+            role === r
+              ? 'bg-[var(--ink)] text-[var(--ivory)] dark:bg-[var(--gold)]'
+              : 'text-[var(--ink-3)]'
+          )}
         >
           {t(r === 'teacher' ? 'toggleTeacher' : 'toggleStudent')}
         </button>
@@ -60,73 +49,21 @@ const HeroRoleToggle = ({
   );
 };
 
-const HeroBadge = ({ role }: { role: HeroRole }) => {
-  const t = useTranslations('Landing.hero');
-
-  return (
-    <div
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 10,
-        padding: '4px 12px 4px 4px',
-        border: '1px solid var(--rule)',
-        borderRadius: 999,
-        background: 'var(--card)',
-        marginBottom: 36,
-        marginLeft: 12,
-      }}
-    >
-      <span
-        style={{
-          padding: '2px 10px',
-          borderRadius: 999,
-          background: 'var(--gold-tint)',
-          color: 'var(--gold-2)',
-          fontFamily: 'var(--mono)',
-          fontSize: 10,
-          letterSpacing: '.1em',
-          textTransform: 'uppercase',
-        }}
-      >
-        {t('badge')}
-      </span>
-      <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{t(`${role}.badgeSub`)}</span>
-    </div>
-  );
-};
-
 const HeroSocialProof = ({ role }: { role: HeroRole }) => {
   const t = useTranslations('Landing.hero');
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        color: 'var(--ink-4)',
-        fontSize: 12.5,
-      }}
-    >
-      <div style={{ display: 'flex' }}>
-        {SAMPLE_STUDENTS.slice(0, 4).map((s, i) => (
-          <span
-            key={s.avatar}
-            style={{
-              display: 'inline-flex',
-              borderRadius: '50%',
-              border: '2px solid var(--ivory)',
-              marginLeft: i === 0 ? 0 : -8,
-            }}
-          >
+    <div className="mt-6 flex items-center gap-3 text-[12.5px] text-[var(--ink-4)]">
+      <div className="flex -space-x-2">
+        {SAMPLE_STUDENTS.slice(0, 3).map((s) => (
+          <span key={s.avatar} className="inline-flex rounded-full border-2 border-[var(--ivory)]">
             <SampleAvatar s={s} size={26} />
           </span>
         ))}
       </div>
       <span>
         {t(`${role}.builtByPrefix`)}
-        <span style={{ color: 'var(--ink-2)', fontWeight: 500 }}>{t(`${role}.builtBySuffix`)}</span>
+        <b className="font-medium text-[var(--ink-2)]">{t(`${role}.builtBySuffix`)}</b>
       </span>
     </div>
   );
@@ -141,57 +78,33 @@ export const HeroCopy = () => {
     <div>
       <HeroRoleToggle role={role} onChange={setRole} />
 
-      <HeroBadge role={role} />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-[var(--gold-tint)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--gold-2)]">
+          {t('badge')}
+        </span>
+        <span className="text-xs text-[var(--ink-4)]">{t(`${role}.badgeSub`)}</span>
+      </div>
 
-      <h1
-        className="ui-land-h1"
-        style={{
-          margin: '0 0 32px',
-          fontFamily: 'var(--serif)',
-          fontWeight: 400,
-          lineHeight: 1.04,
-          letterSpacing: '-0.028em',
-          color: 'var(--ink)',
-          textWrap: 'balance',
-        }}
-      >
+      <h1 className="mt-3 mb-0 text-balance font-[family-name:var(--serif)] text-[clamp(38px,4.6vw,64px)] font-normal leading-[1.06] tracking-[-0.025em] text-[var(--ink)]">
         {t(`${role}.headlinePrefix`)}
-        <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>
-          {t(`${role}.headlineEmphasis`)}
-        </em>
+        <em className="italic text-[var(--gold-2)]">{t(`${role}.headlineEmphasis`)}</em>
         {t(`${role}.headlineSuffix`)}
       </h1>
 
-      <div
-        style={{
-          fontSize: 18,
-          lineHeight: 1.6,
-          color: 'var(--ink-3)',
-          maxWidth: 480,
-          marginBottom: 40,
-          textWrap: 'pretty',
-        }}
-      >
+      <p className="mt-5 mb-0 max-w-[480px] text-pretty text-[17px] leading-relaxed text-[var(--ink-3)]">
         {t(`${role}.subheadline`)}
-      </div>
+      </p>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          marginBottom: 32,
-          flexWrap: 'wrap',
-        }}
-      >
-        <CtaLink href="/sign-in?demo=true" size="lg">
-          {t('startFree')}
-          <ArrowRight />
-        </CtaLink>
-        <CtaLink href="/for-teachers" variant="ghost" size="lg">
-          <PlayGlyph />
-          {t('seeHowItWorks')}
-        </CtaLink>
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
+        <Button asChild size="lg">
+          <Link href="/sign-in?demo=true">
+            {t('startFree')}
+            <ArrowRight />
+          </Link>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href="/for-teachers">{t('seeHowItWorks')}</Link>
+        </Button>
       </div>
 
       <HeroSocialProof role={role} />
