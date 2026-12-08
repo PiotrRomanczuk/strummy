@@ -151,6 +151,13 @@ jobs:
         id: structure
         run: npm run check:structure:strict
 
+      # Cost guard (#3059): every runs-on must be a standard x64 Linux runner
+      # or a self-hosted label set. Larger runners are billed even on a public
+      # repo; why the rest is refused: scripts/ci/check-workflow-runners.mjs.
+      - name: Workflow runners are free
+        id: runners
+        run: npm run check:workflow-runners
+
       # Warnings never fail `npm run lint`, so their count is held here
       # (structure.md S9, #1218): any rule with more warnings than
       # scripts/ci/.lint-baseline.json fails the job. Reuses the .eslintcache
@@ -228,6 +235,7 @@ jobs:
             echo "|---|---|"
             echo "| Lint + type check | $(fmt '${{ steps.checks.outcome }}') |"
             echo "| Structure check | $(fmt '${{ steps.structure.outcome }}') |"
+            echo "| Workflow runners | $(fmt '${{ steps.runners.outcome }}') |"
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
             echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
