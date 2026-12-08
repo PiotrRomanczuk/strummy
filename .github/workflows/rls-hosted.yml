@@ -216,6 +216,11 @@ jobs:
             < scripts/test-stack/e2e-accounts.sql
           docker exec "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qc \
             "insert into public.songs (title) values ('CI fixture song (rls-hosted)')"
+          # The leak check counts rows created since (server clock − 1 s), read
+          # in Jest's global setup. A Jest that starts within ~2 s of this step
+          # counted the seed as the run's own leftovers (#1421, 2026-12-08), so
+          # the seed is kept clearly older than the run.
+          sleep 3
           echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
 
       # Same command and the same assertion as the manual elite job in e2e.yml:
