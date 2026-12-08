@@ -85,6 +85,7 @@ export const MobileAssignmentRow = ({
   return (
     <Link
       href={`/dashboard/assignments/${a.id}`}
+      className="ui-tap-row"
       style={{
         display: 'flex',
         gap: 10,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { dbErrorResponse } from '@/lib/api/error-response';
 
 export async function GET() {
   const supabase = await createClient();
@@ -36,7 +37,7 @@ export async function GET() {
       .eq('status', 'pending');
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return dbErrorResponse(error, 'Error counting pending Spotify matches');
     }
 
     return NextResponse.json({ count: count || 0 });

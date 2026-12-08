@@ -30,8 +30,7 @@ const READY = Boolean(SUPABASE_URL && ANON_KEY && SERVICE_ROLE_KEY);
 
 const RUN = `api-auth-${Date.now()}`;
 /** Throwaway accounts, deleted after the run: a fresh credential each time, none in the repo. */
-const throwawayCredential = (): string =>
-  ['Aa1!', crypto.randomBytes(16).toString('hex')].join('');
+const throwawayCredential = (): string => ['Aa1!', crypto.randomBytes(16).toString('hex')].join('');
 const PASSWORD = throwawayCredential();
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -76,7 +75,9 @@ test.describe('API — who gets through withApiAuth @security @cross-role', () =
             is_teacher: false,
             is_student: false,
             ...roles,
-            is_development: true,
+            // Not a demo account: the gate refuses demo accounts on writes, and the
+            // external-songs test below writes. The accounts are deleted after the run.
+            is_development: false,
           })
           .eq('user_id', data.user.id)
       : await profiles.delete().eq('user_id', data.user.id);

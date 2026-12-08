@@ -315,7 +315,8 @@
     "summaryResend": "Wyślij ponownie",
     "summarySentAt": "Wysłano {date}",
     "summaryNotSent": "Jeszcze nie wysłano",
-    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką."
+    "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką.",
+    "quickAssignHomeworkTitle": "Ćwicz: {song}"
   },
   "Songs": {
     "submit": "Wyślij prośbę",
@@ -453,6 +454,15 @@
     "filterTechniqueLabel": "Technika",
     "filterByTechniqueAria": "Filtruj po technice",
     "filterAnyTechniqueOption": "Dowolna technika",
+    "filterDifficultyLabel": "Z nagrania",
+    "filterByDifficultyAria": "Filtruj po trudności zmierzonej z nagrania",
+    "filterAnyDifficultyOption": "Dowolna trudność",
+    "difficultyFilter": {
+      "no_barre": "Bez barré",
+      "easy_changes": "Wolne zmiany akordów",
+      "steady_strum": "Równe bicie"
+    },
+    "suggestedLevel": "Poziom z nagrania: {level}",
     "authorPlaceholder": "Autor…",
     "filterByAuthorAria": "Filtruj po autorze",
     "searchPlaceholder": "Szukaj po tytule…",
@@ -1223,12 +1233,18 @@
     "weeksRange": "Liczba tygodni musi wynosić od 1 do 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — wszyscy uczniowie, utwory i lekcje w jednym miejscu",
+      "description": "Historia lekcji, repertuar i postępy dla nauczycieli gitary, żebyś zawsze wiedział, na czym stanęło. Stworzone w Warszawie przez pracującego nauczyciela."
+    },
     "nav": {
       "features": "Funkcje",
       "howItWorks": "Jak to działa",
       "forTeachers": "Dla nauczycieli",
       "signIn": "Zaloguj się",
-      "tryTheDemo": "Wypróbuj demo",
+      "menu": "Otwórz menu",
+      "close": "Zamknij",
+      "fretboard": "Darmowy gryf",
       "getStarted": "Zobacz demo",
       "leaveContact": "Napisz do mnie"
     },
@@ -1265,6 +1281,7 @@
     "heroDashboard": {
       "date": "Czwartek · 23 kwietnia",
       "greetingPrefix": "Dzień dobry, ",
+      "greetingName": "Anno",
       "greetingSuffix": ".",
       "agendaLabel": "Dzisiejszy plan",
       "agendaSummary": "3 lekcje · 2 godz. 0 min",
@@ -1274,6 +1291,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Szukaj uczniów, utworów…",
       "newLesson": "+ Nowa lekcja",
+      "week": "Tydzień 17",
       "statsLessonsToday": "Lekcje dzisiaj",
       "statsLessonsTodaySub": "2 godz. 0 min razem",
       "statsActiveStudents": "Aktywni uczniowie",
@@ -1293,11 +1311,7 @@
       "step2Body": "Zaznacz, co każdy uczeń zagrał i jak mu idzie. Ich repertuar i status postępów przesuwają się do przodu same, nigdy przypadkiem się nie cofając.",
       "step3Title": "Wejdź przygotowany",
       "step3Body": "Zanim zacznie się lekcja, notatki z ostatniej sesji, lista utworów i to, nad czym pracować dalej, są już na ekranie.",
-      "step3Chip": "Notatki z lekcji tworzone przez AI",
-      "flowToLearn": "do nauki",
-      "flowStarted": "rozpoczęty",
-      "flowRemembered": "zapamiętany",
-      "flowMastered": "opanowany"
+      "step3Chip": "Notatki z lekcji tworzone przez AI"
     },
     "dayInTheLife": {
       "kicker": "Pewien czwartek",
@@ -1309,6 +1323,11 @@
       "afterLabel": "Potem",
       "beforeHeadline": "Czwartek, po staremu.",
       "afterHeadline": "Czwartek, ze Strummy.",
+      "time0": "7:45",
+      "time1": "11:20",
+      "time2": "14:10",
+      "time3": "16:00",
+      "time4": "21:30",
       "before0": "Przekopujesz się przez 6 wątków na WhatsAppie, żeby przypomnieć sobie, nad czym pracowała Emma w zeszłym tygodniu.",
       "before1": "Wysyłasz rodzicowi „raport postępów”, który w połowie zmyślasz z pamięci.",
       "before2": "Nie możesz znaleźć tabulatury do „Blackbird”, którą obiecałeś Carlosowi trzy tygodnie temu.",
@@ -1351,7 +1370,8 @@
       "feature3Bullet0": "Każda gama i akord, w każdej tonacji",
       "feature3Bullet1": "Oznaczenia interwałów i podświetlenie prymy",
       "feature3Bullet2": "Dotknij dźwięku, by go zidentyfikować",
-      "feature3Alt": "Interaktywny gryf pokazujący gamę a-moll pentatoniczną na wszystkich sześciu strunach"
+      "feature3Alt": "Interaktywny gryf pokazujący gamę a-moll pentatoniczną na wszystkich sześciu strunach",
+      "openFretboard": "Otwórz darmowy gryf →"
     },
     "featureShot": {
       "studentsLabel": "Uczniowie · Średniozaawansowany",
@@ -1431,9 +1451,10 @@
       "legalTitle": "Prawne",
       "features": "Funkcje",
       "howItWorks": "Jak to działa",
-      "forTeachers": "Dla nauczycieli",
+      "fretboard": "Darmowy gryf",
       "signIn": "Zaloguj się",
-      "createAccount": "Dla nauczycieli",
+      "seeDemo": "Zobacz demo",
+      "contact": "Napisz do mnie",
       "betaNotice": "Informacja o becie",
       "privacyPolicy": "Polityka prywatności",
       "copyright": "© 2026 Strummy · Publiczna beta"
@@ -2109,6 +2130,10 @@
         "title": "Witaj!",
         "body": "Witaj w Strummy, {name}!"
       },
+      "student_joined": {
+        "title": "Uczeń dołączył",
+        "body": "{name} ustawił(a) hasło i może się już logować"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -2146,7 +2171,8 @@
         "viewSummary": "Zobacz podsumowanie",
         "resolveConflict": "Rozwiąż konflikt",
         "renewNow": "Odnów teraz",
-        "viewLogs": "Zobacz logi"
+        "viewLogs": "Zobacz logi",
+        "viewStudent": "Zobacz ucznia"
       }
     },
     "activityTitle": "Aktywność",
@@ -2265,6 +2291,8 @@
     "notifPrefsTypeMilestoneReachedDescription": "Świętuj kamienie milowe i osiągnięcia w nauce",
     "notifPrefsTypeStudentWelcomeLabel": "Wiadomość powitalna",
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
+    "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
+    "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",
@@ -2434,6 +2462,11 @@
     "generationTypeSongNotes": "Notatki do utworu",
     "generationTypeLessonTranscriptDraft": "Szkic lekcji z nagrania",
     "generationTypeChat": "Czat"
+  },
+  "PublicHeader": {
+    "signIn": "Zaloguj się",
+    "demo": "Zobacz demo",
+    "studio": "Wróć do panelu"
   },
   "ForTeachers": {
     "meta": {
@@ -2987,13 +3020,65 @@
     "acceptSignedInBody": "To zaproszenie jest dla innego konta. Wyloguj się na tym urządzeniu, żeby je przyjąć; Twoje konto pozostanie bez zmian.",
     "acceptSignOutContinue": "Wyloguj i kontynuuj",
     "acceptKeepSession": "Wróć do mojego pulpitu",
-    "acceptSigningOut": "Wylogowywanie…"
+    "acceptSigningOut": "Wylogowywanie…",
+    "acceptEyebrow": "Zaproszenie",
+    "acceptWelcome": "Witaj.",
+    "acceptWelcomeName": "Witaj, <em>{name}</em>.",
+    "acceptIntro": "Ustaw hasło do swojego konta. Zobaczysz w nim plan każdej lekcji, zadania na tydzień i nagrania do ćwiczeń.",
+    "acceptLogin": "Twój login",
+    "acceptPasswordLabel": "Hasło",
+    "acceptShow": "Pokaż",
+    "acceptHide": "Ukryj",
+    "acceptRule_length": "8 znaków",
+    "acceptRule_letter": "litera",
+    "acceptRule_number": "cyfra",
+    "acceptMismatch": "Hasła się różnią. Wpisz je jeszcze raz.",
+    "acceptMatch": "Hasła są takie same",
+    "acceptSaving": "Zapisujemy hasło…",
+    "acceptHaveAccount": "Masz już hasło?",
+    "acceptNotYou": "Nie Ty?",
+    "acceptWriteTeacher": "Napisz do nauczyciela",
+    "inviteExpiredTitle": "Ten link już <em>wygasł</em>.",
+    "inviteExpiredBody": "Linki z zaproszeniem działają przez ograniczony czas. Twoje konto czeka, potrzebny jest tylko nowy link.",
+    "inviteInvalidTitle": "Ten link nie działa.",
+    "inviteInvalidBody": "Najczęściej jest niepełny. Otwórz go jeszcze raz prosto z maila, przyciskiem „Przyjmij zaproszenie”.",
+    "inviteHavePassword": "Mam już hasło, zaloguj mnie",
+    "acceptGateEyebrow": "Zaproszenie dla innego konta",
+    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto."
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
     "title": "Nie ma takiej strony",
     "body": "Strona, której szukasz, nie istnieje albo została przeniesiona.",
-    "cta": "Wróć do panelu"
+    "cta": "Wróć do panelu",
+    "homeCta": "Wróć na stronę główną",
+    "signIn": "Zaloguj się"
+  },
+  "RouteError": {
+    "title": "Nie udało się wczytać {place}",
+    "hint": "Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.",
+    "codeHint": "Podaj mu ten kod:",
+    "retry": "Spróbuj ponownie",
+    "back": "Wróć do panelu",
+    "places": {
+      "page": "tej strony",
+      "admin": "panelu administratora",
+      "ai": "asystenta AI",
+      "assignments": "zadań",
+      "calendar": "kalendarza",
+      "fretboard": "gryfu",
+      "lessons": "lekcji",
+      "logs": "dzienników",
+      "notifications": "powiadomień",
+      "practice": "ćwiczeń",
+      "profile": "profilu",
+      "repertoire": "repertuaru",
+      "settings": "ustawień",
+      "skills": "umiejętności",
+      "songs": "utworów",
+      "theory": "teorii",
+      "users": "użytkowników"
+    }
   },
   "RepertoireStats": {
     "title": "Statystyki repertuaru",
@@ -3354,8 +3439,8 @@
           "save-failed": "Nie udało się zapisać. Spróbuj ponownie."
         }
       },
-      "aiRule": "Propozycje AI",
-      "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, czekają na decyzję.",
+      "aiRule": "Propozycje",
+      "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, inne utwory wykonawcy albo Deezera, czekają na decyzję.",
       "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja:",
       "ai": {
         "field": {
@@ -3364,6 +3449,8 @@
           "author": "wykonawca"
         },
         "proposal": "AI proponuje {field}: {value}",
+        "proposalCatalog": "Inne utwory wykonawcy podpowiadają {field}: {value}",
+        "proposalDeezer": "Deezer podpowiada {field}: {value}",
         "confidence": "pewność {percent}%",
         "accept": "Zatwierdź",
         "reject": "Odrzuć",
@@ -3379,9 +3466,9 @@
       },
       "bulk": {
         "fill": "Wpisz wszystko z nagrań ({count})",
-        "ai": "Zatwierdź propozycje AI od {percent}% pewności ({count})",
+        "ai": "Zatwierdź propozycje od {percent}% pewności ({count})",
         "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola?",
-        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję AI} few {# propozycje AI} many {# propozycji AI} other {# propozycji AI}} z pewnością od {percent}%?",
+        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%?",
         "confirmLabel": "Potwierdź zmianę",
         "save": "Zapisz",
         "cancel": "Anuluj",
@@ -4049,6 +4136,62 @@
       "title": "Twoje konto nauczyciela czeka na zatwierdzenie",
       "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
       "signOut": "Wyloguj się"
+    }
+  },
+  "StatusBadge": {
+    "lesson": {
+      "SCHEDULED": "Zaplanowana",
+      "IN_PROGRESS": "W trakcie",
+      "COMPLETED": "Zakończona",
+      "CANCELLED": "Odwołana"
+    },
+    "lessonDerived": {
+      "overdue": "Zaległa",
+      "awaiting_confirmation": "Czeka na potwierdzenie"
+    },
+    "assignment": {
+      "not_started": "Nierozpoczęte",
+      "in_progress": "W trakcie",
+      "completed": "Ukończone",
+      "overdue": "Zaległe",
+      "cancelled": "Anulowane"
+    },
+    "songProgress": {
+      "to_learn": "Do nauki",
+      "started": "Rozpoczęty",
+      "remembered": "Zapamiętany",
+      "slow_tempo": "Wolne tempo",
+      "with_author": "Gra z nagraniem",
+      "mastered": "Opanowany"
+    },
+    "purchase": {
+      "pending": "Do zapłaty",
+      "paid": "Opłacony",
+      "cancelled": "Anulowany",
+      "disabled": "Wyłączony"
+    },
+    "student": {
+      "active": "Aktywny",
+      "archived": "Zarchiwizowany",
+      "shadow": "Nieodebrany",
+      "invited": "Zaproszenie wysłane"
+    },
+    "studentPipeline": {
+      "lead": "Zapytanie",
+      "trial": "Lekcja próbna",
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "churned": "Zrezygnował"
+    },
+    "health": {
+      "on_track": "W normie",
+      "watch": "Wymaga uwagi",
+      "at_risk": "Zagrożony"
+    },
+    "songRequest": {
+      "pending": "Oczekuje",
+      "approved": "Przyjęta",
+      "rejected": "Odrzucona"
     }
   }
 }

@@ -56,6 +56,7 @@ export const SaveAsTemplateButton = ({ assignmentId }: { assignmentId: string })
       type="button"
       onClick={handleClick}
       disabled={isPending}
+      className="ui-tap"
       style={{ ...buttonStyle, color: hasError ? 'var(--danger)' : buttonStyle.color }}
     >
       {isPending

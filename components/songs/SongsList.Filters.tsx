@@ -22,9 +22,9 @@ type Props = {
 
 // Claude Design "Song List" header buttons: one ink primary, quiet ghosts.
 const primaryButton =
-  'inline-flex items-center rounded-lg bg-[var(--ink)] px-3.5 py-2.5 font-[family-name:var(--sans)] text-[13px] font-medium text-[var(--paper)] no-underline md:py-2';
+  'inline-flex items-center max-md:min-h-11 rounded-lg bg-[var(--ink)] px-3.5 py-2.5 font-[family-name:var(--sans)] text-[13px] font-medium text-[var(--paper)] no-underline md:py-2';
 const ghostButton =
-  'inline-flex items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2.5 font-[family-name:var(--sans)] text-[12.5px] text-[var(--ink-3)] no-underline md:py-[7px]';
+  'inline-flex items-center max-md:min-h-11 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2.5 font-[family-name:var(--sans)] text-[12.5px] text-[var(--ink-3)] no-underline md:py-[7px]';
 
 export const SongsListFiltersBar = async ({
   total,
@@ -34,9 +34,13 @@ export const SongsListFiltersBar = async ({
   canRequest,
 }: Props) => {
   const t = await getTranslations('Songs');
-  const activeCount = [filters.level, filters.key, filters.author, filters.technique].filter(
-    Boolean
-  ).length;
+  const activeCount = [
+    filters.level,
+    filters.key,
+    filters.author,
+    filters.technique,
+    filters.difficulty,
+  ].filter(Boolean).length;
   return (
     <div>
       <div className="ui-page-head mb-4">

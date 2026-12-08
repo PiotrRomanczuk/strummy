@@ -17,7 +17,7 @@ export const ShadowBadge = async () => {
         background: 'var(--gold-tint)',
         color: 'var(--ink-2)',
         fontFamily: 'var(--mono)',
-        fontSize: 9,
+        fontSize: 11,
         fontWeight: 500,
         textTransform: 'uppercase',
         letterSpacing: '.1em',

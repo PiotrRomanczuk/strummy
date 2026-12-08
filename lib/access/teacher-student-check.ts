@@ -1,3 +1,4 @@
+import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import { createLogger } from '@/lib/logger';
@@ -10,19 +11,21 @@ type Client = SupabaseClient<Database>;
 export type StudentActor = { profileId: string | null; isAdmin: boolean };
 
 /**
- * Pre-write gate for paths that run on the service role (API keys, ingest) or
- * want a readable 403 before RLS refuses. It does not define "own student":
- * it asks the database, so it follows whatever the database says — today a
- * non-deleted lesson together, after PR #1258 an active `teacher_student_links`
- * row (that PR replaces both objects in place with the same signatures).
+ * The one definition of the teacher–student relation in app code. It does not
+ * compute the relation itself, it asks the database, so it says exactly what
+ * the RLS policies say (migration 20261203130000_teacher_student_links.sql):
  *
- * - `teacher_teaches_student(teacher, student)` — SECURITY DEFINER, granted to
- *   authenticated and service_role, so it works on the caller's client and on
- *   the admin client alike.
- * - `teacher_students` — the view of every teacher↔student pair; read only with
- *   the admin client (RLS hides other teachers' rows from a caller).
+ * - "teaches" = an active row (`ended_at is null`) in `teacher_student_links`,
+ *   i.e. `public.teacher_teaches_student(teacher, student)`. Lessons are not a
+ *   second source: the lesson trigger creates the link, and an ended link stays
+ *   ended even when old lessons exist.
+ * - `teacher_teaches_student` is SECURITY DEFINER and executable by
+ *   authenticated and service_role, so the answer is the same on the caller's
+ *   client and on the admin client.
+ * - `teacher_students` is the view of exactly those active rows. A caller's
+ *   client sees only their own pairs (RLS); the admin client sees all of them.
  *
- * Errors fail closed: a lookup that errors answers "no".
+ * Errors fail closed: a lookup that errors answers "no" / no students.
  */
 export async function teachesStudent(
   client: Client,
@@ -38,6 +41,23 @@ export async function teachesStudent(
     return false;
   }
   return data === true;
+}
+
+/**
+ * Ids of the students the teacher (PROFILE id) teaches right now — the set
+ * form of {@link teachesStudent}, read from the `teacher_students` view.
+ * Pass the teacher's own client or the admin client.
+ */
+export async function getTeacherStudentIds(
+  client: Client,
+  teacherProfileId: string
+): Promise<string[]> {
+  const { data } = await client
+    .from('teacher_students')
+    .select('student_id')
+    .eq('teacher_id', teacherProfileId);
+  const ids = (data ?? []).map((row) => row.student_id);
+  return Array.from(new Set(ids.filter((id): id is string => Boolean(id))));
 }
 
 /** True when no teacher teaches this student yet. Needs the admin client. */
@@ -69,11 +89,12 @@ export async function canActOnStudent(
 }
 
 /**
- * The lesson-insert rule, the same two halves as `public.may_teach_student()`
- * (which keys on `current_profile_id()` and so cannot be asked on behalf of an
- * API-key caller): admins always; a teacher for a student they already teach
- * or that nobody teaches yet (a new student's first lesson). Needs the admin
- * client for the "nobody" half.
+ * The lesson-insert rule, `is_admin() or may_teach_student(student)` as in the
+ * lessons insert policy. `public.may_teach_student()` keys on
+ * `current_profile_id()`, so it cannot be asked on behalf of an API-key caller;
+ * this evaluates its two halves for the given actor instead: a student the
+ * actor already teaches, or one nobody teaches yet (a new student's first
+ * lesson). Needs the admin client for the "nobody" half.
  */
 export async function mayTeachStudentAs(
   admin: Client,

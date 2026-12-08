@@ -2,8 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { NotificationPreference, NotificationType } from '@/types/notifications';
 import { logger } from '@/lib/logger';
 
@@ -15,6 +14,9 @@ interface ActionResult<T = void> {
   data?: T;
   error?: string;
 }
+
+/** The settings hook reads `success`, so a refusal at the gate keeps this file's shape. */
+const refused = (error: string) => ({ success: false as const, error });
 
 /**
  * Fetch all notification preferences for a user
@@ -28,13 +30,13 @@ interface ActionResult<T = void> {
 export async function getUserNotificationPreferences(
   profileId: string
 ): Promise<ActionResult<NotificationPreference[]>> {
-  // Resolve user + roles via the shared auth seam (memoized per request)
-  const { user, profileId: ownProfileId, isAdmin } = await getUserWithRolesSSR();
+  return runAction({}, (caller) => readPreferences(caller, profileId), refused);
+}
 
-  if (!user) {
-    return { success: false, error: 'Unauthorized' };
-  }
-
+async function readPreferences(
+  { profileId: ownProfileId, isAdmin }: ActionCaller,
+  profileId: string
+): Promise<ActionResult<NotificationPreference[]>> {
   // RLS check: Users can only access their own preferences.
   // Admins may access any user's preferences (RLS policy permits this).
   if (ownProfileId !== profileId && !isAdmin) {
@@ -71,14 +73,15 @@ export async function updateNotificationPreference(
   type: NotificationType,
   enabled: boolean
 ): Promise<ActionResult> {
-  const { user, profileId: ownProfileId, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  return runAction({ write: true }, (caller) => setOne(caller, profileId, type, enabled), refused);
+}
 
-  if (!user) {
-    return { success: false, error: 'Unauthorized' };
-  }
-
+async function setOne(
+  { profileId: ownProfileId }: ActionCaller,
+  profileId: string,
+  type: NotificationType,
+  enabled: boolean
+): Promise<ActionResult> {
   // RLS check: Users can only modify their own preferences
   if (ownProfileId !== profileId) {
     return { success: false, error: 'Unauthorized: Cannot modify other users preferences' };
@@ -114,14 +117,14 @@ export async function updateAllNotificationPreferences(
   profileId: string,
   enabled: boolean
 ): Promise<ActionResult> {
-  const { user, profileId: ownProfileId, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  return runAction({ write: true }, (caller) => setAll(caller, profileId, enabled), refused);
+}
 
-  if (!user) {
-    return { success: false, error: 'Unauthorized' };
-  }
-
+async function setAll(
+  { profileId: ownProfileId }: ActionCaller,
+  profileId: string,
+  enabled: boolean
+): Promise<ActionResult> {
   // RLS check: Users can only modify their own preferences
   if (ownProfileId !== profileId) {
     return { success: false, error: 'Unauthorized: Cannot modify other users preferences' };
