@@ -189,7 +189,13 @@ describe('SongMapCard', () => {
     mockedTiming.mockResolvedValue(
       resolveSongTiming(
         { tempo: 69, durationMs: 388000 },
-        { bpm: 142.86, feltBpm: null, durationSeconds: 385.8, analysedOn: '2026-11-10' }
+        {
+          bpm: 142.86,
+          feltBpm: null,
+          durationSeconds: 385.8,
+          analysedOn: '2026-11-10',
+          sourceUrl: VIEW.recordingUrl,
+        }
       )
     );
     await renderServerTree(<SongMapCard songId="song-1" />);
@@ -201,12 +207,38 @@ describe('SongMapCard', () => {
     expect(screen.getByRole('link', { name: 'Analysed recording (Nov 10, 2026)' })).toBeVisible();
   });
 
+  it("ignores the analysis' tempo and date when it is of another recording than the parts", async () => {
+    mockedGet.mockResolvedValue({ ...VIEW, bpm: 88.2, parts: [part(1, { bpm: 88.2 })] });
+    mockedTiming.mockResolvedValue(
+      resolveSongTiming(
+        { tempo: 88, durationMs: null },
+        {
+          bpm: 176.4,
+          feltBpm: null,
+          durationSeconds: 200,
+          analysedOn: '2026-11-10',
+          sourceUrl: 'https://www.youtube.com/watch?v=OTHER000000',
+        }
+      )
+    );
+    await renderServerTree(<SongMapCard songId="song-1" />);
+    expect(summaryText()).toBe('88 BPM · E minor · 4/4 · 1 part');
+    expect(screen.getByText('8 bars · 88 BPM · loop of 4 bars × 2 · sung')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Analysed recording (Nov 17, 2026)' })).toBeVisible();
+  });
+
   it('marks a tempo that disagrees with the song for a check', async () => {
     mockedGet.mockResolvedValue({ ...VIEW, bpm: 157.9 });
     mockedTiming.mockResolvedValue(
       resolveSongTiming(
         { tempo: 120, durationMs: null },
-        { bpm: 157.9, feltBpm: null, durationSeconds: 200, analysedOn: '2026-11-10' }
+        {
+          bpm: 157.9,
+          feltBpm: null,
+          durationSeconds: 200,
+          analysedOn: '2026-11-10',
+          sourceUrl: VIEW.recordingUrl,
+        }
       )
     );
     await renderServerTree(<SongMapCard songId="song-1" />);

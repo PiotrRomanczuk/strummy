@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { buildSongCard, youtubeId, type SongCard } from '@/lib/music-theory/song-card';
+import { buildSongCard, type SongCard } from '@/lib/music-theory/song-card';
+import { isSameRecording } from '@/lib/music-theory/song-map-tempo';
 import { BassBarsSchema, SongCardAnalysisRowSchema } from '@/schemas/SongCardSchema';
 import { SongPartSchema } from '@/schemas/SongSegmentsSchema';
 import * as z from 'zod';
@@ -32,11 +33,7 @@ export async function fetchSongBpm(
   return data?.tempo ?? null;
 }
 
-/** Same recording: the same YouTube video in any link form, or the same address. */
-export function isSameRecording(a: string | null, b: string): boolean {
-  const id = youtubeId(a);
-  return id ? id === youtubeId(b) : a === b;
-}
+export { isSameRecording };
 
 /**
  * The card from the two rows. Null without a usable analysis; the parts are left out when they are missing, do

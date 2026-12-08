@@ -49,6 +49,7 @@ export function recordingFromRows(
     feltBpm: isHalfTime ? segments.data.felt_bpm : null,
     durationSeconds: analysis.data.duration_s ?? null,
     analysedOn: analysis.data.created ?? analysis.data.updated_at ?? null,
+    sourceUrl: analysis.data.source_url,
   };
 }
 

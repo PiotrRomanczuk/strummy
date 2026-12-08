@@ -88,6 +88,8 @@ export interface RecordingFacts {
   durationSeconds: number | null;
   /** ISO date of the analysis. */
   analysedOn: string | null;
+  /** The recording the analysis is of. */
+  sourceUrl?: string | null;
 }
 
 export interface SongTiming {
@@ -96,6 +98,10 @@ export interface SongTiming {
   lengthSource: 'recording' | 'song' | null;
   /** ISO date (YYYY-MM-DD) of the analysis shown, or null without one. */
   analysedOn: string | null;
+  /** The recording the analysis is of, or null without an analysis. */
+  sourceUrl: string | null;
+  /** The teacher's own tempo (`songs.tempo`), whatever the shown tempo's source. */
+  songBpm: number | null;
 }
 
 /** Tempo, length and analysis date of a song from its own row and its recording's analysis (if any). */
@@ -116,5 +122,7 @@ export function resolveSongTiming(
     durationSeconds,
     lengthSource: isPositive(recorded) ? 'recording' : own === null ? null : 'song',
     analysedOn: recording?.analysedOn?.slice(0, 10) ?? null,
+    sourceUrl: recording?.sourceUrl ?? null,
+    songBpm: isPositive(song.tempo) ? song.tempo : null,
   };
 }
