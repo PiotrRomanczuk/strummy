@@ -6,13 +6,13 @@
 -- is_demo_profile and is_development_viewer (SECURITY DEFINER) and
 -- owns_content (invoker, calls the first three) are read by RLS policies.
 -- A role that a policy applies to must be able to execute the functions in
--- it. Since 20261207200400 every policy in public applies to authenticated
+-- it. Since 20261208090400 every policy in public applies to authenticated
 -- (or service_role) only, so anon no longer needs them; signed-in users and
 -- the service role keep them.
 --
 -- Guard: the file refuses to run while any policy that still applies to anon
 -- (PUBLIC or anon, any schema) calls one of these functions — on a database
--- without 20261207200400 the revoke would turn anon's empty results into
+-- without 20261208090400 the revoke would turn anon's empty results into
 -- permission errors. The transaction then stops before any revoke.
 --
 -- Known effect: app/api/external/database/status/route.ts ("test" action)
@@ -34,7 +34,7 @@ begin
          ~ '\m(is_admin|is_teacher|is_admin_or_teacher|current_profile_id|is_demo_profile|is_development_viewer|owns_content)\(';
   if v_hits is not null then
     raise exception 'policies applying to anon still call a role helper: %', v_hits
-      using hint = 'apply 20261207200400_policies_to_authenticated.sql first';
+      using hint = 'apply 20261208090400_policies_to_authenticated.sql first';
   end if;
 end
 $$;

@@ -1,6 +1,6 @@
 /**
  * Role helpers read by RLS policies are no longer executable by anon
- * (migration `20261207200500_definer_grants_policy_helpers.sql`):
+ * (migration `20261208090500_definer_grants_policy_helpers.sql`):
  *   - anon is refused each helper,
  *   - anon's reads of tables whose policies call them still come back empty,
  *     not as permission errors — no policy applies to anon any more,
