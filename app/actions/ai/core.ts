@@ -3,7 +3,7 @@
 import { getAIProvider, type AIMessage, type AIModelInfo } from '@/lib/ai';
 import { describeProviderError } from '@/lib/ai/provider-errors';
 import { DEFAULT_AI_MODEL } from '@/lib/ai-models';
-import { requireAIAuth } from '@/lib/ai/auth';
+import { requireAIAuth, assertAgentAccess, type AIAuthUser } from '@/lib/ai/auth';
 import {
   generateChatResponseAgent,
   extractAgentResult,
@@ -57,6 +57,15 @@ import { streamChatWithTools } from './chat-tool-stream';
  */
 const CHAT_MAX_OUTPUT_TOKENS = Number(process.env.AI_CHAT_MAX_OUTPUT_TOKENS) || 2048;
 
+/** The assistant is a staff tool: students are refused here, not only by the pages. */
+const ASSISTANT_ROLES = ['admin', 'teacher'] as const;
+
+async function requireAssistantUser(): Promise<AIAuthUser> {
+  const user = await requireAIAuth();
+  assertAgentAccess(user.role, ASSISTANT_ROLES);
+  return user;
+}
+
 // eslint-disable-next-line max-lines-per-function
 export async function* generateAIResponseStream(
   prompt: string,
@@ -66,8 +75,15 @@ export async function* generateAIResponseStream(
   const startMs = Date.now();
   let fullContent = '';
 
+  let user: AIAuthUser;
   try {
-    const user = await requireAIAuth();
+    user = await requireAssistantUser();
+  } catch (error) {
+    yield toStreamError(describeProviderError(error));
+    return;
+  }
+
+  try {
     await enforceRateLimit(user, 'ai-response-stream');
 
     const provider = await getAIProvider();
@@ -174,7 +190,7 @@ export async function generateAIResponse(
   model: string = DEFAULT_AI_MODEL
 ): Promise<{ content?: string; error?: string }> {
   try {
-    const user = await requireAIAuth();
+    const user = await requireAssistantUser();
     await enforceRateLimit(user, 'chat-assistant');
 
     const response = await generateChatResponseAgent({ prompt, model });
@@ -232,7 +248,7 @@ export async function getAvailableModels(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAIAuth();
+    await requireAssistantUser();
 
     const provider = await getAIProvider();
     const models = await provider.listModels();
