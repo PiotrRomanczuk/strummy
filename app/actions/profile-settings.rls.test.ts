@@ -18,7 +18,7 @@ import {
   describeIfRls,
   revalidatedPaths,
 } from '@/lib/testing/rls';
-import { updateProfileNameAction, updateLocaleAction } from '../profile-settings';
+import { updateProfileNameAction, updateLocaleAction } from './profile-settings';
 
 type Login = Awaited<ReturnType<typeof createRlsUser>>;
 
