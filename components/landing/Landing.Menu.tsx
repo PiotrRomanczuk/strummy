@@ -1,19 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { ChevronRight, Menu, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
+import { LandingMenuActions } from './Landing.Menu.Actions';
 import { LandingMenuLanguage } from './Landing.Menu.Language';
 import { Wordmark } from './Landing.primitives';
 
@@ -43,10 +36,10 @@ export const LandingMenu = ({ anchors }: { anchors: Anchor[] }) => {
       {/* `[&>button]:hidden` drops the built-in corner X; the design has a labelled close. */}
       <SheetContent
         side="top"
+        aria-describedby={undefined}
         className={`theme-strummy ${dashboardFontVariables} h-dvh gap-0 overflow-y-auto border-0 [&>button]:hidden`}
       >
-        <SheetTitle className="sr-only">Menu</SheetTitle>
-        <SheetDescription className="sr-only">Strummy</SheetDescription>
+        <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--rule)] px-5">
           <Wordmark />
           <SheetClose asChild>
@@ -67,14 +60,7 @@ export const LandingMenu = ({ anchors }: { anchors: Anchor[] }) => {
           ))}
           <LandingMenuLanguage />
         </nav>
-        <div className="flex flex-col gap-2 border-t border-[var(--rule)] p-5">
-          <Button asChild size="lg">
-            <Link href="/sign-in?demo=true">{t('getStarted')}</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link href="/sign-in">{t('signIn')}</Link>
-          </Button>
-        </div>
+        <LandingMenuActions />
       </SheetContent>
     </Sheet>
   );
