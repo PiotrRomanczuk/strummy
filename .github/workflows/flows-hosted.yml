@@ -1,11 +1,13 @@
-name: Core flows (hosted pilot)
+name: Core flows (hosted)
 
-# PILOT (OpenProject #3061, 2026-12-07): the core-flow suite (`npm run
+# Since 2026-12-08 the PR check `Core flows (Desktop Chrome)` (pilot
+# 2026-12-07, OpenProject #3061): the core-flow suite (`npm run
 # test:flows`, tests/flows F01–F12, Desktop Chrome) on a free GitHub-hosted
 # runner, against a fresh Supabase stack built inside the job, with the app
-# built and served the way the self-hosted job does it. It runs BESIDE the
-# `flows` job of e2e.yml, which stays as it is (self-hosted `e2e` runner,
-# shared dev database). Stack recipe = rls-hosted.yml (#3059), kept in step by
+# built and served the way the self-hosted job does it. The `flows` job of
+# e2e.yml (self-hosted `e2e` runner, shared dev database) is now dispatch-only:
+# `Core flows (elite, manual)`, the way back. Never two jobs with this check's
+# name at once. Stack recipe = rls-hosted.yml (#3059), kept in step by
 # hand: if one changes, change both.
 #
 # Trust model — read before editing:
@@ -38,7 +40,7 @@ permissions:
 
 jobs:
   flows-hosted:
-    name: Core flows (hosted pilot)
+    name: Core flows (Desktop Chrome)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -288,7 +290,7 @@ jobs:
           now=$(date +%s)
           secs() { if [ -n "$1" ] && [ -n "$2" ]; then echo "$(($2 - $1)) s"; else echo "—"; fi; }
           {
-            echo "## Core flows on a hosted runner (pilot)"
+            echo "## Core flows on a hosted runner"
             echo
             node -e '
               const fs = require("fs");

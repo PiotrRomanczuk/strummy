@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 // Cost guard for GitHub Actions runners (OpenProject #3059, 2026-12-07). The
-// repo is public, so the standard Linux runners cost nothing — but larger
-// runners (`ubuntu-latest-8-cores`, …), macOS and Windows are billed even on a
-// public repository, and an expression or a `group:` object can send a job to
-// one of them without anyone noticing in review. This fails when any `runs-on`
-// in .github/workflows is not one of:
+// repo is public, so standard GitHub-hosted runners cost nothing — but larger
+// runners (`ubuntu-latest-8-cores`, GPU, a runner `group:`) are billed even on
+// a public repository, and an expression can send a job to one without anyone
+// noticing in review. macOS, Windows and arm are free here only while the repo
+// stays public and cost more than x64 Linux once it is private, so they are
+// refused too until someone adds a label to FREE on purpose. This fails when
+// any `runs-on` in .github/workflows is not one of:
 //
-//   ubuntu-latest · ubuntu-24.04 · ubuntu-22.04   free standard runners
-//   a label set that includes `self-hosted`        the owner's own machines
+//   ubuntu-latest · ubuntu-26.04 · ubuntu-24.04 · ubuntu-22.04   standard x64 Linux
+//   a label set that includes `self-hosted`                       the owner's own machines
+//
+// All four are standard runners for public repositories (docs.github.com →
+// GitHub-hosted runners, checked 2026-12-07; ubuntu-latest ran on the 26.04
+// image that day).
 //
 //   node scripts/ci/check-workflow-runners.mjs [workflows-dir]
 //
@@ -16,8 +22,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const FREE = new Set(['ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04']);
-const REASON = 'larger and non-Linux runners are billed even on public repositories';
+const FREE = new Set(['ubuntu-latest', 'ubuntu-26.04', 'ubuntu-24.04', 'ubuntu-22.04']);
+const REASON =
+  'larger runners are billed even on public repositories, and macOS, Windows and arm ' +
+  'cost more than x64 Linux once a repository is private';
 
 const indentOf = (line) => line.length - line.trimStart().length;
 const unquote = (text) => text.trim().replace(/^(['"])(.*)\1$/, '$2');

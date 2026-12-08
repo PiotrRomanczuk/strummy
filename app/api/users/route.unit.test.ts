@@ -331,6 +331,54 @@ describe('Users API - GET endpoint', () => {
 
       expect(response.status).toBe(200);
     });
+
+    // #3014: student_status is an enum. An unknown value used to go straight
+    // into .eq() and come back from Postgres as a 500 (22P02).
+    describe('studentStatus filter', () => {
+      const rosterQuery = () => {
+        const range = jest.fn(() => Promise.resolve({ data: [], error: null, count: 0 }));
+        const order = jest.fn(() => ({ range }));
+        const eq = jest.fn(() => ({ order }));
+        const mockSupabase = { from: jest.fn(() => ({ select: jest.fn(() => ({ eq, order })) })) };
+        (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+        return { mockSupabase, eq };
+      };
+
+      it('filters by a student_status enum value', async () => {
+        const { eq } = rosterQuery();
+
+        const response = await GET(
+          new NextRequest('http://localhost:3000/api/users?studentStatus=archived')
+        );
+
+        expect(response.status).toBe(200);
+        expect(eq).toHaveBeenCalledWith('student_status', 'archived');
+      });
+
+      it('treats "all" and an empty value as no filter', async () => {
+        const { eq } = rosterQuery();
+
+        for (const value of ['all', '']) {
+          const response = await GET(
+            new NextRequest(`http://localhost:3000/api/users?studentStatus=${value}`)
+          );
+          expect(response.status).toBe(200);
+        }
+        expect(eq).not.toHaveBeenCalled();
+      });
+
+      it('rejects a value outside the enum with 400 before querying', async () => {
+        const { mockSupabase } = rosterQuery();
+
+        const response = await GET(
+          new NextRequest('http://localhost:3000/api/users?studentStatus=pending')
+        );
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'Invalid studentStatus' });
+        expect(mockSupabase.from).not.toHaveBeenCalled();
+      });
+    });
   });
 });
 
