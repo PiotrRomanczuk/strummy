@@ -1,5 +1,9 @@
 import { getSupabaseConfig } from '../supabase/config';
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+
+/** Internal Supabase REST calls: fail fast; only GET is ever retried (fetchWithTimeout rule). */
+const REST_TIMEOUT_MS = 5_000;
 
 export interface DatabaseEndpoint {
   baseUrl: string;
@@ -95,10 +99,12 @@ export class DatabaseRouter {
     const logPrefix = endpoint.isLocal ? '🏠 [LOCAL-API]' : '☁️  [REMOTE-API]';
 
     try {
-      const response = await fetch(url.toString(), {
+      const response = await fetchWithTimeout(url.toString(), {
         method,
         headers: requestHeaders,
         body: body ? JSON.stringify(body) : undefined,
+        timeoutMs: REST_TIMEOUT_MS,
+        retries: 1,
       });
 
       let data;
@@ -174,7 +180,10 @@ export class DatabaseRouter {
   /**
    * Convenience method for DELETE requests
    */
-  async delete<T = unknown>(path: string, params?: Record<string, string>): Promise<ApiResponse<T>> {
+  async delete<T = unknown>(
+    path: string,
+    params?: Record<string, string>
+  ): Promise<ApiResponse<T>> {
     return this.executeRequest<T>({ method: 'DELETE', path, params });
   }
 

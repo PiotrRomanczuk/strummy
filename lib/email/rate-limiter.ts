@@ -9,11 +9,9 @@
  * - 1000 emails/hour system-wide
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import {
-  logRateLimitExceeded,
-  logError,
-} from '@/lib/notifications/notification-logger';
+import { logRateLimitExceeded, logError } from '@/lib/notifications/notification-logger';
 
 interface RateLimitResult {
   allowed: boolean;
@@ -37,13 +35,20 @@ export async function checkRateLimit(userId: string): Promise<RateLimitResult> {
     );
 
     if (error) {
-      logError('Rate limit check failed, failing open', error instanceof Error ? error : new Error(String(error)), { user_id: userId });
+      logError(
+        'Rate limit check failed, failing open',
+        error instanceof Error ? error : new Error(String(error)),
+        { user_id: userId }
+      );
       return { allowed: true };
     }
 
     const count = (data as number) ?? 0;
     if (count >= USER_LIMIT) {
-      logRateLimitExceeded(userId, 'user', WINDOW_SECONDS, { current_count: count, limit: USER_LIMIT });
+      logRateLimitExceeded(userId, 'user', WINDOW_SECONDS, {
+        current_count: count,
+        limit: USER_LIMIT,
+      });
       return { allowed: false, retryAfter: WINDOW_SECONDS };
     }
 
@@ -60,18 +65,22 @@ export async function checkRateLimit(userId: string): Promise<RateLimitResult> {
 export async function checkSystemRateLimit(): Promise<RateLimitResult> {
   try {
     const supabase = createAdminClient();
-    const { data, error } = await supabase.rpc(
-      'get_system_email_count_last_hour' as never
-    );
+    const { data, error } = await supabase.rpc('get_system_email_count_last_hour' as never);
 
     if (error) {
-      logError('System rate limit check failed, failing open', error instanceof Error ? error : new Error(String(error)));
+      logError(
+        'System rate limit check failed, failing open',
+        error instanceof Error ? error : new Error(String(error))
+      );
       return { allowed: true };
     }
 
     const count = (data as number) ?? 0;
     if (count >= SYSTEM_LIMIT) {
-      logRateLimitExceeded('system', 'system', WINDOW_SECONDS, { current_count: count, limit: SYSTEM_LIMIT });
+      logRateLimitExceeded('system', 'system', WINDOW_SECONDS, {
+        current_count: count,
+        limit: SYSTEM_LIMIT,
+      });
       return { allowed: false, retryAfter: WINDOW_SECONDS };
     }
 
