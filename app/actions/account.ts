@@ -2,106 +2,70 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { runAction } from '@/lib/auth/action-auth';
 import { DELETION_GRACE_PERIOD_DAYS } from '@/lib/auth/account-deletion.constants';
 
 export async function requestEmailChange(newEmail: string) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  return runAction({ write: true }, async () => {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.updateUser({ email: newEmail });
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { error: 'Unauthorized' };
-  }
-
-  const { error } = await supabase.auth.updateUser({ email: newEmail });
-
-  if (error) {
-    if (error.message.includes('already registered')) {
-      return { error: 'This email is already in use by another account.' };
+    if (error) {
+      if (error.message.includes('already registered')) {
+        return { error: 'This email is already in use by another account.' };
+      }
+      return { error: error.message };
     }
-    return { error: error.message };
-  }
 
-  return { success: true, message: 'A confirmation email has been sent to your new address.' };
+    return { success: true, message: 'A confirmation email has been sent to your new address.' };
+  });
 }
 
 export async function requestAccountDeletion() {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  return runAction({ write: true }, async ({ user }) => {
+    const now = new Date();
+    const scheduledFor = new Date(now.getTime() + DELETION_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+    // `deletion_scheduled_for` was dropped by the July 2026 identity rebuild and
+    // nothing reads it — the scheduled date is derived from
+    // deletion_requested_at + DELETION_GRACE_PERIOD_DAYS, which is what the
+    // caller is told below. `user.id` is an auth id, so match on user_id.
+    const adminClient = createAdminClient();
+    const { error } = await adminClient
+      .from('profiles')
+      .update({
+        deletion_requested_at: now.toISOString(),
+      })
+      .eq('user_id', user.id);
 
-  if (authError || !user) {
-    return { error: 'Unauthorized' };
-  }
+    if (error) {
+      return { error: 'Failed to schedule account deletion.' };
+    }
 
-  const now = new Date();
-  const scheduledFor = new Date(now.getTime() + DELETION_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
-
-  // `deletion_scheduled_for` was dropped by the July 2026 identity rebuild and
-  // nothing reads it — the scheduled date is derived from
-  // deletion_requested_at + DELETION_GRACE_PERIOD_DAYS, which is what the
-  // caller is told below. `user.id` is an auth id, so match on user_id.
-  const adminClient = createAdminClient();
-  const { error } = await adminClient
-    .from('profiles')
-    .update({
-      deletion_requested_at: now.toISOString(),
-    })
-    .eq('user_id', user.id);
-
-  if (error) {
-    return { error: 'Failed to schedule account deletion.' };
-  }
-
-  return {
-    success: true,
-    scheduledFor: scheduledFor.toISOString(),
-    message: `Your account is scheduled for deletion on ${scheduledFor.toLocaleDateString()}. You can cancel this at any time.`,
-  };
+    return {
+      success: true,
+      scheduledFor: scheduledFor.toISOString(),
+      message: `Your account is scheduled for deletion on ${scheduledFor.toLocaleDateString()}. You can cancel this at any time.`,
+    };
+  });
 }
 
 export async function cancelAccountDeletion() {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+  return runAction({ write: true }, async ({ user }) => {
+    const adminClient = createAdminClient();
+    const { error } = await adminClient
+      .from('profiles')
+      .update({
+        deletion_requested_at: null,
+      })
+      .eq('user_id', user.id);
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+    if (error) {
+      return { error: 'Failed to cancel account deletion.' };
+    }
 
-  if (authError || !user) {
-    return { error: 'Unauthorized' };
-  }
-
-  const adminClient = createAdminClient();
-  const { error } = await adminClient
-    .from('profiles')
-    .update({
-      deletion_requested_at: null,
-    })
-    .eq('user_id', user.id);
-
-  if (error) {
-    return { error: 'Failed to cancel account deletion.' };
-  }
-
-  return { success: true, message: 'Account deletion has been cancelled.' };
+    return { success: true, message: 'Account deletion has been cancelled.' };
+  });
 }
 
 /**
