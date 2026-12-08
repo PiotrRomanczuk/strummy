@@ -72,7 +72,7 @@ export const LessonFormPreview = ({
       <div style={{ paddingTop: 12, borderTop: '1px solid var(--rule)' }}>
         <div
           style={{
-            fontSize: 10,
+            fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: '.12em',
             color: 'var(--ink-4)',

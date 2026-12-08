@@ -58,7 +58,7 @@ export const AssignmentTeacherRow = async ({ row }: { row: AssignmentRow }) => {
           />
         </div>
         <div
-          style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)', marginTop: 3 }}
+          style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)', marginTop: 3 }}
         >
           {`${pct}% · ${t('listRowUpdated', {
             when: t('listRowUpdatedAgo', { days: wholeDaysSince(row.updatedAt) }),

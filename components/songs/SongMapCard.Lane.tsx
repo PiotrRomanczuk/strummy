@@ -11,7 +11,7 @@ const LEVEL = {
 /** One row of a sixteenth grid, like a drum machine's: filled where the part plays, a gap before every beat. */
 export const SongMapLane = ({ label, cells, slots }: Props) => (
   <div className="flex items-center gap-2">
-    <span className="w-14 shrink-0 font-mono text-[10px] text-[var(--ink-3)]">{label}</span>
+    <span className="w-14 shrink-0 font-mono text-[11px] text-[var(--ink-3)]">{label}</span>
     <div
       role="img"
       aria-label={`${label}: ${cells.map((cell) => (cell.level === 'off' ? '.' : cell.text || 'x')).join(' ')}`}
@@ -22,7 +22,7 @@ export const SongMapLane = ({ label, cells, slots }: Props) => (
         <span
           key={i}
           data-level={cell.level}
-          className={`flex h-5 items-center overflow-hidden rounded-[2px] px-0.5 font-mono text-[9px] ${LEVEL[cell.level]} ${
+          className={`flex h-5 items-center overflow-hidden rounded-[2px] px-0.5 font-mono text-[11px] ${LEVEL[cell.level]} ${
             cell.isBeat && i > 0 ? 'ml-0.5' : ''
           }`}
           style={{ gridColumn: `span ${cell.span}` }}

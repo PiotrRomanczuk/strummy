@@ -5,6 +5,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { google } from 'googleapis';
 import { TablesInsert } from '@/types/database.types';
 import { generateMonthChunks, determineLessonStatus } from '@/lib/services/calendar-bulk-import';
+import { getBillingSettings } from '@/lib/services/billing/billing-queries';
 import { MANUAL_REASON_TEXT, resolveLessonStudent } from '@/lib/services/calendar-attendee';
 import { eventDurationMinutes, isGuitarLesson } from '@/lib/calendar/calendar-utils';
 
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
 
       try {
         const adminClient = createAdminClient();
+        // Past lessons the balance would charge are imported unconfirmed.
+        const { billingStartOn } = await getBillingSettings(profileId);
         const oauthClient = await getGoogleClient(user.id);
         const calendar = google.calendar({ version: 'v3', auth: oauthClient });
         const teacherEmail = user.email || '';
@@ -138,7 +141,7 @@ export async function POST(request: Request) {
                 scheduled_at: startTime,
                 duration_minutes: eventDurationMinutes(event.start?.dateTime, event.end?.dateTime),
                 google_event_id: event.id!,
-                status: determineLessonStatus(startTime),
+                status: determineLessonStatus(startTime, billingStartOn),
               };
 
               const { error: insertError } = await adminClient.from('lessons').insert(lessonData);

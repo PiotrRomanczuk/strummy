@@ -161,6 +161,15 @@ export function generateInAppContent(
       actionLabel: 'Upgrade Now',
     }),
 
+    student_joined: (d) => ({
+      title: 'Student Joined',
+      body: `${d.studentName || 'Your student'} set a password and can now sign in`,
+      icon: '🎉',
+      variant: 'success' as const,
+      actionUrl: d.studentId ? `/dashboard/users/${d.studentId}` : '/dashboard/users',
+      actionLabel: 'View Student',
+    }),
+
     // Digest notifications
     teacher_daily_summary: (d) => ({
       title: 'Daily Summary',
@@ -237,6 +246,7 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_reminder_24h: 7,
     lesson_rescheduled: 7,
     student_welcome: 7,
+    student_joined: 6,
     webhook_expiration_notice: 7,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,

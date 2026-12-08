@@ -50,6 +50,7 @@ jest.mock('@/lib/supabase/server', () => ({
 const mockRequireAIAuth = jest.fn();
 jest.mock('@/lib/ai/auth', () => ({
   requireAIAuth: () => mockRequireAIAuth(),
+  assertAgentAccess: jest.requireActual('@/lib/ai/auth').assertAgentAccess,
   AIAuthError: class AIAuthError extends Error {
     code: string;
     status: number;

@@ -26,11 +26,7 @@ interface CourseAccessManagerProps {
   students: Student[];
 }
 
-export function CourseAccessManager({
-  courseId,
-  accessList,
-  students,
-}: CourseAccessManagerProps) {
+export function CourseAccessManager({ courseId, accessList, students }: CourseAccessManagerProps) {
   const t = useTranslations('Theory');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isGranting, setIsGranting] = useState(false);
@@ -100,7 +96,7 @@ export function CourseAccessManager({
               {availableStudents.map((student) => (
                 <label
                   key={student.id}
-                  className="flex items-center gap-2 p-2 rounded-md hover:bg-muted cursor-pointer text-sm"
+                  className="flex items-center gap-2 p-2 rounded-md hover:bg-muted cursor-pointer text-sm max-md:min-h-11"
                 >
                   <input
                     type="checkbox"
