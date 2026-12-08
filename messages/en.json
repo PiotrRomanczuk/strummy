@@ -1233,12 +1233,18 @@
     "weeksRange": "Weeks must be between 1 and 52"
   },
   "Landing": {
+    "meta": {
+      "title": "Strummy — every student, song and lesson in one place",
+      "description": "Lesson history, repertoire and progress for guitar teachers, so you always know where you left off. Built in Warsaw by a working teacher."
+    },
     "nav": {
       "features": "Features",
       "howItWorks": "How it works",
       "forTeachers": "For teachers",
       "signIn": "Sign in",
-      "tryTheDemo": "Try the demo",
+      "menu": "Open menu",
+      "close": "Close",
+      "fretboard": "Free fretboard",
       "getStarted": "See the demo",
       "leaveContact": "Get in touch"
     },
@@ -1275,6 +1281,7 @@
     "heroDashboard": {
       "date": "Thursday · April 23",
       "greetingPrefix": "Good afternoon, ",
+      "greetingName": "Anna",
       "greetingSuffix": ".",
       "agendaLabel": "Today's agenda",
       "agendaSummary": "3 lessons · 2h 0m",
@@ -1284,6 +1291,7 @@
     "heroDashboardChrome": {
       "searchPlaceholder": "Search students, songs…",
       "newLesson": "+ New lesson",
+      "week": "Week 17",
       "statsLessonsToday": "Lessons today",
       "statsLessonsTodaySub": "2h 0m total",
       "statsActiveStudents": "Active students",
@@ -1303,11 +1311,7 @@
       "step2Body": "Mark what each student played and how it's landing. Their repertoire and progress status advance forward on their own, never sliding back by accident.",
       "step3Title": "Walk in ready",
       "step3Body": "Before the lesson starts, last session's notes, their song list, and what to work on next are already on the screen.",
-      "step3Chip": "AI-drafted lesson notes & recap",
-      "flowToLearn": "to learn",
-      "flowStarted": "started",
-      "flowRemembered": "remembered",
-      "flowMastered": "mastered"
+      "step3Chip": "AI-drafted lesson notes & recap"
     },
     "dayInTheLife": {
       "kicker": "A Thursday",
@@ -1319,6 +1323,11 @@
       "afterLabel": "After",
       "beforeHeadline": "Thursday, the hard way.",
       "afterHeadline": "Thursday, with Strummy.",
+      "time0": "7:45a",
+      "time1": "11:20a",
+      "time2": "2:10p",
+      "time3": "4:00p",
+      "time4": "9:30p",
       "before0": "Dig through 6 WhatsApp threads to remember what Emma worked on last week.",
       "before1": "Email a parent a \"progress update\" you half-invent from memory.",
       "before2": "Can't find the tab for \"Blackbird\" you promised Carlos three weeks ago.",
@@ -1361,7 +1370,8 @@
       "feature3Bullet0": "Every scale and chord, in every key",
       "feature3Bullet1": "Interval labels & root highlighting",
       "feature3Bullet2": "Tap a note to identify it",
-      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings"
+      "feature3Alt": "Interactive fretboard mapping A minor pentatonic across all six strings",
+      "openFretboard": "Open the free fretboard →"
     },
     "featureShot": {
       "studentsLabel": "Students · Intermediate",
@@ -1441,9 +1451,10 @@
       "legalTitle": "Legal",
       "features": "Features",
       "howItWorks": "How it works",
-      "forTeachers": "For teachers",
+      "fretboard": "Free fretboard",
       "signIn": "Sign in",
-      "createAccount": "For teachers",
+      "seeDemo": "See the demo",
+      "contact": "Get in touch",
       "betaNotice": "Beta notice",
       "privacyPolicy": "Privacy Policy",
       "copyright": "© 2026 Strummy · Public beta"
@@ -3014,13 +3025,65 @@
     "acceptSignedInBody": "This invitation is for a different account. Sign out on this device to accept it; your own account stays as it is.",
     "acceptSignOutContinue": "Sign out and continue",
     "acceptKeepSession": "Back to my dashboard",
-    "acceptSigningOut": "Signing out…"
+    "acceptSigningOut": "Signing out…",
+    "acceptEyebrow": "Invitation",
+    "acceptWelcome": "Welcome.",
+    "acceptWelcomeName": "Welcome, <em>{name}</em>.",
+    "acceptIntro": "Set a password for your account. In it you will see each lesson's plan, the week's tasks and practice recordings.",
+    "acceptLogin": "Your login",
+    "acceptPasswordLabel": "Password",
+    "acceptShow": "Show",
+    "acceptHide": "Hide",
+    "acceptRule_length": "8 characters",
+    "acceptRule_letter": "letter",
+    "acceptRule_number": "number",
+    "acceptMismatch": "The passwords differ. Enter them again.",
+    "acceptMatch": "Passwords match",
+    "acceptSaving": "Saving your password…",
+    "acceptHaveAccount": "Already have a password?",
+    "acceptNotYou": "Not you?",
+    "acceptWriteTeacher": "Write to your teacher",
+    "inviteExpiredTitle": "This link has <em>expired</em>.",
+    "inviteExpiredBody": "Invitation links work for a limited time. Your account is waiting, you only need a new link.",
+    "inviteInvalidTitle": "This link does not work.",
+    "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
+    "inviteHavePassword": "I already have a password, sign me in",
+    "acceptGateEyebrow": "Invitation for another account",
+    "acceptGateTitle": "<em>Sign out</em> of the current account first."
   },
   "NotFound": {
     "eyebrow": "Error 404",
     "title": "Page not found",
     "body": "The page you're looking for doesn't exist or has been moved.",
-    "cta": "Go to Dashboard"
+    "cta": "Go to Dashboard",
+    "homeCta": "Back to the home page",
+    "signIn": "Sign in"
+  },
+  "RouteError": {
+    "title": "Couldn't load {place}",
+    "hint": "Please try again. If the error keeps coming back, tell your teacher.",
+    "codeHint": "Give them this code:",
+    "retry": "Try again",
+    "back": "Back to dashboard",
+    "places": {
+      "page": "this page",
+      "admin": "the admin panel",
+      "ai": "the AI assistant",
+      "assignments": "assignments",
+      "calendar": "the calendar",
+      "fretboard": "the fretboard",
+      "lessons": "lessons",
+      "logs": "logs",
+      "notifications": "notifications",
+      "practice": "practice",
+      "profile": "your profile",
+      "repertoire": "the repertoire",
+      "settings": "settings",
+      "skills": "skills",
+      "songs": "songs",
+      "theory": "theory",
+      "users": "users"
+    }
   },
   "RepertoireStats": {
     "title": "Repertoire statistics",

@@ -1,4 +1,5 @@
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout as sharedFetch } from '@/lib/fetch-with-timeout';
 const TOKEN_ENDPOINT = `https://accounts.spotify.com/api/token`;
 const SEARCH_ENDPOINT = 'https://api.spotify.com/v1/search';
 const TRACK_ENDPOINT = 'https://api.spotify.com/v1/tracks';
@@ -74,29 +75,9 @@ const recordSuccess = () => {
   consecutiveFailures = 0;
 };
 
-const fetchWithTimeout = async (
-  url: string,
-  options: RequestInit,
-  timeout: number = REQUEST_TIMEOUT
-): Promise<Response> => {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    return response;
-  } catch (error) {
-    clearTimeout(timeoutId);
-    if ((error as Error).name === 'AbortError') {
-      throw new Error(`Request timeout after ${timeout}ms`);
-    }
-    throw error;
-  }
-};
+// Thin wrapper: shared helper with Spotify's 30 s timeout (retries stay in this module).
+const fetchWithTimeout = (url: string, options: RequestInit): Promise<Response> =>
+  sharedFetch(url, { ...options, timeoutMs: REQUEST_TIMEOUT });
 
 const getClientCredentials = () => {
   const client_id = process.env.SPOTIFY_CLIENT_ID;
