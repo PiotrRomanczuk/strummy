@@ -8,8 +8,6 @@ import { resolveParentProfile } from './calcom-family';
 import { findProfileByEmail } from './profile-email-lookup';
 import { resolveStudentId, type IntakeAnswers } from './calcom-intake.helpers';
 
-jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
-
 type Row = Record<string, unknown> & { id: string };
 
 /** In-memory `profiles` with exact `.eq()` matching; `.or()` is not offered. */
