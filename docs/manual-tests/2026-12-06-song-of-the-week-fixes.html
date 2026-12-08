@@ -1,0 +1,11 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>2026-12-06 Utwór tygodnia: poprawki</title>
+<body style="font-family:system-ui;max-width:720px;margin:2rem auto;line-height:1.5">
+<h1>Utwór tygodnia: data końca i zmiana w jednej transakcji</h1><p><b>Data</b>: 2026-12-06 · OpenProject #2671, #2672</p>
+<h2>Co zrobiono</h2><ul><li>Po dacie „aktywny do” (dzień warszawski włącznie) utwór nie jest już pokazywany.</li>
+<li>Zmiana utworu to jedna funkcja w bazie <code>set_song_of_the_week</code>: nieudany zapis zostawia poprzedni.</li></ul>
+<h2>Sprawdzone automatycznie</h2><ul><li>testy jednostkowe: 6025 przeszło, 1 pominięty; integracyjne akcji: 30</li>
+<li>RLS na stosie dev: 3 (admin ustawia; błędny utwór zostawia poprzedni; nauczyciel i uczeń nic nie zmieniają)</li>
+<li>typecheck bez błędów, lint ratchet OK, check:structure czysty</li></ul>
+<p>Build lokalnie nie ruszył w worktree (dowiązane node_modules); sprawdza go CI. W przeglądarce nie testowano: brak zmian w UI.</p>
+<h2>Jak sprawdzić ręcznie (po scaleniu do dev)</h2><ol><li>Jako admin ustaw utwór tygodnia z datą z przeszłości; jako uczeń otwórz pulpit: karty nie ma.</li>
+<li>Ustaw z dzisiejszą datą: karta jest.</li><li>Zmień na inny utwór: uczeń widzi nowy.</li></ol></body></html>

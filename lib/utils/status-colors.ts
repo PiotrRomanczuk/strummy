@@ -4,6 +4,10 @@
  *
  * All status displays should use these colors for consistency.
  * Format: Tailwind classes for text, background, and border
+ *
+ * Design v2: the single badge dictionary is `status-dictionary.ts`
+ * (`DomainStatusBadge`). These maps stay for existing call-sites until the
+ * screen tasks move them over.
  */
 
 export type StatusVariant = 'success' | 'warning' | 'error' | 'info' | 'muted' | 'special';

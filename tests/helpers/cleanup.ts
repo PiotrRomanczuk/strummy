@@ -138,7 +138,11 @@ export function isProtectedAccount(email: string | null | undefined): boolean {
 export function getSupabaseClient() {
   // Same resolution the guard checks, so the guarded URL is the deleted-on URL.
   const target = serviceRoleTarget();
-  const supabaseUrl = target.url || 'http://127.0.0.1:54321';
+  // No default address: an implicit http://127.0.0.1:54321 is production on uwh.
+  const supabaseUrl = target.url;
+  if (!supabaseUrl) {
+    throw new Error('Missing Supabase URL for cleanup. Ensure .env.local is configured.');
+  }
   assertNotProduction(supabaseUrl, 'run test-data cleanup');
 
   // Prefer service role key to bypass RLS policies

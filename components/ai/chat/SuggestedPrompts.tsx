@@ -36,7 +36,7 @@ export function SuggestedPrompts({ onSelect, isDisabled, className }: SuggestedP
             onClick={() => onSelect(prompt)}
             disabled={isDisabled}
             className={cn(
-              'whitespace-nowrap h-9 px-5',
+              'whitespace-nowrap h-9 max-md:h-11 px-5',
               'bg-card border border-border/30 rounded-full',
               'text-primary text-xs font-bold tracking-widest uppercase',
               'flex items-center justify-center',

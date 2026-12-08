@@ -94,6 +94,7 @@ export const StudentPillPicker = ({
               aria-pressed={isActive}
               title={s.name ?? s.email ?? undefined}
               onClick={() => onToggle(s.id)}
+              className="ui-tap"
               style={pillStyle(isActive)}
             >
               <StudentInitials name={s.name} email={s.email} color={s.color} size={22} />
@@ -106,6 +107,7 @@ export const StudentPillPicker = ({
             type="button"
             aria-pressed={extraPill.isActive}
             onClick={extraPill.onClick}
+            className="ui-tap"
             style={{ ...pillStyle(extraPill.isActive), padding: '6px 12px', borderStyle: 'dashed' }}
           >
             {extraPill.label}

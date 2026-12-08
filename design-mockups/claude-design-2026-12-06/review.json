@@ -1,0 +1,930 @@
+[
+ {
+  "design": "Pulpit administratora (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html",
+  "funkcja": 2181,
+  "subject": "Admin widzi na pulpicie kafelek stanu usług zewnętrznych",
+  "confidence": "medium",
+  "why": "Admin widzi na pulpicie kafelek stanu usług zewnętrznych"
+ },
+ {
+  "design": "Pulpit administratora (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html",
+  "funkcja": 1752,
+  "subject": "Admin odblokowuje zablokowane konto z listy na pulpicie",
+  "confidence": "low",
+  "why": "karta zablokowanych kont na pulpicie admina"
+ },
+ {
+  "design": "Pulpit administratora (mobile)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard+Mobile.html",
+  "funkcja": 1636,
+  "subject": "Admin widzi na pulpicie puls platformy, uczniów zagrożonych i kohorty",
+  "confidence": "medium",
+  "why": "Admin widzi na pulpicie puls platformy, uczniów zagrożonych i kohorty"
+ },
+ {
+  "design": "Formularz zadania domowego",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html",
+  "funkcja": 1668,
+  "subject": "Nauczyciel wybiera utwór z katalogu przy zadaniu (SongSelect / SongPicker)",
+  "confidence": "medium",
+  "why": "Nauczyciel wybiera utwór z katalogu przy zadaniu (SongSelect / SongPic"
+ },
+ {
+  "design": "Formularz zadania domowego",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html",
+  "funkcja": 1675,
+  "subject": "Nauczyciel generuje szkic opisu zadania z pomocą AI",
+  "confidence": "low",
+  "why": "szkic opisu z AI w formularzu"
+ },
+ {
+  "design": "Formularz zadania domowego",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html",
+  "funkcja": 1652,
+  "subject": "Nauczyciel generuje opis zadania domowego przez AI w formularzu zadania",
+  "confidence": "low",
+  "why": "AI w formularzu zadania"
+ },
+ {
+  "design": "Zadania domowe ucznia (master-detail)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html",
+  "funkcja": 1669,
+  "subject": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian",
+  "confidence": "medium",
+  "why": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian"
+ },
+ {
+  "design": "Zadania domowe ucznia (master-detail)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html",
+  "funkcja": 1671,
+  "subject": "Uczeń odhacza punkty checklisty zadania",
+  "confidence": "low",
+  "why": "Uczeń odhacza punkty checklisty zadania"
+ },
+ {
+  "design": "Zadania domowe ucznia (master-detail)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html",
+  "funkcja": 2164,
+  "subject": "Uczeń oddaje pracę do zadania (notatka tekstowa, nagranie audio lub wideo)",
+  "confidence": "low",
+  "why": "Uczeń oddaje pracę do zadania (notatka tekstowa, nagranie audio lub wi"
+ },
+ {
+  "design": "Zadania domowe nauczyciela",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Teacher.html",
+  "funkcja": 1669,
+  "subject": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian",
+  "confidence": "low",
+  "why": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian"
+ },
+ {
+  "design": "Auth: link wysłany (magic link)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Magic+Link+Sent.html",
+  "funkcja": 2202,
+  "subject": "Użytkownik dostaje mail z linkiem do logowania bez hasła",
+  "confidence": "low",
+  "why": "Użytkownik dostaje mail z linkiem do logowania bez hasła"
+ },
+ {
+  "design": "Auth: wybór roli",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Role+Select.html",
+  "funkcja": 1753,
+  "subject": "Odwiedzający zakłada konto (rejestracja tylko dla osób dodanych przez nauczyciela)",
+  "confidence": "low",
+  "why": "Odwiedzający zakłada konto (rejestracja tylko dla osób dodanych przez "
+ },
+ {
+  "design": "Logowanie",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Sign+In.html",
+  "funkcja": 2021,
+  "subject": "Odwiedzający wchodzi do konta demo jednym kliknięciem",
+  "confidence": "low",
+  "why": "Odwiedzający wchodzi do konta demo jednym kliknięciem"
+ },
+ {
+  "design": "Logowanie",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Sign+In.html",
+  "funkcja": 1751,
+  "subject": "System blokuje konto po 5 błędnych logowaniach i ogranicza tempo prób",
+  "confidence": "low",
+  "why": "System blokuje konto po 5 błędnych logowaniach i ogranicza tempo prób"
+ },
+ {
+  "design": "Quiz akordów (5 ekranów)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html",
+  "funkcja": 2075,
+  "subject": "Uczeń widzi wyniki sesji quizu i swój postęp w akordach",
+  "confidence": "medium",
+  "why": "Uczeń widzi wyniki sesji quizu i swój postęp w akordach"
+ },
+ {
+  "design": "Quiz akordów (5 ekranów)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html",
+  "funkcja": 1692,
+  "subject": "System planuje powtórki akordów uczniowi (SM-2) i podaje, które są do powtórki",
+  "confidence": "low",
+  "why": "System planuje powtórki akordów uczniowi (SM-2) i podaje, które są do "
+ },
+ {
+  "design": "Eksplorator gryfu (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+  "funkcja": 2077,
+  "subject": "Użytkownik przegląda kształty CAGED na gryfie",
+  "confidence": "medium",
+  "why": "Użytkownik przegląda kształty CAGED na gryfie"
+ },
+ {
+  "design": "Eksplorator gryfu (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+  "funkcja": 2076,
+  "subject": "Użytkownik odsłuchuje akordy i skale na gryfie",
+  "confidence": "medium",
+  "why": "Użytkownik odsłuchuje akordy i skale na gryfie"
+ },
+ {
+  "design": "Eksplorator gryfu (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+  "funkcja": 2078,
+  "subject": "Użytkownik udostępnia widok gryfu linkiem",
+  "confidence": "medium",
+  "why": "Użytkownik udostępnia widok gryfu linkiem"
+ },
+ {
+  "design": "Eksplorator gryfu (mobile)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer+Mobile.html",
+  "funkcja": 1872,
+  "subject": "Odwiedzający korzysta z darmowej tablicy gryfu bez konta",
+  "confidence": "low",
+  "why": "Odwiedzający korzysta z darmowej tablicy gryfu bez konta"
+ },
+ {
+  "design": "Strona główna (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html",
+  "funkcja": 2111,
+  "subject": "Odwiedzający przechodzi z dołu strony głównej do formularza, demo, logowania albo stron prawnych",
+  "confidence": "medium",
+  "why": "Odwiedzający przechodzi z dołu strony głównej do formularza, demo, log"
+ },
+ {
+  "design": "Strona główna (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html",
+  "funkcja": 1873,
+  "subject": "Nauczyciel zostawia zgłoszenie zainteresowania Strummy (/for-teachers)",
+  "confidence": "low",
+  "why": "Nauczyciel zostawia zgłoszenie zainteresowania Strummy (/for-teachers)"
+ },
+ {
+  "design": "Strona główna (mobile)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Mobile.html",
+  "funkcja": 2109,
+  "subject": "Odwiedzający poznaje, jak działa Strummy (kroki, dzień z życia nauczyciela, zrzuty ekranów)",
+  "confidence": "medium",
+  "why": "Odwiedzający poznaje, jak działa Strummy (kroki, dzień z życia nauczyc"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1794,
+  "subject": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nauczenia → opanowany) oraz notatki do utworu",
+  "confidence": "medium",
+  "why": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nau"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1795,
+  "subject": "Nauczyciel zadaje utwór jako zadanie domowe prosto ze szczegółów lekcji (pojedynczo lub wszystkie)",
+  "confidence": "medium",
+  "why": "Nauczyciel zadaje utwór jako zadanie domowe prosto ze szczegółów lekcj"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1796,
+  "subject": "Nauczyciel generuje, poprawia i wysyła uczniowi podsumowanie lekcji e-mailem",
+  "confidence": "medium",
+  "why": "Nauczyciel generuje, poprawia i wysyła uczniowi podsumowanie lekcji e-"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1931,
+  "subject": "Nauczyciel i uczeń widzą poprzednią i następną lekcję (ciągłość)",
+  "confidence": "medium",
+  "why": "Nauczyciel i uczeń widzą poprzednią i następną lekcję (ciągłość)"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1928,
+  "subject": "Nauczyciel poprawia notatki lekcji na stronie lekcji",
+  "confidence": "low",
+  "why": "Nauczyciel poprawia notatki lekcji na stronie lekcji"
+ },
+ {
+  "design": "Szczegóły lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+  "funkcja": 1932,
+  "subject": "Nauczyciel prowadzi status nauki i notatki utworu na lekcji",
+  "confidence": "medium",
+  "why": "Nauczyciel prowadzi status nauki i notatki utworu na lekcji"
+ },
+ {
+  "design": "Szczegóły lekcji (mobile)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail+Mobile.html",
+  "funkcja": 1794,
+  "subject": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nauczenia → opanowany) oraz notatki do utworu",
+  "confidence": "low",
+  "why": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nau"
+ },
+ {
+  "design": "Formularz lekcji",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html",
+  "funkcja": 1791,
+  "subject": "Nauczyciel tworzy serię lekcji cyklicznych (co tydzień) przy zapisie formularza",
+  "confidence": "medium",
+  "why": "Nauczyciel tworzy serię lekcji cyklicznych (co tydzień) przy zapisie f"
+ },
+ {
+  "design": "Formularz lekcji",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html",
+  "funkcja": 1792,
+  "subject": "Nauczyciel generuje szkic notatek do lekcji AI w formularzu",
+  "confidence": "medium",
+  "why": "Nauczyciel generuje szkic notatek do lekcji AI w formularzu"
+ },
+ {
+  "design": "Formularz lekcji",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html",
+  "funkcja": 1651,
+  "subject": "Nauczyciel generuje notatki z lekcji przez AI w formularzu lekcji",
+  "confidence": "low",
+  "why": "Nauczyciel generuje notatki z lekcji przez AI w formularzu lekcji"
+ },
+ {
+  "design": "Lista lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List.html",
+  "funkcja": 1926,
+  "subject": "Nauczyciel podgląda lekcję w panelu bocznym listy, bez wchodzenia w lekcję",
+  "confidence": "medium",
+  "why": "Nauczyciel podgląda lekcję w panelu bocznym listy, bez wchodzenia w le"
+ },
+ {
+  "design": "Lista lekcji (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List.html",
+  "funkcja": 1930,
+  "subject": "Nauczyciel przegląda historię zmian lekcji",
+  "confidence": "low",
+  "why": "Nauczyciel przegląda historię zmian lekcji"
+ },
+ {
+  "design": "Karta lekcji (Na głos, 1180x820)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Card.html",
+  "funkcja": 1718,
+  "subject": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe, umiejętności, notatki) i może go odrzucić",
+  "confidence": "medium",
+  "why": "karta mówi, co powiedzieć, by szkic z transkryptu był poprawny"
+ },
+ {
+  "design": "Karta lekcji (Na głos, 1180x820)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Card.html",
+  "funkcja": 1716,
+  "subject": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do lekcji ucznia",
+  "confidence": "medium",
+  "why": "zasila transkrypt, z którego powstaje szkic lekcji"
+ },
+ {
+  "design": "Karta lekcji (Na głos, 1180x820)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Card.html",
+  "funkcja": 1719,
+  "subject": "Nauczyciel przegląda propozycję szkicu i jednym kliknięciem stosuje wybrane pozycje do lekcji",
+  "confidence": "low",
+  "why": "szkic po nagraniu jest potem zatwierdzany"
+ },
+ {
+  "design": "Lista \"Na głos\" (pełna i boczna)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lista+na+glos.html",
+  "funkcja": 1718,
+  "subject": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe, umiejętności, notatki) i może go odrzucić",
+  "confidence": "medium",
+  "why": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe"
+ },
+ {
+  "design": "Lista \"Na głos\" (pełna i boczna)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lista+na+glos.html",
+  "funkcja": 1716,
+  "subject": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do lekcji ucznia",
+  "confidence": "medium",
+  "why": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do l"
+ },
+ {
+  "design": "Lista \"Na głos\" (pion 1080x1920)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Na+glos+1080x1920.html",
+  "funkcja": 1718,
+  "subject": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe, umiejętności, notatki) i może go odrzucić",
+  "confidence": "medium",
+  "why": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe"
+ },
+ {
+  "design": "Lista \"Na głos\" (pion 1080x1920)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Na+glos+1080x1920.html",
+  "funkcja": 1716,
+  "subject": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do lekcji ucznia",
+  "confidence": "medium",
+  "why": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do l"
+ },
+ {
+  "design": "Powiadomienia / aktywność (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications.html",
+  "funkcja": 1812,
+  "subject": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w topbarze",
+  "confidence": "medium",
+  "why": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w to"
+ },
+ {
+  "design": "Powiadomienia (mobile)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications+Mobile.html",
+  "funkcja": 1812,
+  "subject": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w topbarze",
+  "confidence": "low",
+  "why": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w to"
+ },
+ {
+  "design": "Onboarding ucznia",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Student.html",
+  "funkcja": 2019,
+  "subject": "Uczeń dostaje mail powitalny po onboardingu",
+  "confidence": "low",
+  "why": "Uczeń dostaje mail powitalny po onboardingu"
+ },
+ {
+  "design": "Panel rodzica",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+  "funkcja": 2034,
+  "subject": "Rodzic przełącza się między dziećmi",
+  "confidence": "medium",
+  "why": "Rodzic przełącza się między dziećmi"
+ },
+ {
+  "design": "Panel rodzica",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+  "funkcja": 2035,
+  "subject": "Rodzic widzi zadania domowe i utwory dziecka",
+  "confidence": "medium",
+  "why": "Rodzic widzi zadania domowe i utwory dziecka"
+ },
+ {
+  "design": "Panel rodzica",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+  "funkcja": 2036,
+  "subject": "Rodzic widzi ćwiczenia dziecka",
+  "confidence": "medium",
+  "why": "Rodzic widzi ćwiczenia dziecka"
+ },
+ {
+  "design": "Panel rodzica",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+  "funkcja": 1837,
+  "subject": "Rodzic widzi tydzień ćwiczeń dziecka na swoim pulpicie",
+  "confidence": "medium",
+  "why": "Rodzic widzi tydzień ćwiczeń dziecka na swoim pulpicie"
+ },
+ {
+  "design": "Panel rodzica",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+  "funkcja": 2097,
+  "subject": "Rodzic widzi umiejętności dziecka ocenione przez nauczyciela",
+  "confidence": "low",
+  "why": "Rodzic widzi umiejętności dziecka ocenione przez nauczyciela"
+ },
+ {
+  "design": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+  "funkcja": 1679,
+  "subject": "Nauczyciel prowadzi cennik karnetów (dodaje, edytuje, wyłącza)",
+  "confidence": "medium",
+  "why": "zakładka billing w designie = cennik karnetów w kodzie"
+ },
+ {
+  "design": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+  "funkcja": 1638,
+  "subject": "Nauczyciel lub admin zarządza kluczami API (tworzy, widzi, usuwa)",
+  "confidence": "low",
+  "why": "Nauczyciel lub admin zarządza kluczami API (tworzy, widzi, usuwa)"
+ },
+ {
+  "design": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+  "funkcja": 2041,
+  "subject": "Użytkownik włącza logowanie dwuskładnikowe",
+  "confidence": "medium",
+  "why": "zakładka Security w designie; 2FA Planowana"
+ },
+ {
+  "design": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+  "funkcja": 2042,
+  "subject": "Użytkownik wybiera motyw i preferencje wyglądu w Ustawieniach",
+  "confidence": "low",
+  "why": "Użytkownik wybiera motyw i preferencje wyglądu w Ustawieniach"
+ },
+ {
+  "design": "Ustawienia: Integracje",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Integrations.html",
+  "funkcja": 1615,
+  "subject": "Admin łączy konto Spotify (OAuth) i podgląda „teraz gra”",
+  "confidence": "low",
+  "why": "Admin łączy konto Spotify (OAuth) i podgląda „teraz gra”"
+ },
+ {
+  "design": "Ustawienia: Integracje",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Integrations.html",
+  "funkcja": 2131,
+  "subject": "Uczeń płaci kartą lub cyklicznie przez Stripe (odłożone)",
+  "confidence": "low",
+  "why": "Uczeń płaci kartą lub cyklicznie przez Stripe (odłożone)"
+ },
+ {
+  "design": "Ustawienia: Członkowie",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Members.html",
+  "funkcja": 1764,
+  "subject": "Nauczyciel lub admin przegląda i filtruje listę uczniów",
+  "confidence": "low",
+  "why": "Nauczyciel lub admin przegląda i filtruje listę uczniów"
+ },
+ {
+  "design": "Ustawienia: Członkowie",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Members.html",
+  "funkcja": 1770,
+  "subject": "Admin zaprasza nowego nauczyciela lub admina",
+  "confidence": "low",
+  "why": "Admin zaprasza nowego nauczyciela lub admina"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1971,
+  "subject": "Użytkownik odsłuchuje nagranie utworu na stronie utworu",
+  "confidence": "medium",
+  "why": "Użytkownik odsłuchuje nagranie utworu na stronie utworu"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1969,
+  "subject": "Użytkownik widzi akordy utworu i diagramy chwytów",
+  "confidence": "medium",
+  "why": "Użytkownik widzi akordy utworu i diagramy chwytów"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1970,
+  "subject": "Użytkownik czyta tekst i tabulaturę utworu",
+  "confidence": "medium",
+  "why": "Użytkownik czyta tekst i tabulaturę utworu"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1973,
+  "subject": "Uczeń widzi swój postęp w utworze na stronie utworu",
+  "confidence": "low",
+  "why": "Uczeń widzi swój postęp w utworze na stronie utworu"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1972,
+  "subject": "Użytkownik otwiera linki i materiały utworu (YouTube, Ultimate Guitar, Spotify)",
+  "confidence": "low",
+  "why": "Użytkownik otwiera linki i materiały utworu (YouTube, Ultimate Guitar,"
+ },
+ {
+  "design": "Szczegóły utworu",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+  "funkcja": 1606,
+  "subject": "Nauczyciel przypisuje utwór uczniom (quick assign) i dodaje do repertuaru",
+  "confidence": "low",
+  "why": "Nauczyciel przypisuje utwór uczniom (quick assign) i dodaje do repertu"
+ },
+ {
+  "design": "Formularz utworu (wariant A, desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html",
+  "funkcja": 1590,
+  "subject": "Nauczyciel generuje i poprawia notatki do utworu przez AI",
+  "confidence": "medium",
+  "why": "Nauczyciel generuje i poprawia notatki do utworu przez AI"
+ },
+ {
+  "design": "Formularz utworu (wariant A, desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html",
+  "funkcja": 1591,
+  "subject": "Nauczyciel uzupełnia formularz utworu danymi ze Spotify",
+  "confidence": "medium",
+  "why": "Nauczyciel uzupełnia formularz utworu danymi ze Spotify"
+ },
+ {
+  "design": "Formularz utworu (wariant A, desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html",
+  "funkcja": 1592,
+  "subject": "System ostrzega nauczyciela o utworze o podobnym tytule",
+  "confidence": "low",
+  "why": "System ostrzega nauczyciela o utworze o podobnym tytule"
+ },
+ {
+  "design": "Lista utworów (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List.html",
+  "funkcja": 1967,
+  "subject": "Użytkownik wyszukuje i filtruje utwory w katalogu",
+  "confidence": "medium",
+  "why": "Użytkownik wyszukuje i filtruje utwory w katalogu"
+ },
+ {
+  "design": "Lista utworów (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List.html",
+  "funkcja": 1968,
+  "subject": "Użytkownik podgląda utwór w panelu bocznym katalogu",
+  "confidence": "medium",
+  "why": "Użytkownik podgląda utwór w panelu bocznym katalogu"
+ },
+ {
+  "design": "Statystyki repertuaru (admin)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+  "funkcja": 1979,
+  "subject": "Admin przegląda raport jakości danych utworów i poprawia braki",
+  "confidence": "medium",
+  "why": "Admin przegląda raport jakości danych utworów i poprawia braki"
+ },
+ {
+  "design": "Statystyki repertuaru (admin)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+  "funkcja": 1623,
+  "subject": "Admin rozstrzyga propozycje AI uzupełnienia gatunku, poziomu i autora",
+  "confidence": "low",
+  "why": "Admin rozstrzyga propozycje AI uzupełnienia gatunku, poziomu i autora"
+ },
+ {
+  "design": "Statystyki repertuaru (admin)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+  "funkcja": 1622,
+  "subject": "Admin uzupełnia puste pola utworu wartością z nagrania",
+  "confidence": "low",
+  "why": "Admin uzupełnia puste pola utworu wartością z nagrania"
+ },
+ {
+  "design": "Statystyki repertuaru (admin)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+  "funkcja": 1620,
+  "subject": "Admin hurtowo uzupełnia tempo i gatunek utworów ze Spotify",
+  "confidence": "low",
+  "why": "Admin hurtowo uzupełnia tempo i gatunek utworów ze Spotify"
+ },
+ {
+  "design": "Statystyki repertuaru (admin)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+  "funkcja": 2062,
+  "subject": "Uczeń ćwiczy wzory bicia z licznikiem",
+  "confidence": "low",
+  "why": "Uczeń ćwiczy wzory bicia z licznikiem"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 1609,
+  "subject": "Uczeń widzi swój repertuar na pulpicie",
+  "confidence": "medium",
+  "why": "Uczeń widzi swój repertuar na pulpicie"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 1611,
+  "subject": "Uczeń widzi utwór tygodnia na pulpicie",
+  "confidence": "medium",
+  "why": "Uczeń widzi utwór tygodnia na pulpicie"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 1838,
+  "subject": "Uczeń widzi na pulpicie zestaw ćwiczeń na dziś, serię dni i osiągnięcia",
+  "confidence": "medium",
+  "why": "Uczeń widzi na pulpicie zestaw ćwiczeń na dziś, serię dni i osiągnięci"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 2027,
+  "subject": "Uczeń widzi zestaw ćwiczeń na dziś",
+  "confidence": "medium",
+  "why": "Uczeń widzi zestaw ćwiczeń na dziś"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 2028,
+  "subject": "Uczeń widzi swoją aktywność i postęp tygodnia",
+  "confidence": "medium",
+  "why": "Uczeń widzi swoją aktywność i postęp tygodnia"
+ },
+ {
+  "design": "Pulpit ucznia (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+  "funkcja": 1686,
+  "subject": "Uczeń i rodzic widzą na pulpicie kartę salda lekcji",
+  "confidence": "low",
+  "why": "Uczeń i rodzic widzą na pulpicie kartę salda lekcji"
+ },
+ {
+  "design": "Karta ucznia: zdrowy",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+  "funkcja": 2029,
+  "subject": "Nauczyciel widzi lekcje ucznia na jego karcie",
+  "confidence": "medium",
+  "why": "Nauczyciel widzi lekcje ucznia na jego karcie"
+ },
+ {
+  "design": "Karta ucznia: zdrowy",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+  "funkcja": 2030,
+  "subject": "Nauczyciel widzi ćwiczenia ucznia na jego karcie",
+  "confidence": "medium",
+  "why": "Nauczyciel widzi ćwiczenia ucznia na jego karcie"
+ },
+ {
+  "design": "Karta ucznia: zdrowy",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+  "funkcja": 2031,
+  "subject": "Nauczyciel prowadzi prywatną notatkę o uczniu",
+  "confidence": "medium",
+  "why": "Nauczyciel prowadzi prywatną notatkę o uczniu"
+ },
+ {
+  "design": "Karta ucznia: zdrowy",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+  "funkcja": 1605,
+  "subject": "Nauczyciel widzi i prowadzi repertuar ucznia na karcie ucznia",
+  "confidence": "medium",
+  "why": "Nauczyciel widzi i prowadzi repertuar ucznia na karcie ucznia"
+ },
+ {
+  "design": "Karta ucznia: zdrowy",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+  "funkcja": 1836,
+  "subject": "Nauczyciel przegląda ćwiczenia ucznia w karcie ucznia (wykres, seria, dziennik)",
+  "confidence": "medium",
+  "why": "Nauczyciel przegląda ćwiczenia ucznia w karcie ucznia (wykres, seria, "
+ },
+ {
+  "design": "Karta ucznia: zagrożony",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-At+Risk-.html",
+  "funkcja": 2025,
+  "subject": "Nauczyciel widzi uczniów wymagających uwagi",
+  "confidence": "medium",
+  "why": "Nauczyciel widzi uczniów wymagających uwagi"
+ },
+ {
+  "design": "Formularz ucznia",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Form.html",
+  "funkcja": 1768,
+  "subject": "Nauczyciel lub admin wysyła uczniowi zaproszenie e-mailem (także profilowi-cieniowi)",
+  "confidence": "low",
+  "why": "Nauczyciel lub admin wysyła uczniowi zaproszenie e-mailem (także profi"
+ },
+ {
+  "design": "Pulpit nauczyciela (desktop)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard.html",
+  "funkcja": 1760,
+  "subject": "Zalogowany użytkownik trafia na pulpit właściwy dla swojej roli i może przełączać widok",
+  "confidence": "low",
+  "why": "Zalogowany użytkownik trafia na pulpit właściwy dla swojej roli i może"
+ },
+ {
+  "design": "Lekcja na żywo (iPad na pulpicie, 1180x820)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Tablet+Live+Lesson.html",
+  "funkcja": 2691,
+  "subject": "Nauczyciel dostaje ściągę przed lekcją: poprzednia lekcja, zadania i ćwiczenie ucznia",
+  "confidence": "low",
+  "why": "ściąga przed lekcją (pokrewne, bez designu)"
+ },
+ {
+  "design": "Pulpit nauczyciela: ładowanie (szkielet)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Loading+State.html",
+  "funkcja": 2276,
+  "subject": "Użytkownik widzi spójny ekran ładowania i ekran błędu trasy zamiast pustej strony",
+  "confidence": "medium",
+  "why": "Użytkownik widzi spójny ekran ładowania i ekran błędu trasy zamiast pu"
+ },
+ {
+  "design": "Podsumowanie lekcji (PDF A4), runda 3",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF.dc.html",
+  "funkcja": 1796,
+  "subject": "Nauczyciel generuje, poprawia i wysyła uczniowi podsumowanie lekcji e-mailem",
+  "confidence": "medium",
+  "why": "podsumowanie lekcji dla ucznia (dziś e-mail), PDF to ten sam artefakt"
+ },
+ {
+  "design": "Podsumowanie lekcji (PDF A4), runda 3",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF.dc.html",
+  "funkcja": 1933,
+  "subject": "Nauczyciel wysyła uczniowi podsumowanie lekcji e-mailem",
+  "confidence": "low",
+  "why": "wysyłka podsumowania"
+ },
+ {
+  "design": "Podsumowanie lekcji (PDF A4) v2",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF+v2.dc.html",
+  "funkcja": 1796,
+  "subject": "Nauczyciel generuje, poprawia i wysyła uczniowi podsumowanie lekcji e-mailem",
+  "confidence": "medium",
+  "why": "podsumowanie lekcji dla ucznia"
+ },
+ {
+  "design": "Podsumowanie lekcji (PDF A4) v2",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF+v2.dc.html",
+  "funkcja": 1933,
+  "subject": "Nauczyciel wysyła uczniowi podsumowanie lekcji e-mailem",
+  "confidence": "low",
+  "why": "wysyłka podsumowania"
+ },
+ {
+  "design": "Logo: \"The Pick\" (finał)",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Logo+Final+%28The+Pick%29.html",
+  "funkcja": 1876,
+  "subject": "Użytkownik instaluje Strummy jako aplikację (PWA: manifest i ikony)",
+  "confidence": "low",
+  "why": "Użytkownik instaluje Strummy jako aplikację (PWA: manifest i ikony)"
+ },
+ {
+  "design": "Przegląd redesignu e-maili (v1 vs v2)",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=Strummy+Email+Redesign.dc.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "medium",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: szablon bazowy",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fbase-template.html",
+  "funkcja": 1815,
+  "subject": "System kieruje powiadomienie na właściwy kanał (e-mail / w aplikacji) z poszanowaniem preferencji i zabezpieczeń",
+  "confidence": "low",
+  "why": "System kieruje powiadomienie na właściwy kanał (e-mail / w aplikacji) "
+ },
+ {
+  "design": "E-mail v2: przypomnienie o lekcji",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Flesson-reminder.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "low",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: zadanie przeterminowane",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fassignment-overdue-alert.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "low",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: opanowanie utworu",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fsong-mastery-achievement.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "low",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: tygodniowe podsumowanie nauczyciela",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fweekly-insights.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "low",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: powitanie ucznia",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fstudent-welcome.html",
+  "funkcja": 1826,
+  "subject": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/EN)",
+  "confidence": "low",
+  "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+ },
+ {
+  "design": "E-mail v2: alert błędu systemu (admin)",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fadmin-error-alert.html",
+  "funkcja": 1824,
+  "subject": "Admin dostaje alerty o zdrowiu systemu powiadomień i dzienne podsumowanie",
+  "confidence": "medium",
+  "why": "Admin dostaje alerty o zdrowiu systemu powiadomień i dzienne podsumowa"
+ },
+ {
+  "design": "E-mail v2: alert błędu systemu (admin)",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fadmin-error-alert.html",
+  "funkcja": 1633,
+  "subject": "System zapisuje ostrzeżenia i błędy aplikacji do dziennika i Sentry",
+  "confidence": "low",
+  "why": "System zapisuje ostrzeżenia i błędy aplikacji do dziennika i Sentry"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1581,
+  "subject": "Nauczyciel czyta mapę utworu (części, powtórzenia, stopnie)",
+  "confidence": "medium",
+  "why": "Nauczyciel czyta mapę utworu (części, powtórzenia, stopnie)"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1974,
+  "subject": "Nauczyciel i uczeń ćwiczą w zwolnionym tempie na karcie utworu",
+  "confidence": "medium",
+  "why": "Nauczyciel i uczeń ćwiczą w zwolnionym tempie na karcie utworu"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1975,
+  "subject": "Nauczyciel i uczeń ćwiczą rytm i bicie na karcie utworu",
+  "confidence": "medium",
+  "why": "Nauczyciel i uczeń ćwiczą rytm i bicie na karcie utworu"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1976,
+  "subject": "Nauczyciel i uczeń wybierają część utworu z mapy na karcie",
+  "confidence": "medium",
+  "why": "Nauczyciel i uczeń wybierają część utworu z mapy na karcie"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1978,
+  "subject": "Nauczyciel zapisuje ćwiczenie z fragmentu karty utworu",
+  "confidence": "low",
+  "why": "Nauczyciel zapisuje ćwiczenie z fragmentu karty utworu"
+ },
+ {
+  "design": "Karta utworu w Strummy",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+  "funkcja": 1977,
+  "subject": "Uczeń otwiera kartę utworu ze swojego repertuaru",
+  "confidence": "low",
+  "why": "Uczeń otwiera kartę utworu ze swojego repertuaru"
+ },
+ {
+  "design": "Karta utworu: wzorzec z tabu Guitar Pro",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu.dc.html",
+  "funkcja": 1582,
+  "subject": "Nauczyciel czyta transkrypcję nagrania utworu (piano roll)",
+  "confidence": "medium",
+  "why": "Nauczyciel czyta transkrypcję nagrania utworu (piano roll)"
+ },
+ {
+  "design": "Karta utworu: wzorzec z tabu Guitar Pro",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu.dc.html",
+  "funkcja": 1625,
+  "subject": "Admin przegląda zebrane tabulatury (Lab: tabs, AlphaTab)",
+  "confidence": "low",
+  "why": "Admin przegląda zebrane tabulatury (Lab: tabs, AlphaTab)"
+ },
+ {
+  "design": "Karta utworu: wzorzec z tabu Guitar Pro",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu.dc.html",
+  "funkcja": 1586,
+  "subject": "Nauczyciel i uczeń ćwiczą z kartą utworu (nagranie, takty, tempo, pętla)",
+  "confidence": "low",
+  "why": "Nauczyciel i uczeń ćwiczą z kartą utworu (nagranie, takty, tempo, pętl"
+ },
+ {
+  "design": "Mapa nauki (\"Co dalej?\")",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+  "funkcja": 1982,
+  "subject": "System podpowiada uczniowi następny utwór",
+  "confidence": "medium",
+  "why": "System podpowiada uczniowi następny utwór"
+ },
+ {
+  "design": "Mapa nauki (\"Co dalej?\")",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+  "funkcja": 2062,
+  "subject": "Uczeń ćwiczy wzory bicia z licznikiem",
+  "confidence": "medium",
+  "why": "Uczeń ćwiczy wzory bicia z licznikiem"
+ },
+ {
+  "design": "Mapa nauki (\"Co dalej?\")",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+  "funkcja": 1702,
+  "subject": "Nauczyciel sprawdza mapę akordów konkretnego ucznia i wybiera następny chwyt do nauczenia",
+  "confidence": "low",
+  "why": "Nauczyciel sprawdza mapę akordów konkretnego ucznia i wybiera następny"
+ }
+]

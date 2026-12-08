@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher isolation in APIs and actions</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --muted:#666; --line:#ddd; --code:#f4f4f6; --ok:#1a7f37; --no:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --muted:#aaa; --line:#333; --code:#1d1d22; --ok:#4ac26b; --no:#ff7b72; } }
+  body { background:var(--bg); color:var(--fg); font:15px/1.55 system-ui, sans-serif; max-width:920px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.6rem; margin-bottom:4px; } h2 { margin-top:2rem; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .meta { color:var(--muted); } code, pre { background:var(--code); border-radius:4px; font-size:.9em; }
+  code { padding:1px 4px; } pre { padding:10px 12px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; } th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  .ok { color:var(--ok); font-weight:600; } .no { color:var(--no); font-weight:600; }
+</style>
+</head>
+<body>
+<h1>Teacher isolation in APIs and actions</h1>
+<p class="meta">2026-12-03 · branch <code>fix/teacher-isolation-api</code> · OpenProject 1478, 1479, 1480, 1481, 1484 · backend only, no browser screenshots</p>
+
+<h2>What changed</h2>
+<p>Five places let a teacher act on, or read, another teacher's student because they wrote with the service role (needed for <code>gcrm_</code> API keys) and checked only the role. Each now asks the database whether the caller teaches the student, through one helper, <code>lib/access/teacher-student-check.ts</code>. The helper calls <code>teacher_teaches_student()</code> and reads the <code>teacher_students</code> view, the two objects PR #1258 switches to <code>teacher_student_links</code>, so this follows that change without edits. Admins are never checked. A failed lookup counts as "no".</p>
+<table>
+<tr><th>Task</th><th>Where</th><th>Now</th></tr>
+<tr><td>1480</td><td><code>GET /api/lessons/stats/advanced</code>, <code>/daily</code></td><td>A teacher gets only their own lessons; deleted lessons are left out for everyone. Student names and e-mails come only from those lessons.</td></tr>
+<tr><td>1479</td><td><code>POST /api/lessons</code> (cookie or API key)</td><td>403 for a student another teacher teaches. Same rule as the lessons insert policy: allowed for an own student or for a student nobody teaches yet (first lesson).</td></tr>
+<tr><td>1481</td><td><code>POST /api/transcripts/ingest</code></td><td>Matches only the sender's own lessons. It creates a lesson only under the lesson rule above, and re-sending an <code>external_id</code> that sits on another teacher's lesson is refused. Refusals return 403 <code>not_your_student</code>. Admin unchanged.</td></tr>
+<tr><td>1484</td><td><code>createAssignmentAction</code>, <code>POST /api/assignments</code>, RLS</td><td>Own students only (strict: an assignment does not make a teacher "teach" a student). New migration <code>20261203133000_assignments_own_students.sql</code> adds the same check to the insert and update policies (no moving an assignment to someone else's student).</td></tr>
+<tr><td>1478</td><td><code>inviteParent</code>, <code>unlinkParent</code>, <code>resendParentInvite</code></td><td>Refused for another teacher's student before anything is read or written.</td></tr>
+</table>
+
+<h2>Automated checks run</h2>
+<ul>
+<li><code>npm run lint</code>: 0 errors · <code>check:lint-baseline</code>: 813/813 · <code>npm run typecheck</code>: clean · <code>check:structure</code>: clean</li>
+<li><code>npm run test</code>: 516 suites, 5927 passed · <code>npm run test:integration</code>: 197 passed</li>
+<li><code>npm run test:rls</code> on StrummyDevelopment with the migration applied: 46 suites, 337/337. The new <code>assignments-own-students.rls.test.ts</code> failed 2 of 4 before the migration and passes after it.</li>
+</ul>
+
+<h2>How to test manually (dev stack)</h2>
+<p>You need two non-admin teachers, T-A and T-B, each with one student (S-A, S-B) and at least one lesson together. The dev account <code>teacher@dev.local</code> can be T-A; create T-B in the admin panel. Make an API key for each teacher under Settings → API keys.</p>
+<ol>
+<li><b>Stats (1480).</b> <code>curl -H "Authorization: Bearer $KEY_A" localhost:3000/api/lessons/stats/advanced</code>. <span class="ok">Expect</span> only S-A in <code>studentLeaderboard</code> and S-B's e-mail nowhere in the response. Soft-delete one of T-A's lessons; <code>overview.totalLessons</code> drops by one. As an admin, every teacher's lessons appear.</li>
+<li><b>Lesson via API (1479).</b> <code>POST /api/lessons</code> with <code>$KEY_A</code>, <code>teacher_id</code>=T-A, <code>student_id</code>=S-B. <span class="no">Expect 403</span> "You can only create lessons for your own students". With <code>student_id</code>=S-A, <span class="ok">201</span>. With a brand-new student (no lessons), <span class="ok">201</span>.</li>
+<li><b>Transcript (1481).</b> <code>POST /api/transcripts/ingest</code> with <code>$KEY_B</code>, S-A's e-mail and <code>started_at</code> within 90 min of a T-A lesson. <span class="no">Expect 403</span> <code>not_your_student</code>, and T-A's lesson still has no transcript. With <code>$KEY_A</code> the transcript attaches (200), or a new lesson is created (201).</li>
+<li><b>Assignment (1484).</b> As T-A in the UI, the student picker shows only own students. Through the API, <code>POST /api/assignments</code> with <code>$KEY_A</code> and <code>student_id</code>=S-B: <span class="no">403</span>. With S-A: <span class="ok">201</span>. F05 (teacher sends an assignment) must still pass; <code>teacher@dev.local</code> teaches <code>student@dev.local</code> on dev (checked).</li>
+<li><b>Parent (1478).</b> As T-B, open S-A's page (<code>/dashboard/users/&lt;S-A id&gt;</code>) if reachable, or call the action. Invite a parent: <span class="no">refused</span> "You can only manage parents of your own students", and no parent profile is created. As T-A it works as before.</li>
+</ol>
+
+<h2>Edge cases worth a look</h2>
+<ul>
+<li>A teacher can no longer edit their own old assignment when the student is no longer theirs: all lessons deleted, or the collaboration ended after #1258. This is intended.</li>
+<li>Admins: no check on any path, behaviour unchanged.</li>
+<li>Revert of the dev-stack migration (if this PR is closed): SQL is in the PR body.</li>
+</ul>
+</body>
+</html>
