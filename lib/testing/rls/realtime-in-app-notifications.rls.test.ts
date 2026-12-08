@@ -11,7 +11,7 @@
  *   - B, subscribed with A's filter, receives nothing (realtime applies RLS).
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { describeIfRls, rlsRunId, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import { describeIfRls, rlsRunId, seedTwoTeachers, type TwoTeacherFixture } from './index';
 
 const DELIVERY_WINDOW_MS = 25_000;
 const RETRY_MS = 5000;
