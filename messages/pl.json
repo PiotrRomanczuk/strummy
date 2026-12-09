@@ -2031,9 +2031,6 @@
   "Repertoire": {
     "pageTitle": "Repertuar",
     "chordMapLink": "Mapa akordów →",
-    "subtitleSingular": "{count} utwór w Twoim repertuarze",
-    "subtitlePlural": "{count} utworów w Twoim repertuarze",
-    "emptyState": "Twój repertuar jest pusty. Utwory pojawią się tutaj, gdy nauczyciel je przypisze.",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
     "notesLabel": "Moje notatki",
@@ -2052,8 +2049,16 @@
     "sortRecent": "Ostatnio ćwiczone",
     "sortTitle": "Tytuł",
     "sortStage": "Etap",
-    "subtitleFiltered": "{shown} z {total} utworów",
-    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów."
+    "subtitleFiltered": "{shown} z {total} {total, plural, one {utworu} other {utworów}}",
+    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów.",
+    "subtitle": "{count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworów}} w Twoim repertuarze",
+    "emptyTitle": "Twój repertuar jest pusty",
+    "emptyBody": "Utwory pojawią się tutaj, gdy nauczyciel je przypisze albo gdy wybierzesz „Chcę się nauczyć” w bibliotece.",
+    "libraryButton": "Biblioteka utworów",
+    "clearFilters": "Wyczyść filtry",
+    "toggleNotes": "Notatki",
+    "sortAriaLabel": "Sortuj repertuar",
+    "saveError": "Nie udało się zapisać notatki. Spróbuj ponownie."
   },
   "Practice": {
     "pageTitle": "Ćwiczenia",
@@ -2148,7 +2153,24 @@
     "courseFormPublishLabel": "Opublikuj kurs",
     "courseFormSavingButton": "Zapisywanie...",
     "courseFormCreateButton": "Utwórz kurs",
-    "courseFormSaveButton": "Zapisz zmiany"
+    "courseFormSaveButton": "Zapisz zmiany",
+    "courseListDraftCount": "{count, plural, one {# szkic} few {# szkice} many {# szkiców} other {# szkicu}}",
+    "courseCardDraftHidden": "niewidoczny dla uczniów",
+    "courseDetailStartFirst": "Zacznij od rozdziału 1",
+    "courseDetailChaptersLabel": "Rozdziały",
+    "accessManagerHint": "Kurs widzą tylko uczniowie z tej listy.",
+    "accessManagerRevokeButton": "Odbierz",
+    "accessManagerRevokeLabel": "Odbierz dostęp: {name}",
+    "accessManagerRevokeConfirm": "Odebrać?",
+    "accessManagerRevokeYes": "Tak",
+    "accessManagerRevokeCancel": "Anuluj",
+    "accessManagerGrantLabel": "Nadaj dostęp",
+    "accessManagerSelectPlaceholder": "Wybierz ucznia",
+    "accessManagerGrantAction": "Nadaj",
+    "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
+    "accessManagerGranted": "Nadano dostęp: {name}.",
+    "accessManagerRevoked": "Odebrano dostęp: {name}.",
+    "accessManagerError": "Nie udało się zmienić dostępu."
   },
   "Skills": {
     "quizTitle": "Quiz akordów",
@@ -2217,6 +2239,8 @@
     "pickMode": "Wybierz tryb",
     "modeNameTitle": "Nazwij akord",
     "modeNameDesc": "Zobacz diagram. Wybierz nazwę.",
+    "modeNameTime": "{count} pytań · losowo",
+    "modeFirstRound": "Zagraj pierwszą rundę",
     "modeReviewTitle": "Powtórka akordów",
     "modeReviewDesc": "Powtórki z odstępami przywracają słabsze akordy.",
     "modeTime": "{minutes} min",
@@ -4467,9 +4491,13 @@
     "railTitle": "Ustawmy <em>wszystko</em>.",
     "railSubStudent": "Trzy minuty i możesz zaczynać ćwiczyć.",
     "railSubTeacher": "Trzy minuty i możesz zaczynać uczyć.",
-    "railProgress": "Krok {current} z {total} · zostało ok. {seconds} s",
+    "railProgress": "Krok {current} z {total} · zostało ok. {minutes} min",
     "stepEyebrow": "Krok {current} z {total}",
     "steps": {
+      "password": {
+        "title": "Hasło",
+        "sub": "Ustawione"
+      },
       "role": {
         "title": "Twoja rola",
         "sub": "Nauczyciel czy uczeń"
@@ -4553,7 +4581,23 @@
       "back": "Wstecz",
       "continue": "Dalej",
       "finish": "Zakończ",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "retry": "Spróbuj ponownie",
+      "laterHint": "Możesz to później zmienić w ustawieniach."
+    },
+    "errors": {
+      "alreadyComplete": "To konto ma już zakończoną konfigurację.",
+      "dashboardLink": "Przejdź do pulpitu",
+      "unauthorized": "Twoja sesja wygasła. Zaloguj się ponownie i dokończ konfigurację.",
+      "testAccount": "Ta czynność nie jest dostępna na koncie testowym.",
+      "invalid": "Nie udało się odczytać odpowiedzi. Odśwież stronę i spróbuj ponownie.",
+      "failed": "Nie udało się zapisać odpowiedzi. Spróbuj ponownie."
+    },
+    "boundary": {
+      "title": "Nie udało się wczytać konfiguracji",
+      "body": "Odśwież stronę. Twoje konto jest bezpieczne, nic nie zostało utracone.",
+      "retry": "Spróbuj ponownie",
+      "signOut": "Wyloguj się"
     },
     "done": {
       "eyebrow": "Gotowe",
