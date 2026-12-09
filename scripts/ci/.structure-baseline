@@ -5,7 +5,6 @@ C13 components/navigation/Header.tsx
 C13 components/navigation/MobileBottomNav.tsx
 C13 components/navigation/MobileMoreMenu.tsx
 C13 components/navigation/NavigationShell.Desktop.tsx
-C13 components/onboarding/Onboarding.Controls.tsx
 C13 components/onboarding/steps/StepStudio.Preview.tsx
 C13 components/songs/SongPrimitives.tsx
 C13 components/songs/SongSidebar.tsx
@@ -178,6 +177,14 @@ C26 components/lessons#19
 C26 components/lessons#20
 C26 components/lessons#21
 C26 components/lessons#22
+C26 components/lessons#23
+C26 components/lessons#24
+C26 components/lessons#25
+C26 components/lessons#26
+C26 components/lessons#27
+C26 components/lessons#28
+C26 components/lessons#29
+C26 components/lessons#30
 C26 components/lessons/detail#16
 C26 components/lessons/detail#17
 C26 components/lessons/detail#18
@@ -326,6 +333,8 @@ C26 components/songs/song-card#36
 C26 components/songs/song-card#37
 C26 components/songs/song-card#38
 C26 components/songs/song-card#39
+C26 components/theory#16
+C26 components/theory#17
 C26 components/users#16
 C26 components/users#17
 C26 components/users#18
