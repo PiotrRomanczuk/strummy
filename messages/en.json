@@ -233,7 +233,7 @@
     "formTitleCreate": "Schedule a",
     "formTitleEdit": "Edit",
     "formTitleNoun": "lesson",
-    "formSubtitle": "Pick a student, time, and what you'll cover. Songs and notes carry into the live lesson view.",
+    "formSubtitle": "A student and a time are enough. You can add songs and notes during the lesson.",
     "scheduleLesson": "Schedule lesson",
     "sectionStudentTime": "Student & time",
     "sectionLocation": "Location & recurrence",
@@ -330,6 +330,16 @@
     "mobileAssignments": "Assignments",
     "mobileDue": "Due {date}",
     "mobileBack": "Back to lessons",
+    "mobileMenu": "Lesson menu",
+    "stagePrevious": "← Stage",
+    "stageNext": "Stage →",
+    "stagePreviousAria": "Previous stage of {title}",
+    "stageNextAria": "Next stage of {title}",
+    "mobileFinishLesson": "Finish lesson",
+    "mobileFinishFailed": "Could not finish the lesson.",
+    "notFoundTitle": "No such lesson",
+    "notFoundBody": "It was deleted or you do not have access to it.",
+    "notFoundBack": "← Lessons",
     "summaryEyebrow": "After the lesson",
     "summaryTitle": "Lesson summary",
     "summaryGenerate": "✦ Generate with AI",
@@ -343,6 +353,28 @@
     "summaryNotSent": "Not sent yet",
     "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
     "quickAssignHomeworkTitle": "Practice: {song}",
+    "previewLabel": "Preview",
+    "repeatsOnceShort": "One-time",
+    "repeatsWeeklyShort": "Weekly",
+    "repeatsFor": "For",
+    "repeatDatesLead": "Lessons will be created:",
+    "repeatDatesTail": ", {weekday, select, d0 {Sundays} d1 {Mondays} d2 {Tuesdays} d3 {Wednesdays} d4 {Thursdays} d5 {Fridays} d6 {Saturdays} other {}} at {time}.",
+    "repeatDatesPending": "Pick a date and time to see the dates.",
+    "previewRepeatWeekly": "weekly × {weeks}",
+    "previewRepeatOnce": "one-time",
+    "scheduleSeries": "Schedule {count} lessons",
+    "studentLockedHint": "The student can't be changed. Cancel this lesson and schedule a new one.",
+    "emptyLibraryLink": "Add a song",
+    "generateNotes": "Generate Lesson Notes",
+    "generateNotesHint": "Available once a student, songs and a title are set.",
+    "errorSessionExpired": "Your session expired. Sign in again.",
+    "errorTeacherOnly": "Only a teacher can schedule lessons.",
+    "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
+    "errorSaveFailed": "Couldn't save the lesson. Try again.",
+    "errorLessonNotFound": "Lesson not found.",
+    "errorStudentLookup": "Couldn't check the student. Try again.",
+    "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
+    "errorTestAccount": "This action is not available on test accounts.",
     "continuityTitle": "Previous lessons with {name}",
     "assignmentCompleted": "completed",
     "deleteShort": "Delete",
@@ -371,6 +403,33 @@
     "requestByArtist": "by {artist}",
     "requestedBy": "Requested by",
     "requestUnknownStudent": "Unknown student",
+    "songRequests": {
+      "title": "Song requests",
+      "note": "“{note}”",
+      "back": "Songs",
+      "backLabel": "Back to songs",
+      "count": "{count, plural, =0 {None waiting} other {# waiting}}",
+      "intro": "Students ask for songs that are not in the library.",
+      "loadFailed": "Could not load the requests.",
+      "retry": "Try again",
+      "saving": "Saving…",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "undo": "Undo",
+      "notInLibrary": "Approving does not add the song to the library.",
+      "addSong": "Add this song →",
+      "error": {
+        "notAuthenticated": "Your session has expired. Sign in again.",
+        "notAllowed": "You cannot change this request.",
+        "demoAccount": "A demo account does not save changes.",
+        "invalidInput": "Could not save the decision. Try again.",
+        "notFound": "This request no longer exists. Reload the page.",
+        "alreadyReviewed": "This request was already decided. Reload the page.",
+        "notReviewed": "This request is waiting for a decision. Reload the page.",
+        "saveFailed": "Could not save the decision. Try again.",
+        "loadFailed": "Could not load the requests."
+      }
+    },
     "missingLinks": "Missing links",
     "linksTitle": "Songs without a recording",
     "linksIntro": "These songs have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
@@ -391,6 +450,20 @@
     "invalidYoutubeLink": "Paste a link to one YouTube video (youtube.com/watch?v=… or youtu.be/…).",
     "linkNotAllowed": "You cannot change this song.",
     "linkSaveFailed": "Could not save. Try again.",
+    "songLinks": {
+      "back": "Songs",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "markExercise": "It is an exercise",
+      "undo": "Undo",
+      "undoFailed": "Could not undo. The song was changed in the meantime.",
+      "prev": "Previous",
+      "next": "Show more",
+      "range": "{from}–{to} of {total}",
+      "retry": "Try again",
+      "savedLink": "Saved the link for “{title}”.",
+      "savedCategory": "“{title}” went to the {category} category.",
+      "category": { "exercise": "Exercises", "other": "Other" }
+    },
     "approve": "Approve",
     "reject": "Reject",
     "requestSongAction": "Request a Song",
@@ -655,6 +728,7 @@
     "formTiktokShortPlaceholder": "tiktok.com/…",
     "formPreviewNewSongFallback": "New song",
     "formPreviewCapoFretUnit": "{fret}fr",
+    "formPreviewCapoFret": "fret {fret}",
     "formPreviewTempoUnit": "{tempo} bpm",
     "formPreviewYoutubeLinkTitle": "YouTube link",
     "formPreviewSpotifyLinkTitle": "Spotify link",
@@ -667,6 +741,7 @@
     "formCoverInvalidFileFallback": "Invalid file",
     "formCoverUploadFailedFallback": "Upload failed",
     "formCompletionTitle": "Completion",
+    "formPreviewTitle": "Preview",
     "formDuplicateWarningMessage": "A song called “{title}” by {author} already exists. You can still save if this is a different arrangement.",
     "formDuplicateWarningViewLink": "View existing →",
     "formSpotifyAcceleratorHeading": "Spotify accelerator — auto-fills title, artist, key, tempo, year & links",
@@ -675,6 +750,10 @@
     "formSpotifySearchingLabel": "Searching…",
     "formSpotifyMatchedHint": "Matched — fields below were auto-filled and can still be edited.",
     "ugImportHeading": "Paste from Ultimate Guitar",
+    "ugImportPasteAria": "Pasted Ultimate Guitar page",
+    "ugImportCollapse": "Collapse −",
+    "ugImportExpand": "Expand +",
+    "ugImportSubtitle": "Recognises chords, capo, key and lyrics",
     "ugImportPlaceholder": "Paste the whole Ultimate Guitar page here — heading, difficulty, capo, the chord list and the tab itself.",
     "ugImportParseButton": "Parse",
     "ugImportApplyButton": "Apply to form",
@@ -770,13 +849,14 @@
     "formLyricsHint": "Monospace — chords align over lyrics",
     "formLabelImages": "Images",
     "formChordsHint": "Space-separated",
-    "formStrummingHint": "e.g. \"D DU UDU\"",
+    "formStrummingHint": "Click cycles: down (D) → up (U) → rest. Up to 16 beats.",
     "formCoverBadge": "COVER",
     "formAddImageLabel": "Add",
-    "formSpotifyAcceleratorTitle": "Spotify accelerator",
-    "formSpotifyAcceleratorSub": "— auto-fills 8 fields",
+    "formSpotifyAcceleratorTitle": "Find on Spotify",
+    "formSpotifyAcceleratorSub": "— fills up to 8 fields",
     "formSpotifyMatched": "matched",
-    "formSpotifyAutoFilled": "AUTO-FILLED",
+    "formSpotifyAutoFilled": "Filled",
+    "formSpotifyUse": "Use",
     "formCrumb": "Songs",
     "formCrumbNew": "New song",
     "formTitleLead": "Add a",
@@ -951,6 +1031,40 @@
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
     "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "listV2": {
+      "requestsButton": "Student requests",
+      "missingButton": "No recording",
+      "colKeyShort": "Key",
+      "sortAria": "Sort songs",
+      "sortNewest": "Sort: Newest",
+      "sortOldest": "Sort: Oldest",
+      "sortTitle": "Sort: Title A–Z",
+      "sortTitleDesc": "Sort: Title Z–A",
+      "sortAuthorAsc": "Sort: Author A–Z",
+      "sortAuthorDesc": "Sort: Author Z–A",
+      "sortLevelAsc": "Sort: Level ascending",
+      "sortLevelDesc": "Sort: Level descending",
+      "sortKeyAsc": "Sort: Key A–Z",
+      "sortKeyDesc": "Sort: Key Z–A",
+      "filterAuthorLabel": "Author",
+      "filterSearchLabel": "Search",
+      "emptyLibraryTitle": "No songs in the library yet.",
+      "emptyLibraryHint": "Add the first one to get started.",
+      "emptyNoMatchTitle": "No songs match the current filters.",
+      "emptyLibraryStudent": "The library is still empty.",
+      "wantToLearnError": "Could not add the song. Try again.",
+      "requestDescription": "Your teacher will see the request and decide whether to add the song to the library.",
+      "requestUrlPlaceholder": "https://…",
+      "requestSuccess": "Request sent. Tell your teacher at the lesson or wait for a reply.",
+      "requestFailed": "Could not send the request. Try again.",
+      "requestClose": "Close",
+      "requestErrTitle": "Enter a song title (up to 200 characters).",
+      "requestErrArtist": "The artist can be up to 100 characters.",
+      "requestErrUrl": "Enter a valid link, e.g. https://…",
+      "requestErrNotes": "Notes can be up to 500 characters.",
+      "filtersClear": "Clear",
+      "filtersShow": "Show {count, plural, one {# song} other {# songs}}"
+    },
     "formErrors": {
       "title_required": "Enter the song title.",
       "author_required": "Enter the artist.",
@@ -1622,7 +1736,14 @@
     "conflictsLoadFailed": "Failed to load conflicts.",
     "pendingConflicts": "{count, plural, one {# Google conflict} other {# Google conflicts}} — resolve",
     "conflictResolveFailed": "Failed to resolve conflict",
-    "noConflicts": "No pending conflicts — your calendar is in sync.",
+    "noConflicts": "No conflicts",
+    "noConflictsHint": "Your calendar is in sync.",
+    "conflictsBack": "← Calendar",
+    "conflictsRetry": "Retry",
+    "conflictColStrummy": "In Strummy",
+    "conflictColGoogle": "In Google",
+    "conflictEmptyValue": "(empty)",
+    "conflictDetected": "detected {date}",
     "pendingCount": "{count} pending",
     "resolvedThisSession": "{count} resolved this session",
     "conflictUntitledLesson": "Untitled lesson",
@@ -1632,8 +1753,8 @@
     "fieldTitle": "Title",
     "fieldDateTime": "Date/Time",
     "fieldNotes": "Notes",
-    "keepLocalButton": "Keep local",
-    "useGoogleButton": "Use Google",
+    "keepLocalButton": "Keep Strummy version",
+    "useGoogleButton": "Use Google version",
     "resolvedKeptLocal": "Resolved — kept local version",
     "resolvedKeptGoogle": "Resolved — kept Google version",
     "errorTitle": "Calendar Error",
@@ -2622,6 +2743,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Loading the fretboard",
     "railEyebrow": "Studio tool",
     "railTitle": "Fretboard",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2679,7 +2801,8 @@
       "mute": "Mute audio",
       "unmute": "Unmute",
       "bpm": "BPM",
-      "volume": "Vol"
+      "volume": "Volume",
+      "unsupportedHint": "This browser cannot play audio. The fretboard works the same, just silent."
     },
     "quiz": "Quiz me on these notes",
     "style": {
@@ -2827,7 +2950,8 @@
       "eyebrow": "Fretboard",
       "controls": "Controls",
       "done": "Done",
-      "notes": "Notes"
+      "notes": "Notes",
+      "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
     },
     "presets": {
       "save": "Save preset",
@@ -2836,7 +2960,17 @@
       "cancel": "Cancel",
       "label": "Presets",
       "remove": "Delete preset {name}",
-      "saveFailed": "Could not save the preset."
+      "saveFailed": "Could not save the preset.",
+      "listFailed": "Could not load your presets.",
+      "removeFailed": "Could not delete the preset.",
+      "retry": "Retry",
+      "dismiss": "Dismiss",
+      "empty": "You have no presets yet. Set up the fretboard and choose “Save preset”.",
+      "nameLabel": "Preset name",
+      "count": "{count} / {max}",
+      "deleteTitle": "Delete preset “{name}”?",
+      "deleteBody": "The preset disappears from the list. The fretboard stays as it is.",
+      "deleteConfirm": "Delete"
     }
   },
   "FretboardPublic": {
@@ -3001,9 +3135,6 @@
     "todaysSchedule": "Today’s schedule",
     "nothingBooked": "Nothing booked",
     "spineTeaching": "{total} teaching",
-    "viewToday": "Today",
-    "viewWeek": "Week",
-    "viewMonth": "Month",
     "prep": "Prep →",
     "open": "Open",
     "studentFallback": "Student",
@@ -3029,7 +3160,15 @@
     },
     "durationShort": "{minutes}m",
     "lessonsToConfirm": "{count, plural, one {# lesson to confirm} other {# lessons to confirm}}",
-    "lessonsToConfirmAction": "Confirm"
+    "lessonsToConfirmAction": "Confirm",
+    "nowMarker": "NOW",
+    "cancelled": "cancelled",
+    "openCalendar": "Open calendar →",
+    "allStudents": "All students ({count}) →",
+    "healthOk": "practising",
+    "healthWatch": "worth a check",
+    "healthAtRisk": "not practising",
+    "lessonsToConfirmHint": "Mark whether they took place."
   },
   "Auth": {
     "backToHome": "Back to home",
@@ -3275,6 +3414,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Export CSV",
+    "emptyRepertoire": {
+      "title": "The library has no songs yet.",
+      "action": "Add a song"
+    },
     "views": "Views",
     "view": {
       "overview": "Overview",
@@ -3370,6 +3513,7 @@
       "students": "Students",
       "studentsHint": "Students with the song in their repertoire",
       "showRest": "Show the other {count}",
+      "downloadCsv": "Download CSV",
       "recording": {
         "title": "No recording",
         "todo": "Add a YouTube link when editing the song."
@@ -3453,6 +3597,9 @@
         "students": "Stud."
       },
       "emptyTitle": "No songs for these filters",
+      "filters": "Filters",
+      "cardCompare": "Compare",
+      "cardUncompare": "Remove from comparison",
       "clearFilters": "Clear filters",
       "footer": "{shown} of {total} songs · Str. = Strummy, Rec. = recording, Sug. = capo suggested by the recording",
       "more": "Show the next {count}"
@@ -3463,6 +3610,7 @@
       "capo": "{entered} in Strummy · {suggested} suggested",
       "noTranscription": "no transcription",
       "close": "Close the comparison",
+      "show": "Comparison ({count}) — show",
       "copyLink": "Copy link",
       "copied": "Copied",
       "row": {
@@ -3627,7 +3775,7 @@
       },
       "aiRule": "Proposals",
       "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
-      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
+      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app. It is run for the whole repertoire; new proposals show up here.",
       "ai": {
         "field": {
           "category": "genre",
@@ -3653,15 +3801,20 @@
       "bulk": {
         "fill": "Enter everything from the recordings ({count})",
         "ai": "Accept proposals from {percent}% ({count})",
-        "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields?",
-        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more?",
+        "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields? Existing values will not be overwritten.",
+        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more? Fields that are already filled will be skipped.",
         "confirmLabel": "Confirm the change",
         "save": "Save",
+        "saving": "Saving…",
         "cancel": "Cancel",
         "filled": "Entered {count, plural, one {# value} other {# values}}.",
         "accepted": "Accepted {count}; {stale} were already filled.",
         "failedSome": "{count, plural, one {# write failed} other {# writes failed}}; try again.",
-        "error": "Could not save. Try again."
+        "error": {
+          "invalid": "These values cannot be saved.",
+          "forbidden": "Only an admin can do this.",
+          "save-failed": "Could not save. Try again."
+        }
       }
     }
   },
@@ -3940,7 +4093,7 @@
       "searchPlaceholder": "Artist or title…",
       "kindLabel": "Kind",
       "kind": {
-        "all": "Songs and exercises",
+        "all": "All",
         "songs": "Songs",
         "exercises": "Exercises"
       },
@@ -3993,7 +4146,8 @@
       "zoom": "Zoom",
       "loading": "Rendering…",
       "playerLoading": "Loading the sounds…",
-      "error": "The tab could not be shown"
+      "error": "The tab could not be shown",
+      "errorHint": "Download the file and open it in Guitar Pro or TuxGuitar."
     }
   },
   "Loading": {
@@ -4412,5 +4566,11 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "AdminDriveVideos": {
+    "title": "Drive videos",
+    "emptyTitle": "Page under reconstruction",
+    "emptyDescription": "Matching Drive recordings to songs will return in a new version.",
+    "back": "Back to system status"
   }
 }

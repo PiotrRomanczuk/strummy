@@ -42,36 +42,18 @@ export const SongFormDuplicateWarning = ({ title, author }: Props) => {
 
   if (!match || !title.trim() || !author.trim()) return null;
 
-  // Claude Design duplicate warning: gold wash, ⚠, message, "View existing →".
+  // Design v2 gold bar: the message, then a link to the existing song.
   return (
     <div
       role="status"
-      style={{
-        marginTop: 14,
-        padding: '10px 14px',
-        background: 'color-mix(in srgb, var(--gold) 7%, transparent)',
-        border: '1px solid var(--gold-dim)',
-        borderRadius: 8,
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 10,
-        fontSize: 12,
-      }}
+      className="mt-3.5 flex items-start gap-2.5 rounded-[9px] border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3.5 py-2.5 text-[13px] leading-normal"
     >
-      <span aria-hidden="true" style={{ color: 'var(--gold-2)', fontSize: 14, marginTop: 1 }}>
-        ⚠
-      </span>
-      <span style={{ color: 'var(--ink-2)', flex: 1 }}>
+      <span className="flex-1">
         {t('formDuplicateWarningMessage', { title: match.title, author: match.author })}
       </span>
       <Link
         href={`/dashboard/songs/${match.id}`}
-        style={{
-          color: 'var(--gold-2)',
-          fontWeight: 500,
-          whiteSpace: 'nowrap',
-          textDecoration: 'none',
-        }}
+        className="font-medium whitespace-nowrap text-gold-ink hover:underline"
       >
         {t('formDuplicateWarningViewLink')}
       </Link>

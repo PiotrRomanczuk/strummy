@@ -2,8 +2,11 @@ import {
   formatClock,
   formatHourLabel,
   greetingKeyFor,
+  isCancelledStatus,
   levelLabel,
   narrowWeekday,
+  nextLessonIndex,
+  summariseActiveLessons,
 } from './teacher-format.helpers';
 import { attentionReasonText, buildAttentionFlags } from './teacher-attention.helpers';
 
@@ -109,5 +112,40 @@ describe('attention flags', () => {
       reason: { kind: 'inviteAfterFirstLesson' },
     });
     expect(attentionReasonText(t, flags[0].reason)).toBe('reasonInviteAfterFirstLesson:{}');
+  });
+});
+
+describe('cancelled lessons', () => {
+  const mk = (status: string, at: string, durationMinutes: number | null = 45) => ({
+    status,
+    scheduledAt: at,
+    durationMinutes,
+  });
+
+  it('recognises CANCELLED in any casing and the US spelling', () => {
+    expect(isCancelledStatus('CANCELLED')).toBe(true);
+    expect(isCancelledStatus('cancelled')).toBe(true);
+    expect(isCancelledStatus('Canceled')).toBe(true);
+    expect(isCancelledStatus('SCHEDULED')).toBe(false);
+  });
+
+  it('leaves cancelled lessons out of the day totals', () => {
+    const lessons = [
+      mk('CANCELLED', '2026-07-20T10:00:00'),
+      mk('SCHEDULED', '2026-07-20T11:00:00', 60),
+      mk('COMPLETED', '2026-07-20T12:00:00', null),
+    ];
+    expect(summariseActiveLessons(lessons)).toEqual({ count: 2, totalMinutes: 105 });
+  });
+
+  it('picks the nearest upcoming lesson that is not cancelled', () => {
+    const now = new Date(2026, 6, 20, 14, 0, 0);
+    const lessons = [
+      mk('COMPLETED', new Date(2026, 6, 20, 9, 0).toISOString()),
+      mk('CANCELLED', new Date(2026, 6, 20, 15, 0).toISOString()),
+      mk('SCHEDULED', new Date(2026, 6, 20, 16, 0).toISOString()),
+    ];
+    expect(nextLessonIndex(lessons, now)).toBe(2);
+    expect(nextLessonIndex(lessons.slice(0, 2), now)).toBe(-1);
   });
 });

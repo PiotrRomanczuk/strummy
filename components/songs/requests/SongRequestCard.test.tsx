@@ -43,14 +43,14 @@ describe('SongRequestCard', () => {
   it('names the student and writes the date the way the viewer reads it (en)', () => {
     renderIn('en', buildRequest());
     expect(screen.getByText('Ola Nowak')).toBeInTheDocument();
-    expect(screen.getByText(/Oct 12, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/October 12, 2026/)).toBeInTheDocument();
     expect(screen.getByText('by Oasis')).toBeInTheDocument();
   });
 
   it('is fully Polish for a Polish viewer, with a day-month date, not 10/12/2026', () => {
     renderIn('pl', buildRequest());
     expect(screen.getByText(/Prosi:/)).toBeInTheDocument();
-    expect(screen.getByText(/12 paź 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/12 października 2026/)).toBeInTheDocument();
     expect(screen.queryByText(/10\/12\/2026/)).not.toBeInTheDocument();
   });
 

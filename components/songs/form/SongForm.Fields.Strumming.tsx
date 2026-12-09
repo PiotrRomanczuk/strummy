@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import { songChipBox } from './song-form.styles';
+import { Button } from '@/components/ui/button';
+import { songChipBoxClass } from './song-form.styles';
 
 type Beat = 'D' | 'U' | '-';
 
@@ -24,33 +25,14 @@ const BEAT_LABEL_KEYS: Record<Beat, 'formBeatDown' | 'formBeatUp' | 'formBeatRes
   '-': 'formBeatRest',
 };
 
-const beatBoxStyle = (beat: Beat): React.CSSProperties => ({
-  width: 24,
-  height: 24,
-  borderRadius: 6,
-  display: 'grid',
-  placeItems: 'center',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  fontWeight: 600,
-  cursor: 'pointer',
-  background: beat === 'D' ? 'var(--ink)' : beat === 'U' ? 'var(--gold-2)' : 'transparent',
-  color: beat === '-' ? 'var(--ink-4)' : '#fff',
-  border: beat === '-' ? '1px dashed var(--rule)' : 'none',
-});
-
-const stepBtnStyle = (disabled: boolean): React.CSSProperties => ({
-  width: 24,
-  height: 24,
-  borderRadius: 6,
-  cursor: disabled ? 'default' : 'pointer',
-  border: '1px solid var(--rule)',
-  background: 'var(--card)',
-  color: 'var(--ink-3)',
-  fontSize: 14,
-  lineHeight: 1,
-  opacity: disabled ? 0.4 : 1,
-});
+const beatClass = (beat: Beat): string =>
+  `grid size-6 cursor-pointer place-items-center rounded-md font-mono text-[11px] font-semibold ${
+    beat === 'D'
+      ? 'bg-foreground text-background dark:bg-primary dark:text-primary-foreground'
+      : beat === 'U'
+        ? 'bg-[var(--gold-2)] text-white'
+        : 'border border-dashed border-input text-muted-foreground'
+  }`;
 
 type BeatBoxProps = { beat: Beat; onClick: () => void; label: string };
 
@@ -59,8 +41,7 @@ const BeatBox = ({ beat, onClick, label }: BeatBoxProps) => (
   <button
     type="button"
     onClick={onClick}
-    className="ui-tap"
-    style={beatBoxStyle(beat)}
+    className={`ui-tap ${beatClass(beat)}`}
     aria-label={label}
   >
     {beat === '-' ? '·' : beat}
@@ -81,9 +62,9 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
   const removeLast = () => commit(beats.slice(0, -1));
 
   return (
-    <div style={{ ...songChipBox, gap: 4 }}>
+    <div className={`${songChipBoxClass} gap-1`}>
       {beats.length === 0 && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-4)' }}>
+        <span className="font-mono text-xs text-muted-foreground">
           {t('formStrummingEmptyHint')}
         </span>
       )}
@@ -95,27 +76,29 @@ export const SongFormFieldsStrumming = ({ value, onChange }: Props) => {
           label={t('formBeatAriaLabel', { number: i + 1, state: t(BEAT_LABEL_KEYS[beat]) })}
         />
       ))}
-      <div style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
-        <button
+      <div className="ml-auto flex gap-1">
+        <Button
           type="button"
+          variant="secondary"
+          size="icon-sm"
           onClick={removeLast}
           disabled={beats.length === 0}
-          style={stepBtnStyle(beats.length === 0)}
           className="ui-tap"
           aria-label={t('formRemoveLastBeatAria')}
         >
           −
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="secondary"
+          size="icon-sm"
           onClick={add}
           disabled={beats.length >= MAX_BEATS}
-          style={stepBtnStyle(beats.length >= MAX_BEATS)}
           className="ui-tap"
           aria-label={t('formAddBeatAria')}
         >
           +
-        </button>
+        </Button>
       </div>
     </div>
   );
