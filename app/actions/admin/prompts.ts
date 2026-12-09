@@ -5,6 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
+import {
+  createPromptTemplateSchema,
+  type CreatePromptTemplateInput,
+} from '@/schemas/PromptTemplateSchema';
 import type { Database } from '@/types/database.types';
 
 export type PromptTemplateRow = Database['public']['Tables']['ai_prompt_templates']['Row'];
@@ -57,25 +61,29 @@ export async function updatePromptTemplate(
 }
 
 export async function createPromptTemplate(
-  prompt: Omit<PromptTemplateInsert, 'id' | 'created_by' | 'created_at' | 'updated_at'>
-) {
+  prompt: CreatePromptTemplateInput
+): Promise<{ error: string } | { success: true; prompt: PromptTemplateRow }> {
   const { user, profileId, isAdmin, isDevelopment } = await getUserWithRolesSSR();
   if (!isAdmin || !user) return { error: 'Unauthorized. Admin only.' };
 
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return { error: guard.error };
 
-  const supabase = await createClient();
-  const { error } = await supabase.from('ai_prompt_templates').insert({
-    ...prompt,
-    created_by: profileId,
-  });
+  const parsed = createPromptTemplateSchema.safeParse(prompt);
+  if (!parsed.success) return { error: 'Invalid prompt template.' };
 
-  if (error) {
+  const supabase = await createClient();
+  const { data: created, error } = await supabase
+    .from('ai_prompt_templates')
+    .insert({ ...parsed.data, created_by: profileId })
+    .select('*')
+    .single();
+
+  if (error || !created) {
     log.error('Error creating prompt template', { error });
-    return { error: error.message };
+    return { error: error?.message ?? 'Insert returned no row.' };
   }
 
   revalidatePath('/dashboard/admin/prompts');
-  return { success: true };
+  return { success: true, prompt: created as PromptTemplateRow };
 }
