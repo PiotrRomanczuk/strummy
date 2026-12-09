@@ -52,6 +52,10 @@ describe('translateAuthError', () => {
     expect(onUnknown).toHaveBeenCalledWith('AuthApiError: raw gotrue sentence');
   });
 
+  it('uses the caller-supplied fallback line for an unknown message', () => {
+    expect(translateAuthError(t, 'raw', undefined, 'resetSaveFailed')).toBe('resetSaveFailed');
+  });
+
   it('does not report a known message', () => {
     const onUnknown = jest.fn();
     translateAuthError(t, 'An unexpected error occurred', onUnknown);
