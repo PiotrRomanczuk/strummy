@@ -1,1 +1,5 @@
-{ "files": {} }
+{
+  "files": {
+    "app/actions/profile-settings.ts": "Database writes (saveProfile, updateLocaleAction) are covered by app/actions/profile-settings.rls.test.ts on the real stack; validation and translated messages by profile-settings.test.ts."
+  }
+}
