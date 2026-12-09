@@ -33,7 +33,8 @@ export const SongsListFiltersBar = async ({ breakdown, filters }: Props) => {
 
   return (
     <div className="mb-3 md:flex md:flex-wrap md:items-center md:gap-2">
-      <SongsListSearchField filters={filters} />
+      {/* keyed by the value so a cleared filter or Back resets the field */}
+      <SongsListSearchField key={filters.search ?? ''} filters={filters} />
       <SongsListFiltersDisclosure
         label={
           activeCount > 0 ? t('filtersToggleActive', { count: activeCount }) : t('filtersToggle')
@@ -52,7 +53,7 @@ export const SongsListFiltersBar = async ({ breakdown, filters }: Props) => {
               count: breakdown[lvl],
             }))}
           />
-          <SongsListAuthorField filters={filters} />
+          <SongsListAuthorField key={filters.author ?? ''} filters={filters} />
         </div>
       </SongsListFiltersDisclosure>
     </div>
