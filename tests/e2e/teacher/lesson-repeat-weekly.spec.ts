@@ -63,7 +63,10 @@ test.describe('Lesson repeat-weekly', { tag: ['@teacher', '@lessons'] }, () => {
     await expect(page.getByTestId('lesson-repeat-weekly-checkbox')).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByTestId('lesson-repeat-weekly-checkbox')).not.toBeChecked();
+    await expect(page.getByTestId('lesson-repeat-weekly-checkbox')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     await expect(page.getByTestId('lesson-repeat-weeks-select')).not.toBeVisible();
 
     await pickLessonStudentById(page, studentId);
@@ -87,7 +90,7 @@ test.describe('Lesson repeat-weekly', { tag: ['@teacher', '@lessons'] }, () => {
     await page.locator('#lesson-title').fill(title);
     await setLessonWhen(page, '2026-09-08T15:00');
 
-    await page.getByTestId('lesson-repeat-weekly-checkbox').check();
+    await page.getByTestId('lesson-repeat-weekly-checkbox').click();
     await expect(page.getByTestId('lesson-repeat-weeks-select')).toBeVisible();
     await page.getByTestId('lesson-repeat-weeks-select').selectOption('4');
 
