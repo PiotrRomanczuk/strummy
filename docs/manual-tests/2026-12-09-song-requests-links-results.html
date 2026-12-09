@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-09 — Prośby i utwory bez nagrania: wynik akcji, cofanie, licznik, strony</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        color: #222;
+      }
+      code,
+      pre {
+        background: #f4f2ee;
+        border-radius: 4px;
+      }
+      pre {
+        padding: 0.75rem;
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: #1a7f37;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Prośby i utwory bez nagrania: wynik akcji, cofanie, licznik, strony</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2865 · gałąź <code>fix/song-requests-links-results</code> · tylko
+        backend (bez zmian w wyglądzie)</em
+      >
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <code>reviewSongRequest</code> zwraca wynik <code>{ ok, code, request }</code> albo
+        <code>{ ok: false, code }</code> i odświeża <code>/dashboard/songs/requests</code> oraz
+        <code>/dashboard/songs</code>. Rozpatrzyć można tylko prośbę w stanie „oczekuje”, a
+        nauczyciel widzi i zmienia tylko prośby swoich uczniów (kontrola roli w akcji i w bazie).
+      </li>
+      <li>
+        Nowa akcja <code>undoSongRequestReview</code>: zatwierdzona lub odrzucona prośba wraca do
+        „oczekuje”.
+      </li>
+      <li>
+        Nowa akcja <code>getPendingSongRequestCount</code>: liczba oczekujących próśb do przycisku
+        „Prośby uczniów”.
+      </li>
+      <li>
+        <code>getSongsMissingLink({ limit, offset })</code>: strona wyników i łączna liczba
+        <code>total</code>; filtr „ćwiczenia / inne” liczy baza, więc <code>total</code> zgadza się
+        z listą.
+      </li>
+      <li>
+        <code>saveSongYoutubeLink</code> i <code>markSongWithoutRecording</code> zwracają
+        <code>undo</code>; <code>undoSongLinkChange(undo)</code> przywraca poprzednią wartość, ale
+        tylko gdy pole nadal ma wartość wpisaną przez akcję.
+      </li>
+    </ul>
+
+    <h2>Testy automatyczne (wynik)</h2>
+    <table>
+      <tr>
+        <th>Polecenie</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>
+          <code
+            >npm run test:rls -- app/actions/song-requests.rls.test.ts
+            app/actions/song-links.rls.test.ts</code
+          >
+          (prawdziwa baza dev, dwóch nauczycieli)
+        </td>
+        <td class="ok">9/9 zaliczone</td>
+      </tr>
+      <tr>
+        <td><code>npx jest app/actions/__tests__/song-requests.test.ts</code></td>
+        <td class="ok">17/17, pokrycie <code>song-requests.ts</code> 100%</td>
+      </tr>
+      <tr>
+        <td>
+          pokrycie z testów na bazie: <code>song-links.ts</code> /
+          <code>song-request-review.ts</code>
+        </td>
+        <td class="ok">95,9% / 96,2% linii</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run typecheck</code>, <code>npx eslint</code> zmienionych plików,
+          <code>check:structure</code>, <code>check-gates</code>
+        </td>
+        <td class="ok">czysto</td>
+      </tr>
+    </table>
+
+    <h2>Sprawdzenie ręczne (wykonane na bazie dev)</h2>
+    <p>
+      Scenariusz z <code>song-requests.rls.test.ts</code>, prawdziwe sesje: nauczyciel B próbuje
+      zatwierdzić prośbę ucznia nauczyciela A.
+    </p>
+    <pre>
+reviewSongRequest(prośbaUczniaA, { status: 'rejected' })  // jako nauczyciel B
+→ { ok: false, code: 'notFound' }       // w bazie status nadal 'pending'
+reviewSongRequest(prośbaUczniaA, { status: 'approved' })  // jako nauczyciel A
+→ { ok: true, code: 'approved', request: { id, status: 'approved' } }
+undoSongRequestReview(prośbaUczniaA)
+→ { ok: true, code: 'undone', request: { id, status: 'pending' } }</pre>
+
+    <h2>Jak sprawdzić samemu</h2>
+    <ol>
+      <li>
+        W worktree z <code>.env.local</code> wskazującym bazę dev:
+        <code
+          >npm run test:rls -- app/actions/song-requests.rls.test.ts
+          app/actions/song-links.rls.test.ts</code
+        >. Oczekiwane: 9 testów zielonych, po przebiegu brak pozostawionych wierszy.
+      </li>
+      <li>
+        Po podpięciu ekranów: zalogować się jako nauczyciel, zatwierdzić prośbę na
+        <code>/dashboard/songs/requests</code>, kliknąć „Cofnij” — prośba wraca na listę; licznik
+        przy „Prośby uczniów” zmienia się o 1.
+      </li>
+      <li>
+        Na <code>/dashboard/songs/links</code> zapisać link, kliknąć „Cofnij” — utwór wraca do
+        kolejki; zmienić kategorię w edycji utworu i dopiero wtedy kliknąć „Cofnij” — cofnięcie jest
+        odrzucone (<code>linkSaveFailed</code>), zmiana zostaje.
+      </li>
+    </ol>
+  </body>
+</html>
