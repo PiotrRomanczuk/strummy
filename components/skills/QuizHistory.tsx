@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
 import type { ChordQuizHistory } from '@/lib/services/chord-quiz-history-queries';
 
@@ -27,9 +28,7 @@ export async function QuizHistory({ history, now }: { history: ChordQuizHistory;
         >
           {t('historyBack')}
         </Link>
-        <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight">
-          {t('historyTitle')}
-        </h1>
+        <ListPageHeader title={t('historyTitle')} />
       </header>
       <QuizHistoryStats history={history} />
       <QuizHistoryHeatmap weeks={history.weeks} now={now} />

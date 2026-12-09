@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 import { QuizHistoryRing } from './QuizHistory.Ring';
 import { pickMastery, type MasteryMode } from './quiz-history.helpers';
@@ -40,20 +39,16 @@ export function QuizHistoryMastery({
             className="inline-flex rounded-lg border border-border bg-[var(--rule-2)] p-0.5"
           >
             {MODES.map((m) => (
-              <button
+              <Button
                 key={m}
                 type="button"
+                size="sm"
+                variant={mode === m ? 'default' : 'ghost'}
                 aria-pressed={mode === m}
                 onClick={() => setMode(m)}
-                className={cn(
-                  'rounded-md px-3 py-1 text-[12.5px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 max-md:min-h-9',
-                  mode === m
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-[var(--ink-3)] hover:text-foreground'
-                )}
               >
                 {t(m === 'weakest' ? 'historyModeWeakest' : 'historyModeBest')}
-              </button>
+              </Button>
             ))}
           </div>
         )}
