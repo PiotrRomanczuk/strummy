@@ -1,21 +1,57 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import { BillingLedgerList } from '@/components/billing/BillingLedgerList';
 import type { LedgerEntry } from '@/lib/services/billing/student-billing.helpers';
 
-import { Card, CardHeader } from './student-detail.shared';
+import { BillingAlert, BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
 
 type Props = { ledger: LedgerEntry[] };
 
-/** The teacher's view of a student's balance history. */
+/** The teacher's view of a student's balance history: reason tag, description, signed delta. */
 export const StudentBillingLedger = ({ ledger }: Props) => {
   const t = useTranslations('Billing');
+  const locale = useLocale();
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
+
+  const describe = (entry: LedgerEntry): string | null => {
+    if (entry.reason === 'lesson' && entry.lessonAt) {
+      return t('ledgerLesson', { date: date(entry.lessonAt) });
+    }
+    if (entry.reason === 'purchase' && entry.purchaseDescription) {
+      return t('ledgerPurchase', { name: entry.purchaseDescription });
+    }
+    return entry.note;
+  };
+
   return (
-    <Card>
-      <CardHeader eyebrow={t('ledgerEyebrow')} title={t('ledgerTitle')} />
-      <BillingLedgerList ledger={ledger} emptyNote={t('ledgerEmpty')} />
-    </Card>
+    <BillingCard>
+      <BillingCardHead title={t('ledgerTitle')} />
+      {ledger.length === 0 ? (
+        <BillingAlert>{t('ledgerEmpty')}</BillingAlert>
+      ) : (
+        <ul className="m-0 list-none divide-y divide-[var(--rule-2)] p-0">
+          {ledger.map((entry) => (
+            <li
+              key={entry.id}
+              className="flex items-center gap-3 px-4 py-3 md:px-[18px]"
+              data-testid="ledger-row"
+            >
+              <span className="shrink-0 rounded-[5px] bg-[var(--rule-2)] px-[7px] py-0.5 font-[family-name:var(--mono)] text-[10.5px] font-medium uppercase tracking-[0.06em] text-[var(--ink-3)]">
+                {t(`ledgerReason.${entry.reason}`)}
+              </span>
+              <span className="min-w-0 flex-1 text-sm text-[var(--ink-2)]">{describe(entry)}</span>
+              <span
+                className={`shrink-0 font-[family-name:var(--mono)] text-sm font-medium tabular-nums ${
+                  entry.delta > 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+                }`}
+              >
+                {entry.delta > 0 ? `+${entry.delta}` : `−${-entry.delta}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </BillingCard>
   );
 };
