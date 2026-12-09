@@ -385,4 +385,11 @@ describe('TeacherDashboard', () => {
     );
     expect(screen.getByText('Today · 1 lesson · 45m')).toBeInTheDocument();
   });
+
+  it('shows the health of each studio student as visible text, not only a dot', async () => {
+    await renderDashboard();
+
+    expect(screen.getByText(/not practising · beginner|not practising/)).toBeInTheDocument();
+    expect(screen.getByText(/practising · intermediate/)).toBeInTheDocument();
+  });
 });

@@ -120,10 +120,10 @@ export const StudioRosterCard = ({
                   className={cn('size-2 shrink-0 rounded-full', HEALTH_DOT[s.health])}
                 />
                 <b className="min-w-0 truncate text-[13px] font-semibold">{s.name ?? s.email}</b>
-                <span className="sr-only">{t(HEALTH_KEY[s.health])}</span>
               </div>
               <div className="truncate text-[12px] text-[var(--ink-3)]">
                 {[
+                  t(HEALTH_KEY[s.health]),
                   s.level ? levelLabel(t, s.level) : null,
                   t('songCount', { count: s.songs }),
                   practice,
