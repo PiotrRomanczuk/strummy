@@ -24,7 +24,7 @@ export function AdminBar() {
   const activeHref = ADMIN_BAR_ITEMS.find((i) => i.key === active)?.href ?? '';
 
   return (
-    <nav aria-label={t('label')} className="mb-4">
+    <nav aria-label={t('label')} className="px-4 pt-4">
       <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-3)]">
         {t('eyebrow')}
       </div>

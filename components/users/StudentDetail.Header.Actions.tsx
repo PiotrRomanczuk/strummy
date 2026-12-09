@@ -28,7 +28,6 @@ export const HeaderActions = async ({
   profile,
   isAtRisk,
   canEdit = false,
-  isAdmin = false,
   canEditProfile = false,
 }: Props) => {
   if (!canEdit) return null;
@@ -40,7 +39,6 @@ export const HeaderActions = async ({
       <HeaderMore
         studentId={profile.id}
         isShadow={profile.isShadow}
-        isAdmin={isAdmin}
         canEditProfile={canEditProfile}
         isArchived={profile.studentStatus === 'archived'}
       />
