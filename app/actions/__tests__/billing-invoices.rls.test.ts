@@ -1,11 +1,15 @@
 /**
  * "Ponów" and "Dane do faktury" under real sessions on the dev stack. The
- * suite runs with no INFAKT_* (jest.setup-env drops them), so these check the
- * access rules and the no-inFakt path; the sync itself is covered with a fake
- * inFakt in lib/services/billing/invoice-sync.rls.test.ts.
+ * suite runs with no INFAKT_* (jest.setup-env drops them), so most cases check
+ * the access rules and the no-inFakt path. The last one sets INFAKT_* to the
+ * sandbox and answers requests to it with a fake inFakt (the external service:
+ * the only thing faked); the database is real. The sync's own cases are in
+ * lib/services/billing/invoice-sync.rls.test.ts.
  *
  * @see app/actions/billing-invoices.ts
  */
+import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
+import { createFakeFetch, documentFixture } from '@/lib/invoicing/infakt-fixtures';
 import {
   actAs,
   describeIfRls,
@@ -78,5 +82,87 @@ describeIfRls('billing invoice actions on the real database', () => {
       .select('profile_id')
       .eq('profile_id', fx.studentA1.id);
     expect(data).toEqual([]);
+  });
+
+  describe('with inFakt configured', () => {
+    const realFetch = global.fetch;
+    // infakt_client_id and infakt_invoice_id are unique across the shared stack.
+    const clientId = 600_000 + Math.floor(Math.random() * 399_999);
+    const docId = clientId + 1;
+
+    beforeEach(() => {
+      Object.assign(process.env, {
+        INFAKT_API_KEY: 'fake-key-not-real',
+        INFAKT_API_URL: INFAKT_SANDBOX_URL,
+        INFAKT_DOCUMENT_KIND: 'vat',
+        INFAKT_VAT_RATE: 'zw',
+        INFAKT_VAT_EXEMPTION_REASON_ID: '1',
+      });
+    });
+
+    afterEach(() => {
+      for (const key of Object.keys(process.env)) {
+        if (key.startsWith('INFAKT_')) delete process.env[key];
+      }
+      jest.restoreAllMocks();
+    });
+
+    /** Requests to the inFakt sandbox go to the fake; Supabase keeps the real fetch. */
+    const routeInfakt = (fake: ReturnType<typeof createFakeFetch>['fetch']) =>
+      jest.spyOn(global, 'fetch').mockImplementation(((
+        input: RequestInfo | URL,
+        init?: RequestInit
+      ) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (!url.startsWith(INFAKT_SANDBOX_URL)) return realFetch(input, init);
+        return fake(url, init as Parameters<typeof fake>[1]);
+      }) as typeof fetch);
+
+    it('saves the buyer in inFakt and issues the sale that waited for it', async () => {
+      const infakt = createFakeFetch([
+        { status: 200, body: { entities: [] } },
+        { status: 201, body: { id: clientId } },
+        { status: 201, body: { ...documentFixture, id: docId, number: '7/11/2026' } },
+        { status: 201, body: { payment_link: 'https://pay.example.test/strummy' } },
+      ]);
+      routeInfakt(infakt.fetch);
+      await actAs(fx.teacherA);
+
+      expect(
+        await saveBillingCustomer({
+          studentId: fx.studentA1.id,
+          firstName: 'Jan',
+          lastName: 'Testowy',
+          city: 'Miastowo',
+        })
+      ).toEqual({ ok: true });
+      expect(infakt.calls.map((call) => `${call.method} ${call.url.split('?')[0]}`)).toEqual([
+        `GET ${INFAKT_SANDBOX_URL}/clients.json`,
+        `POST ${INFAKT_SANDBOX_URL}/clients.json`,
+        `POST ${INFAKT_SANDBOX_URL}/invoices.json`,
+        `POST ${INFAKT_SANDBOX_URL}/invoices/${docId}/quick_payments.json`,
+      ]);
+      const { data: customer } = await fx.service
+        .from('billing_customers')
+        .select('infakt_client_id')
+        .eq('profile_id', fx.studentA1.id)
+        .single();
+      expect(customer).toEqual({ infakt_client_id: String(clientId) });
+      const { data: sale } = await fx.service
+        .from('package_purchases')
+        .select(
+          'status, invoice_status, infakt_invoice_id, invoice_number, payment_url, invoice_error'
+        )
+        .eq('id', purchaseId)
+        .single();
+      expect(sale).toEqual({
+        status: 'pending',
+        invoice_status: 'issued',
+        infakt_invoice_id: String(docId),
+        invoice_number: '7/11/2026',
+        payment_url: 'https://pay.example.test/strummy',
+        invoice_error: null,
+      });
+    });
   });
 });

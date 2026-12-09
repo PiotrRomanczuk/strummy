@@ -50,7 +50,7 @@ const PracticeBars = ({ days, goalPerDay }: { days: PracticeDay[]; goalPerDay: n
               }}
             />
           </div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
             {formatPracticeWeekday(d.date, locale)}
           </div>
         </div>

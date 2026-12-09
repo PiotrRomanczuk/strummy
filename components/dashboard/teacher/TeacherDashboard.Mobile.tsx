@@ -217,7 +217,7 @@ export const TeacherMobileTop = async ({
                       left: -50,
                       top: 8,
                       fontFamily: 'var(--mono)',
-                      fontSize: 10,
+                      fontSize: 11,
                       color: 'var(--ink-3)',
                       width: 36,
                       textAlign: 'right',
@@ -260,7 +260,7 @@ export const TeacherMobileTop = async ({
                   <div
                     style={{
                       fontFamily: 'var(--mono)',
-                      fontSize: 10,
+                      fontSize: 11,
                       color: 'var(--ink-4)',
                       marginTop: 4,
                     }}
@@ -318,7 +318,7 @@ export const TeacherMobileTop = async ({
         style={{
           textAlign: 'center',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           marginTop: 6,
           letterSpacing: '.1em',

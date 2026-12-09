@@ -83,9 +83,10 @@ update public.profiles s
  where s.email = 'student@dev.local';
 
 -- teacher@dev.local teaches student@dev.local. A teacher's student list
--- (lesson form, quick assign, roster) is the view teacher_students = distinct
--- teacher/student pairs of lessons, and on dev that pair exists only because
--- of the dev-studio seed. One completed lesson makes it explicit here.
+-- (lesson form, quick assign, roster) is the view teacher_students = active
+-- teacher_student_links; a lesson insert creates the link (trigger), and on dev
+-- that pair exists only because of the dev-studio seed. One completed lesson
+-- makes it explicit here.
 insert into public.lessons (teacher_id, student_id, scheduled_at, title, status, notes)
 select t.id, s.id, now() - interval '7 days', 'First lesson (test-stack fixture)', 'COMPLETED', 'seed:e2e-accounts'
   from public.profiles t, public.profiles s

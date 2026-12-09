@@ -6,9 +6,9 @@ const createJestConfig = nextJest({ dir: './' });
 /**
  * Jest config for RLS-real integration tests against a live Supabase instance.
  *
- * Crucially, this config DOES NOT mock `@supabase/supabase-js` — every other
- * test setup in this repo aliases it to a mock, which would defeat the
- * purpose of testing RLS policies.
+ * Crucially, this config DOES NOT mock `@supabase/supabase-js` — the unit and
+ * integration configs alias it to a stub, which would defeat the purpose of
+ * testing RLS policies. This is the config for any test of code that touches data.
  *
  * Run via: `npm run test:rls`. Suites auto-skip via `describeIfRls` if no
  * service-role key is available (e.g. on contributor machines without local
@@ -59,9 +59,12 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/billing-invoices.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/services/billing/invoice-issue.ts',
+    'lib/services/billing/invoice-sync.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -72,6 +75,12 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    './app/actions/billing-invoices.ts': {
+      branches: 55,
+      functions: 100,
+      lines: 94,
+      statements: 94,
     },
     './app/actions/billing-purchases.ts': {
       branches: 80,
@@ -97,6 +106,18 @@ const config: Config = {
       functions: 100,
       lines: 100,
       statements: 100,
+    },
+    './lib/services/billing/invoice-issue.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
+    './lib/services/billing/invoice-sync.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 98,
+      statements: 98,
     },
     './lib/services/billing/student-billing-queries.ts': {
       branches: 100,

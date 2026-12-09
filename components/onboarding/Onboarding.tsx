@@ -6,9 +6,9 @@ import { OnboardingNavBar } from './Onboarding.NavBar';
 import { OnboardingRail } from './Onboarding.Rail';
 import { OnboardingSteps } from './Onboarding.Steps';
 import { useOnboarding } from './useOnboarding';
-import type { OnboardingRole } from '@/types/onboarding';
+import type { OnboardingRole, SkillLevel } from '@/types/onboarding';
 
-type Props = { firstName?: string; lockedRole?: OnboardingRole };
+type Props = { firstName?: string; lockedRole?: OnboardingRole; initialSkillLevel?: SkillLevel };
 
 /**
  * Onboarding wizard shell: a two-pane card (step rail + content).
@@ -16,9 +16,9 @@ type Props = { firstName?: string; lockedRole?: OnboardingRole };
  * captures level, goals, and a daily practice target. Persistence and the step
  * machinery live in useOnboarding.
  */
-export const Onboarding = ({ firstName, lockedRole }: Props) => {
+export const Onboarding = ({ firstName, lockedRole, initialSkillLevel }: Props) => {
   const t = useTranslations('Onboarding');
-  const wizard = useOnboarding({ lockedRole });
+  const wizard = useOnboarding({ lockedRole, initialSkillLevel });
   const { steps, step, role } = wizard;
   const stepKey = steps[step]?.key ?? 'role';
   const isDone = stepKey === 'done';

@@ -1,5 +1,41 @@
 import { addDays, dueOnFor, warsawToday } from '../billing-dates';
-import { balanceState, toLedgerEntry } from '../student-billing.helpers';
+import { balanceState, toLedgerEntry, toPurchase } from '../student-billing.helpers';
+
+describe('toPurchase', () => {
+  it('maps a sale row with its invoice fields to camelCase', () => {
+    expect(
+      toPurchase({
+        id: 'p1',
+        description: 'Karnet 4',
+        lesson_count: 4,
+        amount_cents: 48000,
+        status: 'pending',
+        payment_method: null,
+        payment_url: 'https://pay.example.test/x',
+        invoice_status: 'failed',
+        invoice_number: null,
+        invoice_error: 'no_bank_account: No bank account configured in inFakt.',
+        due_on: '2026-12-05',
+        paid_at: null,
+        created_at: '2026-11-28T10:00:00Z',
+      })
+    ).toEqual({
+      id: 'p1',
+      description: 'Karnet 4',
+      lessonCount: 4,
+      amountCents: 48000,
+      status: 'pending',
+      paymentMethod: null,
+      paymentUrl: 'https://pay.example.test/x',
+      invoiceStatus: 'failed',
+      invoiceNumber: null,
+      invoiceError: 'no_bank_account: No bank account configured in inFakt.',
+      dueOn: '2026-12-05',
+      paidAt: null,
+      createdAt: '2026-11-28T10:00:00Z',
+    });
+  });
+});
 
 describe('balanceState', () => {
   it('words credit, zero and lessons to pay for', () => {

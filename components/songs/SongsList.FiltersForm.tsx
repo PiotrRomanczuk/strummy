@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { MAIN_TECHNIQUES, isMainTechnique } from '@/lib/music-theory/song-techniques';
+import { DIFFICULTY_FILTERS, isDifficultyFilter } from '@/lib/music-theory/song-difficulty';
 import type { SongsListFilters } from '@/lib/services/songs-list-queries';
 
 import { buildHref, KEYS } from './songs-list.helpers';
@@ -81,6 +82,23 @@ export const SongsListFiltersForm = ({ filters }: Props) => {
         {MAIN_TECHNIQUES.map((key) => (
           <option key={key} value={key}>
             {t(`techniqueName.${key}`)}
+          </option>
+        ))}
+      </select>
+      <span className={fieldLabel}>{t('filterDifficultyLabel')}</span>
+      <select
+        name="difficulty"
+        aria-label={t('filterByDifficultyAria')}
+        defaultValue={filters.difficulty ?? ''}
+        onChange={(e) =>
+          apply({ difficulty: isDifficultyFilter(e.target.value) ? e.target.value : undefined })
+        }
+        className={control}
+      >
+        <option value="">{t('filterAnyDifficultyOption')}</option>
+        {DIFFICULTY_FILTERS.map((key) => (
+          <option key={key} value={key}>
+            {t(`difficultyFilter.${key}`)}
           </option>
         ))}
       </select>

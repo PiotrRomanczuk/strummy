@@ -12,15 +12,15 @@ import {
   AuthDivider,
   AuthHeader,
   AuthLayout,
+  AuthWait,
   DbConnectionIndicator,
   DevQuickLogin,
 } from '@/components/auth';
 import { PasswordInput } from '@/components/auth/PasswordInput';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { AuthField } from '@/components/auth/AuthField';
 import FormAlert from '@/components/shared/FormAlert';
-import { Mail, ArrowRight, Play } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ArrowRight, Play } from 'lucide-react';
 import { DEMO_PASSWORD, DEMO_TEACHER_EMAIL } from '@/lib/demo/demo-accounts.constants';
 import { postLoginPath } from '@/lib/auth/post-login-redirect';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
@@ -149,9 +149,9 @@ export default function SignInPage() {
 
   if (isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-foreground">{t('loading')}</div>
-      </div>
+      <AuthLayout>
+        <AuthWait title={t('loading')} />
+      </AuthLayout>
     );
   }
 
@@ -172,38 +172,20 @@ export default function SignInPage() {
 
       {/* Email/Password Form */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {/* Email Field */}
-        <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm font-medium">
-            {t('email')}
-          </Label>
-          <div className="relative">
-            <Mail className="ui-auth-lead-icon absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              data-testid="signin-email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
-              }}
-              onBlur={() => setTouched({ ...touched, email: true })}
-              placeholder="name@example.com"
-              aria-invalid={!!fieldErrors.email}
-              className={cn(
-                'h-12 pl-10 rounded-lg bg-card dark:bg-background border-0 focus:ring-2 focus:ring-primary/50',
-                fieldErrors.email && 'ring-2 ring-destructive/50'
-              )}
-            />
-          </div>
-          {fieldErrors.email && (
-            <p className="text-sm text-destructive" role="alert">
-              {fieldErrors.email}
-            </p>
-          )}
-        </div>
+        <AuthField
+          id="email"
+          label={t('email')}
+          type="email"
+          data-testid="signin-email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setError(null);
+          }}
+          onBlur={() => setTouched({ ...touched, email: true })}
+          placeholder="name@example.com"
+          error={fieldErrors.email}
+        />
 
         {/* Password Field */}
         <PasswordInput
@@ -226,14 +208,15 @@ export default function SignInPage() {
 
         {/* Resend confirmation when the account exists but isn't confirmed yet */}
         {emailNotConfirmed && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="lg"
             disabled={loading}
             onClick={handleResend}
-            className="ui-auth-secondary"
           >
             {t('resendConfirmation')}
-          </button>
+          </Button>
         )}
         {resendStatus && (
           <p className="text-sm text-center text-muted-foreground" role="status">
@@ -241,22 +224,23 @@ export default function SignInPage() {
           </p>
         )}
 
-        <button
+        <Button
           type="submit"
-          disabled={loading}
+          size="lg"
+          loading={loading}
           data-testid="signin-button"
-          className="ui-auth-primary"
-          style={{ marginTop: 4 }}
+          className="mt-1 w-full"
         >
           {loading ? t('signingIn') : t('signIn')}
           {!loading && <ArrowRight className="h-4 w-4" />}
-        </button>
+        </Button>
       </form>
 
       <AuthDivider />
-      <button
+      <Button
         type="button"
-        className="ui-auth-secondary"
+        variant="secondary"
+        size="lg"
         disabled={loading}
         onClick={() => {
           setEmail(DEMO_TEACHER_EMAIL);
@@ -268,25 +252,17 @@ export default function SignInPage() {
         }}
       >
         <Play className="h-4 w-4" /> {t('tryDemo')}
-      </button>
+      </Button>
 
       {/* Footer. Accounts are created by invitation only — a teacher invites
           their students, and teachers themselves come through the interest
           form — so there is nothing to point a stranger at but that form. */}
-      <div
-        style={{
-          paddingTop: 18,
-          borderTop: '1px solid var(--rule)',
-          fontSize: 12,
-          color: 'var(--ink-4)',
-          textAlign: 'center',
-        }}
-      >
+      <div className="border-t border-[var(--rule)] pt-4 text-center text-[13px] text-[var(--ink-3)]">
         {t('newToStrummy')}{' '}
         <Link
           href="/for-teachers"
           data-testid="signin-for-teachers"
-          style={{ color: 'var(--gold-2)', fontWeight: 500, textDecoration: 'none' }}
+          className="font-medium text-[var(--gold-2)] no-underline hover:text-[var(--ink)] max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
           {t('startStudio')}
         </Link>

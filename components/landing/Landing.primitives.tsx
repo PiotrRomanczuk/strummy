@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { PickMark } from '@/components/shared/BrandMark';
+import { cn } from '@/lib/utils';
 import { HEALTH_COLOR, type SampleStudent } from './landing.data';
 
 export const LandingContainer = ({ children }: { children: ReactNode }) => (
@@ -16,50 +17,40 @@ export const SectionKicker = ({
   align?: 'left' | 'center';
 }) => (
   <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 10,
-      justifyContent: align === 'center' ? 'center' : 'flex-start',
-      color: 'var(--gold-2)',
-      fontFamily: 'var(--mono)',
-      fontSize: 11,
-      letterSpacing: '.22em',
-      textTransform: 'uppercase',
-      marginBottom: 14,
-    }}
+    className={cn(
+      'mb-3.5 flex items-center gap-2.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.22em] text-[var(--gold-2)]',
+      align === 'center' && 'justify-center'
+    )}
   >
-    <span style={{ width: 18, height: 1, background: 'var(--gold)' }} />
+    <span className="h-px w-[18px] bg-[var(--gold)]" />
     <span>{children}</span>
-    <span style={{ width: 18, height: 1, background: 'var(--gold)' }} />
+    <span className="h-px w-[18px] bg-[var(--gold)]" />
   </div>
 );
 
 /** Display serif heading. `sizeClass` maps to the clamp() classes in design-tokens.css. */
 export const Display = ({
   children,
-  sizeClass = 'ui-land-display-48',
+  sizeClass = 'text-[clamp(30px,3.8vw,48px)]',
   align = 'left',
+  className,
   style,
 }: {
   children: ReactNode;
   sizeClass?: string;
   align?: 'left' | 'center';
+  className?: string;
   style?: CSSProperties;
 }) => (
   <h2
-    className={sizeClass}
-    style={{
-      margin: 0,
-      fontFamily: 'var(--serif)',
-      fontWeight: 400,
-      lineHeight: 1.02,
-      letterSpacing: '-0.028em',
-      textAlign: align,
-      color: 'var(--ink)',
-      textWrap: 'balance',
-      ...style,
-    }}
+    className={cn(
+      // Size first: tailwind-merge would let a later font size drop the leading.
+      sizeClass,
+      'm-0 text-balance font-[family-name:var(--serif)] font-normal leading-[1.02] tracking-[-0.028em] text-[var(--ink)]',
+      align === 'center' && 'text-center',
+      className
+    )}
+    style={style}
   >
     {children}
   </h2>

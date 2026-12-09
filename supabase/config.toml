@@ -248,7 +248,7 @@ otp_expiry = 86400
 #
 # Subjects stay here: the CLI maps them to GOTRUE_MAILER_SUBJECTS_*, which works.
 [auth.email.template.invite]
-subject = "You've been invited to Strummy"
+subject = "Zaproszenie do Strummy"
 
 [auth.email.template.confirmation]
 subject = "Confirm your Strummy account"
@@ -257,7 +257,7 @@ subject = "Confirm your Strummy account"
 subject = "Your Strummy sign-in link"
 
 [auth.email.template.recovery]
-subject = "Reset your Strummy password"
+subject = "Ustaw hasło do Strummy"
 
 [auth.email.template.email_change]
 subject = "Confirm your new Strummy email"

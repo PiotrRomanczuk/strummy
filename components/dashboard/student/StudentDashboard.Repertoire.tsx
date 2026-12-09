@@ -73,6 +73,7 @@ export function StudentRepertoireCard({ songs, agoBySong }: Props) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setFilter(key)}
+                className="ui-tap"
                 style={{
                   padding: '4px 10px',
                   border: 'none',
@@ -119,7 +120,7 @@ export function StudentRepertoireCard({ songs, agoBySong }: Props) {
               <span
                 style={{
                   display: 'block',
-                  fontSize: 9,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   letterSpacing: '.1em',
                   textTransform: 'uppercase',
@@ -167,7 +168,7 @@ export function StudentRepertoireCard({ songs, agoBySong }: Props) {
             >
               <div>{minutesLabel(s.minutes)}</div>
               {agoBySong[s.songId] && (
-                <div style={{ fontSize: 10, marginTop: 1 }}>
+                <div style={{ fontSize: 11, marginTop: 1 }}>
                   {t('agoShort', { time: agoBySong[s.songId] ?? '' })}
                 </div>
               )}

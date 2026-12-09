@@ -47,7 +47,8 @@ function studentProfile() {
 function buildSupabase(qb: ReturnType<typeof createMockQueryBuilder>) {
   return {
     from: jest.fn().mockReturnValue(qb),
-    rpc: jest.fn(),
+    // teacher_teaches_student: the caller teaches the student (own student).
+    rpc: jest.fn().mockResolvedValue({ data: true, error: null }),
   };
 }
 

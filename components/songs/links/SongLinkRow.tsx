@@ -8,7 +8,7 @@ import { SongLinkForm } from './SongLinkForm';
 import { formatDuration, youtubeSearchUrl } from './song-links.helpers';
 
 const externalLinkClass =
-  'inline-flex items-center gap-1 text-[13px] text-[var(--ink-2)] underline underline-offset-2 hover:text-[var(--ink)]';
+  'ui-tap inline-flex items-center gap-1 text-[13px] text-[var(--ink-2)] underline underline-offset-2 hover:text-[var(--ink)]';
 
 /** A song in the missing-links queue: what it is, where to look for it, and the form that resolves it. */
 export const SongLinkRow = async ({ song }: { song: SongMissingLink }) => {
@@ -24,13 +24,13 @@ export const SongLinkRow = async ({ song }: { song: SongMissingLink }) => {
       <div className="min-w-0 space-y-1.5">
         <Link
           href={`/dashboard/songs/${song.id}`}
-          className="block text-[15px] font-medium hover:underline"
+          className="ui-tap-row block text-[15px] font-medium hover:underline"
         >
           {song.title}
         </Link>
         <div className="text-[13px] text-[var(--ink-3)]">{song.author || t('linksNoAuthor')}</div>
         {meta.length > 0 && (
-          <div className="font-[family-name:var(--mono)] text-[10px] uppercase tracking-[.06em] text-[var(--ink-4)]">
+          <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.06em] text-[var(--ink-4)]">
             {meta.join(' · ')}
           </div>
         )}

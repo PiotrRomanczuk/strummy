@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 
 const SEARCH_ENDPOINT = 'https://www.googleapis.com/youtube/v3/search';
 
@@ -29,7 +30,9 @@ async function searchVideos(query: string, apiKey: string): Promise<YoutubeCandi
     key: apiKey,
   });
 
-  const response = await fetch(`${SEARCH_ENDPOINT}?${params.toString()}`);
+  const response = await fetchWithTimeout(`${SEARCH_ENDPOINT}?${params.toString()}`, {
+    retries: 1,
+  });
   if (!response.ok) {
     const body = await response.text();
     throw new Error(`YouTube search failed (${response.status}): ${body}`);

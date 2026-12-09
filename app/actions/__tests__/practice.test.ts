@@ -5,15 +5,18 @@
  */
 
 import { logPracticeSession, getStudentRepertoireSongs } from '../practice';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 
 // Mock getUserWithRolesSSR. profileId is deliberately distinct from
 // mockUser.id below — profiles.id is an independent PK, never auth.uid()
 // (a claimed shadow student's profile.id ≠ profile.user_id), so a test
 // using the same value for both would pass even if the code under test
 // regressed to using the auth id.
+// The action gate (lib/auth/action-auth.ts) reads the session from here too.
+const mockUser = { id: 'student-uuid-123', email: 'student@test.com' };
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: jest.fn(() =>
-    Promise.resolve({ isDevelopment: false, profileId: 'profile-uuid-456' })
+    Promise.resolve({ user: mockUser, isDevelopment: false, profileId: 'profile-uuid-456' })
   ),
 }));
 
@@ -38,8 +41,6 @@ jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
 }));
 
-const mockUser = { id: 'student-uuid-123', email: 'student@test.com' };
-
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetUser.mockResolvedValue({
@@ -50,10 +51,8 @@ beforeEach(() => {
 
 describe('logPracticeSession', () => {
   it('should return error when not authenticated', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: null },
-      error: { message: 'Unauthorized' },
-    });
+    const { getUserWithRolesSSR } = jest.requireMock('@/lib/getUserWithRolesSSR');
+    getUserWithRolesSSR.mockResolvedValueOnce({ user: null, isDevelopment: false, profileId: '' });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
     expect(result).toEqual({ error: 'Unauthorized' });
@@ -65,7 +64,11 @@ describe('logPracticeSession', () => {
     // e.g. a race before the profile row is visible. That must not fall
     // through to inserting with the wrong id space.
     const { getUserWithRolesSSR } = jest.requireMock('@/lib/getUserWithRolesSSR');
-    getUserWithRolesSSR.mockResolvedValueOnce({ isDevelopment: false, profileId: '' });
+    getUserWithRolesSSR.mockResolvedValueOnce({
+      user: mockUser,
+      isDevelopment: false,
+      profileId: '',
+    });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
     expect(result).toEqual({ error: 'Unauthorized' });
@@ -164,10 +167,15 @@ describe('logPracticeSession', () => {
 
   it('should block test account mutations', async () => {
     const { getUserWithRolesSSR } = jest.requireMock('@/lib/getUserWithRolesSSR');
-    getUserWithRolesSSR.mockResolvedValueOnce({ isDevelopment: true });
+    getUserWithRolesSSR.mockResolvedValueOnce({
+      user: mockUser,
+      isDevelopment: true,
+      profileId: 'profile-uuid-456',
+    });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
-    expect('error' in result).toBe(true);
+    expect(result).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });
 

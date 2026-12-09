@@ -1,9 +1,11 @@
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
+import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { z } from 'zod';
 import {
   logShadowUserCreated,
@@ -14,9 +16,14 @@ import {
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { sendUserInvite } from '@/app/dashboard/actions';
-import type { Database } from '@/types/database.types';
+import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
+import { Constants, type Database } from '@/types/database.types';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
+
+// `?studentStatus=`: one of the student_status enum values; 'all' or nothing
+// means no filter. Anything else used to reach Postgres and fail as a 500.
+const StudentStatusFilterSchema = z.enum(Constants.public.Enums.student_status);
 
 const CreateUserSchema = z
   .object({
@@ -31,30 +38,36 @@ const CreateUserSchema = z
     isTeacher: z.boolean().optional(),
     isStudent: z.boolean().optional(),
     isShadow: z.boolean().optional(),
-    inviteEmail: z.string().email().optional().or(z.literal('')),
+    // Normalised like GoTrue stores auth emails, so the signup claim matches it.
+    inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
   .merge(StudentIntakeFieldsSchema);
 
 const PatchUserSchema = z.object({
   userId: z.string().uuid(),
-  inviteEmail: z.string().email('Invalid invite email'),
+  inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
 });
 
+// Every signed-in role may list: the handler narrows a teacher to their own
+// students and a student to their own profile.
 export async function GET(request: Request) {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher', 'student'] }, listUsers);
+}
+
+async function listUsers({ user, profileId, roles }: AuthedProfile, request: Request) {
   try {
-    const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher && !isStudent)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const supabase = await createClient();
+    const { isAdmin, isTeacher, isStudent } = roles;
+    const supabase = await createTypedClient();
     const url = new URL(request.url);
 
     // Filtering parameters
     const searchQuery = url.searchParams.get('search');
     const roleFilter = url.searchParams.get('role');
-    const studentStatus = url.searchParams.get('studentStatus');
+    const studentStatusParam = url.searchParams.get('studentStatus') || 'all';
+    const studentStatus = StudentStatusFilterSchema.safeParse(studentStatusParam);
+    if (studentStatusParam !== 'all' && !studentStatus.success) {
+      return Response.json({ error: 'Invalid studentStatus' }, { status: 400 });
+    }
     const activeFilter = url.searchParams.get('active');
     const limit = parseInt(url.searchParams.get('limit') || '50');
     const offset = parseInt(url.searchParams.get('offset') || '0');
@@ -94,21 +107,13 @@ export async function GET(request: Request) {
       return Response.json({ data: [mapped], total: 1, limit, offset }, { status: 200 });
     }
 
-    // Teacher role: can only see students linked via active lessons
-    // Determine allowed profile IDs for teacher
+    // Teacher role: only their own students — active teacher_student_links
+    // (the teacher_students view), which exist before the first lesson.
     let allowedStudentIds: string[] | null = null;
     if (isTeacher && !isAdmin) {
-      // `lessons.teacher_id` is a profiles.id. `user.id` is an auth id — an
-      // independent id space since the July 2026 rebuild — so matching on it
-      // returned zero lessons for every teacher, and the People page showed an
-      // empty roster no matter how many students they had.
-      const { data: lessonData } = await supabase
-        .from('lessons')
-        .select('student_id')
-        .eq('teacher_id', profileId)
-        .is('deleted_at', null);
-
-      allowedStudentIds = Array.from(new Set((lessonData || []).map((l) => l.student_id)));
+      // Keyed by profiles.id, never the auth id (`user.id`): the two are
+      // independent id spaces since the July 2026 rebuild.
+      allowedStudentIds = await getTeacherStudentIds(supabase, profileId);
 
       // If teacher has no students, return empty result
       if (allowedStudentIds.length === 0) {
@@ -147,8 +152,8 @@ export async function GET(request: Request) {
     }
 
     // Filter by student status (only applies to students)
-    if (studentStatus && studentStatus !== 'all') {
-      query = query.eq('student_status', studentStatus);
+    if (studentStatus.success) {
+      query = query.eq('student_status', studentStatus.data);
     }
 
     // Filter by account active status
@@ -198,13 +203,15 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'], blockDemo: true }, createUser);
+}
+
+async function createUser(
+  { user, profileId: callerProfileId, roles }: AuthedProfile,
+  request: Request
+) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    const { isAdmin, isTeacher } = roles;
     let rawBody;
     try {
       const text = await request.text();
@@ -235,7 +242,8 @@ export async function POST(request: Request) {
       inviteEmail,
     } = parsed.data;
 
-    // Permission Check
+    // Scope check — stays here, the gate only knows the caller's role: a
+    // teacher may create students, never staff.
     if (!isAdmin && isTeacher) {
       // Teachers can ONLY create Students
       if (reqIsAdmin || reqIsTeacher) {
@@ -243,7 +251,11 @@ export async function POST(request: Request) {
       }
     }
 
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
+    // The admin client is needed for an account with an e-mail: only the
+    // service role creates auth users, and the profile the trigger mints for
+    // it is not visible to the caller until it is linked. Its writes touch
+    // only the account and profile this request creates.
     const supabaseAdmin = createAdminClient();
 
     // Construct full_name
@@ -260,7 +272,9 @@ export async function POST(request: Request) {
     let finalEmail = email;
 
     if (!email || email.trim() === '') {
-      // Shadow User Creation - profile only, no auth user
+      // Shadow User Creation - profile only, no auth user. Inserted with the
+      // caller's client, so the DB links it to the creating teacher
+      // (trg_profiles_link_creating_teacher, migration 20261203130000).
       const newId = randomUUID();
       finalEmail = `shadow_${newId}@placeholder.com`;
 
@@ -373,6 +387,19 @@ export async function POST(request: Request) {
 
     const profileId = newProfile.id;
 
+    // The service role created this profile, so no trigger knows the teacher:
+    // link it here, or the teacher cannot see the student they just added.
+    // A failed link is returned as `linkError` so the caller can tell the
+    // teacher, instead of a silent 201 for a student they then cannot see.
+    let linkError: string | undefined;
+    if (isTeacher && reqIsStudent !== false) {
+      const link = await linkStudentToTeacher(supabaseAdmin, callerProfileId, profileId);
+      if (link.error) {
+        logger.error('Could not link new student to teacher', { error: link.error });
+        linkError = 'Student created but not linked to you — ask an admin to link them.';
+      }
+    }
+
     // Update the profile with additional fields (trigger creates basic profile)
     const realUserUpdate: Record<string, unknown> = {
       full_name: finalFullName || null,
@@ -396,10 +423,10 @@ export async function POST(request: Request) {
       logger.error('Error updating profile:', updateError);
       // Profile was created by trigger, just couldn't update extra fields
       // Return success anyway with basic data
-      return Response.json({ id: profileId, email: email }, { status: 201 });
+      return Response.json({ id: profileId, email: email, linkError }, { status: 201 });
     }
 
-    return Response.json(profileData, { status: 201 });
+    return Response.json({ ...profileData, linkError }, { status: 201 });
   } catch (error) {
     logger.error('Error creating user:', error);
     return Response.json({ error: 'Internal server error' }, { status: 500 });
@@ -412,13 +439,15 @@ export async function POST(request: Request) {
  * trigger will auto-link them to this shadow profile.
  */
 export async function PATCH(request: Request) {
+  return withApiAuth(
+    request,
+    { requiredRole: ['admin', 'teacher'], blockDemo: true },
+    setShadowInviteEmail
+  );
+}
+
+async function setShadowInviteEmail({ user }: AuthedProfile, request: Request) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const rawBody = await request.json();
     const parsed = PatchUserSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -426,7 +455,7 @@ export async function PATCH(request: Request) {
     }
 
     const { userId, inviteEmail } = parsed.data;
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
     // Verify the profile exists and is a shadow user
     const { data: profile, error: fetchError } = await supabase
@@ -491,9 +520,14 @@ export async function PATCH(request: Request) {
       process.env.NEXT_PUBLIC_SITE_URL ||
       'http://localhost:3000';
 
+    // Scope: the read and the update above ran on the caller's client, so RLS
+    // already limited them to a profile the caller may edit (404 / 500 return
+    // before this line otherwise). The admin client is needed only because
+    // the session client cannot send an auth invite.
     const supabaseAdmin = createAdminClient();
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,
+      data: await inviteMetadataFor(supabaseAdmin, user.id),
     });
 
     if (inviteError) {

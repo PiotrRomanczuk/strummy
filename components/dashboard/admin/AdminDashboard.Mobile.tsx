@@ -114,14 +114,14 @@ export const AdminMobileTop = ({
                 >
                   {s.name ?? s.email}
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--ink-3)' }}>
+                <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
                   No practice · {s.daysQuiet} days
                 </div>
               </div>
               <span
                 style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: (s.daysQuiet ?? 0) > 21 ? 'var(--danger)' : 'var(--warn)',
                 }}
               >
@@ -138,7 +138,7 @@ export const AdminMobileTop = ({
         style={{
           textAlign: 'center',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           marginTop: 6,
           letterSpacing: '.1em',
