@@ -24,6 +24,8 @@
   --warn: #c89523;
   --danger: #b84a3a;
   --info: #3a5a7d;
+  /* Song stage "with the author" (was a hard-coded #7a6aa0 in the lesson dots). */
+  --stage-author: #7a6aa0;
 
   /* Fixed across themes: text on gold/ink fills, and third-party brand marks. */
   --on-accent: #ffffff;
@@ -74,6 +76,7 @@
   --warn: #e7b64a;
   --danger: #e8806e;
   --info: #8ab0d8;
+  --stage-author: #b3a6d6;
 }
 
 /* --- Interaction & layout utilities ------------------------------------- */
@@ -194,32 +197,6 @@
 .theme-strummy .ui-song-clear:hover {
   color: var(--danger);
   background: var(--card);
-}
-
-/* Teacher day spine (components/dashboard/teacher/TeacherDaySpineLesson.tsx).
-   A lesson block is absolutely positioned on the hour axis and its HEIGHT
-   ENCODES THE DURATION, so it cannot grow to fit its content — a taller card
-   would draw a 45m lesson over the next slot. Trim the content instead.
-
-   At 360px the block has roughly 30px of text column left after the 90px hour
-   gutter, the avatar and the action pill, so the clock line wrapped to four
-   lines and spilled out of the card across the timeline, while the student's
-   name collapsed to an ellipsis (found 2026-08-27). Below 400px the end time,
-   the duration and the action pill go: the whole card is already the link, so
-   the pill was decoration, and the block's own height still says how long the
-   lesson runs. */
-.theme-strummy .ui-dayspine-lesson {
-  overflow: hidden;
-}
-.theme-strummy .ui-dayspine-time {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 400px) {
-  .theme-strummy .ui-dayspine-narrow-hide {
-    display: none;
-  }
 }
 
 /* Hero grid: schedule + side rail. Stacks on small screens. */
@@ -359,9 +336,15 @@
    the board itself stays intrinsically wide and scrolls inside fb-board. */
 .theme-strummy .ui-fret-layout {
   display: grid;
-  grid-template-columns: minmax(230px, 272px) minmax(0, 1fr) minmax(210px, 248px);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+/* Two columns: the rail spans the board row and the cards row beneath it. */
+@media (min-width: 861px) {
+  .theme-strummy .ui-fret-layout > :nth-child(1) {
+    grid-row: span 2;
+  }
 }
 /* Board header: title block left, style switch right; wraps before it squeezes. */
 .theme-strummy .ui-fb-header {
@@ -390,7 +373,7 @@
 /* Diatonic chords + shareable link sit side by side under the board. */
 .theme-strummy .ui-fb-insights {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 /* Segmented controls (mode / accidental / style). */
@@ -1067,22 +1050,6 @@
     gap: 14px;
   }
 }
-/* Teacher dashboard studio roster: the mastery bar and next-lesson column
-   drop out on phones so the name keeps its room. */
-.theme-strummy .ui-roster-row {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 80px 120px 60px;
-  gap: 12px;
-}
-@media (max-width: 640px) {
-  .theme-strummy .ui-roster-row {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-  }
-  .theme-strummy .ui-roster-row > :nth-child(n + 4) {
-    display: none;
-  }
-}
-
 /* Song form on phones (Claude Design "Song Form Mobile", Direction B): the
    same form, one section ("canto") at a time, with manuscript-style essentials.
    Desktop is untouched — every rule sits under the phone breakpoint. */
@@ -1243,40 +1210,6 @@
     color: var(--ink) !important;
     font-weight: 600 !important;
     border-bottom: 2px solid var(--gold-2) !important;
-  }
-}
-
-/* Fretboard on phones (Claude Design "Fretboard Explorer Mobile"): a title bar
-   with a Controls toggle, the neck, the notes, the key grid. The rest of the
-   control rail, the insights and the info rail open from Controls. */
-@media (max-width: 767px) {
-  .theme-strummy .ui-fret-page {
-    padding: 0 16px 40px !important;
-  }
-  .theme-strummy .ui-fb-mobilebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 -16px 14px;
-    padding: 10px 16px 12px;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-  }
-  /* The mobile bar carries the title, so only the header's title block goes;
-     the board-finish picker stays and opens with the rest of Controls (it was
-     unreachable on phones while the whole header was hidden). */
-  .theme-strummy .ui-fret-page .ui-fb-header-title {
-    display: none;
-  }
-  .theme-strummy .ui-fret-page[data-controls='false'] .ui-fb-header,
-  .theme-strummy
-    .ui-fret-page[data-controls='false']
-    [data-testid='fb-controls']
-    > :not(.ui-fb-keygroup),
-  .theme-strummy .ui-fret-page[data-controls='false'] [data-testid='fb-info'],
-  .theme-strummy .ui-fret-page[data-controls='false'] .ui-fb-insights {
-    display: none !important;
   }
 }
 
@@ -1535,79 +1468,6 @@
   }
 }
 
-/* Auth card (components/auth/AuthLayout.tsx): shadcn inputs and labels inside
-   it take the Claude Design auth styling — mono labels, paper fields, ink CTA. */
-.theme-strummy .ui-auth label {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--ink-4);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-.theme-strummy .ui-auth input[type='email'],
-.theme-strummy .ui-auth input[type='password'],
-.theme-strummy .ui-auth input[type='text'] {
-  height: auto;
-  padding: 12px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--paper);
-  font-family: var(--sans);
-  font-size: 14px;
-  color: var(--ink);
-  box-shadow: none;
-}
-.theme-strummy .ui-auth input:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
-.theme-strummy .ui-auth .ui-auth-lead-icon {
-  display: none;
-}
-.theme-strummy .ui-auth-primary {
-  width: 100%;
-  padding: 13px 16px;
-  border-radius: 8px;
-  border: none;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-}
-.theme-strummy .ui-auth-secondary {
-  width: 100%;
-  padding: 11px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--rule);
-  background: var(--card);
-  color: var(--ink-2);
-  font-size: 13px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  cursor: pointer;
-}
-.theme-strummy .ui-auth-primary:disabled,
-.theme-strummy .ui-auth-secondary:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-@media (max-width: 480px) {
-  .theme-strummy .ui-auth {
-    padding: 28px 22px !important;
-  }
-}
-.theme-strummy .ui-auth .ui-auth-pw input {
-  padding-right: 40px;
-}
-
 /* Admin dashboard (Claude Design): greeting row, then two-up rows of cards. */
 .theme-strummy .ui-admin-greeting {
   display: flex;
@@ -1653,6 +1513,7 @@
   .theme-strummy .ui-tap,
   .theme-strummy .ui-chip,
   .theme-strummy .ui-fb-seg,
+  .theme-strummy .ui-fb-chip,
   .theme-strummy .ui-song-level-btn {
     min-height: 44px;
     min-width: 44px;

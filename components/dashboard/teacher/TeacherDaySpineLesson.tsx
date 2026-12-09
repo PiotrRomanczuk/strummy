@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
+import { cn } from '@/lib/utils';
 
-import { formatClock, levelLabel } from './teacher-format.helpers';
-import { TeacherDaySpineLessonSongs } from './TeacherDaySpineLesson.Songs';
 import { StudentInitials } from '../DashboardPrimitives';
+import { formatClock, isCancelledStatus, levelLabel } from './teacher-format.helpers';
+import { TeacherDaySpineLessonSongs } from './TeacherDaySpineLesson.Songs';
 
 type Props = {
   lesson: DayLesson;
@@ -21,31 +22,12 @@ const endTimeIso = (startIso: string, durationMinutes: number): string => {
   return end.toISOString();
 };
 
-/** The block's box. `left` clears the 24px gutter plus the 52px hour-label
- *  column and its 14px gap, so the block starts where the timeline rules do.
- *  `height` is the lesson's duration in pixels — it is the block's meaning, not
- *  decoration, which is why content that does not fit gets clipped (see the
- *  `.ui-dayspine-*` rules) rather than stretching the card. */
-const blockStyle = (top: number, height: number, isNext: boolean): React.CSSProperties => ({
-  position: 'absolute',
-  left: 24 + 52 + 14,
-  right: 24,
-  top,
-  height,
-  border: `1px solid ${isNext ? 'var(--gold-dim)' : 'var(--rule)'}`,
-  background: isNext ? 'linear-gradient(135deg, var(--gold-tint), var(--card))' : 'var(--card)',
-  borderRadius: 12,
-  padding: '12px 16px',
-  boxShadow: isNext ? '0 8px 24px -12px rgba(200,149,35,.35)' : '0 1px 2px rgba(26,22,19,.04)',
-  display: 'grid',
-  gridTemplateColumns: 'auto 1fr auto',
-  gap: 14,
-  alignItems: 'flex-start',
-  zIndex: 2,
-  textDecoration: 'none',
-  color: 'inherit',
-});
-
+/**
+ * One lesson on the day's hour axis (design v2 `.d-b`). `top` and `height` are
+ * the lesson's position and duration in pixels, the only runtime values here.
+ * The next lesson is gold with "Przygotuj →"; a cancelled one is greyed out,
+ * labelled and has no action.
+ */
 export const TeacherDaySpineLesson = async ({
   lesson,
   top,
@@ -54,94 +36,72 @@ export const TeacherDaySpineLesson = async ({
   isNext,
 }: Props) => {
   const [t, locale] = await Promise.all([getTranslations('TeacherHome'), getLocale()]);
-  const blockHeight = Math.max(72, (durationMinutes / 60) * hourPx - 6);
+  const isCancelled = isCancelledStatus(lesson.status);
+  const height = Math.max(52, (durationMinutes / 60) * hourPx - 6);
   const studentDisplay = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
   const endIso = endTimeIso(lesson.scheduledAt, durationMinutes);
+  const healthText = lesson.isAtRisk ? t('healthAtRisk') : t('healthOk');
 
   return (
     <Link
       prefetch={false}
       href={`/dashboard/lessons/${lesson.id}`}
-      className="ui-dayspine-lesson"
-      style={blockStyle(top, blockHeight, isNext)}
+      data-testid={isCancelled ? 'spine-lesson-cancelled' : 'spine-lesson'}
+      style={{ top, height }}
+      className={cn(
+        'absolute left-1.5 right-0 z-[1] flex items-center gap-2.5 overflow-hidden rounded-lg border border-l-[3px] border-[var(--rule)] border-l-[var(--ink)] bg-[var(--paper)] px-2.5 py-1.5 text-[13px] text-[var(--ink)] no-underline',
+        isNext && 'border-l-[var(--gold)] bg-[var(--gold-tint)]',
+        isCancelled && 'border-l-[var(--ink-4)] opacity-55'
+      )}
     >
       <StudentInitials
         name={lesson.studentName}
         email={lesson.studentEmail}
         color={lesson.studentColor}
-        size={36}
+        size={28}
       />
-      <div style={{ minWidth: 0 }}>
-        {/* No flex wrapper: the name is this line's only child, and a block
-            element is what makes the ellipsis work at all. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span
-            style={{
-              fontSize: 15,
-              fontWeight: 500,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {studentDisplay}
-          </span>
-          <span
-            aria-hidden="true"
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              flexShrink: 0,
-              background: lesson.isAtRisk ? 'var(--danger)' : 'var(--success)',
-            }}
-          />
-          {lesson.studentLevel && (
-            <span
-              className="ui-dayspine-narrow-hide"
-              style={{
-                color: 'var(--ink-4)',
-                fontSize: 11,
-                textTransform: 'capitalize',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              · {levelLabel(t, lesson.studentLevel)}
-            </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <b className="min-w-0 truncate font-semibold">{studentDisplay}</b>
+          {isCancelled ? (
+            <span className="shrink-0 text-[var(--ink-3)]">· {t('cancelled')}</span>
+          ) : (
+            <>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  lesson.isAtRisk ? 'bg-[var(--danger)]' : 'bg-[var(--success)]'
+                )}
+              />
+              <span className="shrink-0 truncate text-[var(--ink-3)]">
+                {lesson.studentLevel ? `· ${levelLabel(t, lesson.studentLevel)}` : healthText}
+              </span>
+              <span className="sr-only">{healthText}</span>
+            </>
           )}
         </div>
-        <div
-          className="ui-dayspine-time"
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-3)',
-            marginTop: 3,
-          }}
-        >
-          {formatClock(lesson.scheduledAt, locale)}
-          <span className="ui-dayspine-narrow-hide">
-            –{formatClock(endIso, locale)} · {t('durationShort', { minutes: durationMinutes })}
+        <div className="truncate font-[family-name:var(--mono)] text-[11px] text-[var(--ink-3)]">
+          {formatClock(lesson.scheduledAt, locale)}–{formatClock(endIso, locale)}
+          <span className="max-sm:hidden">
+            {' '}
+            · {t('durationShort', { minutes: durationMinutes })}
           </span>
         </div>
-        <TeacherDaySpineLessonSongs songs={lesson.songs} />
       </div>
-      <span
-        className="ui-dayspine-narrow-hide"
-        style={{
-          padding: '6px 12px',
-          borderRadius: 8,
-          background: isNext ? 'var(--ink)' : 'transparent',
-          color: isNext ? 'var(--paper)' : 'var(--ink-2)',
-          border: isNext ? 'none' : '1px solid var(--rule)',
-          fontSize: 11,
-          fontWeight: 500,
-          fontFamily: 'var(--sans)',
-          alignSelf: 'flex-start',
-        }}
-      >
-        {isNext ? t('prep') : t('open')}
-      </span>
+      {!isCancelled && <TeacherDaySpineLessonSongs songs={lesson.songs} />}
+      {!isCancelled && (
+        <span
+          className={cn(
+            'inline-flex h-8 shrink-0 items-center rounded-[7px] border px-3 text-[12.5px] font-medium max-sm:hidden',
+            isNext
+              ? 'border-transparent bg-[var(--ink)] text-[var(--paper)]'
+              : 'border-transparent text-[var(--ink-3)]'
+          )}
+        >
+          {isNext ? t('prep') : t('open')}
+        </span>
+      )}
     </Link>
   );
 };
