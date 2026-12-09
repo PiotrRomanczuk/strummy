@@ -14,6 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { endCollaboration } from '@/app/actions/teacher-student-links';
 
 import { OV_LINK_DANGER, OvRow } from './StudentDetail.OverviewCard';
@@ -81,9 +83,13 @@ export const StudentCollaborationCard = ({ studentId }: Props) => {
           <b className="font-semibold">{t('collaborationEyebrow')}</b>
           <p className="text-[13px] text-[var(--ink-3)]">{t('collaborationTitle')}</p>
         </div>
-        <button type="button" className={OV_LINK_DANGER} onClick={() => setIsOpen(true)}>
+        <Button
+          variant="link"
+          className={cn(OV_LINK_DANGER, 'h-auto p-0')}
+          onClick={() => setIsOpen(true)}
+        >
           {t('collaborationEndLink')}
-        </button>
+        </Button>
       </OvRow>
       {error && (
         <p role="alert" className="px-[18px] pb-3 text-[13px] text-[var(--danger)]">

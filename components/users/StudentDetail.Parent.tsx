@@ -3,7 +3,15 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
 import { ToneBadge } from '@/components/shared/ToneBadge';
+import { cn } from '@/lib/utils';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
 import { OV_LINK, OV_LINK_DANGER, OvRow } from './StudentDetail.OverviewCard';
@@ -34,18 +42,23 @@ const LinkedParentRows = ({ linked, isBusy, onResend, onUnlink }: LinkedProps) =
       </OvRow>
       <OvRow className="gap-4">
         {linked.status !== 'active' && (
-          <button type="button" className={OV_LINK} disabled={isBusy} onClick={onResend}>
+          <Button
+            variant="link"
+            className={cn(OV_LINK, 'h-auto p-0')}
+            disabled={isBusy}
+            onClick={onResend}
+          >
             {t('parentResend')}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={`${OV_LINK_DANGER} ml-auto`}
+        <Button
+          variant="link"
+          className={cn(OV_LINK_DANGER, 'ml-auto h-auto p-0')}
           disabled={isBusy}
           onClick={onUnlink}
         >
           {t('parentUnlink')}
-        </button>
+        </Button>
       </OvRow>
     </>
   );
@@ -70,32 +83,33 @@ export const StudentParentCard = ({ studentId, parent }: Props) => {
       {linked ? (
         <LinkedParentRows linked={linked} isBusy={isBusy} onResend={resend} onUnlink={unlink} />
       ) : (
-        <>
-          <OvRow>
-            <div className="min-w-0 flex-1">
-              <b className="font-semibold">{t('parentTitle')}</b>
-              <p className="text-[13px] text-[var(--ink-3)]">{t('parentRowHint')}</p>
-            </div>
-            <button
-              type="button"
-              className={OV_LINK}
-              aria-expanded={isOpen}
-              aria-controls="parent-invite-form"
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              {isOpen ? t('cancelButton') : t('parentAdd')}
-            </button>
-          </OvRow>
-          {isOpen && (
-            <ParentInviteForm
-              id="parent-invite-form"
-              parent={parent}
-              isBusy={isBusy}
-              feedback={feedback}
-              onSubmit={invite}
-            />
-          )}
-        </>
+        <Accordion
+          type="single"
+          collapsible
+          value={isOpen ? 'invite' : ''}
+          onValueChange={(value) => setIsOpen(value === 'invite')}
+        >
+          <AccordionItem value="invite" className="border-b-0">
+            <OvRow>
+              <div className="min-w-0 flex-1">
+                <b className="font-semibold">{t('parentTitle')}</b>
+                <p className="text-[13px] text-[var(--ink-3)]">{t('parentRowHint')}</p>
+              </div>
+              <AccordionTrigger className={cn(OV_LINK, 'flex-none items-center gap-1 py-0')}>
+                {isOpen ? t('cancelButton') : t('parentAdd')}
+              </AccordionTrigger>
+            </OvRow>
+            <AccordionContent className="pb-0">
+              <ParentInviteForm
+                id="parent-invite-form"
+                parent={parent}
+                isBusy={isBusy}
+                feedback={feedback}
+                onSubmit={invite}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
       {feedback && !isFieldError && (
         <p
