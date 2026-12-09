@@ -23,7 +23,9 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
   const supabase = await createClient();
   const sales = supabase
     .from('package_purchases')
-    .select('id, student_id, description, amount_cents, status, due_on, paid_at, created_at')
+    .select(
+      'id, student_id, description, amount_cents, status, due_on, paid_at, created_at, payment_method'
+    )
     .order('created_at', { ascending: false })
     .limit(SALE_LIMIT);
   const credits = supabase.from('lesson_credit_entries').select('student_id, delta');
@@ -58,6 +60,7 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     dueOn: row.due_on,
     paidAt: row.paid_at,
     createdAt: row.created_at,
+    paymentMethod: row.payment_method,
   }));
 
   const totals = new Map<string, number>();
