@@ -2,6 +2,7 @@
 
 import { ProfileForm } from './Settings.ProfileForm';
 import { SettingsDangerZone } from './Settings.DangerZone';
+import type { SettingsRole } from './settings.helpers';
 
 type Props = {
   userId: string;
@@ -9,7 +10,7 @@ type Props = {
   fullName: string | null;
   phone: string | null;
   avatarUrl: string | null;
-  roleLabel: string;
+  roles: SettingsRole[];
   deletionScheduledFor: string | null;
 };
 
@@ -20,18 +21,18 @@ export const Settings = ({
   fullName,
   phone,
   avatarUrl,
-  roleLabel,
+  roles,
   deletionScheduledFor,
 }: Props) => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 720 }}>
+    <div className="flex max-w-[720px] flex-col gap-6">
       <ProfileForm
         userId={userId}
         email={email}
         fullName={fullName}
         phone={phone}
         avatarUrl={avatarUrl}
-        roleLabel={roleLabel}
+        roles={roles}
       />
       <SettingsDangerZone deletionScheduledFor={deletionScheduledFor} />
     </div>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ustawienia: powłoka i Profil (design v2) - raport testów ręcznych</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #222;
+      }
+      h1,
+      h2 {
+        font-weight: 500;
+      }
+      code {
+        background: #f3f0e6;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .note {
+        background: #fbf1d3;
+        padding: 10px 14px;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ustawienia: powłoka i Profil (design v2)</h1>
+    <p>2026-12-09 · OpenProject #2817 · gałąź <code>feature/design-v2-settings-shell</code></p>
+    <p class="note">
+      <b>Brak zrzutów ekranu.</b> Po restarcie Maca wykonano tylko testy jednostkowe i bramki;
+      serwer dev i zrzuty (desktop 1280, telefon 390, jasny i ciemny motyw) nie zostały zrobione.
+      Poniżej kroki do ręcznego sprawdzenia przez recenzenta na <code>test</code>/dev.
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Powłoka <code>SettingsShell</code>: szyna zakładek (tytuł + podpis, aktywna ze złotym
+        paskiem), poniżej 860 px przewijany pasek zakładek; klasy Tailwind z tokenami, bez inline
+        <code>style</code>.
+      </li>
+      <li>
+        Prymitywy <code>SettingsCard</code>, <code>SettingsRow</code>,
+        <code>SettingsCardFooter</code>, <code>SettingsSaveFooter</code> (stan zapisu: Niezapisane
+        zmiany / Zapisywanie… / ✓ Zapisano / błąd; na telefonie przyklejona stopka).
+      </li>
+      <li>
+        Profil: wiersze etykieta/pole, awatar z podglądem i „Przesyłanie…”, pole adresu pod „albo
+        wklej adres”, rola jako plakietki po polsku (Brak roli), błędy pól i zapisu po polsku, język
+        z własnym potwierdzeniem.
+      </li>
+      <li>
+        Usuwanie konta: okno potwierdzenia (AlertDialog) zamiast <code>confirm()</code>, data
+        karencji w locale użytkownika.
+      </li>
+      <li>
+        Nowy <code>app/dashboard/settings/loading.tsx</code> (szkielet); <code>error.tsx</code> i
+        <code>profile/error.tsx</code> już korzystają z <code>RouteError</code> po polsku.
+      </li>
+      <li>Poprawka: nieudany zapis nie czyści już wpisanych pól (pola kontrolowane).</li>
+    </ul>
+
+    <h2>Kroki ręczne</h2>
+    <table>
+      <tr>
+        <th>#</th>
+        <th>Krok</th>
+        <th>Oczekiwane</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>Uczeń: <code>/dashboard/settings</code></td>
+        <td>2 zakładki (Profil, Powiadomienia); rola „Uczeń”</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Uczeń: <code>/dashboard/settings?tab=billing</code></td>
+        <td>Ląduje na Profilu</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Nauczyciel/admin: <code>/dashboard/settings</code></td>
+        <td>5 zakładek; płatności, integracje, klucze API wyświetlają się jak dotąd</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Edytuj nazwę</td>
+        <td>Stopka „Niezapisane zmiany”; po zapisie „✓ Zapisano”</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Wpisz błędny telefon, zapisz</td>
+        <td>Komunikat pod polem, wpisana wartość zostaje</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>Zmień język</td>
+        <td>„✓ Zapisano” przy polu; formularz nie jest „niezapisany”</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>Usuń konto</td>
+        <td>
+          Okno „Usunąć konto?”; Anuluj nic nie robi; potwierdzenie planuje usunięcie z datą po
+          polsku; „Anuluj usunięcie” cofa
+        </td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td>Telefon 390 px, motyw ciemny</td>
+        <td>
+          Pasek zakładek przewijany, etykieta nad polem, „Zapisz zmiany” przyklejone, kolory z
+          tokenów
+        </td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td><code>/dashboard/profile</code></td>
+        <td>Przekierowanie na ustawienia</td>
+      </tr>
+    </table>
+
+    <h2>Automatyczne</h2>
+    <p>
+      Jest: <code>components/settings</code> + <code>app/actions/profile-settings.test.ts</code> —
+      46 testów zielonych. Typecheck, eslint zmienionych plików, <code>check:lint-baseline</code>,
+      <code>check:structure</code>, <code>check-gates</code> zielone.
+    </p>
+  </body>
+</html>
