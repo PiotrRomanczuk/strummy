@@ -6,7 +6,7 @@ import type { SongLevel } from '@/components/shared/level-label.helpers';
 
 import { Textarea } from '@/components/ui/textarea';
 import { Field } from './Field';
-import { SongNotesAI } from '@/components/songs/form/SongNotesAI';
+import { SongNotesAI } from '@/components/songs/form/fields/SongNotesAI';
 import { SHOW_AI_FEATURES } from '@/lib/config/features';
 
 type Props = {

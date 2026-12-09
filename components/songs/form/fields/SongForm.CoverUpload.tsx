@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { uploadSongCover, validateSongCoverFile } from '@/lib/storage/songCover';
 import { Input } from '@/components/ui/input';
 import { FieldMessage } from '@/components/ui/label';
-import { songDashedTileClass } from './song-form.styles';
+import { songDashedTileClass } from '../song-form.styles';
 
 type Props = {
   value: string | null;

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { songSelectClass } from './song-form.styles';
+import { songSelectClass } from '../song-form.styles';
 
 const MAJOR_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'];

@@ -4,8 +4,7 @@ import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { FamilyBilling } from '@/components/billing/family/FamilyBilling';
-import { FamilyBillingTabs } from '@/components/billing/family/FamilyBilling.Tabs';
+import { FamilyBillingPage } from '@/components/billing/family/FamilyBilling.Page';
 import { TeacherFinance } from '@/components/billing/finance/TeacherFinance';
 import {
   parseFilter,
@@ -80,19 +79,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      <div className="min-h-full bg-[var(--ivory)] px-4 pb-16 pt-7 text-[var(--ink)] sm:px-8">
-        <p className="font-[var(--mono)] text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
-          {t('familyEyebrow')}
-        </p>
-        <h1 className="mb-1.5 mt-1 font-[var(--serif)] text-[34px] italic leading-tight tracking-tight sm:text-[40px]">
-          {childName ? t('familyTitleChild', { name: childName }) : t('familyTitle')}
-        </h1>
-        <p className="mb-6 text-sm text-[var(--ink-3)]">{t('familySubtitle')}</p>
-
-        <FamilyBillingTabs subjects={subjects} activeId={subjectId} />
-
-        <FamilyBilling billing={billing} />
-      </div>
+      <FamilyBillingPage
+        billing={billing}
+        subjects={subjects}
+        activeId={subjectId}
+        childName={childName}
+      />
     </div>
   );
 }

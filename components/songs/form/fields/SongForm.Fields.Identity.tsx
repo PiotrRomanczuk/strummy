@@ -11,7 +11,7 @@ import {
 import { Field } from './Field';
 import { SongFormKeySelect } from './SongForm.KeySelect';
 import { Input } from '@/components/ui/input';
-import { songSegmentClass } from './song-form.styles';
+import { songSegmentClass } from '../song-form.styles';
 
 const COMMON_CATEGORIES = [
   'Rock',

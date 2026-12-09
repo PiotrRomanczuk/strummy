@@ -5,7 +5,7 @@
 import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
-import { SongNotesAI } from '@/components/songs/form/SongNotesAI';
+import { SongNotesAI } from '@/components/songs/form/fields/SongNotesAI';
 
 const mockStart = jest.fn();
 const mockCancel = jest.fn();
