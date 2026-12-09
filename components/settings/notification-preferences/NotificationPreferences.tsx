@@ -139,13 +139,9 @@ export default function NotificationPreferences({ profileId, roles = [] }: Props
       })}
 
       {allEnabled && (
-        <button
-          type="button"
-          onClick={() => toggleAll(false)}
-          className="text-[13px] text-[var(--ink-3)] underline underline-offset-2 hover:text-[var(--ink)]"
-        >
+        <Button type="button" variant="link" size="sm" onClick={() => toggleAll(false)}>
           {t('notifPrefsUnsubscribeAll')}
-        </button>
+        </Button>
       )}
     </div>
   );
