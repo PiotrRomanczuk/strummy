@@ -1,15 +1,8 @@
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { AuthNotice } from '@/components/auth/AuthNotice';
 import { UnsubscribeActions, UnsubscribeBrand } from './UnsubscribeCard.Actions';
 import type { UnsubscribeView } from './unsubscribe.helpers';
-
-const GLYPH_BASE =
-  'mb-1 grid size-[52px] place-items-center rounded-full border font-serif text-[22px]';
-const GLYPH_TONE = {
-  ok: 'border-[var(--gold-dim)] bg-[var(--gold-tint)] text-[var(--gold-2)]',
-  error: 'border-[var(--danger)] bg-[var(--danger)]/10 text-[var(--danger)]',
-} as const;
 
 interface UnsubscribeCardProps {
   view: UnsubscribeView;
@@ -40,8 +33,6 @@ function getCopy(t: Translate, view: UnsubscribeView) {
 /** Design v2 `/unsubscribe` (1a–1f): brand, one state glyph, serif title, one sentence, actions. */
 export function UnsubscribeCard({ view, isSignedIn }: UnsubscribeCardProps) {
   const t = useTranslations('Unsubscribe');
-  const isError = view.kind === 'error';
-
   const copy = getCopy(t, view);
 
   return (
@@ -49,17 +40,12 @@ export function UnsubscribeCard({ view, isSignedIn }: UnsubscribeCardProps) {
       <UnsubscribeBrand />
 
       <section className="rounded-[14px] border border-[var(--rule)] bg-[var(--card)] px-6 pb-7 pt-9 shadow-[var(--shadow-md)] sm:px-[34px]">
-        <div className="flex flex-col items-center gap-2.5 text-center">
-          <div aria-hidden="true" className={cn(GLYPH_BASE, GLYPH_TONE[isError ? 'error' : 'ok'])}>
-            {copy.glyph}
-          </div>
-          <h1 className="font-serif text-[26px] font-normal leading-tight tracking-[-0.02em]">
-            {copy.title}
-          </h1>
-          <p className="max-w-[380px] text-[13.5px] leading-relaxed text-[var(--ink-4)]">
-            {copy.lead}
-          </p>
-        </div>
+        <AuthNotice
+          tone={view.kind === 'error' ? 'error' : view.kind === 'success' ? 'success' : 'neutral'}
+          glyph={view.kind === 'empty' ? copy.glyph : undefined}
+          title={copy.title}
+          message={copy.lead}
+        />
 
         {view.kind === 'success' && view.type && (
           <div className="mt-4 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
