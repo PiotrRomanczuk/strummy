@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import type { OnboardingRole } from '@/types/onboarding';
 import { OnbHeader } from '../onboarding.shared';
 
@@ -11,6 +12,7 @@ type Props = {
   firstName?: string;
 };
 
+/** Design v2 1b: a gold tick, the greeting and one way on — to the dashboard. */
 export const StepDone = ({ role, firstName }: Props) => {
   const t = useTranslations('Onboarding');
   const name = firstName?.trim();
@@ -18,46 +20,21 @@ export const StepDone = ({ role, firstName }: Props) => {
   const copy = t(role === 'teacher' ? 'done.copyTeacher' : 'done.copyStudent');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-      <OnbHeader eyebrow={t('done.eyebrow')} title={title} sub={copy} />
-
+    <div className="flex flex-1 flex-col items-start justify-center pb-8">
       <div
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: '50%',
-          background: 'var(--gold-tint)',
-          border: '1.5px solid var(--gold-2)',
-          color: 'var(--gold-2)',
-          display: 'grid',
-          placeItems: 'center',
-          fontSize: 24,
-          marginBottom: 24,
-        }}
+        aria-hidden="true"
+        className="mb-4 grid size-[52px] place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] font-[family-name:var(--serif)] text-[22px] text-gold-ink"
       >
         ✓
       </div>
+      <OnbHeader eyebrow={t('done.eyebrow')} title={title} sub={copy} />
 
       {/* A teacher request leaves the account pending: /dashboard would only
           bounce back to the onboarding "awaiting approval" screen. */}
       {role !== 'teacher' && (
-        <Link
-          href="/dashboard"
-          className="ui-onb-primary"
-          style={{
-            alignSelf: 'flex-start',
-            padding: '12px 24px',
-            borderRadius: 8,
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 14,
-            fontWeight: 500,
-            textDecoration: 'none',
-            fontFamily: 'var(--sans)',
-          }}
-        >
-          {t('done.cta')} →
-        </Link>
+        <Button asChild size="lg" className="mt-1">
+          <Link href="/dashboard">{t('done.cta')} →</Link>
+        </Button>
       )}
     </div>
   );
