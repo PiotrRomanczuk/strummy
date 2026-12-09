@@ -7,7 +7,8 @@
  * @see app/actions/song-form.ts
  */
 
-import { createSongAction, type SongFormState } from '../song-form';
+import { createSongAction } from '../song-form';
+import type { SongFormState } from '@/schemas/SongFormSchema';
 
 const mockRedirect = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -80,8 +81,10 @@ beforeEach(() => {
   mockInsertResult = { data: { id: 'song-1' }, error: null };
   mockExistingSong = null;
   // A normal (non-demo) teacher unless a test says otherwise.
-  mockGetUserWithRolesSSR.mockResolvedValue({ isDevelopment: false });
+  mockGetUserWithRolesSSR.mockResolvedValue(TEACHER);
 });
+
+const TEACHER = { user: { id: 'u-1' }, isTeacher: true, isAdmin: false, isDevelopment: false };
 
 describe('createSongAction', () => {
   it('refuses a demo account before validating or inserting', async () => {
@@ -89,13 +92,48 @@ describe('createSongAction', () => {
     // insert — so "create a song" was the one mutation a demo user could
     // complete. Checked ahead of validation: a blocked account is refused
     // whatever it sends, and gets no payload feedback.
-    mockGetUserWithRolesSSR.mockResolvedValue({ isDevelopment: true });
+    mockGetUserWithRolesSSR.mockResolvedValue({ ...TEACHER, isDevelopment: true });
 
     const result = await createSongAction(emptyState, buildFormData({}));
 
-    expect(result.errors?._form).toBe('This action is not available on test accounts');
+    expect(result.errors?._form).toBe('demo_blocked');
     expect(mockInsert).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a student', { user: { id: 'u-2' }, isTeacher: false, isAdmin: false, isDevelopment: false }],
+    ['a signed-out caller', { user: null, isTeacher: false, isAdmin: false, isDevelopment: false }],
+  ])('refuses %s with forbidden', async (_who, roles) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(roles);
+
+    const result = await createSongAction(emptyState, buildFormData({ title: 'X' }));
+
+    expect(result.errors).toEqual({ _form: 'forbidden' });
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin create a song', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ ...TEACHER, isTeacher: false, isAdmin: true });
+    const formData = buildFormData({ title: 'A', author: 'B', level: 'beginner' });
+
+    await createSongAction(emptyState, formData);
+
+    expect(mockInsert).toHaveBeenCalled();
+  });
+
+  it('returns url_invalid for a malformed link', async () => {
+    const formData = buildFormData({
+      title: 'A',
+      author: 'B',
+      level: 'beginner',
+      youtube_url: 'not a url',
+    });
+
+    const result = await createSongAction(emptyState, formData);
+
+    expect(result.errors?.youtube_url).toBe('url_invalid');
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 
   it('inserts a fully-populated song and redirects to its page', async () => {
@@ -198,11 +236,11 @@ describe('createSongAction', () => {
     const result = await createSongAction(emptyState, new FormData());
 
     expect(result.errors).toBeDefined();
-    expect(result.errors?.title).toBe('Title is required');
-    expect(result.errors?.author).toBe('Author is required');
+    expect(result.errors?.title).toBe('title_required');
+    expect(result.errors?.author).toBe('author_required');
     expect(result.errors?.level).toBeDefined();
     // Key is optional ("don't know" saves null); level must be chosen.
-    expect(result.errors?.level).toBe('Choose a difficulty level.');
+    expect(result.errors?.level).toBe('level_required');
     expect(result.errors?.key).toBeUndefined();
     expect(mockInsert).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -220,8 +258,8 @@ describe('createSongAction', () => {
 
     const result = await createSongAction(emptyState, formData);
 
-    expect(result.errors?.capo_fret).toBeDefined();
-    expect(result.errors?.tempo).toBeDefined();
+    expect(result.errors?.capo_fret).toBe('invalid');
+    expect(result.errors?.tempo).toBe('invalid');
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
@@ -239,7 +277,7 @@ describe('createSongAction', () => {
 
     const result = await createSongAction(emptyState, formData);
 
-    expect(result.errors?._form).toBe('A song titled "Wonderwall" by Oasis already exists.');
+    expect(result.errors?._form).toBe('duplicate');
     expect(mockInsert).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
@@ -274,9 +312,7 @@ describe('createSongAction', () => {
 
     const result = await createSongAction(emptyState, formData);
 
-    expect(result.errors?._form).toBe(
-      'Could not save the song. Check your role permissions or try again.'
-    );
+    expect(result.errors?._form).toBe('save_failed');
     expect(mockLoggerError).toHaveBeenCalledWith('[song-form] insert error', {
       error: 'permission denied',
       code: '42501',
