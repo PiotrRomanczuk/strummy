@@ -2071,10 +2071,14 @@
     "listUnreadSingular": "unread",
     "listUnreadPlural": "unread",
     "listMarkAllRead": "Mark all read",
+    "listMarkAllShort": "Mark all read",
+    "listEmptyTitle": "No notifications yet",
+    "listEmptyDescription": "Updates about lessons, assignments, and practice will arrive here.",
     "listEmptyState": "No notifications yet. Updates about lessons, assignments, and practice will arrive here.",
     "listLoadMore": "Load more",
     "listLoadingMore": "Loading…",
-    "listLoadError": "Failed to load more notifications. Please try again.",
+    "listLoadError": "Failed to load more notifications.",
+    "listRetry": "Try again",
     "listMarkRead": "Mark read",
     "listTimeJustNow": "just now",
     "listTimeMinutesAgo": "{count}m ago",
@@ -2186,7 +2190,11 @@
     "digestUnread": "need you",
     "digestToday": "today",
     "digestWeek": "this week",
-    "filterEmpty": "Nothing in this category."
+    "filterEmpty": "Nothing in this category",
+    "filterShowAll": "Show all",
+    "groupToday": "Today",
+    "groupWeek": "Earlier this week",
+    "groupOlder": "Older"
   },
   "Settings": {
     "pageEyebrow": "Studio",

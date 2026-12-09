@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aktywność (powiadomienia) — design v2 — raport testów ręcznych</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #222;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        margin-top: 28px;
+        font-size: 18px;
+      }
+      code {
+        background: #f3efe6;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .note {
+        background: #fbf1d3;
+        border: 1px solid #e6dccb;
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Aktywność (powiadomienia w aplikacji) — design v2</h1>
+    <p>
+      <em>2026-12-09 · OpenProject #2822 · trasa <code>/dashboard/notifications</code></em>
+    </p>
+
+    <div class="note">
+      <b>Zrzuty ekranu:</b> brak. Po restarcie Maca serwer dev (Turbopack) nie wstał przez symlink
+      <code>node_modules</code> do głównego checkoutu, a brief zabrania <code>npm ci</code>.
+      Weryfikacja automatyczna poniżej; kroki ręczne do wykonania na <code>npm run dev</code>.
+    </div>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Nagłówek: „Aktywność”, podtytuł z liczbą nieprzeczytanych (liczba z konta, ta sama co
+        dzwonek) i przycisk z tekstem „Oznacz wszystkie jako przeczytane” (na telefonie „Oznacz
+        wszystkie”), tylko gdy są nieprzeczytane.
+      </li>
+      <li>
+        Podsumowanie jako jasna karta z trzema liczbami. „Dzisiaj” i „w tym tygodniu” pokazują się
+        tylko, gdy załadowana jest cała lista; inaczej widać samo „czeka na Ciebie”.
+      </li>
+      <li>
+        Wiersze pogrupowane: „Dzisiaj”, „Wcześniej w tym tygodniu”, „Starsze” (dni kalendarzowe w
+        strefie Europe/Warsaw, tydzień od poniedziałku).
+      </li>
+      <li>
+        Wiersz: kafel rodzaju, złoty pasek i ciepłe tło dla nieprzeczytanych; wiersz z
+        <code>action_url</code> jest w całości linkiem i oznacza jako przeczytane; na telefonie bez
+        osobnego przycisku (dotknięcie wiersza oznacza).
+      </li>
+      <li>
+        Oznaczanie optymistyczne z cofnięciem, gdy akcja się nie powiedzie; licznik nieprzeczytanych
+        zmienia się od razu.
+      </li>
+      <li>
+        Stany: pusto (bez podsumowania i filtrów), pusto po filtrze z „Pokaż wszystkie”, „Załaduj
+        więcej” z ładowaniem i błędem z „Spróbuj ponownie”, nowy <code>loading.tsx</code>.
+        <code>error.tsx</code> korzysta z <code>RouteError</code> (po polsku).
+      </li>
+      <li>Style przez klasy Tailwind z tokenami, bez <code>style={{}}</code>.</li>
+    </ul>
+
+    <h2>Weryfikacja automatyczna</h2>
+    <ul>
+      <li>
+        <code>npx jest components/notifications</code>: 6 zestawów, 75 testów zielonych (grupowanie
+        po dniach, granica północy Warszawy, tydzień od poniedziałku, filtr, warunek pokazania
+        liczników, optymistyczne oznaczanie z cofnięciem, „oznacz wszystkie”).
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>npm run check:lint-baseline</code>,
+        <code>npm run check:structure</code>, <code>node scripts/ci/check-gates.mjs</code>: bez
+        wzrostu.
+      </li>
+    </ul>
+
+    <h2>Jak przetestować ręcznie</h2>
+    <ol>
+      <li>
+        <code>npm run dev</code> przeciw stosowi dev; zaloguj się jako
+        <code>teacher@dev.local</code> (hasło z <code>playwright.config.ts</code>).
+      </li>
+      <li>
+        Jeśli brak powiadomień, dodaj kilka wierszy do <code>in_app_notifications</code> konta na
+        dev (różne typy i daty: dziś, wczoraj, sprzed tygodnia, sprzed miesiąca) i usuń je po
+        teście.
+      </li>
+      <li>
+        Wejdź na <code>/dashboard/notifications</code>. Oczekiwane: trzy grupy dni, jasna karta
+        podsumowania, chipy filtrów.
+      </li>
+      <li>
+        Kliknij „Praktyka”: zostają tylko wiersze tej kategorii, puste grupy znikają. Wybierz
+        kategorię bez wierszy: „Brak powiadomień w tej kategorii” i „Pokaż wszystkie”.
+      </li>
+      <li>
+        Kliknij „Oznacz jako przeczytane” przy jednym wierszu: znika pasek, licznik maleje o 1.
+        Kliknij wiersz z linkiem: przejście i oznaczenie.
+      </li>
+      <li>
+        „Oznacz wszystkie jako przeczytane”: wszystkie wiersze przeczytane, przycisk znika, podtytuł
+        „Wszystko na bieżąco.”.
+      </li>
+      <li>
+        Z więcej niż 30 wierszami: „Załaduj więcej” (stan „Ładowanie…”); karta „dzisiaj/w tym
+        tygodniu” pojawia się dopiero po załadowaniu całości.
+      </li>
+      <li>Konto bez powiadomień: stan pusty, bez podsumowania i chipów.</li>
+      <li>
+        Telefon 390 px (DevTools): brak przewijania w poziomie, chipy przewijane, dotknięcie
+        nieprzeczytanego wiersza go oznacza. Motyw ciemny: przełącz w ustawieniach.
+      </li>
+      <li>Wymuś błąd (np. offline przy „Załaduj więcej”): komunikat i „Spróbuj ponownie”.</li>
+    </ol>
+  </body>
+</html>

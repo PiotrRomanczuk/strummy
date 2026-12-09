@@ -59,7 +59,7 @@ describe('NotificationBellItem (pl)', () => {
 describe('NotificationRowItem (pl)', () => {
   it('shows the translated title and body in the inbox list', () => {
     renderPolish(
-      <NotificationRowItem notification={completed()} now={NOW} isLast onMarkRead={jest.fn()} />
+      <NotificationRowItem notification={completed()} now={NOW} onMarkRead={jest.fn()} />
     );
     expect(screen.getByText('Zadanie wykonane')).toBeInTheDocument();
     expect(
@@ -73,7 +73,6 @@ describe('NotificationRowItem (pl)', () => {
       <NotificationRowItem
         notification={completed({ created_at: '2026-10-01T10:00:00Z' })}
         now={NOW}
-        isLast
         onMarkRead={jest.fn()}
       />
     );
