@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { authorizeAssignmentAction } from '@/lib/services/assignment-action-auth';
+import type { AssignmentActionError } from '@/lib/services/assignment-action-errors';
 import {
   AssignmentInputSchema,
   ChecklistSchema,
@@ -35,7 +35,9 @@ export type AssignmentFormValues = {
   submissionType?: SubmissionType;
 };
 
-type AssignmentActionResult = { assignmentId: string } | { error: string };
+type AssignmentActionResult = { assignmentId: string } | { error: AssignmentActionError };
+
+const STAFF = { write: true, roles: ['admin', 'teacher'] } as const;
 
 const toIso = (value?: string): string | undefined => {
   if (!value) return undefined;
@@ -58,18 +60,16 @@ const toChordDrill = (ids?: string[]): { chord_ids: string[] } | null | undefine
 export async function createAssignmentAction(
   values: AssignmentFormValues
 ): Promise<AssignmentActionResult> {
-  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-  if (!user) return { error: 'Unauthorized' };
-  if (!isAdmin && !isTeacher) return { error: 'Only teachers and admins can create assignments' };
+  const auth = await authorizeAssignmentAction(STAFF);
+  if ('error' in auth) return auth;
+  const { profileId, isAdmin } = auth.caller;
 
   // lessons.teacher_id / assignments.teacher_id are profiles.id, and the
   // insert policies check the row against current_profile_id(). `user.id`
   // is an auth id, so writing it here fails RLS outright.
   const teacherId = isAdmin && values.teacherId ? values.teacherId : profileId;
   if (!isAdmin && values.teacherId && values.teacherId !== profileId) {
-    return { error: 'Teachers can only create assignments for themselves' };
+    return { error: 'forbidden' };
   }
 
   const parsed = AssignmentInputSchema.safeParse({
@@ -85,15 +85,13 @@ export async function createAssignmentAction(
     daily_target_minutes: values.dailyTargetMinutes ?? null,
     submission_type: values.submissionType ?? 'self_report',
   });
-  if (!parsed.success) {
-    return { error: parsed.error.issues.map((i) => i.message).join(', ') };
-  }
+  if (!parsed.success) return { error: 'invalid' };
 
   const supabase = await createClient();
   // The insert policy refuses another teacher's student too; this check turns
-  // that into a readable message instead of a row-level-security error.
+  // that into its own code instead of a row-level-security error.
   if (!(await canActOnStudent(supabase, { profileId, isAdmin }, parsed.data.student_id))) {
-    return { error: 'You can only create assignments for your own students' };
+    return { error: 'not_your_student' };
   }
   const { data, error } = await supabase
     .from('assignments')
@@ -101,8 +99,8 @@ export async function createAssignmentAction(
     .select('id, title, due_date, student_id')
     .single();
   if (error || !data) {
-    log.error('Failed to insert assignment', { error });
-    return { error: error?.message ?? 'Failed to create assignment' };
+    log.error('Failed to insert assignment', { code: error?.code });
+    return { error: 'failed' };
   }
 
   await notifyAssignmentCreated(data.id as string, data.student_id as string, data.title as string);
@@ -116,11 +114,8 @@ export async function updateAssignmentAction(
   assignmentId: string,
   values: AssignmentFormValues
 ): Promise<AssignmentActionResult> {
-  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-  if (!user) return { error: 'Unauthorized' };
-  if (!isAdmin && !isTeacher) return { error: 'Only teachers and admins can update assignments' };
+  const auth = await authorizeAssignmentAction(STAFF);
+  if ('error' in auth) return auth;
 
   const updatePayload: Record<string, unknown> = {
     title: values.title,
@@ -132,7 +127,7 @@ export async function updateAssignmentAction(
   };
   if (values.checklist !== undefined) {
     const checklist = ChecklistSchema.safeParse(values.checklist);
-    if (!checklist.success) return { error: 'Invalid checklist' };
+    if (!checklist.success) return { error: 'invalid' };
     updatePayload.checklist = checklist.data;
   }
   if (values.chordDrillChordIds !== undefined) {
@@ -154,9 +149,9 @@ export async function updateAssignmentAction(
     .select('id')
     .single();
   if (error || !data) {
-    if (error?.code === 'PGRST116') return { error: 'Assignment not found' };
-    log.error('Failed to update assignment', { error });
-    return { error: error?.message ?? 'Failed to update assignment' };
+    if (error?.code === 'PGRST116') return { error: 'not_found' };
+    log.error('Failed to update assignment', { code: error?.code });
+    return { error: 'failed' };
   }
 
   revalidatePath('/dashboard/assignments');
