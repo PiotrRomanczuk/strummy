@@ -6,8 +6,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { FamilyBilling } from '@/components/billing/family/FamilyBilling';
 import { FamilyBillingTabs } from '@/components/billing/family/FamilyBilling.Tabs';
+import { TeacherFinance } from '@/components/billing/finance/TeacherFinance';
+import { parseFilter, parseTab } from '@/components/billing/finance/teacher-finance.helpers';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getFamilyBilling } from '@/lib/services/billing/family-billing-queries';
+import { getTeacherFinance } from '@/lib/services/billing/teacher-finance-queries';
 import { getParentChildren, resolveActiveChildId } from '@/lib/services/parent-dashboard-queries';
 
 const geist = Geist({
@@ -29,19 +32,26 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
-type SearchParams = Promise<{ child?: string }>;
+type SearchParams = Promise<{ child?: string; tab?: string; filter?: string }>;
 
 /**
  * A student's own billing, or a parent's view of one child's (`?child=`) —
  * both for someone who is a student and a parent.
- * Teachers manage billing on each student's page, so they are sent there.
+ * Teachers and admins get the Finanse page (`?tab=`) instead.
  */
 export default async function BillingPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/billing');
-  if (isTeacher || isAdmin) redirect('/dashboard/users');
+  const { child: childParam, tab, filter } = await searchParams;
+  if (isTeacher || isAdmin) {
+    const finance = await getTeacherFinance({ profileId, isAdmin });
+    return (
+      <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+        <TeacherFinance finance={finance} tab={parseTab(tab)} filter={parseFilter(filter)} />
+      </div>
+    );
+  }
 
-  const { child: childParam } = await searchParams;
   // A parent may also be a student: their own billing is the default, a
   // linked child's is one tab away (#1095).
   const children = isParent ? await getParentChildren(profileId) : [];
