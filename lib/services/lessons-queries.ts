@@ -71,9 +71,7 @@ export const lessonStatusLabel = (
     // A past lesson the teacher never closed: the student must not read it as
     // their own fault, so they see a neutral "awaiting confirmation".
     if (isStudentView) return t('statusAwaitingConfirmation');
-    // If messages/en.json doesn't have statusOverdue under Lessons, it might throw or return key,
-    // so we handle it gracefully. We know 'statusOverdue' exists in Assignments, but might not here.
-    return t('statusOverdue') !== 'statusOverdue' ? t('statusOverdue') : 'Overdue';
+    return t('statusOverdue');
   }
   const key = STATUS_KEYS[status];
   return key ? t(key) : status;
