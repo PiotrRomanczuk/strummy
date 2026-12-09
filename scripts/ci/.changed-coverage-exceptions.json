@@ -1,1 +1,5 @@
-{ "files": {} }
+{
+  "files": {
+    "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters."
+  }
+}
