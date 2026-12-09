@@ -46,7 +46,7 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
   if (failed?.error) log.error('Failed to load teacher finance', { error: failed.error });
 
   const nameOf = new Map(
-    (names.data ?? []).map((row) => [row.id, row.full_name ?? row.email ?? ''] as const)
+    (names.data ?? []).map((row) => [row.id, row.full_name || row.email || ''] as const)
   );
   const sold: FinanceSale[] = (saleRows.data ?? []).map((row) => ({
     id: row.id,
