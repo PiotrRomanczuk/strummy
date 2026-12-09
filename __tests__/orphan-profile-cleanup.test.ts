@@ -18,6 +18,19 @@ jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(),
 }));
 
+// The caller (a teacher) as the action gate reads it.
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: jest.fn().mockResolvedValue({
+    user: { id: 'teacher-auth' },
+    profileId: 'teacher-profile',
+    isAdmin: false,
+    isTeacher: true,
+    isStudent: false,
+    isParent: false,
+    isDevelopment: false,
+  }),
+}));
+
 jest.mock('@/lib/services/profile-email-lookup', () => ({
   ...jest.requireActual('@/lib/services/profile-email-lookup'),
   findProfileByEmail: jest.fn(),
