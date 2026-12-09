@@ -115,7 +115,11 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     await loginAs('teacher');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/dashboard/lessons/${lessonId}`);
-    const notes = page.getByPlaceholder(/lesson plan|goals|observations/i).first();
+    // The phone composition renders its own notes field (hidden by CSS at this width).
+    const notes = page
+      .getByPlaceholder(/lesson plan|goals|observations/i)
+      .filter({ visible: true })
+      .first();
     await notes.fill(`Work on the G chord ${RUN}`);
     await notes.blur();
     await expect
