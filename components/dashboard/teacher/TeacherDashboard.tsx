@@ -11,7 +11,7 @@ import type {
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
 import type { StudentToInvite } from '@/lib/services/teacher-invite-queries';
-import type { DayLesson, TeacherDayStats } from '@/lib/services/teacher-dashboard-queries';
+import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 import { DashboardMobileHeader } from '../DashboardMobileHeader';
 import { buildAttentionFlags } from './teacher-attention.helpers';
@@ -24,6 +24,7 @@ import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';
 import { StudioRosterCard } from './TeacherDashboard.Roster';
 import { WeekCompareCard } from './TeacherDashboard.WeekCompare';
 import { WeekDensityCard } from './TeacherDashboard.WeekDensity';
+import { summariseActiveLessons } from './teacher-format.helpers';
 import { practiceTier } from '@/lib/services/student-health.helpers';
 
 type Props = {
@@ -31,7 +32,6 @@ type Props = {
   email: string;
   now: Date;
   lessons: DayLesson[];
-  stats: TeacherDayStats;
   atRisk: AtRiskStudent[];
   overdueAssignments?: OverdueAssignmentRow[];
   /** Booked students with a lesson behind them but no account yet. */
@@ -54,7 +54,6 @@ export const TeacherDashboard = ({
   email,
   now,
   lessons,
-  stats,
   atRisk,
   overdueAssignments = [],
   toInvite = [],
@@ -71,6 +70,7 @@ export const TeacherDashboard = ({
   const insight = top
     ? { name: firstName(top.name, top.email), daysSincePractice: top.daysSincePractice }
     : null;
+  const stats = summariseActiveLessons(lessons);
   const dayLessons = lessons.map((l) => ({
     ...l,
     // Red only for the at-risk tier, matching the student's own profile; the
@@ -81,16 +81,7 @@ export const TeacherDashboard = ({
   }));
 
   return (
-    <div
-      className="ui-dash-page"
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-      }}
-    >
+    <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] leading-[1.4] text-[var(--ink)]">
       <DashboardMobileHeader
         fullName={fullName}
         email={email}
@@ -117,7 +108,7 @@ export const TeacherDashboard = ({
         <div className="hidden min-w-0 md:block">
           <TeacherDaySpine lessons={dayLessons} now={now} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+        <div className="flex min-w-0 flex-col gap-5">
           <AwaitingConfirmationCard count={awaitingConfirmation} />
           <div className="hidden md:block">
             <NeedsAttentionCard
@@ -136,7 +127,7 @@ export const TeacherDashboard = ({
           <WeekCompareCard data={compare} />
         </div>
       </div>
-      <div className="ui-grid-2" style={{ marginTop: 20 }}>
+      <div className="ui-grid-2 mt-5">
         <StudioRosterCard total={roster.total} rows={roster.rows} now={now} />
         <SongLibraryCard total={library.total} songs={library.songs} />
       </div>

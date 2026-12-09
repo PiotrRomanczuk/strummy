@@ -129,7 +129,7 @@ const makeContinuity = (overrides: Partial<ContinuityLesson> = {}): ContinuityLe
 
 describe('LessonDetail — content rendering', () => {
   it('renders the lesson title, status, student, and repertoire', async () => {
-    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} />);
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={true} />);
 
     const page = desktop();
     expect(page.getByRole('heading', { name: 'Fingerstyle basics' })).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('LessonDetail — content rendering', () => {
 
   it('falls back to "Untitled lesson" and the student email when data is missing', async () => {
     await renderServerTree(
-      <LessonDetail lesson={makeLesson({ title: null, studentName: null })} canEdit={false} />
+      <LessonDetail lesson={makeLesson({ title: null, studentName: null })} canEdit={true} />
     );
 
     expect(desktop().getByRole('heading', { name: 'Untitled lesson' })).toBeInTheDocument();
@@ -194,9 +194,16 @@ describe('LessonDetail — lesson info card', () => {
 
     expect(desktop().getAllByText('Lesson #12').length).toBeGreaterThan(0);
     expect(desktop().getByText('Lesson #12 with Emma')).toBeInTheDocument();
-    expect(desktop().getAllByText('Sarah Chen').length).toBeGreaterThan(0);
+    // Design v2: the teacher's own name is not repeated in the teacher view.
+    expect(desktop().queryByText(/Sarah Chen/)).not.toBeInTheDocument();
     // The phone header carries the number too.
     expect(mobile().getByText('Lesson #12')).toBeInTheDocument();
+  });
+
+  it('names the teacher in the student view', async () => {
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} viewerIsStudent />);
+
+    expect(desktop().getAllByText(/Sarah Chen/).length).toBeGreaterThan(0);
   });
 
   it('degrades gracefully when there is no lesson number', async () => {
@@ -205,9 +212,7 @@ describe('LessonDetail — lesson info card', () => {
     );
 
     expect(screen.queryByText(/Lesson #/)).not.toBeInTheDocument();
-    // "With Emma" now appears twice: the sequence fallback (this row degrading)
-    // and the always-present Continuity card header.
-    expect(screen.getAllByText('With Emma')).toHaveLength(2);
+    expect(screen.getByText('With Emma')).toBeInTheDocument();
   });
 });
 
@@ -262,7 +267,7 @@ describe('LessonDetail — continuity card', () => {
       />
     );
 
-    expect(screen.getByText('With Emma')).toBeInTheDocument();
+    expect(screen.getByText('Previous lessons with Emma')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Chord transitions/ })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-0'
@@ -327,16 +332,25 @@ describe('LessonDetail — lesson summary card', () => {
   it('shows the student the message the teacher sent', async () => {
     await renderServerTree(
       <LessonDetail
-        lesson={makeLesson({ status: 'completed', summary: 'Cześć Emma…', summarySentAt: '2026-12-06T10:00:00Z' })}
+        lesson={makeLesson({
+          status: 'completed',
+          summary: 'Cześć Emma…',
+          summarySentAt: '2026-12-06T10:00:00Z',
+        })}
         canEdit={false}
       />
     );
-    expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('student: Cześć Emma…');
+    expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent(
+      'student: Cześć Emma…'
+    );
   });
 
   it('hides a generated summary from the student until the teacher sends it', async () => {
     await renderServerTree(
-      <LessonDetail lesson={makeLesson({ status: 'completed', summary: 'Szkic AI' })} canEdit={false} />
+      <LessonDetail
+        lesson={makeLesson({ status: 'completed', summary: 'Szkic AI' })}
+        canEdit={false}
+      />
     );
     expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
     expect(screen.queryByText(/Szkic AI/)).not.toBeInTheDocument();

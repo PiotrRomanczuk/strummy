@@ -70,6 +70,16 @@ describe('Shadow Users', () => {
     (createAdminClient as jest.Mock).mockReturnValue(mockAdminSupabase);
     (getGoogleOAuth2Client as jest.Mock).mockReturnValue(mockOAuth2Client);
     (google.calendar as unknown as jest.Mock).mockReturnValue(mockCalendar);
+    // createShadowUser reads its caller through the action gate.
+    jest.mocked(getUserWithRolesSSR).mockResolvedValue({
+      user: { id: 'teacher-123' },
+      profileId: 'teacher-profile',
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isParent: false,
+      isDevelopment: false,
+    } as Awaited<ReturnType<typeof getUserWithRolesSSR>>);
   });
 
   it('should create a shadow user if student does not exist', async () => {

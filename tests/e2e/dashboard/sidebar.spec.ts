@@ -184,9 +184,10 @@ test.describe('DASH-002 sidebar', () => {
     // The owner is currently the only teacher, so admin deliberately gets the
     // teacher sidebar (see menuConfig: both roles take the same branch) plus
     // the admin-only logs (F11.6, 2026-10-11) and the repertoire statistics,
-    // which took over the data-quality report (SNG-13/14, 2026-11-16). Pinned
+    // which took over the data-quality report (SNG-13/14, 2026-11-16), and the
+    // leads from the public /for-teachers form (#1214, 2026-11-27). Pinned
     // here so any further split is a conscious change, not a silent one.
-    const adminOnly = ['Logs', 'Import Logs', 'Repertoire Stats'];
+    const adminOnly = ['Logs', 'Import Logs', 'Repertoire Stats', 'Teacher Leads'];
     expect(expectedNavLabels(ROLES.admin).filter((l) => !adminOnly.includes(l))).toEqual(
       expectedNavLabels(ROLES.teacher)
     );

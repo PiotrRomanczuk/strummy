@@ -1,5 +1,5 @@
-import { LoadingScreen } from '@/components/shared/LoadingScreen';
+import { CardGridSkeleton } from '@/components/ui/skeleton-screens';
 
 export default function DashboardLoading() {
-  return <LoadingScreen />;
+  return <CardGridSkeleton />;
 }
