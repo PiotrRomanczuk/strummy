@@ -3964,7 +3964,7 @@
       "searchPlaceholder": "Wykonawca lub tytuł…",
       "kindLabel": "Rodzaj",
       "kind": {
-        "all": "Piosenki i ćwiczenia",
+        "all": "Wszystko",
         "songs": "Piosenki",
         "exercises": "Ćwiczenia"
       },
@@ -4017,7 +4017,8 @@
       "zoom": "Powiększenie",
       "loading": "Rysowanie…",
       "playerLoading": "Ładowanie brzmień…",
-      "error": "Nie udało się pokazać taba"
+      "error": "Nie udało się pokazać taba",
+      "errorHint": "Pobierz plik i otwórz go w programie Guitar Pro albo TuxGuitar."
     }
   },
   "Loading": {
