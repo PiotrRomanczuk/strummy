@@ -2947,7 +2947,18 @@
     "healthOk": "ćwiczy na bieżąco",
     "healthWatch": "do sprawdzenia",
     "healthAtRisk": "brak ćwiczeń",
-    "lessonsToConfirmHint": "Zaznacz, czy się odbyły."
+    "lessonsToConfirmHint": "Zaznacz, czy się odbyły.",
+    "noLessonsEmptyTitle": "Dziś żadnych lekcji",
+    "emptyScheduleHint": "Zaplanuj pierwszą lekcję, a pojawi się tu plan dnia.",
+    "emptyStudioTitle": "Studio jest jeszcze puste",
+    "emptyStudioHint": "Dodaj ucznia albo zaimportuj listę.",
+    "addStudent": "Dodaj ucznia",
+    "emptyLibraryTitle": "Biblioteka jest pusta",
+    "emptyLibraryHint": "Dodaj pierwszy utwór, żeby przypisywać go uczniom.",
+    "addSong": "Dodaj utwór",
+    "inProgress": "trwa",
+    "nextNow": "Następna · teraz",
+    "todayCountMobile": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}"
   },
   "Auth": {
     "backToHome": "Strona główna",
@@ -3081,6 +3092,7 @@
     "back": "Wróć do panelu",
     "places": {
       "page": "tej strony",
+      "dashboard": "pulpitu",
       "admin": "panelu administratora",
       "ai": "asystenta AI",
       "assignments": "zadań",

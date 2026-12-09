@@ -1,332 +1,158 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
+import { cn } from '@/lib/utils';
 
-import { PulseDot, StringWaves } from '../DashboardPrimitives';
+import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmation';
+import { NextLessonCard } from './TeacherDashboard.Mobile.Next';
 import { attentionReasonText, type AttentionFlag } from './teacher-attention.helpers';
-import { card, eyebrow } from './teacher-dashboard.styles';
-import { formatClock, levelLabel, totalMinutesLabel } from './teacher-format.helpers';
+import {
+  formatClock,
+  isCancelledStatus,
+  nextLessonIndex,
+  summariseActiveLessons,
+} from './teacher-format.helpers';
 
 const DEFAULT_MINUTES = 45;
-const mins = (l: DayLesson) => l.durationMinutes ?? DEFAULT_MINUTES;
-
-const untilLabel = (iso: string, now: Date): string => {
-  const m = Math.max(0, Math.round((Date.parse(iso) - now.getTime()) / 60_000));
-  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
-};
-
-const HealthDot = ({ isAtRisk }: { isAtRisk?: boolean }) => (
-  <span
-    style={{
-      width: 6,
-      height: 6,
-      borderRadius: '50%',
-      background: isAtRisk ? 'var(--danger)' : 'var(--success)',
-    }}
-  />
+const ROW =
+  'flex min-h-11 items-center gap-3 border-t border-[var(--rule-2)] px-4 py-2 first:border-t-0';
+const CHEVRON = (
+  <span aria-hidden="true" className="text-[var(--ink-4)]">
+    ›
+  </span>
 );
 
-type Translate = Awaited<ReturnType<typeof getTranslations>>;
-
-const NextLessonHero = ({
-  lesson,
-  now,
-  t,
-  locale,
-}: {
-  lesson: DayLesson;
-  now: Date;
-  t: Translate;
-  locale: string;
-}) => {
-  const end = new Date(Date.parse(lesson.scheduledAt) + mins(lesson) * 60_000).toISOString();
-  return (
-    <div
-      style={{
-        ...card,
-        position: 'relative',
-        overflow: 'hidden',
-        borderRadius: 16,
-        border: '1px solid var(--gold-dim)',
-        padding: '16px 18px 18px',
-        boxShadow: '0 8px 24px -12px rgba(200,149,35,.35)',
-      }}
-    >
-      <StringWaves />
-      <div style={{ position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <PulseDot size={6} />
-          <span style={{ ...eyebrow, color: 'var(--gold-2)' }}>
-            {t('nextIn', { time: untilLabel(lesson.scheduledAt, now) })}
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-          <StudentInitials
-            name={lesson.studentName}
-            email={lesson.studentEmail}
-            color={lesson.studentColor}
-            size={42}
-          />
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: 22,
-                letterSpacing: '-0.02em',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {lesson.studentName ?? lesson.studentEmail}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--ink-3)',
-                textTransform: 'capitalize',
-              }}
-            >
-              {formatClock(lesson.scheduledAt, locale).replace(/[ap]$/, '')}–
-              {formatClock(end, locale)}
-              {lesson.studentLevel ? ` · ${levelLabel(t, lesson.studentLevel)}` : ''}
-            </div>
-          </div>
-        </div>
-        {lesson.songs.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-            {lesson.songs.map((sg) => (
-              <span
-                key={sg.songId}
-                style={{
-                  fontSize: 11,
-                  padding: '3px 8px',
-                  borderRadius: 6,
-                  background: 'rgba(0,0,0,.04)',
-                  fontStyle: 'italic',
-                  fontFamily: 'var(--serif)',
-                }}
-              >
-                {sg.songKey && (
-                  <span
-                    style={{
-                      fontFamily: 'var(--mono)',
-                      fontStyle: 'normal',
-                      color: 'var(--gold-2)',
-                      marginRight: 4,
-                    }}
-                  >
-                    {sg.songKey}
-                  </span>
-                )}
-                {sg.title}
-              </span>
-            ))}
-          </div>
-        )}
-        <Link
-          prefetch={false}
-          href={`/dashboard/lessons/${lesson.id}`}
-          style={{
-            width: '100%',
-            marginTop: 14,
-            padding: 12,
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            borderRadius: 10,
-            fontSize: 13,
-            fontWeight: 500,
-            display: 'flex',
-            justifyContent: 'center',
-            textDecoration: 'none',
-          }}
-        >
-          {t('openLessonPrep')}
-        </Link>
-      </div>
-    </div>
-  );
-};
-
 /**
- * Phone composition of the teacher dashboard (mobile mockup): the next lesson
- * as a hero, today as a compact timeline, then the attention list. Week,
- * studio and library cards follow underneath, shared with desktop.
+ * Phone composition of the teacher dashboard (design v2 1d): the next lesson,
+ * the confirmation bar, the day as a list, then "Wymaga uwagi". Week, studio
+ * and library follow underneath, shared with desktop. Rows are at least 44 px.
  */
 export const TeacherMobileTop = async ({
   lessons,
   flags,
   now,
+  awaitingConfirmation = 0,
 }: {
   lessons: DayLesson[];
   flags: AttentionFlag[];
   now: Date;
+  awaitingConfirmation?: number;
 }) => {
   const [t, locale] = await Promise.all([getTranslations('TeacherHome'), getLocale()]);
-  const next = lessons.find((l) => Date.parse(l.scheduledAt) + mins(l) * 60_000 > now.getTime());
-  const total = lessons.reduce((s, l) => s + mins(l), 0);
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
-      {next && <NextLessonHero lesson={next} now={now} t={t} locale={locale} />}
+  const endOf = (l: DayLesson) =>
+    Date.parse(l.scheduledAt) + (l.durationMinutes ?? DEFAULT_MINUTES) * 60_000;
+  const nextIdx = nextLessonIndex(lessons, now);
+  // A lesson already under way is "next" until it ends, before the first upcoming one.
+  const running = lessons.find(
+    (l) =>
+      !isCancelledStatus(l.status) &&
+      Date.parse(l.scheduledAt) <= now.getTime() &&
+      endOf(l) > now.getTime()
+  );
+  const next = nextIdx >= 0 ? lessons[nextIdx] : undefined;
+  const hero = next ?? running;
+  const stats = summariseActiveLessons(lessons);
 
-      <div style={{ ...card, padding: '14px 16px' }}>
-        <div style={{ ...eyebrow, marginBottom: 10 }}>
-          {t('todayCount', { count: lessons.length })}
-          {lessons.length > 0 ? ` · ${totalMinutesLabel(total)}` : ''}
+  return (
+    <div className="mb-3 flex flex-col gap-3">
+      {hero && (
+        <NextLessonCard
+          lesson={hero}
+          endIso={new Date(endOf(hero)).toISOString()}
+          now={now}
+          t={t}
+          locale={locale}
+        />
+      )}
+      <AwaitingConfirmationCard count={awaitingConfirmation} />
+
+      <section>
+        <div className="mb-2 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]">
+          {t('todayCountMobile', { count: stats.count })}
         </div>
-        {lessons.length === 0 ? (
-          <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--ink-4)' }}>
-            {t('noLessonsShort')}
-          </div>
-        ) : (
-          <div style={{ position: 'relative', paddingLeft: 50 }}>
-            <span
-              style={{
-                position: 'absolute',
-                left: 46,
-                top: 0,
-                bottom: 0,
-                width: 1,
-                background: 'var(--rule)',
-              }}
-            />
-            {lessons.map((l) => {
-              const isNext = l.id === next?.id;
+        <div className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)]">
+          {lessons.length === 0 ? (
+            <div className="px-4 py-4 text-[var(--ink-3)]">{t('noLessonsShort')}</div>
+          ) : (
+            lessons.map((l) => {
+              const isCancelled = isCancelledStatus(l.status);
+              const isRunning = l.id === running?.id && !isCancelled;
+              const isNext = l.id === hero?.id;
               return (
                 <Link
                   prefetch={false}
                   key={l.id}
                   href={`/dashboard/lessons/${l.id}`}
-                  style={{
-                    position: 'relative',
-                    display: 'block',
-                    marginBottom: 10,
-                    padding: '10px 12px',
-                    border: '1px solid var(--rule)',
-                    borderRadius: 10,
-                    color: 'inherit',
-                    textDecoration: 'none',
-                  }}
+                  className={cn(
+                    ROW,
+                    'text-[var(--ink)] no-underline',
+                    isNext && 'bg-[var(--gold-tint)]',
+                    isCancelled && 'opacity-55'
+                  )}
                 >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: -50,
-                      top: 8,
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      color: 'var(--ink-3)',
-                      width: 36,
-                      textAlign: 'right',
-                    }}
+                  <span
+                    className={cn(
+                      'w-11 shrink-0 font-[family-name:var(--mono)] text-[12px]',
+                      isNext ? 'text-[var(--ink)]' : 'text-[var(--ink-3)]'
+                    )}
                   >
                     {formatClock(l.scheduledAt, locale)}
-                  </div>
-                  <span
-                    style={{
-                      position: 'absolute',
-                      left: -9,
-                      top: 14,
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      background: isNext ? 'var(--gold-2)' : 'var(--card)',
-                      border: `1.5px solid ${isNext ? 'var(--gold-2)' : 'var(--ink-5)'}`,
-                    }}
-                  />
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                    <StudentInitials
-                      name={l.studentName}
-                      email={l.studentEmail}
-                      color={l.studentColor}
-                      size={22}
-                    />
-                    <span
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 500,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {l.studentName ?? l.studentEmail}
+                  </span>
+                  <b className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+                    {l.studentName ?? l.studentEmail}
+                    {isCancelled && (
+                      <span className="font-normal text-[var(--ink-3)]"> · {t('cancelled')}</span>
+                    )}
+                  </b>
+                  {isRunning ? (
+                    <span className="rounded-full bg-[color-mix(in_srgb,var(--success)_16%,transparent)] px-2 py-0.5 text-[11px] font-medium text-[var(--success)]">
+                      {t('inProgress')}
                     </span>
-                    <HealthDot isAtRisk={l.isAtRisk} />
-                  </div>
-                  <div
-                    style={{
-                      fontFamily: 'var(--mono)',
-                      fontSize: 11,
-                      color: 'var(--ink-4)',
-                      marginTop: 4,
-                    }}
-                  >
-                    {t('lessonMeta', { minutes: mins(l), count: l.songs.length })}
-                  </div>
+                  ) : (
+                    !isCancelled && CHEVRON
+                  )}
                 </Link>
               );
-            })}
-          </div>
-        )}
-      </div>
+            })
+          )}
+        </div>
+      </section>
 
       {flags.length > 0 && (
-        <div style={{ ...card, padding: '14px 16px' }}>
-          <div style={{ ...eyebrow, color: 'var(--danger)', marginBottom: 8 }}>
+        <section>
+          <div className="mb-2 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]">
             {t('needsAttentionCount', { count: flags.length })}
           </div>
-          {flags.map((f, i) => (
-            <div
-              key={f.key}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'auto minmax(0,1fr)',
-                gap: 10,
-                alignItems: 'center',
-                padding: '8px 0',
-                borderTop: i === 0 ? '1px solid var(--rule)' : 'none',
-                borderBottom: '1px solid var(--rule)',
-              }}
-            >
-              <StudentInitials name={f.name} email={f.email} size={22} />
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {f.name ?? f.email}
+          <div className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)]">
+            {flags.map((f) => (
+              <Link
+                prefetch={false}
+                key={f.key}
+                href={f.href}
+                className={cn(ROW, 'text-[var(--ink)] no-underline')}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'size-2 shrink-0 rounded-full',
+                    f.reason.kind === 'inviteAfterFirstLesson'
+                      ? 'bg-[var(--gold)]'
+                      : 'bg-[var(--danger)]'
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate text-[14px] font-semibold">{f.name ?? f.email}</b>
+                  <div className="truncate text-[12px] text-[var(--ink-3)]">
+                    {attentionReasonText(t, f.reason)}
+                  </div>
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                  {attentionReasonText(t, f.reason)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                {CHEVRON}
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
-
-      <div
-        style={{
-          textAlign: 'center',
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          marginTop: 6,
-          letterSpacing: '.1em',
-          textTransform: 'uppercase',
-        }}
-      >
-        {t('sectionsFooter')}
-      </div>
     </div>
   );
 };

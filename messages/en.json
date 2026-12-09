@@ -2947,7 +2947,18 @@
     "healthOk": "practising",
     "healthWatch": "worth a check",
     "healthAtRisk": "not practising",
-    "lessonsToConfirmHint": "Mark whether they took place."
+    "lessonsToConfirmHint": "Mark whether they took place.",
+    "noLessonsEmptyTitle": "No lessons today",
+    "emptyScheduleHint": "Schedule the first lesson and the day plan will appear here.",
+    "emptyStudioTitle": "The studio is still empty",
+    "emptyStudioHint": "Add a student or import a list.",
+    "addStudent": "Add student",
+    "emptyLibraryTitle": "The library is empty",
+    "emptyLibraryHint": "Add the first song so you can assign it to students.",
+    "addSong": "Add song",
+    "inProgress": "in progress",
+    "nextNow": "Next · now",
+    "todayCountMobile": "Today · {count, plural, one {# lesson} other {# lessons}}"
   },
   "Auth": {
     "backToHome": "Back to home",
@@ -3081,6 +3092,7 @@
     "back": "Back to dashboard",
     "places": {
       "page": "this page",
+      "dashboard": "the dashboard",
       "admin": "the admin panel",
       "ai": "the AI assistant",
       "assignments": "assignments",
