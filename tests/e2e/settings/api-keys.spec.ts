@@ -9,13 +9,28 @@ import { purgeByToken } from '../../helpers/purge';
  *  B8.3  — A student is neither offered the section nor allowed by the route
  *
  * UI: inline form (no dialog), "Create API Key" submit button.
- * Deletion uses browser confirm() — handled via page.once('dialog').
- * Success/error messages are inline (not toasts).
+ * Deletion asks in an AlertDialog ("Delete key"), not a browser confirm().
+ * The list renders twice — a table from md up, cards below — so lookups keep
+ * to what is visible. Success/error messages are inline (not toasts).
  */
 
 test.describe.configure({ mode: 'serial' });
 
 const RUN = Date.now();
+
+type Page = import('@playwright/test').Page;
+
+/** The row (table) or card (phone) that shows this key, whichever is on screen. */
+const keyEntry = (page: Page, name: string) =>
+  page.locator('tr, li', { hasText: name }).filter({ visible: true }).first();
+
+async function deleteKey(page: Page, name: string) {
+  await keyEntry(page, name).getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete key' }).click();
+}
+
+const visibleText = (page: Page, text: string) =>
+  page.getByText(text, { exact: true }).filter({ visible: true });
 
 // The table's Delete button is part of what is tested; this is what removes
 // the keys when a test fails before reaching it.
@@ -40,7 +55,7 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
     const keyName = `E2E Test Key ${RUN}`;
 
     // Fill the inline form and submit
-    await page.locator('#name').fill(keyName);
+    await page.getByLabel('Key Name').fill(keyName);
     await page.getByRole('button', { name: 'Create API Key' }).click();
 
     // After creation: "API Key Created" section appears with a <code> element
@@ -53,13 +68,11 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
     // Close the new-key panel
     await page.getByRole('button', { name: 'Close' }).click();
 
-    // Key name appears in the table
-    await expect(page.locator(`text=${keyName}`).first()).toBeVisible({ timeout: 10_000 });
+    // Key name appears in the list
+    await expect(visibleText(page, keyName)).toHaveCount(1, { timeout: 10_000 });
 
-    // Delete — accept the native browser confirm() dialog
-    const keyRow = page.locator('tr', { hasText: keyName });
-    page.once('dialog', (dialog) => dialog.accept());
-    await keyRow.getByRole('button', { name: 'Delete' }).click();
+    // Delete — confirm in the AlertDialog
+    await deleteKey(page, keyName);
 
     // Inline success message
     await expect(page.locator('text=/API key deleted successfully/i').first()).toBeVisible({
@@ -67,10 +80,12 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
     });
 
     // Key no longer in the table
-    await expect(page.locator(`text=${keyName}`)).not.toBeVisible({ timeout: 8_000 });
+    await expect(visibleText(page, keyName)).toHaveCount(0, { timeout: 8_000 });
   });
 
-  test('A10.4 API Keys table columns are sortable', async ({ page, loginAs }) => {
+  test('A10.4 API Keys table columns are sortable', async ({ page, loginAs, isMobile }) => {
+    // The sortable table exists from md up; phones get cards without sorting.
+    test.skip(isMobile, 'sortable table is desktop-only');
     test.setTimeout(60_000);
     await loginAs('admin');
 
@@ -81,7 +96,7 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
     const names = [`Zebra Sort ${suffix}`, `Alpha Sort ${suffix}`];
     try {
       for (const name of names) {
-        await page.locator('#name').fill(name);
+        await page.getByLabel('Key Name').fill(name);
         await page.getByRole('button', { name: 'Create API Key' }).click();
         await expect(page.locator('text=/API Key Created/i').first()).toBeVisible({
           timeout: 15_000,
@@ -89,7 +104,7 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
         await page.getByRole('button', { name: 'Close' }).click();
       }
 
-      const nameHeader = page.getByRole('button', { name: /sort by name/i });
+      const nameHeader = page.getByRole('button', { name: /sort by: name/i });
       await expect(nameHeader).toBeVisible({ timeout: 10_000 });
 
       await nameHeader.click();
@@ -101,11 +116,9 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
       await expect(rowsDesc.first()).toContainText(`Zebra Sort ${suffix}`);
     } finally {
       for (const name of names) {
-        const keyRow = page.locator('tr', { hasText: name });
-        if (await keyRow.count()) {
-          page.once('dialog', (dialog) => dialog.accept());
-          await keyRow.getByRole('button', { name: 'Delete' }).click();
-          await expect(page.locator(`text=${name}`)).not.toBeVisible({ timeout: 8_000 });
+        if (await visibleText(page, name).count()) {
+          await deleteKey(page, name);
+          await expect(visibleText(page, name)).toHaveCount(0, { timeout: 8_000 });
         }
       }
     }
@@ -128,10 +141,9 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
 
     // The settings page itself must still render — only the section is gone.
     //
-    // Assert that on the CONTENT header, not the rail's "Settings" <h2>: that
-    // heading lives in `.ui-settings-rail-head`, which app/design-tokens.css
-    // sets to `display: none` at ≤860px, so a /settings/i heading only exists
-    // on screen on a desktop-width viewport. The old assertion therefore
+    // Assert that on the CONTENT header, not the rail's "Settings" heading: the
+    // rail heading is hidden below 860px (SettingsShell), so a /settings/i
+    // heading only exists on screen on a desktop-width viewport. The old assertion therefore
     // passed on Desktop Chrome and failed on iPad Pro (834px) in the
     // 2026-10-11 nightly — the app was right and the assertion was wrong.
     // SettingsShell's content <h1> renders at every width, and for a student
