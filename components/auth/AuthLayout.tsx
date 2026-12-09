@@ -11,8 +11,10 @@ import { cn } from '@/lib/utils';
 interface AuthLayoutProps {
   children: React.ReactNode;
   className?: string;
-  /** Card width; the role picker uses a wider card. */
-  width?: number;
+  /** Target of the link on the right of the top bar (default: the landing page). */
+  backHref?: string;
+  /** Label of that link (default: "Strona główna"). */
+  backLabel?: string;
 }
 
 /** Faint five-line staff behind the card, from the Claude Design auth screens. */
@@ -41,71 +43,48 @@ const StaffLines = () => (
 );
 
 /**
- * Claude Design `AuthCard` on `AuthBg`: an ivory page with faint staff lines and
- * one white card carrying the Strummy brand. Shared by every auth page.
+ * Design v2 account layout: top bar (logo → `/`, back link on the right) over
+ * one 440 px card. Shared by every auth page; on a phone the card spans the
+ * screen with 16 px padding.
  */
-function AuthLayout({ children, className, width = 440 }: AuthLayoutProps) {
+function AuthLayout({ children, className, backHref = '/', backLabel }: AuthLayoutProps) {
   const t = useTranslations('Auth');
   return (
-    <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center p-4"
-      style={{ background: 'var(--ivory)', color: 'var(--ink)', fontFamily: 'var(--sans)' }}
-    >
+    <div className="relative flex min-h-screen w-full flex-col bg-[var(--ivory)] font-[family-name:var(--sans)] text-[var(--ink)]">
       <StaffLines />
-      <Link
-        href="/"
-        className="absolute left-4 top-4 flex items-center gap-2 max-md:top-2 max-md:min-h-11 sm:left-6 sm:top-6"
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          textTransform: 'uppercase',
-          letterSpacing: '.12em',
-          textDecoration: 'none',
-        }}
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>{t('backToHome')}</span>
-      </Link>
-
-      <div
-        className={cn('ui-auth relative flex w-full flex-col gap-5', className)}
-        style={{
-          maxWidth: width,
-          background: 'var(--card)',
-          border: '1px solid var(--rule)',
-          borderRadius: 14,
-          padding: '40px 36px',
-          boxShadow: '0 24px 60px -28px rgba(26,22,19,.15)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: 'linear-gradient(135deg, var(--gold) 0%, var(--gold-2) 100%)',
-              display: 'grid',
-              placeItems: 'center',
-              boxShadow: 'inset 0 -1px 0 rgba(0,0,0,.15)',
-            }}
-          >
-            <PickMark size={18} stroke="#fff" />
-          </div>
-          <div
-            style={{
-              fontFamily: 'var(--serif)',
-              fontSize: 21,
-              fontWeight: 500,
-              letterSpacing: '-0.01em',
-            }}
-          >
+      <header className="relative z-10 flex items-center justify-between px-4 py-2 sm:px-8 sm:py-5">
+        <Link
+          href="/"
+          className="flex min-h-11 items-center gap-2.5 no-underline"
+          data-testid="auth-logo"
+        >
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-[var(--gold)] to-[var(--gold-2)] text-[var(--card)] shadow-[inset_0_-1px_0_rgba(0,0,0,.15)]">
+            <PickMark size={18} stroke="currentColor" />
+          </span>
+          <span className="font-[family-name:var(--serif)] text-[21px] font-medium tracking-[-0.01em] text-[var(--ink)]">
             Strummy
-          </div>
+          </span>
+        </Link>
+        <Link
+          href={backHref}
+          className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"
+          data-testid="auth-back-link"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{backLabel ?? t('backToHome')}</span>
+        </Link>
+      </header>
+
+      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-10 pt-2 sm:items-center sm:pb-14">
+        <div
+          className={cn(
+            'flex w-full max-w-[440px] flex-col gap-5 rounded-[14px] border border-[var(--rule)] bg-[var(--card)] px-5 py-7 shadow-[0_24px_60px_-28px_color-mix(in_srgb,var(--ink)_22%,transparent)] sm:px-9 sm:py-10',
+            className
+          )}
+        >
+          {children}
         </div>
-        {children}
-      </div>
+      </main>
     </div>
   );
 }
@@ -113,74 +92,44 @@ function AuthLayout({ children, className, width = 440 }: AuthLayoutProps) {
 interface AuthHeaderProps {
   title: React.ReactNode;
   subtitle?: string;
-  /** Mono eyebrow above the title ("Welcome back"). */
+  /** Mono eyebrow above the title ("Witaj ponownie"). */
   eyebrow?: string;
 }
 
-/** Eyebrow, serif title (callers italicise the accent word) and a muted line. */
+/** Optional eyebrow, serif H1 (callers italicise the accent word) and a muted line. */
 function AuthHeader({ title, subtitle, eyebrow }: AuthHeaderProps) {
   return (
     <div>
       {eyebrow && (
-        <div
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            textTransform: 'uppercase',
-            letterSpacing: '.14em',
-            marginBottom: 6,
-          }}
-        >
+        <div className="mb-1.5 font-mono text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]">
           {eyebrow}
         </div>
       )}
-      <h1
-        style={{
-          margin: '0 0 8px',
-          fontFamily: 'var(--serif)',
-          fontWeight: 400,
-          fontSize: 34,
-          letterSpacing: '-0.02em',
-          lineHeight: 1.05,
-        }}
-      >
+      <h1 className="m-0 mb-2 font-[family-name:var(--serif)] text-[26px] font-normal leading-[1.12] tracking-[-0.02em] sm:text-[30px]">
         {title}
       </h1>
       {subtitle && (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-4)', lineHeight: 1.55 }}>
-          {subtitle}
-        </p>
+        <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--ink-3)]">{subtitle}</p>
       )}
     </div>
   );
 }
 
-/** "— OR —" rule between auth methods. */
+/** "— LUB —" rule between auth methods. */
 function AuthDivider({ text }: { text?: string }) {
   const t = useTranslations('Auth');
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-      <span style={{ flex: 1, height: 1, background: 'var(--rule)' }} />
-      <span
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          textTransform: 'uppercase',
-          letterSpacing: '.12em',
-        }}
-      >
-        {text ?? t('or')}
-      </span>
-      <span style={{ flex: 1, height: 1, background: 'var(--rule)' }} />
+    <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[.12em] text-[var(--ink-4)]">
+      <span className="h-px flex-1 bg-[var(--rule)]" />
+      <span>{text ?? t('or')}</span>
+      <span className="h-px flex-1 bg-[var(--rule)]" />
     </div>
   );
 }
 
-/** Accent word in an auth title: "Sign *in*." */
+/** Accent word in an auth title: "Zaloguj *się*." */
 const AuthAccent = ({ children }: { children: React.ReactNode }) => (
-  <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>{children}</em>
+  <em className="italic text-[var(--gold-2)]">{children}</em>
 );
 
 export { AuthLayout, AuthHeader, AuthDivider, AuthAccent };

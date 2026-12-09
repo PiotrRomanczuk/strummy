@@ -3058,7 +3058,12 @@
     "inviteInvalidBody": "Najczęściej jest niepełny. Otwórz go jeszcze raz prosto z maila, przyciskiem „Przyjmij zaproszenie”.",
     "inviteHavePassword": "Mam już hasło, zaloguj mnie",
     "acceptGateEyebrow": "Zaproszenie dla innego konta",
-    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto."
+    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto.",
+    "passwordRequiredCount": "{count}/3 wymagane",
+    "reqRule_length": "8+ znaków",
+    "reqRule_letter": "1 litera",
+    "reqRule_number": "1 cyfra",
+    "reqSpecialOptional": "znak specjalny (opcjonalnie)"
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
