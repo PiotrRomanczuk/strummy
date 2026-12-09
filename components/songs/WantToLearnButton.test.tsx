@@ -25,6 +25,7 @@ jest.mock('next-intl', () => ({
       wantToLearnRemove: 'Remove',
       wantToLearnPending: 'Saving…',
       wantToLearnInRepertoire: 'In your repertoire',
+      'listV2.wantToLearnError': 'Could not add the song. Try again.',
     })[key] ?? key,
 }));
 
@@ -89,8 +90,9 @@ describe('WantToLearnButton', () => {
     await user.click(screen.getByRole('button', { name: 'Want to learn' }));
 
     await waitFor(() =>
-      expect(screen.getByText('Could not add this song right now')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Could not add the song. Try again.')
     );
+    expect(screen.queryByText('Could not add this song right now')).not.toBeInTheDocument();
     // Still offering "Want to learn" — a failed add must not look like a success.
     expect(screen.getByRole('button', { name: 'Want to learn' })).toBeInTheDocument();
   });

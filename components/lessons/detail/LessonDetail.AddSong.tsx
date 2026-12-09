@@ -16,10 +16,13 @@ export const LessonAddSong = ({
   lessonId,
   currentIds,
   library,
+  className,
 }: {
   lessonId: string;
   currentIds: string[];
   library: SongOption[];
+  /** Replaces the ghost-button look (the phone's sticky bar). */
+  className?: string;
 }) => {
   const t = useTranslations('Lessons');
   const router = useRouter();
@@ -30,7 +33,7 @@ export const LessonAddSong = ({
       songs={library.filter((s) => !currentIds.includes(s.id))}
       value=""
       disabled={isPending}
-      className={cn('ui-tap', lessonGhostButtonClass, isPending && 'opacity-60')}
+      className={cn('ui-tap', className ?? lessonGhostButtonClass, isPending && 'opacity-60')}
       onChange={(id) => {
         if (!id) return;
         startTransition(async () => {
