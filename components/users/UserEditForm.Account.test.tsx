@@ -7,6 +7,14 @@ jest.mock('next-intl', () => ({
     values?.name ? `${key}:${values.name}` : key,
 }));
 
+// Radix Select needs these browser APIs, which jsdom lacks.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => undefined;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+});
+
 const noop = () => undefined;
 const baseProps = {
   name: 'Anna Kowalska',
@@ -67,7 +75,7 @@ describe('UserEditFormAccount (#1178)', () => {
     expect(screen.queryByText('accountDeactivateDialogTitle')).toBeNull();
   });
 
-  it('gives a teacher only the student status, so they can archive', () => {
+  it('gives a teacher only the student status, so they can archive', async () => {
     const onStudentStatus = jest.fn();
     render(
       <UserEditFormAccount
@@ -81,7 +89,8 @@ describe('UserEditFormAccount (#1178)', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryByRole('switch')).toBeNull();
 
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'archived' } });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'filterArchivedOption' }));
     expect(onStudentStatus).toHaveBeenCalledWith('archived');
   });
 });

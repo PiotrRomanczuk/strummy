@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -13,9 +13,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { StudentField } from './student-fields.shared';
-import { inputClass } from './student-fields.styles';
 import type { StudentStatus } from './user-edit-form.types';
 
 type RoleCheckboxProps = {
@@ -24,17 +32,17 @@ type RoleCheckboxProps = {
   onChange: (v: boolean) => void;
 };
 
-const RoleCheckbox = ({ label, checked, onChange }: RoleCheckboxProps) => (
-  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0">
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={(e) => onChange(e.target.checked)}
-      className="size-4 accent-[var(--ink)]"
-    />
-    {label}
-  </label>
-);
+const RoleCheckbox = ({ label, checked, onChange }: RoleCheckboxProps) => {
+  const id = useId();
+  return (
+    <div className="flex min-h-11 items-center gap-2 md:min-h-0">
+      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      <Label htmlFor={id} className="cursor-pointer font-normal leading-normal">
+        {label}
+      </Label>
+    </div>
+  );
+};
 
 type Props = {
   /** Shown in the deactivation dialog. */
@@ -102,25 +110,29 @@ export const UserEditFormAccount = ({
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {isStudent && (
             <StudentField label={t('accountStudentStatusLabel')}>
-              <select
+              <Select
                 value={studentStatus}
-                onChange={(e) => onStudentStatus(e.target.value as StudentStatus)}
-                className={inputClass}
+                onValueChange={(v) => onStudentStatus(v as StudentStatus)}
               >
-                <option value="active">{t('filterActiveOption')}</option>
-                <option value="archived">{t('filterArchivedOption')}</option>
-              </select>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{t('filterActiveOption')}</SelectItem>
+                  <SelectItem value="archived">{t('filterArchivedOption')}</SelectItem>
+                </SelectContent>
+              </Select>
             </StudentField>
           )}
           {canManageAccount && (
             <StudentField label={t('accountLabel')}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm md:min-h-[38px]">
+              <Label className="min-h-11 cursor-pointer gap-2.5 font-normal leading-normal md:min-h-[38px]">
                 <Switch
                   checked={isActive}
                   onCheckedChange={(v) => (v ? onIsActive(true) : setShowDeactivateDialog(true))}
                 />
                 {t('accountActiveToggleLabel')}
-              </label>
+              </Label>
             </StudentField>
           )}
         </div>
