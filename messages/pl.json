@@ -3100,7 +3100,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3116,7 +3119,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
@@ -4282,5 +4288,32 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "SystemLogs": {
+    "eyebrow": "Operator",
+    "title": "Dzienniki systemowe",
+    "count": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}, od najnowszych",
+    "levels": {
+      "all": "Wszystkie",
+      "allLevels": "Wszystkie poziomy",
+      "debug": "Debug",
+      "info": "Info",
+      "warn": "Ostrzeżenie",
+      "error": "Błąd"
+    },
+    "levelLabel": "Poziom wpisu",
+    "prefixLabel": "Prefiks wpisu",
+    "prefixPlaceholder": "Prefiks, np. cron:lesson-reminders",
+    "prefixHint": "Prefiks musi pasować dokładnie, np. cron:lesson-reminders.",
+    "clear": "Wyczyść",
+    "details": "Szczegóły",
+    "request": "Żądanie",
+    "profile": "Profil",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "context": "Kontekst",
+    "error": "Błąd",
+    "empty": "Brak wpisów w dziennikach.",
+    "emptyFiltered": "Żaden wpis nie pasuje do tych filtrów. Wyczyść filtry, aby zobaczyć wszystkie."
   }
 }

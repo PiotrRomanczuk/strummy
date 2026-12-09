@@ -3100,7 +3100,10 @@
     "countAll": "{count, plural, =0 {No submissions yet} one {# submission from the For teachers form} other {# submissions from the For teachers form}}",
     "countUnhandled": "{count, plural, =0 {Nothing waiting for a reply} one {# waiting for a reply} other {# waiting for a reply}}",
     "filterLabel": "Filter leads",
-    "filter": { "all": "All", "unhandled": "Unhandled" },
+    "filter": {
+      "all": "All",
+      "unhandled": "Unhandled"
+    },
     "column": {
       "date": "Date",
       "name": "Name",
@@ -3116,14 +3119,20 @@
       "converted": "Converted",
       "declined": "Declined"
     },
-    "locale": { "pl": "Polish", "en": "English" },
+    "locale": {
+      "pl": "Polish",
+      "en": "English"
+    },
     "action": {
       "mark": "Mark replied",
       "undo": "Undo",
       "markLabel": "Mark {name} as replied",
       "undoLabel": "Move {name} back to unhandled"
     },
-    "toast": { "replied": "Marked as replied", "reopened": "Moved back to unhandled" },
+    "toast": {
+      "replied": "Marked as replied",
+      "reopened": "Moved back to unhandled"
+    },
     "errors": {
       "invalid": "That lead could not be updated.",
       "forbidden": "Only an admin can do that.",
@@ -4279,5 +4288,32 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "SystemLogs": {
+    "eyebrow": "Operator",
+    "title": "System logs",
+    "count": "{count, plural, one {# entry} other {# entries}}, latest first",
+    "levels": {
+      "all": "All",
+      "allLevels": "All levels",
+      "debug": "Debug",
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error"
+    },
+    "levelLabel": "Log level",
+    "prefixLabel": "Log prefix",
+    "prefixPlaceholder": "Prefix, e.g. cron:lesson-reminders",
+    "prefixHint": "The prefix must match exactly, e.g. cron:lesson-reminders.",
+    "clear": "Clear",
+    "details": "Details",
+    "request": "Request",
+    "profile": "Profile",
+    "copy": "Copy",
+    "copied": "Copied",
+    "context": "Context",
+    "error": "Error",
+    "empty": "No log entries yet.",
+    "emptyFiltered": "No log entries match these filters. Clear the filters to see all."
   }
 }

@@ -1,105 +1,117 @@
+'use client';
+
+import { useState } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { SystemLogRow } from '@/lib/services/system-logs-queries';
 
-const levelColor: Record<SystemLogRow['level'], string> = {
-  debug: 'var(--ink-4)',
-  info: 'var(--ink-3)',
-  warn: '#a15c00',
-  error: 'var(--danger)',
-};
+import { LEVEL_CLASS, logDetailBlocks, logDetailsText } from './system-logs.helpers';
 
-const formatTimestamp = (iso: string): string =>
-  new Date(iso).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+const MONO = 'font-[family-name:var(--mono)]';
+const EYEBROW = `${MONO} mt-3 text-[11px] uppercase tracking-[.1em] text-[var(--ink-4)]`;
+const BLOCK = `${MONO} mt-1 whitespace-pre-wrap break-words rounded-md border border-[var(--rule)] bg-[var(--card)] p-2.5 text-[11px] text-[var(--ink-2)]`;
 
-const rowDetails = (row: SystemLogRow): string | null => {
-  const parts: string[] = [];
-  if (row.requestId) parts.push(`requestId: ${row.requestId}`);
-  if (row.profileId) parts.push(`profileId: ${row.profileId}`);
-  if (row.context && Object.keys(row.context).length > 0) {
-    parts.push(`context: ${JSON.stringify(row.context, null, 2)}`);
-  }
-  if (row.error) {
-    parts.push(
-      `error: ${row.error.type ?? 'Error'}: ${row.error.message ?? ''}` +
-        (row.error.stack ? `\n${row.error.stack}` : '')
-    );
-  }
-  return parts.length > 0 ? parts.join('\n\n') : null;
-};
+type Props = { row: SystemLogRow };
 
-type Props = {
-  row: SystemLogRow;
-  isFirst: boolean;
-};
+export const SystemLogsTableRow = ({ row }: Props) => {
+  const t = useTranslations('SystemLogs');
+  const format = useFormatter();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
+  const blocks = logDetailBlocks(row);
 
-export const SystemLogsTableRow = ({ row, isFirst }: Props) => {
-  const details = rowDetails(row);
+  const copy = async () => {
+    if (!blocks) return;
+    await navigator.clipboard.writeText(logDetailsText(blocks));
+    setIsCopied(true);
+  };
+
   return (
-    <div
+    <li
       data-testid={`system-log-${row.id}`}
-      style={{
-        padding: '12px 22px',
-        borderTop: isFirst ? 'none' : '1px solid var(--rule)',
-      }}
+      className="overflow-hidden rounded-[10px] border border-[var(--rule)] bg-[var(--card)] md:rounded-none md:border-0 md:border-t md:first:border-t-0"
     >
-      <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 md:flex-nowrap md:px-[22px]">
         <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.1em',
-            color: levelColor[row.level],
-            minWidth: 44,
-          }}
+          className={cn(
+            MONO,
+            'min-w-[88px] text-[11px] uppercase tracking-[.1em]',
+            LEVEL_CLASS[row.level]
+          )}
         >
-          {row.level}
+          {t(`levels.${row.level}`)}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-          {formatTimestamp(row.occurredAt)}
+        <span className={cn(MONO, 'ml-auto text-[11px] text-[var(--ink-4)] md:ml-0')}>
+          {format.dateTime(new Date(row.occurredAt), {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23',
+            timeZone: 'Europe/Warsaw',
+          })}
         </span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
+        <span
+          className={cn(
+            MONO,
+            'w-full break-all text-[11px] text-[var(--ink-3)] md:w-auto md:max-w-[220px]'
+          )}
+        >
           {row.prefix}
         </span>
+        <span className="w-full text-[13px] text-[var(--ink)] md:w-auto md:flex-1">
+          {row.message}
+        </span>
+        {blocks && (
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((open) => !open)}
+            className={cn(
+              MONO,
+              'min-h-11 text-[11px] uppercase tracking-[.1em] text-[var(--gold-2)] md:ml-auto md:min-h-0'
+            )}
+          >
+            {t('details')} {isOpen ? '▴' : '▾'}
+          </button>
+        )}
       </div>
-      <div style={{ marginTop: 4, fontFamily: 'var(--sans)', fontSize: 13 }}>{row.message}</div>
-      {details && (
-        <details style={{ marginTop: 6 }}>
-          <summary
-            className="max-md:py-[15px]"
-            style={{
-              cursor: 'pointer',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-4)',
-              textTransform: 'uppercase',
-              letterSpacing: '.1em',
-            }}
-          >
-            Details
-          </summary>
-          <pre
-            style={{
-              marginTop: 6,
-              padding: '10px 12px',
-              background: 'var(--paper)',
-              border: '1px solid var(--rule)',
-              borderRadius: 6,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-            }}
-          >
-            {details}
-          </pre>
-        </details>
+      {blocks && isOpen && (
+        <div className="border-t border-[var(--rule)] bg-[var(--paper)] px-4 py-3.5 md:px-[22px]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-[var(--ink-4)]">
+            <span>
+              {t('request')}{' '}
+              <span className={cn(MONO, 'break-all text-[var(--ink-3)]')}>
+                {blocks.requestId ?? '—'}
+              </span>
+            </span>
+            <span>
+              {t('profile')}{' '}
+              <span className={cn(MONO, 'break-all text-[var(--ink-3)]')}>
+                {blocks.profileId ?? '—'}
+              </span>
+            </span>
+            <Button variant="outline" size="sm" className="ml-auto" onClick={copy}>
+              {isCopied ? t('copied') : t('copy')}
+            </Button>
+          </div>
+          {blocks.context && (
+            <>
+              <div className={EYEBROW}>{t('context')}</div>
+              <pre className={BLOCK}>{blocks.context}</pre>
+            </>
+          )}
+          {blocks.error && (
+            <>
+              <div className={EYEBROW}>{t('error')}</div>
+              <pre className={BLOCK}>{blocks.error}</pre>
+            </>
+          )}
+        </div>
       )}
-    </div>
+    </li>
   );
 };
