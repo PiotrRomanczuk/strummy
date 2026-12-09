@@ -17,12 +17,14 @@ export async function resolveCalcomTeacherId(admin: AdminClient): Promise<string
     throw new Error('Cal.com webhook: CALCOM_TEACHER_PROFILE_ID is not set to a profile id');
   }
 
+  // Roles live on profiles (is_teacher / is_admin). user_roles is a retired table nothing writes any more, so a
+  // lookup there refused every booking once the old rows were gone (OpenProject 1454).
   const { data, error } = await admin
-    .from('user_roles')
-    .select('profile_id')
-    .eq('profile_id', parsed.data)
-    .in('role', ['teacher', 'admin'])
-    .limit(1)
+    .from('profiles')
+    .select('id')
+    .eq('id', parsed.data)
+    .or('is_teacher.eq.true,is_admin.eq.true')
+    .is('deleted_at', null)
     .maybeSingle();
 
   if (error || !data) {
