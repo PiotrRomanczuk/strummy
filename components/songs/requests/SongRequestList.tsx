@@ -6,6 +6,7 @@ import type { SongRequestWithStudent } from '@/schemas/SongRequestSchema';
 
 import type { SongRequestDecision } from './SongRequestActions';
 import { SongRequestCard } from './SongRequestCard';
+import { SongRequestEmpty } from './SongRequestStates';
 
 /**
  * The pending queue. A decided card stays where it was (the page only lists pending requests, so it would
@@ -22,6 +23,10 @@ export function SongRequestList({ requests }: { requests: SongRequestWithStudent
       else delete next[id];
       return next;
     });
+
+  // The empty state lives here, not in the page: deciding the last request empties the server's list,
+  // and the card that was just decided must stay on screen with its "Undo".
+  if (shown.length === 0) return <SongRequestEmpty />;
 
   return (
     <div className="space-y-3">

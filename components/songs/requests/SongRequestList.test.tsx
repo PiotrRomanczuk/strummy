@@ -52,6 +52,19 @@ beforeEach(() => {
 });
 
 describe('SongRequestList', () => {
+  it('says nothing is waiting when the queue is empty', () => {
+    setup([]);
+    expect(screen.getByText('Brak oczekujących próśb.')).toBeInTheDocument();
+  });
+
+  it('keeps the last decided card on screen instead of switching to the empty state', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Odrzuć' }));
+
+    expect(await screen.findByText('Odrzucona')).toBeInTheDocument();
+    expect(screen.queryByText('Brak oczekujących próśb.')).not.toBeInTheDocument();
+  });
+
   it('shows who asked, when, and the note in quotes', () => {
     setup();
     expect(screen.getByText(/Marta Kowalska/)).toBeInTheDocument();

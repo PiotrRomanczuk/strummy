@@ -5,10 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 
 import { getSongRequests } from '@/app/actions/song-requests';
 import { SongRequestList } from '@/components/songs/requests/SongRequestList';
-import {
-  SongRequestEmpty,
-  SongRequestLoadError,
-} from '@/components/songs/requests/SongRequestStates';
+import { SongRequestLoadError } from '@/components/songs/requests/SongRequestStates';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 /** Staff queue of the students' requests for songs that are not in the library yet. */
@@ -44,13 +41,7 @@ export default async function SongRequestsPage() {
         </p>
       </header>
 
-      {error ? (
-        <SongRequestLoadError />
-      ) : requests.length === 0 ? (
-        <SongRequestEmpty />
-      ) : (
-        <SongRequestList requests={requests} />
-      )}
+      {error ? <SongRequestLoadError /> : <SongRequestList requests={requests} />}
     </div>
   );
 }
