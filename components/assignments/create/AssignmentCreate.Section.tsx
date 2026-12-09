@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+
 type Props = {
   numeral: string;
   title: string;
@@ -35,15 +37,16 @@ export const AssignmentCreateSection = ({
         </div>
         <h2 className="mt-1 font-serif text-lg leading-tight font-medium">{title}</h2>
         {isCollapsible && (
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
             aria-expanded={isOpen}
             aria-controls={bodyId}
             onClick={() => setIsOpen((v) => !v)}
-            className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline-offset-2 hover:underline md:min-h-0"
+            className="mt-2"
           >
             {isOpen ? t('createFormCollapse') : t('createFormExpand')}
-          </button>
+          </Button>
         )}
       </div>
       <div id={bodyId} hidden={!isOpen} className="min-w-0">

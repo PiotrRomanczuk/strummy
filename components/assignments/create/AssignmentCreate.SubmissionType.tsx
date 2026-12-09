@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SubmissionTypeEnum, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 type Props = {
@@ -29,33 +29,20 @@ export const AssignmentSubmissionTypeToggle = ({ value, onChange, disabled }: Pr
       >
         {t('submissionTypeQuestion')}
       </span>
-      <div
-        role="radiogroup"
+      <ToggleGroup
+        type="single"
+        variant="segment"
         aria-labelledby="assignment-proof-label"
-        className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
+        value={value}
+        disabled={disabled}
+        onValueChange={(next) => next && onChange(next as SubmissionType)}
       >
-        {SubmissionTypeEnum.options.map((option) => {
-          const isSelected = value === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={disabled}
-              onClick={() => onChange(option)}
-              className={cn(
-                'min-h-11 rounded-md px-3 text-sm whitespace-nowrap transition-colors md:min-h-8',
-                isSelected
-                  ? 'bg-card font-medium text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {labels[option]}
-            </button>
-          );
-        })}
-      </div>
+        {SubmissionTypeEnum.options.map((option) => (
+          <ToggleGroupItem key={option} value={option}>
+            {labels[option]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
     </div>
   );
 };
