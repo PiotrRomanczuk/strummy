@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
-import { ROUND_FOCUS } from './chord-quiz.styles';
+import { Button } from '@/components/ui/button';
 
 export type QuizMode = 'random' | 'review';
 
@@ -17,21 +16,17 @@ export function ChordQuizModeToggle({ mode, dueCount, onChange }: Props) {
   return (
     <div className="mb-6 flex flex-wrap gap-1.5">
       {(['random', 'review'] as const).map((m) => (
-        <button
+        <Button
           key={m}
           type="button"
+          size="sm"
+          variant={mode === m ? 'default' : 'outline'}
           onClick={() => onChange(m)}
           aria-pressed={mode === m}
-          className={cn(
-            'min-h-11 rounded-full border px-3 text-xs md:min-h-8',
-            ROUND_FOCUS,
-            mode === m
-              ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-              : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--gold)]'
-          )}
+          className="rounded-full"
         >
           {m === 'random' ? t('quizModeRandom') : t('quizModeReviewCount', { count: dueCount })}
-        </button>
+        </Button>
       ))}
     </div>
   );

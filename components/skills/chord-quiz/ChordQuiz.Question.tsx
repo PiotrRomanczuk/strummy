@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ChordDiagram } from './ChordDiagram';
@@ -13,7 +14,6 @@ import {
   choiceTone,
   ROUND_CARD,
   ROUND_EYEBROW,
-  ROUND_FOCUS,
   ROUND_SERIF,
 } from './chord-quiz.styles';
 
@@ -64,14 +64,7 @@ export function ChordQuizQuestion({
           <p className={ROUND_EYEBROW}>
             {t('quizEyebrow', { current: questionNumber, total: totalQuestions })}
           </p>
-          <h1
-            className={cn(
-              ROUND_SERIF,
-              'mt-1.5 text-[26px] leading-[1.1] font-medium tracking-[-0.02em] md:text-4xl'
-            )}
-          >
-            {t('quizHeading')}
-          </h1>
+          <ListPageHeader title={t('quizHeading')} />
         </div>
         <div className={cn(ROUND_CARD, 'relative grid place-items-center overflow-hidden p-7')}>
           <div
@@ -90,16 +83,16 @@ export function ChordQuizQuestion({
           {question.options.map((option, i) => {
             const tone = choiceTone(revealed, option === correct, selected === option);
             return (
-              <button
+              <Button
                 key={option}
                 type="button"
+                variant="outline"
                 data-testid="quiz-choice"
                 disabled={revealed}
                 onClick={() => onSelect(option)}
                 aria-pressed={selected === option}
                 className={cn(
-                  'relative flex aspect-[1.6] w-full items-center justify-center gap-4 rounded-xl border p-2 text-left transition-colors md:aspect-auto md:justify-start md:px-5 md:py-4',
-                  ROUND_FOCUS,
+                  'relative h-auto aspect-[1.6] w-full justify-center gap-4 rounded-xl p-2 text-left md:aspect-auto md:justify-start md:px-5 md:py-4',
                   CHOICE_TONE[tone],
                   !revealed && 'cursor-pointer'
                 )}
@@ -127,7 +120,7 @@ export function ChordQuizQuestion({
                   size={16}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             );
           })}
         </div>
