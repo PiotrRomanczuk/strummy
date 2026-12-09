@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { ChordShape } from '@/lib/music-theory/chord-shape';
 import type { ChordTile } from '@/lib/services/chord-map';
@@ -18,10 +19,7 @@ type Props = {
 };
 
 const TILE =
-  'flex w-full min-w-0 flex-col items-start gap-0.5 rounded-[10px] border px-2.5 pb-2 pt-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]';
-const KNOWN = 'border-[var(--gold)] bg-[var(--gold-tint)] text-[var(--ink)]';
-const UNKNOWN =
-  'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--ink-4)]';
+  'h-auto w-full min-w-0 flex-col items-start justify-start gap-0.5 px-2.5 pb-2 pt-2.5 text-left font-normal';
 
 /** Every shape of the catalogue; a tile toggles "I know this one". */
 export function ChordMapTiles({ tiles, baseline, isStaff, onToggle, className }: Props) {
@@ -39,11 +37,12 @@ export function ChordMapTiles({ tiles, baseline, isStaff, onToggle, className }:
           const isWhatIf = tile.isKnown !== baseline.has(tile.shape);
           return (
             <li key={tile.shape} className="min-w-0">
-              <button
+              <Button
                 type="button"
+                variant={tile.isKnown ? 'secondary' : 'outline'}
                 aria-pressed={tile.isKnown}
                 onClick={() => onToggle(tile.shape)}
-                className={`${TILE} ${tile.isKnown ? KNOWN : UNKNOWN} ${isWhatIf ? 'border-dashed' : ''}`}
+                className={`${TILE} ${isWhatIf ? 'border-dashed' : ''}`}
               >
                 <span className="font-[family-name:var(--serif)] text-[28px] font-medium leading-none">
                   {tile.shape}
@@ -58,7 +57,7 @@ export function ChordMapTiles({ tiles, baseline, isStaff, onToggle, className }:
                       ? tPlain('tileGain', { count: tile.gain })
                       : ''}
                 </span>
-              </button>
+              </Button>
             </li>
           );
         })}

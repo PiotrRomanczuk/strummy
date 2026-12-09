@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import type { ChordShape } from '@/lib/music-theory/chord-shape';
 import { buildChordMap, type ChordMapSong } from '@/lib/services/chord-map';
 
@@ -68,14 +69,14 @@ export function ChordMap({ songs, knownShapes, knownSongCount, studentName, stud
         <p className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--gold-2)]">
           {t('eyebrow')}
         </p>
-        <h1 className="m-0 font-[family-name:var(--serif)] text-3xl font-medium tracking-[-0.02em]">
-          {studentName ? t('titleStaff', { name: studentName }) : t('title')}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[var(--ink-3)]">
-          {knownShapes.length === 0
-            ? tText('leadNoSongs')
-            : tText('lead', { songs: knownSongCount })}
-        </p>
+        <ListPageHeader
+          title={studentName ? t('titleStaff', { name: studentName }) : t('title')}
+          subtitle={
+            knownShapes.length === 0
+              ? tText('leadNoSongs')
+              : tText('lead', { songs: knownSongCount })
+          }
+        />
       </header>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">

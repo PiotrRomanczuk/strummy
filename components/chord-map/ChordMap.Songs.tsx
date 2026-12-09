@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { ChordMapSong } from '@/lib/services/chord-map';
 
@@ -51,13 +52,15 @@ export function ChordMapSongs({ title, songs, emptyText, className }: Props) {
         </ul>
       )}
       {songs.length > SONGS_SHOWN && !isExpanded && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           onClick={() => setIsExpanded(true)}
-          className="self-start rounded-md px-4 py-3 text-xs font-medium text-[var(--gold-2)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--gold)] sm:px-5"
+          className="self-start px-4 sm:px-5"
         >
           {t('showAll', { count: songs.length })}
-        </button>
+        </Button>
       )}
     </Card>
   );

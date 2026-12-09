@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import type { ChordShape } from '@/lib/music-theory/chord-shape';
@@ -41,11 +42,12 @@ export function ChordMapNext({ next, focus, isStaff, onFocus, className }: Props
             const isFocused = row.shape === focus;
             return (
               <li key={row.shape}>
-                <button
+                <Button
                   type="button"
+                  variant={isFocused ? 'secondary' : 'ghost'}
                   aria-pressed={isFocused}
                   onClick={() => onFocus(isFocused ? null : row.shape)}
-                  className={`grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--rule)] px-1.5 py-2.5 text-left hover:bg-[var(--rule-2)] focus-visible:outline-2 focus-visible:outline-[var(--gold)] ${isFocused ? 'bg-[var(--gold-tint)] shadow-[inset_2px_0_0_var(--gold)]' : ''}`}
+                  className="grid h-auto w-full grid-cols-[44px_minmax(0,1fr)_auto] justify-items-start gap-3 rounded-none px-1.5 py-2.5 text-left font-normal whitespace-normal"
                 >
                   <span className="font-[family-name:var(--mono)] text-sm">{row.shape}</span>
                   <Progress
@@ -56,7 +58,7 @@ export function ChordMapNext({ next, focus, isStaff, onFocus, className }: Props
                   <span className="font-[family-name:var(--mono)] text-xs tabular-nums">
                     {tPlain('nextGain', { count: row.songs.length })}
                   </span>
-                </button>
+                </Button>
               </li>
             );
           })}
