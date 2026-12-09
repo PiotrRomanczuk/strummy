@@ -336,9 +336,15 @@
    the board itself stays intrinsically wide and scrolls inside fb-board. */
 .theme-strummy .ui-fret-layout {
   display: grid;
-  grid-template-columns: minmax(230px, 272px) minmax(0, 1fr) minmax(210px, 248px);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+/* Two columns: the rail spans the board row and the cards row beneath it. */
+@media (min-width: 861px) {
+  .theme-strummy .ui-fret-layout > :nth-child(1) {
+    grid-row: span 2;
+  }
 }
 /* Board header: title block left, style switch right; wraps before it squeezes. */
 .theme-strummy .ui-fb-header {
@@ -367,7 +373,7 @@
 /* Diatonic chords + shareable link sit side by side under the board. */
 .theme-strummy .ui-fb-insights {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 /* Segmented controls (mode / accidental / style). */
@@ -1207,40 +1213,6 @@
   }
 }
 
-/* Fretboard on phones (Claude Design "Fretboard Explorer Mobile"): a title bar
-   with a Controls toggle, the neck, the notes, the key grid. The rest of the
-   control rail, the insights and the info rail open from Controls. */
-@media (max-width: 767px) {
-  .theme-strummy .ui-fret-page {
-    padding: 0 16px 40px !important;
-  }
-  .theme-strummy .ui-fb-mobilebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 -16px 14px;
-    padding: 10px 16px 12px;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-  }
-  /* The mobile bar carries the title, so only the header's title block goes;
-     the board-finish picker stays and opens with the rest of Controls (it was
-     unreachable on phones while the whole header was hidden). */
-  .theme-strummy .ui-fret-page .ui-fb-header-title {
-    display: none;
-  }
-  .theme-strummy .ui-fret-page[data-controls='false'] .ui-fb-header,
-  .theme-strummy
-    .ui-fret-page[data-controls='false']
-    [data-testid='fb-controls']
-    > :not(.ui-fb-keygroup),
-  .theme-strummy .ui-fret-page[data-controls='false'] [data-testid='fb-info'],
-  .theme-strummy .ui-fret-page[data-controls='false'] .ui-fb-insights {
-    display: none !important;
-  }
-}
-
 /* Notifications activity feed: a framed card on desktop, edge to edge on
    phones as in the Claude Design mobile pane. */
 .theme-strummy .ui-notif-card {
@@ -1541,6 +1513,7 @@
   .theme-strummy .ui-tap,
   .theme-strummy .ui-chip,
   .theme-strummy .ui-fb-seg,
+  .theme-strummy .ui-fb-chip,
   .theme-strummy .ui-song-level-btn {
     min-height: 44px;
     min-width: 44px;
