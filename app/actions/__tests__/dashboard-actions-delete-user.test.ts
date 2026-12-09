@@ -64,8 +64,8 @@ jest.mock('@/lib/supabase/admin', () => ({
 }));
 
 const ADMIN_AUTH_ID = 'auth-admin-1';
-const ADMIN_PROFILE_ID = 'profile-admin-1';
-const TARGET_PROFILE_ID = 'profile-target-1';
+const ADMIN_PROFILE_ID = 'a0000000-1111-4111-8111-000000000001';
+const TARGET_PROFILE_ID = 'a0000000-2222-4222-8222-000000000002';
 const TARGET_AUTH_ID = 'auth-target-1';
 
 describe('deleteUser - Authorization & Self-Protection', () => {

@@ -583,7 +583,7 @@ describe('Authorization Edge Cases', () => {
 
 describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () => {
   const teacherId = '723e4567-e89b-12d3-a456-426614174006';
-  const shadowProfileId = 'shadow-profile-id-c20ae208';
+  const shadowProfileId = 'c20ae208-1111-4111-8111-000000000001';
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -831,13 +831,13 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it("refuses a teacher inviting another teacher's student, before any admin read", async () => {
     mockCanActOnStudent.mockResolvedValue(false);
 
-    await expect(sendUserInvite('other-teachers-student')).rejects.toThrow(
+    await expect(sendUserInvite('0b1e7a11-2222-4222-8222-000000000002')).rejects.toThrow(
       'You can only invite your own students'
     );
     expect(mockCanActOnStudent).toHaveBeenCalledWith(
       expect.anything(),
       { profileId: 'teacher-profile', isAdmin: false },
-      'other-teachers-student'
+      '0b1e7a11-2222-4222-8222-000000000002'
     );
     expect(mockAdminSelect).not.toHaveBeenCalled();
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
@@ -846,9 +846,9 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it("refuses inviteShadowUser for another teacher's student without writing invite_email", async () => {
     mockCanActOnStudent.mockResolvedValue(false);
 
-    await expect(inviteShadowUser('other-teachers-student', 'x@example.com')).rejects.toThrow(
-      'You can only invite your own students'
-    );
+    await expect(
+      inviteShadowUser('0b1e7a11-2222-4222-8222-000000000002', 'x@example.com')
+    ).rejects.toThrow('You can only invite your own students');
     expect(mockRlsUpdate).not.toHaveBeenCalled();
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
@@ -856,7 +856,7 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it('lets a teacher invite their own student', async () => {
     mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
 
-    await expect(sendUserInvite('own-student')).resolves.toEqual(
+    await expect(sendUserInvite('0b1e7a11-3333-4333-8333-000000000003')).resolves.toEqual(
       expect.objectContaining({ success: true })
     );
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
@@ -872,7 +872,7 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
     mockCanActOnStudent.mockResolvedValue(false);
     mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
 
-    await expect(sendUserInvite('any-student')).resolves.toEqual(
+    await expect(sendUserInvite('0b1e7a11-4444-4444-8444-000000000004')).resolves.toEqual(
       expect.objectContaining({ success: true })
     );
     expect(mockCanActOnStudent).not.toHaveBeenCalled();
