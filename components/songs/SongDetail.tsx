@@ -184,13 +184,14 @@ export const SongDetail = async ({
   );
 
   return (
-    <div className="min-h-full bg-[var(--ivory)] pb-[60px] text-[13px] leading-[1.4] text-[var(--ink)]">
+    <div className="min-h-full bg-[var(--ivory)] pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-[60px] text-[13px] leading-[1.4] text-[var(--ink)]">
       <SongHero
         song={song}
         canEdit={canEdit}
         canOpenCard={canSeeProduction || viewerEntry !== null}
         studentCount={isStaffViewer ? stats.assignedTo : undefined}
         wantToLearn={canPickToLearn ? wantToLearnState(viewerEntry) : undefined}
+        canSetSongOfTheWeek={admin !== null}
       />
 
       {overview}
