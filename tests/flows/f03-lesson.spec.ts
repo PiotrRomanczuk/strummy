@@ -75,11 +75,11 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
     await page.locator('#lesson-title').fill(weeklyTitle);
     await setLessonWhen(page, '2030-04-01T10:00');
 
-    // The repeat control is a checkbox that reveals the week count.
-    await page.getByTestId('lesson-repeat-weekly-checkbox').check();
+    // The repeat control is a toggle button that reveals the week count.
+    await page.getByTestId('lesson-repeat-weekly-checkbox').click();
     await expect(page.getByTestId('lesson-repeat-weeks-select')).toBeVisible();
     await page.getByTestId('lesson-repeat-weeks-select').selectOption('4');
-    await page.getByRole('button', { name: 'Schedule lesson' }).click();
+    await page.getByRole('button', { name: 'Schedule 4 lessons' }).click();
     // A series has no single lesson to land on: back to the list.
     await page.waitForURL(/\/dashboard\/lessons$/, { timeout: 30_000 });
 
