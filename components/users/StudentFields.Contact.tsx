@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 import { StudentFormCard } from './StudentFormCard';
 import { StudentField, type StudentSectionProps } from './student-fields.shared';
-import { fieldRowClass, inputClass, invalidInputClass } from './student-fields.styles';
+import { fieldRowClass } from './student-fields.styles';
 
 type Props = StudentSectionProps & {
   /** Edit context manages the invite email via the dedicated invite flow. */
@@ -50,36 +51,36 @@ export const StudentFieldsContact = ({
             hint={t('fieldsContactStudentEmailHint')}
             error={errors?.studentEmail}
           >
-            <input
+            <Input
               type="email"
               value={values.studentEmail}
               onChange={(e) => onChange('studentEmail', e.target.value)}
               placeholder={t('fieldsContactStudentEmailPlaceholder')}
               aria-invalid={Boolean(errors?.studentEmail)}
-              className={cn(inputClass, errors?.studentEmail && invalidInputClass)}
             />
           </StudentField>
         )}
         <StudentField label={t('fieldsContactStudentPhoneLabel')}>
-          <input
+          <Input
             type="tel"
             value={values.phone}
             onChange={(e) => onChange('phone', e.target.value)}
             placeholder={t('fieldsContactStudentPhonePlaceholder')}
             maxLength={50}
-            className={inputClass}
           />
         </StudentField>
       </div>
 
-      <button
+      <Button
         type="button"
+        variant="link"
+        size="sm"
         aria-expanded={isGuardianOpen}
         onClick={() => setIsGuardianOpen((v) => !v)}
-        className="self-start py-1 text-left text-[13px] text-[var(--gold-2)] underline-offset-2 hover:underline max-md:min-h-11"
+        className="self-start px-0"
       >
         {isGuardianOpen ? t('fieldsContactGuardianHide') : t('fieldsContactGuardianShow')}
-      </button>
+      </Button>
 
       {isGuardianOpen && (
         <div className={fieldRowClass}>
@@ -87,22 +88,20 @@ export const StudentFieldsContact = ({
             label={t('fieldsContactParentNameLabel')}
             hint={t('fieldsContactParentNameHint')}
           >
-            <input
+            <Input
               value={values.parentName}
               onChange={(e) => onChange('parentName', e.target.value)}
               placeholder={t('fieldsContactParentNamePlaceholder')}
               maxLength={200}
-              className={inputClass}
             />
           </StudentField>
           <StudentField label={t('fieldsContactParentEmailLabel')} error={errors?.parentEmail}>
-            <input
+            <Input
               type="email"
               value={values.parentEmail}
               onChange={(e) => onChange('parentEmail', e.target.value)}
               placeholder={t('fieldsContactParentEmailPlaceholder')}
               aria-invalid={Boolean(errors?.parentEmail)}
-              className={cn(inputClass, errors?.parentEmail && invalidInputClass)}
             />
           </StudentField>
         </div>
