@@ -67,6 +67,14 @@ describeIfRls('calendar sync conflicts — own lessons only, on the real databas
       expect(await countPendingConflicts(await createClient(), fx.teacherA.id)).toBe(0);
     });
 
+    it('a failed read gives no count and no ownership, not a wrong answer', async () => {
+      await actAs(fx.teacherA);
+      const supabase = await createClient();
+      // A malformed uuid makes Postgres reject the query (22P02).
+      expect(await countPendingConflicts(supabase, 'not-a-uuid')).toBeNull();
+      expect(await isConflictOwnedBy(supabase, 'not-a-uuid', fx.teacherA.id)).toBe(false);
+    });
+
     it('an empty profile id counts nothing', async () => {
       await actAs(fx.teacherA);
       expect(await countPendingConflicts(await createClient(), '')).toBe(0);
