@@ -907,7 +907,28 @@
     "sectionModalChords": "Akordy",
     "sectionModalLyrics": "Tekst",
     "sectionModalDelete": "Usuń sekcję",
-    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć."
+    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć.",
+    "listV2": {
+      "requestsButton": "Prośby uczniów",
+      "missingButton": "Bez nagrania",
+      "colKeyShort": "Ton.",
+      "sortAria": "Sortuj utwory",
+      "sortNewest": "Sort: Najnowsze",
+      "sortOldest": "Sort: Najstarsze",
+      "sortTitle": "Sort: Tytuł A–Z",
+      "sortTitleDesc": "Sort: Tytuł Z–A",
+      "sortAuthorAsc": "Sort: Autor A–Z",
+      "sortAuthorDesc": "Sort: Autor Z–A",
+      "sortLevelAsc": "Sort: Poziom rosnąco",
+      "sortLevelDesc": "Sort: Poziom malejąco",
+      "sortKeyAsc": "Sort: Tonacja A–Z",
+      "sortKeyDesc": "Sort: Tonacja Z–A",
+      "filterAuthorLabel": "Autor",
+      "filterSearchLabel": "Szukaj",
+      "emptyLibraryTitle": "Brak utworów w bibliotece.",
+      "emptyLibraryHint": "Dodaj pierwszy, aby zacząć.",
+      "emptyNoMatchTitle": "Żaden utwór nie pasuje do bieżących filtrów."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",

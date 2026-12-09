@@ -907,7 +907,28 @@
     "sectionModalChords": "Chords",
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
-    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "listV2": {
+      "requestsButton": "Student requests",
+      "missingButton": "No recording",
+      "colKeyShort": "Key",
+      "sortAria": "Sort songs",
+      "sortNewest": "Sort: Newest",
+      "sortOldest": "Sort: Oldest",
+      "sortTitle": "Sort: Title A–Z",
+      "sortTitleDesc": "Sort: Title Z–A",
+      "sortAuthorAsc": "Sort: Author A–Z",
+      "sortAuthorDesc": "Sort: Author Z–A",
+      "sortLevelAsc": "Sort: Level ascending",
+      "sortLevelDesc": "Sort: Level descending",
+      "sortKeyAsc": "Sort: Key A–Z",
+      "sortKeyDesc": "Sort: Key Z–A",
+      "filterAuthorLabel": "Author",
+      "filterSearchLabel": "Search",
+      "emptyLibraryTitle": "No songs in the library yet.",
+      "emptyLibraryHint": "Add the first one to get started.",
+      "emptyNoMatchTitle": "No songs match the current filters."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",

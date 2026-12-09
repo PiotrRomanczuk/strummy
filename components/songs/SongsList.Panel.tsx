@@ -45,13 +45,13 @@ export const SongsListPanel = async ({
     >
       <SongsListPanelHero song={song} title={title} t={t} />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="flex flex-col gap-4">
         <UsageCard stats={usage} />
         <LearnersCard learners={learners} />
       </div>
 
       {canPickToLearn && (
-        <div style={{ marginTop: 18 }}>
+        <div className="mt-[18px]">
           <WantToLearnButton
             songId={song.id}
             initial={isInRepertoire ? { kind: 'added-locked' } : { kind: 'absent' }}
