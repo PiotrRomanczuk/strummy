@@ -38,6 +38,7 @@ export const AssignmentCreateSection = ({
         <h2 className="mt-1 font-serif text-lg leading-tight font-medium">{title}</h2>
         {isCollapsible && (
           <Button
+            type="button"
             variant="link"
             size="sm"
             aria-expanded={isOpen}

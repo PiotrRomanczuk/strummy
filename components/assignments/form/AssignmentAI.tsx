@@ -86,7 +86,7 @@ export function AssignmentAI({
         <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           {t('aiWriting')}
-          <Button variant="link" size="sm" onClick={aiStream.cancel}>
+          <Button type="button" variant="link" size="sm" onClick={aiStream.cancel}>
             {t('aiCancel')}
           </Button>
         </div>
