@@ -1,0 +1,15 @@
+[Unit]
+Description=Strummy — drain the notification queue (prod) every 10 minutes
+
+[Timer]
+# :05, :15, … :55. The minute is not what keeps drains apart: Vercel Hobby
+# starts the daily dispatcher at any minute of 06:xx. The drain holds a
+# database lease (lib/notifications/queue-drain.ts), so whichever call comes
+# second sends nothing and answers skipped:true.
+OnCalendar=*-*-* *:05/10:00
+AccuracySec=30s
+# No Persistent: the next run is at most 10 minutes away.
+Unit=strummy-notification-queue.service
+
+[Install]
+WantedBy=timers.target

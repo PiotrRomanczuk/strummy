@@ -3,8 +3,8 @@
 import { useState, FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { resetPassword } from '@/app/auth/actions';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { AuthField } from './AuthField';
 import FormAlert from '@/components/shared/FormAlert';
 import { ForgotPasswordSchema } from '@/schemas/AuthSchema';
 import { AuthAccent, AuthHeader } from './AuthLayout';
@@ -96,32 +96,23 @@ export default function ForgotPasswordForm({ onSuccess }: ForgotPasswordFormProp
         subtitle={t('forgotSubtitle')}
       />
 
-      <div className="space-y-2">
-        <Label htmlFor="email">{t('email')}</Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          value={email}
-          onChange={handleEmailChange}
-          onBlur={() => setTouched(true)}
-          required
-          placeholder="you@example.com"
-          aria-invalid={!!fieldError}
-          className={fieldError ? 'border-destructive' : ''}
-        />
-        {fieldError && (
-          <p className="text-sm text-destructive" role="alert">
-            {fieldError}
-          </p>
-        )}
-      </div>
+      <AuthField
+        id="email"
+        label={t('email')}
+        type="email"
+        value={email}
+        onChange={handleEmailChange}
+        onBlur={() => setTouched(true)}
+        required
+        placeholder="you@example.com"
+        error={fieldError ?? undefined}
+      />
 
       {error && <FormAlert type="error" message={error} />}
 
-      <button type="submit" disabled={loading} className="ui-auth-primary">
+      <Button type="submit" size="lg" className="w-full" loading={loading}>
         {loading ? t('sending') : t('sendResetLink')}
-      </button>
+      </Button>
 
       <p
         style={{
