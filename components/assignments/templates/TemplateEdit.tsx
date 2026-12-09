@@ -55,12 +55,16 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
       description: description.trim() || null,
       checklist: sanitizeChecklist(checklist),
     };
-    const result =
+    // A rejected call (network, 500) resolves to null instead of leaving the form locked.
+    const result = await (
       mode === 'edit' && initial
-        ? await updateAssignmentTemplate({ id: initial.id, ...fields })
-        : await createAssignmentTemplate({ ...fields, teacher_id: teacherId });
-    if ('error' in result) {
-      setError(t(`actionErrors.${result.error}`));
+        ? updateAssignmentTemplate({ id: initial.id, ...fields })
+        : createAssignmentTemplate({ ...fields, teacher_id: teacherId })
+    ).catch(() => null);
+    if (!result || 'error' in result) {
+      setError(
+        result ? t(`templateActionErrors.${result.error}`) : t('templateEditSaveFailedFallback')
+      );
       setIsSaving(false);
       return;
     }
@@ -72,9 +76,11 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
     if (!initial) return;
     setIsSaving(true);
     setError('');
-    const result = await deleteAssignmentTemplate(initial.id);
-    if ('error' in result) {
-      setError(t(`actionErrors.${result.error}`));
+    const result = await deleteAssignmentTemplate(initial.id).catch(() => null);
+    if (!result || 'error' in result) {
+      setError(
+        result ? t(`templateActionErrors.${result.error}`) : t('templateEditDeleteFailedFallback')
+      );
       setIsSaving(false);
       return;
     }

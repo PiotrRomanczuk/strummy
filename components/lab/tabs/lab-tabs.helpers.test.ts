@@ -1,4 +1,11 @@
-import { firstGuitarTrack, midiNote, tabKind, techniquesLabel, tuningLabel } from './lab-tabs.helpers';
+import {
+  firstGuitarTrack,
+  midiNote,
+  tabKind,
+  tabRole,
+  techniquesLabel,
+  tuningLabel,
+} from './lab-tabs.helpers';
 
 describe('lab tab helpers', () => {
   it('names MIDI notes and reads a tuning low to high', () => {
@@ -19,6 +26,12 @@ describe('lab tab helpers', () => {
     expect(firstGuitarTrack([vocals, drums, guitar])).toBe(2);
     expect(firstGuitarTrack([drums, vocals])).toBe(1);
     expect(firstGuitarTrack([])).toBe(0);
+  });
+
+  it('maps instrument keys to translated roles, unknown ones to "other"', () => {
+    expect(tabRole('guitar')).toBe('guitar');
+    expect(tabRole('drums')).toBe('drums');
+    expect(tabRole('synth')).toBe('other');
   });
 
   it('accepts only known tab kinds', () => {
