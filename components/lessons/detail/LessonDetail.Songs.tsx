@@ -9,6 +9,7 @@ import { LessonSongAssign } from './LessonDetail.SongAssign';
 import { LessonSongNotes } from './LessonDetail.SongNotes';
 import { LessonSongStepper } from './LessonDetail.SongStepper';
 import { Card, CardHeader } from './LessonDetailPrimitives';
+import { lessonMono, lessonSerif } from './lesson-detail.styles';
 
 type SongRow = LessonDetail['songs'][number];
 
@@ -16,103 +17,61 @@ const SongEntry = ({
   song,
   lesson,
   canEdit,
-  isFirst,
   history,
+  keyLabel,
 }: {
   song: SongRow;
   lesson: LessonDetail;
   canEdit: boolean;
-  isFirst: boolean;
   history: SongHistoryEntry[];
+  keyLabel: string | null;
 }) => {
-  const meta = [song.author, song.releaseYear, song.key ? `Key ${song.key}` : null]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = [song.author, song.releaseYear, keyLabel].filter(Boolean).join(' · ');
   return (
-    <div
-      style={{
-        borderTop: isFirst ? '1px solid var(--rule)' : 'none',
-        borderBottom: '1px solid var(--rule)',
-        padding: '16px 0',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-        <div
-          aria-hidden="true"
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 6,
-            flex: '0 0 42px',
-            background: 'linear-gradient(135deg, var(--gold-dim), var(--gold-2))',
-            display: 'grid',
-            placeItems: 'center',
-            fontFamily: 'var(--serif)',
-            fontSize: 14,
-            fontWeight: 500,
-            color: '#fff',
-            boxShadow: 'inset 0 -1px 0 rgba(0,0,0,.2)',
-          }}
-        >
-          {song.key ?? '·'}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Link
-            href={`/dashboard/songs/${song.songId}`}
-            style={{
-              fontFamily: 'var(--serif)',
-              fontSize: 17,
-              fontWeight: 500,
-              fontStyle: 'italic',
-              letterSpacing: '-0.01em',
-              color: 'inherit',
-              textDecoration: 'none',
-            }}
-          >
-            {song.title}
-          </Link>
-          {meta && (
-            <div
-              style={{
-                color: 'var(--ink-4)',
-                fontSize: 12,
-                fontFamily: 'var(--mono)',
-                marginTop: 2,
-              }}
-            >
-              {meta}
-            </div>
-          )}
-          <div style={{ marginTop: 12 }}>
-            <LessonSongStepper
-              lessonId={lesson.id}
-              songId={song.songId}
-              initialStatus={song.status}
-              readOnly={!canEdit}
-            />
-          </div>
-          <LessonSongNotes
-            lessonId={lesson.id}
-            songId={song.songId}
-            initialNote={song.notes}
-            history={history}
-            canEdit={canEdit}
-          />
-        </div>
-        {canEdit && (
-          <LessonSongAssign
-            lessonId={lesson.id}
-            songId={song.songId}
-            songTitle={song.title}
-            studentId={lesson.studentId}
-          />
-        )}
+    <div className="flex flex-wrap items-start gap-x-3.5 gap-y-3 border-t border-[var(--rule-2)] px-6 py-4">
+      <div
+        aria-hidden="true"
+        className={`${lessonMono} grid size-10 shrink-0 place-items-center rounded-[9px] border border-[var(--gold-dim)] bg-[var(--gold-tint)] text-[13px] font-semibold text-[var(--gold-2)]`}
+      >
+        {song.key ?? '·'}
       </div>
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/dashboard/songs/${song.songId}`}
+          className={`${lessonSerif} text-[17px] font-medium italic tracking-[-0.01em] text-inherit no-underline hover:underline`}
+        >
+          {song.title}
+        </Link>
+        {meta && <div className="mt-0.5 text-xs text-[var(--ink-4)]">{meta}</div>}
+      </div>
+      {canEdit && (
+        <LessonSongAssign
+          lessonId={lesson.id}
+          songId={song.songId}
+          songTitle={song.title}
+          studentId={lesson.studentId}
+        />
+      )}
+      <div className="w-full">
+        <LessonSongStepper
+          lessonId={lesson.id}
+          songId={song.songId}
+          initialStatus={song.status}
+          readOnly={!canEdit}
+        />
+      </div>
+      <LessonSongNotes
+        lessonId={lesson.id}
+        songId={song.songId}
+        initialNote={song.notes}
+        history={history}
+        canEdit={canEdit}
+      />
     </div>
   );
 };
 
-/** Claude Design "Repertoire / Songs · N" card. */
+/** Claude Design "Repertuar / Utwory · N" card. */
 export const LessonSongsCard = async ({
   lesson,
   canEdit,
@@ -132,9 +91,7 @@ export const LessonSongsCard = async ({
         title={
           <>
             {t('songsTitle')}{' '}
-            <span style={{ color: 'var(--ink-4)', fontSize: 14, fontWeight: 400 }}>
-              · {lesson.songs.length}
-            </span>
+            <span className="text-sm font-normal text-[var(--ink-4)]">· {lesson.songs.length}</span>
           </>
         }
         action={
@@ -147,32 +104,19 @@ export const LessonSongsCard = async ({
           ) : undefined
         }
       />
-      <div style={{ padding: '4px 24px 20px' }}>
-        {lesson.songs.length === 0 && (
-          <div
-            style={{
-              padding: '28px 0',
-              textAlign: 'center',
-              color: 'var(--ink-4)',
-              fontStyle: 'italic',
-              fontFamily: 'var(--serif)',
-              fontSize: 16,
-            }}
-          >
-            {t('noSongsAttached')}
-          </div>
-        )}
-        {lesson.songs.map((song, i) => (
-          <SongEntry
-            key={song.songId}
-            song={song}
-            lesson={lesson}
-            canEdit={canEdit}
-            isFirst={i === 0}
-            history={songHistory[song.songId] ?? []}
-          />
-        ))}
-      </div>
+      {lesson.songs.length === 0 && (
+        <div className="px-6 pb-6 pt-2 text-sm text-[var(--ink-4)]">{t('noSongsAttached')}</div>
+      )}
+      {lesson.songs.map((song) => (
+        <SongEntry
+          key={song.songId}
+          song={song}
+          lesson={lesson}
+          canEdit={canEdit}
+          history={songHistory[song.songId] ?? []}
+          keyLabel={song.key ? t('songKey', { key: song.key }) : null}
+        />
+      ))}
     </Card>
   );
 };
