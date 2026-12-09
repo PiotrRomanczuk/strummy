@@ -7,7 +7,7 @@ jest.mock('@/app/actions/song-edit', () => ({
   updateSongAction: jest.fn(),
 }));
 
-jest.mock('../form/SongForm.SpotifyAccelerator', () => ({
+jest.mock('../form/spotify/SongForm.SpotifyAccelerator', () => ({
   SongFormSpotifyAccelerator: ({
     onAutoFill,
   }: {

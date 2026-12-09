@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { songChipBoxClass } from './song-form.styles';
+import { songChipBoxClass } from '../song-form.styles';
 
 type Beat = 'D' | 'U' | '-';
 

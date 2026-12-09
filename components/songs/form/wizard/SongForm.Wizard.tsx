@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 
-import { SONG_FORM_SECTIONS } from './song-form-sections.helpers';
+import { SONG_FORM_SECTIONS } from '../song-form-sections.helpers';
 import { WIZARD_STEPS } from './song-wizard.helpers';
 
 type HeaderProps = {

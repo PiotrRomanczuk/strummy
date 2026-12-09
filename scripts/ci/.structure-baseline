@@ -51,7 +51,7 @@ C13 components/navigation/NavigationShell.Desktop.tsx
 C13 components/onboarding/Onboarding.Controls.tsx
 C13 components/onboarding/Onboarding.Rail.tsx
 C13 components/onboarding/steps/StepStudio.Preview.tsx
-C13 components/songs/form/SongForm.Fields.Strumming.tsx
+C13 components/songs/form/fields/SongForm.Fields.Strumming.tsx
 C13 components/songs/SongPrimitives.tsx
 C13 components/songs/SongSidebar.tsx
 C13 components/users/CreateStudentForm.Preview.tsx

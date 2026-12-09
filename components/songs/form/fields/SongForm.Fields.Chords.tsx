@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ALL_CHORD_NAMES } from '@/lib/music-theory/chord-voicings';
-import { songChipBoxClass } from './song-form.styles';
+import { songChipBoxClass } from '../song-form.styles';
 
 /** Parses the DB's comma-separated `chords` string into a chip list. */
 export const parseChordsString = (chords: string): string[] =>

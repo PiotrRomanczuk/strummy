@@ -2,20 +2,20 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Field } from './Field';
-import { SongFormCoverUpload } from './SongForm.CoverUpload';
+import { Field } from './fields/Field';
+import { SongFormCoverUpload } from './fields/SongForm.CoverUpload';
 import { SongFormDuplicateWarning } from './SongForm.DuplicateWarning';
-import { SongFormFieldsChords } from './SongForm.Fields.Chords';
-import { SongFormFieldsDetails } from './SongForm.Fields.Details';
-import { SongFormFieldsExternal } from './SongForm.Fields.External';
-import { SongFormFieldsIdentity } from './SongForm.Fields.Identity';
-import { SongFormFieldsLyrics } from './SongForm.Fields.Lyrics';
-import { SongFormFieldsTabs } from './SongForm.Fields.Tabs';
+import { SongFormFieldsChords } from './fields/SongForm.Fields.Chords';
+import { SongFormFieldsDetails } from './fields/SongForm.Fields.Details';
+import { SongFormFieldsExternal } from './fields/SongForm.Fields.External';
+import { SongFormFieldsIdentity } from './fields/SongForm.Fields.Identity';
+import { SongFormFieldsLyrics } from './fields/SongForm.Fields.Lyrics';
+import { SongFormFieldsTabs } from './fields/SongForm.Fields.Tabs';
 import { SongFormSection } from './SongForm.Section';
-import { SongFormFieldsNotes } from './SongForm.Fields.Notes';
-import { SongFormFieldsStrumming } from './SongForm.Fields.Strumming';
-import { SongFormUltimateGuitarImport } from './SongForm.UltimateGuitarImport';
-import { wizardStepClass } from './song-wizard.helpers';
+import { SongFormFieldsNotes } from './fields/SongForm.Fields.Notes';
+import { SongFormFieldsStrumming } from './fields/SongForm.Fields.Strumming';
+import { SongFormUltimateGuitarImport } from './ultimate-guitar/SongForm.UltimateGuitarImport';
+import { wizardStepClass } from './wizard/song-wizard.helpers';
 import type { SongFormState } from './useSongFormState';
 
 type Errors = Partial<Record<string, string | undefined>>;

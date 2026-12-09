@@ -65,7 +65,7 @@
     "components/songs/SongHero.tsx#1",
     "components/songs/SongsList.Heading.tsx#1",
     "components/songs/form/SongForm.Header.tsx#1",
-    "components/songs/form/SongForm.Wizard.tsx#1",
+    "components/songs/form/wizard/SongForm.Wizard.tsx#1",
     "components/songs/links/SongLinkHeader.tsx#1",
     "components/songs/song-card/SongCardHeader.tsx#1",
     "components/theory/ChapterReader.Desktop.tsx#1",

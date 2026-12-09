@@ -10,10 +10,10 @@ import type { SongFormState as ActionState } from '@/schemas/SongFormSchema';
 import { SongFormAside } from './SongForm.Aside';
 import { SongFormHeader } from './SongForm.Header';
 import { SongFormSections } from './SongForm.Sections';
-import { SongFormSpotifyAccelerator } from './SongForm.SpotifyAccelerator';
-import { SongWizardFooter, SongWizardHeader } from './SongForm.Wizard';
-import { wizardStepClass } from './song-wizard.helpers';
-import { useSongWizard } from './useSongWizard';
+import { SongFormSpotifyAccelerator } from './spotify/SongForm.SpotifyAccelerator';
+import { SongWizardFooter, SongWizardHeader } from './wizard/SongForm.Wizard';
+import { wizardStepClass } from './wizard/song-wizard.helpers';
+import { useSongWizard } from './wizard/useSongWizard';
 import { useSongFormState } from './useSongFormState';
 import { useSongFormErrors } from './useSongFormErrors';
 

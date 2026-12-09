@@ -2,7 +2,7 @@
 
 import { useRef, useState, type MouseEvent } from 'react';
 
-import { firstInvalidWizardStep } from './song-form.helpers';
+import { firstInvalidWizardStep } from '../song-form.helpers';
 import { WIZARD_STEPS, firstErrorStep } from './song-wizard.helpers';
 
 /**
