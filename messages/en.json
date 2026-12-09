@@ -4064,6 +4064,10 @@
     "sources": {
       "recording": "recording",
       "backing": "backing track"
+    },
+    "loadError": {
+      "message": "Could not load the exercises.",
+      "retry": "Retry"
     }
   },
   "SongProgress": {
