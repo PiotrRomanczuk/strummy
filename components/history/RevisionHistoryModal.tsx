@@ -13,7 +13,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { formatLessonDateTime } from '@/components/lessons/lesson-format.helpers';
-import { lessonStatusLabel } from '@/components/lessons/detail/LessonDetailPrimitives';
 
 export type RevisionHistoryEntry = {
   id: string;
@@ -33,9 +32,16 @@ const statusOf = (data: Record<string, unknown> | null | undefined): string | nu
   typeof data?.status === 'string' ? data.status : null;
 
 /** Known lesson statuses read from the translations; any other value is shown as stored. */
+const STATUS_KEYS: Record<string, string> = {
+  SCHEDULED: 'statusScheduled',
+  IN_PROGRESS: 'statusInProgress',
+  COMPLETED: 'statusCompleted',
+  CANCELLED: 'statusCancelled',
+};
+
 const statusText = (status: string, t: Translate): string => {
-  const label = lessonStatusLabel(status, (key) => t(key));
-  return label === status ? status.replace(/_/g, ' ') : label;
+  const key = STATUS_KEYS[status.toUpperCase()];
+  return key ? t(key) : status.replace(/_/g, ' ');
 };
 
 /**
