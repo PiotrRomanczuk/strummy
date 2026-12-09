@@ -4,10 +4,20 @@ import { useTranslations } from 'next-intl';
 
 import { Input } from '@/components/ui/input';
 import { FieldMessage, Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 import { MAX_BPM, MIN_BPM, type PracticeFormErrors } from './practice-form.helpers';
 import type { RepertoireSongOption } from './PracticeLogForm';
 import { NO_SONG } from './usePracticeLogForm';
+
+/** Radix Select reserves the empty string, so "no song" travels as this value. */
+const NONE_VALUE = '__none__';
 
 type Props = {
   songs: RepertoireSongOption[];
@@ -72,20 +82,23 @@ export function PracticeLogFormSong({
           {t('songLabel')}{' '}
           <span className="font-normal text-muted-foreground">{t('optionalLabel')}</span>
         </Label>
-        <select
-          id="practice-song"
-          value={songId}
-          onChange={(e) => onSongChange(e.target.value)}
-          className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 md:text-sm dark:bg-input/30"
+        <Select
+          value={songId === NO_SONG ? NONE_VALUE : songId}
+          onValueChange={(next) => onSongChange(next === NONE_VALUE ? NO_SONG : next)}
         >
-          <option value={NO_SONG}>{t('noSongOption')}</option>
-          {songs.map((s) => (
-            <option key={s.songId} value={s.songId}>
-              {s.title}
-              {s.author ? ` — ${s.author}` : ''}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger id="practice-song" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE_VALUE}>{t('noSongOption')}</SelectItem>
+            {songs.map((s) => (
+              <SelectItem key={s.songId} value={s.songId}>
+                {s.title}
+                {s.author ? ` — ${s.author}` : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {songId !== NO_SONG && <BpmField bpm={bpm} onChange={onBpmChange} error={error} />}

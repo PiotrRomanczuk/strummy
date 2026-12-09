@@ -129,7 +129,8 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
 
-      await page.selectOption('#practice-song', seededSongId!);
+      await page.locator('#practice-song').click();
+      await page.getByRole('option', { name: new RegExp(BPM_SONG_TITLE) }).click();
       await expect(page.locator('label:has-text("BPM practiced")')).toBeVisible({ timeout: 5_000 });
       await expect(page.locator('#practice-bpm')).toBeVisible();
     });
@@ -140,7 +141,7 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
 
       const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
       await expect(historySection).toBeVisible({ timeout: 10_000 });
-      const bpmRow = historySection.locator('li', { hasText: 'E2E-BPM past session' }).first();
+      const bpmRow = historySection.locator('.ui-row', { hasText: 'E2E-BPM past session' }).first();
       await expect(bpmRow).toBeVisible({ timeout: 10_000 });
       await expect(bpmRow.locator('text=/80 BPM/')).toBeVisible();
     });
@@ -149,7 +150,8 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
 
-      await page.selectOption('#practice-song', seededSongId!);
+      await page.locator('#practice-song').click();
+      await page.getByRole('option', { name: new RegExp(BPM_SONG_TITLE) }).click();
       await page.fill('#practice-bpm', '90');
       await page.locator('button:has-text("15m")').click();
       await page.locator('textarea#practice-notes').fill('E2E-BPM new session');
@@ -161,7 +163,7 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.waitForLoadState('networkidle');
 
       const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
-      const newRow = historySection.locator('li', { hasText: 'E2E-BPM new session' }).first();
+      const newRow = historySection.locator('.ui-row', { hasText: 'E2E-BPM new session' }).first();
       await expect(newRow.locator('text=/90 BPM/')).toBeVisible({ timeout: 10_000 });
     });
   });

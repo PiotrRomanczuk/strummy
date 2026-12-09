@@ -2067,6 +2067,7 @@
     "removeButton": "Remove",
     "confirmRemoveTitle": "Remove this session?",
     "cancelButton": "Cancel",
+    "historyColumnSession": "Session",
     "emptyHistoryState": "No practice sessions yet. Log your first one in the form.",
     "songLabel": "Song",
     "optionalLabel": "(optional)",

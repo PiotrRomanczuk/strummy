@@ -159,7 +159,8 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
       timeout: 30_000,
     });
     await page.locator('button:has-text("10m")').click();
-    await page.locator('#practice-song').selectOption(songId);
+    await page.locator('#practice-song').click();
+    await page.getByRole('option', { name: new RegExp(SONG) }).click();
     await page.locator('textarea#practice-notes').fill(`Flow F07 logged ${RUN}`);
     await page.getByRole('button', { name: 'Log practice' }).click();
 

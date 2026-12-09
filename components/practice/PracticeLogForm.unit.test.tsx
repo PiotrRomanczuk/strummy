@@ -17,7 +17,19 @@ jest.mock('@/app/actions/practice', () => ({
 
 const songs = [{ songId: 's1', title: 'Wonderwall', author: 'Oasis' }];
 
+// Radix Select (the song picker) needs these jsdom gaps filled to open.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+});
+
 beforeEach(() => jest.clearAllMocks());
+
+const pickSong = (name: string) => {
+  fireEvent.keyDown(screen.getByLabelText(/Utwór/), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('option', { name }));
+};
 
 describe('PracticeLogForm', () => {
   it('shows the duration error under the field and does not save', () => {
@@ -30,7 +42,7 @@ describe('PracticeLogForm', () => {
   it('shows the BPM field only once a song is picked', () => {
     renderPolish(<PracticeLogForm songs={songs} />);
     expect(screen.queryByLabelText(/Ćwiczone BPM/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Utwór/), { target: { value: 's1' } });
+    pickSong('Wonderwall — Oasis');
     expect(screen.getByLabelText(/Ćwiczone BPM/)).toBeInTheDocument();
   });
 

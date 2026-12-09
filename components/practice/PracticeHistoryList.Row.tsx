@@ -4,10 +4,14 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import type { PracticeSessionWithSong } from '@/app/actions/practice';
+import { DataListActionCell, DataListRow } from '@/components/shared/DataList';
 
 import { PracticeHistoryDelete } from './PracticeHistoryList.Delete';
 import { durationParts } from './practice-format.helpers';
 import { sessionLine, whenLabel } from './practice-session-line.helpers';
+
+/** Session text, then the delete action (empty for older sessions). */
+export const PRACTICE_ROW_TEMPLATE = 'minmax(0, 1fr) auto';
 
 type Props = {
   session: PracticeSessionWithSong;
@@ -23,7 +27,7 @@ export function PracticeHistoryRow({ session, allowUndo }: Props) {
   const description = [title, t(key, values), whenLabel(session.created_at, locale, t)].join(' · ');
 
   return (
-    <li className="flex items-center justify-between gap-3 border-b border-[var(--rule)] px-4 py-3 last:border-b-0">
+    <DataListRow template={PRACTICE_ROW_TEMPLATE} dense mobileSplit>
       <div className="min-w-0 grow">
         {session.song ? (
           <Link
@@ -42,9 +46,11 @@ export function PracticeHistoryRow({ session, allowUndo }: Props) {
           {sessionLine(session, locale, t)}
         </div>
       </div>
-      {allowUndo && session.canUndo && (
-        <PracticeHistoryDelete sessionId={session.id} description={description} />
-      )}
-    </li>
+      <DataListActionCell>
+        {allowUndo && session.canUndo && (
+          <PracticeHistoryDelete sessionId={session.id} description={description} />
+        )}
+      </DataListActionCell>
+    </DataListRow>
   );
 }

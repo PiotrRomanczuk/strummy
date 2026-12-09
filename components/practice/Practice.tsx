@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import type { PracticeSessionWithSong, PracticeTotals } from '@/app/actions/practice';
 
 import { PracticeHistory } from './Practice.History';
@@ -36,17 +37,15 @@ export async function Practice({
   return (
     <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] text-[var(--ink)]">
       <div className="mb-5">
-        <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.12em] text-[var(--ink-4)]">
-          {t('eyebrow')}
-        </div>
-        <h1 className="m-0 font-[family-name:var(--serif)] text-[30px] font-medium tracking-[-0.02em]">
-          {t('pageTitle')}
-        </h1>
-        {!loadFailed && (
-          <p className="mb-0 mt-1 text-sm text-[var(--ink-3)]">
-            {t('summary', { count: totals.sessionCount, duration: t(key, values) })}
-          </p>
-        )}
+        <ListPageHeader
+          eyebrow={t('eyebrow')}
+          title={t('pageTitle')}
+          subtitle={
+            loadFailed
+              ? undefined
+              : t('summary', { count: totals.sessionCount, duration: t(key, values) })
+          }
+        />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">

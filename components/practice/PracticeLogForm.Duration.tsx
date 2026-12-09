@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 
 import { FieldMessage, Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DURATION_PRESETS } from '@/schemas/PracticeSessionSchema';
-import { cn } from '@/lib/utils';
 
 import { MAX_DURATION, MIN_DURATION } from './practice-form.helpers';
 
@@ -28,20 +28,16 @@ export const PracticeLogFormDuration = ({ value, onChange, hasError }: Props) =>
         className="flex flex-wrap gap-1.5"
       >
         {DURATION_PRESETS.map((preset) => (
-          <button
+          <Button
             key={preset}
             type="button"
+            size="sm"
+            variant={value === preset ? 'default' : 'outline'}
             aria-pressed={value === preset}
             onClick={() => onChange(preset)}
-            className={cn(
-              'ui-tap rounded-md border px-3 py-1.5 text-[12.5px] transition-colors max-md:min-h-11',
-              value === preset
-                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--gold)]'
-            )}
           >
             {preset}
-          </button>
+          </Button>
         ))}
         <Input
           type="number"

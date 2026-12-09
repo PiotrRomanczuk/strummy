@@ -2067,6 +2067,7 @@
     "removeButton": "Usuń",
     "confirmRemoveTitle": "Usunąć tę sesję?",
     "cancelButton": "Anuluj",
+    "historyColumnSession": "Sesja",
     "emptyHistoryState": "Brak zarejestrowanych sesji ćwiczeń. Zarejestruj swoją pierwszą w formularzu.",
     "songLabel": "Utwór",
     "optionalLabel": "(opcjonalnie)",

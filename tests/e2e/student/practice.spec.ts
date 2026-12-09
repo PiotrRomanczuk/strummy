@@ -105,7 +105,7 @@ test.describe('Student Practice Log', { tag: ['@student', '@practice'] }, () => 
     const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
     await expect(historySection).toBeVisible({ timeout: 10_000 });
 
-    const pastRow = historySection.locator('li', { hasText: 'E2E past session' }).first();
+    const pastRow = historySection.locator('.ui-row', { hasText: 'E2E past session' }).first();
     await expect(pastRow).toBeVisible({ timeout: 10_000 });
     // canUndo = false for yesterday's session — Remove button must not appear
     await expect(pastRow.getByRole('button', { name: 'Remove' })).not.toBeVisible();
@@ -138,7 +138,7 @@ test.describe('Student Practice Log', { tag: ['@student', '@practice'] }, () => 
 
     // Scope to History card and find the newly logged session
     const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
-    const newRow = historySection.locator('li', { hasText: 'E2E undo test session' }).first();
+    const newRow = historySection.locator('.ui-row', { hasText: 'E2E undo test session' }).first();
     const removeBtn = newRow.getByRole('button', { name: 'Remove' });
     await expect(removeBtn).toBeVisible({ timeout: 8_000 });
     await removeBtn.click();
@@ -154,7 +154,8 @@ test.describe('Student Practice Log', { tag: ['@student', '@practice'] }, () => 
     await page.waitForLoadState('networkidle');
 
     await page.locator('button:has-text("10m")').click();
-    await page.locator('#practice-song').selectOption(SONG_ID);
+    await page.locator('#practice-song').click();
+    await page.getByRole('option', { name: /E2E Practice Song/ }).click();
     await page.locator('textarea#practice-notes').fill('E2E song-linked undo session');
     await page.getByRole('button', { name: 'Log practice' }).click();
     await expect(page.locator('text=/Practice logged/i').first()).toBeVisible({ timeout: 10_000 });
@@ -180,7 +181,7 @@ test.describe('Student Practice Log', { tag: ['@student', '@practice'] }, () => 
     // 42703 (wrong table/column) and the delete silently failed in the UI.
     const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
     const newRow = historySection
-      .locator('li', { hasText: 'E2E song-linked undo session' })
+      .locator('.ui-row', { hasText: 'E2E song-linked undo session' })
       .first();
     const removeBtn = newRow.getByRole('button', { name: 'Remove' });
     await expect(removeBtn).toBeVisible({ timeout: 8_000 });
