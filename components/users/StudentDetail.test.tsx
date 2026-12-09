@@ -431,7 +431,7 @@ describe('StudentDetail', () => {
       )
     );
     expect(screen.getByText('Not scheduled')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Schedule lesson →/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Schedule now/ })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new?studentId=student-1'
     );
@@ -671,6 +671,8 @@ describe('StudentDetail', () => {
       parent: { linked: null, suggestedName: 'Jan Nowak', suggestedEmail: 'jan@example.com' },
     });
     const card = screen.getByTestId('student-parent');
+    expect(within(card).queryByLabelText("Parent's full name")).not.toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'Add →' }));
     expect(within(card).getByLabelText("Parent's full name")).toHaveValue('Jan Nowak');
     expect(within(card).getByLabelText("Parent's email")).toHaveValue('jan@example.com');
   });

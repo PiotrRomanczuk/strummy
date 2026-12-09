@@ -4,18 +4,60 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { endCollaboration } from '@/app/actions/teacher-student-links';
 
-import { Card, CardHeader } from './student-detail.shared';
+import { OV_LINK_DANGER, OvRow } from './StudentDetail.OverviewCard';
+
+type DialogProps = {
+  isOpen: boolean;
+  isPending: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onConfirm: () => void;
+};
+
+const EndDialog = ({ isOpen, isPending, onOpenChange, onConfirm }: DialogProps) => {
+  const t = useTranslations('Users');
+  return (
+    <AlertDialog open={isOpen} onOpenChange={(next) => !isPending && onOpenChange(next)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('collaborationConfirmPrompt')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('collaborationBody')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>{t('cancelButton')}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={isPending}
+            onClick={(event) => {
+              event.preventDefault();
+              onConfirm();
+            }}
+          >
+            {isPending ? t('collaborationEnding') : t('collaborationConfirmButton')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
 
 type Props = { studentId: string };
 
-/** The viewer teaches this student: lets them end the collaboration (#1073). */
+/** The viewer teaches this student: a row with "End…" that asks in a dialog before ending (#1073). */
 export const StudentCollaborationCard = ({ studentId }: Props) => {
   const t = useTranslations('Users');
   const router = useRouter();
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -25,7 +67,7 @@ export const StudentCollaborationCard = ({ studentId }: Props) => {
       const result = await endCollaboration({ studentId });
       if (result.error) {
         setError(t('collaborationErrorFallback'));
-        setIsConfirming(false);
+        setIsOpen(false);
         return;
       }
       router.push('/dashboard/users');
@@ -33,46 +75,27 @@ export const StudentCollaborationCard = ({ studentId }: Props) => {
   };
 
   return (
-    <Card>
-      <CardHeader eyebrow={t('collaborationEyebrow')} title={t('collaborationTitle')} />
-      <div className="flex flex-col gap-3 px-6 pb-6" data-testid="student-collaboration">
-        <p className="text-sm text-[var(--ink-3)]">{t('collaborationBody')}</p>
-        {isConfirming ? (
-          <ConfirmRow
-            isPending={isPending}
-            onConfirm={handleEnd}
-            onCancel={() => setIsConfirming(false)}
-          />
-        ) : (
-          <div>
-            <Button size="sm" variant="outline" onClick={() => setIsConfirming(true)}>
-              {t('collaborationEndButton')}
-            </Button>
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
-    </Card>
-  );
-};
-
-type ConfirmRowProps = { isPending: boolean; onConfirm: () => void; onCancel: () => void };
-
-const ConfirmRow = ({ isPending, onConfirm, onCancel }: ConfirmRowProps) => {
-  const t = useTranslations('Users');
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-[var(--ink-3)]">{t('collaborationConfirmPrompt')}</span>
-      <Button size="sm" variant="destructive" disabled={isPending} onClick={onConfirm}>
-        {isPending ? t('collaborationEnding') : t('collaborationConfirmButton')}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={isPending} onClick={onCancel}>
-        {t('cancelButton')}
-      </Button>
+    <div data-testid="student-collaboration">
+      <OvRow>
+        <div className="min-w-0 flex-1">
+          <b className="font-semibold">{t('collaborationEyebrow')}</b>
+          <p className="text-[13px] text-[var(--ink-3)]">{t('collaborationTitle')}</p>
+        </div>
+        <button type="button" className={OV_LINK_DANGER} onClick={() => setIsOpen(true)}>
+          {t('collaborationEndLink')}
+        </button>
+      </OvRow>
+      {error && (
+        <p role="alert" className="px-[18px] pb-3 text-[13px] text-[var(--danger)]">
+          {error}
+        </p>
+      )}
+      <EndDialog
+        isOpen={isOpen}
+        isPending={isPending}
+        onOpenChange={setIsOpen}
+        onConfirm={handleEnd}
+      />
     </div>
   );
 };

@@ -1,44 +1,35 @@
 'use client';
 
-import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { ToneBadge } from '@/components/shared/ToneBadge';
+import { cn } from '@/lib/utils';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
-import { weekOverWeek } from './student-detail-stats.helpers';
-import { SdCard } from './StudentDetail.Panel';
 
-const Spark = ({ data, color }: { data: number[]; color: string }) => {
-  const w = 340;
-  const h = 64;
-  const max = Math.max(1, ...data);
-  const points = data
-    .map(
-      (v, i) =>
-        `${Math.round((i / Math.max(1, data.length - 1)) * w)},${Math.round(h - (v / max) * (h - 4) - 2)}`
-    )
-    .join(' ');
+import { weekOverWeek } from './student-detail-stats.helpers';
+import { OvCard } from './StudentDetail.OverviewCard';
+
+/** Fourteen bars, oldest first; the last seven (this week) are solid. Height is data, so it is the one inline style. */
+const Bars = ({ days, isAtRisk }: { days: PracticeDay[]; isAtRisk: boolean }) => {
+  const max = Math.max(1, ...days.map((d) => d.minutes));
+  const firstOfThisWeek = days.length - 7;
+  const recentBar = isAtRisk ? 'bg-[var(--danger)]' : 'bg-[var(--gold)]';
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      width="100%"
-      height={h}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div className="mt-4 flex h-14 items-end gap-1" aria-hidden="true">
+      {days.map((d, i) => (
+        <i
+          key={d.date}
+          className={cn(
+            'min-h-[2px] flex-1 rounded-t-sm',
+            i >= firstOfThisWeek ? recentBar : 'bg-[var(--gold-dim)]'
+          )}
+          style={{ height: `${Math.round((d.minutes / max) * 100)}%` }}
+        />
+      ))}
+    </div>
   );
 };
 
-/** "Practice minutes": this week's total, change vs the week before, 14-day sparkline. */
+/** "Practice minutes": 14 daily bars (this week solid), this week's total, change vs the week before. */
 export const StudentPracticeMinutes = ({
   days,
   isAtRisk,
@@ -48,54 +39,40 @@ export const StudentPracticeMinutes = ({
 }) => {
   const t = useTranslations('Users');
   const { thisWeek, deltaPct } = weekOverWeek(days);
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
   const isDown = deltaPct != null && deltaPct < 0;
-  const color = isAtRisk ? 'var(--danger)' : 'var(--gold)';
   return (
-    <SdCard>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 16,
-        }}
-      >
-        <span style={{ fontFamily: 'var(--serif)', fontSize: 18, fontWeight: 500 }}>
-          {t('detailPracticeMinutes')}
-        </span>
-        {deltaPct != null && (
-          <ToneBadge
-            tone={isDown ? 'danger' : 'success'}
-            icon={isDown ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
-          >
-            {t('detailVsPrior', { pct: `${deltaPct > 0 ? '+' : ''}${deltaPct}%` })}
-          </ToneBadge>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20 }}>
+    <OvCard testId="student-practice-minutes" className="p-[18px]">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <div
-            style={{
-              fontFamily: 'var(--serif)',
-              fontSize: 40,
-              fontWeight: 500,
-              lineHeight: 1,
-              color: isAtRisk ? 'var(--danger)' : 'var(--ink)',
-            }}
+          <h3 className="font-[family-name:var(--serif)] text-lg font-medium text-[var(--ink)]">
+            {t('detailPracticeMinutes')}
+          </h3>
+          <p className="text-[13px] text-[var(--ink-3)]">{t('detailPracticeLast14')}</p>
+        </div>
+        <div className="text-right">
+          <span
+            className={cn(
+              'font-[family-name:var(--serif)] text-[22px] leading-none',
+              isAtRisk ? 'text-[var(--danger)]' : 'text-[var(--ink)]'
+            )}
           >
             {thisWeek}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--ink-4)', marginTop: 4 }}>
-            {t('detailMinThisWeek')}
-          </div>
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Spark
-            data={[...days].sort((a, b) => a.date.localeCompare(b.date)).map((d) => d.minutes)}
-            color={color}
-          />
+          </span>{' '}
+          <span className="text-[13px] text-[var(--ink-3)]">{t('detailMinThisWeek')}</span>
+          {deltaPct != null && (
+            <p
+              className={cn(
+                'text-[13px]',
+                isDown ? 'text-[var(--danger)]' : 'text-[var(--success)]'
+              )}
+            >
+              {t('detailVsPrior', { pct: `${deltaPct > 0 ? '+' : ''}${deltaPct}%` })}
+            </p>
+          )}
         </div>
       </div>
-    </SdCard>
+      <Bars days={sorted} isAtRisk={isAtRisk} />
+    </OvCard>
   );
 };

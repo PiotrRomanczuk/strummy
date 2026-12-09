@@ -1,14 +1,49 @@
 'use client';
 
 import Link from 'next/link';
-import { Calendar } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { NextLesson } from '@/lib/services/student-health-queries';
 
+import { OV_LINK, OvCard } from './StudentDetail.OverviewCard';
 import { formatLessonWhen } from './student-labels.helpers';
 
-/** Claude Design "Next lesson" card: gold wash when booked, red when nothing is. */
+const DANGER_CARD =
+  'border-[color-mix(in_srgb,var(--danger)_25%,var(--card))] bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))]';
+
+const Actions = ({
+  lesson,
+  href,
+  isDanger,
+}: {
+  lesson: NextLesson;
+  href: string;
+  isDanger: boolean;
+}) => {
+  const t = useTranslations('Users');
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      {lesson ? (
+        <>
+          <Button asChild size="sm">
+            <Link href={`/dashboard/lessons/${lesson.id}`}>{t('detailNextLessonViewLink')}</Link>
+          </Button>
+          <Link href={href} className={OV_LINK}>
+            {t('detailNextLessonScheduleLink')}
+          </Link>
+        </>
+      ) : (
+        <Button asChild size="sm" variant={isDanger ? 'destructive' : 'default'}>
+          <Link href={href}>{t('detailRescheduleNow')}</Link>
+        </Button>
+      )}
+    </div>
+  );
+};
+
+/** "Next lesson": date and a way to open it, or "Not scheduled" with a nudge (red when the student is at risk). */
 export const NextLessonCard = ({
   lesson,
   studentId,
@@ -20,91 +55,28 @@ export const NextLessonCard = ({
 }) => {
   const t = useTranslations('Users');
   const locale = useLocale();
-  const isEmpty = !lesson;
-  const danger = isEmpty && isAtRisk;
+  const isDanger = !lesson && isAtRisk;
+  const newLessonHref = `/dashboard/lessons/new?studentId=${encodeURIComponent(studentId)}`;
   return (
-    <div
-      style={{
-        background: danger
-          ? 'color-mix(in srgb, var(--danger) 10%, var(--card))'
-          : 'var(--gold-tint)',
-        border: `1px solid ${danger ? 'color-mix(in srgb, var(--danger) 25%, var(--card))' : 'color-mix(in srgb, var(--gold) 25%, var(--gold-tint))'}`,
-        borderRadius: 12,
-        padding: 20,
-      }}
-    >
+    <OvCard testId="student-next-lesson" className={cn('p-[18px]', isDanger && DANGER_CARD)}>
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          marginBottom: 8,
-          color: danger ? 'var(--danger)' : 'var(--gold-2)',
-        }}
+        className={cn(
+          'font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em]',
+          isDanger ? 'text-[var(--danger)]' : 'text-[var(--gold-2)]'
+        )}
       >
-        <Calendar size={16} strokeWidth={2} aria-hidden="true" />
-        <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            fontWeight: 500,
-          }}
-        >
-          {t('detailNextLessonTitle')}
-        </span>
+        {t('detailNextLessonTitle')}
       </div>
       <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 20,
-          fontWeight: 500,
-          color: danger ? 'var(--danger)' : 'var(--ink)',
-        }}
+        className={cn(
+          'mt-2 font-[family-name:var(--serif)] text-xl font-medium',
+          isDanger ? 'text-[var(--danger)]' : 'text-[var(--ink)]'
+        )}
       >
         {lesson ? formatLessonWhen(lesson.scheduledAt, locale) : t('detailNotScheduled')}
       </div>
-      {lesson ? (
-        <div
-          style={{
-            fontSize: 13,
-            color: 'var(--ink-3)',
-            marginTop: 6,
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          {lesson.title && <span>{lesson.title}</span>}
-          <Link
-            href={`/dashboard/lessons/${lesson.id}`}
-            style={{ color: 'var(--gold-2)', fontWeight: 500, textDecoration: 'none' }}
-          >
-            {t('detailNextLessonViewLink')}
-          </Link>
-        </div>
-      ) : (
-        <Link
-          href={`/dashboard/lessons/new?studentId=${encodeURIComponent(studentId)}`}
-          style={{
-            marginTop: 14,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '7px 12px',
-            fontSize: 14,
-            fontWeight: 500,
-            borderRadius: 8,
-            background: danger ? 'var(--danger)' : 'var(--ink)',
-            color: 'var(--on-accent)',
-            textDecoration: 'none',
-          }}
-        >
-          <Calendar size={15} strokeWidth={2} aria-hidden="true" />{' '}
-          {danger ? t('detailRescheduleNow') : t('detailNextLessonScheduleLink')}
-        </Link>
-      )}
-    </div>
+      {lesson?.title && <p className="text-[13px] text-[var(--ink-3)]">{lesson.title}</p>}
+      <Actions lesson={lesson} href={newLessonHref} isDanger={isDanger} />
+    </OvCard>
   );
 };

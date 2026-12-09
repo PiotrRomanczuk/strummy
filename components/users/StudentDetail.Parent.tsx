@@ -1,50 +1,14 @@
 'use client';
 
-import type { FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { ToneBadge } from '@/components/shared/ToneBadge';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
-import { Card, CardHeader } from './student-detail.shared';
+import { OV_LINK, OV_LINK_DANGER, OvRow } from './StudentDetail.OverviewCard';
+import { ParentInviteForm } from './StudentDetail.Parent.Form';
 import { useParentLink } from './useParentLink';
-
-type Props = { studentId: string; parent: StudentParent };
-
-/** The student's parent: who is linked and whether they use Strummy — or a form to invite one. */
-export const StudentParentCard = ({ studentId, parent }: Props) => {
-  const t = useTranslations('Users');
-  const { feedback, isBusy, invite, resend, unlink } = useParentLink(studentId);
-
-  return (
-    <Card>
-      <CardHeader eyebrow={t('parentEyebrow')} title={t('parentTitle')} />
-      <div className="px-6 pb-6" data-testid="student-parent">
-        {parent.linked ? (
-          <LinkedParent
-            linked={parent.linked}
-            isBusy={isBusy}
-            onResend={resend}
-            onUnlink={unlink}
-          />
-        ) : (
-          <InviteForm parent={parent} isBusy={isBusy} onSubmit={invite} />
-        )}
-        {feedback && (
-          <p
-            role={feedback.kind === 'error' ? 'alert' : 'status'}
-            className={`mt-3 text-sm ${feedback.kind === 'error' ? 'text-destructive' : 'text-[var(--ink-3)]'}`}
-          >
-            {feedback.text}
-          </p>
-        )}
-      </div>
-    </Card>
-  );
-};
 
 type LinkedProps = {
   linked: NonNullable<StudentParent['linked']>;
@@ -53,68 +17,94 @@ type LinkedProps = {
   onUnlink: () => void;
 };
 
-const LinkedParent = ({ linked, isBusy, onResend, onUnlink }: LinkedProps) => {
+const LinkedParentRows = ({ linked, isBusy, onResend, onUnlink }: LinkedProps) => {
   const t = useTranslations('Users');
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[var(--ink)]">{linked.name ?? linked.email}</p>
-          {linked.email && <p className="text-xs text-[var(--ink-3)]">{linked.email}</p>}
+    <>
+      <OvRow>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2">
+            <b className="font-semibold">{linked.name ?? linked.email}</b>
+            <ToneBadge tone={linked.status === 'active' ? 'success' : 'gold'}>
+              {t(`parentStatus.${linked.status}`)}
+            </ToneBadge>
+          </p>
+          {linked.email && <p className="text-[13px] text-[var(--ink-3)]">{linked.email}</p>}
         </div>
-        <Badge variant={linked.status === 'active' ? 'secondary' : 'outline'}>
-          {t(`parentStatus.${linked.status}`)}
-        </Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
+      </OvRow>
+      <OvRow className="gap-4">
         {linked.status !== 'active' && (
-          <Button size="sm" variant="outline" disabled={isBusy} onClick={onResend}>
+          <button type="button" className={OV_LINK} disabled={isBusy} onClick={onResend}>
             {t('parentResend')}
-          </Button>
+          </button>
         )}
-        <Button size="sm" variant="ghost" disabled={isBusy} onClick={onUnlink}>
+        <button
+          type="button"
+          className={`${OV_LINK_DANGER} ml-auto`}
+          disabled={isBusy}
+          onClick={onUnlink}
+        >
           {t('parentUnlink')}
-        </Button>
-      </div>
-    </div>
+        </button>
+      </OvRow>
+    </>
   );
 };
 
-type FormProps = {
-  parent: StudentParent;
-  isBusy: boolean;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-};
+type Props = { studentId: string; parent: StudentParent };
 
-const InviteForm = ({ parent, isBusy, onSubmit }: FormProps) => {
+/**
+ * The student's parent as rows of the family card. Nobody linked: one collapsed
+ * row with "Add →" that opens the invite form (the product is for adults, so
+ * this stays out of the way). Linked: name, status badge, re-send and unlink.
+ */
+export const StudentParentCard = ({ studentId, parent }: Props) => {
   const t = useTranslations('Users');
+  const { feedback, isBusy, invite, resend, unlink } = useParentLink(studentId);
+  const [isOpen, setIsOpen] = useState(false);
+  const { linked } = parent;
+  const isFieldError = feedback?.kind === 'error' && feedback.field !== undefined;
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <p className="text-xs text-[var(--ink-3)]">{t('parentHint')}</p>
-      <div className="grid gap-1.5">
-        <Label htmlFor="parent-name">{t('parentNameLabel')}</Label>
-        <Input
-          id="parent-name"
-          name="fullName"
-          defaultValue={parent.suggestedName ?? ''}
-          maxLength={120}
-          required
-        />
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="parent-email">{t('parentEmailLabel')}</Label>
-        <Input
-          id="parent-email"
-          name="email"
-          type="email"
-          defaultValue={parent.suggestedEmail ?? ''}
-          maxLength={254}
-          required
-        />
-      </div>
-      <Button type="submit" size="sm" disabled={isBusy} className="self-start">
-        {t('parentInvite')}
-      </Button>
-    </form>
+    <div data-testid="student-parent">
+      {linked ? (
+        <LinkedParentRows linked={linked} isBusy={isBusy} onResend={resend} onUnlink={unlink} />
+      ) : (
+        <>
+          <OvRow>
+            <div className="min-w-0 flex-1">
+              <b className="font-semibold">{t('parentTitle')}</b>
+              <p className="text-[13px] text-[var(--ink-3)]">{t('parentRowHint')}</p>
+            </div>
+            <button
+              type="button"
+              className={OV_LINK}
+              aria-expanded={isOpen}
+              aria-controls="parent-invite-form"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              {isOpen ? t('cancelButton') : t('parentAdd')}
+            </button>
+          </OvRow>
+          {isOpen && (
+            <ParentInviteForm
+              id="parent-invite-form"
+              parent={parent}
+              isBusy={isBusy}
+              feedback={feedback}
+              onSubmit={invite}
+            />
+          )}
+        </>
+      )}
+      {feedback && !isFieldError && (
+        <p
+          role={feedback.kind === 'error' ? 'alert' : 'status'}
+          className={`px-[18px] pb-3 text-[13px] ${feedback.kind === 'error' ? 'text-[var(--danger)]' : 'text-[var(--ink-3)]'}`}
+        >
+          {feedback.text}
+        </p>
+      )}
+    </div>
   );
 };

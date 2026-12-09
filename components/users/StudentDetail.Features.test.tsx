@@ -44,5 +44,6 @@ describe('StudentFeaturesCard', () => {
 
     await waitFor(() => expect(mockSet).toHaveBeenCalled());
     await waitFor(() => expect(toggle()).toBeChecked());
+    expect(screen.getByRole('alert')).toHaveTextContent('detailFeaturesError');
   });
 });

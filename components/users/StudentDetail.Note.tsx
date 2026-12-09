@@ -1,12 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Star } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { ToneBadge } from '@/components/shared/ToneBadge';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
-import { SdCard, SdRow } from './StudentDetail.Panel';
+
+import { OV_LINK, OvCard, OvCardHead, OvRow } from './StudentDetail.OverviewCard';
 import { relativeDaysLabel } from './student-labels.helpers';
 
 /**
@@ -18,52 +17,33 @@ export const TeacherNoteCard = ({ lessons }: { lessons: StudentRecentLesson[] })
   const locale = useLocale();
   const notes = lessons.filter((l) => l.notes && l.notes.trim()).slice(0, 3);
   return (
-    <SdCard title={t('detailNoteTitle')}>
+    <OvCard>
+      <OvCardHead title={t('detailNoteTitle')} />
       {notes.length === 0 && (
-        <div
-          style={{
-            padding: '16px 20px',
-            fontStyle: 'italic',
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--serif)',
-          }}
-        >
+        <p className="px-[18px] py-4 text-[13.5px] italic text-[var(--ink-4)]">
           {t('detailNoteEmpty')}
-        </div>
+        </p>
       )}
       {notes.map((n, i) => (
-        <SdRow key={n.id} isLast={i === notes.length - 1}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {i === 0 && (
-              <div style={{ marginBottom: 8 }}>
-                <ToneBadge tone="gold" icon={<Star size={12} />}>
+        <OvRow key={n.id} className="items-start">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[12px] text-[var(--ink-4)]">
+              <span className="font-[family-name:var(--mono)]">
+                {relativeDaysLabel(n.scheduledAt, locale)}
+              </span>
+              {i === 0 && (
+                <span className="rounded-full border border-[var(--rule)] bg-[var(--ivory)] px-2 py-px text-[11px] text-[var(--ink-3)]">
                   {t('detailNoteLatest')}
-                </ToneBadge>
-              </div>
-            )}
-            <div style={{ fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.5 }}>{n.notes}</div>
-            <div
-              style={{
-                fontSize: 12,
-                color: 'var(--ink-4)',
-                marginTop: 6,
-                fontFamily: 'var(--mono)',
-                display: 'flex',
-                gap: 10,
-              }}
-            >
-              <span>{relativeDaysLabel(n.scheduledAt, locale)}</span>
-              <Link
-                href={`/dashboard/lessons/${n.id}`}
-                className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                style={{ color: 'var(--gold-2)', textDecoration: 'none' }}
-              >
-                {t('detailNoteOpenLessonLink')}
-              </Link>
+                </span>
+              )}
             </div>
+            <p className="mt-1 leading-normal text-[var(--ink-2)]">{n.notes}</p>
+            <Link href={`/dashboard/lessons/${n.id}`} className={`${OV_LINK} mt-1 inline-block`}>
+              {t('detailNoteOpenLessonLink')}
+            </Link>
           </div>
-        </SdRow>
+        </OvRow>
       ))}
-    </SdCard>
+    </OvCard>
   );
 };

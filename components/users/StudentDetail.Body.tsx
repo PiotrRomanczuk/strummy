@@ -15,13 +15,7 @@ import type { StudentBilling } from '@/lib/services/billing/student-billing-quer
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
 import { LessonsCard } from './StudentDetail.Lessons';
-import { NextLessonCard } from './StudentDetail.NextLesson';
-import { TeacherNoteCard } from './StudentDetail.Note';
-import { StudentFeaturesCard } from './StudentDetail.Features';
-import { StudentParentCard } from './StudentDetail.Parent';
-import { StudentCollaborationCard } from './StudentDetail.Collaboration';
-import { StudentActivity } from './StudentDetail.Activity';
-import { StudentPracticeMinutes } from './StudentDetail.PracticeMinutes';
+import { StudentDetailOverview } from './StudentDetail.Overview';
 import { PracticeLogCard } from './StudentDetail.PracticeLog';
 import { StudentDetailRepertoire } from './StudentDetail.Repertoire';
 import { StudentDetailBilling } from './StudentDetail.Billing';
@@ -115,23 +109,19 @@ export const StudentDetailBody = ({
       />
 
       {tab === 'overview' && (
-        <div className="ui-detail-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-            {SHOW_PRACTICE_FEATURES && (
-              <StudentPracticeMinutes days={practiceHistory} isAtRisk={isAtRisk} />
-            )}
-            <StudentActivity sessions={practiceSessions} lessons={lessons} now={now} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-            <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
-            <TeacherNoteCard lessons={lessons} />
-            {canEdit && (
-              <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
-            )}
-            {canEdit && parent && <StudentParentCard studentId={studentId} parent={parent} />}
-            {canEndCollaboration && <StudentCollaborationCard studentId={studentId} />}
-          </div>
-        </div>
+        <StudentDetailOverview
+          studentId={studentId}
+          lessons={lessons}
+          practiceHistory={practiceHistory}
+          practiceSessions={practiceSessions}
+          now={now}
+          nextLesson={nextLesson}
+          canEdit={canEdit}
+          enabledFeatures={enabledFeatures}
+          isAtRisk={isAtRisk}
+          canEndCollaboration={canEndCollaboration}
+          parent={parent}
+        />
       )}
 
       {tab === 'lessons' && <LessonsCard lessons={lessons} />}

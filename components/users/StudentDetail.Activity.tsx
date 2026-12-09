@@ -1,28 +1,54 @@
 'use client';
 
-import { CheckCircle2, Flame, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { cn } from '@/lib/utils';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import type { PracticeSessionRow } from '@/lib/services/student-health-queries';
-import { SdCard, SdRow } from './StudentDetail.Panel';
+
+import { OvCard, OvCardHead, OvRow } from './StudentDetail.OverviewCard';
 import { relativeDaysLabel } from './student-labels.helpers';
 
-type Item = {
-  at: string;
-  tone: 'gold' | 'success' | 'danger';
-  icon: React.ReactNode;
-  title: string;
-  sub: string;
+type Tone = 'gold' | 'success' | 'danger';
+type Item = { at: string; tone: Tone; title: string; sub: string };
+
+const DOT: Record<Tone, string> = {
+  gold: 'bg-[var(--gold)]',
+  success: 'bg-[var(--success)]',
+  danger: 'bg-[var(--danger)]',
 };
 
-const TILE: Record<Item['tone'], { bg: string; fg: string }> = {
-  gold: { bg: 'var(--gold-tint)', fg: 'var(--gold-2)' },
-  success: { bg: 'color-mix(in srgb, var(--success) 12%, var(--card))', fg: 'var(--success)' },
-  danger: { bg: 'color-mix(in srgb, var(--danger) 12%, var(--card))', fg: 'var(--danger)' },
-};
+type Translate = ReturnType<typeof useTranslations>;
 
-/** "Recent activity": practice sessions and past lessons, newest first. */
+const recentItems = (
+  t: Translate,
+  sessions: PracticeSessionRow[],
+  lessons: StudentRecentLesson[],
+  now: number
+): Item[] =>
+  [
+    ...sessions.map((s) => ({
+      at: s.createdAt,
+      tone: 'gold' as const,
+      title: t('detailActivityPractice', { minutes: s.durationMinutes }),
+      sub: s.songTitle ?? s.notes ?? '',
+    })),
+    ...lessons
+      .filter((l) => Date.parse(l.scheduledAt) < now)
+      .map((l) => {
+        const isDone = l.status.toLowerCase() === 'completed';
+        return {
+          at: l.scheduledAt,
+          tone: isDone ? ('success' as const) : ('danger' as const),
+          title: isDone ? t('detailActivityLessonDone') : t('detailActivityLessonMissed'),
+          sub: l.title ?? '',
+        };
+      }),
+  ]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, 4);
+
+/** "Recent activity": practice sessions and past lessons, newest first, four at most. */
 export const StudentActivity = ({
   sessions,
   lessons,
@@ -34,82 +60,31 @@ export const StudentActivity = ({
 }) => {
   const t = useTranslations('Users');
   const locale = useLocale();
-  const items: Item[] = [
-    ...sessions.map((s) => ({
-      at: s.createdAt,
-      tone: 'gold' as const,
-      icon: <Flame size={17} strokeWidth={2} />,
-      title: t('detailActivityPractice', { minutes: s.durationMinutes }),
-      sub: s.songTitle ?? s.notes ?? '',
-    })),
-    ...lessons
-      .filter((l) => Date.parse(l.scheduledAt) < now)
-      .map((l) => {
-        const done = l.status.toLowerCase() === 'completed';
-        return {
-          at: l.scheduledAt,
-          tone: done ? ('success' as const) : ('danger' as const),
-          icon: done ? <CheckCircle2 size={17} strokeWidth={2} /> : <X size={17} strokeWidth={2} />,
-          title: done ? t('detailActivityLessonDone') : t('detailActivityLessonMissed'),
-          sub: l.title ?? '',
-        };
-      }),
-  ]
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .slice(0, 4);
+  const items = recentItems(t, sessions, lessons, now);
 
   return (
-    <SdCard title={t('detailRecentActivity')}>
+    <OvCard>
+      <OvCardHead title={t('detailRecentActivity')} />
       {items.length === 0 && (
-        <div
-          style={{
-            padding: '16px 20px',
-            fontStyle: 'italic',
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--serif)',
-          }}
-        >
+        <p className="px-[18px] py-4 text-[13.5px] italic text-[var(--ink-4)]">
           {t('detailActivityEmpty')}
-        </div>
+        </p>
       )}
-      {items.map((a, i) => (
-        <SdRow key={i} isLast={i === items.length - 1}>
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: TILE[a.tone].bg,
-              color: TILE[a.tone].fg,
-            }}
-          >
-            {a.icon}
+      {items.map((a) => (
+        <OvRow key={`${a.at}-${a.title}`}>
+          <span
+            className={cn('size-[7px] shrink-0 rounded-full', DOT[a.tone])}
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1">
+            <div>{a.title}</div>
+            {a.sub && <div className="truncate text-[13px] text-[var(--ink-4)]">{a.sub}</div>}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 500 }}>{a.title}</div>
-            {a.sub && (
-              <div
-                style={{
-                  fontSize: 13,
-                  color: 'var(--ink-4)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {a.sub}
-              </div>
-            )}
-          </div>
-          <span style={{ fontSize: 12, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}>
+          <span className="shrink-0 text-[13px] text-[var(--ink-4)]">
             {relativeDaysLabel(a.at, locale)}
           </span>
-        </SdRow>
+        </OvRow>
       ))}
-    </SdCard>
+    </OvCard>
   );
 };
