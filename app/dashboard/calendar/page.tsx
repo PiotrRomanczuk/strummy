@@ -42,7 +42,8 @@ function parseMonth(value: string | string[] | undefined, fallback: Date): Date 
 }
 
 /** user_integrations is keyed by the auth id on purpose (lessons use profile ids). */
-async function hasGoogleIntegration(authUserId: string): Promise<boolean> {
+/** Google link (keyed by the auth id) and, only when linked, the sync conflicts waiting for review. */
+async function loadIntegrationState(authUserId: string, profileId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from('user_integrations')
@@ -50,7 +51,11 @@ async function hasGoogleIntegration(authUserId: string): Promise<boolean> {
     .eq('user_id', authUserId)
     .eq('provider', 'google')
     .maybeSingle();
-  return Boolean(data);
+  const isGoogleConnected = Boolean(data);
+  const pendingConflictsCount = isGoogleConnected
+    ? await countPendingConflicts(supabase, profileId)
+    : null;
+  return { isGoogleConnected, pendingConflictsCount };
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
@@ -78,11 +83,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   // Integrations (Google Calendar, Spotify) belong to staff; a student only sees their lessons.
   const isStaff = isTeacher || isAdmin;
-  const isGoogleConnected = isStaff && (await hasGoogleIntegration(user.id));
-  // Conflicts come from the Google sync, so there are none to count without it.
-  const pendingConflictsCount = isGoogleConnected
-    ? await countPendingConflicts(await createClient(), profileId)
-    : null;
+  const integrations = isStaff
+    ? await loadIntegrationState(user.id, profileId)
+    : { isGoogleConnected: false, pendingConflictsCount: null };
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
@@ -96,13 +99,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
           >
             <MonthCalendar lessons={lessons} month={month} now={now} showStudent={isStaff} />
             {isStaff && (
-              <CalendarPageAside
-                lessons={lessons}
-                month={month}
-                now={now}
-                isGoogleConnected={isGoogleConnected}
-                pendingConflictsCount={pendingConflictsCount}
-              />
+              <CalendarPageAside lessons={lessons} month={month} now={now} {...integrations} />
             )}
           </div>
         </div>
