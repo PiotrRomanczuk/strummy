@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { TabViewerToggles, TabViewerTransport } from './TabViewer.Buttons';
 import { LabeledSelect } from './TabViewer.Selects';
 import type { TabViewerActions, TabViewerState } from './useAlphaTab.types';
 
@@ -25,67 +25,46 @@ type Props = { state: TabViewerState; actions: TabViewerActions; labels: TabView
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
-function Toggle({ isOn, onClick, children }: { isOn: boolean; onClick: () => void; children: string }) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant={isOn ? 'default' : 'outline'}
-      aria-pressed={isOn}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
-  );
-}
-
-/** The transport and view controls above the score. */
+/**
+ * The transport and view controls above the score. One row from md up; on a phone two rows
+ * (transport + speed, then the toggles + zoom) and the track picker, when there is one, under them.
+ */
 export function TabViewerControls({ state, actions, labels }: Props) {
-  const isDisabled = !state.isPlayerReady;
+  const trackName = (index: number) =>
+    state.tracks.find((track) => track.index === index)?.name ?? `#${index + 1}`;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="toolbar">
-      <Button type="button" size="sm" disabled={isDisabled} onClick={actions.playPause}>
-        {state.isPlaying ? labels.pause : labels.play}
-      </Button>
-      <Button type="button" size="sm" variant="outline" disabled={isDisabled} onClick={actions.stop}>
-        {labels.stop}
-      </Button>
+    <div
+      className="grid grid-cols-4 items-end gap-2 md:flex md:flex-wrap md:items-center"
+      role="toolbar"
+    >
+      <TabViewerTransport state={state} actions={actions} labels={labels} />
       <LabeledSelect
         label={labels.speed}
         value={state.speed}
         options={SPEEDS}
         onChange={actions.setSpeed}
         format={percent}
+        className="col-span-2"
       />
-      <Toggle isOn={state.hasMetronome} onClick={actions.toggleMetronome}>
-        {labels.metronome}
-      </Toggle>
-      <Toggle isOn={state.hasCountIn} onClick={actions.toggleCountIn}>
-        {labels.countIn}
-      </Toggle>
-      <Toggle isOn={state.isLooping} onClick={actions.toggleLoop}>
-        {labels.loop}
-      </Toggle>
-      {state.tracks.length > 1 && (
-        <LabeledSelect
-          label={labels.track}
-          value={state.selectedTrack}
-          options={state.tracks.map((track) => track.index)}
-          onChange={actions.selectTrack}
-          format={(index) => state.tracks.find((track) => track.index === index)?.name ?? `#${index + 1}`}
-          className="max-w-48"
-        />
-      )}
+      <TabViewerToggles state={state} actions={actions} labels={labels} />
       <LabeledSelect
         label={labels.zoom}
         value={state.scale}
         options={SCALES}
         onChange={actions.setScale}
         format={percent}
+        className="md:order-last md:ml-auto"
       />
-      <span className="text-xs text-muted-foreground" aria-live="polite">
-        {!state.isRendered ? labels.loading : isDisabled ? labels.playerLoading : ''}
-      </span>
+      {state.tracks.length > 1 && (
+        <LabeledSelect
+          label={labels.track}
+          value={state.selectedTrack}
+          options={state.tracks.map((track) => track.index)}
+          onChange={actions.selectTrack}
+          format={trackName}
+          className="col-span-4 md:col-span-1 md:max-w-64"
+        />
+      )}
     </div>
   );
 }

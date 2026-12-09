@@ -3,15 +3,17 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { FieldMessage, Label } from '@/components/ui/label';
+
 type Props = {
   label: string;
   error?: string;
-  /** Kept for callers; the Claude Design form marks required fields instead. */
+  /** Kept for callers; the form marks required fields instead. */
   optional?: boolean;
   required?: boolean;
-  /** Italic helper line under the control. */
+  /** Helper line under the control. */
   hint?: string;
-  /** Used to link the error message to its field via aria-describedby. */
+  /** Links the label to the control and the error message to its field. */
   fieldId?: string;
   /** When the field already holds a usable http(s) URL, pass it here to render
    * an "open" affordance in the label row. Callers must sanitise via
@@ -22,7 +24,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** Claude Design `FieldA`: sans uppercase label, gold star, italic hint below. */
+/** Design v2 field: mono-caps label with a red star, the control, then hint or error. */
 export const Field = ({
   label,
   error,
@@ -36,37 +38,22 @@ export const Field = ({
   const t = useTranslations('Songs');
 
   return (
-    <div style={{ minWidth: 0 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          marginBottom: 6,
-        }}
-      >
-        <span
+    <div className="min-w-0">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <Label
+          variant="field"
+          htmlFor={fieldId}
           className="ui-field-label"
           data-required={required ? t('formRequiredSuffix') : undefined}
-          style={{
-            fontSize: 11,
-            fontWeight: 500,
-            color: 'var(--ink-3)',
-            textTransform: 'uppercase',
-            letterSpacing: '.12em',
-            display: 'flex',
-            gap: 4,
-          }}
         >
           {label}
           {required && (
-            <span className="ui-field-star" style={{ color: 'var(--gold-2)' }}>
+            <span className="ui-field-star text-destructive" aria-hidden="true">
               *
             </span>
           )}
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        </Label>
+        <span className="flex items-center gap-2.5">
           {openHref && (
             <a
               href={openHref}
@@ -75,14 +62,7 @@ export const Field = ({
               title={openHref}
               // 44pt tall on phones without moving the label row: the
               // negative margin gives the extra height back to the layout.
-              className="underline decoration-[var(--gold-dim)] underline-offset-[3px] max-md:-my-[14px] max-md:inline-flex max-md:min-h-11 max-md:items-center"
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--gold-2)',
-                textTransform: 'uppercase',
-                letterSpacing: '.12em',
-              }}
+              className="font-mono text-[11px] tracking-[0.12em] text-gold-ink uppercase underline decoration-[var(--gold-dim)] underline-offset-[3px] max-md:-my-[14px] max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {t('formOpenLinkLabel')} ↗
             </a>
@@ -91,18 +71,16 @@ export const Field = ({
         </span>
       </div>
       {children}
-      {hint && (
-        <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 4, fontStyle: 'italic' }}>
-          {hint}
-        </div>
-      )}
+      {hint && !error && <FieldMessage className="mt-1 text-[11.5px]">{hint}</FieldMessage>}
       {error && (
-        <div
+        <FieldMessage
+          tone="error"
+          role="alert"
           id={fieldId ? `error-${fieldId}` : undefined}
-          style={{ marginTop: 4, fontSize: 11, color: 'var(--danger)', fontFamily: 'var(--mono)' }}
+          className="mt-1 text-[12px]"
         >
           {error}
-        </div>
+        </FieldMessage>
       )}
     </div>
   );
