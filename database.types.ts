@@ -1638,6 +1638,7 @@ export type Database = {
           likes_count: number
           metrics_updated_at: string | null
           notes: string | null
+          owner_id: string | null
           platform: string
           published_at: string | null
           saves_count: number
@@ -1664,6 +1665,7 @@ export type Database = {
           likes_count?: number
           metrics_updated_at?: string | null
           notes?: string | null
+          owner_id?: string | null
           platform: string
           published_at?: string | null
           saves_count?: number
@@ -1690,6 +1692,7 @@ export type Database = {
           likes_count?: number
           metrics_updated_at?: string | null
           notes?: string | null
+          owner_id?: string | null
           platform?: string
           published_at?: string | null
           saves_count?: number
@@ -1703,6 +1706,27 @@ export type Database = {
           views_count?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
           {
             foreignKeyName: "content_posts_song_id_fkey"
             columns: ["song_id"]
@@ -1864,6 +1888,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          owner_id: string | null
           updated_at: string
         }
         Insert: {
@@ -1873,6 +1898,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          owner_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1882,9 +1908,32 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          owner_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
       }
       in_app_notifications: {
         Row: {
@@ -6313,6 +6362,7 @@ export type Database = {
       }
       mark_overdue_assignments: { Args: never; Returns: number }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      owns_content: { Args: { p_owner_id: string }; Returns: boolean }
       profiles_invite_status: {
         Args: { p_profile_ids: string[] }
         Returns: {
@@ -6484,6 +6534,10 @@ export type Database = {
       teacher_teaches_student: {
         Args: { _student_id: string; _teacher_id: string }
         Returns: boolean
+      }
+      teacher_update_student: {
+        Args: { p_changes: Json; p_student_id: string }
+        Returns: undefined
       }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }

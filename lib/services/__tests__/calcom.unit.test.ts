@@ -52,18 +52,16 @@ describe('Cal.com Integration Service', () => {
       const roles = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        in: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
+        or: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
         maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
       };
-      mockSupabase.from.mockImplementation((table: string) =>
-        table === 'user_roles' ? roles : {}
-      );
+      mockSupabase.from.mockImplementation((table: string) => (table === 'profiles' ? roles : {}));
 
       await expect(processCalcomBookingPayload(payload)).rejects.toThrow(
         'is not a teacher or admin'
       );
-      expect(roles.eq).toHaveBeenCalledWith('profile_id', TEACHER_ID);
+      expect(roles.eq).toHaveBeenCalledWith('id', TEACHER_ID);
       expect(mockSupabase.from).not.toHaveBeenCalledWith('lessons');
     });
   });
@@ -156,9 +154,9 @@ describe('Cal.com Integration Service', () => {
       const mockTeacherChain = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        in: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        maybeSingle: jest.fn().mockResolvedValue({ data: { profile_id: TEACHER_ID } }),
+        or: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
+        maybeSingle: jest.fn().mockResolvedValue({ data: { id: TEACHER_ID } }),
       };
 
       // Mock profiles lookup (existing profile null)
@@ -180,8 +178,13 @@ describe('Cal.com Integration Service', () => {
         single: jest.fn().mockResolvedValue({ data: { id: 'lesson_uuid_1' }, error: null }),
       };
 
+      // The first profiles query is the teacher check, the rest are the student's.
+      let isTeacherChecked = false;
       mockSupabase.from.mockImplementation((table: string) => {
-        if (table === 'user_roles') return mockTeacherChain;
+        if (table === 'profiles' && !isTeacherChecked) {
+          isTeacherChecked = true;
+          return mockTeacherChain;
+        }
         if (table === 'profiles') return mockProfilesChain;
         if (table === 'lessons') return mockLessonsChain;
         return {};
