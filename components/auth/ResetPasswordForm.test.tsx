@@ -32,6 +32,12 @@ const setHash = (hash: string) => {
   window.location.hash = hash;
 };
 
+/** Renders and waits until the session check let the fields through. */
+const renderForm = async () => {
+  render(<ResetPasswordForm />);
+  await screen.findByLabelText(/^new password$/i);
+};
+
 describe('ResetPasswordForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -47,7 +53,7 @@ describe('ResetPasswordForm', () => {
 
   describe('Rendering', () => {
     it('should render reset password form with password fields', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       expect(screen.getByLabelText(/^new password$/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
@@ -58,7 +64,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should render password requirements', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       // The hint must state the rule StrongPasswordSchema enforces (8+, a
       // letter, a number). It used to say "Minimum 6 characters", so a user
@@ -71,7 +77,7 @@ describe('ResetPasswordForm', () => {
 
   describe('Form Validation', () => {
     it('should show error for password shorter than 6 characters', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const passwordInput = screen.getByLabelText(/^new password$/i);
       fireEvent.change(passwordInput, { target: { value: '12345' } });
@@ -83,7 +89,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should show error when passwords do not match', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'password123' },
@@ -103,7 +109,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should show error when new password is empty', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const passwordInput = screen.getByLabelText(/^new password$/i);
       fireEvent.change(passwordInput, { target: { value: '' } });
@@ -115,7 +121,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should show error when confirm password is empty', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const confirmInput = screen.getByLabelText(/confirm password/i);
       fireEvent.change(confirmInput, { target: { value: '' } });
@@ -127,7 +133,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should not submit form with validation errors', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const submitButton = screen.getByRole('button', {
         name: /reset password/i,
@@ -147,7 +153,7 @@ describe('ResetPasswordForm', () => {
         error: null,
       });
 
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'newpassword123' },
@@ -171,7 +177,7 @@ describe('ResetPasswordForm', () => {
         error: null,
       });
 
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'newpassword123' },
@@ -187,13 +193,29 @@ describe('ResetPasswordForm', () => {
       });
     });
 
+    it('offers a button to go to the dashboard right after the change', async () => {
+      mockUpdateUser.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+
+      await renderForm();
+      fireEvent.change(screen.getByLabelText(/^new password$/i), {
+        target: { value: 'newpassword123' },
+      });
+      fireEvent.change(screen.getByLabelText(/confirm password/i), {
+        target: { value: 'newpassword123' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+
+      expect(await screen.findByRole('button', { name: /go to|dashboard/i })).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    });
+
     it('should show error message on reset failure', async () => {
       mockUpdateUser.mockResolvedValue({
         data: null,
         error: { message: 'Invalid reset token' },
       });
 
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'newpassword123' },
@@ -205,7 +227,7 @@ describe('ResetPasswordForm', () => {
       fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/invalid reset token/i)).toBeInTheDocument();
+        expect(screen.getByText(/could not save the password/i)).toBeInTheDocument();
       });
     });
 
@@ -217,7 +239,7 @@ describe('ResetPasswordForm', () => {
           )
       );
 
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'newpassword123' },
@@ -244,7 +266,7 @@ describe('ResetPasswordForm', () => {
           )
       );
 
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: 'newpassword123' },
@@ -263,7 +285,7 @@ describe('ResetPasswordForm', () => {
 
   describe('Password Visibility Toggle', () => {
     it('should toggle new password visibility', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const passwordInput = screen.getByLabelText(/^new password$/i);
       const toggleButton = screen.getAllByRole('button', {
@@ -280,7 +302,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('should toggle confirm password visibility', async () => {
-      render(<ResetPasswordForm />);
+      await renderForm();
 
       const confirmInput = screen.getByLabelText(/confirm password/i);
       const toggleButton = screen.getAllByRole('button', {
@@ -317,7 +339,7 @@ describe('ResetPasswordForm', () => {
       });
       // getUser is the no-hash fallback; it must not run when a token was used.
       expect(mockGetUser).not.toHaveBeenCalled();
-      expect(screen.getByLabelText(/^new password$/i)).toBeInTheDocument();
+      expect(await screen.findByLabelText(/^new password$/i)).toBeInTheDocument();
     });
 
     it('strips the tokens from the URL once the session is set', async () => {
@@ -348,7 +370,7 @@ describe('ResetPasswordForm', () => {
 
       render(<ResetPasswordForm />);
 
-      expect(await screen.findByText(/this password reset link has expired/i)).toBeInTheDocument();
+      expect(await screen.findByText(/password reset link has expired/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /request a new reset link/i })).toBeInTheDocument();
       // The dead form must be gone, not merely annotated.
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
@@ -369,7 +391,7 @@ describe('ResetPasswordForm', () => {
 
       render(<ResetPasswordForm />);
 
-      expect(await screen.findByText(/this password reset link has expired/i)).toBeInTheDocument();
+      expect(await screen.findByText(/password reset link has expired/i)).toBeInTheDocument();
     });
   });
 });

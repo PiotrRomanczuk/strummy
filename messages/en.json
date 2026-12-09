@@ -3016,8 +3016,8 @@
     "setPasswordContinue": "Set Password & Continue",
     "resetPageTitle": "Reset your password",
     "resetPageSubtitle": "Enter your new password below.",
-    "resetExpired": "This password reset link has expired. Request a new one from the sign-in page.",
-    "resetInvalid": "This password reset link is invalid or has already been used. Request a new one from the sign-in page.",
+    "resetExpired": "The password reset link has expired. Ask for a new one and we will send it right away.",
+    "resetInvalid": "The link is invalid or has already been used. Ask for a new one and we will send it right away.",
     "resetSuccess": "Password reset successfully",
     "redirecting": "Redirecting to dashboard...",
     "newPassword": "New Password",
@@ -3073,7 +3073,13 @@
     "devRoleAdmin": "Admin",
     "devRoleTeacher": "Teacher",
     "devRoleStudent": "Student",
-    "dbConnectedTo": "The app is connected to the database {host}"
+    "dbConnectedTo": "The app is connected to the database {host}",
+    "checkingLink": "Checking the link…",
+    "resetLinkDeadTitle": "This link no longer works",
+    "resendLinkIn": "Resend ({time})",
+    "backToSignInTop": "Back to sign in",
+    "resetSaveFailed": "Could not save the password. Try again.",
+    "goToDashboardNow": "Go to the dashboard now"
   },
   "NotFound": {
     "eyebrow": "Error 404",

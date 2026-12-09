@@ -54,10 +54,11 @@ export function translateAuthMessage(t: Translate, message: string): string {
 export function translateAuthError(
   t: Translate,
   message: string,
-  onUnknown?: (original: string) => void
+  onUnknown?: (original: string) => void,
+  fallbackKey = 'errorUnexpected'
 ): string {
   const known = matchAuthMessage(t, message);
   if (known) return known;
   onUnknown?.(message);
-  return t('errorUnexpected');
+  return t(fallbackKey);
 }
