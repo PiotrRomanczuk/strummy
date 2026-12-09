@@ -4411,6 +4411,30 @@
         "song": "song",
         "song_progress": "song progress"
       }
+    },
+    "invites": {
+      "title": "Pending invites",
+      "open": "{count} open",
+      "empty": "No pending invitations.",
+      "invited": "invited {when}",
+      "today": "today",
+      "openInvite": "Open"
+    },
+    "assistant": {
+      "title": "Strummy AI",
+      "prompt": "{name} has been quiet longest. Prepare a plan to bring them back?",
+      "promptEmpty": "Ask about practice trends, cohorts or any student.",
+      "draftPlan": "Draft plan",
+      "ask": "Ask"
+    },
+    "locked": {
+      "eyebrow": "Security",
+      "title": "Locked accounts",
+      "detail": "{count, plural, one {# failed attempt} other {# failed attempts}} · locked until {until}",
+      "unlock": "Unlock",
+      "unlocking": "Unlocking…",
+      "done": "Account unlocked: {name}.",
+      "failed": "Could not unlock the account."
     }
   }
 }

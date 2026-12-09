@@ -345,6 +345,19 @@ describe('AdminDashboard', () => {
     await user.click(screen.getByTestId('unlock-account-user-9'));
 
     expect(mockUnlockAccount).toHaveBeenCalledWith('user-9');
+    expect(await screen.findByText('Account unlocked: Marta Kowalska.')).toBeInTheDocument();
+    expect(screen.queryByTestId('unlock-account-user-9')).not.toBeInTheDocument();
+  });
+
+  it('says so when unlocking fails and keeps the account listed', async () => {
+    const user = userEvent.setup();
+    mockUnlockAccount.mockResolvedValue({ success: false, error: 'Failed to unlock account' });
+    render(<AdminDashboard {...baseProps} />);
+
+    await user.click(screen.getByTestId('unlock-account-user-9'));
+
+    expect(await screen.findByText('Could not unlock the account.')).toBeInTheDocument();
+    expect(screen.getByTestId('unlock-account-user-9')).toBeEnabled();
   });
 
   it('hides the locked accounts card when there are no locked accounts', () => {
@@ -359,7 +372,7 @@ describe('AdminDashboard', () => {
 
     const strip = screen.getByText('Strummy AI').closest('section') as HTMLElement;
     expect(
-      within(strip).getByText('“Liam Fox has been quiet longest. Want a re-engagement plan?”')
+      within(strip).getByText('Liam Fox has been quiet longest. Prepare a plan to bring them back?')
     ).toBeInTheDocument();
     expect(within(strip).getByRole('link', { name: 'Draft plan' })).toHaveAttribute(
       'href',

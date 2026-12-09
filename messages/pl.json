@@ -4414,6 +4414,30 @@
         "song": "utworu",
         "song_progress": "postępu w utworze"
       }
+    },
+    "invites": {
+      "title": "Oczekujące zaproszenia",
+      "open": "{count, plural, one {# otwarte} few {# otwarte} other {# otwartych}}",
+      "empty": "Brak oczekujących zaproszeń.",
+      "invited": "zaproszony {when}",
+      "today": "dziś",
+      "openInvite": "Otwórz"
+    },
+    "assistant": {
+      "title": "Strummy AI",
+      "prompt": "{name} najdłużej nie ćwiczy. Przygotować plan powrotu?",
+      "promptEmpty": "Zapytaj o trendy ćwiczeń, kohorty albo dowolnego ucznia.",
+      "draftPlan": "Przygotuj plan",
+      "ask": "Zapytaj"
+    },
+    "locked": {
+      "eyebrow": "Bezpieczeństwo",
+      "title": "Zablokowane konta",
+      "detail": "{count, plural, one {# nieudana próba} few {# nieudane próby} many {# nieudanych prób} other {# nieudanej próby}} · blokada do {until}",
+      "unlock": "Odblokuj",
+      "unlocking": "Odblokowywanie…",
+      "done": "Konto odblokowane: {name}.",
+      "failed": "Nie udało się odblokować konta."
     }
   }
 }
