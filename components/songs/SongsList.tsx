@@ -13,6 +13,7 @@ import { SongsListFiltersBar } from './SongsList.Filters';
 import { SongsListHeading } from './SongsList.Heading';
 import { songsColumns } from './SongsList.Header';
 import { SongsListPanel } from './SongsList.Panel';
+import { SongsListPhoneLinks } from './SongsList.PhoneLinks';
 import { SongRow } from './SongsList.Row';
 import { buildHref } from './songs-list.helpers';
 import { SONGS_TEMPLATE } from './songs-row.styles';
@@ -46,7 +47,10 @@ export const SongsList = async ({
   repertoireSongIds,
 }: Props) => {
   const t = await getTranslations('Songs');
-  const learnerSummaries = await getSongsLearnerSummaries(songs.map((s) => s.id));
+  // Learner numbers are staff-only data: a student's list never asks for them.
+  const learnerSummaries = canPickToLearn
+    ? {}
+    : await getSongsLearnerSummaries(songs.map((s) => s.id));
   const selectedSong = filters.selected
     ? (songs.find((s) => s.id === filters.selected) ?? null)
     : null;
@@ -62,7 +66,7 @@ export const SongsList = async ({
         canCreate={canCreate}
         canRequest={canPickToLearn}
       />
-      <SongsListFiltersBar breakdown={breakdown} filters={filters} />
+      <SongsListFiltersBar total={total} breakdown={breakdown} filters={filters} />
       <div className="flex items-start gap-5">
         <div className="min-w-0 flex-1">
           {/* The tab strip is the table's top edge, so it lives in the list
@@ -73,7 +77,9 @@ export const SongsList = async ({
             template={SONGS_TEMPLATE(canPickToLearn, isCompact)}
             attached={categories.length > 0}
             dense
-            empty={<SongsListEmpty filters={filters} canCreate={canCreate} />}
+            empty={
+              <SongsListEmpty filters={filters} canCreate={canCreate} canRequest={canPickToLearn} />
+            }
           >
             {songs.map((song) => (
               <SongRow
@@ -102,6 +108,7 @@ export const SongsList = async ({
               />
             ))}
           </DataList>
+          {canCreate && <SongsListPhoneLinks />}
           <ListPagination
             page={page}
             totalPages={totalPages}
