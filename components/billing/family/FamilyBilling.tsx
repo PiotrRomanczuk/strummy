@@ -1,13 +1,15 @@
 import { useTranslations } from 'next-intl';
 
-import { Card, CardHeader } from '@/components/dashboard/DashboardPrimitives';
+import EmptyState from '@/components/shared/EmptyState';
 import type { FamilyBilling as FamilyBillingData } from '@/lib/services/billing/family-billing-queries';
 import { openPurchases } from '@/lib/services/billing/family-billing.helpers';
 
-import { BillingBalance } from '../BillingBalance';
 import { BillingLedgerList } from '../BillingLedgerList';
-import { FamilyBillingOpen } from './FamilyBilling.Open';
+import { FamilyBillingBalance } from './FamilyBilling.Balance';
+import { FamilyBillingCard } from './FamilyBilling.Card';
+import { FamilyBillingDue } from './FamilyBilling.Due';
 import { FamilyBillingPriceList } from './FamilyBilling.PriceList';
+import { BILLING_CARD } from './family-billing.styles';
 
 type Props = { billing: FamilyBillingData };
 
@@ -21,34 +23,20 @@ export const FamilyBilling = ({ billing }: Props) => {
 
   if (!billing.hasActivity && billing.priceList.length === 0) {
     return (
-      <Card>
-        <p
-          className="px-6 py-8 text-center font-[var(--serif)] text-base italic text-[var(--ink-3)]"
-          data-testid="family-billing-empty"
-        >
-          {t('familyEmpty')}
-        </p>
-      </Card>
+      <div className={`${BILLING_CARD} max-w-3xl`} data-testid="family-billing-empty">
+        <EmptyState title={t('familyEmptyTitle')} description={t('familyEmpty')} />
+      </div>
     );
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5" data-testid="family-billing">
-      <Card>
-        <CardHeader eyebrow={t('balanceEyebrow')} title={t('balanceTitle')} />
-        <div className="px-6 pb-6 pt-4">
-          <BillingBalance balance={billing.balance} />
-          {billing.balance < 0 && (
-            <p className="mt-2 text-sm text-[var(--ink-3)]">{t('familyDueHint')}</p>
-          )}
-        </div>
-      </Card>
-      <FamilyBillingOpen open={openPurchases(billing.purchases)} />
+    <div className="flex max-w-3xl flex-col gap-3" data-testid="family-billing">
+      <FamilyBillingBalance balance={billing.balance} />
+      <FamilyBillingDue open={openPurchases(billing.purchases)} />
       <FamilyBillingPriceList priceList={billing.priceList} />
-      <Card>
-        <CardHeader eyebrow={t('ledgerEyebrow')} title={t('ledgerTitle')} />
+      <FamilyBillingCard title={t('ledgerEyebrow')} aside={t('ledgerTitle')}>
         <BillingLedgerList ledger={billing.ledger} emptyNote={t('ledgerEmpty')} />
-      </Card>
+      </FamilyBillingCard>
     </div>
   );
 };
