@@ -30,10 +30,7 @@ import {
   getStudioRoster,
   getWeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
-import {
-  getTeacherDayLessons,
-  summariseDayLessons,
-} from '@/lib/services/teacher-dashboard-queries';
+import { getTeacherDayLessons } from '@/lib/services/teacher-dashboard-queries';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -126,7 +123,6 @@ async function TeacherView({
     getStudentsToInvite(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
   ]);
-  const stats = summariseDayLessons(lessons);
   const utilization = calcUtilization(weekDensity);
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
@@ -135,7 +131,6 @@ async function TeacherView({
         email={email}
         now={now}
         lessons={lessons}
-        stats={stats}
         atRisk={atRisk}
         overdueAssignments={overdueAssignments}
         toInvite={toInvite}
