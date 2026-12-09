@@ -1,0 +1,19 @@
+{
+  "minTokens": 50,
+  "path": ["app", "components", "lib", "hooks"],
+  "format": ["typescript", "tsx"],
+  "ignore": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "lib/testing/**",
+    "**/database.types.ts",
+    "types/**",
+    "components/ui/**",
+    "**/*.d.ts"
+  ],
+  "gitignore": true,
+  "reporters": ["json"],
+  "output": "./.jscpd-report"
+}
