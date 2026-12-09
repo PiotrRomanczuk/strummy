@@ -2556,6 +2556,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Loading the fretboard",
     "railEyebrow": "Studio tool",
     "railTitle": "Fretboard",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2613,7 +2614,8 @@
       "mute": "Mute audio",
       "unmute": "Unmute",
       "bpm": "BPM",
-      "volume": "Vol"
+      "volume": "Volume",
+      "unsupportedHint": "This browser cannot play audio. The fretboard works the same, just silent."
     },
     "quiz": "Quiz me on these notes",
     "style": {

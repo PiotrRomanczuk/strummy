@@ -89,6 +89,14 @@ export const FretboardPlayback = ({
       }
     >
       <PlayButton playing={playing} onToggle={onToggle} disabled={disabled} />
+      {!audioSupported && (
+        <p
+          data-testid="fb-audio-hint"
+          className="mt-2 text-[11px] leading-snug text-[var(--ink-4)]"
+        >
+          {t('playback.unsupportedHint')}
+        </p>
+      )}
 
       <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <Slider

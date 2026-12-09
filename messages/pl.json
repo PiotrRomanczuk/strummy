@@ -2556,6 +2556,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Ładowanie gryfu",
     "railEyebrow": "Narzędzie",
     "railTitle": "Gryf",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2588,7 +2589,7 @@
     "caged": {
       "label": "Pozycja CAGED",
       "off": "Wył.",
-      "all": "Wsz.",
+      "all": "Wszystkie",
       "offAria": "Bez nakładki CAGED",
       "allAria": "Wszystkie kształty",
       "shapeAria": "Kształt {shape}",
@@ -2613,7 +2614,8 @@
       "mute": "Wycisz",
       "unmute": "Włącz dźwięk",
       "bpm": "BPM",
-      "volume": "Głoś."
+      "volume": "Głośność",
+      "unsupportedHint": "Ta przeglądarka nie odtwarza dźwięku. Gryf działa tak samo, bez grania."
     },
     "quiz": "Przepytaj mnie z tych dźwięków",
     "style": {
