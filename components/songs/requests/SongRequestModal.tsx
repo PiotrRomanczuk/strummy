@@ -74,18 +74,14 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
     >
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>
-            {t('requestSongTitle')}
-          </ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{t('requestSongTitle')}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4">
           {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
 
           <div className="space-y-2">
-            <Label htmlFor="title">
-              {t('requestSongTitleField')} *
-            </Label>
+            <Label htmlFor="title">{t('requestSongTitleField')} *</Label>
             <Input
               id="title"
               placeholder={t('requestSongTitlePlaceholder')}
@@ -105,17 +101,13 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="url">
-              {t('requestSongUrlField')}
-            </Label>
+            <Label htmlFor="url">{t('requestSongUrlField')}</Label>
             <Input id="url" placeholder="https://..." {...register('url')} />
             {errors.url && <p className="text-red-500 text-xs">{errors.url.message}</p>}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">
-              {t('requestSongNotesField')}
-            </Label>
+            <Label htmlFor="notes">{t('requestSongNotesField')}</Label>
             <Textarea
               id="notes"
               placeholder={t('requestSongNotesPlaceholder')}
@@ -135,9 +127,7 @@ export function SongRequestModal({ open, onOpenChange }: Props) {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? t('submitting')
-                : t('submit')}
+              {isSubmitting ? t('submitting') : t('submit')}
             </Button>
           </div>
         </form>
