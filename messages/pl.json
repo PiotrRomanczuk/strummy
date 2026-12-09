@@ -4038,7 +4038,10 @@
     "familySelf": "Ja",
     "familyBalanceEyebrow": "Saldo · lekcje w karnecie",
     "familyEmptyTitle": "Nauczyciel nie prowadzi rozliczeń",
-    "familyPayNewTab": "otwiera się w nowej karcie"
+    "familyPayNewTab": "otwiera się w nowej karcie",
+    "familyColPackage": "Karnet",
+    "familyColAmount": "Kwota",
+    "familyColDue": "Termin"
   },
   "Lab": {
     "title": "Lab",

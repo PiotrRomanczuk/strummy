@@ -4035,7 +4035,10 @@
     "familySelf": "Me",
     "familyBalanceEyebrow": "Balance · lessons on the package",
     "familyEmptyTitle": "Your teacher does not handle billing",
-    "familyPayNewTab": "opens in a new tab"
+    "familyPayNewTab": "opens in a new tab",
+    "familyColPackage": "Package",
+    "familyColAmount": "Amount",
+    "familyColDue": "Due"
   },
   "Lab": {
     "title": "Lab",

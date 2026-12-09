@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import type { FamilyBilling as FamilyBillingData } from '@/lib/services/billing/family-billing-queries';
 
 import { FamilyBilling } from './FamilyBilling';
@@ -22,10 +23,12 @@ export const FamilyBillingPage = ({ billing, subjects, activeId, childName }: Pr
       <p className="font-[var(--mono)] text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
         {t('familyEyebrow')}
       </p>
-      <h1 className="mb-1.5 mt-1 font-[var(--serif)] text-[34px] italic leading-tight tracking-tight sm:text-[40px]">
-        {childName ? t('familyTitleChild', { name: childName }) : t('familyTitle')}
-      </h1>
-      <p className="mb-6 text-sm text-[var(--ink-3)]">{t('familySubtitle')}</p>
+      <div className="mb-6 mt-1">
+        <ListPageHeader
+          title={childName ? t('familyTitleChild', { name: childName }) : t('familyTitle')}
+          subtitle={t('familySubtitle')}
+        />
+      </div>
 
       <FamilyBillingTabs subjects={subjects} activeId={activeId} />
 

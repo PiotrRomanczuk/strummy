@@ -1,10 +1,18 @@
 import { useLocale, useTranslations } from 'next-intl';
 
+import {
+  DataList,
+  DataListCell,
+  DataListRow,
+  DataListTitle,
+  type DataListColumn,
+} from '@/components/shared/DataList';
 import type { PriceListItem } from '@/lib/services/billing/family-billing-queries';
 import { formatPln } from '@/lib/services/billing/package-price';
 
 import { FamilyBillingCard } from './FamilyBilling.Card';
-import { BILLING_ROW } from './family-billing.styles';
+
+const PRICE_TEMPLATE = '1fr 130px';
 
 type Props = { priceList: PriceListItem[] };
 
@@ -14,23 +22,36 @@ export const FamilyBillingPriceList = ({ priceList }: Props) => {
   const locale = useLocale();
   if (priceList.length === 0) return null;
 
+  const columns: DataListColumn[] = [
+    { label: t('familyColPackage') },
+    { label: t('familyColAmount'), align: 'right' },
+  ];
+
   return (
-    <FamilyBillingCard title={t('familyPriceListEyebrow')} aside={t('familyPriceListTitle')}>
-      <ul className="m-0 list-none p-0">
+    <FamilyBillingCard
+      title={t('familyPriceListEyebrow')}
+      aside={t('familyPriceListTitle')}
+      isFlush
+    >
+      <DataList columns={columns} template={PRICE_TEMPLATE} dense>
         {priceList.map((item) => (
-          <li key={item.id} className={`${BILLING_ROW} !flex-row items-baseline justify-between`}>
-            <span className="min-w-0 text-sm text-[var(--ink-2)]">
+          <DataListRow
+            key={item.id}
+            template={PRICE_TEMPLATE}
+            mobileSplit
+            dense
+            mobileTrail={
+              <span className="text-sm tabular-nums">{formatPln(item.priceCents, locale)}</span>
+            }
+          >
+            <DataListTitle>
               {item.name} · {t('packageLessons', { count: item.lessonCount })}
-            </span>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-[var(--ink)]">
-              {formatPln(item.priceCents, locale)}
-            </span>
-          </li>
+            </DataListTitle>
+            <DataListCell align="right">{formatPln(item.priceCents, locale)}</DataListCell>
+          </DataListRow>
         ))}
-      </ul>
-      <p className="m-0 border-t border-[var(--rule)] px-[18px] py-2.5 text-[13px] text-[var(--ink-4)]">
-        {t('familyPriceListHint')}
-      </p>
+      </DataList>
+      <p className="m-0 pt-2.5 text-[13px] text-[var(--ink-4)]">{t('familyPriceListHint')}</p>
     </FamilyBillingCard>
   );
 };
