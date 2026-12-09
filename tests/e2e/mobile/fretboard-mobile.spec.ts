@@ -1,21 +1,26 @@
 import { test, expect } from '../../fixtures';
-import { cell, noteChips, openFretboard, HIGH_E } from '../../helpers/fretboard';
+import {
+  cell,
+  closeFretboardSettings,
+  openFretboard,
+  openFretboardSettings,
+  HIGH_E,
+} from '../../helpers/fretboard';
 import { isStackedLayout } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — the stacked layout (phones and small tablets).
  *
- * Below 860px the three rails collapse into one column and the order changes:
- * the neck comes first, then the controls, then the info rail — burying a
- * 15-fret board under a long control rail is what the design was avoiding.
- * The neck itself keeps its intrinsic width and scrolls sideways rather than
- * shrinking the notes to nothing.
+ * Below 860px the rails collapse into one column with the neck first; the
+ * neck keeps its intrinsic width and scrolls sideways rather than shrinking
+ * the notes to nothing.
+ *
+ * Below 768px the settings (mode, scale/chord, CAGED, display, style, sound)
+ * move into a bottom sheet opened from the title bar ("Settings") and closed
+ * with "Done"; the main view keeps the neck, the notes row, the key grid and
+ * Play, with the info cards beneath.
  *
  * Run with: npx playwright test --project="iPhone 12" tests/e2e/mobile/fretboard-mobile.spec.ts
- *
- * Below 768px the control and info rails also start collapsed behind a
- * "Controls" toggle (PR #843); openFretboard expands it, and the first test
- * below asserts the collapsed state itself.
  *
  * Guarded on the width the layout keys off (see tests/helpers/viewport.ts),
  * never on Playwright's `isMobile` — that is true for tablets too.
@@ -31,33 +36,39 @@ test.describe('Fretboard Explorer — stacked layout', { tag: ['@mobile', '@fret
     await openFretboard(page);
   });
 
-  test('below 768px the rails start collapsed behind the Controls toggle', async ({ page }) => {
+  test('below 768px the settings open in a sheet and Done closes it', async ({ page }) => {
     const width = await page.evaluate(() => window.innerWidth);
-    test.skip(width >= 768, 'The Controls toggle only exists on phones');
+    test.skip(width >= 768, 'The settings sheet only exists on phones');
+
+    // Main view: neck, notes, key grid and Play; settings stay out of the way.
+    await expect(page.getByTestId('fb-board')).toBeVisible();
+    await expect(page.getByTestId('fb-mobile-notes')).toBeVisible();
+    await expect(page.getByTestId('fb-key-C')).toBeVisible();
+    await expect(page.getByTestId('fb-play')).toBeVisible();
+    await expect(page.getByTestId('fb-mode-chord')).toHaveCount(0);
+
     const toggle = page.getByTestId('fb-controls-toggle');
-
-    // openFretboard expanded it; collapse and check what stays.
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('[data-testid="fb-info"]')).toBeHidden();
-    await expect(page.locator('[data-testid="fb-board"]')).toBeVisible();
-    await expect(page.locator('.ui-fb-keygroup').first()).toBeVisible();
-
-    await toggle.click();
+    await openFretboardSettings(page);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('[data-testid="fb-info"]')).toBeVisible();
+    await expect(page.getByTestId('fb-mode-chord')).toBeVisible();
+    // The Done button is not hidden behind the app's bottom navigation.
+    await expect(page.getByTestId('fb-sheet-done')).toBeInViewport({ ratio: 1 });
+
+    await closeFretboardSettings(page);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('fb-mode-chord')).toHaveCount(0);
   });
 
-  test('leads with the neck, then the controls, then the info rail', async ({ page }) => {
+  test('leads with the neck, then the key grid and the info cards', async ({ page }) => {
     const board = await page.locator('[data-testid="fb-board"]').boundingBox();
-    const controls = await page.locator('[data-testid="fb-controls"]').boundingBox();
+    const keys = await page.locator('[data-testid="fb-key-C"]').boundingBox();
     const info = await page.locator('[data-testid="fb-info"]').boundingBox();
 
     expect(board).not.toBeNull();
-    expect(controls).not.toBeNull();
+    expect(keys).not.toBeNull();
     expect(info).not.toBeNull();
-    expect(board!.y).toBeLessThan(controls!.y);
-    expect(controls!.y).toBeLessThan(info!.y);
+    expect(board!.y).toBeLessThan(keys!.y);
+    expect(keys!.y).toBeLessThan(info!.y);
   });
 
   test('shows the rotate/scroll hint and keeps the page free of sideways scroll', async ({
@@ -101,19 +112,27 @@ test.describe('Fretboard Explorer — stacked layout', { tag: ['@mobile', '@fret
     await expect(page.locator('[data-testid="fb-tapped"]')).toContainText('fret 5');
   });
 
-  test('the full control rail stays usable in one column', async ({ page }) => {
+  test('the settings sheet stays usable and applies changes to the neck', async ({ page }) => {
+    const width = await page.evaluate(() => window.innerWidth);
+    test.skip(width >= 768, 'The notes row and the sheet only exist on phones');
     await page.locator('[data-testid="fb-key-C"]').click();
     await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
 
+    await openFretboardSettings(page);
     await page.locator('[data-testid="fb-scale-select"]').selectOption('major');
-    await expect(page.locator('[data-testid="fb-title"]')).toContainText('Major');
+    await page.locator('[data-testid="fb-toggle-intervals"]').click();
+    await closeFretboardSettings(page);
 
+    await expect(page.locator('[data-testid="fb-title"]')).toContainText('Major');
+    await expect(cell(page, HIGH_E, 8)).toHaveText('R');
+    // Major has seven tones, each a tile in the notes row.
+    await expect(page.locator('[data-testid="fb-mobile-note"]')).toHaveCount(7);
+
+    await openFretboardSettings(page);
     await page.locator('[data-testid="fb-mode-chord"]').click();
     await page.locator('[data-testid="fb-chord-minor"]').click();
-    await expect(noteChips(page)).toHaveCount(3);
-
-    await page.locator('[data-testid="fb-toggle-intervals"]').click();
-    await expect(cell(page, HIGH_E, 8)).toHaveText('R');
+    await closeFretboardSettings(page);
+    await expect(page.locator('[data-testid="fb-mobile-note"]')).toHaveCount(3);
 
     // Still no sideways scroll on the page itself after all of that.
     const viewportWidth = await page.evaluate(() => window.innerWidth);
@@ -122,10 +141,12 @@ test.describe('Fretboard Explorer — stacked layout', { tag: ['@mobile', '@fret
   });
 
   test('CAGED shapes and board finishes work on a phone too', async ({ page }) => {
+    await openFretboardSettings(page);
     await page.locator('[data-testid="fb-caged-E"]').click();
     await expect(page.locator('[data-testid="fb-caged-zone-E"]')).toBeAttached();
 
     await page.locator('[data-testid="fb-style-mono"]').click();
+    await closeFretboardSettings(page);
     await expect(page.locator('[data-testid="fb-svg"]')).toHaveAttribute('data-style', 'mono');
 
     await expect(page.locator('[data-testid="fb-caged-card-E"]')).toHaveAttribute(

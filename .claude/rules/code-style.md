@@ -88,6 +88,8 @@ ratchet keeps the jump in warnings (351 → 813) from turning into wallpaper.
 
 ## UI Components
 
+**Only shadcn components, used one way** (owner decision 2026-12-09): no raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<table>`/`<tr>`/`<td>`, `<details>`, `<progress>`, `<dialog>` outside `components/ui/`; lists through `DataList`, page titles through `ListPageHeader`/`FormPageHeader`, colour and size through component variants, no static inline `style`. Full contract: `docs/DESIGN_SYSTEM.md` "Component contract". **Enforced:** gates `ui-raw-element`, `ui-list-table`, `ui-page-title`, `ui-inline-style` in `npm run check:gates`.
+
 **Never guess at shadcn/ui component APIs or props.** When creating or modifying
 ANY UI component: if a shadcn MCP server is available in the session, query it
 for component APIs and installation; otherwise read the actual source under

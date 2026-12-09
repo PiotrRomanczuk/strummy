@@ -15,6 +15,8 @@ interface AuthLayoutProps {
   backHref?: string;
   /** Label of that link (default: "Strona główna"). */
   backLabel?: string;
+  /** Small status in the middle of the top bar (the database badge on sign-in). */
+  headerSlot?: React.ReactNode;
 }
 
 /** Faint five-line staff behind the card, from the Claude Design auth screens. */
@@ -47,7 +49,13 @@ const StaffLines = () => (
  * one 440 px card. Shared by every auth page; on a phone the card spans the
  * screen with 16 px padding.
  */
-function AuthLayout({ children, className, backHref = '/', backLabel }: AuthLayoutProps) {
+function AuthLayout({
+  children,
+  className,
+  backHref = '/',
+  backLabel,
+  headerSlot,
+}: AuthLayoutProps) {
   const t = useTranslations('Auth');
   return (
     <div className="relative flex min-h-screen w-full flex-col bg-[var(--ivory)] font-[family-name:var(--sans)] text-[var(--ink)]">
@@ -65,6 +73,7 @@ function AuthLayout({ children, className, backHref = '/', backLabel }: AuthLayo
             Strummy
           </span>
         </Link>
+        {headerSlot}
         <Link
           href={backHref}
           className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"

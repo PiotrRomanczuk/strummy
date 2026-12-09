@@ -278,6 +278,7 @@
       ],
       "text": ["body", "title"]
     },
+    "job_leases": { "truncate": true },
     "lesson_credit_entries": {
       "keep": [
         "created_at",
