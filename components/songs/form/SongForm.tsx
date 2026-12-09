@@ -9,7 +9,8 @@ import {
   FormTitleAccent,
   formSecondaryButton,
 } from '@/components/shared/FormPageHeader';
-import { createSongAction, type SongFormState as ActionState } from '@/app/actions/song-form';
+import { createSongAction } from '@/app/actions/song-form';
+import type { SongFormState as ActionState } from '@/schemas/SongFormSchema';
 
 import { SongFormAside } from './SongForm.Aside';
 import { SongFormSections } from './SongForm.Sections';
@@ -17,6 +18,7 @@ import { SongFormSpotifyAccelerator } from './SongForm.SpotifyAccelerator';
 import { SongWizardFooter, SongWizardHeader } from './SongForm.Wizard';
 import { useSongWizard } from './useSongWizard';
 import { useSongFormState } from './useSongFormState';
+import { useSongFormErrors } from './useSongFormErrors';
 
 const INITIAL_STATE: ActionState = {};
 const FORM_ID = 'song-form';
@@ -26,6 +28,7 @@ export const SongForm = () => {
   const t = useTranslations('Songs');
   const [state, formAction, pending] = useActionState(createSongAction, INITIAL_STATE);
   const form = useSongFormState();
+  const errors = useSongFormErrors(state.errors);
   const isDraftRef = useRef<HTMLInputElement>(null);
   const setDraft = (isDraft: boolean) => {
     if (isDraftRef.current) isDraftRef.current.value = String(isDraft);
@@ -83,8 +86,8 @@ export const SongForm = () => {
       <form id={FORM_ID} ref={formRef} action={formAction} className="ui-grid-form">
         <input type="hidden" name="is_draft" ref={isDraftRef} defaultValue="false" />
         <div>
-          <SongFormSections form={form} errors={state.errors} pending={pending} />
-          {state.errors?._form && <div style={formStyles.error}>{state.errors._form}</div>}
+          <SongFormSections form={form} errors={errors} pending={pending} />
+          {errors._form && <div style={formStyles.error}>{errors._form}</div>}
         </div>
         <SongFormAside form={form} />
       </form>

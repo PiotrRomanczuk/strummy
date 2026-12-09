@@ -240,7 +240,7 @@
     "songsTitle": "Songs",
     "addShort": "Add",
     "assignmentsHeading": "Assignments",
-    "quickAssignAll": "Quick-assign from all {count} songs",
+    "quickAssignAll": "{count, plural, one {Quick-assign the song from this lesson} =2 {Quick-assign both songs from this lesson} other {Quick-assign all # songs from this lesson}}",
     "planEyebrow": "Plan & observations",
     "lessonNotesTitle": "Lesson notes",
     "lessonNotesPlaceholder": "Lesson plan, goals, observations…",
@@ -297,6 +297,12 @@
       "proficient": "Proficient",
       "mastered": "Mastered"
     },
+    "stageSaveFailed": "Could not save the stage. Try again.",
+    "notesSavedAt": "✓ Saved {time}",
+    "notesSaving": "Saving…",
+    "notesAutosaveHint": "Saves when you leave the field.",
+    "songKey": "key {key}",
+    "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
     "previousLabel": "Previous",
     "mobileLessonNumber": "Lesson #{number}",
@@ -307,8 +313,8 @@
     "mobileBack": "Back to lessons",
     "summaryEyebrow": "After the lesson",
     "summaryTitle": "Lesson summary",
-    "summaryGenerate": "Generate with AI",
-    "summaryRegenerate": "Generate again",
+    "summaryGenerate": "✦ Generate with AI",
+    "summaryRegenerate": "✦ Generate again",
     "summaryWorking": "Writing…",
     "summaryEmpty": "No summary yet. Generate it from this lesson's songs, notes and homework, then edit and send it to the student.",
     "summarySave": "Save",
@@ -339,7 +345,23 @@
     "errorLessonNotFound": "Lesson not found.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
     "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
-    "errorTestAccount": "This action is not available on test accounts."
+    "errorTestAccount": "This action is not available on test accounts.",
+    "continuityTitle": "Previous lessons with {name}",
+    "assignmentCompleted": "completed",
+    "deleteShort": "Delete",
+    "historyTitle": "Revision history",
+    "historyClose": "Close",
+    "historyEmpty": "No history available.",
+    "historyCreated": "Created",
+    "historyStatusChanged": "Status changed to {to}",
+    "historyStatusFromTo": "Status: {from} → {to}",
+    "summaryErrorGeneric": "Something went wrong. Please try again.",
+    "summaryErrorNotFound": "This lesson was not found.",
+    "summaryErrorForbidden": "You do not have access to this lesson.",
+    "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
+    "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
+    "summaryErrorNothingToSend": "There is no summary to send.",
+    "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
     "save": "Save",
@@ -505,6 +527,10 @@
     "capoFret": "fret {fret}",
     "metaTempo": "Tempo",
     "tempoBpm": "{tempo} BPM",
+    "tempoCounted": "counted at {counted} BPM in the recording",
+    "tempoCheck": "check",
+    "tempoCheckHint": "The recording plays at {recording} BPM, the song says {song} BPM. Check the tempo.",
+    "timingFromRecording": "From the analysed recording",
     "metaTime": "Time",
     "metaLength": "Length",
     "openFullPage": "Open full page",
@@ -849,8 +875,6 @@
     "mapEyebrow": "Song map",
     "mapTitle": "Parts, chords and groove",
     "mapMachine": "Machine analysis of the recording — it can be wrong; check by ear.",
-    "mapTempo": "{bpm} BPM",
-    "mapTempoFelt": "{bpm} BPM (felt at {felt})",
     "mapKeyMajor": "{tonic} major",
     "mapKeyMinor": "{tonic} minor",
     "mapPartCount": "{count, plural, one {# part} other {# parts}}",
@@ -929,7 +953,18 @@
     "sectionModalChords": "Chords",
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
-    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "formErrors": {
+      "title_required": "Enter the song title.",
+      "author_required": "Enter the artist.",
+      "level_required": "Choose a difficulty level.",
+      "url_invalid": "This is not a valid URL.",
+      "duplicate": "This song is already in the library (same title and artist).",
+      "save_failed": "Could not save the song. Try again.",
+      "forbidden": "Only a teacher or an admin can save songs.",
+      "demo_blocked": "This action is not available on test accounts",
+      "invalid": "Check the value of this field."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",
@@ -3081,7 +3116,12 @@
     "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
     "inviteHavePassword": "I already have a password, sign me in",
     "acceptGateEyebrow": "Invitation for another account",
-    "acceptGateTitle": "<em>Sign out</em> of the current account first."
+    "acceptGateTitle": "<em>Sign out</em> of the current account first.",
+    "passwordRequiredCount": "{count}/3 required",
+    "reqRule_length": "8+ characters",
+    "reqRule_letter": "1 letter",
+    "reqRule_number": "1 digit",
+    "reqSpecialOptional": "special character (optional)"
   },
   "NotFound": {
     "eyebrow": "Error 404",
@@ -3090,6 +3130,19 @@
     "cta": "Go to Dashboard",
     "homeCta": "Back to the home page",
     "signIn": "Sign in"
+  },
+  "AdminBar": {
+    "label": "Admin tools",
+    "eyebrow": "Administration",
+    "choose": "Choose a page",
+    "items": {
+      "system": "System status",
+      "logs": "Logs",
+      "importLogs": "Import logs",
+      "prompts": "AI prompts",
+      "spotify": "Spotify",
+      "driveVideos": "Drive videos"
+    }
   },
   "RouteError": {
     "title": "Couldn't load {place}",
