@@ -1,7 +1,8 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import '@testing-library/jest-dom';
 import ResetPasswordForm from '@/components/auth/ResetPasswordForm';
+import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 
 // Mock Supabase browser client
 const mockUpdateUser = jest.fn();
@@ -392,6 +393,30 @@ describe('ResetPasswordForm', () => {
       render(<ResetPasswordForm />);
 
       expect(await screen.findByText(/password reset link has expired/i)).toBeInTheDocument();
+    });
+
+    it('lets the user try the form when the session check never answers', async () => {
+      jest.useFakeTimers();
+      mockGetUser.mockReturnValue(new Promise(() => {}));
+
+      render(<ResetPasswordForm />);
+      expect(screen.getByTestId('auth-wait')).toBeInTheDocument();
+
+      await act(async () => {
+        jest.advanceTimersByTime(HASH_SESSION_TIMEOUT_MS);
+      });
+      jest.useRealTimers();
+
+      expect(await screen.findByLabelText(/^new password$/i)).toBeInTheDocument();
+    });
+
+    it('never shows the raw server description for an unknown error', async () => {
+      setHash('#error=server_error&error_description=Raw+gotrue+sentence');
+
+      render(<ResetPasswordForm />);
+
+      expect(await screen.findByText(/invalid or has already been used/i)).toBeInTheDocument();
+      expect(screen.queryByText(/raw gotrue sentence/i)).not.toBeInTheDocument();
     });
   });
 });
