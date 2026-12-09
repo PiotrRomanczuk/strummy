@@ -63,6 +63,7 @@ const config: Config = {
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
+    'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-sync.ts',
@@ -98,6 +99,7 @@ const config: Config = {
       lines: 95,
       statements: 95,
     },
+    './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,
