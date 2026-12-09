@@ -44,7 +44,7 @@ export const CagedSelector = ({
                 padding: '9px 0',
                 borderRadius: 6,
                 background: active ? 'var(--gold)' : 'var(--card)',
-                color: active ? '#fff' : 'var(--ink-2)',
+                color: active ? 'var(--on-accent)' : 'var(--ink-2)',
                 fontFamily: isShape ? 'var(--serif)' : 'var(--sans)',
                 fontSize: isShape ? 15 : 10,
                 letterSpacing: isShape ? 0 : '.08em',
