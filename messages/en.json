@@ -296,6 +296,12 @@
       "proficient": "Proficient",
       "mastered": "Mastered"
     },
+    "stageSaveFailed": "Could not save the stage. Try again.",
+    "notesSavedAt": "✓ Saved {time}",
+    "notesSaving": "Saving…",
+    "notesAutosaveHint": "Saves when you leave the field.",
+    "songKey": "key {key}",
+    "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
     "previousLabel": "Previous",
     "mobileLessonNumber": "Lesson #{number}",

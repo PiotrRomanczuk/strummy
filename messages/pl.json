@@ -296,6 +296,12 @@
       "proficient": "Biegle",
       "mastered": "Opanowane"
     },
+    "stageSaveFailed": "Nie udało się zapisać etapu. Spróbuj ponownie.",
+    "notesSavedAt": "✓ Zapisano {time}",
+    "notesSaving": "Zapisywanie…",
+    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "songKey": "tonacja {key}",
+    "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
     "previousLabel": "Poprzednie",
     "mobileLessonNumber": "Lekcja #{number}",

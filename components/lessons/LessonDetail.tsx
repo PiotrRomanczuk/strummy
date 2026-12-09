@@ -100,12 +100,7 @@ export const LessonDetail = async ({
         )}
       </div>
       <div className="hidden md:block">
-        <LessonActionBar
-          lesson={lesson}
-          canEdit={canEdit}
-          history={history}
-          counterpartDisplay={counterpartDisplay}
-        />
+        <LessonActionBar lesson={lesson} canEdit={canEdit} history={history} />
         <LessonHero
           lesson={lesson}
           counterpartDisplay={counterpartDisplay}
