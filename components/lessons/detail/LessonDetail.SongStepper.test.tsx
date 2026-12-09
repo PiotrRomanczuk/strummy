@@ -1,0 +1,97 @@
+/**
+ * Component tests: LessonSongStepper — optimistic stage change and the visible
+ * rollback when the save fails (the action throws or returns `{ error }`).
+ */
+import React from 'react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+const updateLessonSongStatusMock = jest.fn();
+jest.mock('@/app/dashboard/lessons/actions', () => ({
+  updateLessonSongStatus: (...args: unknown[]) => updateLessonSongStatusMock(...args),
+}));
+
+import { renderPolish } from '@/lib/testing/intl-test-utils';
+import { LessonSongStepper } from './LessonDetail.SongStepper';
+
+const FAILURE_TEXT = 'Nie udało się zapisać etapu. Spróbuj ponownie.';
+
+const renderStepper = (props: Partial<React.ComponentProps<typeof LessonSongStepper>> = {}) =>
+  renderPolish(
+    <LessonSongStepper
+      lessonId="lesson-1"
+      songId="song-1"
+      initialStatus="started"
+      readOnly={false}
+      {...props}
+    />
+  );
+
+const stage = (label: string) => screen.getByRole('button', { name: `Ustaw status na ${label}` });
+
+afterEach(() => updateLessonSongStatusMock.mockReset());
+
+describe('LessonSongStepper', () => {
+  it('names all five stages like the lessons list', () => {
+    renderStepper();
+    for (const label of ['Do nauki', 'Rozpoczęty', 'Zapamiętany', 'Gra z nagraniem', 'Opanowany']) {
+      expect(stage(label)).toBeInTheDocument();
+    }
+    expect(stage('Rozpoczęty')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('moves to the clicked stage at once and saves it', async () => {
+    let resolveSave: (value: unknown) => void = () => {};
+    updateLessonSongStatusMock.mockReturnValue(new Promise((r) => (resolveSave = r)));
+    renderStepper();
+
+    fireEvent.click(stage('Zapamiętany'));
+
+    // Optimistic: the new stage is current before the action has answered.
+    expect(stage('Zapamiętany')).toHaveAttribute('aria-pressed', 'true');
+    expect(updateLessonSongStatusMock).toHaveBeenCalledWith('lesson-1', 'song-1', 'remembered');
+    resolveSave({ success: true });
+    await waitFor(() => expect(stage('Zapamiętany')).not.toBeDisabled());
+    expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument();
+  });
+
+  it('restores the previous stage and says so when the action throws', async () => {
+    updateLessonSongStatusMock.mockRejectedValue(new Error('Failed to update'));
+    renderStepper();
+
+    fireEvent.click(stage('Opanowany'));
+
+    expect(await screen.findByText(FAILURE_TEXT)).toBeInTheDocument();
+    expect(stage('Rozpoczęty')).toHaveAttribute('aria-pressed', 'true');
+    expect(stage('Opanowany')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('treats a returned { error } as a failure too', async () => {
+    updateLessonSongStatusMock.mockResolvedValue({ error: 'nope' });
+    renderStepper();
+
+    fireEvent.click(stage('Gra z nagraniem'));
+
+    expect(await screen.findByText(FAILURE_TEXT)).toBeInTheDocument();
+    expect(stage('Rozpoczęty')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('clears the message on the next attempt', async () => {
+    updateLessonSongStatusMock.mockRejectedValueOnce(new Error('x'));
+    renderStepper();
+    fireEvent.click(stage('Opanowany'));
+    await screen.findByText(FAILURE_TEXT);
+
+    updateLessonSongStatusMock.mockResolvedValue({ success: true });
+    fireEvent.click(stage('Opanowany'));
+
+    await waitFor(() => expect(screen.queryByText(FAILURE_TEXT)).not.toBeInTheDocument());
+    expect(stage('Opanowany')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is a read-only bar with the current stage name for students', () => {
+    renderStepper({ readOnly: true });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Rozpoczęty')).toBeInTheDocument();
+  });
+});

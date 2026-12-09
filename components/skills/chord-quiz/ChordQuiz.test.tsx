@@ -201,6 +201,19 @@ describe('ChordQuiz', () => {
     expect(screen.getByText('Question 1 of 10 · Name the chord')).toBeInTheDocument();
   });
 
+  it('starts in random mode when initialMode is random, and in review for mode=review', () => {
+    const dueChordIds = ['C-open', 'G-open', 'Am-open', 'Em-open', 'D-open'];
+    const { unmount } = renderWithIntl(
+      <ChordQuiz dueChordIds={dueChordIds} initialMode="random" />
+    );
+    expect(screen.getByRole('button', { name: 'Random' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Question 1 of 10 · Name the chord')).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(<ChordQuiz dueChordIds={dueChordIds} initialMode="review" />);
+    expect(screen.getByText('Question 1 of 5 · Name the chord')).toBeInTheDocument();
+  });
+
   it('completes a drill, shows the score summary, and submits attempts for the assignment', async () => {
     const user = userEvent.setup();
     const { container } = renderWithIntl(<ChordQuiz drill={drill} />);
