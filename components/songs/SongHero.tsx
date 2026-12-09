@@ -21,6 +21,8 @@ type Props = {
   canEdit?: boolean;
   /** Staff, or a student with the song in their repertoire: the song card (SNG-17) is theirs to open. */
   canOpenCard?: boolean;
+  /** Admin only: setSongOfTheWeek and its RLS refuse teachers. */
+  canSetSongOfTheWeek?: boolean;
 };
 
 const META_ITEM: React.CSSProperties = {
@@ -51,6 +53,7 @@ export const SongHero = async ({
   chordTokens,
   canEdit = false,
   canOpenCard = canEdit,
+  canSetSongOfTheWeek = false,
 }: Props) => {
   const t = await getTranslations('Songs');
   const duration = msToClock(song.duration_ms ?? null);
@@ -97,7 +100,7 @@ export const SongHero = async ({
         {canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <>
-            <SongOfTheWeekAdmin songId={song.id} />
+            {canSetSongOfTheWeek && <SongOfTheWeekAdmin songId={song.id} />}
             <SongHeroDeleteButton
               songId={song.id}
               songTitle={song.title ?? t('untitledFallback')}
