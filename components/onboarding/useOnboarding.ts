@@ -16,7 +16,7 @@ import {
   TEACHER_STEPS,
   type WizardStep,
 } from './onboarding.constants';
-import { canAdvanceFrom } from './onboarding.helpers';
+import { canAdvanceFrom, saveErrorKey, type SaveErrorKey } from './onboarding.helpers';
 
 const toggle = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -29,7 +29,8 @@ export interface OnboardingWizard {
   teacher: TeacherStudioData;
   canNext: boolean;
   isSaving: boolean;
-  error: string;
+  /** Why the last save failed, as a key into `Onboarding.errors.*`; null when it did not. */
+  error: SaveErrorKey | null;
   selectRole: (role: OnboardingRole) => void;
   setStudent: <K extends keyof StudentJourneyData>(key: K, value: StudentJourneyData[K]) => void;
   toggleGoal: (goal: string) => void;
@@ -68,7 +69,7 @@ export function useOnboarding({
     skillLevel: initialSkillLevel ?? DEFAULT_STUDENT.skillLevel,
   }));
   const [teacher, setTeacherState] = useState<TeacherStudioData>(DEFAULT_TEACHER);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<SaveErrorKey | null>(null);
   const [isSaving, startSaving] = useTransition();
 
   const steps = useMemo(() => {
@@ -80,7 +81,7 @@ export function useOnboarding({
 
   const selectRole = useCallback((next: OnboardingRole) => {
     setRole(next);
-    setError('');
+    setError(null);
   }, []);
 
   const setStudent = useCallback<OnboardingWizard['setStudent']>((key, value) => {
@@ -123,7 +124,7 @@ export function useOnboarding({
   );
 
   const back = useCallback(() => {
-    setError('');
+    setError(null);
     setStep((s) => Math.max(0, s - 1));
   }, []);
 
@@ -136,7 +137,7 @@ export function useOnboarding({
         teacher: role === 'teacher' ? teacher : undefined,
       });
       if ('error' in res) {
-        setError(res.error);
+        setError(saveErrorKey(res.error));
         return;
       }
       setStep((s) => Math.min(s + 1, steps.length - 1));
@@ -145,7 +146,7 @@ export function useOnboarding({
 
   const next = useCallback(() => {
     if (!canNext) return;
-    setError('');
+    setError(null);
     const isBeforeDone = steps[step + 1]?.key === 'done';
     if (isBeforeDone) {
       persist();
