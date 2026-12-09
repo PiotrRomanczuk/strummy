@@ -393,6 +393,16 @@
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Your session has expired. Sign in again.",
+      "forbidden": "You are not allowed to do this.",
+      "demoAccount": "A demo account cannot save changes.",
+      "invalidInput": "Check what you entered and try again.",
+      "notFound": "This item was not found. Refresh the page.",
+      "conflict": "This item already exists.",
+      "invalidTransition": "This status change is not possible.",
+      "serverError": "Something went wrong. Try again in a moment."
+    },
     "save": "Save",
     "cancel": "Cancel",
     "submit": "Submit Request",
@@ -1762,6 +1772,15 @@
     "tryAgain": "Try again",
     "dashboardLink": "Dashboard",
     "agendaEmpty": "No lessons this month.",
+    "newLesson": "+ New lesson",
+    "legendScheduled": "Scheduled",
+    "legendInProgress": "In progress",
+    "legendCompleted": "Completed",
+    "legendAwaiting": "To confirm",
+    "legendCancelled": "Cancelled",
+    "awaitingBar": "{count, plural, one {# lesson to confirm} other {# lessons to confirm}}",
+    "awaitingBarAction": "Confirm →",
+    "agendaToday": "Today",
     "attendanceTitle": "Lessons held",
     "attendanceSubtitle": "Confirm past lessons. Only lessons that took place count towards a package.",
     "attendanceNothingAwaiting": "Every past lesson this month is confirmed.",
@@ -2062,7 +2081,11 @@
     "notesPlaceholder": "What did you work on?",
     "logButton": "Log practice",
     "durationErrorToast": "Enter a duration between 1 and 480 minutes",
-    "loggedToast": "Practice logged"
+    "loggedToast": "Practice logged",
+    "loadError": {
+      "message": "Could not load the practice history.",
+      "retry": "Retry"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# chapter} other {# chapters}}",
