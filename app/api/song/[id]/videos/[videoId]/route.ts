@@ -4,6 +4,7 @@ import { UpdateSongVideoInputSchema } from '@/schemas/SongVideoSchema';
 import { deleteVideoFromDrive } from '@/lib/services/google-drive';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { createLogger } from '@/lib/logger';
+import { databaseError, productionErrorResponse } from '@/lib/api/production-error-response';
 
 const log = createLogger('SongVideoAPI');
 
@@ -20,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       const supabase = await createClient();
 
       if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return productionErrorResponse('forbidden');
       }
 
       const body = await request.json();
@@ -36,23 +37,20 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
       if (error) {
         log.error('Error updating video', { error, videoId });
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return productionErrorResponse(databaseError(error));
       }
 
       if (!video) {
-        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
+        return productionErrorResponse('notFound');
       }
 
       return NextResponse.json({ video });
     } catch (error) {
       if (error instanceof Error && error.name === 'ZodError') {
-        return NextResponse.json(
-          { error: 'Invalid request data', details: (error as Error).message },
-          { status: 400 }
-        );
+        return productionErrorResponse('invalidInput');
       }
       log.error('Unexpected error updating video', { error });
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      return productionErrorResponse('serverError');
     }
   });
 }
@@ -68,7 +66,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
       const supabase = await createClient();
 
       if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return productionErrorResponse('forbidden');
       }
 
       // Fetch video to get Drive file ID
@@ -80,7 +78,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
         .single();
 
       if (!video) {
-        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
+        return productionErrorResponse('notFound');
       }
 
       // Delete from Google Drive (best-effort)
@@ -99,13 +97,13 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
       if (error) {
         log.error('Error deleting video from DB', { error, videoId });
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return productionErrorResponse('serverError');
       }
 
       return NextResponse.json({ success: true });
     } catch (error) {
       log.error('Unexpected error deleting video', { error });
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      return productionErrorResponse('serverError');
     }
   });
 }

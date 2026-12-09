@@ -2,13 +2,14 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { assertNotTestAccount } from '@/lib/auth/test-account-guard';
 import { SongStatusEnum } from '@/schemas/LessonSchema';
 import { logger } from '@/lib/logger';
 
 export async function updateLessonSongStatus(lessonSongId: string, status: string) {
-  const { isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   assertNotTestAccount(isDevelopment);
 
   if (!isAdmin && !isTeacher) {
@@ -24,6 +25,17 @@ export async function updateLessonSongStatus(lessonSongId: string, status: strin
   }
 
   const supabase = await createClient();
+  const { data: row } = await supabase
+    .from('lesson_songs')
+    .select('lesson_id')
+    .eq('id', lessonSongId)
+    .maybeSingle();
+  if (
+    !row ||
+    !(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, row.lesson_id))
+  ) {
+    throw new Error('Lesson not found');
+  }
 
   const { error } = await supabase
     .from('lesson_songs')
