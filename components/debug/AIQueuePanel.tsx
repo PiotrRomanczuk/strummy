@@ -1,11 +1,11 @@
 'use client';
 
-import { ListOrdered } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslations } from 'next-intl';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import type { AIDebugResponse } from '@/types/health';
+import { Eyebrow, PanelCard, StatTile } from './DebugPanelPrimitives';
 
 interface AIQueuePanelProps {
   ai: AIDebugResponse;
@@ -17,77 +17,54 @@ interface RateLimitRow {
 }
 
 export function AIQueuePanel({ ai }: AIQueuePanelProps) {
+  const t = useTranslations('AdminDebug.ai');
+  const roles = useTranslations('Roles');
   const { queue, rateLimits } = ai;
-  const rateLimitRows: RateLimitRow[] = Object.entries(rateLimits.limits).map(([role, cfg]) => ({
+  const rows: RateLimitRow[] = Object.entries(rateLimits.limits).map(([role, cfg]) => ({
     role,
     maxRequests: cfg.maxRequests,
   }));
-  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(rateLimitRows);
+  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(rows);
+  const sortProps = {
+    activeSortKey: sortKey,
+    direction,
+    onSort: toggleSort,
+    className: 'text-xs h-8',
+  };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ListOrdered className="h-4 w-4" />
-          Queue & Rate Limits
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <Stat label="Active Requests" value={queue.totalActiveRequests} />
-          <Stat label="Queued" value={queue.totalQueuedRequests} />
-          <Stat label="Max Concurrent/User" value={queue.config.maxConcurrentPerUser} />
-          <Stat label="Active Buckets" value={rateLimits.activeBuckets} />
-        </div>
-
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-            Rate Limits by Role
-          </p>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <SortableTableHead
-                  sortKey="role"
-                  activeSortKey={sortKey}
-                  direction={direction}
-                  onSort={toggleSort}
-                  className="text-xs h-8"
-                >
-                  Role
-                </SortableTableHead>
-                <SortableTableHead
-                  sortKey="maxRequests"
-                  activeSortKey={sortKey}
-                  direction={direction}
-                  onSort={toggleSort}
-                  className="text-xs h-8"
-                  align="right"
-                >
-                  Req / min
-                </SortableTableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedItems.map((row) => (
-                <TableRow key={row.role}>
-                  <TableCell className="text-xs capitalize py-1">{row.role}</TableCell>
-                  <TableCell className="text-xs text-right py-1">{row.maxRequests}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-muted/50 rounded p-2 text-center">
-      <p className="text-lg font-bold">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    <PanelCard>
+      <Eyebrow>{t('queue.title')}</Eyebrow>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatTile label={t('queue.active')} value={String(queue.totalActiveRequests)} />
+        <StatTile label={t('queue.queued')} value={String(queue.totalQueuedRequests)} />
+        <StatTile label={t('queue.perUser')} value={String(queue.config.maxConcurrentPerUser)} />
+        <StatTile label={t('queue.buckets')} value={String(rateLimits.activeBuckets)} />
+      </div>
+      <Table className="mt-3">
+        <TableHeader>
+          <TableRow>
+            <SortableTableHead sortKey="role" {...sortProps}>
+              {t('queue.role')}
+            </SortableTableHead>
+            <SortableTableHead sortKey="maxRequests" align="right" {...sortProps}>
+              {t('queue.perMinute')}
+            </SortableTableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sortedItems.map((row) => (
+            <TableRow key={row.role}>
+              <TableCell className="py-1 text-xs">
+                {roles.has(row.role) ? roles(row.role) : row.role}
+              </TableCell>
+              <TableCell className="py-1 text-right font-[family-name:var(--mono)] text-xs">
+                {row.maxRequests}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </PanelCard>
   );
 }
