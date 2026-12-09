@@ -1,43 +1,20 @@
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 /**
- * The two song chips a day-spine block can carry. Extracted so the block
- * itself stays under the function-length limit; it is never rendered alone.
- * The block clips its overflow, so on a narrow phone these fall outside the
- * card's height and simply do not show — the name and start time win the room.
+ * The key + song chip of a day-spine block (design v2 `.key`): one chip for the
+ * first song, truncated, so a long title never breaks the block.
  */
 export const TeacherDaySpineLessonSongs = ({ songs }: { songs: DayLesson['songs'] }) => {
-  if (songs.length === 0) return null;
+  const [song] = songs;
+  if (!song) return null;
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-      {songs.slice(0, 2).map((sg) => (
-        <span
-          key={sg.songId}
-          style={{
-            fontSize: 11,
-            padding: '3px 8px',
-            borderRadius: 6,
-            background: 'rgba(0,0,0,.04)',
-            fontStyle: 'italic',
-            fontFamily: 'var(--serif)',
-          }}
-        >
-          {sg.songKey && (
-            <span
-              style={{
-                fontFamily: 'var(--mono)',
-                fontStyle: 'normal',
-                color: 'var(--gold-2)',
-                marginRight: 4,
-              }}
-            >
-              {sg.songKey}
-            </span>
-          )}
-          {sg.title}
-        </span>
-      ))}
-    </div>
+    <span
+      title={song.title}
+      className="hidden min-w-0 max-w-[40%] shrink truncate whitespace-nowrap rounded-[5px] bg-[var(--gold-tint)] px-1.5 py-0.5 font-[family-name:var(--mono)] text-[10.5px] font-semibold text-[var(--gold-ink)] sm:block"
+    >
+      {song.songKey ? `${song.songKey} · ` : ''}
+      {song.title}
+    </span>
   );
 };

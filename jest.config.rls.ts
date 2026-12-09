@@ -61,8 +61,10 @@ const config: Config = {
     'app/actions/assignment-status.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
+    'app/actions/song-links.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/services/song-request-review.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -81,6 +83,13 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/song-request-review.ts': {
+      branches: 75,
+      functions: 80,
+      lines: 95,
+      statements: 95,
+    },
     './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
