@@ -4115,7 +4115,10 @@
   "Billing": {
     "priceListEyebrow": "Cennik",
     "priceListTitle": "Karnety",
-    "priceListEmpty": "Nie masz jeszcze żadnego karnetu. Dodaj pierwszy poniżej.",
+    "emptyTitle": "Nie masz jeszcze żadnego karnetu",
+    "emptyDescription": "Dodaj pierwszy, żeby rozliczać lekcje uczniów.",
+    "newPackage": "+ Nowy karnet",
+    "editTitle": "Edytuj karnet",
     "packageLessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
     "packageInactive": "Wyłączony",
     "edit": "Edytuj",
