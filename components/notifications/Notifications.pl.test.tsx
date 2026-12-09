@@ -65,7 +65,8 @@ describe('NotificationRowItem (pl)', () => {
     expect(
       screen.getByText('Emma Wright: ukończono zadanie „E2E Interact Assignment”')
     ).toBeInTheDocument();
-    expect(screen.getByText('1 godz. temu')).toBeInTheDocument();
+    // Once in the column, once in the phone trail.
+    expect(screen.getAllByText('1 godz. temu')).toHaveLength(2);
   });
 
   it('writes the calendar date of an old notification the Polish way', () => {
@@ -76,6 +77,6 @@ describe('NotificationRowItem (pl)', () => {
         onMarkRead={jest.fn()}
       />
     );
-    expect(screen.getByText(/1 paź/)).toBeInTheDocument();
+    expect(screen.getAllByText(/1 paź/)).toHaveLength(2);
   });
 });

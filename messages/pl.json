@@ -2428,7 +2428,9 @@
     "filterShowAll": "Pokaż wszystkie",
     "groupToday": "Dzisiaj",
     "groupWeek": "Wcześniej w tym tygodniu",
-    "groupOlder": "Starsze"
+    "groupOlder": "Starsze",
+    "listColActivity": "Aktywność",
+    "listColWhen": "Kiedy"
   },
   "Settings": {
     "pageEyebrow": "Studio",

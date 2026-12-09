@@ -2417,7 +2417,9 @@
     "filterShowAll": "Show all",
     "groupToday": "Today",
     "groupWeek": "Earlier this week",
-    "groupOlder": "Older"
+    "groupOlder": "Older",
+    "listColActivity": "Activity",
+    "listColWhen": "When"
   },
   "Settings": {
     "pageEyebrow": "Studio",

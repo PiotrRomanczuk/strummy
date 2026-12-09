@@ -14,16 +14,5 @@ export const NotificationsEmpty = () => {
 /** A category with no rows: one line and a way back to everything. */
 export const NotificationsFilterEmpty = ({ onShowAll }: { onShowAll: () => void }) => {
   const t = useTranslations('Notifications');
-  return (
-    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-      <h2 className="m-0 text-sm font-semibold text-[var(--ink)]">{t('filterEmpty')}</h2>
-      <button
-        type="button"
-        onClick={onShowAll}
-        className="ui-tap border-0 bg-transparent p-0 text-[13px] text-gold-ink underline-offset-4 hover:underline"
-      >
-        {t('filterShowAll')}
-      </button>
-    </div>
-  );
+  return <EmptyState variant="filtered" title={t('filterEmpty')} onClearFilters={onShowAll} />;
 };

@@ -24,13 +24,9 @@ export const NotificationsMore = ({ isLoading, hasError, onLoad }: Props) => {
       {hasError && (
         <Alert variant="destructive" className="flex items-center gap-3">
           <span className="grow">{t('listLoadError')}</span>
-          <button
-            type="button"
-            onClick={onLoad}
-            className="shrink-0 border-0 bg-transparent p-0 text-sm text-gold-ink underline-offset-4 hover:underline"
-          >
+          <Button type="button" variant="link" size="sm" onClick={onLoad}>
             {t('listRetry')}
-          </button>
+          </Button>
         </Alert>
       )}
     </div>

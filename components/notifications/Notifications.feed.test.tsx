@@ -7,6 +7,20 @@ import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 
 import { NotificationsList } from './Notifications.List';
 
+// The category chip lives in `?filter=`; each test sets the address it renders.
+let mockQuery = '';
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard/notifications',
+  useSearchParams: () => new URLSearchParams(mockQuery),
+  useRouter: () => ({ push: mockPush }),
+}));
+
+beforeEach(() => {
+  mockQuery = '';
+  mockPush.mockClear();
+});
+
 jest.mock('@/app/actions/in-app-notifications', () => ({
   markAllNotificationsAsRead: jest.fn().mockResolvedValue(true),
   markNotificationAsRead: jest.fn().mockResolvedValue(true),
@@ -62,10 +76,21 @@ describe('Notifications feed: day groups and filter', () => {
     expect(screen.getByRole('heading', { name: 'Older' })).toBeInTheDocument();
   });
 
-  it('filters by category and drops the empty groups', async () => {
-    const user = userEvent.setup();
+  it('links each chip to its ?filter= address', () => {
     renderFeed(FEED);
-    await user.click(screen.getByRole('button', { name: 'Practice' }));
+    expect(screen.getByRole('button', { name: 'Practice' })).toHaveAttribute(
+      'href',
+      '/dashboard/notifications?filter=practice'
+    );
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
+      'href',
+      '/dashboard/notifications'
+    );
+  });
+
+  it('filters by the category in the address and drops the empty groups', () => {
+    mockQuery = 'filter=practice';
+    renderFeed(FEED);
     expect(screen.getByRole('button', { name: 'Practice' })).toHaveAttribute(
       'aria-pressed',
       'true'
@@ -75,13 +100,14 @@ describe('Notifications feed: day groups and filter', () => {
     expect(screen.queryByRole('heading', { name: 'Today' })).not.toBeInTheDocument();
   });
 
-  it('offers "Show all" when a category is empty', async () => {
-    const user = userEvent.setup();
+  it('offers a way back to everything when a category is empty', async () => {
+    mockQuery = 'filter=system';
     renderFeed([FEED[0]]);
-    await user.click(screen.getByRole('button', { name: 'System' }));
     const empty = screen.getByRole('heading', { name: /Nothing in this category/i }).parentElement;
     expect(empty).not.toBeNull();
-    await user.click(within(empty as HTMLElement).getByRole('button', { name: 'Show all' }));
-    expect(screen.getByText('Title a')).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(within(empty as HTMLElement).getByRole('button', { name: /clear filters/i }));
+    expect(mockPush).toHaveBeenCalledWith('/dashboard/notifications', { scroll: false });
   });
 });

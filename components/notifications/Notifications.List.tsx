@@ -1,17 +1,25 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
   getInAppNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '@/app/actions/in-app-notifications';
+import { DataList } from '@/components/shared/DataList';
 import type { InAppNotification } from '@/lib/services/in-app-notification-service';
 import { NotificationsDigest } from './Notifications.Digest';
 import { NotificationsEmpty, NotificationsFilterEmpty } from './Notifications.Empty';
-import { NotificationsFilters, type NotificationFilter } from './Notifications.Filters';
+import {
+  NotificationsFilters,
+  toNotificationFilter,
+  type NotificationFilter,
+} from './Notifications.Filters';
 import { NotificationsGroup } from './Notifications.Group';
+import { NOTIFICATIONS_TEMPLATE } from './Notifications.List.Row';
 import { NotificationsHeader } from './Notifications.Header';
 import { kindMeta } from './Notifications.KindIcon';
 import { NotificationsMore } from './Notifications.More';
@@ -46,8 +54,9 @@ export const NotificationsList = ({
   const [hasMore, setHasMore] = useState(initialNotifications.length === pageSize);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
-  const [filter, setFilter] = useState<NotificationFilter>('all');
   const [readLocally, setReadLocally] = useState(0);
+  const { filter, hrefFor, showAll } = useFilterParam();
+  const t = useTranslations('Notifications');
 
   useEffect(() => {
     setNotifications(initialNotifications);
@@ -116,34 +125,50 @@ export const NotificationsList = ({
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-4">
       <NotificationsHeader unread={unread} onMarkAll={handleMarkAll} />
-      {notifications.length === 0 ? (
-        <div className="ui-notif-card">
-          <NotificationsEmpty />
-        </div>
-      ) : (
+      {notifications.length > 0 && (
         <>
           <NotificationsDigest unread={unread} counts={counts} />
-          <NotificationsFilters value={filter} onChange={setFilter} />
-          <div className="ui-notif-card">
-            {groups.length === 0 && <NotificationsFilterEmpty onShowAll={() => setFilter('all')} />}
-            {groups.map((group) => (
-              <NotificationsGroup
-                key={group.key}
-                group={group}
-                now={now}
-                onMarkRead={handleMarkRead}
-              />
-            ))}
-            {hasMore && (
-              <NotificationsMore
-                isLoading={isLoadingMore}
-                hasError={hasLoadError}
-                onLoad={handleLoadMore}
-              />
-            )}
-          </div>
+          <NotificationsFilters value={filter} hrefFor={hrefFor} />
         </>
+      )}
+      <DataList
+        columns={[{ label: t('listColActivity') }, { label: t('listColWhen'), align: 'right' }]}
+        template={NOTIFICATIONS_TEMPLATE}
+        empty={
+          notifications.length === 0 ? (
+            <NotificationsEmpty />
+          ) : (
+            <NotificationsFilterEmpty onShowAll={showAll} />
+          )
+        }
+      >
+        {groups.map((group) => (
+          <NotificationsGroup key={group.key} group={group} now={now} onMarkRead={handleMarkRead} />
+        ))}
+      </DataList>
+      {hasMore && (
+        <NotificationsMore
+          isLoading={isLoadingMore}
+          hasError={hasLoadError}
+          onLoad={handleLoadMore}
+        />
       )}
     </div>
   );
 };
+
+/** The category chip lives in the address (`?filter=lessons`), as on every list. */
+function useFilterParam() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const router = useRouter();
+  const filter = toNotificationFilter(params.get('filter'));
+  const hrefFor = (next: NotificationFilter) => {
+    const query = new URLSearchParams(params.toString());
+    if (next === 'all') query.delete('filter');
+    else query.set('filter', next);
+    const qs = query.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+  return { filter, hrefFor, showAll: () => router.push(hrefFor('all'), { scroll: false }) };
+}
