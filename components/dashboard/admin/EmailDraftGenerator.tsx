@@ -111,7 +111,7 @@ export function EmailDraftGenerator({ students }: { students: AIStudent[] }) {
         <div className="space-y-2">
           <Label>{t('emailTypeLabel')}</Label>
           <Select value={templateType} onValueChange={(v) => setTemplateType(v as EmailType)}>
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               {/* Explicit children: Radix resolves the label only once SelectContent mounted. */}
               <SelectValue>{t(EMAIL_TYPE_LABEL_KEYS[templateType])}</SelectValue>
             </SelectTrigger>

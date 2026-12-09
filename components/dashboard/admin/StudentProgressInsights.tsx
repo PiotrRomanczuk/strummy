@@ -73,7 +73,7 @@ export function StudentProgressInsights({ students }: { students: AIStudent[] })
         <div className="space-y-2">
           <Label>{t('progressPeriodLabel')}</Label>
           <Select value={timePeriod} onValueChange={(v) => setTimePeriod(v as TimePeriod)}>
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               {/* Explicit children: Radix resolves the label only once SelectContent mounted. */}
               <SelectValue>{t(TIME_PERIOD_LABEL_KEYS[timePeriod])}</SelectValue>
             </SelectTrigger>
