@@ -27,7 +27,7 @@ const RailHeading = () => {
   );
 };
 
-const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
+export const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   return (
     <>
@@ -75,15 +75,12 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
         />
       </Group>
 
-      {/* Stays visible on a phone when the rest of the rail is folded away. */}
-      <div className="ui-fb-keygroup">
-        <KeyGrid
-          fbKey={fb.key}
-          setKey={fb.setKey}
-          useFlats={fb.useFlats}
-          setUseFlats={fb.setUseFlats}
-        />
-      </div>
+      <KeyGrid
+        fbKey={fb.key}
+        setKey={fb.setKey}
+        useFlats={fb.useFlats}
+        setUseFlats={fb.setUseFlats}
+      />
 
       {fb.mode === 'scale' && <ScaleSelector value={fb.scaleKey} onChange={fb.setScaleKey} />}
       {fb.mode === 'chord' && (

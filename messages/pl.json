@@ -2763,7 +2763,8 @@
       "eyebrow": "Gryf",
       "controls": "Ustawienia",
       "done": "Gotowe",
-      "notes": "Dźwięki"
+      "notes": "Dźwięki",
+      "sheetHint": "Ustawienia gryfu: tryb, skala lub akord, CAGED, wyświetlanie, styl i dźwięk. Zmiany widać od razu na gryfie."
     },
     "presets": {
       "save": "Zapisz preset",

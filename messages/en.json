@@ -2763,7 +2763,8 @@
       "eyebrow": "Fretboard",
       "controls": "Controls",
       "done": "Done",
-      "notes": "Notes"
+      "notes": "Notes",
+      "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
     },
     "presets": {
       "save": "Save preset",

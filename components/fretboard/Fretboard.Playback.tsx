@@ -15,9 +15,12 @@ interface PlaybackProps {
   setAudioOn: (value: boolean) => void;
   audioSupported: boolean;
   disabled: boolean;
+  /** Phone: the button sits on the main view; the sheet keeps the sliders. */
+  hideButton?: boolean;
 }
 
-const PlayButton = ({
+/** The big Play/Stop button; the phone shows it on the main view, outside the sheet. */
+export const PlayButton = ({
   playing,
   onToggle,
   disabled,
@@ -70,6 +73,7 @@ export const FretboardPlayback = ({
   setAudioOn,
   audioSupported,
   disabled,
+  hideButton = false,
 }: PlaybackProps) => {
   const t = useTranslations('Fretboard');
   return (
@@ -88,7 +92,7 @@ export const FretboardPlayback = ({
         </span>
       }
     >
-      <PlayButton playing={playing} onToggle={onToggle} disabled={disabled} />
+      {!hideButton && <PlayButton playing={playing} onToggle={onToggle} disabled={disabled} />}
       {!audioSupported && (
         <p
           data-testid="fb-audio-hint"
@@ -98,7 +102,14 @@ export const FretboardPlayback = ({
         </p>
       )}
 
-      <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div
+        style={{
+          marginTop: hideButton ? 0 : 10,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
         <Slider
           id="bpm"
           label={t('playback.bpm')}
