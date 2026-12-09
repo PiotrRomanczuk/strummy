@@ -3061,7 +3061,12 @@
     "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
     "inviteHavePassword": "I already have a password, sign me in",
     "acceptGateEyebrow": "Invitation for another account",
-    "acceptGateTitle": "<em>Sign out</em> of the current account first."
+    "acceptGateTitle": "<em>Sign out</em> of the current account first.",
+    "passwordRequiredCount": "{count}/3 required",
+    "reqRule_length": "8+ characters",
+    "reqRule_letter": "1 letter",
+    "reqRule_number": "1 digit",
+    "reqSpecialOptional": "special character (optional)"
   },
   "NotFound": {
     "eyebrow": "Error 404",
