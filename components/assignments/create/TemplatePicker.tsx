@@ -2,8 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
-import { SELECT_CLASS } from './assignment-form.constants';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 
 type Props = {
@@ -21,23 +27,24 @@ export const TemplatePicker = ({ templates, onApply, disabled }: Props) => {
       <Label variant="field" htmlFor="assignment-template">
         {t('templatePickerLabel')}
       </Label>
-      <select
-        id="assignment-template"
-        className={SELECT_CLASS}
-        defaultValue=""
+      <Select
         disabled={disabled}
-        onChange={(e) => {
-          const selected = templates.find((x) => x.id === e.target.value);
+        onValueChange={(id) => {
+          const selected = templates.find((x) => x.id === id);
           if (selected) onApply(selected);
         }}
       >
-        <option value="">{t('templatePickerBlankOption')}</option>
-        {templates.map((tpl) => (
-          <option key={tpl.id} value={tpl.id}>
-            {tpl.title}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id="assignment-template" className="w-full">
+          <SelectValue placeholder={t('templatePickerBlankOption')} />
+        </SelectTrigger>
+        <SelectContent>
+          {templates.map((tpl) => (
+            <SelectItem key={tpl.id} value={tpl.id}>
+              {tpl.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 };
