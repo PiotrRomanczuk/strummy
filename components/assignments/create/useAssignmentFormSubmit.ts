@@ -15,6 +15,8 @@ import {
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 
+type FieldErrors = { student?: string; title?: string; hasEmptyStep?: boolean };
+
 type SubmitArgs = {
   mode: 'create' | 'edit';
   initialAssignmentId?: string;
@@ -50,15 +52,16 @@ export function useAssignmentFormSubmit({
 }: SubmitArgs) {
   const router = useRouter();
   const tError = useTranslations('Assignments.actionErrors');
+  const t = useTranslations('Assignments');
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ student?: string; title?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // The mockup has no title field up front: fall back to the song, then the brief.
   const resolvedTitle = (title.trim() || fallbackTitle || description.trim().split('\n')[0] || '')
     .slice(0, 120)
     .trim();
   const [isSaving, setIsSaving] = useState(false);
 
-  const clearFieldError = useCallback((field: 'student' | 'title') => {
+  const clearFieldError = useCallback((field: 'student' | 'title' | 'hasEmptyStep') => {
     setFieldErrors((f) => ({ ...f, [field]: undefined }));
   }, []);
 
@@ -70,12 +73,18 @@ export function useAssignmentFormSubmit({
 
       // Validate every field at once, attach errors to the fields themselves,
       // and move focus to the first invalid one.
-      const errs: { student?: string; title?: string } = {};
-      if (mode === 'create' && studentIds.length === 0) errs.student = 'Choose a student.';
-      if (!resolvedTitle) errs.title = 'Pick a song or describe the task.';
+      const errs: FieldErrors = {};
+      if (mode === 'create' && studentIds.length === 0) errs.student = t('validationStudent');
+      if (!resolvedTitle) errs.title = t('validationSongOrTask');
+      const emptyStep = checklist.find((item) => !item.text.trim());
+      if (emptyStep) errs.hasEmptyStep = true;
       setFieldErrors(errs);
-      if (errs.student || errs.title) {
-        const firstInvalid = errs.student ? 'assignment-student' : 'assignment-song';
+      if (errs.student || errs.title || emptyStep) {
+        const firstInvalid = errs.student
+          ? 'assignment-student'
+          : errs.title
+            ? 'assignment-song'
+            : `step-${emptyStep?.id}`;
         document.getElementById(firstInvalid)?.focus();
         return;
       }
@@ -153,6 +162,7 @@ export function useAssignmentFormSubmit({
       initialAssignmentId,
       router,
       tError,
+      t,
     ]
   );
 

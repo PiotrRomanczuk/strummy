@@ -11,7 +11,7 @@
  */
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { renderWithIntl } from '@/lib/testing/intl-test-utils';
+import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { createAssignmentAction, updateAssignmentAction } from '@/app/actions/assignment-edit';
 
@@ -133,7 +133,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
 
   it('keeps the extras section (custom title, checklist, drill) collapsed on create', () => {
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
-    const extras = screen.getByRole('button', { name: /Title, checklist & drills/ });
+    const extras = screen.getByRole('button', { name: /Expand/ });
     expect(extras).toHaveAttribute('aria-expanded', 'false');
     // Hidden rather than unmounted, so the title still belongs to the form.
     expect(document.querySelector('#assignment-title')).not.toBeVisible();
@@ -149,7 +149,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     );
     fireEvent.submit(container.querySelector('form')!);
 
-    expect(await screen.findByText('Choose a student.')).toBeInTheDocument();
+    expect(await screen.findByText('Choose at least one student.')).toBeInTheDocument();
     expect(screen.getByText('Pick a song or describe the task.')).toBeInTheDocument();
     expect(createAssignmentAction).not.toHaveBeenCalled();
     // Focus jumps to the first invalid field.
@@ -256,7 +256,51 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     fireEvent.click(sendButton());
 
     expect(await screen.findByText('Saving failed. Please try again.')).toBeInTheDocument();
+    expect(screen.getByText('Could not save the assignment.')).toBeInTheDocument();
+    // The form keeps what was typed.
+    expect(screen.getByLabelText('Due date')).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('flags an empty checklist step and does not submit', async () => {
+    renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
+    fireEvent.click(studentPill('Emma'));
+    pickSong();
+    fireEvent.click(screen.getByRole('button', { name: /Expand/ }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add checklist item' }));
+    fireEvent.click(sendButton());
+
+    expect(await screen.findByText('Enter the step text or remove the item.')).toBeInTheDocument();
+    expect(createAssignmentAction).not.toHaveBeenCalled();
+  });
+
+  it('shows the due date in Polish and a step / chord summary in the preview', () => {
+    renderPolish(
+      <AssignmentCreate
+        mode="edit"
+        students={students}
+        songs={songs}
+        initial={{
+          assignmentId: 'a1',
+          studentId: 's1',
+          title: 'Zadanie',
+          description: null,
+          dueDate: '2026-12-13T00:00:00.000Z',
+          songId: 'g1',
+          checklist: [{ id: 'c1', text: 'Lewa reka', done: false }],
+          chordIds: ['Em7', 'G'],
+        }}
+      />
+    );
+    expect(screen.getByText('13 grudnia 2026')).toBeInTheDocument();
+    expect(screen.getByText('1 krok · 2 akordy · zgłoszenie własne')).toBeInTheDocument();
+    expect(screen.getByText('Dla: Emma Stone')).toBeInTheDocument();
+  });
+
+  it('counts the description characters', () => {
+    renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
+    fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'abcd' } });
+    expect(screen.getByText('4 / 2000')).toBeInTheDocument();
   });
 
   it('edit mode pre-fills fields and submits via updateAssignmentAction', async () => {

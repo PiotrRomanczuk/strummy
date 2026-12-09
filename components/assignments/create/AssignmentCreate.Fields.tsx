@@ -1,13 +1,18 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { filledInput, formStyles as s } from '@/components/shared/form.styles';
-import { FormSection } from '@/components/shared/FormSection';
+import { AssignmentCreateSection as Section } from './AssignmentCreate.Section';
+import { DESCRIPTION_MAX, SELECT_CLASS } from './assignment-form.constants';
+import { Input } from '@/components/ui/input';
+import { Label, FieldMessage } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { StudentPillPicker } from '@/components/shared/StudentPillPicker';
 import { SongSelect } from '@/components/songs/song-picker';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
+import { cn } from '@/lib/utils';
 import { DAILY_TARGET_OPTIONS } from '@/schemas/AssignmentSchema';
 
 type Props = {
@@ -20,7 +25,7 @@ type Props = {
   description: string;
   dailyTargetMinutes: number | null;
   fieldErrors: { student?: string; title?: string };
-  /** Rendered under the task description (the AI generator). */
+  /** Rendered under the description (the AI generator and its proposal). */
   descriptionExtra?: ReactNode;
   onToggleStudent: (id: string) => void;
   onDueDate: (v: string) => void;
@@ -29,122 +34,106 @@ type Props = {
   onDailyTargetMinutes: (v: number | null) => void;
 };
 
-const FieldError = ({ message }: { message?: string }) =>
-  message ? (
-    <div style={{ ...s.error, marginBottom: 0, marginTop: 6, fontSize: 12 }}>{message}</div>
-  ) : null;
-
-/** Sections I–III of the Claude Design assignment form: who · what · when. */
-export const AssignmentCreateFields = ({
-  mode,
-  students,
-  songs,
-  studentIds,
-  dueDate,
-  songId,
-  description,
-  dailyTargetMinutes,
-  fieldErrors,
-  descriptionExtra,
-  onToggleStudent,
-  onDueDate,
-  onSongId,
-  onDescription,
-  onDailyTargetMinutes,
-}: Props) => {
+/** Sections I–III of the design v2 assignment form: who · what · when. */
+export const AssignmentCreateFields = (props: Props) => {
+  const { mode, students, songs, studentIds, songId, description, fieldErrors } = props;
   const t = useTranslations('Assignments');
   const selectedSong = songs.find((song) => song.id === songId);
 
   return (
     <>
       {mode === 'create' && (
-        <FormSection
-          numeral={t('createFormNumeralWho')}
-          title={t('createFormSectionStudentsTitle')}
-          count={students.length}
-          populated={studentIds.length}
-        >
-          <div id="assignment-student" tabIndex={-1}>
+        <Section numeral={t('createFormNumeralWho')} title={t('createFormSectionStudentsTitle')}>
+          <div id="assignment-student" tabIndex={-1} className="outline-none">
             <StudentPillPicker
               students={students}
               selectedIds={studentIds}
-              onToggle={onToggleStudent}
+              onToggle={props.onToggleStudent}
               label={t('createFormStudentLabel')}
               searchPlaceholder={t('createFormFindStudent')}
             />
           </div>
-          <FieldError message={fieldErrors.student} />
-        </FormSection>
+          <FieldMessage tone={fieldErrors.student ? 'error' : 'hint'} role="status">
+            {fieldErrors.student ?? t('createFormSelectedCount', { count: studentIds.length })}
+          </FieldMessage>
+        </Section>
       )}
 
-      <FormSection
-        numeral={t('createFormNumeralWhat')}
-        title={t('createFormSectionSongTitle')}
-        count={1}
-        populated={songId || description ? 1 : 0}
-      >
-        <div style={s.field}>
-          <label style={s.label} htmlFor="assignment-song">
+      <Section numeral={t('createFormNumeralWhat')} title={t('createFormSectionSongTitle')}>
+        <div className="flex flex-col gap-1.5">
+          <Label variant="field" htmlFor="assignment-song">
             {t('createFormSongDrillLabel')}
-            <span style={s.required}>*</span>
-          </label>
+          </Label>
           <SongSelect
             id="assignment-song"
             songs={songs}
             value={songId}
-            onChange={onSongId}
-            className="cursor-pointer text-left"
-            style={filledInput(Boolean(songId))}
+            onChange={props.onSongId}
+            className={cn(
+              SELECT_CLASS,
+              'flex cursor-pointer items-center justify-between gap-2 text-left',
+              !songId && 'text-muted-foreground',
+              fieldErrors.title && 'border-destructive'
+            )}
           >
-            {selectedSong
-              ? `${selectedSong.title}${selectedSong.author ? ` — ${selectedSong.author}` : ''}`
-              : t('createFormNoSongOption')}
+            <span className="truncate">
+              {selectedSong
+                ? `${selectedSong.title}${selectedSong.author ? ` — ${selectedSong.author}` : ''}`
+                : t('createFormNoSongOption')}
+            </span>
+            <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
           </SongSelect>
-          <FieldError message={fieldErrors.title} />
         </div>
-        <div style={{ ...s.field, marginBottom: 0 }}>
-          <label style={s.label} htmlFor="assignment-notes">
+        <div className="mt-4 flex flex-col gap-1.5">
+          <Label variant="field" htmlFor="assignment-notes">
             {t('createFormTaskLabel')}
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="assignment-notes"
-            style={{ ...s.textarea, minHeight: 80 }}
+            className="min-h-24"
+            maxLength={DESCRIPTION_MAX}
             value={description}
             placeholder={t('createFormBriefPlaceholder')}
-            onChange={(e) => onDescription(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.title)}
+            aria-describedby="assignment-notes-hint"
+            onChange={(e) => props.onDescription(e.target.value)}
           />
-          {descriptionExtra}
+          <div className="flex justify-between gap-3" id="assignment-notes-hint">
+            <FieldMessage tone={fieldErrors.title ? 'error' : 'hint'} className="mt-0" role="alert">
+              {fieldErrors.title ?? t('createFormSongOrTaskHint')}
+            </FieldMessage>
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+              {description.length} / {DESCRIPTION_MAX}
+            </span>
+          </div>
+          {props.descriptionExtra}
         </div>
-      </FormSection>
+      </Section>
 
-      <FormSection
-        numeral={t('createFormNumeralWhen')}
-        title={t('createFormSectionDueTitle')}
-        count={2}
-        populated={[dueDate, dailyTargetMinutes].filter(Boolean).length}
-      >
-        <div className="ui-form-row-2" style={{ gap: 16 }}>
-          <div style={{ ...s.field, marginBottom: 0 }}>
-            <label style={s.label} htmlFor="assignment-due">
+      <Section numeral={t('createFormNumeralWhen')} title={t('createFormSectionDueTitle')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label variant="field" htmlFor="assignment-due">
               {t('createFormDueDateLabel')}
-            </label>
-            <input
+            </Label>
+            <Input
               id="assignment-due"
               type="date"
-              style={filledInput(Boolean(dueDate))}
-              value={dueDate}
-              onChange={(e) => onDueDate(e.target.value)}
+              value={props.dueDate}
+              onChange={(e) => props.onDueDate(e.target.value)}
             />
           </div>
-          <div style={{ ...s.field, marginBottom: 0 }}>
-            <label style={s.label} htmlFor="assignment-daily-target">
+          <div className="flex flex-col gap-1.5">
+            <Label variant="field" htmlFor="assignment-daily-target">
               {t('createFormDailyTargetLabel')}
-            </label>
+            </Label>
             <select
               id="assignment-daily-target"
-              style={s.input}
-              value={dailyTargetMinutes ?? ''}
-              onChange={(e) => onDailyTargetMinutes(e.target.value ? Number(e.target.value) : null)}
+              className={SELECT_CLASS}
+              value={props.dailyTargetMinutes ?? ''}
+              onChange={(e) =>
+                props.onDailyTargetMinutes(e.target.value ? Number(e.target.value) : null)
+              }
             >
               <option value="">{t('createFormNoTargetOption')}</option>
               {DAILY_TARGET_OPTIONS.map((m) => (
@@ -155,7 +144,7 @@ export const AssignmentCreateFields = ({
             </select>
           </div>
         </div>
-      </FormSection>
+      </Section>
     </>
   );
 };

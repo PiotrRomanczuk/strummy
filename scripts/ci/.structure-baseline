@@ -142,8 +142,7 @@ C22 components/debug/AIGenerationsPanel.tsx
 C22 components/lessons/PostLessonSummaryAI.tsx
 C22 components/songs/SongSections.tsx
 C22 components/users/StudentDetail.Skills.tsx
-C24 components/assignments/create/useAssignmentFormSubmit.ts:69:        document.getElementById(firstInvalid)?.focus();
-C24 components/assignments/create/useAssignmentFormSubmit.ts:79:        document.getElementById(firstInvalid)?.focus();
+C24 components/assignments/create/useAssignmentFormSubmit.ts:88:        document.getElementById(firstInvalid)?.focus();
 C24 components/shared/FullScreenSearchPicker.tsx:66:    document.body.style.overflow = 'hidden';
 C24 components/shared/FullScreenSearchPicker.tsx:69:      document.body.style.overflow = '';
 C24 hooks/useDatabaseStatus.helpers.ts:16:  document.cookie = `${COOKIE_NAME}=${type}; path=/; max-age=${COOKIE_MAX_AGE}`;
