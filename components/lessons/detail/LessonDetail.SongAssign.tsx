@@ -36,7 +36,7 @@ export const LessonSongAssign = ({
           if ('success' in res || 'alreadyExists' in res) setIsDone(true);
         })
       }
-      className={`${lessonGhostButtonClass} px-2.5 py-1`}
+      className={`ui-tap ${lessonGhostButtonClass} px-2.5 py-1`}
     >
       + {t('assignShort')}
     </button>

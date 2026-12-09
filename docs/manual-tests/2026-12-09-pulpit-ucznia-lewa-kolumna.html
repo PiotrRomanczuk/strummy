@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulpit ucznia v2 - lewa kolumna (2026-12-09)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1a1613;
+      }
+      code {
+        background: #f3ece0;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pulpit ucznia v2 - lewa kolumna</h1>
+    <p><em>2026-12-09 - OpenProject #2887</em></p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Widoczny nagłówek: "dzień · data rok · tydzień N" i powitanie wg pory dnia z imieniem
+        (jedyny h1 na desktopie; na telefonie nadal tylko dla czytników).
+      </li>
+      <li>
+        Karta "Następna lekcja" (ciemna, w trybie ciemnym karta ze złotą ramką): "za 2 dni 22 h",
+        data po polsku, godzina, czas trwania, nauczyciel, przycisk "Zacznij dzisiejszą praktykę",
+        pasek tygodnia z podpisem "N z 7 dni z ćwiczeniem", link "Poproś o zmianę terminu" (otwiera
+        e-mail do nauczyciela, nie zmienia terminu).
+      </li>
+      <li>
+        Karta "Dzisiejsza praktyka": "{min} min · {n} utworów", "{done}/{goal} min", do 3 wierszy z
+        czasem "10 min" i przyciskiem "Ćwicz"/"Otwórz".
+      </li>
+      <li>
+        Karta "Ostatnia lekcja · podsumowanie": data po polsku, cytat w „…”, zadanie domowe "N/7
+        dni".
+      </li>
+      <li>
+        Stany puste: brak lekcji, brak zadań (link do biblioteki), brak ostatniej lekcji, brak
+        notatek.
+      </li>
+      <li>Usunięte inline style w tych komponentach; daty przez locale (bez en-US dla pl).</li>
+    </ul>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        <code>PORT=3202 npm run dev</code>, zaloguj się kontem ucznia dev
+        (<code>student@dev.local</code>).
+      </li>
+      <li>
+        Otwórz <code>/dashboard?view=student</code> na 1280 px: sprawdź kolejność kart (lekcja,
+        praktyka, ostatnia lekcja, repertuar) i teksty po polsku, jasny i ciemny motyw.
+      </li>
+      <li>Konto ucznia bez danych: każda karta pokazuje stan pusty, nie pustą ramkę.</li>
+      <li>Na 390 px: widok mobilny bez zmian (zakres następnego zadania #2888).</li>
+      <li>
+        Klik "Poproś o zmianę terminu": otwiera klienta poczty z tematem "Przełożenie lekcji z ...".
+      </li>
+    </ol>
+    <h2>Testy automatyczne</h2>
+    <p>
+      Jest (jednostkowe): odliczanie (dni/godziny/minuty, nieujemne), liczba mnoga dni po polsku,
+      nagłówek i data, karty lekcji, praktyki i podsumowania wraz ze stanami pustymi.
+    </p>
+    <p>
+      <strong>Uwaga:</strong> zrzuty ekranu nie powstały (restarty maszyny przerwały sesję
+      przeglądarki), raport jest bez zrzutów.
+    </p>
+  </body>
+</html>
