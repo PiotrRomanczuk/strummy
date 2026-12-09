@@ -3978,6 +3978,10 @@
     "sources": {
       "recording": "nagranie",
       "backing": "podkład"
+    },
+    "loadError": {
+      "message": "Nie udało się wczytać ćwiczeń.",
+      "retry": "Ponów"
     }
   },
   "SongProgress": {
