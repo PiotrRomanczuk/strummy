@@ -145,7 +145,7 @@ export function ChordQuizQuestion({
                 ? t('questionCorrectFeedback')
                 : t('questionIncorrectFeedback', { answer: correct })}
             </p>
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--rule)] bg-[var(--ivory)] p-4 md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--rule)] bg-[var(--ivory)] p-4 md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
               <Button type="button" size="lg" className="w-full" onClick={onNext}>
                 {questionNumber === totalQuestions
                   ? t('questionSeeResultsButton')
