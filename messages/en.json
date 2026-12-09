@@ -4479,7 +4479,12 @@
     "degreesHint": "Roman numerals under the bars: the chord's role in the key.",
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
-    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording."
+    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording.",
+    "loopShort": "Loop",
+    "retryPlayer": "Try again",
+    "playBacking": "Play with the backing",
+    "exerciseNotePlaceholder": "What to pay attention to…",
+    "loadingCard": "Loading the song card"
   },
   "Onboarding": {
     "railRoleTeacher": "Teacher setup",

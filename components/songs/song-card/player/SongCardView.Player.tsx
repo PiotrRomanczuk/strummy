@@ -3,7 +3,9 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 
-import { cardSection, eyebrow, hint } from './song-card.styles';
+import { Button } from '@/components/ui/button';
+
+import { cardSection, eyebrow, hint } from '../song-card.styles';
 import type { YouTubeClock } from './useYouTubeClock';
 
 // The YouTube element only exists in the browser.
@@ -17,6 +19,11 @@ type Props = {
   events: YouTubeClock['playerEvents'];
   /** Callback ref for the player element (the clock listens to it). */
   attach: YouTubeClock['attachPlayer'];
+  /** "Try again" after the player did not load. */
+  onRetry: () => void;
+  /** "Play with the backing" when the recording cannot play here. */
+  onPlayBacking: () => void;
+  isBackingPlaying: boolean;
 };
 
 /**
@@ -24,35 +31,49 @@ type Props = {
  * domain sets no cookies until the viewer plays. A video its owner keeps off other sites, or a player that does not
  * load, shows a way to YouTube.
  */
-export const SongCardPlayer = ({ youtubeId, status, isPlaying, rate, events, attach }: Props) => {
+export const SongCardPlayer = (props: Props) => {
+  const { youtubeId, status, isPlaying, rate, events, attach } = props;
+  const { onRetry, onPlayBacking, isBackingPlaying } = props;
   const t = useTranslations('SongCard');
   const watchUrl = youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : null;
 
   if (!youtubeId || status === 'unavailable' || status === 'failed') {
+    const reason = !youtubeId ? 'none' : status === 'failed' ? 'failed' : 'blocked';
     return (
       <section aria-label={t('playerTitle')} className={cardSection}>
-        <div className="grid aspect-video content-center gap-2.5 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-6 py-5">
+        <div
+          data-testid="song-card-player-unavailable"
+          data-reason={reason}
+          className="grid aspect-video content-center justify-items-start gap-2.5 rounded-[10px] border border-dashed border-[var(--rule)] bg-[var(--paper)] px-6 py-5"
+        >
           <span className={eyebrow}>{t('unavailableEyebrow')}</span>
           <p className="font-serif text-[22px] leading-tight text-[var(--ink)]">
             {t(
-              !youtubeId
-                ? 'noRecordingTitle'
-                : status === 'failed'
-                  ? 'failedTitle'
-                  : 'unavailableTitle'
+              { none: 'noRecordingTitle', failed: 'failedTitle', blocked: 'unavailableTitle' }[
+                reason
+              ]
             )}
           </p>
           <p className={`${hint} max-w-[46ch]`}>{t('unavailableBody')}</p>
-          {watchUrl && (
-            <a
-              href={watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="justify-self-start rounded-md border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-sm text-[var(--ink-2)] hover:bg-[var(--rule-2)]"
-            >
-              {t('openOnYouTube')}
-            </a>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {reason === 'failed' && (
+              <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+                {t('retryPlayer')}
+              </Button>
+            )}
+            {reason === 'blocked' && !isBackingPlaying && (
+              <Button type="button" size="sm" variant="secondary" onClick={onPlayBacking}>
+                {t('playBacking')}
+              </Button>
+            )}
+            {watchUrl && (
+              <Button asChild size="sm" variant="ghost">
+                <a href={watchUrl} target="_blank" rel="noopener noreferrer">
+                  {t('openOnYouTube')}
+                </a>
+              </Button>
+            )}
+          </div>
         </div>
       </section>
     );

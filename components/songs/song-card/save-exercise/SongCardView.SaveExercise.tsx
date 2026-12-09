@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/dialog';
 
 import { SaveExerciseForm } from './SongCardView.SaveExercise.Form';
-import { groupClass as group, optionClass as option } from './SongCardView.Tempo';
-import type { CardSource } from './song-card-link.helpers';
+import { groupClass as group } from '../SongCardView.Tempo';
+import type { CardSource } from '../song-card-link.helpers';
 import { useSaveExercise } from './useSaveExercise';
 
 type Props = {
@@ -45,16 +45,20 @@ export const SongCardSaveExercise = ({ partN, ...settings }: Props) => {
 
   return (
     <>
-      <button
-        type="button"
-        disabled={partN === null}
-        onClick={() => open(true)}
-        className={`${group} ${option(false)}`}
-      >
-        {t('saveExercise')}
-      </button>
+      <span className={group}>
+        <Button
+          type="button"
+          variant="segment"
+          size="segment"
+          disabled={partN === null}
+          onClick={() => open(true)}
+        >
+          {t('saveExercise')}
+        </Button>
+      </span>
       <Dialog open={isOpen} onOpenChange={open}>
-        <DialogContent>
+        {/* The dialog renders in a portal, outside the page's .theme-strummy: carry the tokens in. */}
+        <DialogContent className="theme-strummy">
           <DialogHeader>
             <DialogTitle>{t('exerciseTitle')}</DialogTitle>
             <DialogDescription>
@@ -63,11 +67,16 @@ export const SongCardSaveExercise = ({ partN, ...settings }: Props) => {
           </DialogHeader>
           <SaveExerciseForm form={form} />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => open(false)}>
+            <Button type="button" variant="ghost" onClick={() => open(false)}>
               {t(isSaved ? 'exerciseClose' : 'exerciseCancel')}
             </Button>
             {!isSaved && (
-              <Button type="button" disabled={isBusy || !form.name.trim()} onClick={form.submit}>
+              <Button
+                type="button"
+                loading={isBusy}
+                disabled={!form.name.trim()}
+                onClick={form.submit}
+              >
                 {t(isBusy ? 'exerciseSaving' : 'exerciseSave')}
               </Button>
             )}

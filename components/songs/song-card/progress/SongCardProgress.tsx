@@ -9,7 +9,7 @@ import type {
 } from '@/lib/services/song-part-progress.helpers';
 
 import { progressRows, progressStatus } from './song-card-progress.helpers';
-import { cardSection, eyebrow, hint } from './song-card.styles';
+import { cardSection, eyebrow, hint } from '../song-card.styles';
 import { SongCardProgressRow } from './SongCardProgress.Row';
 import {
   SongCardProgressStudentSelect,

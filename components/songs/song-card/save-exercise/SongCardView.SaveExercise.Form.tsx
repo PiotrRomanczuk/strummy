@@ -2,15 +2,19 @@
 
 import { useTranslations } from 'next-intl';
 
+import FormAlert from '@/components/shared/FormAlert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { EXERCISE_KINDS, EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX } from '@/schemas/SongExerciseSchema';
 
+import { groupClass } from '../SongCardView.Tempo';
 import type { useSaveExercise } from './useSaveExercise';
 
-/** The fields of "Save as exercise": name, kind, note, and what went wrong or right. */
+const fieldLabel = 'font-mono text-[11px] uppercase tracking-[.12em] text-[var(--ink-4)]';
+
+/** The fields of "Save as exercise" (design v2 2b): name, kind as a segmented choice, note, and the outcome. */
 export const SaveExerciseForm = ({ form }: { form: ReturnType<typeof useSaveExercise> }) => {
   const t = useTranslations('SongCard');
   const message = { duplicate: 'exerciseDuplicate', failed: 'exerciseFailed' }[
@@ -19,24 +23,30 @@ export const SaveExerciseForm = ({ form }: { form: ReturnType<typeof useSaveExer
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="exercise-name">{t('exerciseName')}</Label>
+      <div className="grid gap-1.5">
+        <Label
+          htmlFor="exercise-name"
+          className={`${fieldLabel} after:ml-0.5 after:text-[var(--danger)] after:content-['*']`}
+        >
+          {t('exerciseName')}
+        </Label>
         <Input
           id="exercise-name"
           value={form.name}
           maxLength={EXERCISE_NAME_MAX}
+          aria-invalid={form.status === 'duplicate' || undefined}
           onChange={(event) => form.setName(event.target.value)}
         />
       </div>
-      <div className="grid gap-2" role="group" aria-label={t('exerciseKind')}>
-        <Label>{t('exerciseKind')}</Label>
-        <div className="flex flex-wrap gap-2">
+      <div className="grid gap-1.5" role="group" aria-label={t('exerciseKind')}>
+        <Label className={fieldLabel}>{t('exerciseKind')}</Label>
+        <div className={`${groupClass} flex-wrap self-start justify-self-start`}>
           {EXERCISE_KINDS.map((kind) => (
             <Button
               key={kind}
               type="button"
-              size="sm"
-              variant={form.kind === kind ? 'default' : 'outline'}
+              variant="segment"
+              size="segment"
               aria-pressed={form.kind === kind}
               onClick={() => form.setKind(kind)}
             >
@@ -45,25 +55,20 @@ export const SaveExerciseForm = ({ form }: { form: ReturnType<typeof useSaveExer
           ))}
         </div>
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="exercise-note">{t('exerciseNote')}</Label>
+      <div className="grid gap-1.5">
+        <Label htmlFor="exercise-note" className={fieldLabel}>
+          {t('exerciseNote')}
+        </Label>
         <Textarea
           id="exercise-note"
           value={form.note}
           maxLength={EXERCISE_NOTE_MAX}
+          placeholder={t('exerciseNotePlaceholder')}
           onChange={(event) => form.setNote(event.target.value)}
         />
       </div>
-      {form.status === 'saved' && (
-        <p role="status" className="text-sm text-green-700 dark:text-green-400">
-          {t('exerciseSaved')}
-        </p>
-      )}
-      {message && (
-        <p role="alert" className="text-destructive text-sm">
-          {t(message)}
-        </p>
-      )}
+      {form.status === 'saved' && <FormAlert type="success" message={t('exerciseSaved')} />}
+      {message && <FormAlert type="error" message={t(message)} />}
     </div>
   );
 };

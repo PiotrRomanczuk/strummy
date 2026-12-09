@@ -10,7 +10,7 @@ import type { SongCard } from '@/lib/music-theory/song-card';
 import { EMPTY_REVIEW } from '@/lib/music-theory/song-card-review';
 import { CARD_ANALYSIS_ROW, CARD_SEGMENTS_ROW } from '@/lib/music-theory/song-card.fixture';
 
-import type { CardStart } from './song-card-link.helpers';
+import type { CardStart } from '../song-card-link.helpers';
 import { useBackingClock } from './useBackingClock';
 import { useCardPlayback } from './useCardPlayback';
 import { useYouTubeClock, type PlayerStatus } from './useYouTubeClock';

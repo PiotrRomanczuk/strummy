@@ -6,7 +6,7 @@ import {
   type SongProgressStatus,
 } from '@/lib/services/song-part-progress.helpers';
 
-import { PRACTICE_RATES } from './song-card-link.helpers';
+import { PRACTICE_RATES } from '../song-card-link.helpers';
 
 /** The tempos a teacher taps, in percent of the original: the card's practice ladder. */
 export const TEMPO_CHOICES: number[] = PRACTICE_RATES.map((rate) => Math.round(rate * 100));

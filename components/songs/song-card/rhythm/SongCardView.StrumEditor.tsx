@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { StrumMark } from '@/lib/music-theory/song-card-clock';
 
-import { COUNT } from './song-card-grid.helpers';
+import { COUNT } from '../grid/song-card-grid.helpers';
 
 type Props = {
   marks: StrumMark[];

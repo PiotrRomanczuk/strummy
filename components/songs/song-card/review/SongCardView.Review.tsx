@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { CardPart } from '@/lib/music-theory/song-card';
 
-import { hint } from './song-card.styles';
+import { hint } from '../song-card.styles';
 
 type Props = {
   part: CardPart;

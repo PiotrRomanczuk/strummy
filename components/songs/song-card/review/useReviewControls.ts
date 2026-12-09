@@ -12,7 +12,7 @@ import {
   strumOfBar,
 } from '@/lib/music-theory/song-card-review';
 
-import type { StrumEditing } from './SongCardView.Rhythm';
+import type { StrumEditing } from '../rhythm/SongCardView.Rhythm';
 import type { CardReviewState } from './useCardReview';
 
 /**

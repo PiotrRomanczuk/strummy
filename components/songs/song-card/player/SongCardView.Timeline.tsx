@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { CardPart, SongCard } from '@/lib/music-theory/song-card';
 import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
-import { formatClock, percentOf } from './song-card.helpers';
+import { formatClock, percentOf } from '../song-card.helpers';
 
 type Props = {
   card: SongCard;
