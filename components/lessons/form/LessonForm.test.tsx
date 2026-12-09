@@ -64,7 +64,8 @@ const fillWhen = (date = '2026-04-30', time = '16:00') => {
   fireEvent.change(screen.getByLabelText(/^Time/), { target: { value: time } });
 };
 
-const submitButton = () => screen.getByRole('button', { name: 'Schedule lesson' });
+// On phones the primary action also sits in a bar at the bottom; jsdom has no CSS, so both render.
+const submitButton = () => screen.getAllByRole('button', { name: 'Schedule lesson' })[0];
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -124,10 +125,9 @@ describe('LessonForm', () => {
       <LessonForm mode="create" students={students} songs={songs} />
     );
     const toggle = screen.getByTestId('lesson-repeat-weekly-checkbox');
-    expect(toggle).toHaveAttribute('role', 'switch');
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('lesson-repeat-weeks-select')).toBeInTheDocument();
     unmount();
 
@@ -135,8 +135,12 @@ describe('LessonForm', () => {
       <LessonForm mode="edit" students={students} songs={songs} initial={EDIT_INITIAL} />
     );
     expect(screen.queryByTestId('lesson-repeat-weekly-checkbox')).not.toBeInTheDocument();
-    // Edit mode puts the status select in the recurrence slot.
-    expect(screen.getByLabelText('Status')).toHaveValue('SCHEDULED');
+    // Edit mode puts the four-way status switch in the recurrence slot.
+    const status = screen.getByRole('group', { name: 'Status' });
+    expect(within(status).getByRole('button', { name: 'Scheduled' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('requires a date/time before submitting', async () => {
@@ -261,7 +265,7 @@ describe('LessonForm', () => {
     fillWhen();
     fireEvent.click(submitButton());
 
-    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save the lesson. Try again.")).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -272,7 +276,7 @@ describe('LessonForm', () => {
     fireEvent.click(studentPill('Emma'));
     fillWhen();
     fireEvent.click(screen.getByTestId('lesson-repeat-weekly-checkbox'));
-    fireEvent.click(submitButton());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Schedule 4 lessons' })[0]);
 
     await waitFor(() => expect(generateRecurringLessons).toHaveBeenCalled());
     expect(createLessonAction).not.toHaveBeenCalled();
@@ -300,7 +304,7 @@ describe('LessonForm', () => {
       '/dashboard/lessons/l1'
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
 
     await waitFor(() => expect(updateLessonAction).toHaveBeenCalledWith('l1', expect.anything()));
     expect(mockPush).toHaveBeenCalledWith('/dashboard/lessons/l1');
@@ -309,14 +313,17 @@ describe('LessonForm', () => {
   it('renders the duration select and format toggle in create mode', () => {
     renderWithIntl(<LessonForm mode="create" students={students} songs={songs} />);
 
-    const duration = screen.getByLabelText('Duration') as HTMLSelectElement;
+    const duration = screen.getByRole('group', { name: 'Duration' });
     // Defaults to 45 min per the mockup.
-    expect(duration.value).toBe('45');
     expect(
       within(duration)
-        .getAllByRole('option')
-        .map((o) => o.textContent)
-    ).toEqual(['30 min', '45 min', '60 min']);
+        .getAllByRole('button')
+        .map((b) => [b.textContent, b.getAttribute('aria-pressed')])
+    ).toEqual([
+      ['30 min', 'false'],
+      ['45 min', 'true'],
+      ['60 min', 'false'],
+    ]);
 
     // In-person is the default-selected format toggle.
     const inPerson = screen.getByRole('button', { name: 'In-person' });
@@ -333,7 +340,7 @@ describe('LessonForm', () => {
 
     fireEvent.click(studentPill('Emma'));
     fillWhen();
-    fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '60' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Duration' })).getByText('60 min'));
     fireEvent.click(screen.getByRole('button', { name: 'Video call' }));
     fireEvent.click(submitButton());
 
@@ -353,7 +360,9 @@ describe('LessonForm', () => {
       />
     );
 
-    expect((screen.getByLabelText('Duration') as HTMLSelectElement).value).toBe('30');
+    expect(
+      within(screen.getByRole('group', { name: 'Duration' })).getByText('30 min')
+    ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Video call' })).toHaveAttribute(
       'aria-pressed',
       'true'
