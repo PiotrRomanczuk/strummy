@@ -43,7 +43,9 @@ export const FretboardHeader = ({ fb }: { fb: FretboardExplorerApi }) => {
   return (
     <header className="ui-fb-header">
       <div className="ui-fb-header-title" style={{ minWidth: 0 }}>
-        <div style={{ ...sectionLabel, letterSpacing: '.16em' }}>{t('eyebrow')}</div>
+        {fb.variant !== 'public' && (
+          <div style={{ ...sectionLabel, letterSpacing: '.16em' }}>{t('eyebrow')}</div>
+        )}
         <Title
           data-testid="fb-title"
           style={{
