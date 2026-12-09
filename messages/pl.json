@@ -4240,9 +4240,13 @@
     "railTitle": "Ustawmy <em>wszystko</em>.",
     "railSubStudent": "Trzy minuty i możesz zaczynać ćwiczyć.",
     "railSubTeacher": "Trzy minuty i możesz zaczynać uczyć.",
-    "railProgress": "Krok {current} z {total} · zostało ok. {seconds} s",
+    "railProgress": "Krok {current} z {total} · zostało ok. {minutes} min",
     "stepEyebrow": "Krok {current} z {total}",
     "steps": {
+      "password": {
+        "title": "Hasło",
+        "sub": "Ustawione"
+      },
       "role": {
         "title": "Twoja rola",
         "sub": "Nauczyciel czy uczeń"
@@ -4326,7 +4330,23 @@
       "back": "Wstecz",
       "continue": "Dalej",
       "finish": "Zakończ",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "retry": "Spróbuj ponownie",
+      "laterHint": "Możesz to później zmienić w ustawieniach."
+    },
+    "errors": {
+      "alreadyComplete": "To konto ma już zakończoną konfigurację.",
+      "dashboardLink": "Przejdź do pulpitu",
+      "unauthorized": "Twoja sesja wygasła. Zaloguj się ponownie i dokończ konfigurację.",
+      "testAccount": "Ta czynność nie jest dostępna na koncie testowym.",
+      "invalid": "Nie udało się odczytać odpowiedzi. Odśwież stronę i spróbuj ponownie.",
+      "failed": "Nie udało się zapisać odpowiedzi. Spróbuj ponownie."
+    },
+    "boundary": {
+      "title": "Nie udało się wczytać konfiguracji",
+      "body": "Odśwież stronę. Twoje konto jest bezpieczne, nic nie zostało utracone.",
+      "retry": "Spróbuj ponownie",
+      "signOut": "Wyloguj się"
     },
     "done": {
       "eyebrow": "Gotowe",

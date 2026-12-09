@@ -4237,9 +4237,13 @@
     "railTitle": "Let's get you <em>set up</em>.",
     "railSubStudent": "Three minutes. We'll have you practising in no time.",
     "railSubTeacher": "Three minutes. We'll have you teaching in no time.",
-    "railProgress": "Step {current} of {total} · ~{seconds}s left",
+    "railProgress": "Step {current} of {total} · about {minutes} min left",
     "stepEyebrow": "Step {current} of {total}",
     "steps": {
+      "password": {
+        "title": "Password",
+        "sub": "Set"
+      },
       "role": {
         "title": "Your role",
         "sub": "Teacher or student"
@@ -4323,7 +4327,23 @@
       "back": "Back",
       "continue": "Continue",
       "finish": "Finish setup",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "retry": "Try again",
+      "laterHint": "You can change this later in settings."
+    },
+    "errors": {
+      "alreadyComplete": "This account has already finished setup.",
+      "dashboardLink": "Go to dashboard",
+      "unauthorized": "Your session has expired. Sign in again to finish setup.",
+      "testAccount": "This action is not available on a test account.",
+      "invalid": "We could not read your answers. Refresh the page and try again.",
+      "failed": "We could not save your answers. Try again."
+    },
+    "boundary": {
+      "title": "We could not load setup",
+      "body": "Refresh the page. Your account is safe, nothing was lost.",
+      "retry": "Try again",
+      "signOut": "Sign out"
     },
     "done": {
       "eyebrow": "All done",
