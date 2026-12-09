@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strona utworu v2 — nagłówek, zakładki, kolumna główna (2026-12-09)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code {
+        background: #eee;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Strona utworu v2 — nagłówek, zakładki, kolumna główna</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2866 · gałąź <code>feature/design-v2-song-page-main</code> ·
+        zależy od #1246</em
+      >
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Nagłówek: „← Utwory”, okładka z paskami, tytuł szeryfowy kursywą, autor i kategoria, fakty
+        (tonacja, capo, tempo, metrum, długość), akcje jako przyciski.
+      </li>
+      <li>
+        Menu „Więcej”: Duplikuj (zostaje na stronie, toast „Otwórz kopię”), „Ustaw jako utwór
+        tygodnia”, „Usuń utwór” (okno potwierdzenia).
+      </li>
+      <li>
+        Zakładki w adresie: <code>?tab=lyrics|tabs|production</code>, domyślnie akordy; niedostępna
+        zakładka wraca do akordów.
+      </li>
+      <li>
+        Kolumna główna na tokenach: odtwarzacz, akordy, tekst, notatki, mapa utworu, sekcje (polskie
+        nazwy typów), źródła akordów („Otwórz kartę utworu”, „Edytuj akordy”), pusty stan tekstu.
+      </li>
+      <li>
+        Usunięto kotwicę „Zadaj uczniowi” z nagłówka (design jej nie ma); test E2E przewija do
+        <code>#quick-assign</code>.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev, port 3112)</h2>
+    <ol>
+      <li>
+        Jako nauczyciel otwórz utwór: nagłówek, „Więcej”, zakładki; zmiana zakładki zmienia adres
+        bez przeładowania.
+      </li>
+      <li>Wejdź bezpośrednio na <code>?tab=lyrics</code>.</li>
+      <li>Duplikuj: toast z „Otwórz kopię”, strona pozostaje.</li>
+      <li>Mapa utworu: „+ Dodaj sekcję” otwiera edytor.</li>
+      <li>Ciemny motyw i szerokość 375 px.</li>
+    </ol>
+
+    <h2>Zweryfikowane automatycznie</h2>
+    <ul>
+      <li>
+        <code>npx jest components/songs __tests__/components/songs</code> — 481 testów zielonych
+        (nowe: <code>SongDetail.ContentTabs.test.tsx</code>; zaktualizowane: nagłówek, sekcje,
+        źródła akordów, zakładka Produkcja).
+      </li>
+      <li><code>npm run typecheck</code>, <code>check:structure</code> — czysto.</li>
+    </ul>
+
+    <h2>Uwagi</h2>
+    <p>
+      Brak zrzutów ekranu: sesja nie uruchamiała serwera dev (ograniczenie obciążenia Maca po
+      restarcie). Metrum: baza trzyma tylko licznik, więc 6/9/12 pokazuje się jako „/8”, resztę jako
+      „/4” (odstępstwo od designu).
+    </p>
+  </body>
+</html>
