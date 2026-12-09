@@ -112,7 +112,8 @@ export default async function PublicFretboardPage({
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'PLN' },
   };
 
-  const page = <FretboardPublic isSignedIn={!!user} />;
+  // `?lang=` wins over the cookie, so a language switch could not change anything there.
+  const page = <FretboardPublic isSignedIn={!!user} showLanguage={!explicit} />;
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
