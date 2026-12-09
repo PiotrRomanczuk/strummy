@@ -1,12 +1,57 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { isRecoverySession, RESET_PASSWORD_PATH } from '@/lib/auth/recovery-session';
 import { updateLastSignIn } from '@/app/actions/account';
 import { logEmailConfirmed } from '@/lib/auth/auth-event-logger';
 import { postLoginPath } from '@/lib/auth/post-login-redirect';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('auth/callback');
 
 /** Non-dashboard targets an auth email may send through this callback. */
 const CALLBACK_EXTRA_PATHS = ['/reset-password'] as const;
+
+/**
+ * The origin the visitor used. Behind the load balancer that is
+ * x-forwarded-host on the scheme they came in on (a production build served
+ * without TLS — the E2E runner's `next start` — also sets x-forwarded-host, and
+ * a hardcoded https sent that browser to a port that speaks plain http).
+ * `allowSiteUrl`: when the request origin is localhost behind a proxy, fall
+ * back to the configured site URL (the post-login target does; onboarding
+ * never did).
+ */
+function publicBase(request: Request, origin: string, allowSiteUrl: boolean): string {
+  if (process.env.NODE_ENV === 'development') return origin;
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  if (forwardedHost) {
+    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+    return `${forwardedProto === 'http' ? 'http' : 'https'}://${forwardedHost}`;
+  }
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL;
+  if (allowSiteUrl && siteUrl && origin.includes('localhost')) return siteUrl.replace(/\/$/, '');
+  return origin;
+}
+
+/**
+ * Whether the signed-in user still has to pick a role. A profile that cannot
+ * be read is not "no role": the user goes on to the requested page, where the
+ * proxy reads the profile again and refuses on error.
+ */
+async function needsOnboarding(supabase: SupabaseClient, user: User): Promise<boolean> {
+  // `profiles.id` is an independent PK from `auth.uid()` since the July 27
+  // rebuild — `user.id` is the auth session id, so match on `user_id`.
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('is_student, is_teacher, is_admin')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) {
+    log.error('Could not read the profile after sign-in', error, { userId: user.id });
+    return false;
+  }
+  return !profile?.is_student && !profile?.is_teacher && !profile?.is_admin;
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -15,68 +60,32 @@ export async function GET(request: Request) {
   // same-origin path: a raw value like `@host` or `//host` would leave the site.
   const requestedNext = postLoginPath(searchParams.get('next'), CALLBACK_EXTRA_PATHS);
 
-  if (code) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      // A session from a reset link goes to the new-password form. GoTrue
-      // rejects `?next=` on the redirect URL, so the session itself says so
-      // (see lib/auth/recovery-session.ts).
-      const isRecovery = isRecoverySession(data?.session?.access_token);
-      const next = isRecovery ? RESET_PASSWORD_PATH : requestedNext;
-      const forwardedHost = request.headers.get('x-forwarded-host'); // original origin before load balancer
-      // The scheme the visitor used. A production build served without TLS (the
-      // E2E runner's `next start`) also sets x-forwarded-host, and a hardcoded
-      // https sent that browser to a port that speaks plain http.
-      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-      const scheme = forwardedProto === 'http' ? 'http' : 'https';
-      const isLocalEnv = process.env.NODE_ENV === 'development';
+  if (!code) return NextResponse.redirect(`${origin}/auth/auth-code-error`);
 
-      // Check if user needs onboarding
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        await updateLastSignIn(user.id);
-        logEmailConfirmed(user.email ?? '', user.id);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) {
+    log.warn('Code exchange failed', { status: error.status, code: error.code });
+    return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  }
 
-        // `profiles.id` is an independent PK from `auth.uid()` since the July
-        // 27 rebuild — `user.id` here is the auth session id, so match on
-        // `user_id`.
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('is_student, is_teacher, is_admin')
-          .eq('user_id', user.id)
-          .single();
+  // A session from a reset link goes to the new-password form. GoTrue rejects
+  // `?next=` on the redirect URL, so the session itself says so
+  // (see lib/auth/recovery-session.ts).
+  const isRecovery = isRecoverySession(data?.session?.access_token);
+  const next = isRecovery ? RESET_PASSWORD_PATH : requestedNext;
 
-        // A reset must reach the form even for an account without a role yet.
-        if (!isRecovery && !profile?.is_student && !profile?.is_teacher && !profile?.is_admin) {
-          const onboardingUrl = isLocalEnv
-            ? `${origin}/onboarding`
-            : forwardedHost
-              ? `${scheme}://${forwardedHost}/onboarding`
-              : `${origin}/onboarding`;
-          return NextResponse.redirect(onboardingUrl);
-        }
-      }
-
-      if (isLocalEnv) {
-        // we can be sure that there is no load balancer in between, so no need to watch for X-Forwarded-Host
-        return NextResponse.redirect(`${origin}${next}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`${scheme}://${forwardedHost}${next}`);
-      } else {
-        // Fallback to environment variables if origin is localhost (behind proxy) but not local env
-        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL;
-        if (siteUrl && origin.includes('localhost')) {
-          const baseUrl = siteUrl.replace(/\/$/, '');
-          return NextResponse.redirect(`${baseUrl}${next}`);
-        }
-        return NextResponse.redirect(`${origin}${next}`);
-      }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    await updateLastSignIn(user.id);
+    logEmailConfirmed(user.email ?? '', user.id);
+    // A reset must reach the form even for an account without a role yet.
+    if (!isRecovery && (await needsOnboarding(supabase, user))) {
+      return NextResponse.redirect(`${publicBase(request, origin, false)}/onboarding`);
     }
   }
 
-  // return the user to an error page with instructions
-  return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  return NextResponse.redirect(`${publicBase(request, origin, true)}${next}`);
 }
