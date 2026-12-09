@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
+import { Button } from '@/components/ui/button';
 import { SKILL_LEVELS, type SkillLevel } from '@/types/StudentSkills';
 import { countMastered } from './skills-checklist.helpers';
 
@@ -33,12 +34,13 @@ export const LevelTabs = ({
       {SKILL_LEVELS.map((level) => {
         const skills = skillsByLevel.get(level) ?? [];
         return (
-          <button
+          <Button
             key={level}
             type="button"
+            variant="ghost"
             role="tab"
             aria-selected={activeLevel === level}
-            className={`ui-tab${activeLevel === level ? ' is-active' : ''}`}
+            className={`ui-tab h-auto rounded-none${activeLevel === level ? ' is-active' : ''}`}
             onClick={() => onSelect(level)}
           >
             {t(levelLabelKey(level))} —{' '}
@@ -46,7 +48,7 @@ export const LevelTabs = ({
               done: countMastered(skills, studentSkills),
               total: skills.length,
             })}
-          </button>
+          </Button>
         );
       })}
     </div>

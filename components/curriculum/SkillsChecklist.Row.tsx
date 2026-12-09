@@ -1,8 +1,14 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ToneBadge } from '@/components/shared/ToneBadge';
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
 import { SKILL_STATUSES, type SkillStatus } from '@/types/StudentSkills';
@@ -44,30 +50,28 @@ const StatusSelect = ({
 }) => {
   const t = useTranslations('Users');
 
-  const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const value = event.target.value as SkillStatus;
-    if (SKILL_STATUSES.includes(value)) onUpdate(skillId, value);
+  const handleChange = (value: string) => {
+    const next = value as SkillStatus;
+    if (SKILL_STATUSES.includes(next)) onUpdate(skillId, next);
   };
 
   return (
-    <select
-      aria-label={`${t('detailTabSkills')}: ${skillName}`}
-      value={status ?? ''}
-      onChange={handleChange}
-      disabled={isUpdating}
-      className={`${STATUS_SLOT} rounded-md border border-[var(--rule)] bg-[var(--card)] px-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] ${
-        STATUS_TEXT_CLASS[status ?? 'developing']
-      } ${isUpdating ? 'cursor-wait' : 'cursor-pointer'}`}
-    >
-      <option value="" disabled>
-        {t('skillStatusNotStarted')}
-      </option>
-      {SKILL_STATUSES.map((s) => (
-        <option key={s} value={s}>
-          {t(statusLabelKey(s))}
-        </option>
-      ))}
-    </select>
+    <Select value={status ?? ''} onValueChange={handleChange} disabled={isUpdating}>
+      <SelectTrigger
+        size="sm"
+        aria-label={`${t('detailTabSkills')}: ${skillName}`}
+        className={`${STATUS_SLOT} ${STATUS_TEXT_CLASS[status ?? 'developing']}`}
+      >
+        <SelectValue placeholder={t('skillStatusNotStarted')} />
+      </SelectTrigger>
+      <SelectContent>
+        {SKILL_STATUSES.map((s) => (
+          <SelectItem key={s} value={s}>
+            {t(statusLabelKey(s))}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 };
 

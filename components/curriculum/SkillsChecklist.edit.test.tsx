@@ -58,16 +58,25 @@ const renderChecklist = (canEdit: boolean, student = false) =>
     />
   );
 
+beforeAll(() => {
+  // Radix Select reads these from the DOM; jsdom has none.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => undefined;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+});
+
 beforeEach(() => jest.clearAllMocks());
 
 describe('teacher edit mode', () => {
   it('offers a status select and saves a changed status', async () => {
     renderChecklist(true);
 
-    const select = screen.getByLabelText('Skills: Open chords');
-    expect(select).toHaveValue('progressing');
+    const select = screen.getByRole('combobox', { name: 'Skills: Open chords' });
+    expect(select).toHaveTextContent('Progressing');
 
-    await userEvent.selectOptions(select, 'mastered');
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole('option', { name: 'Mastered' }));
 
     expect(upsertStudentSkill).toHaveBeenCalledWith(STUDENT_ID, 'skill-1', 'mastered', undefined);
     await waitFor(() => expect(refresh).toHaveBeenCalled());

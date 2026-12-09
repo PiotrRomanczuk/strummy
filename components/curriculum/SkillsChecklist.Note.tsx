@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-const SMALL_ACTION =
-  'mt-1 cursor-pointer border-0 bg-transparent p-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--gold-2)] disabled:cursor-not-allowed disabled:opacity-60';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+
+const SMALL_ACTION = 'mt-1 h-auto p-0 max-md:min-h-0 max-md:min-w-0';
 
 /** The read path — what a student sees. Renders nothing when there is no note. */
 export const SkillNoteText = ({ note }: { note: string | null | undefined }) => {
@@ -43,8 +45,10 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
     return (
       <>
         <SkillNoteText note={note} />
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           // Qualified with the skill name for the same reason the status select
           // is: a level renders 20+ rows, and twenty identical "Add note"
           // buttons tell a screen-reader user nothing about which skill.
@@ -57,14 +61,14 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           }}
         >
           {note ? t('skillNoteEdit') : t('skillNoteAdd')}
-        </button>
+        </Button>
       </>
     );
   }
 
   return (
     <div className="mt-1.5" data-testid="skill-note-editor">
-      <textarea
+      <Textarea
         aria-label={`${t('skillNoteLabel')}: ${skillName}`}
         value={draft}
         maxLength={1000}
@@ -72,11 +76,13 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
         disabled={isSaving}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={t('skillNotePlaceholder')}
-        className="w-full resize-y rounded-md border border-[var(--rule)] bg-[var(--card)] px-2 py-1.5 text-xs text-[var(--ink-2)]"
+        className="min-h-0 resize-y"
       />
       <div className="flex gap-3">
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           aria-label={`${t('skillNoteSave')}: ${skillName}`}
           className={SMALL_ACTION}
           disabled={isSaving}
@@ -86,16 +92,18 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           }}
         >
           {t('skillNoteSave')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           aria-label={`${t('skillNoteCancel')}: ${skillName}`}
-          className={`${SMALL_ACTION} !text-[var(--ink-4)]`}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => setIsOpen(false)}
         >
           {t('skillNoteCancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );
