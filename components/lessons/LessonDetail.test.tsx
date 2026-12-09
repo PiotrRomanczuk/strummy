@@ -194,11 +194,16 @@ describe('LessonDetail — lesson info card', () => {
 
     expect(desktop().getAllByText('Lesson #12').length).toBeGreaterThan(0);
     expect(desktop().getByText('Lesson #12 with Emma')).toBeInTheDocument();
-    // Design 1a: the Info card has no teacher row and the hero names the
-    // student, so a staff view does not repeat the teacher's own name.
-    expect(desktop().queryByText('Sarah Chen')).not.toBeInTheDocument();
+    // Design v2: the teacher's own name is not repeated in the teacher view.
+    expect(desktop().queryByText(/Sarah Chen/)).not.toBeInTheDocument();
     // The phone header carries the number too.
     expect(mobile().getByText('Lesson #12')).toBeInTheDocument();
+  });
+
+  it('names the teacher in the student view', async () => {
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} viewerIsStudent />);
+
+    expect(desktop().getAllByText(/Sarah Chen/).length).toBeGreaterThan(0);
   });
 
   it('degrades gracefully when there is no lesson number', async () => {

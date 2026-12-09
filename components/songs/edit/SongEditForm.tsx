@@ -3,13 +3,13 @@
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { formStyles } from '@/components/shared/form.styles';
-import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
+import FormAlert from '@/components/shared/FormAlert';
 import { updateSongAction } from '@/app/actions/song-edit';
 import type { SongFormState } from '@/schemas/SongFormSchema';
 import type { SongLevel } from '@/components/shared/level-label.helpers';
 import { parseChordsString } from '../form/SongForm.Fields.Chords';
 import { SongFormAside } from '../form/SongForm.Aside';
+import { SongFormHeader } from '../form/SongForm.Header';
 import { SongFormSections } from '../form/SongForm.Sections';
 import { SongFormSpotifyAccelerator } from '../form/SongForm.SpotifyAccelerator';
 import { useSongFormState } from '../form/useSongFormState';
@@ -69,27 +69,27 @@ export const SongEditForm = ({ song }: { song: Song }) => {
   });
 
   return (
-    <div style={formStyles.page}>
-      <FormPageHeader
-        crumbLabel={song.title ?? t('formCrumb')}
-        crumbHref={`/dashboard/songs/${song.id}`}
-        current={t('editFormCrumb')}
+    <div className="min-h-full bg-[var(--ivory)] px-10 pt-7 pb-[120px] text-[var(--ink)]">
+      <SongFormHeader
+        backHref="/dashboard/songs"
         title={
           <>
-            {t('editFormTitleLead')} <FormTitleAccent>{t('formTitleNoun')}</FormTitleAccent>.
+            {t('editFormTitleLead')} <em>{t('formTitleNoun')}</em>.
           </>
         }
-        sub={t('editFormSubtitle')}
         cancelHref={`/dashboard/songs/${song.id}`}
-        cancelLabel={t('formCancelButton')}
-        submitLabel={pending ? t('formSavingButton') : t('editFormSaveButton')}
+        submitLabel={t('editFormSaveButton')}
         formId={FORM_ID}
-        isSaving={pending}
+        isPending={pending}
       />
 
       <SongFormSpotifyAccelerator onAutoFill={form.applySpotify} />
 
-      <form id={FORM_ID} action={formAction} className="ui-grid-form">
+      <form
+        id={FORM_ID}
+        action={formAction}
+        className="items-start gap-5 md:grid md:grid-cols-[minmax(0,1fr)_300px]"
+      >
         <input type="hidden" name="id" value={song.id} />
         <div>
           <SongFormSections
@@ -99,7 +99,11 @@ export const SongEditForm = ({ song }: { song: Song }) => {
             songId={song.id}
             checkDuplicates={false}
           />
-          {errors._form && <div style={formStyles.error}>{errors._form}</div>}
+          {errors._form && (
+            <div className="mt-3">
+              <FormAlert message={errors._form} />
+            </div>
+          )}
         </div>
         <SongFormAside form={form} />
       </form>
