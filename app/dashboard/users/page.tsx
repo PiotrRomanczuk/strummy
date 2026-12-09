@@ -54,9 +54,9 @@ export default async function UsersListPage({ searchParams }: { searchParams: Se
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      {/* A teacher's list holds only students they teach, so they may edit
-          every row (#1178); people, roles and invites stay admin-only. */}
-      <UsersList rows={rows} filters={filters} canEdit={isAdmin || isTeacher} isAdmin={isAdmin} />
+      {/* A teacher's list holds only students they teach; they edit from the student card
+          (#1178). The roster's "Edytuj →", the roles column and the teacher invite are admin-only. */}
+      <UsersList rows={rows} filters={filters} isAdmin={isAdmin} />
     </div>
   );
 }

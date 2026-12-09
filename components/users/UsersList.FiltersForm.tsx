@@ -5,107 +5,67 @@ import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import type { UserListFilters } from '@/lib/services/users-list-queries';
+import { UsersListTabs } from './UsersList.Tabs';
+import { usersListHref } from './users-list.helpers';
 
-const controlStyle: React.CSSProperties = {
-  padding: '8px 10px',
-  border: '1px solid var(--rule)',
-  borderRadius: 6,
-  background: 'var(--paper)',
-  fontFamily: 'var(--mono)',
-  fontSize: 12,
-  color: 'var(--ink)',
-};
+const CONTROL =
+  'h-9 rounded-md border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink)] outline-none focus-visible:border-[var(--gold)] max-md:h-11 max-md:text-base';
 
 type Props = {
   filters: UserListFilters;
-  /** Teachers / Admins options are admin-only: a teacher's list holds only their students. */
+  /** Role list and the "Nieaktywni" tab are admin-only: a teacher's list holds only their students. */
   showRoleFilters?: boolean;
+  /** Rows on screen, shown on the open tab. */
+  count?: number;
 };
 
-const buildHref = (filters: UserListFilters, next: Partial<UserListFilters>): string => {
-  const merged = { ...filters, ...next };
-  const params = new URLSearchParams();
-  if (merged.search) params.set('search', merged.search);
-  if (merged.role) params.set('role', merged.role);
-  if (merged.active) params.set('active', merged.active);
-  if (merged.studentStatus) params.set('studentStatus', merged.studentStatus);
-  const qs = params.toString();
-  return qs ? `/dashboard/users?${qs}` : '/dashboard/users';
-};
-
-/** People filters that apply live — selects push immediately, search debounces. */
-export const UsersListFiltersForm = ({ filters, showRoleFilters = true }: Props) => {
+/** Search + role (admin) + status tabs on one line. Search debounces, the rest navigate. */
+export const UsersListFiltersForm = ({ filters, showRoleFilters = true, count = 0 }: Props) => {
   const t = useTranslations('Users');
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const apply = (next: Partial<UserListFilters>) =>
-    router.push(buildHref(filters, next), { scroll: false });
-
-  const applyDebounced = (next: Partial<UserListFilters>) => {
+  const applySearch = (search: string | undefined) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      router.replace(buildHref(filters, next), { scroll: false });
+      router.replace(usersListHref({ ...filters, search }), { scroll: false });
     }, 350);
   };
+
+  const applyRole = (role: string | undefined) =>
+    // Picking a role leaves the "unclaimed" tab: that tab is `role=shadow`.
+    router.push(usersListHref({ ...filters, role }), { scroll: false });
 
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}
+      className="mb-4 flex flex-wrap items-center gap-2.5 max-md:flex-col max-md:items-stretch"
     >
       <input
         name="search"
+        type="search"
         defaultValue={filters.search ?? ''}
         placeholder={t('filterSearchPlaceholder')}
         aria-label={t('filterSearchAriaLabel')}
-        onChange={(e) => applyDebounced({ search: e.target.value.trim() || undefined })}
-        style={{ ...controlStyle, fontFamily: 'var(--sans)', minWidth: 220 }}
+        onChange={(e) => applySearch(e.target.value.trim() || undefined)}
+        className={`${CONTROL} w-[300px] max-md:w-full`}
       />
-      <select
-        name="role"
-        aria-label={t('filterRoleAriaLabel')}
-        defaultValue={filters.role ?? ''}
-        onChange={(e) => apply({ role: (e.target.value || undefined) as UserListFilters['role'] })}
-        style={controlStyle}
-      >
-        <option value="">{t('filterAllRolesOption')}</option>
-        <option value="student">{t('filterStudentsOption')}</option>
-        {showRoleFilters && (
-          <>
-            <option value="teacher">{t('filterTeachersOption')}</option>
-            <option value="admin">{t('filterAdminsOption')}</option>
-          </>
-        )}
-        <option value="shadow">{t('filterUnclaimedOption')}</option>
-      </select>
-      <select
-        name="active"
-        aria-label={t('filterActiveStateAriaLabel')}
-        defaultValue={filters.active ?? ''}
-        onChange={(e) =>
-          apply({ active: (e.target.value || undefined) as UserListFilters['active'] })
-        }
-        style={controlStyle}
-      >
-        <option value="">{t('filterActiveOption')}</option>
-        <option value="false">{t('filterDeactivatedOption')}</option>
-      </select>
-      <select
-        name="studentStatus"
-        aria-label={t('filterStudentStatusAriaLabel')}
-        defaultValue={filters.studentStatus ?? ''}
-        onChange={(e) =>
-          apply({
-            studentStatus: (e.target.value || undefined) as UserListFilters['studentStatus'],
-          })
-        }
-        style={controlStyle}
-      >
-        <option value="">{t('filterAllStudentStatusesOption')}</option>
-        <option value="active">{t('filterActiveOption')}</option>
-        <option value="archived">{t('filterArchivedOption')}</option>
-      </select>
+      {showRoleFilters && (
+        <select
+          name="role"
+          aria-label={t('filterRoleAriaLabel')}
+          key={filters.role ?? ''}
+          defaultValue={filters.role === 'shadow' ? '' : (filters.role ?? '')}
+          onChange={(e) => applyRole(e.target.value || undefined)}
+          className={`${CONTROL} w-[190px] max-md:w-full`}
+        >
+          <option value="">{t('filterAllRolesOption')}</option>
+          <option value="student">{t('filterStudentsOption')}</option>
+          <option value="teacher">{t('filterTeachersOption')}</option>
+          <option value="admin">{t('filterAdminsOption')}</option>
+        </select>
+      )}
+      <UsersListTabs filters={filters} isAdmin={showRoleFilters} count={count} />
     </form>
   );
 };
