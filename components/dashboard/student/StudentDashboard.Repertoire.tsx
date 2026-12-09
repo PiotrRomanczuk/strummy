@@ -4,9 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { STAGES, stageLabelKey, type StageKey } from '@/components/songs/SongPrimitives';
-import { cn } from '@/lib/utils';
 import type { RepertoireSong } from '@/lib/services/student-home-repertoire-queries';
 
 import { StudentRepertoireRow } from './StudentDashboard.Repertoire.Row';
@@ -45,21 +45,18 @@ export function StudentRepertoireCard({ songs, agoBySong }: Props) {
 
       <div role="tablist" className="flex gap-1 overflow-x-auto px-4 pb-2">
         {filters.map(([key, label]) => (
-          <button
+          <Button
             key={key}
             type="button"
             role="tab"
             aria-selected={filter === key}
             onClick={() => setFilter(key)}
-            className={cn(
-              'ui-tap flex-none rounded-full px-2.5 py-1 text-[12px] whitespace-nowrap',
-              filter === key
-                ? 'bg-[var(--rule-2)] font-medium text-[var(--ink)]'
-                : 'text-[var(--ink-3)] hover:text-[var(--ink)]'
-            )}
+            variant={filter === key ? 'secondary' : 'ghost'}
+            size="sm"
+            className="flex-none"
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 

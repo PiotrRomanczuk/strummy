@@ -294,7 +294,7 @@ describe('StudentDashboard', () => {
 
       fireEvent.click(mastered);
       expect(mastered).toHaveAttribute('aria-selected', 'true');
-      const rows = Array.from(document.querySelectorAll('.ui-student-song-row'));
+      const rows = Array.from(document.querySelectorAll('[data-slot="student-song-row"]'));
       expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Blackbird')]);
 
       fireEvent.click(toLearn);

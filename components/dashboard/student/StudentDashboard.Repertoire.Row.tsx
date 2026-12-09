@@ -23,7 +23,8 @@ export function StudentRepertoireRow({ song, ago }: { song: RepertoireSong; ago:
   return (
     <Link
       href={`/dashboard/songs/${song.songId}`}
-      className="ui-student-song-row flex items-center gap-3 border-t border-[var(--rule)] px-4 py-3 text-inherit no-underline hover:bg-[var(--rule-2)]"
+      data-slot="student-song-row"
+      className="flex items-center gap-3 border-t border-[var(--rule)] px-4 py-3 text-inherit no-underline hover:bg-[var(--rule-2)]"
     >
       <span className="w-20 flex-none font-[family-name:var(--mono)] text-[10px] font-medium tracking-[.08em] text-[var(--ink-4)] uppercase">
         {key}
