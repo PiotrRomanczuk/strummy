@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Raport testów ręcznych: Nowy uczeń (design v2)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #222;
+      }
+      code {
+        background: #f2efe8;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      h2 {
+        margin-top: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Nowy uczeń (<code>/dashboard/users/new</code>), design v2 2a–2c</h1>
+    <p>_2026-12-09_ · OpenProject #2828 · gałąź <code>feature/design-v2-user-new</code></p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Cztery karty sekcji (Tożsamość, Kontakt, Cykliczna lekcja, Stawka i notatki) z licznikiem „N
+        z M”; komponent <code>StudentFormCard</code> jest wspólny dla formularza dodawania i (w
+        #2829) edycji.
+      </li>
+      <li>
+        Pola opiekuna zwinięte pod „+ Opiekun (opcjonalnie)”; otwierają się same, gdy mają wartość.
+        Dane i API bez zmian.
+      </li>
+      <li>
+        Poziom i czas trwania jako przyciski wyboru; dni tygodnia z ustawień języka, godzina 24 h w
+        podglądzie.
+      </li>
+      <li>
+        Podgląd po prawej (od 1024 px, przyklejony), ukryty na telefonie; na telefonie przycisk
+        „Dodaj ucznia” przyklejony na dole.
+      </li>
+      <li>
+        Walidacja i błąd zapisu po polsku („Podaj imię i nazwisko.”, „Wybierz poziom.”, „To nie
+        wygląda na adres e-mail.”, „Popraw zaznaczone pola.”, „Nie udało się dodać ucznia. Spróbuj
+        ponownie.”). Formularz ma <code>noValidate</code>, więc komunikaty przeglądarki nie wchodzą
+        w drogę.
+      </li>
+    </ul>
+
+    <h2>Jak testować</h2>
+    <ol>
+      <li>Zaloguj się jako nauczyciel na stosie dev, otwórz <code>/dashboard/users/new</code>.</li>
+      <li>
+        Desktop 1280 px: cztery karty, liczniki startują od 3 z 5 / 0 z 2 / 2 z 3 / 0 z 2, podgląd
+        po prawej zmienia się przy pisaniu (imię, poziom, dzień, godzina, stawka).
+      </li>
+      <li>
+        Kliknij „Dodaj ucznia” bez imienia: komunikat pod polem imienia i „Popraw zaznaczone pola.”.
+        Wpisz „emilia.j@” w e-mail: „To nie wygląda na adres e-mail.”.
+      </li>
+      <li>
+        Kliknij „+ Opiekun (opcjonalnie)”: pojawiają się dwa pola, licznik Kontaktu zmienia się na
+        „0 z 4”.
+      </li>
+      <li>
+        Telefon 390 px: brak podglądu, przycisk „Dodaj ucznia” przyklejony nad dolną nawigacją,
+        poziom w siatce 2×2.
+      </li>
+      <li>
+        Panel „Uczeń zapisany, ale zaproszenie nie zostało wysłane” (2b): pokazuje się, gdy
+        <code>POST /api/users</code> zwróci <code>inviteSent: false</code>; pokryty testem
+        komponentu (<code>CreateStudentForm.test.tsx</code>: komunikat, ponowienie, błąd ponowienia,
+        brak duplikatu).
+      </li>
+    </ol>
+
+    <h2>Wynik</h2>
+    <ul>
+      <li>
+        Sprawdzone w przeglądarce na dev (nauczyciel, 1280 px i 390 px, błędy walidacji, otwarcie
+        pól opiekuna). Język interfejsu konta dev to angielski, więc zrzuty były po angielsku;
+        polskie teksty sprawdzają testy (<code>renderPolish</code>).
+      </li>
+      <li>
+        Testy: <code>components/users</code> 13 zestawów / 96 testów zielone, w tym nowe:
+        <code>useCreateStudentForm.test.tsx</code> (walidacja po polsku, ładunek
+        <code>POST /api/users</code> bez zmian),
+        <code>CreateStudentForm.Preview.test.tsx</code> (dzień, godzina 24 h, poziom). Typecheck,
+        lint-baseline, structure, gates zielone.
+      </li>
+      <li>Nie sprawdzone ręcznie: panel 2b na żywo (wymaga nieudanej wysyłki e-maila).</li>
+      <li>
+        Uwaga: pole godziny to natywny <code>input type="time"</code>, jego format (12/24 h) zależy
+        od ustawień przeglądarki.
+      </li>
+    </ul>
+  </body>
+</html>

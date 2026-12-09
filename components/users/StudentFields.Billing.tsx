@@ -2,40 +2,37 @@
 
 import { useTranslations } from 'next-intl';
 
-import { FormSection } from '@/components/shared/FormSection';
-import {
-  inputStyle,
-  monoInputStyle,
-  StudentField,
-  type StudentSectionProps,
-} from './student-fields.shared';
+import { StudentFormCard } from './StudentFormCard';
+import { StudentField, type StudentSectionProps } from './student-fields.shared';
+import { inputClass, monoInputClass } from './student-fields.styles';
 
 /**
- * Section IV — Billing & notes: rate per lesson (zł; overrides the price list
- * when a package is sold), goals/notes.
+ * Card 4 — Rate & notes: rate per lesson (zł; overrides the price list when a
+ * package is sold) and goals/notes (2 fields). The billing cycle keeps its
+ * default and has no control here.
  */
 export const StudentFieldsBilling = ({ values, onChange, errors }: StudentSectionProps) => {
   const t = useTranslations('Users');
   const populated = [values.lessonRate, values.goals].filter((v) => v && v.trim()).length;
 
   return (
-    <FormSection
-      numeral={t('fieldsBillingNumeral')}
+    <StudentFormCard
       title={t('fieldsBillingTitle')}
-      count={2}
       populated={populated}
+      total={2}
+      testId="student-card-billing"
     >
-      <div className="mb-4 max-w-xs">
+      <div className="max-w-[220px]">
         <StudentField label={t('fieldsBillingRateLabel')} error={errors?.lessonRate}>
           <div className="relative">
             <input
               inputMode="decimal"
               value={values.lessonRate}
               onChange={(e) => onChange('lessonRate', e.target.value)}
-              placeholder="120"
-              style={{ ...monoInputStyle, paddingRight: 34 }}
+              placeholder={t('fieldsBillingRatePlaceholder')}
+              className={`${monoInputClass} pr-9`}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[var(--ink-4)]">
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-[family-name:var(--mono)] text-[13px] text-[var(--ink-4)]">
               zł
             </span>
           </div>
@@ -48,9 +45,9 @@ export const StudentFieldsBilling = ({ values, onChange, errors }: StudentSectio
           onChange={(e) => onChange('goals', e.target.value)}
           placeholder={t('fieldsBillingGoalsPlaceholder')}
           maxLength={5000}
-          style={{ ...inputStyle, minHeight: 90, resize: 'vertical', lineHeight: 1.5 }}
+          className={`${inputClass} min-h-[90px] resize-y leading-normal`}
         />
       </StudentField>
-    </FormSection>
+    </StudentFormCard>
   );
 };
