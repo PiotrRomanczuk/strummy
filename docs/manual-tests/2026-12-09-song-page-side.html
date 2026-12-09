@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strona utworu v2 — kolumna boczna, uczeń, telefon, stany (2026-12-09)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code {
+        background: #eee;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Strona utworu v2 — kolumna boczna, uczeń, telefon, stany</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2867 · gałąź <code>feature/design-v2-song-page-side</code> ·
+        zależy od #1246 i od PR „strona utworu — nagłówek, zakładki, kolumna główna” (#2866)</em
+      >
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Karty boczne nauczyciela (Wykorzystanie, Uczniowie, Podobne, Szybkie przypisanie) na
+        tokenach i komponentach v2, bez stylów inline. Karta Uczniowie pokazuje etap i procent.
+        Toast „Przypisano N uczniom” ma odmianę.
+      </li>
+      <li>
+        Widok ucznia: „Chcę się nauczyć” w nagłówku (po dodaniu „✓ W Twoim repertuarze” i „Usuń”),
+        karta Postępy z pięcioma etapami, „etap N z 5” i nazwą następnego.
+      </li>
+      <li>
+        Telefon: główna akcja nagłówka przyklejona do dołu ekranu, pola szybkiego przypisania jedna
+        kolumna, wiersze listy min. 44 px.
+      </li>
+      <li>
+        Pusty stan akordów zależny od roli (nauczyciel: „Edytuj utwór”; uczeń: czeka na nauczyciela;
+        rodzic: tekst o repertuarze).
+      </li>
+      <li>
+        Nowe: <code>loading.tsx</code> (szkielet), <code>not-found.tsx</code> („Nie ma takiego
+        utworu.”). Błąd trasy korzysta z istniejącego <code>RouteError</code> (po polsku).
+      </li>
+      <li>Kolor etapów w tokenach (znika <code>#7a6aa0</code>).</li>
+      <li>
+        Okno usuwania pokazuje liczbę uczniów z repertuarem (<code>stats.assignedTo</code> z danych
+        <code>UsageCard</code>).
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev, port 3112)</h2>
+    <ol>
+      <li>
+        Zaloguj się jako nauczyciel, otwórz utwór: karty boczne, „Więcej → Usuń utwór” pokazuje
+        liczbę uczniów, przypisz utwór uczniowi (toast z odmianą).
+      </li>
+      <li>Utwór bez akordów: „Brak chwytów na razie” i przycisk „Edytuj utwór”.</li>
+      <li>
+        Zaloguj się jako uczeń: „Chcę się nauczyć” w nagłówku, po kliknięciu „✓ W Twoim
+        repertuarze”; karta Postępy.
+      </li>
+      <li>Zwęź okno do 375 px: główna akcja przyklejona do dołu, brak poziomego przewijania.</li>
+      <li>Adres z nieistniejącym id: „Nie ma takiego utworu.”</li>
+      <li>Ciemny motyw: karty i paski etapów czytelne.</li>
+    </ol>
+
+    <h2>Zweryfikowane automatycznie</h2>
+    <ul>
+      <li>
+        <code>npx jest components/songs __tests__/components/songs app/dashboard/songs</code> — 495
+        testów zielonych (nowe: <code>SongSidebar.YourProgressCard.test.tsx</code>, pusty stan
+        akordów po rolach).
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>check:structure</code>,
+        <code>check:lint-baseline</code> — bez nowych ostrzeżeń.
+      </li>
+    </ul>
+
+    <h2>Uwaga</h2>
+    <p>
+      Raport nie zawiera zrzutów ekranu: sesja nie uruchamiała serwera dev (zasada o ograniczeniu
+      obciążenia Maca po restarcie). Kroki powyżej zostają do sprawdzenia ręcznie na dev.
+    </p>
+  </body>
+</html>

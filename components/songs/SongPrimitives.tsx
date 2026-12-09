@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export const Card = ({ children }: { children: ReactNode }) => (
   <div className="overflow-hidden rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
@@ -48,12 +48,21 @@ export const STAGE_LABEL_KEYS: Record<StageKey, string> = {
 
 export const stageLabelKey = (key: StageKey): string => STAGE_LABEL_KEYS[key];
 
+// Every stage colour is a token (no hex): the fifth stage used to be a one-off purple.
 export const STAGE_COLOR: Record<StageKey, string> = {
   to_learn: 'var(--ink-4)',
   started: 'var(--info)',
   remembered: 'var(--warn)',
-  with_author: '#7a6aa0',
+  with_author: 'var(--gold-2)',
   mastered: 'var(--success)',
+};
+
+const STAGE_BG: Record<StageKey, string> = {
+  to_learn: 'bg-[var(--ink-4)]',
+  started: 'bg-[var(--info)]',
+  remembered: 'bg-[var(--warn)]',
+  with_author: 'bg-[var(--gold-2)]',
+  mastered: 'bg-[var(--success)]',
 };
 
 type StageStepperProps = {
@@ -62,29 +71,19 @@ type StageStepperProps = {
   t: (key: string) => string;
 };
 
+/** Five segments, filled up to the stage; the fill takes the stage's colour. */
 export const StageStepper = ({ status, size = 'md', t }: StageStepperProps) => {
   const idx = STAGES.findIndex((stg) => stg.key === status);
-  const color = STAGE_COLOR[status];
-  const h = size === 'sm' ? 6 : 8;
-  const wrap: CSSProperties = {
-    display: 'flex',
-    gap: 3,
-    alignItems: 'center',
-    width: '100%',
-  };
 
   return (
-    <div style={wrap}>
+    <div className="flex w-full items-center gap-[3px]">
       {STAGES.map((st, i) => (
         <div
           key={st.key}
           title={t(stageLabelKey(st.key))}
-          style={{
-            flex: 1,
-            height: h,
-            borderRadius: 2,
-            background: i <= idx ? color : 'var(--rule)',
-          }}
+          className={`flex-1 rounded-sm ${size === 'sm' ? 'h-1.5' : 'h-2'} ${
+            i <= idx ? STAGE_BG[status] : 'bg-[var(--rule)]'
+          }`}
         />
       ))}
     </div>

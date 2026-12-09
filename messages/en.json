@@ -515,7 +515,7 @@
     "quickAssignGoalPlaceholder": "e.g. Memorise intro",
     "quickAssignSubmit": "Assign to {count} students",
     "quickAssignSubmitEmpty": "Pick students to assign",
-    "quickAssignSuccess": "Assigned to {count} students",
+    "quickAssignSuccess": "Assigned to {count, plural, one {# student} other {# students}}",
     "quickAssignError": "Could not assign this song",
     "duplicateSong": "Duplicate",
     "duplicateSongSuccess": "Duplicated as a draft",
@@ -932,7 +932,16 @@
         "solo": "Solo",
         "interlude": "Interlude",
         "outro": "Outro"
-      }
+      },
+      "stageOf": "stage {n} of {total}",
+      "nextStage": "Next: {stage}",
+      "learnersEyebrow": "Learning · {count}",
+      "emptyChordsEditor": "No chords yet.",
+      "emptyChordsStudent": "Your teacher has not added chords to this song yet.",
+      "emptyChordsOther": "The song is not in the repertoire — ask the teacher to add it.",
+      "notFoundTitle": "There is no such song.",
+      "notFoundBody": "It may have been deleted, or the link is out of date.",
+      "notFoundBack": "← Songs"
     }
   },
   "Users": {
@@ -1572,7 +1581,7 @@
     "pageTitle": "Calendar",
     "pageSubtitle": "Your lessons at a glance. Click any lesson to open it.",
     "connectPrompt": "Connect your Google Calendar above to import lessons and enable real-time sync.",
-    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "weekdays": ["weekdays", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "prevMonthAriaLabel": "Previous month",
     "todayLink": "Today",
     "nextMonthAriaLabel": "Next month",

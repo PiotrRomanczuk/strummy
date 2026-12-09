@@ -27,6 +27,7 @@ import { SongResourcesCard } from './SongResourcesCard';
 import ProductionTab from '@/components/songs/production/ProductionTab';
 import { SongDetailContentTabs } from './SongDetail.ContentTabs';
 import { SongHero } from './SongHero';
+import type { WantToLearnState } from './WantToLearnButton';
 import { SongSections } from './SongSections';
 import { SongAudioPlayer } from './SongAudioPlayer';
 import { AdminCards, type SongAdminData } from './SongSidebar.AdminCards';
@@ -79,6 +80,11 @@ const chordTokensFromSong = (song: Song): string[] => {
   return tokens;
 };
 
+const wantToLearnState = (entry: ViewerSongEntry | null): WantToLearnState => {
+  if (!entry) return { kind: 'absent' };
+  return entry.isRemovable ? { kind: 'added-removable' } : { kind: 'added-locked' };
+};
+
 const harmonyOfSong = (song: Song) =>
   analyzeHarmony({
     chords: upperCaseChordRoots(song.chords),
@@ -115,6 +121,8 @@ export const SongDetail = async ({
         title={song.title ?? t('thisSongFallback')}
         chordTokens={chordTokens}
         newShapes={newShapes}
+        songId={song.id}
+        emptyFor={canEdit ? 'editor' : canPickToLearn ? 'student' : 'other'}
       />
       {canSeeHarmony && <SongHarmonyCard analysis={harmonyOfSong(song)} />}
       <SongTechniquesCard songId={song.id} />
@@ -161,7 +169,7 @@ export const SongDetail = async ({
             <SongExercisesCard songId={song.id} />
           </>
         ) : (
-          <YourProgressCard entry={viewerEntry} songId={song.id} canPick={canPickToLearn} />
+          <YourProgressCard entry={viewerEntry} canPick={canPickToLearn} />
         )}
         {admin && <AdminCards {...admin} songId={song.id} />}
         <RelatedCard related={related} />
@@ -181,6 +189,8 @@ export const SongDetail = async ({
         song={song}
         canEdit={canEdit}
         canOpenCard={canSeeProduction || viewerEntry !== null}
+        studentCount={isStaffViewer ? stats.assignedTo : undefined}
+        wantToLearn={canPickToLearn ? wantToLearnState(viewerEntry) : undefined}
       />
 
       {overview}

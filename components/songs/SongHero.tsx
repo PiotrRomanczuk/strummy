@@ -11,6 +11,8 @@ import { SongHeroFact } from './SongHero.Fact';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
 import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 import { SongHeroTiming } from './SongHero.Timing';
+import { SongHeroWantToLearn } from './SongHero.WantToLearn';
+import type { WantToLearnState } from './WantToLearnButton';
 
 type Props = {
   song: Song;
@@ -19,6 +21,8 @@ type Props = {
   canOpenCard?: boolean;
   /** How many students have the song in their repertoire; the delete dialog says so. */
   studentCount?: number;
+  /** A student who may pick songs: where the song stands in their repertoire. Omitted for everyone else. */
+  wantToLearn?: WantToLearnState;
 };
 
 /**
@@ -30,6 +34,7 @@ export const SongHero = async ({
   canEdit = false,
   canOpenCard = canEdit,
   studentCount,
+  wantToLearn,
 }: Props) => {
   const t = await getTranslations('Songs');
   const d = await getTranslations('Songs.detailPage');
@@ -91,10 +96,22 @@ export const SongHero = async ({
         <SongHeroTiming song={song} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {canEdit && <SongHeroEditLink songId={song.id} />}
-        {canOpenCard && <SongHeroCardLink songId={song.id} />}
+        {/* The main action: on a phone it sticks to the bottom of the screen. */}
+        <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:[&>*]:flex-1">
+          {canEdit ? (
+            <SongHeroEditLink songId={song.id} />
+          ) : wantToLearn?.kind === 'absent' ? (
+            <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
+          ) : (
+            canOpenCard && <SongHeroCardLink songId={song.id} isPrimary />
+          )}
+        </div>
+        {canEdit && canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <SongHeroHeaderActions songId={song.id} songTitle={title} studentCount={studentCount} />
+        )}
+        {wantToLearn && wantToLearn.kind !== 'absent' && (
+          <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
         )}
       </div>
     </header>
