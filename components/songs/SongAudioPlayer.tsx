@@ -94,19 +94,19 @@ export const SongAudioPlayer = ({ audioFiles }: Props) => {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
       />
-      <button
+      <Button
         type="button"
+        size="icon-round"
         data-testid="audio-play-toggle"
         aria-label={isPlaying ? t('pauseAudio') : t('playAudio')}
         onClick={togglePlay}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-[var(--paper)]"
       >
         {isPlaying ? (
           <Pause size={16} fill="currentColor" />
         ) : (
           <Play size={16} fill="currentColor" />
         )}
-      </button>
+      </Button>
       <div className="min-w-0 basis-full max-md:order-last md:basis-auto">
         <SongAudioWaveform
           progress={progress}
