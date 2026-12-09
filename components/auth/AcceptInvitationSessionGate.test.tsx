@@ -35,9 +35,12 @@ describe('AcceptInvitationSessionGate', () => {
     setHash('#access_token=a&refresh_token=r&type=invite');
     renderWithIntl(<AcceptInvitationSessionGate email="teacher@example.com" />);
 
+    expect(await screen.findByTestId('accept-invite-session-conflict')).toBeInTheDocument();
     expect(
-      await screen.findByText('You are signed in as teacher@example.com.')
-    ).toBeInTheDocument();
+      screen.getByRole('heading', { name: 'This invitation is for another account' })
+    ).toBeVisible();
+    expect(screen.getByText('On this device you are signed in as:')).toBeVisible();
+    expect(screen.getByTestId('session-gate-email')).toHaveTextContent('teacher@example.com');
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.queryByTestId('accept-form')).not.toBeInTheDocument();
   });

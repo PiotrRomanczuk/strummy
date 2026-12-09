@@ -61,7 +61,7 @@ describe('AcceptInvitationForm', () => {
 
     // Let the pending setSession settle inside act(), so the transition out of
     // the loading phase is not an update outside the test's control.
-    expect(await screen.findByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^create password$/i)).toBeInTheDocument();
   });
 
   it('establishes a session from an invite fragment and reveals the form', async () => {
@@ -75,7 +75,7 @@ describe('AcceptInvitationForm', () => {
         refresh_token: 'ref-xyz',
       });
     });
-    expect(await screen.findByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^create password$/i)).toBeInTheDocument();
   });
 
   it('accepts an existing cookie session with no fragment', async () => {
@@ -83,7 +83,7 @@ describe('AcceptInvitationForm', () => {
 
     render(<AcceptInvitationForm />);
 
-    expect(await screen.findByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^create password$/i)).toBeInTheDocument();
     expect(mockSetSession).not.toHaveBeenCalled();
   });
 
@@ -93,15 +93,26 @@ describe('AcceptInvitationForm', () => {
     render(<AcceptInvitationForm />);
 
     expect(await screen.findByTestId('invite-expired')).toBeInTheDocument();
-    expect(screen.getByText(/invitation links work for a limited time/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^password$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /this invitation has expired/i })).toBeVisible();
+    expect(screen.queryByLabelText(/^create password$/i)).not.toBeInTheDocument();
+  });
+
+  it('shows exactly one message for a dead link', async () => {
+    setHash('#error=access_denied&error_code=otp_expired&error_description=Email+link+expired');
+
+    render(<AcceptInvitationForm />);
+
+    await screen.findByTestId('invite-expired');
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/email link/i)).not.toBeInTheDocument();
   });
 
   it('reports an invalid invite when there is no token and no session', async () => {
     render(<AcceptInvitationForm />);
 
     expect(await screen.findByTestId('invite-invalid')).toBeInTheDocument();
-    expect(screen.getByText(/this link does not work/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /link is not valid/i })).toBeVisible();
   });
 
   it('sends a student with a dead link to their teacher and to sign-in, not to sign-up', async () => {
@@ -110,10 +121,7 @@ describe('AcceptInvitationForm', () => {
     expect(
       await screen.findByText(/ask your teacher to send you a new invitation/i)
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /already have a password/i })).toHaveAttribute(
-      'href',
-      '/sign-in'
-    );
+    expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/sign-in');
     expect(screen.queryByRole('link', { name: /create a new account/i })).not.toBeInTheDocument();
     expect(document.querySelector('a[href="/sign-up"]')).toBeNull();
   });
@@ -128,7 +136,8 @@ describe('AcceptInvitationForm', () => {
     expect(
       await screen.findByText(/Poproś nauczyciela o wysłanie nowego zaproszenia/)
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Mam już hasło/ })).toHaveAttribute('href', '/sign-in');
+    expect(screen.getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute('href', '/sign-in');
+    expect(screen.getByText('Ten link z zaproszeniem jest nieprawidłowy')).toBeInTheDocument();
     expect(screen.queryByText('Załóż nowe konto')).not.toBeInTheDocument();
   });
 
@@ -163,13 +172,40 @@ describe('AcceptInvitationForm', () => {
         error: null,
       });
       render(<AcceptInvitationForm />);
-      return screen.findByLabelText(/^password$/i);
+      return screen.findByLabelText(/^create password$/i);
     };
 
-    it('greets the invitee by first name and shows the login read-only', async () => {
+    it('shows the steps, the title and the login read-only', async () => {
       await open();
-      expect(await screen.findByRole('heading', { name: /welcome, anna/i })).toBeInTheDocument();
-      expect(await screen.findByTestId('invite-email')).toHaveTextContent('anna@example.com');
+      expect(screen.getByRole('heading', { name: /accept your invitation/i })).toBeVisible();
+      expect(
+        screen.getByTestId('accept-steps').querySelector('[aria-current="step"]')
+      ).toHaveTextContent(/1 password/i);
+      const email = await screen.findByTestId('invite-email');
+      expect(email).toHaveValue('anna@example.com');
+      expect(email).toHaveAttribute('readonly');
+    });
+
+    it('keeps the button off until the three requirements are met', async () => {
+      const field = await open();
+      const user = userEvent.setup();
+      const button = screen.getByRole('button', { name: /set password/i });
+      expect(button).toBeDisabled();
+      await user.type(field, 'abcdefgh');
+      expect(button).toBeDisabled();
+      await user.type(field, '1');
+      expect(button).toBeEnabled();
+    });
+
+    it('shows the rule that is broken at the password field after leaving it', async () => {
+      const field = await open();
+      const user = userEvent.setup();
+      await user.type(field, 'abcdefgh');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('alert')).toHaveTextContent(/at least one number/i);
+      expect(field).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('ticks the password rules live', async () => {
@@ -196,8 +232,8 @@ describe('AcceptInvitationForm', () => {
       const user = userEvent.setup();
       await user.type(field, 'Str0ngPass');
       await user.type(screen.getByLabelText(/confirm password/i), 'Str0ngPas');
-      expect(screen.getByRole('alert')).toHaveTextContent(/passwords differ/i);
       await user.click(screen.getByRole('button', { name: /set password/i }));
+      expect(screen.getByRole('alert')).toHaveTextContent(/passwords don't match/i);
       expect(mockUpdateUser).not.toHaveBeenCalled();
       await user.type(screen.getByLabelText(/confirm password/i), 's');
       expect(screen.getByText(/passwords match/i)).toBeInTheDocument();
@@ -211,7 +247,31 @@ describe('AcceptInvitationForm', () => {
       await user.type(screen.getByLabelText(/confirm password/i), 'Str0ngPass');
       await user.click(screen.getByRole('button', { name: /set password/i }));
       expect(await screen.findByRole('button', { name: /saving your password/i })).toBeDisabled();
-      expect(field).toHaveAttribute('readonly');
+      expect(field).toBeDisabled();
+    });
+
+    const submitWith = async (message: string) => {
+      mockUpdateUser.mockResolvedValue({ error: { message } });
+      const field = await open();
+      const user = userEvent.setup();
+      await user.type(field, 'Str0ngPass');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Str0ngPass');
+      await user.click(screen.getByRole('button', { name: /set password/i }));
+    };
+
+    it('replaces a raw GoTrue message with one sentence and keeps the form usable', async () => {
+      await submitWith('New password should be different from the old password.');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not set the password. Please try again.'
+      );
+      expect(screen.queryByText(/should be different/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /set password/i })).toBeEnabled();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('translates a known auth message instead of the generic one', async () => {
+      await submitWith('Too many password attempts. Please try again in 5 minutes.');
+      expect(await screen.findByRole('alert')).not.toHaveTextContent(/could not set/i);
     });
   });
 
@@ -220,7 +280,7 @@ describe('AcceptInvitationForm', () => {
       setHash('#access_token=tok&refresh_token=ref&type=invite');
       const user = userEvent.setup();
       render(<AcceptInvitationForm />);
-      await user.type(await screen.findByLabelText(/^password$/i), 'Str0ng!Passw0rd');
+      await user.type(await screen.findByLabelText(/^create password$/i), 'Str0ng!Passw0rd');
       await user.type(screen.getByLabelText(/confirm password/i), 'Str0ng!Passw0rd');
       await user.click(screen.getByRole('button', { name: /set password/i }));
     };
@@ -251,7 +311,7 @@ describe('AcceptInvitationForm', () => {
 
       await submit();
 
-      expect(await screen.findByText('weak')).toBeInTheDocument();
+      expect(await screen.findByText(/could not set the password/i)).toBeInTheDocument();
       expect(mockUpdateLocale).not.toHaveBeenCalled();
       expect(mockPush).not.toHaveBeenCalled();
     });
