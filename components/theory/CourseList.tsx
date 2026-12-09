@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/shared/EmptyState';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { CourseListCard } from './CourseList.Card';
 import type { TheoryCourse } from './theory.types';
 
@@ -23,24 +24,24 @@ export function CourseList({ courses, isStaff }: CourseListProps) {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 py-6 md:px-8">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <div className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">
-            {t('courseListEyebrow')}
-          </div>
-          <h1 className="mt-1 font-serif text-[28px] font-normal leading-none tracking-[-0.02em] sm:text-[34px]">
-            {t('courseListTitle')}
-          </h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">{counts.join(' · ')}</p>
-        </div>
-        {isStaff && (
-          <Button size="sm" asChild>
-            <Link href="/dashboard/theory/new">
-              <Plus aria-hidden="true" />
-              {t('courseListNewCourseButton')}
-            </Link>
-          </Button>
-        )}
+      <div className="space-y-1.5">
+        <p className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">
+          {t('courseListEyebrow')}
+        </p>
+        <ListPageHeader
+          title={t('courseListTitle')}
+          subtitle={counts.join(' · ')}
+          extraActions={
+            isStaff ? (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/theory/new">
+                  <Plus aria-hidden="true" />
+                  {t('courseListNewCourseButton')}
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
 
       {courses.length === 0 ? (
