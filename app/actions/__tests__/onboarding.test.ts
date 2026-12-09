@@ -118,6 +118,49 @@ describe('saveOnboarding', () => {
     expect(mockInsert).not.toHaveBeenCalled();
   });
 
+  describe('input validation', () => {
+    const invalid: [string, unknown][] = [
+      ['an unknown role', { role: 'admin' }],
+      ['a missing role', {}],
+      [
+        'a skill level outside the list',
+        { ...studentPayload, student: { ...studentPayload.student, skillLevel: 'god' } },
+      ],
+      [
+        'goals that are not strings',
+        { ...studentPayload, student: { ...studentPayload.student, goals: [1] } },
+      ],
+      [
+        'a non-numeric daily goal',
+        { ...studentPayload, student: { ...studentPayload.student, dailyGoalMinutes: '20' } },
+      ],
+      [
+        'an oversized studio name',
+        { ...teacherPayload, teacher: { ...teacherPayload.teacher, studioName: 'x'.repeat(201) } },
+      ],
+      ['a non-object payload', 'teacher'],
+    ];
+
+    it.each(invalid)('refuses %s without a database call', async (_name, payload) => {
+      const result = await saveOnboarding(payload as OnboardingSavePayload);
+      expect(result).toEqual({ error: 'Invalid onboarding data' });
+      expect(mockSession).not.toHaveBeenCalled();
+      expect(mockMaybeSingle).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockUpsert).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
+    });
+
+    it('lets a valid payload through', async () => {
+      await expect(saveOnboarding(studentPayload)).resolves.toEqual({ ok: true });
+      await expect(saveOnboarding(teacherPayload)).resolves.toEqual({
+        ok: true,
+        pendingApproval: true,
+      });
+    });
+  });
+
   it('refuses a demo account while demo writes are off', async () => {
     signInWith({ isDevelopment: true } as Flags);
     const result = await saveOnboarding(studentPayload);

@@ -13,6 +13,16 @@ import {
   type SongRequestWithStudent,
 } from '@/schemas/SongRequestSchema';
 import { logger } from '@/lib/logger';
+import * as z from 'zod';
+import { runAction } from '@/lib/auth/action-auth';
+import {
+  countPendingSongRequests,
+  deny,
+  moveSongRequest,
+  refusalCode,
+  type SongRequestDenied,
+  type SongRequestMoved,
+} from '@/lib/services/song-request-review';
 
 export interface SubmitSongRequestResult {
   success: boolean;
@@ -116,50 +126,62 @@ export async function getSongRequests(statusFilter?: string): Promise<GetSongReq
   return { requests: hideUnreadableStudents((data ?? []) as SongRequestWithStudent[]) };
 }
 
-export interface ReviewSongRequestResult {
-  success: boolean;
-  error?: string;
-}
+export type ReviewSongRequestResult = SongRequestMoved | SongRequestDenied;
+
+const STAFF_WRITE = { roles: ['admin', 'teacher'], write: true } as const;
+const RequestIdSchema = z.string().uuid();
 
 /**
- * Teacher approves or rejects a song request
+ * Teacher approves or rejects a pending request of a student they teach.
+ * Result: `{ ok: true, code: 'approved' | 'rejected', request }` or
+ * `{ ok: false, code }` (lib/services/song-request-review.ts lists the codes).
  */
 export async function reviewSongRequest(
   requestId: string,
   reviewData: SongRequestReviewData
 ): Promise<ReviewSongRequestResult> {
-  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  return runAction(
+    STAFF_WRITE,
+    async (caller) => {
+      const id = RequestIdSchema.safeParse(requestId);
+      const parsed = SongRequestReviewSchema.safeParse(reviewData);
+      if (!id.success || !parsed.success) return deny('invalidInput');
+      return moveSongRequest({
+        requestId: id.data,
+        from: ['pending'],
+        values: {
+          status: parsed.data.status,
+          review_notes: parsed.data.reviewNotes || null,
+          reviewed_by: caller.profileId,
+        },
+        code: parsed.data.status,
+      });
+    },
+    refusalCode
+  );
+}
 
-  if (!user || !profileId) {
-    return { success: false, error: 'Not authenticated' };
-  }
+/** Takes a decision back: an approved or rejected request is pending again (`code: 'undone'`). */
+export async function undoSongRequestReview(requestId: string): Promise<ReviewSongRequestResult> {
+  return runAction(
+    STAFF_WRITE,
+    async () => {
+      const id = RequestIdSchema.safeParse(requestId);
+      if (!id.success) return deny('invalidInput');
+      return moveSongRequest({
+        requestId: id.data,
+        from: ['approved', 'rejected'],
+        values: { status: 'pending', review_notes: null, reviewed_by: null },
+        code: 'undone',
+      });
+    },
+    refusalCode
+  );
+}
 
-  if (!isAdmin && !isTeacher) {
-    return { success: false, error: 'Unauthorized' };
-  }
-
-  const parsed = SongRequestReviewSchema.safeParse(reviewData);
-  if (!parsed.success) {
-    return { success: false, error: 'Invalid review data' };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from('song_requests')
-    .update({
-      status: parsed.data.status,
-      review_notes: parsed.data.reviewNotes || null,
-      reviewed_by: profileId,
-    })
-    .eq('id', requestId);
-
-  if (error) {
-    logger.error('[reviewSongRequest] Error:', error);
-    return { success: false, error: 'Failed to review request' };
-  }
-
-  revalidatePath('/dashboard/songs');
-  return { success: true };
+/** Pending requests the caller may review, for the badge on the songs list: `{ ok: true, count }`. */
+export async function getPendingSongRequestCount(): Promise<
+  { ok: true; count: number } | SongRequestDenied
+> {
+  return runAction({ roles: ['admin', 'teacher'] }, countPendingSongRequests, refusalCode);
 }

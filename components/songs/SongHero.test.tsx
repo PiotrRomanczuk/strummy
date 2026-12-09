@@ -65,4 +65,14 @@ describe('SongHero — delete button gating', () => {
     await renderServerTree(<SongHero song={SONG} chordTokens={[]} canOpenCard />);
     expect(screen.getByRole('link', { name: /Song card/ })).toBeInTheDocument();
   });
+
+  it('shows the song-of-the-week control only to an admin', async () => {
+    const { unmount } = await renderServerTree(<SongHero song={SONG} chordTokens={[]} canEdit />);
+    expect(
+      screen.queryByRole('button', { name: 'Set as Song of the Week' })
+    ).not.toBeInTheDocument();
+    unmount();
+    await renderServerTree(<SongHero song={SONG} chordTokens={[]} canEdit canSetSongOfTheWeek />);
+    expect(screen.getByRole('button', { name: 'Set as Song of the Week' })).toBeInTheDocument();
+  });
 });

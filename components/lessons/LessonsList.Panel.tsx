@@ -1,89 +1,36 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { ListDetailPanel } from '@/components/shared/ListDetailPanel';
-import type { LessonRow } from '@/lib/services/lessons-queries';
-import { lessonStatusColour, lessonStatusLabel } from '@/lib/services/lessons-queries';
-import { getLessonDetail } from '@/lib/services/lesson-detail-queries';
-
-import {
-  formatLessonClock,
-  formatLessonDate,
-  formatLessonDuration,
-  formatLessonWeekday,
-} from './lesson-format.helpers';
 import { STAGE_LABEL_KEYS, type StageKey } from '@/components/songs/SongPrimitives';
+import { getLessonDetail } from '@/lib/services/lesson-detail-queries';
+import type { LessonRow } from '@/lib/services/lessons-queries';
+import { lessonStatusLabel } from '@/lib/services/lessons-queries';
+import { cn } from '@/lib/utils';
 
-import { LessonStatusPill, StudentInitials } from './LessonPrimitives';
+import { formatLessonClock, formatLessonDuration } from './lesson-format.helpers';
+import { isOverdue } from './lessons-list-groups.helpers';
+import { SONG_STAGE_TEXT_CLASS } from './lessons-list.constants';
+import { LessonStatusBadge } from './LessonsList.RowCells';
 import { buildHref, type LessonsListFilters } from './lessons-list.helpers';
 
 type Props = {
   lesson: LessonRow;
   filters: LessonsListFilters;
   showStudent: boolean;
+  now: Date;
 };
-
-const factLabel = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-4)',
-  textTransform: 'uppercase' as const,
-  letterSpacing: '.12em',
-};
-
-const factValue = { fontSize: 13, color: 'var(--ink)', marginTop: 3 };
 
 const Fact = ({ label, value }: { label: string; value: string }) => (
-  <div>
-    <div style={factLabel}>{label}</div>
-    <div style={factValue}>{value}</div>
+  <div className="flex justify-between gap-3 border-t border-[var(--rule-2)] py-[7px] text-[13px]">
+    <span className="text-[var(--ink-4)]">{label}</span>
+    <span className="text-right text-[var(--ink)]">{value}</span>
   </div>
 );
-
-const PanelFacts = ({
-  dateLabel,
-  timeLabel,
-  scheduledAt,
-  durationMinutes,
-  locale,
-}: {
-  dateLabel: string;
-  timeLabel: string;
-  scheduledAt: string;
-  durationMinutes: number | null;
-  locale: string;
-}) => (
-  <div
-    style={{
-      display: 'grid',
-      gridTemplateColumns: '1fr 1fr',
-      gap: 14,
-      paddingBottom: 16,
-      borderBottom: '1px solid var(--rule)',
-    }}
-  >
-    <Fact
-      label={dateLabel}
-      value={`${formatLessonWeekday(scheduledAt, locale)} ${formatLessonDate(scheduledAt, locale)}`}
-    />
-    <Fact
-      label={timeLabel}
-      value={
-        [formatLessonClock(scheduledAt, locale), formatLessonDuration(durationMinutes)]
-          .filter(Boolean)
-          .join(' · ') || '—'
-      }
-    />
-  </div>
-);
-
-type PanelSong = { songId: string; title: string; status: string | null };
 
 /**
- * Repertoire stages are stored as snake_case enums. Everywhere else they are
- * rendered through `STAGE_LABEL_KEYS` + `t()`; this panel used to print the raw
- * column, so a teacher saw `to_learn` while the repertoire page said "To learn"
- * for the same value. An unknown status falls back to the raw string rather
- * than disappearing — a new enum member should look wrong, not empty.
+ * Repertoire stages are stored as snake_case enums and rendered through
+ * `STAGE_LABEL_KEYS` + `t()`, as on the repertoire page. An unknown status
+ * falls back to the raw string: a new enum member should look wrong, not empty.
  */
 const stageLabel = (status: string | null, t: (key: string) => string): string => {
   if (!status) return '—';
@@ -91,70 +38,35 @@ const stageLabel = (status: string | null, t: (key: string) => string): string =
   return key ? t(key) : status;
 };
 
-const PanelSongs = ({
-  songs,
-  label,
-  emptyLabel,
-  tSongs,
-}: {
-  songs: PanelSong[];
-  label: string;
-  emptyLabel: string;
-  tSongs: (key: string) => string;
-}) => (
-  <div style={{ paddingTop: 16 }}>
-    <div style={{ ...factLabel, marginBottom: 8 }}>{label}</div>
-    {songs.length === 0 ? (
-      <div style={{ fontSize: 12.5, color: 'var(--ink-4)', fontStyle: 'italic' }}>{emptyLabel}</div>
-    ) : (
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
-        {songs.map((s) => (
-          <li
-            key={s.songId}
-            style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12.5 }}
-          >
-            <span
-              style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                color: 'var(--ink-2)',
-              }}
-            >
-              {s.title}
-            </span>
-            <span
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--ink-4)',
-                flexShrink: 0,
-              }}
-            >
-              {stageLabel(s.status, tSongs)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-);
-
 /**
- * Slide-in lesson detail. A lighter view of `/dashboard/lessons/[id]` plus the
- * attached-songs list, so a teacher scanning the week can see what a lesson
- * covers without losing their place in the list.
+ * Slide-in lesson detail (design v2, 1a): status and number, title, facts,
+ * songs with their stage. A lighter view of `/dashboard/lessons/[id]`; the
+ * shell supplies "open full page" and "close".
  */
-export const LessonsListPanel = async ({ lesson: l, filters, showStudent }: Props) => {
+export const LessonsListPanel = async ({ lesson: l, filters, showStudent, now }: Props) => {
   const isStudentView = !showStudent;
-  const t = await getTranslations('Lessons');
-  const locale = await getLocale();
-  const tSongs = await getTranslations('Songs'); // stage labels live under `Songs`
-  // The list row only carries a song *count*; the titles come from the detail
-  // query, which is why the panel is a server component rather than props-only.
+  const [t, tSongs, locale] = await Promise.all([
+    getTranslations('Lessons'),
+    getTranslations('Songs'), // stage labels live under `Songs`
+    getLocale(),
+  ]);
+  // The list row only carries a song *count*; titles come from the detail query.
   const detail = await getLessonDetail(l.id);
   const songs = detail?.songs ?? [];
   const title = l.title ?? t('untitledLesson');
+  const date = new Date(l.scheduledAt).toLocaleDateString(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const time =
+    [formatLessonClock(l.scheduledAt, locale), formatLessonDuration(l.durationMinutes)]
+      .filter(Boolean)
+      .join(' · ') || '—';
+  const person = showStudent
+    ? [t('panelFactStudent'), l.studentName ?? l.studentEmail ?? t('studentFallback')]
+    : [t('panelFactTeacher'), l.teacherName ?? l.teacherEmail ?? t('teacherFallback')];
 
   return (
     <ListDetailPanel
@@ -164,59 +76,56 @@ export const LessonsListPanel = async ({ lesson: l, filters, showStudent }: Prop
       closeHref={buildHref({ selected: undefined }, filters)}
       labels={{ openFullPage: t('openFullPage'), close: t('closePanel') }}
     >
-      <div style={{ marginBottom: 18 }}>
-        <div
-          style={{
-            fontFamily: 'var(--serif)',
-            fontStyle: 'italic',
-            fontSize: 19,
-            color: 'var(--ink)',
-          }}
-        >
-          {title}
-        </div>
-        <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <LessonStatusPill
-            label={lessonStatusLabel(l.status, t, l.scheduledAt, isStudentView)}
-            colour={lessonStatusColour(l.status, l.scheduledAt, isStudentView)}
-          />
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-            #{l.lessonNumber}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <LessonStatusBadge
+          status={l.status}
+          label={lessonStatusLabel(l.status, t, l.scheduledAt, isStudentView)}
+          isOverdue={isOverdue(l.status, l.scheduledAt, now)}
+          isStudentView={isStudentView}
+        />
+        <span className="font-[family-name:var(--mono)] text-[12px] text-[var(--ink-4)]">
+          #{l.lessonNumber}
+        </span>
       </div>
+      <h2
+        className={cn(
+          'mb-3 mt-2 font-[family-name:var(--serif)] text-[19px] font-normal',
+          !l.title && 'italic text-[var(--ink-4)]'
+        )}
+      >
+        {title}
+      </h2>
+      <Fact label={t('panelFactDate')} value={date} />
+      <Fact label={t('panelFactTime')} value={time} />
+      <Fact label={person[0]} value={person[1]} />
 
-      <PanelFacts
-        locale={locale}
-        dateLabel={t('colDate')}
-        timeLabel={t('colTime')}
-        scheduledAt={l.scheduledAt}
-        durationMinutes={l.durationMinutes}
-      />
-
-      {showStudent && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '14px 0',
-            borderBottom: '1px solid var(--rule)',
-          }}
-        >
-          <StudentInitials name={l.studentName} email={l.studentEmail} size={30} />
-          <span style={{ fontSize: 13 }}>
-            {l.studentName ?? l.studentEmail ?? t('studentFallback')}
-          </span>
-        </div>
+      <div className="mb-2 mt-4 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.12em] text-[var(--ink-4)]">
+        {t('colSongs')}
+      </div>
+      {songs.length === 0 ? (
+        <p className="m-0 text-[12.5px] text-[var(--ink-4)]">{t('panelNoSongs')}</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {songs.map((s) => (
+            <li
+              key={s.songId}
+              className="flex justify-between gap-2.5 border-t border-[var(--rule-2)] py-[7px] text-[13px]"
+            >
+              <span className="min-w-0 truncate font-[family-name:var(--serif)] italic text-[var(--ink)]">
+                {s.title}
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 text-[12px]',
+                  SONG_STAGE_TEXT_CLASS[s.status ?? ''] ?? 'text-[var(--ink-4)]'
+                )}
+              >
+                {stageLabel(s.status, tSongs)}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-
-      <PanelSongs
-        songs={songs}
-        label={t('colSongs')}
-        emptyLabel={t('panelNoSongs')}
-        tSongs={tSongs}
-      />
     </ListDetailPanel>
   );
 };

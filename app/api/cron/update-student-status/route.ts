@@ -11,16 +11,23 @@
 import { NextResponse } from 'next/server';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('cron:update-student-status');
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  try {
-    const authError = verifyCronSecret(request);
-    if (authError) return authError;
+  const authError = verifyCronSecret(request);
+  if (authError) return authError;
 
+  try {
     const result = await updateStudentActivityStatus();
+    log.info('Student status update completed', {
+      processed: result.processed,
+      activatedCount: result.activatedCount,
+      deactivatedCount: result.deactivatedCount,
+    });
 
     return NextResponse.json({
       success: true,
@@ -28,14 +35,12 @@ export async function GET(request: Request) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    logger.error('[Cron] Student status update failed:', error);
-
+    log.error('Student status update failed', error);
+    // 500 so the scheduler and monitoring see the failure; the body keeps
+    // `success: false` for callers that read the JSON.
     return NextResponse.json(
-      {
-        success: false,
-        error: 'Internal server error',
-      },
-      { status: 200 }
+      { success: false, error: 'Internal server error', timestamp: new Date().toISOString() },
+      { status: 500 }
     );
   }
 }
