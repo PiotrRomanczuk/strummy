@@ -38,7 +38,7 @@ import type {
   StudioStudent,
   WeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
-import type { DayLesson, TeacherDayStats } from '@/lib/services/teacher-dashboard-queries';
+import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 // Local time components (not a 'Z' ISO literal) so greetingFor()/getHours()
 // behave the same regardless of the machine/CI timezone running the suite.
@@ -59,8 +59,6 @@ const LESSONS: DayLesson[] = [
     songs: [{ songId: 'song-halleluja', title: 'Hallelujah', songKey: 'C' }],
   },
 ];
-
-const STATS: TeacherDayStats = { count: 1, totalMinutes: 45 };
 
 const AT_RISK: AtRiskStudent[] = [
   {
@@ -149,7 +147,6 @@ const baseProps = {
   email: 'sarah@example.com',
   now: NOW,
   lessons: LESSONS,
-  stats: STATS,
   atRisk: AT_RISK,
   overdueAssignments: OVERDUE_ASSIGNMENTS,
   weekDensity: WEEK_DENSITY,
@@ -205,7 +202,7 @@ describe('TeacherDashboard', () => {
 
     expect(spine.getByText('Today’s schedule')).toBeInTheDocument();
     expect(spine.getByText('Emma Stone')).toBeInTheDocument();
-    expect(spine.getByText('Hallelujah')).toBeInTheDocument();
+    expect(spine.getByText('C · Hallelujah')).toBeInTheDocument();
     expect(spine.getByText('· beginner')).toBeInTheDocument();
     // The 3pm lesson is the next one at 2:05pm.
     expect(spine.getByText('Prep →')).toBeInTheDocument();
@@ -217,7 +214,7 @@ describe('TeacherDashboard', () => {
   });
 
   it('shows "Nothing booked" in the day spine when there are no lessons', async () => {
-    await renderDashboard({ lessons: [], stats: { count: 0, totalMinutes: 0 } });
+    await renderDashboard({ lessons: [] });
 
     expect(within(heroGrid()).getByText('Nothing booked')).toBeInTheDocument();
     expect(screen.getByText(/No lessons on your books today\./)).toBeInTheDocument();
@@ -291,22 +288,72 @@ describe('TeacherDashboard', () => {
       'href',
       '/dashboard/users/student-ivy'
     );
-    expect(screen.getByText('5 songs')).toBeInTheDocument();
-    expect(screen.getByText('2d ago')).toBeInTheDocument();
-    expect(screen.getByText('no practice')).toBeInTheDocument();
+    expect(screen.getByText(/5 songs/)).toBeInTheDocument();
+    expect(screen.getByText(/2d ago/)).toBeInTheDocument();
+    expect(screen.getByText(/no practice/)).toBeInTheDocument();
   });
 
-  it('re-sorts the roster A–Z on demand', async () => {
+  it('sorts the roster by health, then most recent practice, then A–Z', async () => {
     await renderDashboard();
-    const names = () =>
-      Array.from(document.querySelectorAll('.ui-roster-row')).map(
-        (row) => row.getAttribute('href') ?? ''
-      );
+    const hrefs = () =>
+      screen.getAllByTestId('roster-row').map((row) => row.getAttribute('href') ?? '');
+    const ivy = '/dashboard/users/student-ivy';
+    const abe = '/dashboard/users/student-abe';
 
-    expect(names()).toEqual(['/dashboard/users/student-ivy', '/dashboard/users/student-abe']);
+    expect(hrefs()).toEqual([abe, ivy]);
+    fireEvent.click(screen.getByRole('button', { name: 'Recent' }));
+    expect(hrefs()).toEqual([ivy, abe]);
     fireEvent.click(screen.getByRole('button', { name: 'A–Z' }));
     expect(screen.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');
-    expect(names()).toEqual(['/dashboard/users/student-abe', '/dashboard/users/student-ivy']);
+    expect(hrefs()).toEqual([abe, ivy]);
+  });
+
+  it('shows six studio rows at most and links to all students', async () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      ...ROSTER.rows[0],
+      studentId: `student-${i}`,
+      name: `Student ${i}`,
+    }));
+    await renderDashboard({ roster: { total: 9, rows: many } });
+
+    expect(screen.getAllByTestId('roster-row')).toHaveLength(6);
+    expect(screen.getByRole('link', { name: 'All students (9) →' })).toHaveAttribute(
+      'href',
+      '/dashboard/users'
+    );
+  });
+
+  it('has no Today / Week / Month tabs, only a link to the calendar', async () => {
+    await renderDashboard();
+    const spine = within(heroGrid());
+
+    expect(spine.queryByRole('link', { name: 'Month' })).not.toBeInTheDocument();
+    expect(spine.getByRole('link', { name: 'Open calendar →' })).toHaveAttribute(
+      'href',
+      '/dashboard/calendar'
+    );
+  });
+
+  it('marks the current time as NOW and keeps a cancelled lesson out of the totals', async () => {
+    const cancelled: DayLesson = {
+      ...LESSONS[0],
+      id: 'lesson-cx',
+      scheduledAt: new Date(2026, 6, 20, 13, 0, 0).toISOString(),
+      status: 'CANCELLED',
+      studentId: 'student-cx',
+      studentName: 'Cara Cancelled',
+      songs: [],
+    };
+    await renderDashboard({ lessons: [cancelled, ...LESSONS] });
+    const spine = within(heroGrid());
+
+    expect(spine.getByTestId('spine-now')).toHaveTextContent('NOW 2:05p');
+    expect(spine.getByTestId('spine-lesson-cancelled')).toHaveTextContent('cancelled');
+    // 1 active lesson of 45 min, not 2 / 90 min.
+    expect(spine.getByText(/1 lesson · 45m teaching/)).toBeInTheDocument();
+    expect(screen.getByText('1 lesson')).toBeInTheDocument();
+    // The cancelled block carries no action; the next real lesson still gets "Prep".
+    expect(spine.getAllByText('Prep →')).toHaveLength(1);
   });
 
   it('renders the song library quick-assign list', async () => {
@@ -337,5 +384,12 @@ describe('TeacherDashboard', () => {
       '/dashboard/lessons/lesson-1'
     );
     expect(screen.getByText('Today · 1 lesson · 45m')).toBeInTheDocument();
+  });
+
+  it('shows the health of each studio student as visible text, not only a dot', async () => {
+    await renderDashboard();
+
+    expect(screen.getByText(/not practising · beginner|not practising/)).toBeInTheDocument();
+    expect(screen.getByText(/practising · intermediate/)).toBeInTheDocument();
   });
 });

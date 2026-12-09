@@ -5,7 +5,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Loader2, X, Check, AlertCircle, Sparkles, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import type { AIStreamStatus } from '@/hooks/useAIStream';
 
@@ -34,26 +33,41 @@ interface AIStreamingStatusProps {
   className?: string;
 }
 
+const STATUS_LABEL_KEYS = {
+  queued: 'streamingQueued',
+  connecting: 'streamingConnecting',
+  streaming: 'streamingInProgress',
+  complete: 'streamingComplete',
+  error: 'streamingError',
+  cancelled: 'streamingCancelled',
+} as const;
+
+/** Row background per state (design v2 `.i-st`): gold tint while working, calm otherwise. */
+const STATUS_TONE: Record<keyof typeof STATUS_LABEL_KEYS, string> = {
+  queued: 'bg-[var(--gold-tint)]',
+  connecting: 'bg-[var(--gold-tint)]',
+  streaming: 'bg-[var(--gold-tint)]',
+  complete: 'bg-[color-mix(in_srgb,var(--success)_12%,var(--card))]',
+  error: 'bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))]',
+  cancelled: 'bg-[var(--rule-2)]',
+};
+
+function StatusIcon({ status }: { status: keyof typeof STATUS_LABEL_KEYS }) {
+  const base = 'size-4 shrink-0';
+  if (status === 'queued' || status === 'connecting') {
+    return <Loader2 className={cn(base, 'animate-spin text-[var(--ink-3)]')} />;
+  }
+  if (status === 'streaming') {
+    return <Sparkles className={cn(base, 'animate-pulse text-[var(--gold-2)]')} />;
+  }
+  if (status === 'complete') return <Check className={cn(base, 'text-[var(--success)]')} />;
+  if (status === 'error') return <AlertCircle className={cn(base, 'text-[var(--danger)]')} />;
+  return <X className={cn(base, 'text-[var(--ink-3)]')} />;
+}
+
 /**
- * Status component for AI streaming operations
- *
- * Displays:
- * - Current status (connecting/streaming/complete/error)
- * - Progress bar (if estimated total provided)
- * - Token count badge
- * - Reasoning collapsible section (for DeepSeek R1)
- * - Cancel button
- * - Error display with retry option
- *
- * @example
- * ```tsx
- * <AIStreamingStatus
- *   status={aiStream.status}
- *   tokenCount={aiStream.tokenCount}
- *   reasoning={aiStream.reasoning}
- *   onCancel={aiStream.cancel}
- * />
- * ```
+ * Status row for AI streaming operations (design v2): state, token count,
+ * reasoning toggle, cancel while running, error with "Ponów".
  */
 export function AIStreamingStatus({
   status,
@@ -61,7 +75,6 @@ export function AIStreamingStatus({
   reasoning,
   estimatedTotal,
   progress: providedProgress,
-  queuePosition: _queuePosition,
   queueMessage,
   error,
   onCancel,
@@ -72,7 +85,6 @@ export function AIStreamingStatus({
   const format = useFormatter();
   const [isReasoningOpen, setIsReasoningOpen] = React.useState(false);
 
-  // Use provided progress or calculate from tokens
   const progress =
     providedProgress !== undefined
       ? providedProgress
@@ -80,107 +92,80 @@ export function AIStreamingStatus({
         ? Math.min((tokenCount / estimatedTotal) * 100, 100)
         : undefined;
 
-  // Don't render if idle
-  if (status === 'idle') {
-    return null;
-  }
+  if (status === 'idle') return null;
+
+  const isRunning = status === 'queued' || status === 'connecting' || status === 'streaming';
+  const label = status === 'queued' && queueMessage ? queueMessage : t(STATUS_LABEL_KEYS[status]);
 
   return (
     <div
-      className={cn(
-        'rounded-lg border bg-card p-4 space-y-3',
-        'animate-in fade-in slide-in-from-bottom-2 duration-300',
-        className
-      )}
+      className={cn('space-y-2 animate-in fade-in duration-300', className)}
+      role="status"
+      aria-live="polite"
     >
-      {/* Status Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {/* Status Icon */}
-          {status === 'connecting' && (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          )}
-          {status === 'streaming' && <Sparkles className="h-4 w-4 text-primary animate-pulse" />}
-          {status === 'complete' && <Check className="h-4 w-4 text-green-500" />}
-          {status === 'error' && <AlertCircle className="h-4 w-4 text-destructive" />}
-          {status === 'cancelled' && <X className="h-4 w-4 text-muted-foreground" />}
-
-          {/* Status Text */}
-          <span className="text-sm font-medium">
-            {status === 'queued' && (queueMessage || t('streamingQueued'))}
-            {status === 'connecting' && t('streamingConnecting')}
-            {status === 'streaming' && t('streamingInProgress')}
-            {status === 'complete' && t('streamingComplete')}
-            {status === 'error' && t('streamingError')}
-            {status === 'cancelled' && t('streamingCancelled')}
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] text-[var(--ink)]',
+          STATUS_TONE[status]
+        )}
+      >
+        <StatusIcon status={status} />
+        <span className="font-medium">{label}</span>
+        {tokenCount > 0 && (
+          <span className="ml-auto font-mono text-[var(--ink-3)]">
+            {format.number(tokenCount)}{' '}
+            {tokenCount === 1 ? t('streamingTokenSingular') : t('streamingTokenPlural')}
           </span>
-
-          {/* Token Count Badge */}
-          {tokenCount > 0 && (
-            <Badge variant="secondary" className="text-xs">
-              {format.number(tokenCount)}{' '}
-              {tokenCount === 1 ? t('streamingTokenSingular') : t('streamingTokenPlural')}
-            </Badge>
-          )}
-        </div>
-
-        {/* Cancel Button */}
-        {(status === 'queued' || status === 'connecting' || status === 'streaming') && onCancel && (
+        )}
+        {reasoning && (
+          <button
+            type="button"
+            onClick={() => setIsReasoningOpen(!isReasoningOpen)}
+            className={cn(
+              'inline-flex items-center gap-1 text-[var(--gold-2)] underline-offset-2 hover:underline',
+              tokenCount === 0 && 'ml-auto'
+            )}
+          >
+            {isReasoningOpen ? t('streamingHideReasoning') : t('streamingShowReasoning')}
+            <ChevronDown
+              className={cn('size-3 transition-transform', isReasoningOpen && 'rotate-180')}
+            />
+          </button>
+        )}
+        {isRunning && onCancel && (
           <Button
             variant="ghost"
             size="icon"
             onClick={onCancel}
-            className="h-6 w-6"
+            className="size-6"
             aria-label={t('streamingCancelAriaLabel')}
           >
-            <X className="h-3 w-3" />
+            <X className="size-3" />
           </Button>
         )}
       </div>
 
-      {/* Progress Bar */}
       {progress !== undefined && status === 'streaming' && (
         <div className="space-y-1">
           <Progress value={progress} className="h-1" />
-          <p className="text-xs text-muted-foreground text-right">{Math.round(progress)}%</p>
+          <p className="text-right text-xs text-[var(--ink-3)]">{Math.round(progress)}%</p>
         </div>
       )}
 
-      {/* Reasoning Section (DeepSeek R1, etc.) */}
-      {reasoning && (
-        <div className="space-y-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsReasoningOpen(!isReasoningOpen)}
-            className="w-full text-xs"
-          >
-            <Sparkles className="h-3 w-3 mr-1" />
-            {isReasoningOpen ? t('streamingHideReasoning') : t('streamingShowReasoning')}
-            <ChevronDown
-              className={cn(
-                'h-3 w-3 ml-auto transition-transform',
-                isReasoningOpen && 'rotate-180'
-              )}
-            />
-          </Button>
-          {isReasoningOpen && (
-            <div className="rounded-md bg-muted p-3 text-xs font-mono whitespace-pre-wrap max-h-40 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
-              {reasoning}
-            </div>
-          )}
+      {reasoning && isReasoningOpen && (
+        <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs animate-in fade-in duration-200">
+          {reasoning}
         </div>
       )}
 
-      {/* Error Display */}
       {status === 'error' && error && (
-        <div className="space-y-2">
-          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+        <div className="flex flex-col gap-2 rounded-lg border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))] p-3 text-sm sm:flex-row sm:items-center">
+          <div className="grow text-[var(--ink)]">
             <p className="font-medium">{t('streamingErrorOccurred')}</p>
-            <p className="text-xs mt-1">{error.message}</p>
+            <p className="mt-1 text-xs text-[var(--ink-3)]">{error.message}</p>
           </div>
           {onRetry && (
-            <Button variant="outline" size="sm" onClick={onRetry} className="w-full">
+            <Button variant="outline" size="sm" onClick={onRetry}>
               {t('streamingRetryButton')}
             </Button>
           )}
