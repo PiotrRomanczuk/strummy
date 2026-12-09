@@ -107,10 +107,11 @@ test.describe('Skills Lesson Roadmap', { tag: ['@cross-role', '@skills'] }, () =
     loginAs,
   }) => {
     await loginAs('student');
-    await page.goto(`/dashboard/users/${STUDENT_ID}`);
+    // A student's roadmap is on /dashboard/my-skills: the student card is
+    // staff-only and sends a student to /dashboard (OpenProject #2835).
+    await page.goto('/dashboard/my-skills');
     await page.waitForLoadState('networkidle');
 
-    await page.getByRole('tab', { name: 'Skills' }).click();
     await page.getByRole('tab', { name: /Beginner/ }).click();
 
     await expect(page.getByText('Lesson 999', { exact: true })).toBeVisible();

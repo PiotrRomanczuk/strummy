@@ -20,6 +20,21 @@ import { isDeployedRun } from '../helpers/deployed-target';
  * session payload size.
  * Returns null if the file is missing, malformed, or doesn't contain a token.
  */
+/**
+ * Reuse a cached session only while its access token has this long left.
+ *
+ * It must cover the token-refresh margin of `@supabase/auth-js` (90 s:
+ * `EXPIRY_MARGIN_MS`) plus the longest test (120 s). Inside that margin any
+ * Supabase client — the proxy, a server component, the browser — refreshes
+ * the token, which rotates the refresh token. The cached file still holds the
+ * old one, so the next worker that reuses it presents a refresh token that was
+ * already used; past `refresh_token_reuse_interval` (10 s) GoTrue treats that
+ * as theft and revokes the whole session family. Every page then lands on
+ * /sign-in mid-test. With the old 60 s margin this hit whichever spec happened
+ * to run in that window (2026-12-09: my-skills, practice-chords-access).
+ */
+const SESSION_REUSE_MARGIN_SEC = 10 * 60;
+
 function getSessionExpiresAt(storagePath: string): number | null {
   try {
     const data = JSON.parse(fs.readFileSync(storagePath, 'utf-8'));
@@ -150,14 +165,14 @@ export const test = base.extend<AuthFixtures>({
     const loginFn = async (role: Role) => {
       const storagePath = getStoragePath(role);
 
-      // Check if the cached access token is still valid (with a 60-second buffer).
+      // Check if the cached access token is still valid (SESSION_REUSE_MARGIN_SEC left).
       // Without this check, an expired token reaches the server, which may refresh
       // it silently but cannot persist the new token (no middleware), so the browser
       // client ends up with a null session — breaking client-side auth even when the
       // server-rendered page appears fine.
       const expiresAt = getSessionExpiresAt(storagePath);
       const nowSec = Math.floor(Date.now() / 1000);
-      const tokenFresh = expiresAt !== null && expiresAt > nowSec + 60;
+      const tokenFresh = expiresAt !== null && expiresAt > nowSec + SESSION_REUSE_MARGIN_SEC;
 
       if (tokenFresh) {
         // Try to use existing session
