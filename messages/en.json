@@ -4279,5 +4279,35 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "SpotifyConnect": {
+    "title": "Spotify connection",
+    "metaTitle": "Spotify connection",
+    "statusTitle": "Connection status",
+    "checking": "Checking…",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "connectedHint": "Strummy can read what is playing on your account.",
+    "disconnectedHint": "Connect your account so Strummy can see what is playing.",
+    "connect": "Connect Spotify",
+    "reconnect": "Connect again",
+    "testNowPlaying": "Check “now playing”",
+    "nowPlayingTitle": "Now playing",
+    "playing": "Playing",
+    "paused": "Paused",
+    "coverAlt": "Album cover for {album}",
+    "nothingPlaying": "Nothing is playing on Spotify right now.",
+    "networkError": "Could not reach Spotify.",
+    "oauthErrorTitle": "Authorisation error",
+    "oauthErrorBody": "Spotify rejected the connection. Try again.",
+    "tokenTitle": "Connected to Spotify",
+    "tokenIntro": "Paste the token into {variable} (locally and in Vercel), then restart the app.",
+    "tokenLabel": "Refresh token",
+    "tokenShow": "Show",
+    "tokenHide": "Hide",
+    "tokenCopy": "Copy",
+    "tokenCopied": "Copied",
+    "tokenCopyFailed": "Could not copy the token.",
+    "tokenOnce": "The token is shown only once. It disappears when you reload the page."
   }
 }
