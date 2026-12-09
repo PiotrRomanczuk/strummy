@@ -71,6 +71,11 @@ describe('AssignmentTemplateUpdateSchema', () => {
     });
     expect(parsed).toEqual({ id: UUID, title: 'New title' });
   });
+
+  it('drops a teacher_id, so an update cannot hand the template to someone else', () => {
+    const parsed = AssignmentTemplateUpdateSchema.parse({ id: UUID, teacher_id: UUID });
+    expect(parsed).toEqual({ id: UUID });
+  });
 });
 
 describe('AssignmentTemplateSchema (row)', () => {
