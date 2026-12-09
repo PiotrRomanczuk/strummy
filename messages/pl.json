@@ -3201,6 +3201,7 @@
     "title": "Nie udało się wczytać {place}",
     "hint": "Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.",
     "codeHint": "Podaj mu ten kod:",
+    "retry": "Spróbuj ponownie",
     "back": "Wróć do panelu",
     "places": {
       "page": "tej strony",
@@ -3798,6 +3799,7 @@
     "balanceZero": "Brak opłaconych lekcji",
     "balanceDue": "{count, plural, one {# lekcja do zapłaty} few {# lekcje do zapłaty} many {# lekcji do zapłaty} other {# lekcji do zapłaty}}",
     "balanceNotCounting": "Odbyte lekcje nie są jeszcze rozliczane — ustaw dzień startu w Ustawienia → Płatności.",
+    "loadFailed": "Nie udało się wczytać rozliczeń tego ucznia. Odśwież stronę i spróbuj ponownie.",
     "sellEyebrow": "Sprzedaż",
     "sellTitle": "Wystaw karnet",
     "sellNoPackages": "Cennik jest pusty.",
