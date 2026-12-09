@@ -91,7 +91,10 @@ export const LessonsList = async ({
           count={matchingCount}
           canCreate={canCreate}
           showStudent={showStudentColumn}
+          showTeacher={showTeacherColumn}
           filters={filters}
+          years={years}
+          now={now}
         />
         {lessons.length === 0 && <LessonsListEmpty canCreate={canCreate} filters={filters} />}
         {pager}

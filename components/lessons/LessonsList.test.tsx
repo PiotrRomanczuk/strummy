@@ -423,13 +423,13 @@ describe('LessonsList — mobile shape', () => {
       />
     );
 
-    expect(mobile().getByText('JUL 22')).toBeInTheDocument();
-    expect(mobile().getByText('JUL 17')).toBeInTheDocument();
+    expect(mobile().getByText(/^Today · /)).toBeInTheDocument();
+    expect(mobile().getAllByRole('heading', { level: 2 })).toHaveLength(2);
     expect(mobile().getByText('Alpha').closest('a')).toHaveAttribute(
       'href',
       '/dashboard/lessons/a'
     );
-    expect(mobile().getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
+    expect(mobile().getByRole('link', { name: '+ New' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new'
     );
@@ -448,7 +448,8 @@ describe('LessonsList — mobile shape', () => {
       />
     );
 
-    expect(mobile().getByRole('link', { name: 'All' })).toHaveAttribute(
+    // "All" is both the status pill and the year menu's reset; both clear their filter.
+    expect(mobile().getAllByRole('link', { name: 'All' }).at(-1)).toHaveAttribute(
       'href',
       '/dashboard/lessons'
     );
@@ -458,6 +459,73 @@ describe('LessonsList — mobile shape', () => {
       'href',
       '/dashboard/lessons?status=cancelled'
     );
+  });
+
+  it('offers the "In progress" pill', async () => {
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson()]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate
+        showStudentColumn
+        showTeacherColumn={false}
+      />
+    );
+    expect(mobile().getByRole('link', { name: 'In progress' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons?status=in_progress'
+    );
+  });
+
+  it('keeps year, sort and recurring in the ⋯ menu, recurring for staff only', async () => {
+    const { unmount } = await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson()]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate
+        showStudentColumn
+        showTeacherColumn={false}
+      />
+    );
+    expect(mobile().getByRole('link', { name: 'Recurring…' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new?repeat=weekly'
+    );
+    expect(mobile().getByRole('link', { name: '2025' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons?year=2025'
+    );
+    expect(mobile().getByRole('link', { name: 'Newest first' })).toBeInTheDocument();
+    unmount();
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson()]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate={false}
+        showStudentColumn={false}
+        showTeacherColumn
+      />
+    );
+    expect(mobile().queryByRole('link', { name: 'Recurring…' })).not.toBeInTheDocument();
+    expect(mobile().queryByRole('link', { name: '+ New' })).not.toBeInTheDocument();
+  });
+
+  it('shows the student the teacher and song count on the card', async () => {
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson({ songCount: 2 })]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate={false}
+        showStudentColumn={false}
+        showTeacherColumn
+      />
+    );
+    expect(mobile().getByText('Sarah Chen · 2 songs')).toBeInTheDocument();
+    expect(mobile().getByText('Your lessons')).toBeInTheDocument();
   });
 });
 
