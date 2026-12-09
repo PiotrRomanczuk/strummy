@@ -36,9 +36,7 @@ export function SpotifyConnectTokenCard({ token }: { token: string }) {
       <CardContent className="space-y-3 py-4">
         <p className="font-semibold text-[var(--success)]">{t('tokenTitle')}</p>
         <p className="text-muted-foreground text-sm">
-          {t.rich('tokenIntro', {
-            variable: () => <code className="font-mono text-xs">{ENV_VARIABLE}</code>,
-          })}
+          {t('tokenIntro', { variable: ENV_VARIABLE })}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <output
