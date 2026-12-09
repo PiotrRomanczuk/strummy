@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
-import { requireBillingTeacher, teachesStudent } from '@/lib/services/billing/billing-auth';
+import { teachesStudent } from '@/lib/access/teacher-student-check';
+import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
 import { dueOnFor } from '@/lib/services/billing/billing-dates';
 import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
