@@ -3817,6 +3817,9 @@
       "error": "Nie udało się pokazać taba"
     }
   },
+  "Loading": {
+    "label": "Ładowanie"
+  },
   "ParentHome": {
     "portalLabel": "Panel rodzica",
     "noChildTitle": "Nie ma jeszcze podpiętego dziecka",
@@ -3877,6 +3880,9 @@
       "with_author": "Z autorem",
       "mastered": "Opanowane"
     }
+  },
+  "EmptyState": {
+    "clearFilters": "Wyczyść filtry"
   },
   "Exercises": {
     "eyebrow": "Ćwiczenie",
