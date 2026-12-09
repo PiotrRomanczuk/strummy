@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wypisanie z powiadomień (/unsubscribe) — raport testów ręcznych 2026-12-09</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1a1613;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #e6dccb;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      code {
+        background: #f6f2ea;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Wypisanie z powiadomień (<code>/unsubscribe</code>)</h1>
+    <p>
+      <em>2026-12-09 · OpenProject #2801 · gałąź <code>feature/design-v2-unsubscribe</code></em>
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <p>
+      Strona po kliknięciu „wypisz” w e-mailu została przepisana wg designu v2 (opcje 1a–1f): karta
+      z logo Strummy, znakiem stanu, tytułem w kroju szeryfowym, jednym zdaniem i przyciskami.
+      Wszystkie teksty są w <code>messages/pl.json</code> i <code>en.json</code> (przestrzeń
+      <code>Unsubscribe</code>), łącznie z polskimi etykietami i opisami 18 typów powiadomień.
+      Kolory pochodzą z tokenów motywu, więc ciemny motyw działa bez osobnych klas. Trzy gałęzie:
+      sukces (z ramką typu albo bez niej, gdy typ nieznany), błąd (tytuł i zdanie dla każdego kodu z
+      route'a) oraz wejście bez parametrów. Niezalogowany dostaje jeden przycisk „Zaloguj się, żeby
+      zmienić ustawienia” (<code>/sign-in?redirect=/dashboard/settings/notifications</code>),
+      zalogowany „Ustawienia powiadomień” i „Wróć do panelu”. Martwy
+      <code>LoadingState</code> usunięto, trasa API bez zmian.
+    </p>
+
+    <h2>Weryfikacja</h2>
+    <p>
+      Testy jednostkowe <code>app/unsubscribe/page.test.tsx</code> (19 przypadków), lint, typecheck,
+      ratchety. <strong>Zrzutów ekranu brak:</strong> serwer dev nie wstaje przez symlink
+      <code>node_modules</code> (Turbopack), więc ekran nie był oglądany w przeglądarce. Poniższe
+      kroki trzeba przejść ręcznie.
+    </p>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <p>
+      Uruchom <code>npm run dev</code> i otwórz adresy (token nie jest potrzebny, strona tylko czyta
+      parametry). Każdy sprawdź niezalogowany (okno prywatne) i zalogowany na koncie dev, w jasnym i
+      ciemnym motywie, na szerokości 1280 i 390 px.
+    </p>
+    <table>
+      <tr>
+        <th>Adres</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td><code>/unsubscribe?success=true&amp;type=lesson_reminder_24h</code></td>
+        <td>
+          Znak ✓, „Wypisano z powiadomień”, ramka „Przypomnienia o lekcji (24 h wcześniej)” z
+          opisem, notka „Zmiana zdania?”. Niezalogowany: jeden przycisk logowania, brak przycisku do
+          panelu. Zalogowany: „Ustawienia powiadomień” i „Wróć do panelu”.
+        </td>
+      </tr>
+      <tr>
+        <td><code>/unsubscribe?success=true</code> oraz <code>…&amp;type=cokolwiek</code></td>
+        <td>Sukces bez ramki typu i bez notki, zdanie „Nie będziesz już dostawać tych e-maili.”</td>
+      </tr>
+      <tr>
+        <td>
+          <code>/unsubscribe?error=missing_params</code> / <code>invalid_type</code> /
+          <code>user_not_found</code>
+        </td>
+        <td>Czerwony znak „!”, własny tytuł i zdanie z tabeli D designu, pod spodem „kod: …”.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>/unsubscribe?error=update_failed</code>, <code>server_error</code>, <code>xyz</code>
+        </td>
+        <td>„Coś poszło nie tak” i ogólne zdanie.</td>
+      </tr>
+      <tr>
+        <td><code>/unsubscribe</code></td>
+        <td>Znak „@”, „Powiadomienia e-mail”, przycisk logowania (niezalogowany).</td>
+      </tr>
+      <tr>
+        <td><code>/unsubscribe?success=true&amp;error=server_error</code></td>
+        <td>Błąd ma pierwszeństwo przed sukcesem.</td>
+      </tr>
+    </table>
+    <p>
+      Dodatkowo: przełącz język na angielski (teksty z <code>en.json</code>); kliknij przycisk
+      logowania i sprawdź, że po zalogowaniu trafiasz na
+      <code>/dashboard/settings/notifications</code>; sprawdź, że karta mieści się na 390 px bez
+      poziomego przewijania.
+    </p>
+
+    <h2>Poza zakresem</h2>
+    <p>
+      Opcja 1g („Cofnij wypisanie” bez logowania) wymaga backendu. Przycisk „Wróć do panelu” w
+      górnym pasku z 1b pominięto, bo ten sam przycisk jest pod kartą (1f go nie ma).
+    </p>
+  </body>
+</html>

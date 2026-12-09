@@ -1528,6 +1528,111 @@
     "subtitle": "Link mógł wygasnąć albo został już użyty. Wróć do logowania i spróbuj ponownie.",
     "backToSignIn": "Wróć do logowania"
   },
+  "Unsubscribe": {
+    "logoLabel": "Strummy — strona główna",
+    "successTitle": "Wypisano z powiadomień",
+    "successTypeLead": "Nie będziesz już dostawać e-maili tego rodzaju:",
+    "successGenericLead": "Nie będziesz już dostawać tych e-maili.",
+    "resubscribeNote": "Zmiana zdania? Włączysz to powiadomienie z powrotem w ustawieniach.",
+    "emptyTitle": "Powiadomienia e-mail",
+    "emptyLead": "To, które e-maile dostajesz, ustawisz w swoim koncie.",
+    "signInCta": "Zaloguj się, żeby zmienić ustawienia",
+    "settingsCta": "Ustawienia powiadomień",
+    "dashboardCta": "Wróć do panelu",
+    "errorCode": "kod: {code}",
+    "errors": {
+      "missing_params": {
+        "title": "Nie udało się wypisać",
+        "lead": "Link z e-maila jest niepełny albo wygasł. Powiadomienia możesz wyłączyć w ustawieniach konta."
+      },
+      "invalid_type": {
+        "title": "Nieznany rodzaj powiadomienia",
+        "lead": "Ten link dotyczy powiadomienia, którego już nie wysyłamy. Sprawdź ustawienia konta."
+      },
+      "user_not_found": {
+        "title": "Nie znaleźliśmy konta",
+        "lead": "Zaloguj się i wyłącz powiadomienia w ustawieniach."
+      },
+      "generic": {
+        "title": "Coś poszło nie tak",
+        "lead": "Nie udało się zapisać zmiany. Spróbuj ponownie z linku w e-mailu albo zmień to w ustawieniach."
+      }
+    },
+    "types": {
+      "lesson_reminder_24h": {
+        "label": "Przypomnienia o lekcji (24 h wcześniej)",
+        "description": "Przypomnienie dzień przed zaplanowaną lekcją."
+      },
+      "lesson_recap": {
+        "label": "Podsumowania lekcji",
+        "description": "Podsumowanie po każdej odbytej lekcji."
+      },
+      "lesson_cancelled": {
+        "label": "Odwołane lekcje",
+        "description": "E-mail, gdy lekcja zostanie odwołana."
+      },
+      "lesson_rescheduled": {
+        "label": "Zmiany terminu lekcji",
+        "description": "E-mail, gdy zmieni się godzina lekcji."
+      },
+      "assignment_created": {
+        "label": "Nowe zadania",
+        "description": "E-mail, gdy nauczyciel doda zadanie."
+      },
+      "assignment_due_reminder": {
+        "label": "Przypomnienia o terminie zadania",
+        "description": "Przypomnienie dwa dni przed terminem zadania."
+      },
+      "assignment_overdue_alert": {
+        "label": "Zaległe zadania",
+        "description": "E-mail, gdy zadanie przekroczy termin."
+      },
+      "assignment_completed": {
+        "label": "Ukończone zadania",
+        "description": "Potwierdzenie po ukończeniu zadania."
+      },
+      "song_mastery_achievement": {
+        "label": "Opanowane utwory",
+        "description": "E-mail, gdy opanujesz nowy utwór."
+      },
+      "milestone_reached": {
+        "label": "Kamienie milowe",
+        "description": "E-mail przy kolejnych kamieniach milowych w nauce."
+      },
+      "student_welcome": {
+        "label": "E-mail powitalny",
+        "description": "Wiadomość powitalna dla nowego ucznia."
+      },
+      "trial_ending_reminder": {
+        "label": "Koniec okresu próbnego",
+        "description": "Przypomnienie, gdy kończy się okres próbny."
+      },
+      "student_joined": {
+        "label": "Dołączenie ucznia",
+        "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
+      },
+      "teacher_daily_summary": {
+        "label": "Dzienne podsumowanie",
+        "description": "Codzienne podsumowanie lekcji i aktywności uczniów."
+      },
+      "weekly_progress_digest": {
+        "label": "Tygodniowe podsumowanie postępów",
+        "description": "Cotygodniowe podsumowanie postępów w nauce."
+      },
+      "calendar_conflict_alert": {
+        "label": "Konflikty w kalendarzu",
+        "description": "Alert, gdy terminy lekcji się nakładają."
+      },
+      "webhook_expiration_notice": {
+        "label": "Wygasająca integracja",
+        "description": "Alert, gdy integracja z kalendarzem wymaga odnowienia."
+      },
+      "admin_error_alert": {
+        "label": "Alerty błędów (admin)",
+        "description": "Krytyczne błędy systemu (tylko administrator)."
+      }
+    }
+  },
   "Calendar": {
     "webhookTitle": "Synchronizacja w czasie rzeczywistym",
     "webhookDescription": "Automatycznie importuj nowe lekcje, gdy pojawią się w Twoim kalendarzu Google.",

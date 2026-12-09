@@ -1528,6 +1528,111 @@
     "subtitle": "The link may have expired or already been used. Go back to sign in and try again.",
     "backToSignIn": "Back to sign in"
   },
+  "Unsubscribe": {
+    "logoLabel": "Strummy — home",
+    "successTitle": "You have been unsubscribed",
+    "successTypeLead": "You will no longer receive emails of this kind:",
+    "successGenericLead": "You will no longer receive these emails.",
+    "resubscribeNote": "Changed your mind? You can turn this notification back on in your settings.",
+    "emptyTitle": "Email notifications",
+    "emptyLead": "Which emails you receive is set in your account.",
+    "signInCta": "Sign in to change your settings",
+    "settingsCta": "Notification settings",
+    "dashboardCta": "Back to the dashboard",
+    "errorCode": "code: {code}",
+    "errors": {
+      "missing_params": {
+        "title": "Could not unsubscribe",
+        "lead": "The link from the email is incomplete or has expired. You can turn notifications off in your account settings."
+      },
+      "invalid_type": {
+        "title": "Unknown notification type",
+        "lead": "This link is for a notification we no longer send. Check your account settings."
+      },
+      "user_not_found": {
+        "title": "We could not find your account",
+        "lead": "Sign in and turn notifications off in your settings."
+      },
+      "generic": {
+        "title": "Something went wrong",
+        "lead": "The change could not be saved. Try the link from the email again or change it in your settings."
+      }
+    },
+    "types": {
+      "lesson_reminder_24h": {
+        "label": "24h lesson reminders",
+        "description": "A reminder the day before your scheduled lesson."
+      },
+      "lesson_recap": {
+        "label": "Lesson recaps",
+        "description": "A summary after each completed lesson."
+      },
+      "lesson_cancelled": {
+        "label": "Lesson cancellations",
+        "description": "An email when a lesson is cancelled."
+      },
+      "lesson_rescheduled": {
+        "label": "Lesson rescheduling",
+        "description": "An email when a lesson time changes."
+      },
+      "assignment_created": {
+        "label": "New assignments",
+        "description": "An email when your teacher adds an assignment."
+      },
+      "assignment_due_reminder": {
+        "label": "Assignment due reminders",
+        "description": "A reminder two days before an assignment is due."
+      },
+      "assignment_overdue_alert": {
+        "label": "Overdue assignment alerts",
+        "description": "An email when an assignment becomes overdue."
+      },
+      "assignment_completed": {
+        "label": "Assignment completions",
+        "description": "A confirmation when you complete an assignment."
+      },
+      "song_mastery_achievement": {
+        "label": "Song mastery",
+        "description": "An email when you master a new song."
+      },
+      "milestone_reached": {
+        "label": "Milestones",
+        "description": "An email for learning milestones and achievements."
+      },
+      "student_welcome": {
+        "label": "Welcome email",
+        "description": "A welcome message for new students."
+      },
+      "trial_ending_reminder": {
+        "label": "Trial ending",
+        "description": "A reminder when the trial period is ending."
+      },
+      "student_joined": {
+        "label": "Student joined",
+        "description": "An email when an invited student sets a password and can sign in."
+      },
+      "teacher_daily_summary": {
+        "label": "Daily summary",
+        "description": "A daily summary of lessons and student activity."
+      },
+      "weekly_progress_digest": {
+        "label": "Weekly progress",
+        "description": "A weekly summary of your learning progress."
+      },
+      "calendar_conflict_alert": {
+        "label": "Calendar conflicts",
+        "description": "An alert when lessons overlap."
+      },
+      "webhook_expiration_notice": {
+        "label": "Integration expiring",
+        "description": "An alert when the calendar integration needs renewal."
+      },
+      "admin_error_alert": {
+        "label": "System errors (admin)",
+        "description": "Critical system error notifications (admin only)."
+      }
+    }
+  },
   "Calendar": {
     "webhookTitle": "Real-time Sync",
     "webhookDescription": "Automatically import new lessons when they are added to your Google Calendar.",
