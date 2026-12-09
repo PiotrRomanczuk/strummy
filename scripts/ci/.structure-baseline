@@ -51,7 +51,7 @@ C13 components/navigation/NavigationShell.Desktop.tsx
 C13 components/onboarding/Onboarding.Controls.tsx
 C13 components/onboarding/Onboarding.Rail.tsx
 C13 components/onboarding/steps/StepStudio.Preview.tsx
-C13 components/songs/form/SongForm.Fields.Strumming.tsx
+C13 components/songs/form/fields/SongForm.Fields.Strumming.tsx
 C13 components/songs/SongPrimitives.tsx
 C13 components/songs/SongSidebar.tsx
 C13 components/users/CreateStudentForm.Preview.tsx
@@ -165,6 +165,7 @@ C4 getStudentLatestNote
 C4 getStudentNextLesson
 C4 getStudentPracticeHistory
 C4 getUsersList
+C5 components/billing/family/FamilyBilling.Open.tsx
 C5 components/dashboard/admin/AIConversationHistory.tsx
 C5 components/ui/accordion.tsx
 C5 lib/ai/workflows/engine.ts
