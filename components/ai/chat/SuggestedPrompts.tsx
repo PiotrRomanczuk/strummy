@@ -25,7 +25,7 @@ export function SuggestedPrompts({ onSelect, isDisabled, className }: SuggestedP
       // Wraps rather than scrolls: the row did scroll, but with the scrollbar
       // hidden the last chip just looked clipped with no affordance. There are
       // only a handful of prompts, so wrapping shows them all.
-      className={cn('flex flex-wrap gap-2.5 pb-1', className)}
+      className={cn('flex flex-wrap gap-2 pb-1', className)}
     >
       {SUGGESTED_PROMPT_KEYS.map((key, index) => {
         const prompt = t(key);
@@ -36,13 +36,9 @@ export function SuggestedPrompts({ onSelect, isDisabled, className }: SuggestedP
             onClick={() => onSelect(prompt)}
             disabled={isDisabled}
             className={cn(
-              'whitespace-nowrap h-9 max-md:h-11 px-5',
-              'bg-card border border-border/30 rounded-full',
-              'text-primary text-xs font-bold tracking-widest uppercase',
-              'flex items-center justify-center',
-              'hover:bg-muted transition-colors',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
-              'shrink-0'
+              'min-h-9 rounded-full border border-[var(--rule)] bg-[var(--card)] px-4 text-[13px] text-[var(--ink-2)] max-md:min-h-11',
+              'transition-colors hover:bg-[var(--rule-2)]',
+              'disabled:cursor-not-allowed disabled:opacity-50'
             )}
           >
             {prompt}

@@ -1,13 +1,15 @@
 /**
- * Left rail of the onboarding wizard: brand mark, headline, step tracker with
- * connectors, and a "time left" footer. Presentational.
+ * Left rail of the onboarding wizard (design v2 1a/1e): brand mark, headline,
+ * step tracker and a "time left" footer from `lg` up; a header with the
+ * progress segments below it. Presentational: the step list and the position
+ * come from `wizardProgress`.
  */
 import { useTranslations } from 'next-intl';
 
 import { PickMark } from '@/components/shared/BrandMark';
+import { cn } from '@/lib/utils';
 import type { OnboardingRole } from '@/types/onboarding';
-import type { WizardStep } from './onboarding.constants';
-import { estimateSecondsLeft } from './onboarding.helpers';
+import { estimateMinutesLeft, type WizardProgress } from './onboarding.helpers';
 
 const roleLabelKey = (role: OnboardingRole | null) =>
   role === 'teacher' ? 'railRoleTeacher' : role === 'student' ? 'railRoleStudent' : 'railRoleNone';
@@ -16,138 +18,147 @@ const roleLabelKey = (role: OnboardingRole | null) =>
 const stepMessageKey = (key: string, role: OnboardingRole | null): string =>
   key === 'done' ? (role === 'teacher' ? 'doneTeacher' : 'doneStudent') : key;
 
-const StepDot = ({ done, active, index }: { done: boolean; active: boolean; index: number }) => (
-  <div
-    style={{
-      width: 24,
-      height: 24,
-      borderRadius: '50%',
-      background: done ? 'var(--gold-2)' : active ? 'var(--ink)' : 'var(--card)',
-      border: done || active ? 'none' : '1.5px solid var(--rule)',
-      color: done || active ? '#fff' : 'var(--ink-4)',
-      display: 'grid',
-      placeItems: 'center',
-      fontFamily: 'var(--mono)',
-      fontSize: 11,
-      fontWeight: 600,
-      flex: '0 0 24px',
-      zIndex: 1,
-    }}
-  >
-    {done ? '✓' : index + 1}
-  </div>
+const BrandLogo = () => (
+  <span className="flex items-center gap-2.5">
+    <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-[var(--gold)] to-[var(--gold-2)] shadow-[inset_0_-1px_0_rgba(0,0,0,0.15)]">
+      <PickMark size={18} stroke="var(--on-accent)" />
+    </span>
+    <span className="font-[family-name:var(--serif)] text-[19px] font-medium">Strummy</span>
+  </span>
 );
 
-export const OnboardingRail = ({
-  steps,
-  current,
+const StepDot = ({ done, active, index }: { done: boolean; active: boolean; index: number }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      'z-[1] grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] font-[family-name:var(--mono)] text-[11px] font-semibold',
+      done && 'border-[var(--gold)] bg-[var(--gold)] text-[var(--on-accent)]',
+      active && 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]',
+      !done && !active && 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-4)]'
+    )}
+  >
+    {done ? '✓' : index + 1}
+  </span>
+);
+
+const StepList = ({
+  progress,
   role,
 }: {
-  steps: WizardStep[];
-  current: number;
+  progress: WizardProgress;
   role: OnboardingRole | null;
 }) => {
   const t = useTranslations('Onboarding');
   return (
-    <div className="ui-onb-rail">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            background: 'linear-gradient(135deg, var(--gold) 0%, var(--gold-2) 100%)',
-            display: 'grid',
-            placeItems: 'center',
-            boxShadow: 'inset 0 -1px 0 rgba(0,0,0,.15)',
-          }}
-        >
-          <PickMark size={18} stroke="#fff" />
-        </div>
-        <div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 19, fontWeight: 500 }}>Strummy</div>
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-4)',
-              textTransform: 'uppercase',
-              letterSpacing: '.14em',
-            }}
+    <ol className="m-0 flex-1 list-none p-0">
+      {progress.keys.map((key, i) => {
+        const done = i < progress.current;
+        const active = i === progress.current;
+        const messageKey = stepMessageKey(key, role);
+        return (
+          <li
+            key={key}
+            aria-current={active ? 'step' : undefined}
+            className="relative flex gap-3.5 py-2.5"
           >
-            {t(roleLabelKey(role))}
-          </div>
-        </div>
-      </div>
+            {i < progress.keys.length - 1 && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute bottom-[-10px] left-[11px] top-[34px] w-0.5',
+                  done ? 'bg-[var(--gold)]' : 'bg-[var(--rule)]'
+                )}
+              />
+            )}
+            <StepDot done={done} active={active} index={i} />
+            <span className="pt-0.5">
+              <span
+                className={cn(
+                  'block text-[13.5px]',
+                  active || done ? 'text-[var(--ink)]' : 'text-[var(--ink-4)]',
+                  active ? 'font-medium' : 'font-normal'
+                )}
+              >
+                {t(`steps.${messageKey}.title`)}
+              </span>
+              <span className="mt-0.5 block text-[11px] text-[var(--ink-4)]">
+                {t(`steps.${messageKey}.sub`)}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
 
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 26,
-          fontWeight: 400,
-          letterSpacing: '-0.02em',
-          lineHeight: 1.1,
-          marginBottom: 8,
-        }}
-      >
-        {t.rich('railTitle', {
-          em: (chunks) => <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>{chunks}</em>,
-        })}
+/** Phone header: logo, "Krok n z m" and one segment per step. */
+const CompactHeader = ({ progress }: { progress: WizardProgress }) => {
+  const t = useTranslations('Onboarding');
+  return (
+    <div className="lg:hidden" data-testid="onboarding-compact-rail">
+      <div className="flex items-center justify-between">
+        <BrandLogo />
+        <span className="font-[family-name:var(--mono)] text-[12px] text-[var(--ink-4)]">
+          {t('stepEyebrow', { current: progress.current + 1, total: progress.total })}
+        </span>
       </div>
-      <p style={{ margin: '0 0 28px', fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.5 }}>
-        {t(role === 'student' ? 'railSubStudent' : 'railSubTeacher')}
-      </p>
-
-      <div style={{ flex: 1 }}>
-        {steps.map((s, i) => {
-          const done = i < current;
-          const active = i === current;
-          return (
-            <div
-              key={s.key}
-              style={{ display: 'flex', gap: 14, padding: '10px 0', position: 'relative' }}
-            >
-              {i < steps.length - 1 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    left: 11,
-                    top: 34,
-                    bottom: -10,
-                    width: 2,
-                    background: done ? 'var(--gold-2)' : 'var(--rule)',
-                  }}
-                />
-              )}
-              <StepDot done={done} active={active} index={i} />
-              <div style={{ paddingTop: 2 }}>
-                <div
-                  style={{
-                    fontSize: 13,
-                    fontWeight: active ? 500 : 400,
-                    color: active ? 'var(--ink)' : done ? 'var(--ink-3)' : 'var(--ink-4)',
-                  }}
-                >
-                  {t(`steps.${stepMessageKey(s.key, role)}.title`)}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 2 }}>
-                  {t(`steps.${stepMessageKey(s.key, role)}.sub`)}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div
-        style={{ fontSize: 11, color: 'var(--ink-4)', fontFamily: 'var(--mono)', marginTop: 16 }}
-      >
-        {t('railProgress', {
-          current: current + 1,
-          total: steps.length,
-          seconds: estimateSecondsLeft(steps.length, current),
-        })}
+      <div aria-hidden="true" className="mt-3 flex gap-1.5">
+        {progress.keys.map((key, i) => (
+          <span
+            key={key}
+            className={cn(
+              'h-0.5 flex-1 rounded-full',
+              i < progress.current && 'bg-[var(--ink)]',
+              i === progress.current && 'bg-[var(--gold)]',
+              i > progress.current && 'bg-[var(--rule)]'
+            )}
+          />
+        ))}
       </div>
     </div>
+  );
+};
+
+export const OnboardingRail = ({
+  progress,
+  role,
+}: {
+  progress: WizardProgress;
+  role: OnboardingRole | null;
+}) => {
+  const t = useTranslations('Onboarding');
+  const isLast = progress.current === progress.total - 1;
+  return (
+    <aside className="flex flex-col border-b border-[var(--rule)] bg-[var(--paper)] px-[18px] py-3.5 lg:border-b-0 lg:border-r lg:px-[26px] lg:py-7">
+      <CompactHeader progress={progress} />
+
+      <div className="hidden flex-1 flex-col lg:flex">
+        <BrandLogo />
+        <div className="mt-2 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
+          {t(roleLabelKey(role))}
+        </div>
+        <h2 className="mb-1.5 mt-[22px] font-[family-name:var(--serif)] text-[26px] font-normal leading-[1.15] tracking-[-0.02em]">
+          {t.rich('railTitle', {
+            em: (chunks) => <em className="italic text-[var(--gold-2)]">{chunks}</em>,
+          })}
+        </h2>
+        <p className="m-0 text-[13px] leading-normal text-[var(--ink-3)]">
+          {t(role === 'student' ? 'railSubStudent' : 'railSubTeacher')}
+        </p>
+        <div className="mt-[26px] flex flex-1 flex-col">
+          <StepList progress={progress} role={role} />
+        </div>
+        {!isLast && (
+          <p className="m-0 mt-4 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)]">
+            {t('railProgress', {
+              current: progress.current + 1,
+              total: progress.total,
+              minutes: estimateMinutesLeft(progress.total, progress.current),
+            })}
+          </p>
+        )}
+      </div>
+    </aside>
   );
 };
