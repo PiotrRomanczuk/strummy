@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import { FormSection } from '@/components/shared/FormSection';
 import { Field } from './Field';
 import { SongFormCoverUpload } from './SongForm.CoverUpload';
 import { SongFormDuplicateWarning } from './SongForm.DuplicateWarning';
@@ -12,6 +11,7 @@ import { SongFormFieldsExternal } from './SongForm.Fields.External';
 import { SongFormFieldsIdentity } from './SongForm.Fields.Identity';
 import { SongFormFieldsLyrics } from './SongForm.Fields.Lyrics';
 import { SongFormFieldsTabs } from './SongForm.Fields.Tabs';
+import { SongFormSection } from './SongForm.Section';
 import { SongFormFieldsNotes } from './SongForm.Fields.Notes';
 import { SongFormFieldsStrumming } from './SongForm.Fields.Strumming';
 import { SongFormUltimateGuitarImport } from './SongForm.UltimateGuitarImport';
@@ -41,18 +41,13 @@ export const SongFormSections = ({
   const { values: v, set, counts } = form;
 
   return (
-    <>
+    <div className="rounded-xl border border-border bg-card p-5 max-md:border-0 max-md:bg-transparent max-md:p-0">
       <input type="hidden" name="cover_image_url" value={v.coverImageUrl ?? ''} />
       <input type="hidden" name="chords" value={v.chords.join(', ')} />
       <input type="hidden" name="strumming_pattern" value={v.strumming} />
 
       <div className="ui-wizard-step" data-wizard-step="1">
-        <FormSection
-          numeral={t('formNumeralEssentials')}
-          title={t('formSectionEssentialsTitle')}
-          count={4}
-          populated={counts.essentials}
-        >
+        <SongFormSection id="essentials" populated={counts.essentials}>
           <SongFormFieldsIdentity
             title={v.title}
             author={v.author}
@@ -74,16 +69,11 @@ export const SongFormSections = ({
             onKey={set.setKey}
             onCategory={set.setCategory}
           />
-        </FormSection>
+        </SongFormSection>
       </div>
 
       <div className="ui-wizard-step" data-wizard-step="2">
-        <FormSection
-          numeral={t('formNumeralResources')}
-          title={t('formSectionResourcesTitle')}
-          count={4}
-          populated={counts.resources}
-        >
+        <SongFormSection id="resources" populated={counts.resources}>
           <SongFormFieldsExternal
             youtubeUrl={v.youtubeUrl}
             spotifyLinkUrl={v.spotifyLinkUrl}
@@ -94,16 +84,11 @@ export const SongFormSections = ({
             onUltimateGuitarLink={set.setUltimateGuitarLink}
             onTiktokShortUrl={set.setTiktokShortUrl}
           />
-        </FormSection>
+        </SongFormSection>
       </div>
 
       <div className="ui-wizard-step" data-wizard-step="3">
-        <FormSection
-          numeral={t('formNumeralMusical')}
-          title={t('formSectionMusicalTitle')}
-          count={6}
-          populated={counts.musical}
-        >
+        <SongFormSection id="musical" populated={counts.musical}>
           <SongFormFieldsDetails
             capoFret={v.capoFret}
             tempo={v.tempo}
@@ -114,7 +99,7 @@ export const SongFormSections = ({
             onTimeSignature={set.setTimeSignature}
             onReleaseYear={set.setReleaseYear}
           />
-          <div className="ui-form-row-2" style={{ gap: 16 }}>
+          <div className="grid gap-4">
             <Field label={t('formStrummingLabel')} hint={t('formStrummingHint')}>
               <SongFormFieldsStrumming value={v.strumming} onChange={set.setStrumming} />
             </Field>
@@ -122,28 +107,21 @@ export const SongFormSections = ({
               <SongFormFieldsChords chords={v.chords} onChange={set.setChords} />
             </Field>
           </div>
-        </FormSection>
+        </SongFormSection>
       </div>
 
       <div className="ui-wizard-step" data-wizard-step="4">
-        <FormSection
-          numeral={t('formNumeralContent')}
-          title={t('formSectionContentTitle')}
-          count={4}
-          populated={counts.content}
-        >
+        <SongFormSection id="content" populated={counts.content}>
           <SongFormUltimateGuitarImport onApply={form.applyUltimateGuitar} />
-          <div style={{ marginBottom: 16 }}>
+          <div className="mb-4">
             <SongFormFieldsLyrics
               value={v.lyrics}
               onChange={set.setLyrics}
               error={errors.lyrics_with_chords}
             />
           </div>
-          <div className="mb-4">
+          <div className="mb-4 grid gap-4 md:grid-cols-2">
             <SongFormFieldsTabs value={v.tabs} onChange={set.setTabs} error={errors.tab_notation} />
-          </div>
-          <div style={{ marginBottom: 16 }}>
             <SongFormFieldsNotes
               notes={v.notes}
               notesError={errors.notes}
@@ -168,8 +146,8 @@ export const SongFormSections = ({
               songId={songId}
             />
           </Field>
-        </FormSection>
+        </SongFormSection>
       </div>
-    </>
+    </div>
   );
 };
