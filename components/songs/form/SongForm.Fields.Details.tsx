@@ -1,26 +1,15 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Field } from './Field';
-import { filled, songMonoInput } from './song-form.styles';
 
 const toNumberOrNull = (value: string): number | null => {
   if (value.trim() === '') return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
-};
-
-const stepBtn: CSSProperties = {
-  width: 28,
-  height: 28,
-  flexShrink: 0,
-  border: '1px solid var(--rule)',
-  background: 'var(--card)',
-  borderRadius: 8,
-  cursor: 'pointer',
-  color: 'var(--ink-3)',
 };
 
 type Props = {
@@ -44,58 +33,49 @@ export const SongFormFieldsDetails = (p: Props) => {
     placeholder: string,
     range: [number, number]
   ) => (
-    <input
+    <Input
       name={name}
       type="number"
       min={range[0]}
       max={range[1]}
       placeholder={placeholder}
-      style={filled(songMonoInput, value !== null)}
+      className="font-mono"
       value={value ?? ''}
       onChange={(e) => onChange(toNumberOrNull(e.target.value))}
     />
   );
 
   return (
-    <div className="ui-form-row-4" style={{ gap: 16, marginBottom: 16 }}>
+    <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
       <Field label={t('formLabelCapoFret')} hint="0–20">
         <input type="hidden" name="capo_fret" value={p.capoFret ?? ''} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
+        <div className="flex items-center gap-2">
+          <Button
             type="button"
-            style={stepBtn}
+            variant="secondary"
+            size="icon-sm"
             className="ui-tap"
             aria-label={t('formDecreaseCapoFretAria')}
             onClick={() => p.onCapoFret(Math.max(0, (p.capoFret ?? 0) - 1))}
           >
             −
-          </button>
+          </Button>
           <div
             aria-live="polite"
-            style={{
-              flex: 1,
-              textAlign: 'center',
-              fontFamily: 'var(--serif)',
-              fontSize: 22,
-              fontWeight: 500,
-              padding: '3px 0',
-              background: p.capoFret ? 'var(--gold-tint)' : 'var(--card)',
-              border: `1px solid ${p.capoFret ? 'var(--gold-dim)' : 'var(--rule)'}`,
-              borderRadius: 8,
-              color: p.capoFret ? 'var(--gold-2)' : 'var(--ink-4)',
-            }}
+            className="min-h-11 flex-1 content-center rounded-lg border border-input bg-background text-center font-mono text-base"
           >
             {p.capoFret ?? 0}
           </div>
-          <button
+          <Button
             type="button"
-            style={stepBtn}
+            variant="secondary"
+            size="icon-sm"
             className="ui-tap"
             aria-label={t('formIncreaseCapoFretAria')}
             onClick={() => p.onCapoFret(Math.min(20, (p.capoFret ?? 0) + 1))}
           >
             +
-          </button>
+          </Button>
         </div>
       </Field>
       <Field label={t('formLabelTempo')}>

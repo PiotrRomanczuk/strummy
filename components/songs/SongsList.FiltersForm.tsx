@@ -33,6 +33,7 @@ const Field = ({
  * The four selects of the toolbar: key, technique, difficulty measured from the
  * recording, and one sort select with all ten orderings. Each one applies the
  * moment it changes (a push, so Back undoes it); there is no Apply button.
+ * The selects are controlled, so clearing the filters or going Back resets them.
  * Title search and the author field live in their own components.
  */
 export const SongsListFiltersForm = ({ filters }: Props) => {
@@ -48,11 +49,11 @@ export const SongsListFiltersForm = ({ filters }: Props) => {
         <select
           name="key"
           aria-label={t('filterByKeyAria')}
-          defaultValue={filters.key ?? ''}
+          value={filters.key ?? ''}
           onChange={(e) => apply({ key: e.target.value || undefined })}
           className={filterControl}
         >
-          <option value="">{t('filterKeyLabel')}</option>
+          <option value="">{t('filterAnyOption')}</option>
           {KEYS.map((k) => (
             <option key={k} value={k}>
               {k}
@@ -64,7 +65,7 @@ export const SongsListFiltersForm = ({ filters }: Props) => {
         <select
           name="technique"
           aria-label={t('filterByTechniqueAria')}
-          defaultValue={filters.technique ?? ''}
+          value={filters.technique ?? ''}
           onChange={(e) =>
             apply({ technique: isMainTechnique(e.target.value) ? e.target.value : undefined })
           }
@@ -82,7 +83,7 @@ export const SongsListFiltersForm = ({ filters }: Props) => {
         <select
           name="difficulty"
           aria-label={t('filterByDifficultyAria')}
-          defaultValue={filters.difficulty ?? ''}
+          value={filters.difficulty ?? ''}
           onChange={(e) =>
             apply({ difficulty: isDifficultyFilter(e.target.value) ? e.target.value : undefined })
           }
