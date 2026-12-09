@@ -6,7 +6,7 @@ import type { SongCard } from '@/lib/music-theory/song-card';
 import { BACKING_DEFAULT_RATE } from '@/lib/music-theory/song-card-backing';
 import { strumOfBar, type CardReview } from '@/lib/music-theory/song-card-review';
 
-import type { CardSource, CardStart } from './song-card-link.helpers';
+import type { CardSource, CardStart } from '../song-card-link.helpers';
 import { useBackingClock } from './useBackingClock';
 import { useYouTubeClock } from './useYouTubeClock';
 

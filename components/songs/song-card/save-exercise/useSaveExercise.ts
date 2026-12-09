@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { createSongExercise } from '@/app/actions/song-exercises';
 import type { ExerciseKind } from '@/schemas/SongExerciseSchema';
 
-import type { CardSource } from './song-card-link.helpers';
+import type { CardSource } from '../song-card-link.helpers';
 
 type Props = {
   songId: string;

@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/dialog';
 
 import { SaveExerciseForm } from './SongCardView.SaveExercise.Form';
-import { groupClass as group, optionClass as option } from './SongCardView.Tempo';
-import type { CardSource } from './song-card-link.helpers';
+import { groupClass as group, optionClass as option } from '../SongCardView.Tempo';
+import type { CardSource } from '../song-card-link.helpers';
 import { useSaveExercise } from './useSaveExercise';
 
 type Props = {

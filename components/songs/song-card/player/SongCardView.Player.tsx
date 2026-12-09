@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 
-import { cardSection, eyebrow, hint } from './song-card.styles';
+import { cardSection, eyebrow, hint } from '../song-card.styles';
 import type { YouTubeClock } from './useYouTubeClock';
 
 // The YouTube element only exists in the browser.

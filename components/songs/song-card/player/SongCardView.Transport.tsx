@@ -4,8 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { formatClock } from './song-card.helpers';
-import { groupClass as group, optionClass as option } from './SongCardView.Tempo';
+import { formatClock } from '../song-card.helpers';
+import { groupClass as group, optionClass as option } from '../SongCardView.Tempo';
 
 type Props = {
   time: number;

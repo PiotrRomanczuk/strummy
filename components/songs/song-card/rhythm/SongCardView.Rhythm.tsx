@@ -5,10 +5,10 @@ import { useTranslations } from 'next-intl';
 import type { SongCard } from '@/lib/music-theory/song-card';
 import type { CardPosition, StrumMark } from '@/lib/music-theory/song-card-clock';
 
-import { chordCells, countCells, describeCells, strumCells } from './song-card-grid.helpers';
-import { cardSection, hint, sectionTitle } from './song-card.styles';
-import { groupClass, optionClass } from './SongCardView.Tempo';
-import { SongCardGridRow } from './SongCardView.GridRow';
+import { chordCells, countCells, describeCells, strumCells } from '../grid/song-card-grid.helpers';
+import { cardSection, hint, sectionTitle } from '../song-card.styles';
+import { groupClass, optionClass } from '../SongCardView.Tempo';
+import { SongCardGridRow } from '../grid/SongCardView.GridRow';
 import { SongCardGroove } from './SongCardView.Groove';
 import { SongCardStrumEditor } from './SongCardView.StrumEditor';
 

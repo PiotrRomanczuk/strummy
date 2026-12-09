@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 import type { SongCard } from '@/lib/music-theory/song-card';
 import { chordAt, type CardPosition } from '@/lib/music-theory/song-card-clock';
 
-import { formatClock, partNameKey, shownBars } from './song-card.helpers';
-import { cardSection, eyebrow, hint, sectionTitle } from './song-card.styles';
+import { formatClock, partNameKey, shownBars } from '../song-card.helpers';
+import { cardSection, eyebrow, hint, sectionTitle } from '../song-card.styles';
 import { SongCardBar } from './SongCardView.Bar';
 
 type Props = {

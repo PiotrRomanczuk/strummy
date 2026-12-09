@@ -6,7 +6,7 @@ import { MASTERED_TEMPO_PERCENT } from '@/lib/services/song-part-progress.helper
 
 import type { ProgressRow } from './song-card-progress.helpers';
 import { TEMPO_CHOICES } from './song-card-progress.helpers';
-import { usePartName } from './usePartName';
+import { usePartName } from '../usePartName';
 
 type Props = {
   row: ProgressRow;

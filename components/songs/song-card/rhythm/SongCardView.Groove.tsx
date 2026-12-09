@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl';
 
 import type { CardPart } from '@/lib/music-theory/song-card';
 
-import { DRUM_LABEL, GROOVE_LABEL, lookup, SUBDIVISION } from '../SongMapCard.Detail';
-import { bassCells, describeCells, hitCells } from './song-card-grid.helpers';
-import { eyebrow, hint } from './song-card.styles';
-import { SongCardGridRow } from './SongCardView.GridRow';
+import { DRUM_LABEL, GROOVE_LABEL, lookup, SUBDIVISION } from '../../SongMapCard.Detail';
+import { bassCells, describeCells, hitCells } from '../grid/song-card-grid.helpers';
+import { eyebrow, hint } from '../song-card.styles';
+import { SongCardGridRow } from '../grid/SongCardView.GridRow';
 
 type Props = { part: CardPart; bar: number; slot: number };
 

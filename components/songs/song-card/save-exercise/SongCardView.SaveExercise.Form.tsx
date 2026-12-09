@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { EXERCISE_KINDS, EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX } from '@/schemas/SongExerciseSchema';
 
-import { groupClass, optionClass } from './SongCardView.Tempo';
+import { groupClass, optionClass } from '../SongCardView.Tempo';
 import type { useSaveExercise } from './useSaveExercise';
 
 const fieldLabel = 'font-mono text-[11px] uppercase tracking-[.12em] text-[var(--ink-4)]';

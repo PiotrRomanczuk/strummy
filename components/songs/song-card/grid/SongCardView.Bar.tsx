@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { SLOTS_PER_BAR } from '@/lib/music-theory/song-card-clock';
 
-import { chordLabel } from './song-card.helpers';
+import { chordLabel } from '../song-card.helpers';
 
 type Props = {
   /** 0-based bar of the song. */

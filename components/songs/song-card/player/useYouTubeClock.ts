@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import { nearestRate, practiceRates } from './song-card-link.helpers';
+import { nearestRate, practiceRates } from '../song-card-link.helpers';
 
 /**
  * loading → ready; unavailable when YouTube refuses to play the video here; failed when the player has not loaded
