@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ustawienia: preferencje powiadomień (design v2)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1b19;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f3f0ea;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .note {
+        background: #fbf3d9;
+        border: 1px solid #e6d28a;
+        padding: 0.6rem 0.9rem;
+        border-radius: 8px;
+      }
+      li {
+        margin: 0.25rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ustawienia: preferencje powiadomień</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2820 · trasa <code>/dashboard/settings/notifications</code> ·
+        zależy od PR #1442</em
+      >
+    </p>
+
+    <p class="note">
+      Raport bez zrzutów ekranu: serwer deweloperski w worktree nie startuje (node_modules jest
+      dowiązaniem do głównego checkoutu). Zrzuty do dodania przy przeglądzie na <code>test</code>.
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Karta zbiorcza: „n z m włączonych · wszystkie przychodzą e-mailem” i przełącznik zbiorczy;
+        kanał powiedziany raz, bez odznaki w każdym wierszu.
+      </li>
+      <li>
+        Karty kategorii (<code>SettingsCard</code>) z wierszami: etykieta, opis, przełącznik.
+        Usunięte twarde kolory i klasy <code>dark:*-dark</code>.
+      </li>
+      <li>
+        Typy filtrowane po roli: mapa <code>NOTIFICATION_TYPE_AUDIENCE</code> w
+        <code>types/notifications.ts</code> (dopisana na końcu). Licznik liczy tylko widoczne typy;
+        kategoria bez pozycji znika.
+      </li>
+      <li>
+        Stany: szkielet ładowania, błąd odczytu z przyciskiem „Spróbuj ponownie”, błąd zapisu
+        (przełącznik wraca, komunikat po polsku), pusty stan.
+      </li>
+      <li>
+        Hook zwraca flagi <code>loadFailed</code> / <code>saveFailed</code> zamiast surowych
+        angielskich komunikatów serwera.
+      </li>
+      <li>Tytuł strony po polsku; usunięty <code>style={{ maxWidth: 720 }}</code>.</li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Uczeń: <code>/dashboard/settings/notifications</code> → brak „Podsumowanie dnia”, „Konflikty
+        kalendarza”, „Wygasająca integracja”, „Błędy systemowe”; licznik liczy tylko widoczne.
+      </li>
+      <li>Nauczyciel: widzi trzy typy nauczyciela, nie widzi „Błędów systemowych”.</li>
+      <li>Admin: widzi wszystko.</li>
+      <li>
+        Przełącz pozycję przy wyłączonej sieci (DevTools → Offline): przełącznik wraca, pojawia się
+        komunikat o błędzie zapisu.
+      </li>
+      <li>
+        Przełącznik zbiorczy i link „Wypisz ze wszystkich” działają; telefon 390 px: wiersze nie
+        wychodzą poza kartę.
+      </li>
+    </ol>
+
+    <h2>Decyzja dla Piotra</h2>
+    <p class="note">
+      Lista typów ukrytych przed uczniem (<code>teacher_daily_summary</code>,
+      <code>calendar_conflict_alert</code>, <code>webhook_expiration_notice</code>,
+      <code>admin_error_alert</code>) to propozycja designu do potwierdzenia. Zmiana dotyczy tylko
+      widoku; wysyłka i wiersze w bazie bez zmian.
+    </p>
+
+    <h2>Bramki</h2>
+    <ul>
+      <li>
+        Jest: 15 testów w <code>components/settings/notification-preferences</code> (filtr 3 ról,
+        licznik, błędy, cofnięcie) zielone.
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>check:lint-baseline</code>,
+        <code>check:structure</code>, <code>check-gates.mjs</code> bez nowych ostrzeżeń.
+      </li>
+    </ul>
+  </body>
+</html>
