@@ -15,6 +15,22 @@ components/<domain>/<feature>/        # directories are ALWAYS kebab-case
 └── feature.helpers.ts                # Support module: kebab-subject.role.ts
 ```
 
+**Sub-features get sub-directories** (owner decision 2026-12-09). A feature
+directory holds at most **15** modules (tests not counted). When a part of the
+feature has its own hook, helpers or several sub-components (a player, a
+progress panel, a save dialog), it moves into a kebab-case sub-directory and
+takes its hook, helpers and tests with it — hooks stay beside the component that
+uses them, never in a separate `hooks/` folder of the feature. App-wide hooks
+only live in `/hooks`. Enforced: `C26` in `npm run check:structure`.
+
+```
+components/songs/song-card/
+├── index.ts, SongCardView.tsx
+├── player/         SongCardView.Player.tsx, useCardPlayback.ts, useYouTubeClock.ts …
+├── progress/       SongCardProgress.tsx, useSongPartProgress.ts …
+└── save-exercise/  SongCardView.SaveExercise.tsx, useSaveExercise.ts …
+```
+
 ## File Naming (ONE convention — enforced by C6)
 
 Every file under `components/` matches exactly one of these five shapes. There

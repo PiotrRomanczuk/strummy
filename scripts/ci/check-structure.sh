@@ -640,6 +640,29 @@ fi
 [ "$c25" = "0" ] && ok "none"
 
 # ---------------------------------------------------------------------------
+# C26 — a components/ directory holds at most C26_MAX modules.  [report]
+#
+# Incident (2026-12-09, owner review): components/songs/song-card/ had 39
+# modules flat — player clock, grid, capo, progress, save-as-exercise and review
+# hooks, helpers and sub-components side by side. Hooks belong next to the
+# component that uses them (code-style.md), but a sub-feature with its own
+# hook/helpers gets its own kebab-case sub-directory. Tests are not counted.
+# One finding per module over the limit, so a directory cannot keep growing.
+# ---------------------------------------------------------------------------
+hdr "C26 components/ directory size (max modules per directory)"
+c26=0
+C26_MAX=15
+while read -r n d; do
+  [ "$n" -le "$C26_MAX" ] && continue
+  for k in $(seq $((C26_MAX + 1)) "$n"); do
+    warn "C26 $d#$k" "$d — $n modules, max $C26_MAX: split sub-features into kebab-case sub-directories (hooks stay beside their component)"
+  done
+  c26=$((c26+1))
+done < <(git ls-files 'components/**' 2>/dev/null | grep -E '\.(ts|tsx)$' | grep -vE '\.(test|spec)\.tsx?$' \
+  | grep -v '^components/ui/' | xargs -n1 dirname | sort | uniq -c)
+[ "$c26" = "0" ] && ok "none"
+
+# ---------------------------------------------------------------------------
 if [ "$UPDATE" = "1" ]; then
   sort -u "$NEWFILE" > "$BASELINE"
   printf '\n%sBaseline updated: %d accepted finding(s) in %s%s\n' \
