@@ -3146,6 +3146,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Export CSV",
+    "emptyRepertoire": {
+      "title": "The library has no songs yet.",
+      "action": "Add a song"
+    },
     "views": "Views",
     "view": {
       "overview": "Overview",
@@ -3241,6 +3245,7 @@
       "students": "Students",
       "studentsHint": "Students with the song in their repertoire",
       "showRest": "Show the other {count}",
+      "downloadCsv": "Download CSV",
       "recording": {
         "title": "No recording",
         "todo": "Add a YouTube link when editing the song."
@@ -3498,7 +3503,7 @@
       },
       "aiRule": "Proposals",
       "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
-      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
+      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app. It is run for the whole repertoire; new proposals show up here.",
       "ai": {
         "field": {
           "category": "genre",

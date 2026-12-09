@@ -3149,6 +3149,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Eksport CSV",
+    "emptyRepertoire": {
+      "title": "W bibliotece nie ma jeszcze utworów.",
+      "action": "Dodaj utwór"
+    },
     "views": "Widoki",
     "view": {
       "overview": "Przegląd",
@@ -3244,6 +3248,7 @@
       "students": "Uczniów",
       "studentsHint": "Uczniów z tą piosenką w repertuarze",
       "showRest": "Pokaż pozostałe {count}",
+      "downloadCsv": "Pobierz CSV",
       "recording": {
         "title": "Brak nagrania",
         "todo": "Dodaj link do YouTube w edycji piosenki."
@@ -3501,7 +3506,7 @@
       },
       "aiRule": "Propozycje",
       "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, inne utwory wykonawcy albo Deezera, czekają na decyzję.",
-      "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja:",
+      "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja. Uruchamia się ją dla całego repertuaru; nowe propozycje pojawią się tutaj.",
       "ai": {
         "field": {
           "category": "gatunek",
