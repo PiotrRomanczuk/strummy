@@ -2899,7 +2899,17 @@
       "cancel": "Cancel",
       "label": "Presets",
       "remove": "Delete preset {name}",
-      "saveFailed": "Could not save the preset."
+      "saveFailed": "Could not save the preset.",
+      "listFailed": "Could not load your presets.",
+      "removeFailed": "Could not delete the preset.",
+      "retry": "Retry",
+      "dismiss": "Dismiss",
+      "empty": "You have no presets yet. Set up the fretboard and choose “Save preset”.",
+      "nameLabel": "Preset name",
+      "count": "{count} / {max}",
+      "deleteTitle": "Delete preset “{name}”?",
+      "deleteBody": "The preset disappears from the list. The fretboard stays as it is.",
+      "deleteConfirm": "Delete"
     }
   },
   "FretboardPublic": {

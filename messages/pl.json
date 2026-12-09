@@ -2899,7 +2899,17 @@
       "cancel": "Anuluj",
       "label": "Presety",
       "remove": "Usuń preset {name}",
-      "saveFailed": "Nie udało się zapisać presetu."
+      "saveFailed": "Nie udało się zapisać presetu.",
+      "listFailed": "Nie udało się wczytać presetów.",
+      "removeFailed": "Nie udało się usunąć presetu.",
+      "retry": "Ponów",
+      "dismiss": "Zamknij",
+      "empty": "Nie masz jeszcze presetów. Ustaw gryf i wybierz „Zapisz preset”.",
+      "nameLabel": "Nazwa presetu",
+      "count": "{count} / {max}",
+      "deleteTitle": "Usunąć preset „{name}”?",
+      "deleteBody": "Preset zniknie z listy. Gryf zostanie bez zmian.",
+      "deleteConfirm": "Usuń"
     }
   },
   "FretboardPublic": {

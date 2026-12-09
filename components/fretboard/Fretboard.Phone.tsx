@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { FretboardBoard } from './Fretboard.Board';
 import { FretboardInfoPanel } from './Fretboard.InfoPanel';
 import { FretboardMobileBar, FretboardMobileNotes } from './Fretboard.MobileBar';
+import { FretboardPresets } from './Fretboard.Presets';
 import { PlayButton } from './Fretboard.Playback';
 import { KeyGrid } from './Fretboard.Selectors';
 import { FretboardSettingsSheet } from './Fretboard.Sheet';
@@ -20,6 +21,7 @@ export const FretboardPhone = ({ fb }: { fb: FretboardExplorerApi }) => {
     <div className="min-h-full bg-[var(--ivory)] px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] text-[13px] leading-[1.4] text-[var(--ink)]">
       <FretboardMobileBar fb={fb} isOpen={isSheetOpen} onOpen={() => setIsSheetOpen(true)} />
       <div className="flex min-w-0 flex-col gap-[18px]">
+        {fb.variant === 'dashboard' && <FretboardPresets fb={fb} />}
         <FretboardBoard fb={fb} />
         <FretboardMobileNotes fb={fb} />
         <KeyGrid
