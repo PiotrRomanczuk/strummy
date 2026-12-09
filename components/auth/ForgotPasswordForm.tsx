@@ -1,15 +1,12 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { resetPassword } from '@/app/auth/actions';
 import { Button } from '@/components/ui/button';
 import { AuthField } from './AuthField';
 import FormAlert from '@/components/shared/FormAlert';
-import { ForgotPasswordSchema } from '@/schemas/AuthSchema';
 import { AuthAccent, AuthHeader } from './AuthLayout';
 import { ForgotPasswordSent } from './ForgotPasswordForm.Sent';
-import { translateAuthMessage } from './auth-messages.helpers';
+import { useForgotPassword } from './useForgotPassword';
 
 interface ForgotPasswordFormProps {
   onSuccess?: () => void;
@@ -17,75 +14,22 @@ interface ForgotPasswordFormProps {
 
 export default function ForgotPasswordForm({ onSuccess }: ForgotPasswordFormProps) {
   const t = useTranslations('Auth');
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const form = useForgotPassword(onSuccess);
 
-  const getFieldError = (): string | null => {
-    if (!touched) return null;
-
-    const result = ForgotPasswordSchema.safeParse({ email });
-    if (result.success) return null;
-
-    return translateAuthMessage(t, result.error.issues[0]?.message || 'Invalid email');
-  };
-
-  const fieldError = getFieldError();
-
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-    setError(null); // Clear form-level error
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setTouched(true);
-
-    const result = ForgotPasswordSchema.safeParse({ email });
-    if (!result.success) {
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setSuccess(false);
-
-    const resetResult = await resetPassword(email);
-
-    setLoading(false);
-
-    if (resetResult.error) {
-      setError(translateAuthMessage(t, resetResult.error));
-      return;
-    }
-
-    setSuccess(true);
-    if (onSuccess) {
-      onSuccess();
-    }
-  };
-
-  if (success) {
+  if (form.success) {
     return (
       <ForgotPasswordSent
-        email={email}
-        isResending={loading}
-        onResend={async () => {
-          setLoading(true);
-          const resend = await resetPassword(email);
-          setLoading(false);
-          setError(resend.error ? translateAuthMessage(t, resend.error) : null);
-        }}
-        error={error}
-        onChangeEmail={() => setSuccess(false)}
+        email={form.email}
+        isResending={form.loading}
+        onResend={form.resend}
+        error={form.error}
+        onChangeEmail={form.editEmail}
       />
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form onSubmit={form.submit} className="flex flex-col gap-5">
       <AuthHeader
         eyebrow={t('forgotEyebrow')}
         title={
@@ -95,42 +39,22 @@ export default function ForgotPasswordForm({ onSuccess }: ForgotPasswordFormProp
         }
         subtitle={t('forgotSubtitle')}
       />
-
+      {form.error && <FormAlert type="error" message={form.error} />}
       <AuthField
         id="email"
         label={t('email')}
         type="email"
-        value={email}
-        onChange={handleEmailChange}
-        onBlur={() => setTouched(true)}
+        value={form.email}
+        onChange={form.changeEmail}
+        onBlur={form.touch}
         required
-        placeholder="you@example.com"
-        error={fieldError ?? undefined}
+        readOnly={form.loading}
+        placeholder={t('emailPlaceholder')}
+        error={form.fieldError ?? undefined}
       />
-
-      {error && <FormAlert type="error" message={error} />}
-
-      <Button type="submit" size="lg" className="w-full" loading={loading}>
-        {loading ? t('sending') : t('sendResetLink')}
+      <Button type="submit" size="lg" className="w-full" loading={form.loading}>
+        {form.loading ? t('sending') : t('sendResetLink')}
       </Button>
-
-      <p
-        style={{
-          margin: 0,
-          paddingTop: 18,
-          borderTop: '1px solid var(--rule)',
-          textAlign: 'center',
-          fontSize: 12,
-          color: 'var(--ink-4)',
-        }}
-      >
-        <a
-          href="/sign-in"
-          style={{ color: 'var(--gold-2)', fontWeight: 500, textDecoration: 'none' }}
-        >
-          {t('backToSignIn')}
-        </a>
-      </p>
     </form>
   );
 }
