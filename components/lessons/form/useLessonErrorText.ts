@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { lessonErrorRefs } from './lesson-form.errors';
+import { lessonErrorRefs } from './lesson-form-errors.helpers';
 
 /** Returns a function turning a server error string into text in the user's language. */
 export function useLessonErrorText(): (message: string) => string {

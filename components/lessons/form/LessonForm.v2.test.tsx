@@ -9,7 +9,7 @@ import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { LessonForm } from './LessonForm';
-import { lessonErrorRefs } from './lesson-form.errors';
+import { lessonErrorRefs } from './lesson-form-errors.helpers';
 import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edit';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 
