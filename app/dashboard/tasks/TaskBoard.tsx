@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import type { TaskRow } from '@/app/actions/tasks';
 import { TaskBoardAddForm } from './TaskBoard.AddForm';
 import { TaskBoardColumn } from './TaskBoard.Column';
@@ -23,33 +23,28 @@ export const TaskBoard = ({ initialTasks }: Props) => {
 
   return (
     <div>
-      <div className="mt-4 flex items-center justify-between gap-3 md:justify-end">
-        {!isAdding && <Button onClick={() => setIsAdding(true)}>{t('new')}</Button>}
-      </div>
+      <ListPageHeader
+        eyebrow={t('eyebrow')}
+        title={t('title')}
+        subtitle={t('subtitle')}
+        action={isAdding ? undefined : { label: t('new'), onClick: () => setIsAdding(true) }}
+      />
       {isAdding && <TaskBoardAddForm onAdd={add} onClose={() => setIsAdding(false)} />}
 
       <div role="tablist" aria-label={t('tabsLabel')} className="mt-4 flex gap-1 md:hidden">
-        {TASK_STATUSES.map((status) => {
-          const isActive = status === activeStatus;
-          const count = tasks.filter((x) => x.status === status).length;
-          return (
-            <button
-              key={status}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveStatus(status)}
-              className={cn(
-                'min-h-11 flex-1 rounded-lg border px-2 text-[13px] focus-visible:outline-2 focus-visible:outline-[var(--gold)]',
-                isActive
-                  ? 'border-[var(--ink)] bg-[var(--card)] font-medium text-[var(--ink)]'
-                  : 'border-[var(--rule)] text-[var(--ink-3)]'
-              )}
-            >
-              {t(`status.${STATUS_KEY[status]}`)} · {count}
-            </button>
-          );
-        })}
+        {TASK_STATUSES.map((status) => (
+          <Button
+            key={status}
+            type="button"
+            role="tab"
+            aria-selected={status === activeStatus}
+            variant={status === activeStatus ? 'outline' : 'ghost'}
+            onClick={() => setActiveStatus(status)}
+            className="flex-1"
+          >
+            {t(`status.${STATUS_KEY[status]}`)} · {tasks.filter((x) => x.status === status).length}
+          </Button>
+        ))}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -10,6 +10,8 @@ interface ListPageHeaderAction {
 }
 
 interface ListPageHeaderProps {
+  /** Small mono line above the title. */
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   count?: number;
@@ -19,6 +21,7 @@ interface ListPageHeaderProps {
 }
 
 export function ListPageHeader({
+  eyebrow,
   title,
   subtitle,
   count,
@@ -31,7 +34,14 @@ export function ListPageHeader({
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
-        <h1 className="font-serif font-normal text-[34px] tracking-[-0.02em] leading-none">{title}</h1>
+        {eyebrow && (
+          <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="font-serif font-normal text-[34px] tracking-[-0.02em] leading-none">
+          {title}
+        </h1>
         {subtitle ? (
           <div className="text-muted-foreground text-[13px] mt-1.5">{subtitle}</div>
         ) : count !== undefined ? (
@@ -42,17 +52,26 @@ export function ListPageHeader({
       </div>
       <div className="flex items-center gap-2">
         {extraActions}
-        {action && (
-          action.href ? (
-            <Button asChild className="gap-2 bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/10">
-              <Link href={action.href}><Icon className="h-4 w-4" />{action.label}</Link>
+        {action &&
+          (action.href ? (
+            <Button
+              asChild
+              className="gap-2 bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/10"
+            >
+              <Link href={action.href}>
+                <Icon className="h-4 w-4" />
+                {action.label}
+              </Link>
             </Button>
           ) : (
-            <Button onClick={action.onClick} className="gap-2 bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/10">
-              <Icon className="h-4 w-4" />{action.label}
+            <Button
+              onClick={action.onClick}
+              className="gap-2 bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/10"
+            >
+              <Icon className="h-4 w-4" />
+              {action.label}
             </Button>
-          )
-        )}
+          ))}
       </div>
     </div>
   );

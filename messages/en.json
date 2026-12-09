@@ -4619,7 +4619,7 @@
     "title": "My tasks",
     "eyebrow": "Only for you",
     "subtitle": "Your own to-do list. Nobody else can see it.",
-    "new": "+ New task",
+    "new": "New task",
     "titleLabel": "Task title",
     "titlePlaceholder": "What needs to be done?",
     "add": "Add",

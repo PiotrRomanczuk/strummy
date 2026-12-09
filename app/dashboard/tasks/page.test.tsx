@@ -36,6 +36,5 @@ describe('TasksPage', () => {
     jest.mocked(getTasks).mockResolvedValue([{ id: 't1' }] as never);
     render(await TasksPage());
     expect(screen.getByTestId('board')).toHaveTextContent('1');
-    expect(screen.getByRole('heading', { level: 1, name: 'My tasks' })).toBeInTheDocument();
   });
 });

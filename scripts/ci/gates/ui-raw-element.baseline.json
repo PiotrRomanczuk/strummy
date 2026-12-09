@@ -1,17 +1,11 @@
 {
-  "count": 447,
+  "count": 441,
   "items": [
     "app/auth/verify-email-success/page.tsx#1",
     "app/dashboard/admin/prompts/PromptsClient.tsx#1",
     "app/dashboard/admin/prompts/PromptsClient.tsx#2",
     "app/dashboard/admin/prompts/PromptsClient.tsx#3",
     "app/dashboard/admin/prompts/PromptsClient.tsx#4",
-    "app/dashboard/tasks/TaskBoard.tsx#1",
-    "app/dashboard/tasks/TaskBoard.tsx#2",
-    "app/dashboard/tasks/TaskBoard.tsx#3",
-    "app/dashboard/tasks/TaskBoard.tsx#4",
-    "app/dashboard/tasks/TaskBoard.tsx#5",
-    "app/dashboard/tasks/TaskBoard.tsx#6",
     "components/admin/admin-bar/AdminBar.tsx#1",
     "components/admin/logs/SystemLogsTable.Row.tsx#1",
     "components/admin/logs/SystemLogsTable.Row.tsx#2",

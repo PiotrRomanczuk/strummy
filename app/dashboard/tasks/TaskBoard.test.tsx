@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { NextIntlClientProvider } from 'next-intl';
+import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 
 import plMessages from '@/messages/pl.json';
@@ -25,14 +26,32 @@ function renderBoard(tasks: TaskRow[]) {
   );
 }
 
+// Radix Select needs these pointer/scroll APIs, which jsdom lacks.
+beforeAll(() => {
+  window.HTMLElement.prototype.hasPointerCapture = () => false;
+  window.HTMLElement.prototype.setPointerCapture = () => undefined;
+  window.HTMLElement.prototype.releasePointerCapture = () => undefined;
+  window.HTMLElement.prototype.scrollIntoView = () => undefined;
+});
+
+async function pickStatus(title: string, option: string) {
+  await userEvent.click(screen.getByRole('combobox', { name: `Status sprawy: ${title}` }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
+}
+
 beforeEach(() => jest.clearAllMocks());
 
 describe('TaskBoard', () => {
+  it('renders the page title through the shared header', () => {
+    renderBoard([]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Moje sprawy' })).toBeInTheDocument();
+  });
+
   it('adds a task in place and closes the form', async () => {
     jest.mocked(createTask).mockResolvedValue({ task: row('n1', 'Zamówić struny') });
     renderBoard([]);
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Nowa sprawa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nowa sprawa' }));
     fireEvent.change(screen.getByLabelText('Tytuł sprawy'), {
       target: { value: ' Zamówić struny ' },
     });
@@ -51,7 +70,7 @@ describe('TaskBoard', () => {
     jest.mocked(createTask).mockResolvedValue({ error: 'demo' });
     renderBoard([]);
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Nowa sprawa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nowa sprawa' }));
     fireEvent.change(screen.getByLabelText('Tytuł sprawy'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: 'Dodaj' }));
 
@@ -65,9 +84,7 @@ describe('TaskBoard', () => {
     jest.mocked(updateTask).mockResolvedValue({ task: row('a', 'Plan', 'IN_PROGRESS') });
     renderBoard([row('a', 'Plan')]);
 
-    fireEvent.change(screen.getByLabelText('Status sprawy: Plan'), {
-      target: { value: 'IN_PROGRESS' },
-    });
+    await pickStatus('Plan', 'W toku');
 
     const column = screen.getByRole('region', { name: 'W toku' });
     expect(within(column).getByText('Plan')).toBeInTheDocument();
@@ -79,9 +96,7 @@ describe('TaskBoard', () => {
     jest.mocked(updateTask).mockResolvedValue({ error: 'failed' });
     renderBoard([row('a', 'Plan')]);
 
-    fireEvent.change(screen.getByLabelText('Status sprawy: Plan'), {
-      target: { value: 'COMPLETED' },
-    });
+    await pickStatus('Plan', 'Zrobione');
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Nie udało się zapisać zmiany. Spróbuj ponownie.')
