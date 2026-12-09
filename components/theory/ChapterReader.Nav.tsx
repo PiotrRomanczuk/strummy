@@ -73,7 +73,7 @@ function ChapterMobileBar({
   const href = (c: ChapterNav) => `/dashboard/theory/${courseId}/${c.id}`;
 
   return (
-    <div className="sticky bottom-0 -mx-4 mt-8 flex gap-2 border-t border-[var(--rule)] bg-[var(--paper)] px-4 pb-3.5 pt-3 md:hidden">
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 mt-8 flex gap-2 border-t border-[var(--rule)] bg-[var(--paper)] px-4 pb-3.5 pt-3 md:hidden">
       {prev ? (
         <Button asChild variant="secondary" className="min-h-12 flex-1">
           <Link href={href(prev)} aria-label={`${t('chapterPrev')}: ${prev.title}`}>

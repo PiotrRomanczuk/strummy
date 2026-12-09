@@ -1910,7 +1910,6 @@
     "courseFormTitleRequiredToast": "Uzupełnij tytuł kursu",
     "courseFormCreatedToast": "Kurs utworzony!",
     "courseFormUpdatedToast": "Kurs zaktualizowany!",
-    "chapterReaderLastUpdated": "Ostatnia aktualizacja: {date}",
     "chapterPosition": "Rozdział {position} z {total}",
     "chapterProgressLabel": "Pozycja w kursie: rozdział {position} z {total}",
     "chapterEmpty": "Ten rozdział nie ma jeszcze treści.",

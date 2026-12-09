@@ -1910,7 +1910,6 @@
     "courseFormTitleRequiredToast": "Please fill in the course title",
     "courseFormCreatedToast": "Course created!",
     "courseFormUpdatedToast": "Course updated!",
-    "chapterReaderLastUpdated": "Last updated {date}",
     "chapterPosition": "Chapter {position} of {total}",
     "chapterProgressLabel": "Position in the course: chapter {position} of {total}",
     "chapterEmpty": "This chapter has no content yet.",
