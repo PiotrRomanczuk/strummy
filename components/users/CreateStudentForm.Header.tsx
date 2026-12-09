@@ -1,8 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+
+import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
+import { Button } from '@/components/ui/button';
 
 type Props = {
   /** `id` of the `<form>` the submit button belongs to. */
@@ -11,60 +13,51 @@ type Props = {
 };
 
 /**
- * Header of the "Dodaj ucznia" page. Desktop (2a): breadcrumb, title, subtitle
- * and Cancel + submit on the right. Phone (2c): a "← Uczniowie" link above the
- * title, and the same submit button pinned to the bottom, above the tab bar.
+ * Header of the "Dodaj ucznia" page: the shared form header (breadcrumb, title
+ * with a gold last word, Cancel + submit; on phones a back chevron on a sticky
+ * toolbar), plus on phones (2c) the submit pinned to the bottom, above the tab bar.
  */
 export const CreateStudentFormHeader = ({ formId, isPending }: Props) => {
   const t = useTranslations('Users');
-  const listHref = '/dashboard/users';
+  const title = t('createFormTitle');
+  const lastSpace = title.lastIndexOf(' ');
+  const submitLabel = isPending ? t('createFormSubmitPending') : t('createFormSubmitButton');
 
   return (
-    <header className="mb-5 md:mb-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-3.5 hidden items-center gap-2 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)] md:flex"
+    <>
+      <FormPageHeader
+        crumbLabel={t('createFormCrumb')}
+        crumbHref="/dashboard/users"
+        current={t('createFormCrumbCurrent')}
+        title={
+          lastSpace > 0 ? (
+            <>
+              {title.slice(0, lastSpace + 1)}
+              <FormTitleAccent>{title.slice(lastSpace + 1)}</FormTitleAccent>
+            </>
+          ) : (
+            title
+          )
+        }
+        sub={t('createFormDescription')}
+        cancelHref="/dashboard/users"
+        cancelLabel={t('cancelButton')}
+        submitLabel={submitLabel}
+        formId={formId}
+        isSaving={isPending}
+        submitTestId="create-student-submit"
+        showSubmitOnPhone={false}
+      />
+      <Button
+        type="submit"
+        form={formId}
+        disabled={isPending}
+        size="lg"
+        className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-40 shadow-lg md:hidden"
       >
-        <Link href={listHref} className="text-inherit no-underline">
-          {t('createFormCrumb')}
-        </Link>
-        <ChevronRight size={11} strokeWidth={1.6} aria-hidden="true" />
-        <span className="text-[var(--ink-2)]">{t('createFormCrumbCurrent')}</span>
-      </nav>
-      <Link
-        href={listHref}
-        className="mb-2 inline-flex min-h-11 items-center text-xs uppercase tracking-[.14em] text-[var(--ink-4)] no-underline md:hidden"
-      >
-        {t('createFormBackLink')}
-      </Link>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 font-[family-name:var(--serif)] text-[34px] leading-none font-normal tracking-[-0.02em] md:text-[40px]">
-            {t('createFormTitle')}
-          </h1>
-          <p className="mt-2 max-w-[520px] text-[17px] text-[var(--ink-3)] md:text-sm">
-            {t('createFormDescription')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <Link
-            href={listHref}
-            className="hidden items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2 text-[13px] text-[var(--ink-2)] no-underline md:inline-flex"
-          >
-            {t('cancelButton')}
-          </Link>
-          <button
-            type="submit"
-            form={formId}
-            disabled={isPending}
-            data-testid="create-student-submit"
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--ink)] px-4 py-2 text-[13px] font-medium text-[var(--paper)] disabled:cursor-wait disabled:opacity-70 max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] max-md:z-40 max-md:min-h-12 max-md:text-base max-md:shadow-lg"
-          >
-            <Check size={13} strokeWidth={2} aria-hidden="true" />
-            {isPending ? t('createFormSubmitPending') : t('createFormSubmitButton')}
-          </button>
-        </div>
-      </div>
-    </header>
+        <Check size={13} strokeWidth={2} aria-hidden="true" />
+        {submitLabel}
+      </Button>
+    </>
   );
 };
