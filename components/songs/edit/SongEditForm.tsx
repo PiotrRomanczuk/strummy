@@ -5,15 +5,17 @@ import { useTranslations } from 'next-intl';
 
 import { formStyles } from '@/components/shared/form.styles';
 import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
-import { updateSongAction, type SongEditState } from '@/app/actions/song-edit';
+import { updateSongAction } from '@/app/actions/song-edit';
+import type { SongFormState } from '@/schemas/SongFormSchema';
 import type { SongLevel } from '@/components/shared/level-label.helpers';
 import { parseChordsString } from '../form/SongForm.Fields.Chords';
 import { SongFormAside } from '../form/SongForm.Aside';
 import { SongFormSections } from '../form/SongForm.Sections';
 import { SongFormSpotifyAccelerator } from '../form/SongForm.SpotifyAccelerator';
 import { useSongFormState } from '../form/useSongFormState';
+import { useSongFormErrors } from '../form/useSongFormErrors';
 
-const INITIAL: SongEditState = {};
+const INITIAL: SongFormState = {};
 const FORM_ID = 'song-edit-form';
 
 type Song = {
@@ -43,6 +45,7 @@ type Song = {
 export const SongEditForm = ({ song }: { song: Song }) => {
   const t = useTranslations('Songs');
   const [state, formAction, pending] = useActionState(updateSongAction, INITIAL);
+  const errors = useSongFormErrors(state.errors);
   const form = useSongFormState({
     title: song.title ?? '',
     author: song.author ?? '',
@@ -91,12 +94,12 @@ export const SongEditForm = ({ song }: { song: Song }) => {
         <div>
           <SongFormSections
             form={form}
-            errors={state.errors}
+            errors={errors}
             pending={pending}
             songId={song.id}
             checkDuplicates={false}
           />
-          {state.errors?._form && <div style={formStyles.error}>{state.errors._form}</div>}
+          {errors._form && <div style={formStyles.error}>{errors._form}</div>}
         </div>
         <SongFormAside form={form} />
       </form>

@@ -483,6 +483,10 @@
     "capoFret": "fret {fret}",
     "metaTempo": "Tempo",
     "tempoBpm": "{tempo} BPM",
+    "tempoCounted": "counted at {counted} BPM in the recording",
+    "tempoCheck": "check",
+    "tempoCheckHint": "The recording plays at {recording} BPM, the song says {song} BPM. Check the tempo.",
+    "timingFromRecording": "From the analysed recording",
     "metaTime": "Time",
     "metaLength": "Length",
     "openFullPage": "Open full page",
@@ -827,8 +831,6 @@
     "mapEyebrow": "Song map",
     "mapTitle": "Parts, chords and groove",
     "mapMachine": "Machine analysis of the recording — it can be wrong; check by ear.",
-    "mapTempo": "{bpm} BPM",
-    "mapTempoFelt": "{bpm} BPM (felt at {felt})",
     "mapKeyMajor": "{tonic} major",
     "mapKeyMinor": "{tonic} minor",
     "mapPartCount": "{count, plural, one {# part} other {# parts}}",
@@ -907,7 +909,18 @@
     "sectionModalChords": "Chords",
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
-    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "formErrors": {
+      "title_required": "Enter the song title.",
+      "author_required": "Enter the artist.",
+      "level_required": "Choose a difficulty level.",
+      "url_invalid": "This is not a valid URL.",
+      "duplicate": "This song is already in the library (same title and artist).",
+      "save_failed": "Could not save the song. Try again.",
+      "forbidden": "Only a teacher or an admin can save songs.",
+      "demo_blocked": "This action is not available on test accounts",
+      "invalid": "Check the value of this field."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",
@@ -3064,7 +3077,12 @@
     "inviteInvalidBody": "It is usually incomplete. Open it again straight from the email, with the “Accept invitation” button.",
     "inviteHavePassword": "I already have a password, sign me in",
     "acceptGateEyebrow": "Invitation for another account",
-    "acceptGateTitle": "<em>Sign out</em> of the current account first."
+    "acceptGateTitle": "<em>Sign out</em> of the current account first.",
+    "passwordRequiredCount": "{count}/3 required",
+    "reqRule_length": "8+ characters",
+    "reqRule_letter": "1 letter",
+    "reqRule_number": "1 digit",
+    "reqSpecialOptional": "special character (optional)"
   },
   "NotFound": {
     "eyebrow": "Error 404",
