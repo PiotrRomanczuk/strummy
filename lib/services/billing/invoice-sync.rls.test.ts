@@ -12,9 +12,15 @@ import {
   errorFixtures,
   type FakeReply,
 } from '@/lib/invoicing/infakt-fixtures';
-import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
+import {
+  createRlsUser,
+  describeIfRls,
+  seedRow,
+  seedTwoTeachers,
+  type TwoTeacherFixture,
+} from '@/lib/testing/rls';
 
-import { syncPurchaseInvoice } from './invoice-sync';
+import { syncPurchaseInvoice, syncWaitingPurchases } from './invoice-sync';
 import type { InvoiceDeps } from './invoicing';
 
 const config = infaktConfigSchema.parse({
@@ -25,11 +31,13 @@ const config = infaktConfigSchema.parse({
   exemptionReasonId: 1,
 });
 const PAY_LINK = { payment_link: 'https://pay.example.test/strummy' };
+// infakt_client_id and infakt_invoice_id are unique across the shared stack.
+const uniqueInfaktId = () => 600_000 + Math.floor(Math.random() * 399_999);
 
 describeIfRls('syncPurchaseInvoice on the real database', () => {
   let fx: TwoTeacherFixture;
-  // Unique per run: billing_customers.infakt_client_id is unique across the stack.
-  const infaktClientId = 900_000 + Math.floor(Math.random() * 99_999);
+  const infaktClientId = uniqueInfaktId();
+  const extraUsers: string[] = [];
 
   const fakeInfakt = (replies: Array<FakeReply | Error>) => {
     const fake = createFakeFetch(replies);
@@ -66,7 +74,9 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await fx?.cleanup(); // billing rows cascade from the deleted profiles
+    // Billing rows cascade from the deleted profiles.
+    for (const userId of extraUsers) await fx.service.auth.admin.deleteUser(userId);
+    await fx?.cleanup();
   });
 
   it('issues the document with the sale’s due date and stores number and pay link', async () => {
@@ -156,6 +166,66 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
     const pending = await seedPurchase(fx.studentA1.id);
     expect(await syncPurchaseInvoice(skipped, pending)).toBe('idle');
     expect(await purchaseRow(pending)).toMatchObject({ invoice_status: 'pending' });
+  });
+
+  it('clears an old failure once the sale’s document needs nothing more', async () => {
+    const id = await seedPurchase(fx.studentA1.id, {
+      invoice_status: 'failed',
+      invoice_error: 'network: Could not reach inFakt.',
+      infakt_invoice_id: String(uniqueInfaktId()),
+      invoice_number: '4/11/2026',
+      payment_url: PAY_LINK.payment_link,
+    });
+    const { deps, calls } = fakeInfakt([]);
+    expect(await syncPurchaseInvoice(deps, id)).toBe('synced');
+    expect(calls).toHaveLength(0);
+    expect(await purchaseRow(id)).toMatchObject({ invoice_status: 'issued', invoice_error: null });
+  });
+
+  it('issues the sales that waited for the buyer, only the given teacher’s', async () => {
+    const payer = await createRlsUser(fx.service, 'student', 'sync-waiting');
+    extraUsers.push(payer.userId);
+    const { error } = await fx.service
+      .from('billing_customers')
+      .insert({ profile_id: payer.id, infakt_client_id: String(uniqueInfaktId()) });
+    if (error) throw new Error(`seed billing_customers failed: ${error.message}`);
+    const waiting = await seedPurchase(payer.id, {
+      invoice_status: 'failed',
+      invoice_error: 'missing_buyer: no inFakt client',
+    });
+    const cancelled = await seedPurchase(payer.id, { status: 'cancelled' });
+    const otherTeacher = await seedPurchase(payer.id, { teacher_id: fx.teacherB.id });
+    const issue = () => {
+      const docId = uniqueInfaktId();
+      return {
+        docId,
+        run: fakeInfakt([
+          { status: 201, body: { ...documentFixture, id: docId } },
+          { status: 201, body: PAY_LINK },
+        ]),
+      };
+    };
+
+    const teacherA = issue();
+    await syncWaitingPurchases(teacherA.run.deps, payer.id, fx.teacherA.id);
+    expect(teacherA.run.calls.map((call) => call.method)).toEqual(['POST', 'POST']);
+    expect(await purchaseRow(waiting)).toMatchObject({
+      invoice_status: 'issued',
+      infakt_invoice_id: String(teacherA.docId),
+      invoice_error: null,
+    });
+    expect(await purchaseRow(otherTeacher)).toMatchObject({ infakt_invoice_id: null });
+    expect(await purchaseRow(cancelled)).toMatchObject({ infakt_invoice_id: null });
+
+    // An admin saves the buyer for every teacher: the other teacher's sale goes out too.
+    const admin = issue();
+    await syncWaitingPurchases(admin.run.deps, payer.id, null);
+    expect(admin.run.calls).toHaveLength(2);
+    expect(await purchaseRow(otherTeacher)).toMatchObject({
+      invoice_status: 'issued',
+      infakt_invoice_id: String(admin.docId),
+    });
+    expect(await purchaseRow(cancelled)).toMatchObject({ infakt_invoice_id: null });
   });
 
   it('records an incomplete configuration on a sale with no document', async () => {

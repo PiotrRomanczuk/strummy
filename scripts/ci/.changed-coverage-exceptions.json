@@ -1,1 +1,11 @@
-{ "files": {} }
+{
+  "files": {
+    "app/actions/billing-invoices.ts": "Writes through the service role on the real database: app/actions/__tests__/billing-invoices.rls.test.ts (94.9% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
+    "app/actions/billing-purchases.ts": "Writes through the service role on the real database: app/actions/__tests__/billing-purchases.rls.test.ts (95.8% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
+    "lib/invoicing/infakt-types.ts": "Types only: erased at compile time, no line runs",
+    "lib/services/billing/invoice-issue.ts": "Writes through the service role on the real database: lib/services/billing/invoice-sync.rls.test.ts and invoice-claim.rls.test.ts (97.3% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
+    "lib/services/billing/invoice-sync.ts": "Writes through the service role on the real database: lib/services/billing/invoice-sync.rls.test.ts (100% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
+    "lib/services/billing/student-account-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts",
+    "lib/services/billing/student-billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts"
+  }
+}
