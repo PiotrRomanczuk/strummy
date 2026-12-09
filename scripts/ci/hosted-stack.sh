@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # A throwaway Supabase stack on a GitHub-hosted runner, for the schema checks
-# of e2e.yml (`migrations-replay`, `DB types drift`, since 2026-12-09,
-# OpenProject #3424). They used to run on the self-hosted `e2e-light` runner on
+# of e2e.yml (`migrations-replay`, `DB types drift`, `E2E (Desktop Chrome)`,
+# `bruno`; since 2026-12-09, OpenProject #3424). They used to run on the self-hosted `e2e-light` runner on
 # uwh against the shared dev database; here the database lives and dies inside
 # the job, so other PRs' migrations and test data never reach it.
 #
 #   hosted-stack.sh start     write a CI-only config.toml copy, start the stack
 #   hosted-stack.sh migrate   apply supabase/migrations to the stack's `postgres`
+#
+#   hosted-stack.sh env       export the stack's URL and keys to $GITHUB_ENV
+#   hosted-stack.sh seed      the E2E role logins, random password + CRON_SECRET
 #
 # Env: STACK_ID (= container names, default StrummyCiSchema), STACK_DIR
 # (default $RUNNER_TEMP/<STACK_ID>), STACK_EXCLUDE (containers not started).
@@ -43,8 +46,9 @@ write_config() {
   awk -v id="$STACK_ID" '
     /^\[/ { section = $0 }
     /^project_id = / { print "project_id = \"" id "\""; next }
-    /^(port|shadow_port|smtp_port) = 543[0-9][0-9]$/ { sub(/= 543/, "= 553"); print; next }
+    /^(port|shadow_port) = 543[0-9][0-9]$/ { sub(/= 543/, "= 553"); print; next }
     section == "[db.migrations]" && /^\[/ { print; print "enabled = false"; next }
+    section == "[inbucket]" && /^\[/ { print; print "smtp_port = 55325"; next }
     /^enabled = true$/ && section ~ /^\[(db\.seed|studio|analytics|auth\.external\.google)\]$/ {
       print "enabled = false"; next
     }
@@ -93,10 +97,52 @@ apply_migrations() {
     fi
   done
   echo "Applied ${#files[@]} migrations to a fresh database (log: $log)."
+  # PostgREST (when started) caches the schema; harmless without it.
+  docker exec "$DB_CONTAINER" psql -U postgres -d postgres -qc "notify pgrst, 'reload schema'"
+}
+
+# Every Supabase name the app and the tests read, pointed at this stack (as
+# scripts/test-stack/e2e-env.sh does for StrummyTest), into $GITHUB_ENV. The
+# keys are the throwaway stack's own, masked before anything can print them.
+export_env() {
+  local status url anon service
+  status="$(supabase status --workdir "$STACK_DIR" -o env 2>/dev/null)"
+  val() { sed -nE "s/^$1=\"?([^\"]*)\"?$/\1/p" <<<"$status" | head -1; }
+  url="$(val API_URL)" anon="$(val ANON_KEY)" service="$(val SERVICE_ROLE_KEY)"
+  [ -n "$anon" ] && [ -n "$service" ] || { echo "supabase status gave no keys" >&2; exit 1; }
+  echo "::add-mask::$anon"
+  echo "::add-mask::$service"
+  [ "$url" = "http://127.0.0.1:55321" ] || { echo "stack API is $url, expected :55321" >&2; exit 1; }
+  {
+    for n in NEXT_PUBLIC_SUPABASE_LOCAL_URL NEXT_PUBLIC_SUPABASE_URL SUPABASE_URL; do echo "$n=$url"; done
+    for n in NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_ANON_KEY; do echo "$n=$anon"; done
+    for n in SUPABASE_LOCAL_SERVICE_ROLE_KEY SUPABASE_SERVICE_ROLE_KEY; do echo "$n=$service"; done
+  } >> "${GITHUB_ENV:?}"
+}
+
+# The four role logins + teacher@ teaches student@ (scripts/test-stack/e2e-accounts.sql),
+# with a password random per run, and a random CRON_SECRET. Nothing else: each
+# spec seeds what it needs (playwright-testing.md).
+seed_accounts() {
+  local pw cron role
+  pw="$(openssl rand -hex 16)" && echo "::add-mask::$pw"
+  cron="$(openssl rand -hex 24)" && echo "::add-mask::$cron"
+  docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v test_password="$pw" \
+    < "$REPO_ROOT/scripts/test-stack/e2e-accounts.sql"
+  {
+    for role in ADMIN TEACHER STUDENT PARENT; do
+      echo "TEST_${role}_PASSWORD=$pw"
+      echo "${role}_PASSWORD=$pw" # scripts/ci/run-bruno.sh
+      echo "${role}_EMAIL=$(tr '[:upper:]' '[:lower:]' <<<"$role")@dev.local"
+    done
+    echo "CRON_SECRET=$cron"
+  } >> "${GITHUB_ENV:?}"
 }
 
 case "${1:-}" in
   start) start_stack ;;
   migrate) apply_migrations ;;
-  *) echo "usage: hosted-stack.sh start|migrate" >&2; exit 2 ;;
+  env) export_env ;;
+  seed) seed_accounts ;;
+  *) echo "usage: hosted-stack.sh start|migrate|env|seed" >&2; exit 2 ;;
 esac
