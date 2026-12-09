@@ -1,17 +1,80 @@
-<!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><title>Karta ucznia v2: nagłówek, kafelki, zakładki</title>
-<style>body{font:14px system-ui;max-width:1100px;margin:24px auto;padding:0 16px}img{max-width:100%;border:1px solid #ddd;margin:8px 0}h2{margin-top:28px}</style></head><body>
-<h1>Karta ucznia v2: nagłówek, kafelki, zakładki w adresie</h1>
-<p>2026-12-09 · OpenProject #2831 · gałąź <code>feature/design-v2-student-card-header</code> · stos dev, serwer lokalny (interfejs po angielsku, domyślny język).</p>
-<h2>Jak sprawdzić</h2>
-<ol><li>Admin: <code>/dashboard/users/&lt;id&gt;</code> — „Schedule lesson” jako główna akcja, „Message”, menu „More” z Edit.</li>
-<li>Nauczyciel: to samo, menu bez Edit.</li>
-<li>Profil bez konta: „Invite to Strummy”, pasek informacyjny, w menu „Delete profile” z potwierdzeniem.</li>
-<li>Zakładki: kliknięcie zmienia <code>?tab=</code>, odświeżenie i „wstecz” zachowują zakładkę; nieznana wartość otwiera Przegląd.</li>
-<li>Nieistniejące id: „No such student”. Uczeń otwierający własną kartę jest przekierowany (strażnik z #1396).</li></ol>
-<h2>Admin</h2><img src="img-2026-12-09-student-card-header/admin-desktop.png"><img src="img-2026-12-09-student-card-header/admin-menu.png"><img src="img-2026-12-09-student-card-header/admin-tab-lessons.png"><img src="img-2026-12-09-student-card-header/admin-phone.png">
-<h2>Nauczyciel</h2><img src="img-2026-12-09-student-card-header/teacher-desktop.png"><img src="img-2026-12-09-student-card-header/teacher-menu.png"><img src="img-2026-12-09-student-card-header/teacher-phone.png">
-<h2>Profil bez konta (1e)</h2><img src="img-2026-12-09-student-card-header/shadow-desktop.png"><img src="img-2026-12-09-student-card-header/shadow-phone.png">
-<h2>Nie znaleziono</h2><img src="img-2026-12-09-student-card-header/not-found.png">
-<p>Zrzut menu zrobiony w trakcie animacji otwarcia. Testy: Jest (nagłówek: admin/nauczyciel/bez praw/bez konta; zakładki: odczyt i zapis <code>?tab=</code>).</p>
-</body></html>
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Karta ucznia v2: nagłówek, kafelki, zakładki</title>
+    <style>
+      body {
+        font: 14px system-ui;
+        max-width: 1100px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      img {
+        max-width: 100%;
+        border: 1px solid #ddd;
+        margin: 8px 0;
+      }
+      h2 {
+        margin-top: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Karta ucznia v2: nagłówek, kafelki, zakładki w adresie</h1>
+    <p>
+      2026-12-09 · OpenProject #2831 · gałąź <code>feature/design-v2-student-card-header</code> ·
+      stos dev, serwer lokalny (interfejs po angielsku, domyślny język).
+    </p>
+    <h2>Jak sprawdzić</h2>
+    <ol>
+      <li>
+        Admin: <code>/dashboard/users/&lt;id&gt;</code> — „Schedule lesson” jako główna akcja,
+        „Message”, menu „More” z Edit.
+      </li>
+      <li>Nauczyciel: to samo, menu bez Edit.</li>
+      <li>
+        Profil bez konta: „Invite to Strummy”, pasek informacyjny, w menu „Delete profile” z
+        potwierdzeniem.
+      </li>
+      <li>
+        Zakładki: kliknięcie zmienia <code>?tab=</code>, odświeżenie i „wstecz” zachowują zakładkę;
+        nieznana wartość otwiera Przegląd.
+      </li>
+      <li>
+        Nieistniejące id: „No such student”. Uczeń otwierający własną kartę jest przekierowany
+        (strażnik z #1396).
+      </li>
+    </ol>
+    <h2>Admin</h2>
+    <img src="img-2026-12-09-student-card-header/admin-desktop.png" /><img
+      src="img-2026-12-09-student-card-header/admin-menu.png"
+    /><img src="img-2026-12-09-student-card-header/admin-tab-lessons.png" /><img
+      src="img-2026-12-09-student-card-header/admin-phone.png"
+    />
+    <h2>Nauczyciel</h2>
+    <img src="img-2026-12-09-student-card-header/teacher-desktop.png" /><img
+      src="img-2026-12-09-student-card-header/teacher-menu.png"
+    /><img src="img-2026-12-09-student-card-header/teacher-phone.png" />
+    <h2>Profil bez konta (1e)</h2>
+    <img src="img-2026-12-09-student-card-header/shadow-desktop.png" /><img
+      src="img-2026-12-09-student-card-header/shadow-phone.png"
+    />
+    <h2>Nie znaleziono</h2>
+    <img src="img-2026-12-09-student-card-header/not-found.png" />
+    <p>
+      Zrzut menu zrobiony w trakcie animacji otwarcia. Testy: Jest (nagłówek: admin/nauczyciel/bez
+      praw/bez konta; zakładki: odczyt i zapis <code>?tab=</code>).
+    </p>
+    <h2>Kontrakt shadcn (2026-12-09)</h2>
+    <p>
+      Tytuł karty to teraz <code>ListPageHeader</code> (opcjonalne propy <code>leading</code>,
+      <code>titleExtra</code>, <code>className</code>, <code>titleClassName</code>; inne ekrany bez
+      zmian), a zakładki to <code>Button</code> z <code>asChild</code> + <code>Link</code> (<code
+        >?tab=</code
+      >
+      i role ARIA bez zmian). Zrzuty powyżej pokazują układ sprzed tej zmiany; nowych nie zrobiono,
+      bo na porcie 3000 działa serwer innej sesji.
+    </p>
+  </body>
+</html>

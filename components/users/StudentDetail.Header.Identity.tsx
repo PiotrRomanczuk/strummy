@@ -3,6 +3,7 @@ import { Calendar, ChevronRight, Mail, Music, Phone } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { avatarColorFor } from '@/components/shared/avatar-color.helpers';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
@@ -27,7 +28,18 @@ const MetaItem = ({ icon, children }: { icon: React.ReactNode; children: React.R
   </span>
 );
 
-/** Avatar in the student's colour, H1, health badge, meta line and the "about" chips. */
+const IdentityAvatar = ({ profile, name }: { profile: StudentProfile; name: string }) => (
+  <div
+    aria-hidden="true"
+    // The one runtime value: the student's own colour has no class equivalent.
+    style={{ backgroundColor: avatarColorFor(name, profile.avatarColor) }}
+    className="grid size-14 shrink-0 place-items-center rounded-full font-[family-name:var(--serif)] text-xl font-medium text-[var(--on-accent)] md:size-16 md:text-[22px]"
+  >
+    {initialsFor(profile.fullName, profile.email)}
+  </div>
+);
+
+/** Avatar in the student's colour, title, health badge, meta line and the "about" chips. */
 export const StudentHeaderIdentity = async ({ profile, preferences, health, name }: Props) => {
   const [t, locale] = await Promise.all([getTranslations('Users'), getLocale()]);
   const rawLevel = profile.skillLevel ?? preferences?.skillLevel ?? null;
@@ -35,49 +47,49 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
   const instrument = profile.instrument ? labelFor(INSTRUMENT_KEYS, profile.instrument, t) : null;
   const since = profile.startDate ?? profile.createdAt;
 
+  const badges = (
+    <>
+      {SHOW_PRACTICE_FEATURES && (
+        <HealthBadge status={health.status} label={t(HEALTH_LABEL_KEY[health.status])} />
+      )}
+      {profile.isShadow && <ShadowBadge />}
+    </>
+  );
+  const meta = (
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink-3)]">
+        {(instrument || level) && (
+          <MetaItem icon={<Music size={14} aria-hidden="true" />}>
+            <span className="capitalize">{[instrument, level].filter(Boolean).join(' · ')}</span>
+          </MetaItem>
+        )}
+        {since && (
+          <MetaItem icon={<Calendar size={14} aria-hidden="true" />}>
+            {t('detailSince', { date: formatDate(since, locale) })}
+          </MetaItem>
+        )}
+        {profile.email && (
+          <MetaItem icon={<Mail size={14} aria-hidden="true" />}>{profile.email}</MetaItem>
+        )}
+        {profile.phone && (
+          <MetaItem icon={<Phone size={14} aria-hidden="true" />}>
+            <span className="font-[family-name:var(--mono)]">{profile.phone}</span>
+          </MetaItem>
+        )}
+      </div>
+      <StudentAboutLine preferences={preferences} />
+    </>
+  );
+
   return (
-    <div className="flex min-w-0 flex-1 items-start gap-4 md:gap-5">
-      <div
-        aria-hidden="true"
-        // The one runtime value: the student's own colour has no class equivalent.
-        style={{ backgroundColor: avatarColorFor(name, profile.avatarColor) }}
-        className="grid size-14 shrink-0 place-items-center rounded-full font-[family-name:var(--serif)] text-xl font-medium text-[var(--on-accent)] md:size-16 md:text-[22px]"
-      >
-        {initialsFor(profile.fullName, profile.email)}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="m-0 font-[family-name:var(--serif)] text-[28px] font-medium leading-tight tracking-[-0.02em] md:text-[32px]">
-            {name}
-          </h1>
-          {SHOW_PRACTICE_FEATURES && (
-            <HealthBadge status={health.status} label={t(HEALTH_LABEL_KEY[health.status])} />
-          )}
-          {profile.isShadow && <ShadowBadge />}
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--ink-3)]">
-          {(instrument || level) && (
-            <MetaItem icon={<Music size={14} aria-hidden="true" />}>
-              <span className="capitalize">{[instrument, level].filter(Boolean).join(' · ')}</span>
-            </MetaItem>
-          )}
-          {since && (
-            <MetaItem icon={<Calendar size={14} aria-hidden="true" />}>
-              {t('detailSince', { date: formatDate(since, locale) })}
-            </MetaItem>
-          )}
-          {profile.email && (
-            <MetaItem icon={<Mail size={14} aria-hidden="true" />}>{profile.email}</MetaItem>
-          )}
-          {profile.phone && (
-            <MetaItem icon={<Phone size={14} aria-hidden="true" />}>
-              <span className="font-[family-name:var(--mono)]">{profile.phone}</span>
-            </MetaItem>
-          )}
-        </div>
-        <StudentAboutLine preferences={preferences} />
-      </div>
-    </div>
+    <ListPageHeader
+      className="min-w-0 flex-1 items-start gap-4 md:gap-5"
+      titleClassName="m-0 text-[28px] font-medium leading-tight md:text-[32px]"
+      leading={<IdentityAvatar profile={profile} name={name} />}
+      title={name}
+      titleExtra={badges}
+      subtitle={meta}
+    />
   );
 };
 
