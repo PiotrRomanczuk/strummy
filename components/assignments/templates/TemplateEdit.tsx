@@ -50,42 +50,36 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
     }
     setIsSaving(true);
     setError('');
-    try {
-      if (mode === 'edit' && initial) {
-        await updateAssignmentTemplate({
-          id: initial.id,
-          title: title.trim(),
-          description: description.trim() || null,
-          checklist: sanitizeChecklist(checklist),
-        });
-      } else {
-        await createAssignmentTemplate({
-          title: title.trim(),
-          description: description.trim() || null,
-          teacher_id: teacherId,
-          checklist: sanitizeChecklist(checklist),
-        });
-      }
-      router.push('/dashboard/assignments/templates');
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('templateEditSaveFailedFallback'));
+    const fields = {
+      title: title.trim(),
+      description: description.trim() || null,
+      checklist: sanitizeChecklist(checklist),
+    };
+    const result =
+      mode === 'edit' && initial
+        ? await updateAssignmentTemplate({ id: initial.id, ...fields })
+        : await createAssignmentTemplate({ ...fields, teacher_id: teacherId });
+    if ('error' in result) {
+      setError(t(`actionErrors.${result.error}`));
       setIsSaving(false);
+      return;
     }
+    router.push('/dashboard/assignments/templates');
+    router.refresh();
   };
 
   const handleDelete = async () => {
     if (!initial) return;
     setIsSaving(true);
     setError('');
-    try {
-      await deleteAssignmentTemplate(initial.id);
-      router.push('/dashboard/assignments/templates');
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('templateEditDeleteFailedFallback'));
+    const result = await deleteAssignmentTemplate(initial.id);
+    if ('error' in result) {
+      setError(t(`actionErrors.${result.error}`));
       setIsSaving(false);
+      return;
     }
+    router.push('/dashboard/assignments/templates');
+    router.refresh();
   };
 
   return (
