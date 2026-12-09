@@ -13,35 +13,32 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { FormSection } from '@/components/shared/FormSection';
-import { inputStyle } from './student-fields.shared';
+import { Switch } from '@/components/ui/switch';
+import { StudentField } from './student-fields.shared';
+import { inputClass } from './student-fields.styles';
 import type { StudentStatus } from './user-edit-form.types';
 
-const labelStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-4)',
-  textTransform: 'uppercase',
-  letterSpacing: '.12em',
-  marginBottom: 6,
-};
-
-const Toggle = ({
-  label,
-  checked,
-  onChange,
-}: {
+type RoleCheckboxProps = {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
-}) => (
-  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    <span style={{ fontSize: 14 }}>{label}</span>
+};
+
+const RoleCheckbox = ({ label, checked, onChange }: RoleCheckboxProps) => (
+  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0">
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="size-4 accent-[var(--ink)]"
+    />
+    {label}
   </label>
 );
 
 type Props = {
+  /** Shown in the deactivation dialog. */
+  name: string;
   /** False for a teacher: only the student status (archive) is shown. */
   canManageAccount?: boolean;
   isAdmin: boolean;
@@ -56,8 +53,9 @@ type Props = {
   onStudentStatus: (v: StudentStatus) => void;
 };
 
-/** Roles / status / account-active controls for the user edit form. */
+/** "Dostęp" card (design v2, 3a): roles, student status and the account-active switch. */
 export const UserEditFormAccount = ({
+  name,
   canManageAccount = true,
   isAdmin,
   isTeacher,
@@ -74,50 +72,58 @@ export const UserEditFormAccount = ({
   const tRoles = useTranslations('Roles');
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
 
+  // A teacher editing a non-student has nothing to change here.
+  if (!canManageAccount && !isStudent) return null;
+
   return (
-    <FormSection numeral={t('accountNumeral')} title={t('accountSectionTitle')}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <section
+      data-testid="user-edit-card-access"
+      className="rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-4 md:px-[22px] md:py-5"
+    >
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="m-0 font-[family-name:var(--serif)] text-lg font-medium tracking-[-0.01em] text-[var(--ink)]">
+          {t('accountSectionTitle')}
+        </h2>
+        <span className="shrink-0 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)]">
+          {t('accountSectionHint')}
+        </span>
+      </div>
+      <div className="flex flex-col gap-4">
         {canManageAccount && (
-          <div>
-            <div style={labelStyle}>{t('accountRolesLabel')}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Toggle label={tRoles('admin')} checked={isAdmin} onChange={onIsAdmin} />
-              <Toggle label={tRoles('teacher')} checked={isTeacher} onChange={onIsTeacher} />
-              <Toggle label={tRoles('student')} checked={isStudent} onChange={onIsStudent} />
+          <StudentField label={t('accountRolesLabel')} hint={t('accountRolesHint')}>
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              <RoleCheckbox label={tRoles('admin')} checked={isAdmin} onChange={onIsAdmin} />
+              <RoleCheckbox label={tRoles('teacher')} checked={isTeacher} onChange={onIsTeacher} />
+              <RoleCheckbox label={tRoles('student')} checked={isStudent} onChange={onIsStudent} />
             </div>
-          </div>
+          </StudentField>
         )}
 
-        {isStudent && (
-          <div>
-            <div style={labelStyle}>{t('accountStudentStatusLabel')}</div>
-            <select
-              value={studentStatus}
-              onChange={(e) => onStudentStatus(e.target.value as StudentStatus)}
-              style={inputStyle}
-            >
-              <option value="active">{t('filterActiveOption')}</option>
-              <option value="archived">{t('filterArchivedOption')}</option>
-            </select>
-          </div>
-        )}
-
-        {canManageAccount && (
-          <div>
-            <div style={labelStyle}>{t('accountLabel')}</div>
-            <Toggle
-              label={t('accountActiveToggleLabel')}
-              checked={isActive}
-              onChange={(v) => {
-                if (!v && isActive) {
-                  setShowDeactivateDialog(true);
-                } else {
-                  onIsActive(v);
-                }
-              }}
-            />
-          </div>
-        )}
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {isStudent && (
+            <StudentField label={t('accountStudentStatusLabel')}>
+              <select
+                value={studentStatus}
+                onChange={(e) => onStudentStatus(e.target.value as StudentStatus)}
+                className={inputClass}
+              >
+                <option value="active">{t('filterActiveOption')}</option>
+                <option value="archived">{t('filterArchivedOption')}</option>
+              </select>
+            </StudentField>
+          )}
+          {canManageAccount && (
+            <StudentField label={t('accountLabel')}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm md:min-h-[38px]">
+                <Switch
+                  checked={isActive}
+                  onCheckedChange={(v) => (v ? onIsActive(true) : setShowDeactivateDialog(true))}
+                />
+                {t('accountActiveToggleLabel')}
+              </label>
+            </StudentField>
+          )}
+        </div>
       </div>
 
       <AlertDialog open={showDeactivateDialog} onOpenChange={setShowDeactivateDialog}>
@@ -125,7 +131,7 @@ export const UserEditFormAccount = ({
           <AlertDialogHeader>
             <AlertDialogTitle>{t('accountDeactivateDialogTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('accountDeactivateDialogDescription')}
+              {t('accountDeactivateDialogDescription', { name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -141,6 +147,6 @@ export const UserEditFormAccount = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </FormSection>
+    </section>
   );
 };
