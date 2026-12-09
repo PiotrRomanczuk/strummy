@@ -34,6 +34,7 @@ export default async function StudentChordMapPage({ params }: PageProps) {
         knownShapes={known.shapes}
         knownSongCount={known.songCount}
         studentName={profile.fullName ?? profile.email ?? id}
+        studentId={id}
       />
     </div>
   );

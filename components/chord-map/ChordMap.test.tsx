@@ -8,7 +8,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
-import { renderWithIntl } from '@/lib/testing/intl-test-utils';
+import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import type { ChordMapSong } from '@/lib/services/chord-map';
 
 import { ChordMap } from './ChordMap';
@@ -44,7 +44,9 @@ describe('ChordMap', () => {
 
   it('ranks F first and lists the songs it opens', async () => {
     renderMap();
-    const ranking = screen.getByRole('heading', { name: 'Next shape' }).closest('section')!;
+    const ranking = screen
+      .getByRole('heading', { name: 'Next shape' })
+      .closest('[data-slot="card"]') as HTMLElement;
     const rows = within(ranking).getAllByRole('button');
     expect(rows[0]).toHaveTextContent('F');
     expect(rows[0]).toHaveTextContent('+2');
@@ -58,7 +60,7 @@ describe('ChordMap', () => {
     renderMap();
     const tiles = screen
       .getByRole('heading', { name: 'Shapes in the catalogue' })
-      .closest('section')!;
+      .closest('[data-slot="card"]') as HTMLElement;
     const tile = within(tiles).getByRole('button', { name: /^F/, pressed: false });
     await userEvent.click(tile);
 
@@ -72,7 +74,7 @@ describe('ChordMap', () => {
 
   it('says so when no lesson song had chords to count', () => {
     renderWithIntl(<ChordMap songs={SONGS} knownShapes={[]} knownSongCount={0} />);
-    expect(screen.getByText(/No song with written chords/)).toBeInTheDocument();
+    expect(screen.getByText(/We have no songs from your lessons/)).toBeInTheDocument();
   });
 
   it("names the student on the teacher's view", () => {
@@ -80,5 +82,61 @@ describe('ChordMap', () => {
       <ChordMap songs={SONGS} knownShapes={[]} knownSongCount={0} studentName="Ala" />
     );
     expect(screen.getByRole('heading', { name: 'Chord map: Ala' })).toBeInTheDocument();
+  });
+
+  it('words the teacher view in the third person', () => {
+    renderWithIntl(
+      <ChordMap
+        songs={SONGS}
+        knownShapes={['G', 'D', 'Am', 'C']}
+        knownSongCount={3}
+        studentName="Ala"
+        studentId="s1"
+      />
+    );
+    expect(screen.getByText(/songs? they can play today/)).toBeInTheDocument();
+    expect(screen.getByText(/knows 4 shapes/)).toBeInTheDocument();
+    expect(screen.queryByText(/you know/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Ala' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/s1'
+    );
+  });
+
+  it('links a student back to the repertoire', () => {
+    renderMap();
+    expect(screen.getByRole('link', { name: '← Repertoire' })).toHaveAttribute(
+      'href',
+      '/dashboard/repertoire'
+    );
+  });
+
+  it('inflects the songs label in Polish and formats the share with a comma', () => {
+    const many = Array.from({ length: 12 }, (_, i) => song(`S${i}`, ['G']));
+    renderPolish(<ChordMap songs={many} knownShapes={['G']} knownSongCount={12} />);
+    expect(screen.getByText('utworów grasz już dziś')).toBeInTheDocument();
+    expect(screen.getByText(/100,0\s?% katalogu/)).toBeInTheDocument();
+  });
+
+  it('marks a what-if tile', async () => {
+    renderWithIntl(
+      <ChordMap songs={[song('A', ['G']), song('B', ['G'])]} knownShapes={[]} knownSongCount={0} />
+    );
+    const tiles = screen
+      .getByRole('heading', { name: 'Shapes in the catalogue' })
+      .closest('[data-slot="card"]') as HTMLElement;
+    await userEvent.click(within(tiles).getAllByRole('button')[0]);
+    expect(screen.getByText('known (what if)')).toBeInTheDocument();
+  });
+
+  it('says so when no single shape opens a new song', () => {
+    renderWithIntl(
+      <ChordMap
+        songs={[song('A', ['G']), song('B', ['G'])]}
+        knownShapes={['G']}
+        knownSongCount={2}
+      />
+    );
+    expect(screen.getByText('No single shape opens a new song right now.')).toBeInTheDocument();
   });
 });
