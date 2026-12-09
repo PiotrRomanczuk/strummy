@@ -8,6 +8,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentFeatures } from '@/lib/services/student-feature-access';
 import { getStudentBilling } from '@/lib/services/billing/student-billing-queries';
 import { getStudentParent } from '@/lib/services/student-parent-queries';
+import { canEditStudent } from '@/lib/services/teacher-student-edit';
 import {
   getStudentCompletedLessonCount,
   getStudentPreferences,
@@ -72,6 +73,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     enabledFeatures,
     billing,
     parent,
+    canEditProfile,
     canEndCollaboration,
   ] = await Promise.all([
     getStudentRepertoire(id),
@@ -86,6 +88,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     getStudentFeatures(id),
     isAdmin || isTeacher ? getStudentBilling(id, profileId) : null,
     isAdmin || isTeacher ? getStudentParent(id) : null,
+    canEditStudent({ profileId, isAdmin, isTeacher }, id),
     isTeacher ? createClient().then((db) => hasActiveTeacherStudentLink(db, profileId, id)) : false,
   ]);
 
@@ -100,6 +103,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
         practiceSessions={practiceSessions}
         nextLesson={nextLesson}
         canEdit={isAdmin || isTeacher}
+        canEditProfile={canEditProfile}
         lessonsCompleted={lessonsCompleted}
         studentSkills={studentSkills}
         availableSkills={availableSkills}
