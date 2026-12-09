@@ -24,6 +24,8 @@
   --warn: #c89523;
   --danger: #b84a3a;
   --info: #3a5a7d;
+  /* Song stage "with the author" (was a hard-coded #7a6aa0 in the lesson dots). */
+  --stage-author: #7a6aa0;
 
   /* Fixed across themes: text on gold/ink fills, and third-party brand marks. */
   --on-accent: #ffffff;
@@ -74,6 +76,7 @@
   --warn: #e7b64a;
   --danger: #e8806e;
   --info: #8ab0d8;
+  --stage-author: #b3a6d6;
 }
 
 /* --- Interaction & layout utilities ------------------------------------- */
