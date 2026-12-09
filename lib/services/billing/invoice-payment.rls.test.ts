@@ -16,7 +16,7 @@ import {
 import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
 
 import { handleInvoicePaid } from './infakt-webhook-event';
-import { syncOpenPurchaseInvoices } from './invoice-reconcile';
+import { runBillingInvoicesJob, syncOpenPurchaseInvoices } from './invoice-reconcile';
 import { syncPurchaseInvoice } from './invoice-sync';
 import type { InvoiceDeps } from './invoicing';
 
@@ -172,5 +172,22 @@ describeIfRls('inFakt payments on the real database', () => {
   it('ignores a paid document that no sale knows', async () => {
     const { deps } = fakeInfakt([{ status: 200, body: doc(nextDocId++, { status: 'paid' }) }]);
     expect(await handleInvoicePaid(deps, 'unknown-uuid')).toBe('ignored');
+  });
+
+  it('reports an incomplete configuration, and the job does nothing without inFakt', async () => {
+    const invalid = await syncOpenPurchaseInvoices(
+      {
+        admin: fx.service as InvoiceDeps['admin'],
+        invoicing: { status: 'invalid', issues: ['vatRate: Required'] },
+      },
+      { teacherId: fx.teacherA.id }
+    );
+    expect(invalid).toMatchObject({
+      success: false,
+      error: 'inFakt configuration is invalid: vatRate: Required',
+      counts: { synced: 0, failed: 0 },
+    });
+    // The dispatcher's job reads this deployment's env, which has no INFAKT_API_KEY here.
+    expect(await runBillingInvoicesJob()).toMatchObject({ success: true, skipped: true });
   });
 });
