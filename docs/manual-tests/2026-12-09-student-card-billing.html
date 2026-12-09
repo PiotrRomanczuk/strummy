@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Karta ucznia, zakładka Rozliczenia (design v2 1d)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #222;
+      }
+      code {
+        background: #f3efe6;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Karta ucznia: zakładka Rozliczenia (design v2 1d)</h1>
+    <p><em>2026-12-09. OpenProject #2834. Zależy od PR #1495.</em></p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Saldo jako duża liczba z opisem (odmiana przez ICU plural, „do zapłaty” w kolorze danger),
+        obok karty „Wystaw karnet”.
+      </li>
+      <li>
+        „Sprzedane karnety”: odznaka statusu (złota, zielona, neutralna), daty, kwota; dla „Do
+        zapłaty” forma wpłaty, „Wpłata” i „Anuluj”, błąd zapisu pod wierszem.
+      </li>
+      <li>„Zmiany salda”: etykieta powodu, opis, delta ze znakiem i kolorem.</li>
+      <li>
+        Komunikaty (rozliczanie wyłączone, błąd wczytania, puste stany) jako ramki z istniejącymi
+        tekstami. Logika i akcje serwera bez zmian, żadnych nowych kluczy tłumaczeń.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Zaloguj się jako nauczyciel na stosie dev, otwórz
+        <code>/dashboard/users/&lt;id ucznia&gt;?tab=billing&amp;lang=pl</code>.
+      </li>
+      <li>
+        Desktop 1280 px: saldo i „Wystaw karnet” w dwóch kolumnach, pod spodem karnety i zmiany
+        salda.
+      </li>
+      <li>Telefon 390 px: jedna kolumna, brak poziomego przewijania.</li>
+      <li>
+        Uczeń (konto ucznia) nie widzi zakładki Rozliczenia (test w
+        <code>StudentDetail.test.tsx</code>).
+      </li>
+    </ol>
+
+    <h2>Wynik</h2>
+    <p>
+      Sprawdzone na serwerze deweloperskim jako nauczyciel, desktop i telefon,
+      <code>?lang=pl</code>, uczeń bez karnetów (stan pusty: saldo 0, pusty cennik z linkiem do
+      ustawień, brak karnetów i zmian salda, komunikat „rozliczanie wyłączone”). Stany z danymi
+      (statusy karnetów, delty, odmiana salda 1/3/5/-2) pokrywają testy komponentów
+      <code>StudentDetail.Billing.test.tsx</code>. Zrzutów ekranu nie dołączono do pliku (narzędzie
+      przeglądarki ich nie zapisuje).
+    </p>
+  </body>
+</html>

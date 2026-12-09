@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import type { LedgerEntry } from '@/lib/services/billing/student-billing.helpers';
 
-import { BillingAlert, BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
+import { BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
 
 type Props = { ledger: LedgerEntry[] };
 
@@ -28,7 +28,7 @@ export const StudentBillingLedger = ({ ledger }: Props) => {
     <BillingCard>
       <BillingCardHead title={t('ledgerTitle')} />
       {ledger.length === 0 ? (
-        <BillingAlert>{t('ledgerEmpty')}</BillingAlert>
+        <p className="px-4 py-5 text-sm text-[var(--ink-3)]">{t('ledgerEmpty')}</p>
       ) : (
         <ul className="m-0 list-none divide-y divide-[var(--rule-2)] p-0">
           {ledger.map((entry) => (
