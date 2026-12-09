@@ -1,6 +1,6 @@
 import '@/app/design-tokens.css';
 
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 
 import { logger } from '@/lib/logger';
@@ -51,6 +51,24 @@ async function loadCard(songId: string, isStaff: boolean) {
   return card ? { card, review: await getSongCardReview(songId, card.youtubeId) } : null;
 }
 
+/** Sign-in that comes back to this card, practice position (`part`, `loop`, `tempo`) included. */
+function cardSignInPath(songId: string, query: Record<string, string | string[] | undefined>) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const item of [value].flat()) if (item !== undefined) search.append(key, item);
+  }
+  const back = `/dashboard/songs/${encodeURIComponent(songId)}/card`;
+  const target = search.size > 0 ? `${back}?${search}` : back;
+  return `/sign-in?redirect=${encodeURIComponent(target)}`;
+}
+
+/** The proxy already sends visitors to sign-in; the page does not rely on it. */
+async function signedInRoles(songId: string, query: Record<string, string | string[] | undefined>) {
+  const roles = await getUserWithRolesSSR();
+  if (!roles.user) redirect(cardSignInPath(songId, query));
+  return roles;
+}
+
 type PageProps = {
   params: Promise<{ id: string }>;
   /** `part`, `loop`, `tempo` — a practice link opens the card there. */
@@ -60,10 +78,8 @@ type PageProps = {
 /** The song card (SNG-17): the song to play along with, drawn from the analysis of its recording. */
 export default async function SongCardPage({ params, searchParams }: PageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [song, { isAdmin, isTeacher, profileId }] = await Promise.all([
-    loadSong(id),
-    getUserWithRolesSSR(),
-  ]);
+  const { isAdmin, isTeacher, profileId } = await signedInRoles(id, query);
+  const song = await loadSong(id);
   if (!song) notFound();
   const isStaff = isAdmin || isTeacher;
   const [loaded, progress] = await Promise.all([
