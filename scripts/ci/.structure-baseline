@@ -129,6 +129,7 @@ C22 components/auth/AuthLayout.tsx
 C22 components/auth/ForgotPasswordForm.Sent.tsx
 C22 components/auth/ResetPasswordForm.LinkError.tsx
 C22 components/auth/SignUpForm.tsx
+C22 components/dashboard/admin/AIConversationHistory.tsx
 C22 components/dashboard/admin/AdminDashboard.Side.tsx
 C22 components/dashboard/admin/AdminDashboard.tsx
 C22 components/dashboard/admin/EmailDraftGenerator.tsx
