@@ -320,6 +320,16 @@
     "quickAssignHomeworkTitle": "Ćwicz: {song}"
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "forbidden": "Nie masz uprawnień do tej operacji.",
+      "demoAccount": "Konto demonstracyjne nie może zapisywać zmian.",
+      "invalidInput": "Sprawdź wpisane dane i spróbuj ponownie.",
+      "notFound": "Nie znaleziono tego elementu. Odśwież stronę.",
+      "conflict": "Taki element już istnieje.",
+      "invalidTransition": "Tej zmiany statusu nie można wykonać.",
+      "serverError": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+    },
     "submit": "Wyślij prośbę",
     "submitting": "Wysyłanie...",
     "pendingRequests": "Oczekujące prośby",

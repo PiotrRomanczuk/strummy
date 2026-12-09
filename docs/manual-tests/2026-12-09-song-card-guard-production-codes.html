@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-09 — Karta utworu: strażnik logowania; Produkcja: kody błędów</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        color: #222;
+      }
+      code,
+      pre {
+        background: #f4f2ee;
+        border-radius: 4px;
+      }
+      pre {
+        padding: 0.75rem;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: #1a7f37;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Karta utworu: strażnik logowania; zakładka Produkcja: kody błędów</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2870 (kroki 1, 2 i 4) · gałąź
+        <code>fix/song-card-guard-production-codes</code> · bez zmian w wyglądzie</em
+      >
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <strong>Krok 1.</strong> <code>/dashboard/songs/[id]/card</code> sama odsyła niezalogowanego
+        na <code>/sign-in?redirect=…</code> z powrotem na kartę, razem z pozycją ćwiczenia
+        (<code>part</code>, <code>loop</code>, <code>tempo</code>). Wcześniej robiło to tylko proxy.
+      </li>
+      <li>
+        <strong>Krok 2.</strong> Endpointy zakładki Produkcja (nagrania
+        <code>/api/song/{id}/videos</code>, posty, metryki, zestawy hashtagów) odpowiadają na błąd
+        <code>{ error, code }</code> ze stałym tekstem; tekst błędu bazy zostaje w logu. Kody:
+        <code>unauthorized</code>, <code>forbidden</code>, <code>demoAccount</code>,
+        <code>invalidInput</code>, <code>notFound</code>, <code>conflict</code>,
+        <code>invalidTransition</code>, <code>serverError</code>. Hooki
+        (<code>useContentPosts</code>, <code>useHashtagSets</code>, <code>useUpdateRecording</code>)
+        pokazują tłumaczenie z <code>Songs.productionErrors</code> zamiast <code>err.message</code>.
+      </li>
+      <li>
+        <strong>Krok 4.</strong> Przegląd <code>getSongStudents</code> i
+        <code>getSongStudentsFromRepertoire</code> wpisany komentarzem w zadaniu; kod bez zmian.
+      </li>
+    </ul>
+
+    <h2>Testy automatyczne (wynik)</h2>
+    <table>
+      <tr>
+        <th>Polecenie</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run test:rls -- app/api/content/production-codes.rls.test.ts</code> (prawdziwe
+          trasy, sesje i baza dev)
+        </td>
+        <td class="ok">4/4</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npx jest</code>: strażnik karty, <code>production-errors</code>,
+          <code>production-error-response</code>, helpery i hook <code>useCreateHashtagSet</code>,
+          handlery postów
+        </td>
+        <td class="ok">28/28; pokrycie nowych plików <code>lib/</code> 100%</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run typecheck</code>, <code>npx eslint</code> zmienionych plików,
+          <code>check:structure</code>, <code>check-gates</code>
+        </td>
+        <td class="ok">czysto (bez nowych ostrzeżeń)</td>
+      </tr>
+    </table>
+
+    <h2>Sprawdzenie ręczne (dev server, port 3117, bez sesji)</h2>
+    <pre>
+$ curl -s -o /dev/null -w "%{http_code} %{redirect_url}" \
+    "http://localhost:3117/dashboard/songs/6f0b5c1e-…/card?part=chorus&amp;tempo=80"
+307 http://localhost:3117/sign-in?redirect=%2Fdashboard%2Fsongs%2F6f0b5c1e-…%2Fcard%3Fpart%3Dchorus%26tempo%3D80
+
+$ curl -s http://localhost:3117/api/content/hashtag-sets
+{"error":"Unauthorized","code":"unauthorized"}   (HTTP 401)</pre>
+
+    <h2>Jak sprawdzić samemu</h2>
+    <ol>
+      <li>
+        Wylogowany: otworzyć link do karty z <code>?part=…</code>. Oczekiwane: logowanie, a po nim
+        powrót na tę samą kartę i część.
+      </li>
+      <li>
+        Jako nauczyciel w zakładce Produkcja utworzyć zestaw hashtagów o nazwie, która już istnieje.
+        Oczekiwane: komunikat „Taki element już istnieje.” zamiast tekstu z bazy.
+      </li>
+      <li>
+        Zmienić status zaplanowanego posta od razu na „opublikowany”. Oczekiwane: „Tej zmiany
+        statusu nie można wykonać.”
+      </li>
+    </ol>
+  </body>
+</html>
