@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 const LEVELS = [
   ['beginner', 'levelBeginner'],
@@ -28,21 +28,17 @@ export function CourseLevelPicker({ value, onChange }: LevelPickerProps) {
         className="grid grid-cols-1 gap-1 rounded-lg border border-border bg-muted/40 p-1 sm:grid-cols-3"
       >
         {LEVELS.map(([level, key]) => (
-          <button
+          <Button
             key={level}
             type="button"
             role="radio"
+            variant={value === level ? 'secondary' : 'ghost'}
             aria-checked={value === level}
             onClick={() => onChange(level)}
-            className={cn(
-              'min-h-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25',
-              value === level
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
+            className="min-h-11"
           >
             {t(key)}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
