@@ -1,91 +1,75 @@
+/**
+ * @jest-environment node
+ */
 import { GET } from './route';
 import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 
 // Mock dependencies
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
 }));
 
+// The gate's own behaviour is tested in lib/auth; here it either refuses
+// (as the real one would) or admits an admin.
+let mockRefusal: { error: string; status: number } | null = null;
+jest.mock('@/lib/auth/withApiAuth', () => ({
+  withApiAuth: jest.fn(
+    async (request: Request, _options: unknown, handler: (a: unknown, r: Request) => unknown) =>
+      mockRefusal
+        ? Response.json({ error: mockRefusal.error }, { status: mockRefusal.status })
+        : handler({ user: { id: 'admin1' }, profileId: 'admin1' }, request)
+  ),
+}));
+
+const request = () => new Request('http://localhost/api/admin/users');
+
 describe('Admin Users API', () => {
   const mockSupabase = {
-    auth: {
-      getUser: jest.fn(),
-    },
     from: jest.fn(),
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRefusal = null;
     (createClient as jest.Mock).mockResolvedValue(mockSupabase);
   });
 
-  it('returns 401 if not authenticated', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: null }, error: null });
-
-    const res = await GET();
-    expect(res.status).toBe(401);
+  it('asks the gate for the admin role', async () => {
+    mockRefusal = { error: 'Unauthorized', status: 401 };
+    await GET(request());
+    expect((withApiAuth as jest.Mock).mock.calls[0][1]).toEqual({ requiredRole: 'admin' });
   });
 
-  it('returns 403 if not admin', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });
-    // Route checks: profiles.select('is_admin').eq('id', user.id).single()
+  it.each([
+    [401, 'Unauthorized'],
+    [403, 'Forbidden'],
+  ])('passes the gate refusal through (%i) without reading profiles', async (status, error) => {
+    mockRefusal = { error, status };
+    const res = await GET(request());
+    expect(res.status).toBe(status);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('returns users list if admin', async () => {
     mockSupabase.from.mockReturnValue({
       select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnValue({
-          single: jest.fn().mockResolvedValue({
-            data: { is_admin: false },
-            error: null,
-          }),
+        order: jest.fn().mockResolvedValue({
+          data: [
+            {
+              id: 'u1',
+              full_name: 'User 1',
+              is_admin: false,
+              is_teacher: false,
+              is_student: true,
+            },
+          ],
+          error: null,
         }),
       }),
     });
 
-    const res = await GET();
-    expect(res.status).toBe(403);
-  });
-
-  it('returns users list if admin', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: { id: 'admin1' } },
-      error: null,
-    });
-
-    let callCount = 0;
-    mockSupabase.from.mockImplementation(() => {
-      callCount++;
-      if (callCount === 1) {
-        // First call: profiles.select('is_admin').eq('id', user.id).single()
-        return {
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              single: jest.fn().mockResolvedValue({
-                data: { is_admin: true },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      // Second call: profiles.select('id, full_name, ...').order('full_name')
-      return {
-        select: jest.fn().mockReturnValue({
-          order: jest.fn().mockResolvedValue({
-            data: [
-              {
-                id: 'u1',
-                full_name: 'User 1',
-                is_admin: false,
-                is_teacher: false,
-                is_student: true,
-              },
-            ],
-            error: null,
-          }),
-        }),
-      };
-    });
-
-    const res = await GET();
+    const res = await GET(request());
     const data = await res.json();
 
     expect(res.status).toBe(200);
@@ -94,37 +78,16 @@ describe('Admin Users API', () => {
   });
 
   it('handles database error fetching users', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: { id: 'admin1' } },
-      error: null,
-    });
-
-    let callCount = 0;
-    mockSupabase.from.mockImplementation(() => {
-      callCount++;
-      if (callCount === 1) {
-        return {
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              single: jest.fn().mockResolvedValue({
-                data: { is_admin: true },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      return {
-        select: jest.fn().mockReturnValue({
-          order: jest.fn().mockResolvedValue({
-            data: null,
-            error: { message: 'DB Error' },
-          }),
+    mockSupabase.from.mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        order: jest.fn().mockResolvedValue({
+          data: null,
+          error: { message: 'DB Error' },
         }),
-      };
+      }),
     });
 
-    const res = await GET();
+    const res = await GET(request());
     expect(res.status).toBe(500);
   });
 });
