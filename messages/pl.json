@@ -4282,5 +4282,11 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "AdminDriveVideos": {
+    "title": "Wideo z Dysku",
+    "emptyTitle": "Strona w przebudowie",
+    "emptyDescription": "Dopasowywanie nagrań z Dysku do utworów wróci w nowej wersji.",
+    "back": "Wróć do stanu systemu"
   }
 }

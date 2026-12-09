@@ -4279,5 +4279,11 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "AdminDriveVideos": {
+    "title": "Drive videos",
+    "emptyTitle": "Page under reconstruction",
+    "emptyDescription": "Matching Drive recordings to songs will return in a new version.",
+    "back": "Back to system status"
   }
 }
