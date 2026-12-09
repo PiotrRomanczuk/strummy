@@ -7,6 +7,8 @@ import CalendarConflictsPage from './page';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { fetchPendingConflicts } from '@/app/actions/calendar-conflicts';
 
+jest.mock('@/app/design-tokens.css', () => ({}), { virtual: true });
+jest.mock('@/components/shared/fonts.constants', () => ({ themeFontClass: 'theme-strummy' }));
 jest.mock('next/navigation', () => ({
   redirect: jest.fn((to: string) => {
     throw new Error(`redirect:${to}`);
@@ -67,6 +69,10 @@ describe('CalendarConflictsPage', () => {
     jest.mocked(fetchPendingConflicts).mockResolvedValue({ success: false, code: 'load_failed' });
     render(await CalendarConflictsPage());
     expect(screen.getByText('conflictsLoadFailed')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'conflictsRetry' })).toHaveAttribute(
+      'href',
+      '/dashboard/calendar/conflicts'
+    );
     expect(screen.queryByTestId('conflict-list')).not.toBeInTheDocument();
   });
 });
