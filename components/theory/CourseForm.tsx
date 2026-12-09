@@ -1,128 +1,128 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import FormAlert from '@/components/shared/FormAlert';
 import { MobilePageShell } from '@/components/shared/MobilePageShell';
-import { StepWizardForm } from '@/components/shared';
-import { StepBasicInfo, StepDetails } from './CourseForm.Steps';
-import {
-  createTheoryCourse,
-  updateTheoryCourse,
-} from '@/app/dashboard/theory/actions';
+import { createTheoryCourse, updateTheoryCourse } from '@/app/dashboard/theory/actions';
+import { CourseFormFields, type CourseFormValues } from './CourseForm.Fields';
+import { CourseFormLeaveDialog } from './CourseForm.Leave';
 
 interface CourseFormProps {
   mode: 'create' | 'edit';
   courseId?: string;
-  defaultValues?: {
-    title: string;
-    description: string;
-    cover_image_url: string;
-    level: string;
-    is_published: boolean;
-  };
+  defaultValues?: Partial<CourseFormValues>;
+  /** Stored cover URL, sent back unchanged so saving does not clear it (no field in the form). */
+  coverImageUrl?: string;
 }
 
 /**
- * v2 Theory Course Form using StepWizardForm primitive.
- * Step 1: Title and description.
- * Step 2: Level, cover image, publish toggle.
- *
- * Reuses existing `createTheoryCourse` and `updateTheoryCourse` server actions.
+ * Design v2 3a: the course form is one page (no wizard). Reuses the existing
+ * `createTheoryCourse` / `updateTheoryCourse` actions; the cover URL is no
+ * longer edited here (stored values stay untouched in the database).
  */
-export function CourseForm({ mode, courseId, defaultValues }: CourseFormProps) {
+export function CourseForm({ mode, courseId, defaultValues, coverImageUrl }: CourseFormProps) {
   const router = useRouter();
   const t = useTranslations('Theory');
-  const [formData, setFormData] = useState({
+  const [initial] = useState<CourseFormValues>(() => ({
     title: defaultValues?.title ?? '',
     description: defaultValues?.description ?? '',
-    cover_image_url: defaultValues?.cover_image_url ?? '',
     level: defaultValues?.level ?? 'beginner',
     is_published: defaultValues?.is_published ?? false,
-  });
-  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  }));
+  const [values, setValues] = useState<CourseFormValues>(initial);
+  const [titleError, setTitleError] = useState<string>();
+  const [hasServerError, setHasServerError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
+
+  const backHref =
+    mode === 'edit' && courseId ? `/dashboard/theory/${courseId}` : '/dashboard/theory';
+  const isDirty = JSON.stringify(values) !== JSON.stringify(initial);
+
+  useEffect(() => {
+    if (!isDirty || isSubmitting) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty, isSubmitting]);
+
+  const handleCancel = () => {
+    if (mode === 'edit' && isDirty) setIsLeaveOpen(true);
+    else router.push(backHref);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!formData.title.trim()) {
-      setErrors({ title: t('courseFormTitleRequiredError') });
-      toast.error(t('courseFormTitleRequiredToast'));
+    setHasServerError(false);
+    if (!values.title.trim()) {
+      setTitleError(t('courseFormTitleRequiredError'));
       return;
     }
-
+    setTitleError(undefined);
     setIsSubmitting(true);
-    setErrors({});
 
     const input = {
-      title: formData.title,
-      description: formData.description || undefined,
-      cover_image_url: formData.cover_image_url || undefined,
-      level: formData.level,
-      is_published: formData.is_published,
+      ...values,
+      description: values.description || undefined,
+      cover_image_url: coverImageUrl || undefined,
     };
-
     const result =
       mode === 'create'
         ? await createTheoryCourse(input)
         : await updateTheoryCourse(courseId!, input);
 
-    setIsSubmitting(false);
-
     if (!result.success) {
-      const errorMsg = 'error' in result ? result.error : t('courseFormError');
-      toast.error(errorMsg ?? t('courseFormError'));
+      setIsSubmitting(false);
+      setHasServerError(true);
       return;
     }
-
-    toast.success(
-      mode === 'create' ? t('courseFormCreatedToast') : t('courseFormUpdatedToast')
-    );
-
-    if (mode === 'create' && 'courseId' in result) {
-      router.push(`/dashboard/theory/${result.courseId}`);
-    } else {
-      router.push(`/dashboard/theory/${courseId}`);
-    }
+    toast.success(mode === 'create' ? t('courseFormCreatedToast') : t('courseFormUpdatedToast'));
+    const targetId = 'courseId' in result ? result.courseId : courseId;
+    router.push(`/dashboard/theory/${targetId}`);
   };
 
-  const steps = [
-    {
-      label: t('courseFormStepBasicInfo'),
-      content: (
-        <StepBasicInfo formData={formData} onChange={setFormData} errors={errors} />
-      ),
-      requiredFields: ['title'],
-    },
-    {
-      label: t('courseFormStepDetails'),
-      content: (
-        <StepDetails formData={formData} onChange={setFormData} errors={errors} />
-      ),
-    },
-  ];
-
-  const title = mode === 'create' ? t('courseFormNewTitle') : t('courseFormEditTitle');
+  const submitLabel = isSubmitting
+    ? t('courseFormSavingButton')
+    : mode === 'create'
+      ? t('courseFormCreateButton')
+      : t('courseFormSaveButton');
 
   return (
-    <MobilePageShell title={title} showBack>
-      <form onSubmit={handleSubmit}>
-        <StepWizardForm
-          steps={steps}
-          formData={formData as unknown as Record<string, unknown>}
-          errors={errors}
-          submitLabel={
-            isSubmitting
-              ? t('courseFormSavingButton')
-              : mode === 'create'
-                ? t('courseFormCreateButton')
-                : t('courseFormSaveButton')
-          }
-          submitDisabled={isSubmitting}
+    <MobilePageShell
+      title={mode === 'create' ? t('courseFormNewTitle') : t('courseFormEditTitle')}
+      showBack
+      className="mx-auto w-full max-w-xl"
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-5 px-4 pb-28 pt-4 md:pb-8">
+        {hasServerError && <FormAlert message={t('courseFormServerError')} />}
+        <CourseFormFields
+          values={values}
+          onChange={(next) => {
+            setValues(next);
+            if (next.title.trim()) setTitleError(undefined);
+          }}
+          titleError={titleError}
         />
+        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur max-md:[&>*]:flex-1 md:static md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+          <Button type="button" variant="outline" disabled={isSubmitting} onClick={handleCancel}>
+            {t('courseFormCancelButton')}
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {submitLabel}
+          </Button>
+        </div>
       </form>
+      <CourseFormLeaveDialog
+        open={isLeaveOpen}
+        onOpenChange={setIsLeaveOpen}
+        onConfirm={() => router.push(backHref)}
+      />
     </MobilePageShell>
   );
 }
