@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 
 /**
  * Design v2 2d. Shown to an account that asked to teach and is still
@@ -28,12 +29,7 @@ export const OnboardingPending = () => {
           <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
             {t('eyebrow')}
           </div>
-          <h1 className="m-0 font-[family-name:var(--serif)] text-[26px] font-normal leading-[1.12] tracking-[-0.02em]">
-            {t('title')}
-          </h1>
-          <p className="m-0 max-w-[380px] text-[13.5px] leading-[1.55] text-[var(--ink-3)]">
-            {t('body')}
-          </p>
+          <ListPageHeader isCentered title={t('title')} subtitle={t('body')} />
         </div>
         <p className="mb-0 mt-5 border-t border-[var(--rule)] pt-4 text-center text-[13px] text-[var(--ink-3)]">
           {t('footer')}
