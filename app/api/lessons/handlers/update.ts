@@ -1,3 +1,4 @@
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { LessonInputSchema } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
@@ -5,20 +6,32 @@ import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import type { UserProfile, SupabaseClient } from './types';
 
-const ALLOWED_UPDATE_FIELDS = ['student_id', 'teacher_id', 'title', 'notes', 'scheduled_at', 'status'];
+const ALLOWED_UPDATE_FIELDS = [
+  'student_id',
+  'teacher_id',
+  'title',
+  'notes',
+  'scheduled_at',
+  'status',
+];
 
 export async function updateLessonHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
   profile: UserProfile | null,
   id: string,
-  body: unknown,
+  body: unknown
 ): Promise<{ lesson?: unknown; status: number; error?: string }> {
   if (!user) return { error: 'Unauthorized', status: 401 };
   if (!profile) return { error: 'Profile not found', status: 404 };
 
   if (!validateMutationPermission(profile)) {
     return { error: 'Only admins and teachers can update lessons', status: 403 };
+  }
+  // Only the lesson's own teacher (or an admin); another teacher's lesson is
+  // "not found", as RLS would answer. Checked before any side effect.
+  if (!(await lessonEditableBy(supabase, profile, id))) {
+    return { error: 'Lesson not found', status: 404 };
   }
 
   try {
@@ -29,13 +42,21 @@ export async function updateLessonHandler(
     const updateData = Object.keys(dbData)
       .filter((key) => ALLOWED_UPDATE_FIELDS.includes(key) && dbData[key] !== undefined)
       .reduce(
-        (obj, key) => { obj[key] = dbData[key]; return obj; },
-        {} as Record<string, unknown>,
+        (obj, key) => {
+          obj[key] = dbData[key];
+          return obj;
+        },
+        {} as Record<string, unknown>
       );
 
     let data;
     if (Object.keys(updateData).length > 0) {
-      const result = await supabase.from('lessons').update(updateData).eq('id', id).select().single();
+      const result = await supabase
+        .from('lessons')
+        .update(updateData)
+        .eq('id', id)
+        .select()
+        .single();
       if (result.error) {
         return result.error.code === 'PGRST116'
           ? { error: 'Lesson not found', status: 404 }

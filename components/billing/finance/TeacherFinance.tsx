@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import EmptyState from '@/components/shared/EmptyState';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { Button } from '@/components/ui/button';
 import type { TeacherFinance as TeacherFinanceData } from '@/lib/services/billing/teacher-finance.helpers';
 
 import { TeacherFinanceDue } from './TeacherFinance.Due';
@@ -9,7 +11,7 @@ import { TeacherFinanceLists } from './TeacherFinance.Lists';
 import { TeacherFinanceStats } from './TeacherFinance.Stats';
 import { TeacherFinanceTabs } from './TeacherFinance.Tabs';
 import { tabHref, type DueFilter, type FinanceTab } from './teacher-finance.helpers';
-import { CARD, LINK_BTN } from './teacher-finance.styles';
+import { CARD } from './teacher-finance.styles';
 
 type Props = { finance: TeacherFinanceData; tab: FinanceTab; filter: DueFilter };
 
@@ -25,10 +27,9 @@ export const TeacherFinance = ({ finance, tab, filter }: Props) => {
       <p className="font-[var(--mono)] text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
         {t('eyebrow')}
       </p>
-      <h1 className="mb-1.5 mt-1 font-[var(--serif)] text-[34px] italic leading-tight tracking-tight sm:text-[40px]">
-        {t('title')}
-      </h1>
-      <p className="mb-6 text-sm text-[var(--ink-3)]">{t('subtitle')}</p>
+      <div className="mb-6">
+        <ListPageHeader title={t('title')} subtitle={t('subtitle')} />
+      </div>
 
       {finance.hasLoadError ? (
         <section
@@ -37,9 +38,9 @@ export const TeacherFinance = ({ finance, tab, filter }: Props) => {
         >
           <h2 className="m-0 font-[var(--serif)] text-xl font-normal">{t('errorTitle')}</h2>
           <p className="m-0 text-[13.5px] text-[var(--ink-3)]">{t('errorText')}</p>
-          <Link href={tabHref(tab, filter)} className={`${LINK_BTN} mt-2`}>
-            {t('errorRetry')}
-          </Link>
+          <Button asChild variant="outline" size="sm" className="mt-2">
+            <Link href={tabHref(tab, filter)}>{t('errorRetry')}</Link>
+          </Button>
         </section>
       ) : !finance.hasSales ? (
         <EmptyState

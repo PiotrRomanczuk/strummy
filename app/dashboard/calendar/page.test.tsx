@@ -18,14 +18,19 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }
 jest.mock('@/lib/services/lessons-queries', () => ({
   getLessonsInRange: jest.fn().mockResolvedValue([]),
 }));
+let mockGoogleRow: { user_id: string } | null = null;
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn().mockResolvedValue({
     from: () => ({
       select: () => ({
-        eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
+        eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mockGoogleRow }) }) }),
       }),
     }),
   }),
+}));
+const mockCountPendingConflicts = jest.fn();
+jest.mock('@/lib/services/sync-conflict-queries', () => ({
+  countPendingConflicts: (...args: unknown[]) => mockCountPendingConflicts(...args),
 }));
 jest.mock('@/components/lessons/MonthCalendar', () => ({ MonthCalendar: () => <div /> }));
 jest.mock('@/components/lessons/attendance/AttendanceReview', () => ({
@@ -38,7 +43,9 @@ jest.mock('@/components/lessons/integrations/CalendarWebhookControl', () => ({
   CalendarWebhookControl: () => <div />,
 }));
 jest.mock('@/components/settings/IntegrationsSection', () => ({
-  IntegrationsSection: () => <div data-testid="integrations" />,
+  IntegrationsSection: ({ pendingConflictsCount }: { pendingConflictsCount: number | null }) => (
+    <div data-testid="integrations">{String(pendingConflictsCount)}</div>
+  ),
 }));
 
 const mockRoles = getUserWithRolesSSR as jest.MockedFunction<typeof getUserWithRolesSSR>;
@@ -59,8 +66,27 @@ describe('CalendarPage integrations', () => {
     expect(screen.queryByText('connectPrompt')).not.toBeInTheDocument();
   });
 
+  beforeEach(() => {
+    mockGoogleRow = null;
+    mockCountPendingConflicts.mockReset();
+  });
+
   it('shows them to a teacher', async () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(screen.getByTestId('integrations')).toBeInTheDocument();
+  });
+
+  it('does not count conflicts without a Google connection', async () => {
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(mockCountPendingConflicts).not.toHaveBeenCalled();
+    expect(screen.getByTestId('integrations')).toHaveTextContent('null');
+  });
+
+  it("passes the teacher's pending conflict count, by profile id", async () => {
+    mockGoogleRow = { user_id: 'auth-1' };
+    mockCountPendingConflicts.mockResolvedValue(3);
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(mockCountPendingConflicts).toHaveBeenCalledWith(expect.anything(), 'p-1');
+    expect(screen.getByTestId('integrations')).toHaveTextContent('3');
   });
 });

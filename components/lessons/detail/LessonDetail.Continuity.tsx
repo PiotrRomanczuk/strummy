@@ -1,11 +1,15 @@
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
+import { DesignCard, DesignCardHeader } from '@/components/shared/DesignCard';
+import { cn } from '@/lib/utils';
 import type { ContinuityLesson } from '@/lib/services/lesson-detail-queries';
 
-import { Card, CardHeader, formatShortDate } from './LessonDetailPrimitives';
+import { formatLessonShortDate } from '../lesson-format.helpers';
 
+/** Title, else the first 80 characters of the notes; a cancelled lesson says so. */
 const summarise = (lesson: ContinuityLesson, t: (key: string) => string): string => {
+  if (lesson.status.toUpperCase() === 'CANCELLED') return t('statusCancelled');
   if (lesson.title) return lesson.title;
   if (lesson.notes) {
     const trimmed = lesson.notes.trim().replace(/\s+/g, ' ');
@@ -14,60 +18,27 @@ const summarise = (lesson: ContinuityLesson, t: (key: string) => string): string
   return t('untitledLesson');
 };
 
-const ContinuityEntry = async ({
-  lesson,
-  isLast,
-}: {
-  lesson: ContinuityLesson;
-  isLast: boolean;
-}) => {
+const ContinuityEntry = async ({ lesson }: { lesson: ContinuityLesson }) => {
   const t = await getTranslations('Lessons');
+  const locale = await getLocale();
+  const isCancelled = lesson.status.toUpperCase() === 'CANCELLED';
   return (
     <Link
       href={`/dashboard/lessons/${lesson.id}`}
-      style={{
-        display: 'flex',
-        gap: 10,
-        padding: '10px 0',
-        borderBottom: isLast ? 'none' : '1px solid var(--rule-2)',
-        textDecoration: 'none',
-        color: 'inherit',
-      }}
+      className={cn(
+        'flex items-baseline gap-3 border-t border-[var(--rule-2)] px-6 py-3 text-[13.5px] no-underline hover:bg-[var(--rule-2)] max-md:min-h-11',
+        isCancelled ? 'text-[var(--ink-4)]' : 'text-[var(--ink)]'
+      )}
     >
-      <span
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          padding: '2px 6px',
-          background: 'var(--rule-2)',
-          borderRadius: 4,
-          height: 'fit-content',
-        }}
-      >
-        #{lesson.lessonTeacherNumber ?? '—'}
+      <span className="shrink-0 font-[family-name:var(--mono)] text-[12px] text-[var(--ink-3)]">
+        #{lesson.lessonTeacherNumber ?? '—'} · {formatLessonShortDate(lesson.scheduledAt, locale)}
       </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--ink-4)' }}>
-          {formatShortDate(lesson.scheduledAt)}
-        </div>
-        <div
-          style={{
-            fontSize: 13,
-            color: 'var(--ink-2)',
-            marginTop: 1,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {summarise(lesson, t)}
-        </div>
-      </div>
+      <span className="min-w-0 flex-1 truncate">{summarise(lesson, t)}</span>
     </Link>
   );
 };
 
+/** "Poprzednie lekcje z {imię}": the last three lessons with this student. */
 export const LessonContinuityCard = async ({
   lessons,
   counterpartFirstName,
@@ -77,42 +48,19 @@ export const LessonContinuityCard = async ({
 }) => {
   const t = await getTranslations('Lessons');
   return (
-    <Card>
-      <CardHeader
+    <DesignCard testId="lesson-continuity-card">
+      <DesignCardHeader
         eyebrow={t('continuityEyebrow')}
-        title={t('withName', { name: counterpartFirstName })}
+        title={t('continuityTitle', { name: counterpartFirstName })}
       />
-      <div style={{ padding: '0 24px 22px' }}>
-        <div
-          style={{
-            fontSize: 12,
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--mono)',
-            textTransform: 'uppercase',
-            letterSpacing: '.1em',
-            marginBottom: 8,
-          }}
-        >
-          {t('previousLabel')}
-        </div>
-        {lessons.length === 0 ? (
-          <div
-            style={{
-              padding: '14px 0',
-              color: 'var(--ink-4)',
-              fontSize: 13,
-              fontStyle: 'italic',
-              fontFamily: 'var(--serif)',
-            }}
-          >
-            {t('noPreviousLessons', { name: counterpartFirstName })}
-          </div>
-        ) : (
-          lessons.map((lesson, i) => (
-            <ContinuityEntry key={lesson.id} lesson={lesson} isLast={i === lessons.length - 1} />
-          ))
-        )}
-      </div>
-    </Card>
+      {lessons.length === 0 ? (
+        <p className="m-0 border-t border-[var(--rule-2)] px-6 py-3 text-[13px] text-[var(--ink-3)]">
+          {t('noPreviousLessons', { name: counterpartFirstName })}
+        </p>
+      ) : (
+        lessons.slice(0, 3).map((lesson) => <ContinuityEntry key={lesson.id} lesson={lesson} />)
+      )}
+      <div className="h-3" />
+    </DesignCard>
   );
 };
