@@ -16,7 +16,7 @@ import {
   seedRow,
   seedTwoTeachers,
   type TwoTeacherFixture,
-} from '../index';
+} from './index';
 
 const TAG = `rls-drill-${rlsRunId()}-${Date.now().toString(36)}`;
 const RPC = 'student_complete_chord_drill';
