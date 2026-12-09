@@ -33,6 +33,7 @@ describe('getAssignmentTemplates', () => {
           description: 'Majors',
           checklist: [{ id: 'a', text: 'C major', done: false }],
           updated_at: '2026-07-01T00:00:00Z',
+          teacher_id: 'p1',
         },
       ],
       error: null,
@@ -46,6 +47,7 @@ describe('getAssignmentTemplates', () => {
         description: 'Majors',
         checklist: [{ id: 'a', text: 'C major', done: false }],
         updatedAt: '2026-07-01T00:00:00Z',
+        teacherId: 'p1',
       },
     ]);
   });
@@ -90,11 +92,13 @@ describe('getAssignmentTemplate', () => {
         description: null,
         checklist: [],
         updated_at: '2026-07-01T00:00:00Z',
+        teacher_id: 'p1',
       },
       error: null,
     });
     const row = await getAssignmentTemplate('t1');
     expect(row?.id).toBe('t1');
+    expect(row?.teacherId).toBe('p1');
     expect(row?.checklist).toEqual([]);
   });
 
