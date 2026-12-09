@@ -178,10 +178,10 @@ describe('LessonDetail — content rendering', () => {
     const { rerender } = await renderServerTree(
       <LessonDetail lesson={makeLesson()} canEdit={false} />
     );
-    expect(screen.queryByRole('link', { name: /Edit lesson/i })).not.toBeInTheDocument();
+    expect(desktop().queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
 
     rerender(await resolveServerTree(<LessonDetail lesson={makeLesson()} canEdit={true} />));
-    expect(screen.getByRole('link', { name: /Edit lesson/i })).toHaveAttribute(
+    expect(desktop().getByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-1/edit'
     );
@@ -194,9 +194,16 @@ describe('LessonDetail — lesson info card', () => {
 
     expect(desktop().getAllByText('Lesson #12').length).toBeGreaterThan(0);
     expect(desktop().getByText('Lesson #12 with Emma')).toBeInTheDocument();
-    expect(desktop().getAllByText('Sarah Chen').length).toBeGreaterThan(0);
+    // Design v2: the teacher's own name is not repeated in the teacher view.
+    expect(desktop().queryByText(/Sarah Chen/)).not.toBeInTheDocument();
     // The phone header carries the number too.
     expect(mobile().getByText('Lesson #12')).toBeInTheDocument();
+  });
+
+  it('names the teacher in the student view', async () => {
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} viewerIsStudent />);
+
+    expect(desktop().getAllByText(/Sarah Chen/).length).toBeGreaterThan(0);
   });
 
   it('degrades gracefully when there is no lesson number', async () => {
@@ -205,7 +212,9 @@ describe('LessonDetail — lesson info card', () => {
     );
 
     expect(screen.queryByText(/Lesson #/)).not.toBeInTheDocument();
-    expect(screen.getByText('With Emma')).toBeInTheDocument();
+    // The continuity card header now reads "Previous lessons with …", so only
+    // this row's sequence fallback says "With Emma".
+    expect(desktop().getByText('With Emma')).toBeInTheDocument();
   });
 });
 
@@ -260,18 +269,20 @@ describe('LessonDetail — continuity card', () => {
       />
     );
 
-    expect(screen.getByText('Previous lessons with Emma')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Chord transitions/ })).toHaveAttribute(
+    expect(desktop().getByText('Previous lessons with Emma')).toBeInTheDocument();
+    expect(desktop().getByRole('link', { name: /Chord transitions/ })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-0'
     );
-    expect(screen.getByText('Barre chords')).toBeInTheDocument();
+    expect(desktop().getByText('Barre chords')).toBeInTheDocument();
+    // The phone page lists them too (design 1e: "Poprzednie lekcje").
+    expect(mobile().getByRole('link', { name: /Chord transitions/ })).toBeInTheDocument();
   });
 
   it('shows an empty state when there is no history', async () => {
     await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} continuity={[]} />);
 
-    expect(screen.getByText('No previous lessons with Emma.')).toBeInTheDocument();
+    expect(desktop().getByText('No previous lessons with Emma.')).toBeInTheDocument();
   });
 });
 
@@ -358,23 +369,15 @@ describe('LessonDetail — lesson summary card', () => {
 });
 
 describe('LessonDetail — phone composition', () => {
-  it('shows a back link, the lesson number and an edit shortcut for editors', async () => {
+  it('shows a back link, the lesson number and the title', async () => {
     await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit />);
 
     expect(mobile().getByRole('link', { name: 'Back to lessons' })).toHaveAttribute(
       'href',
       '/dashboard/lessons'
     );
-    expect(mobile().getByRole('link', { name: 'Edit lesson' })).toHaveAttribute(
-      'href',
-      '/dashboard/lessons/lesson-1/edit'
-    );
+    expect(mobile().getByText('Lesson #12')).toBeInTheDocument();
     expect(mobile().getByRole('heading', { name: 'Fingerstyle basics' })).toBeInTheDocument();
-  });
-
-  it('hides the edit shortcut from viewers who cannot edit', async () => {
-    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} />);
-    expect(mobile().queryByRole('link', { name: 'Edit lesson' })).not.toBeInTheDocument();
   });
 
   it('lists songs, notes and homework as compact sections', async () => {
@@ -403,6 +406,6 @@ describe('LessonDetail — phone composition', () => {
     expect(mobile().getByText('No songs attached to this lesson yet.')).toBeInTheDocument();
     expect(mobile().getByText('Assignments')).toBeInTheDocument();
     expect(mobile().getByText('No homework attached to this lesson.')).toBeInTheDocument();
-    expect(mobile().getByText('Notes')).toBeInTheDocument();
+    expect(mobile().getByText('Lesson notes')).toBeInTheDocument();
   });
 });

@@ -18,70 +18,28 @@ const initials = (name: string): string =>
     .join('')
     .toUpperCase();
 
-/** The matched-track row under the accelerator: art, name, year · length, AUTO-FILLED. */
+/** The matched-track row under the accelerator: art, name, year · length, filled badge. */
 export const SpotifyMatchCard = ({ matched }: { matched: SearchResult }) => {
   const t = useTranslations('Songs');
   return (
-    <div
-      style={{
-        marginTop: 10,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: 10,
-        background: 'var(--card)',
-        border: '1px solid var(--rule)',
-        borderRadius: 8,
-      }}
-    >
+    <div className="mt-2.5 flex items-center gap-3 rounded-lg border border-border p-2.5">
       {matched.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Spotify album art
-        <img src={matched.coverUrl} alt="" width={40} height={40} style={{ borderRadius: 4 }} />
+        <img src={matched.coverUrl} alt="" width={40} height={40} className="rounded" />
       ) : (
-        <div
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 4,
-            background: 'linear-gradient(135deg, #b84a3a, #c89523)',
-            display: 'grid',
-            placeItems: 'center',
-            color: 'var(--on-accent)',
-            fontFamily: 'var(--serif)',
-            fontSize: 14,
-          }}
-        >
+        <div className="grid size-10 place-items-center rounded bg-gradient-to-br from-[var(--danger)] to-[var(--gold)] font-serif text-sm text-white">
           {initials(matched.name)}
         </div>
       )}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500 }}>
-          {matched.name}{' '}
-          <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>· {matched.artist}</span>
-        </div>
-        <div
-          style={{
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--mono)',
-            textTransform: 'uppercase',
-          }}
-        >
-          {[matched.release_date?.slice(0, 4), formatDuration(matched.duration_ms)]
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-medium">{matched.name}</div>
+        <div className="truncate text-xs text-muted-foreground">
+          {[matched.artist, matched.release_date?.slice(0, 4), formatDuration(matched.duration_ms)]
             .filter(Boolean)
             .join(' · ')}
         </div>
       </div>
-      <span
-        style={{
-          padding: '3px 8px',
-          borderRadius: 999,
-          background: 'var(--gold-tint)',
-          color: 'var(--gold-2)',
-          fontSize: 11,
-          fontFamily: 'var(--mono)',
-        }}
-      >
+      <span className="rounded-full bg-[var(--gold-tint)] px-2 py-0.5 text-[11px] font-medium text-gold-ink">
         {t('formSpotifyAutoFilled')}
       </span>
     </div>

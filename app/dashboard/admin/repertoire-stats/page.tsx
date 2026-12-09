@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { bySong } from '@/lib/repertoire-stats/quality-list';
@@ -16,7 +18,10 @@ import {
   type RawStatsParams,
 } from '@/components/admin/repertoire-stats/repertoire-stats.helpers';
 
-export const metadata = { title: 'Repertoire statistics' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('RepertoireStats');
+  return { title: t('title') };
+}
 
 type PageProps = { searchParams: Promise<RawStatsParams> };
 
