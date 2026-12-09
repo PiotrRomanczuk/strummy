@@ -1,109 +1,54 @@
 'use client';
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-  TableHead,
-} from '@/components/ui/table';
+import { useTranslations } from 'next-intl';
+
 import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useSortableTable } from '@/hooks/useSortableTable';
+import { ImportLogsCards } from './ImportLogs.Cards';
+import { ImportLogsTableRow } from './ImportLogsTable.Row';
+import { getImportLogSortValue } from './import-logs.helpers';
 import type { AppleShortcutSongImportLog } from './import-logs.types';
 
-interface ImportLogsTableProps {
-  logs: AppleShortcutSongImportLog[];
-}
+const HEAD = 'font-mono text-[10px] uppercase tracking-[.14em]';
 
-export function ImportLogsTable({ logs }: ImportLogsTableProps) {
+/** Sortable table from md up, cards on a phone. Sorting is client-side on the fetched rows. */
+export function ImportLogsTable({ logs }: { logs: AppleShortcutSongImportLog[] }) {
+  const t = useTranslations('ImportLogs.columns');
   const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(logs, {
-    getSortValue: (log, key) => {
-      if (key === 'song_title') return log.song_title ?? '';
-      return log[key as keyof AppleShortcutSongImportLog] as string;
-    },
+    getSortValue: getImportLogSortValue,
+    initialSortKey: 'created_at',
+    initialDirection: 'desc',
   });
+  const sort = { activeSortKey: sortKey, direction, onSort: toggleSort, className: HEAD };
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <SortableTableHead
-            sortKey="created_at"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Date
-          </SortableTableHead>
-          <SortableTableHead
-            sortKey="song_title"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Song
-          </SortableTableHead>
-          <SortableTableHead
-            sortKey="status"
-            activeSortKey={sortKey}
-            direction={direction}
-            onSort={toggleSort}
-          >
-            Status
-          </SortableTableHead>
-          <TableHead>Error Message</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sortedItems.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
-              No import logs found
-            </TableCell>
-          </TableRow>
-        ) : (
-          sortedItems.map((log) => (
-            <TableRow key={log.id}>
-              <TableCell className="whitespace-nowrap">
-                {new Date(log.created_at).toLocaleString('en-US')}
-              </TableCell>
-              <TableCell>
-                {log.song_title ? (
-                  <div className="flex flex-col">
-                    <span className="font-medium">{log.song_title}</span>
-                    {log.song_artist && (
-                      <span className="text-xs text-muted-foreground">by {log.song_artist}</span>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">-</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <Badge
-                  variant={
-                    log.status === 'success'
-                      ? 'completed'
-                      : log.status === 'error'
-                        ? 'destructive'
-                        : 'secondary'
-                  }
-                >
-                  {log.status}
-                </Badge>
-              </TableCell>
-              <TableCell
-                className="max-w-xs truncate text-muted-foreground"
-                title={log.error_message || ''}
-              >
-                {log.error_message || '-'}
-              </TableCell>
+    <>
+      <div className="hidden overflow-x-auto rounded-[10px] border border-[var(--rule)] bg-[var(--card)] md:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <SortableTableHead sortKey="created_at" {...sort}>
+                {t('date')}
+              </SortableTableHead>
+              <SortableTableHead sortKey="song_title" {...sort}>
+                {t('song')}
+              </SortableTableHead>
+              <SortableTableHead sortKey="status" {...sort}>
+                {t('status')}
+              </SortableTableHead>
+              <TableHead className={HEAD}>{t('source')}</TableHead>
+              <TableHead className={HEAD}>{t('message')}</TableHead>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          </TableHeader>
+          <TableBody>
+            {sortedItems.map((log) => (
+              <ImportLogsTableRow key={log.id} log={log} />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ImportLogsCards logs={sortedItems} />
+    </>
   );
 }
