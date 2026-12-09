@@ -33,6 +33,6 @@ describe('openableHref', () => {
 
   it('refuses relative paths', () => {
     expect(openableHref('/dashboard/songs')).toBeUndefined();
-    expect(openableHref('../tab')).toBeUndefined();
+    expect(openableHref('../../tab')).toBeUndefined();
   });
 });
