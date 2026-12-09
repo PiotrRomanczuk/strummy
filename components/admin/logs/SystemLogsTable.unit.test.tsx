@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -52,7 +52,7 @@ describe('SystemLogsTable', () => {
     expect(screen.getByText('Ostrzeżenie', { selector: 'span' }).className).toContain('--gold-2');
   });
 
-  it('expands details with context and error and copies what is visible', () => {
+  it('expands details with context and error and copies what is visible', async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderTable([
@@ -68,6 +68,9 @@ describe('SystemLogsTable', () => {
     expect(screen.getByText(/SmtpError: timeout/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Kopiuj' }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('requestId: req_1'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Skopiowano' })).toBeInTheDocument()
+    );
   });
 
   it('has no details button for an entry without details', () => {
