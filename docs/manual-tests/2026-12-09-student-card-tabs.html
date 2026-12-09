@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Karta ucznia v2: zawartość zakładek i telefon</title>
+<style>body{font:14px system-ui;max-width:1100px;margin:24px auto;padding:0 16px}img{max-width:100%;border:1px solid #ddd;margin:8px 0}h2{margin-top:28px}</style></head><body>
+<h1>Karta ucznia v2: Lekcje, Repertuar, Umiejętności, Dziennik, telefon</h1>
+<p>2026-12-09 · OpenProject #2833 · gałąź <code>feature/design-v2-student-card-tabs</code> (zależy od #1495) · stos dev, serwer lokalny, <code>?lang=pl</code>, konto nauczyciela.</p>
+<h2>Jak sprawdzić</h2>
+<ol><li><code>/dashboard/users/&lt;id&gt;?tab=lessons|repertoire|skills|practice</code>: karty z nagłówkiem, wiersze zgodne z 1c.</li>
+<li>Pusty uczeń: „Brak lekcji.” + „Zaplanuj pierwszą lekcję →”, „Brak przypisanych utworów.” + „Importuj utwory →”.</li>
+<li>Telefon 390 px: zakładki jako przewijany pasek, kafelki 2×2, przyciski nagłówka nie obcinają tekstu, brak poziomego przewijania (zmierzone: 0 px).</li>
+<li>Widok ucznia (1g): niedostępny — uczeń otwierający własną kartę jest przekierowany na pulpit (<code>studentCardAccess</code>). Komponenty mają jednak wariant ucznia (odznaka etapu bez listy, bez linków personelu), pokryty testami.</li></ol>
+<h2>Desktop</h2>
+<img src="img-2026-12-09-student-card-tabs/desktop-lessons.png"><img src="img-2026-12-09-student-card-tabs/desktop-repertoire.png"><img src="img-2026-12-09-student-card-tabs/desktop-skills.png"><img src="img-2026-12-09-student-card-tabs/desktop-practice.png">
+<h2>Stany puste</h2>
+<img src="img-2026-12-09-student-card-tabs/desktop-empty-lessons.png"><img src="img-2026-12-09-student-card-tabs/desktop-empty-repertoire.png">
+<h2>Motyw ciemny</h2><img src="img-2026-12-09-student-card-tabs/desktop-dark-repertoire.png">
+<h2>Telefon 390 px</h2>
+<img src="img-2026-12-09-student-card-tabs/phone-overview.png"><img src="img-2026-12-09-student-card-tabs/phone-lessons.png"><img src="img-2026-12-09-student-card-tabs/phone-repertoire.png"><img src="img-2026-12-09-student-card-tabs/phone-practice.png"><img src="img-2026-12-09-student-card-tabs/phone-empty-repertoire.png">
+</body></html>
