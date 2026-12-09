@@ -1,6 +1,7 @@
 // Course browsing + reading (mobile/desktop split, lazy desktop variants).
 export { CourseList } from './CourseList';
 export { ChapterReader } from './ChapterReader';
+export { ChapterContent } from './ChapterContent';
 export { CourseForm } from './CourseForm';
 export { CourseListSkeleton } from './CourseList.Skeleton';
 export type { TheoryCourse, TheoryLesson, ChapterNav } from './theory.types';
