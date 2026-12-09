@@ -54,7 +54,8 @@ export const SongCardSaveExercise = ({ partN, ...settings }: Props) => {
         {t('saveExercise')}
       </button>
       <Dialog open={isOpen} onOpenChange={open}>
-        <DialogContent>
+        {/* The dialog renders in a portal, outside the page's .theme-strummy: carry the tokens in. */}
+        <DialogContent className="theme-strummy">
           <DialogHeader>
             <DialogTitle>{t('exerciseTitle')}</DialogTitle>
             <DialogDescription>
@@ -63,11 +64,16 @@ export const SongCardSaveExercise = ({ partN, ...settings }: Props) => {
           </DialogHeader>
           <SaveExerciseForm form={form} />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => open(false)}>
+            <Button type="button" variant="ghost" onClick={() => open(false)}>
               {t(isSaved ? 'exerciseClose' : 'exerciseCancel')}
             </Button>
             {!isSaved && (
-              <Button type="button" disabled={isBusy || !form.name.trim()} onClick={form.submit}>
+              <Button
+                type="button"
+                loading={isBusy}
+                disabled={!form.name.trim()}
+                onClick={form.submit}
+              >
                 {t(isBusy ? 'exerciseSaving' : 'exerciseSave')}
               </Button>
             )}

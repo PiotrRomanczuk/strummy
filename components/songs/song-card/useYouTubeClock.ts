@@ -86,6 +86,9 @@ export function useYouTubeClock({ duration, initialTime, initialRate, loop }: Op
     node?.addEventListener('error', onError);
   };
 
+  // "Try again" after the player did not load: wait for it once more.
+  const retry = () => setStatus('loading');
+
   const playerEvents = {
     // youtube-video-element fires this once the YouTube API is ready; react-player's onReady rides on the first
     // `loadstart`, which the element dispatches before React listens.
@@ -114,6 +117,7 @@ export function useYouTubeClock({ duration, initialTime, initialRate, loop }: Op
     toggle: () => setPlaying((playing) => status === 'ready' && !playing),
     attachPlayer,
     playerEvents,
+    retry,
   };
 }
 

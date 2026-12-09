@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import FormAlert from '@/components/shared/FormAlert';
+
 import type { SongCard } from '@/lib/music-theory/song-card';
 import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
@@ -69,11 +71,7 @@ export const SongCardStudy = ({
 
   return (
     <>
-      {reviewState.hasFailed && (
-        <p role="alert" className={`${hint} text-[var(--danger)]`}>
-          {t('reviewFailed')}
-        </p>
-      )}
+      {reviewState.hasFailed && <FormAlert type="error" message={t('reviewFailed')} />}
       <SongCardMap
         card={card}
         time={time}

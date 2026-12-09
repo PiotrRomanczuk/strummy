@@ -43,7 +43,10 @@ export const SongCardTransport = (props: Props) => {
   };
 
   return (
-    <div className="sticky top-14 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2.5 shadow-[var(--shadow-sm)]">
+    <div
+      data-testid="song-card-transport"
+      className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2.5 shadow-[var(--shadow-sm)] max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:rounded-t-[14px] max-md:border-b-0 md:sticky md:top-14 md:z-10 md:gap-x-4 md:rounded-[14px]"
+    >
       <button
         type="button"
         onClick={props.onToggle}
@@ -53,26 +56,34 @@ export const SongCardTransport = (props: Props) => {
       >
         {props.isPlaying ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
       </button>
-      <span className="font-mono text-xl text-[var(--ink)]">
-        {formatClock(props.time)}
-        <span className="text-xs text-[var(--ink-4)]">{` / ${formatClock(props.duration)}`}</span>
-      </span>
-      <span className="min-w-[140px] text-[13px] text-[var(--ink-3)] max-sm:order-last max-sm:basis-full">
-        {props.where}
-      </span>
+      <div className="flex min-w-0 grow flex-col md:grow-0 md:flex-row md:items-baseline md:gap-4">
+        <span className="font-mono text-base text-[var(--ink)] md:text-xl">
+          {formatClock(props.time)}
+          <span className="text-xs text-[var(--ink-4)]">{` / ${formatClock(props.duration)}`}</span>
+        </span>
+        <span className="truncate text-xs text-[var(--ink-3)] md:min-w-[140px] md:text-[13px]">
+          {props.where}
+        </span>
+      </div>
       {props.tempo}
       {props.isLooping !== null && (
         <button
           type="button"
           aria-pressed={props.isLooping}
+          aria-label={t('loopPart')}
           onClick={props.onLoop}
-          className={`${group} ${option(props.isLooping)}`}
+          className={`${group} ${option(props.isLooping)} shrink-0`}
         >
-          {t('loopPart')}
+          <span aria-hidden="true" className="md:hidden">
+            {t('loopShort')}
+          </span>
+          <span aria-hidden="true" className="max-md:hidden">
+            {t('loopPart')}
+          </span>
         </button>
       )}
       {props.link && (
-        <button type="button" onClick={copy} className={`${group} ${option(isCopied)} sm:ml-auto`}>
+        <button type="button" onClick={copy} className={`${group} ${option(isCopied)} md:ml-auto`}>
           {t(isCopied ? 'linkCopied' : 'copyLink')}
         </button>
       )}

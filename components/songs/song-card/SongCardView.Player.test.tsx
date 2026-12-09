@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
@@ -20,7 +20,14 @@ const EVENTS = {
   onEnded: jest.fn(),
 };
 
-const renderPlayer = (youtubeId: string | null, status: 'loading' | 'unavailable' | 'failed') =>
+const onRetry = jest.fn();
+const onPlayBacking = jest.fn();
+
+const renderPlayer = (
+  youtubeId: string | null,
+  status: 'loading' | 'unavailable' | 'failed',
+  isBackingPlaying = false
+) =>
   renderWithIntl(
     <SongCardPlayer
       youtubeId={youtubeId}
@@ -29,6 +36,9 @@ const renderPlayer = (youtubeId: string | null, status: 'loading' | 'unavailable
       rate={1}
       events={EVENTS}
       attach={jest.fn()}
+      onRetry={onRetry}
+      onPlayBacking={onPlayBacking}
+      isBackingPlaying={isBackingPlaying}
     />
   );
 
@@ -58,5 +68,23 @@ describe('SongCardPlayer', () => {
     renderPlayer(null, 'loading');
     expect(screen.getByText(/no link to a YouTube recording/)).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('offers "Try again" when the player did not load, and only then', () => {
+    renderPlayer('Y7C21yNsw2g', 'failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Play with the backing' })).not.toBeInTheDocument();
+  });
+
+  it('offers the backing track when the owner forbids embedding, until it plays', () => {
+    const { unmount } = renderPlayer('Y7C21yNsw2g', 'unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Play with the backing' }));
+    expect(onPlayBacking).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    unmount();
+    renderPlayer('Y7C21yNsw2g', 'unavailable', true);
+    expect(screen.queryByRole('button', { name: 'Play with the backing' })).not.toBeInTheDocument();
   });
 });

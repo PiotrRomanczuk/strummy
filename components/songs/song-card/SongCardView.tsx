@@ -52,7 +52,7 @@ export const SongCardView = ({
     if (loopPart !== null && next >= 0) setLoopPart(next);
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 max-md:pb-32">
       <SongCardControls
         songId={songId}
         songTitle={songTitle}
@@ -72,6 +72,9 @@ export const SongCardView = ({
           rate={youtube.rate}
           events={youtube.playerEvents}
           attach={youtube.attachPlayer}
+          onRetry={youtube.retry}
+          onPlayBacking={playback.toggle}
+          isBackingPlaying={playback.isPlaying}
         />
         <SongCardNow
           card={card}
