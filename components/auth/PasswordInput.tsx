@@ -18,12 +18,26 @@ interface PasswordInputProps {
   error?: string;
   /** Meter + "n/3 wymagane" + checklist; for choosing a new password. */
   showStrength?: boolean;
+  /** Muted line under the field while there is no error and no meter yet. */
+  hint?: string;
+  /** Confirmation tone for `hint` ("Hasła są takie same"). */
+  isHintOk?: boolean;
   showForgotPassword?: boolean;
   placeholder?: string;
   className?: string;
   autoComplete?: string;
   disabled?: boolean;
   'data-testid'?: string;
+}
+
+function FieldHint({ text, isOk }: { text?: string; isOk: boolean }) {
+  if (!text) return null;
+  return (
+    <p className={cn('m-0 text-[13px]', isOk ? 'text-[var(--success)]' : 'text-[var(--ink-4)]')}>
+      {isOk ? '✓ ' : ''}
+      {text}
+    </p>
+  );
 }
 
 function ForgotLink() {
@@ -61,6 +75,18 @@ function VisibilityToggle({ isShown, disabled, onToggle }: VisibilityToggleProps
   );
 }
 
+type FooterProps = Pick<
+  PasswordInputProps,
+  'error' | 'hint' | 'isHintOk' | 'value' | 'showStrength'
+>;
+
+/** Error, else the strength meter once typing started, else the hint line. */
+function FieldFooter({ error, hint, isHintOk = false, value, showStrength }: FooterProps) {
+  if (error) return <AuthFieldError message={error} />;
+  if (showStrength && value) return <PasswordStrength password={value} />;
+  return <FieldHint text={hint} isOk={isHintOk} />;
+}
+
 /** The one password field of every account screen: Pokaż/Ukryj, optional strength meter. */
 function PasswordInput({
   id,
@@ -70,6 +96,8 @@ function PasswordInput({
   onBlur,
   error,
   showStrength = false,
+  hint,
+  isHintOk = false,
   showForgotPassword = false,
   placeholder = '••••••••',
   className,
@@ -108,8 +136,7 @@ function PasswordInput({
           onToggle={() => setIsShown((shown) => !shown)}
         />
       </div>
-      <AuthFieldError message={error} />
-      {showStrength && value && <PasswordStrength password={value} />}
+      <FieldFooter {...{ error, hint, isHintOk, value }} showStrength={showStrength} />
     </div>
   );
 }

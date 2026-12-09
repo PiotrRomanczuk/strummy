@@ -6,9 +6,13 @@ import { ConflictList } from './ConflictList';
 
 export default async function CalendarConflictsPage() {
   const t = await getTranslations('Calendar');
-  const { user } = await getUserWithRolesSSR();
+  const { user, isTeacher, isAdmin } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/calendar/conflicts');
+  }
+  // Sync conflicts belong to the teacher's Google Calendar; a student has none.
+  if (!isTeacher && !isAdmin) {
+    redirect('/dashboard/calendar');
   }
 
   const result = await fetchPendingConflicts();
@@ -22,11 +26,11 @@ export default async function CalendarConflictsPage() {
 
       {!result.success && (
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 p-4 text-sm text-red-700 dark:text-red-300">
-          {result.error ?? t('conflictsLoadFailed')}
+          {t('conflictsLoadFailed')}
         </div>
       )}
 
-      {result.success && <ConflictList conflicts={result.conflicts ?? []} />}
+      {result.success && <ConflictList conflicts={result.conflicts} />}
     </div>
   );
 }

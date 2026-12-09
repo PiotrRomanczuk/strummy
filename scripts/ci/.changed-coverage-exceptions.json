@@ -11,6 +11,7 @@
     "lib/services/billing/invoice-settle.ts": "Writes through the service role on the real database: lib/services/billing/invoice-payment.rls.test.ts and app/actions/__tests__/billing-purchases.rls.test.ts (91.2% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
     "lib/services/billing/invoice-sync.ts": "Writes through the service role on the real database: lib/services/billing/invoice-sync.rls.test.ts (100% lines on the dev stack, 2026-12-09); locked in jest.config.rls.ts",
     "lib/services/billing/student-account-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts",
-    "lib/services/billing/student-billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts"
+    "lib/services/billing/student-billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts",
+    "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module."
   }
 }
