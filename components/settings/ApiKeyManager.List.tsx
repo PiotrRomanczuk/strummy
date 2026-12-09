@@ -1,22 +1,22 @@
 'use client';
 
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 
+import {
+  DataList,
+  DataListCell,
+  DataListRow,
+  DataListTitle,
+  type DataListColumn,
+} from '@/components/shared/DataList';
+import EmptyState from '@/components/shared/EmptyState';
+import { resolveSortLink } from '@/components/shared/list-href.helpers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useSortableTable, type SortDirection } from '@/hooks/useSortableTable';
-import { cn } from '@/lib/utils';
 import { SettingsCard } from './Settings.Card';
+import { sortApiKeys, SORT_KEYS, type ApiKeySortKey } from './api-key-list.helpers';
 import type { ApiKey } from './api-key-manager.types';
 
 interface Props {
@@ -26,138 +26,113 @@ interface Props {
   formatDate: (dateString: string | null) => string;
 }
 
-const ACTIVE_BADGE = 'border-transparent bg-success/15 text-success';
+const TEMPLATE = 'minmax(0,1fr) 130px 130px 110px 90px';
 
-export function ApiKeyManagerList({ apiKeys, isLoading, onDelete, formatDate }: Props) {
+const COLUMN_LABEL: Record<ApiKeySortKey, string> = {
+  name: 'apiKeysColName',
+  created_at: 'apiKeysColCreated',
+  last_used_at: 'apiKeysColLastUsed',
+  is_active: 'apiKeysColStatus',
+};
+
+/** Header cells as sort links that keep the rest of the address (`?tab=apiKeys`). */
+function useSortColumns(): { activeSort: string; columns: DataListColumn[] } {
   const t = useTranslations('Settings');
-  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(apiKeys);
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const activeSort = params.get('sort') ?? '';
+  const sortHref = (sort: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set('sort', sort);
+    return `${pathname}?${next.toString()}`;
+  };
+  const columns: DataListColumn[] = [
+    ...SORT_KEYS.map((key) => {
+      const { next, direction } = resolveSortLink([key, `-${key}`], activeSort);
+      return { label: t(COLUMN_LABEL[key]), sort: { href: sortHref(next), direction } };
+    }),
+    { label: '', align: 'right' },
+  ];
+  return { activeSort, columns };
+}
 
-  const status = (key: ApiKey) => (
-    <Badge variant="outline" className={cn(key.is_active && ACTIVE_BADGE)}>
+type RowProps = Pick<Props, 'onDelete' | 'formatDate'> & { apiKey: ApiKey };
+
+/** One key. On phones the trail carries status and Delete; from 860px up the columns do. */
+function ApiKeyRow({ apiKey: key, onDelete, formatDate }: RowProps) {
+  const t = useTranslations('Settings');
+  const status = (
+    <Badge variant={key.is_active ? 'completed' : 'outline'}>
       {key.is_active ? t('apiKeysStatusActive') : t('apiKeysStatusInactive')}
     </Badge>
   );
-  const deleteButton = (key: ApiKey, className?: string) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className={cn('text-destructive hover:text-destructive', className)}
-      onClick={() => onDelete(key)}
-    >
+  const deleteButton = (
+    <Button type="button" variant="ghost" size="sm" onClick={() => onDelete(key)}>
       {t('apiKeysDeleteAction')}
     </Button>
   );
-
   return (
-    <SettingsCard title={t('apiKeysListTitle')}>
-      {isLoading ? (
-        <div role="status" aria-busy="true" className="divide-y divide-[var(--rule-2)]">
-          <span className="sr-only">{t('apiKeysLoading')}</span>
-          {[0, 1].map((row) => (
-            <div key={row} className="px-[18px] py-3.5">
-              <Skeleton className="h-3 w-1/2 bg-[var(--rule-2)]" />
-            </div>
-          ))}
-        </div>
-      ) : apiKeys.length === 0 ? (
-        <div className="px-6 py-10 text-center">
-          <div className="text-[15px] font-medium text-[var(--ink)]">{t('apiKeysEmptyTitle')}</div>
-          <p className="m-0 mt-1 text-[13px] text-[var(--ink-3)]">{t('apiKeysEmptyHint')}</p>
-        </div>
-      ) : (
+    <DataListRow
+      template={TEMPLATE}
+      mobileSplit
+      mobileTrail={
         <>
-          <Table className="max-md:hidden">
-            <TableHeader>
-              <TableRow>
-                {(
-                  [
-                    ['name', 'apiKeysColName'],
-                    ['created_at', 'apiKeysColCreated'],
-                    ['last_used_at', 'apiKeysColLastUsed'],
-                    ['is_active', 'apiKeysColStatus'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <SortableTh
-                    key={key}
-                    sortKey={key}
-                    activeSortKey={sortKey}
-                    direction={direction}
-                    onSort={toggleSort}
-                    label={t(label)}
-                  />
-                ))}
-                <TableHead className="w-px">
-                  <span className="sr-only">{t('apiKeysColActions')}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedItems.map((key) => (
-                <TableRow key={key.id}>
-                  <TableCell className="font-medium">{key.name}</TableCell>
-                  <TableCell className="font-[family-name:var(--mono)] text-xs">
-                    {formatDate(key.created_at)}
-                  </TableCell>
-                  <TableCell className="font-[family-name:var(--mono)] text-xs">
-                    {formatDate(key.last_used_at)}
-                  </TableCell>
-                  <TableCell>{status(key)}</TableCell>
-                  <TableCell className="text-right">{deleteButton(key)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <ul className="m-0 list-none divide-y divide-[var(--rule-2)] p-0 md:hidden">
-            {sortedItems.map((key) => (
-              <li key={key.id} className="px-[18px] py-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <b>{key.name}</b>
-                  {status(key)}
-                </div>
-                <div className="mt-1 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)]">
-                  {t('apiKeysCardMeta', {
-                    created: formatDate(key.created_at),
-                    lastUsed: formatDate(key.last_used_at),
-                  })}
-                </div>
-                {deleteButton(key, 'mt-2 border border-[var(--rule)]')}
-              </li>
-            ))}
-          </ul>
+          {status}
+          {deleteButton}
         </>
-      )}
-    </SettingsCard>
+      }
+      mobileMeta={t('apiKeysCardMeta', {
+        created: formatDate(key.created_at),
+        lastUsed: formatDate(key.last_used_at),
+      })}
+    >
+      <DataListTitle>{key.name}</DataListTitle>
+      <DataListCell mono>{formatDate(key.created_at)}</DataListCell>
+      <DataListCell mono>{formatDate(key.last_used_at)}</DataListCell>
+      <DataListCell>{status}</DataListCell>
+      <DataListCell align="right">{deleteButton}</DataListCell>
+    </DataListRow>
   );
 }
 
-interface SortableThProps {
-  sortKey: string;
-  activeSortKey: string | null;
-  direction: SortDirection;
-  onSort: (key: string) => void;
-  label: string;
-}
-
-function SortableTh({ sortKey, activeSortKey, direction, onSort, label }: SortableThProps) {
+/**
+ * Keys as the one list pattern (DataList). The sort lives in the address
+ * (`?sort=name` / `?sort=-name`), as on every other list, so the header cells
+ * are links and the order survives a reload.
+ */
+export function ApiKeyManagerList({ apiKeys, isLoading, onDelete, formatDate }: Props) {
   const t = useTranslations('Settings');
-  const isActive = activeSortKey === sortKey;
-  const Icon = isActive ? (direction === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown;
+  const { activeSort, columns } = useSortColumns();
+
+  if (isLoading) {
+    return (
+      <SettingsCard title={t('apiKeysListTitle')}>
+        <div role="status" aria-busy="true" className="flex flex-col gap-3 px-[18px] py-3.5">
+          <span className="sr-only">{t('apiKeysLoading')}</span>
+          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-3 w-1/3" />
+        </div>
+      </SettingsCard>
+    );
+  }
 
   return (
-    <TableHead aria-sort={isActive ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button
-        type="button"
-        onClick={() => onSort(sortKey)}
-        className={cn(
-          'inline-flex items-center gap-1 transition-colors hover:text-foreground',
-          isActive ? 'text-foreground' : 'text-muted-foreground'
-        )}
-        aria-label={t('apiKeysSortBy', { column: label })}
+    <section aria-labelledby="api-keys-list-title">
+      <h2
+        id="api-keys-list-title"
+        className="m-0 mb-3 font-[family-name:var(--serif)] text-xl font-normal tracking-[-0.02em] text-[var(--ink)]"
       >
-        {label}
-        <Icon className="size-3.5" aria-hidden="true" />
-      </button>
-    </TableHead>
+        {t('apiKeysListTitle')}
+      </h2>
+      <DataList
+        columns={columns}
+        template={TEMPLATE}
+        empty={<EmptyState title={t('apiKeysEmptyTitle')} description={t('apiKeysEmptyHint')} />}
+      >
+        {sortApiKeys(apiKeys, activeSort).map((key) => (
+          <ApiKeyRow key={key.id} apiKey={key} onDelete={onDelete} formatDate={formatDate} />
+        ))}
+      </DataList>
+    </section>
   );
 }

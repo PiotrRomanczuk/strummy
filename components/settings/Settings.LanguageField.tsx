@@ -6,6 +6,13 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { LOCALES, isAppLocale } from '@/i18n/locales';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { SettingsRow } from './Settings.Card';
 
 type Result = 'saved' | 'error' | null;
@@ -39,20 +46,22 @@ export const LanguageField = () => {
   return (
     <SettingsRow label={t('fieldLanguage')} htmlFor={selectId} hint={t('fieldLanguageHint')}>
       <div className="flex flex-wrap items-center gap-3">
-        <select
-          id={selectId}
-          data-testid="settings-language"
-          value={locale}
-          disabled={isPending}
-          onChange={(event) => change(event.target.value)}
-          className="h-11 w-full max-w-[200px] rounded-lg border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:cursor-wait disabled:opacity-60 md:text-sm"
-        >
-          {LOCALES.map((code) => (
-            <option key={code} value={code}>
-              {tLang(code === 'en' ? 'english' : 'polish')}
-            </option>
-          ))}
-        </select>
+        <Select value={locale} disabled={isPending} onValueChange={change}>
+          <SelectTrigger
+            id={selectId}
+            data-testid="settings-language"
+            className="h-11 w-full max-w-[200px] text-base md:text-sm"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LOCALES.map((code) => (
+              <SelectItem key={code} value={code}>
+                {tLang(code === 'en' ? 'english' : 'polish')}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {result === 'saved' && (
           <span role="status" className="text-[13px] text-[var(--success)]">
             ✓ {t('savedConfirmation')}

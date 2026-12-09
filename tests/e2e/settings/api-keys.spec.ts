@@ -10,8 +10,10 @@ import { purgeByToken } from '../../helpers/purge';
  *
  * UI: inline form (no dialog), "Create API Key" submit button.
  * Deletion asks in an AlertDialog ("Delete key"), not a browser confirm().
- * The list renders twice — a table from md up, cards below — so lookups keep
- * to what is visible. Success/error messages are inline (not toasts).
+ * The list is a DataList: one row per key (`.ui-row`), columns from 860px up,
+ * collapsed below; a few cells render twice (column + phone trail), so lookups
+ * keep to what is visible. Sorting is a header link (`?sort=name`).
+ * Success/error messages are inline (not toasts).
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -20,9 +22,9 @@ const RUN = Date.now();
 
 type Page = import('@playwright/test').Page;
 
-/** The row (table) or card (phone) that shows this key, whichever is on screen. */
+/** The list row that shows this key. */
 const keyEntry = (page: Page, name: string) =>
-  page.locator('tr, li', { hasText: name }).filter({ visible: true }).first();
+  page.locator('.ui-row', { hasText: name }).filter({ visible: true }).first();
 
 async function deleteKey(page: Page, name: string) {
   await keyEntry(page, name).getByRole('button', { name: 'Delete', exact: true }).click();
@@ -32,7 +34,7 @@ async function deleteKey(page: Page, name: string) {
 const visibleText = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).filter({ visible: true });
 
-// The table's Delete button is part of what is tested; this is what removes
+// The row's Delete button is part of what is tested; this is what removes
 // the keys when a test fails before reaching it.
 test.afterAll(() => purgeByToken('api_keys', 'name', RUN));
 
@@ -84,8 +86,8 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
   });
 
   test('A10.4 API Keys table columns are sortable', async ({ page, loginAs, isMobile }) => {
-    // The sortable table exists from md up; phones get cards without sorting.
-    test.skip(isMobile, 'sortable table is desktop-only');
+    // The DataList header (the sort links) is desktop-only; phones get the collapsed rows.
+    test.skip(isMobile, 'sort header is desktop-only');
     test.setTimeout(60_000);
     await loginAs('admin');
 
@@ -104,15 +106,17 @@ test.describe('API Keys', { tag: ['@settings', '@api-keys'] }, () => {
         await page.getByRole('button', { name: 'Close' }).click();
       }
 
-      const nameHeader = page.getByRole('button', { name: /sort by: name/i });
-      await expect(nameHeader).toBeVisible({ timeout: 10_000 });
+      const nameHeader = () => page.getByRole('link', { name: /^Name/ });
+      await expect(nameHeader()).toBeVisible({ timeout: 10_000 });
 
-      await nameHeader.click();
-      const rowsAsc = page.locator('tbody tr').filter({ hasText: `Sort ${suffix}` });
+      await nameHeader().click();
+      await expect(page).toHaveURL(/sort=name/);
+      const rowsAsc = page.locator('.ui-row').filter({ hasText: `Sort ${suffix}` });
       await expect(rowsAsc.first()).toContainText(`Alpha Sort ${suffix}`);
 
-      await nameHeader.click();
-      const rowsDesc = page.locator('tbody tr').filter({ hasText: `Sort ${suffix}` });
+      await nameHeader().click();
+      await expect(page).toHaveURL(/sort=-name/);
+      const rowsDesc = page.locator('.ui-row').filter({ hasText: `Sort ${suffix}` });
       await expect(rowsDesc.first()).toContainText(`Zebra Sort ${suffix}`);
     } finally {
       for (const name of names) {

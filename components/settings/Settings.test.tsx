@@ -63,6 +63,18 @@ const baseProps = {
   deletionScheduledFor: null,
 };
 
+// The language field is the shadcn (Radix) Select: open it, then pick the option.
+// jsdom has no pointer capture or scrollIntoView, which Radix calls on open.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+async function pickLanguage(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('combobox', { name: 'Language' }));
+  await user.click(await screen.findByRole('option', { name }));
+}
+
 describe('Settings', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -186,9 +198,9 @@ describe('Settings', () => {
     renderWithIntl(<Settings {...baseProps} />);
 
     const language = screen.getByRole('combobox', { name: 'Language' });
-    expect(language).toHaveValue('en');
+    expect(language).toHaveTextContent('English');
 
-    await user.selectOptions(language, 'pl');
+    await pickLanguage(user, 'Polski');
 
     await waitFor(() => expect(updateLocaleAction).toHaveBeenCalledWith('pl'));
     // It confirms itself beside the field and is not an unsaved edit of the form.
@@ -200,7 +212,7 @@ describe('Settings', () => {
     jest.mocked(updateLocaleAction).mockResolvedValue({ error: 'Could not save. Try again.' });
     renderWithIntl(<Settings {...baseProps} />);
 
-    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'pl');
+    await pickLanguage(userEvent.setup(), 'Polski');
 
     expect(
       await screen.findByText('Could not change the language. Try again.')

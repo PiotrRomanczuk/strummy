@@ -103,7 +103,7 @@ export function AvatarUpload({ userId, initialUrl, displayName, urlError, onChan
               {isUploading && <Loader2 className="animate-spin" aria-hidden="true" />}
               {isUploading ? t('avatarUploadingButton') : t('avatarUploadButton')}
             </Button>
-            <input
+            <Input
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"

@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getLessonsInRange } from '@/lib/services/lessons-queries';
+import { countPendingConflicts } from '@/lib/services/sync-conflict-queries';
 import { MonthCalendar } from '@/components/lessons/MonthCalendar';
 import { AttendanceReview } from '@/components/lessons/attendance/AttendanceReview';
 import { HistoricalCalendarSync } from '@/components/lessons/integrations/HistoricalCalendarSync';
@@ -80,6 +81,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
     : { data: null };
 
   const isGoogleConnected = Boolean(googleIntegration);
+  // Conflicts come from the Google sync, so there are none to count without it.
+  const pendingConflictsCount =
+    isStaff && isGoogleConnected ? await countPendingConflicts(supabase, profileId) : null;
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
@@ -128,7 +132,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
           {(isTeacher || isAdmin) && <AttendanceReview lessons={lessons} month={month} now={now} />}
 
-          {isStaff && <IntegrationsSection isGoogleConnected={isGoogleConnected} />}
+          {isStaff && (
+            <IntegrationsSection
+              isGoogleConnected={isGoogleConnected}
+              pendingConflictsCount={pendingConflictsCount}
+            />
+          )}
 
           {isStaff && isGoogleConnected && (
             <>

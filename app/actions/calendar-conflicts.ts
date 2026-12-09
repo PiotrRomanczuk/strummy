@@ -1,12 +1,14 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { authorizeAction, ACTION_UNAUTHORIZED } from '@/lib/auth/action-auth';
 import {
   getPendingConflicts,
   resolveConflictManually,
   autoResolveOldConflicts,
 } from '@/lib/services/sync-conflict-resolver';
+import { isConflictOwnedBy } from '@/lib/services/sync-conflict-queries';
+import { UUIDPattern } from '@/schemas/CommonSchema';
 import { logger } from '@/lib/logger';
 
 interface ConflictData {
@@ -29,73 +31,67 @@ interface Conflict {
   };
 }
 
+/** Why the list could not be read; the page maps every code to its own text. */
+export type ConflictsLoadCode = 'unauthorized' | 'forbidden' | 'load_failed';
+
+const STAFF = { roles: ['teacher', 'admin'] } as const;
+
 /**
- * Get all pending sync conflicts for the current user
+ * Pending sync conflicts on the calling teacher's lessons (teacher or admin).
  */
-export async function fetchPendingConflicts(): Promise<{
-  success: boolean;
-  conflicts?: Conflict[];
-  error?: string;
-}> {
+export async function fetchPendingConflicts(): Promise<
+  { success: true; conflicts: Conflict[] } | { success: false; code: ConflictsLoadCode }
+> {
+  const auth = await authorizeAction(STAFF);
+  if ('error' in auth) {
+    return {
+      success: false,
+      code: auth.error === ACTION_UNAUTHORIZED ? 'unauthorized' : 'forbidden',
+    };
+  }
   try {
     const supabase = await createClient();
     // lessons.teacher_id is a PROFILE id. After an invite claim it differs from
     // the auth id, and the list came back empty for that teacher (#1079).
-    const { user, profileId } = await getUserWithRolesSSR();
-
-    if (!user || !profileId) {
-      return { success: false, error: 'Unauthorized' };
-    }
-
-    const conflicts = await getPendingConflicts(supabase, profileId);
-
-    return {
-      success: true,
-      conflicts: conflicts as Conflict[],
-    };
+    const conflicts = await getPendingConflicts(supabase, auth.caller.profileId);
+    return { success: true, conflicts: conflicts as Conflict[] };
   } catch (error) {
     logger.error('Error fetching conflicts:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch conflicts',
-    };
+    return { success: false, code: 'load_failed' };
   }
 }
 
 /**
- * Resolve a sync conflict manually
+ * Resolve one sync conflict. Only the teacher of the conflict's lesson may.
  */
 export async function resolveConflict(
   conflictId: string,
   resolution: 'use_local' | 'use_remote'
-): Promise<{
-  success: boolean;
-  error?: string;
-}> {
+): Promise<{ success: boolean; error?: string }> {
+  const auth = await authorizeAction({ ...STAFF, write: true });
+  if ('error' in auth) return { success: false, error: auth.error };
+  if (!UUIDPattern.safeParse(conflictId).success) {
+    return { success: false, error: 'Conflict not found' };
+  }
+  if (resolution !== 'use_local' && resolution !== 'use_remote') {
+    return { success: false, error: 'Invalid resolution' };
+  }
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { success: false, error: 'Unauthorized' };
+    // Explicit owner check before any write, in addition to RLS.
+    if (!(await isConflictOwnedBy(supabase, conflictId, auth.caller.profileId))) {
+      return { success: false, error: 'Conflict not found' };
     }
-
     const result = await resolveConflictManually(supabase, conflictId, resolution);
-
-    return result;
+    return result.success ? result : { success: false, error: 'Failed to resolve conflict' };
   } catch (error) {
     logger.error('Error resolving conflict:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to resolve conflict',
-    };
+    return { success: false, error: 'Failed to resolve conflict' };
   }
 }
 
 /**
- * Auto-resolve all old conflicts (older than 7 days)
+ * Auto-resolve the caller's old conflicts (older than 7 days).
  */
 export async function autoResolveOldConflictsAction(): Promise<{
   success: boolean;
@@ -103,28 +99,14 @@ export async function autoResolveOldConflictsAction(): Promise<{
   failed?: number;
   error?: string;
 }> {
+  const auth = await authorizeAction({ ...STAFF, write: true });
+  if ('error' in auth) return { success: false, error: auth.error };
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { success: false, error: 'Unauthorized' };
-    }
-
     const result = await autoResolveOldConflicts(supabase);
-
-    return {
-      success: true,
-      resolved: result.resolved,
-      failed: result.failed,
-    };
+    return { success: true, resolved: result.resolved, failed: result.failed };
   } catch (error) {
     logger.error('Error auto-resolving conflicts:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to auto-resolve conflicts',
-    };
+    return { success: false, error: 'Failed to auto-resolve conflicts' };
   }
 }

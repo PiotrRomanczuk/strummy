@@ -47,8 +47,11 @@ describe('ApiKeyManager', () => {
     expect(screen.getByText('Utwórz nowy klucz API')).toBeInTheDocument();
     expect(screen.getAllByText(/lis 2026/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Nigdy').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Sortuj według: Nazwa' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Sort by/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nazwa' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('sort=name')
+    );
+    expect(screen.queryByRole('link', { name: 'Name' })).not.toBeInTheDocument();
   });
 
   it('no longer carries the old product name in either language', () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -12,6 +13,8 @@ import { SettingsCard } from './Settings.Card';
 
 interface IntegrationsSectionProps {
   isGoogleConnected: boolean;
+  /** Pending Google sync conflicts; omitted or null shows no link. */
+  pendingConflictsCount?: number | null;
 }
 
 type CardProps = {
@@ -69,10 +72,11 @@ const IntegrationCard = ({
   </SettingsCard>
 );
 
-const OK_BADGE = 'border-transparent bg-success/15 text-success';
-
 /** Settings · Integrations — the services Strummy actually talks to. */
-export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionProps) {
+export function IntegrationsSection({
+  isGoogleConnected,
+  pendingConflictsCount,
+}: IntegrationsSectionProps) {
   const t = useTranslations('Settings');
   const tc = useTranslations('Calendar');
   const router = useRouter();
@@ -117,33 +121,41 @@ export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionPr
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 min-[860px]:grid-cols-2">
-      <IntegrationCard
-        name={tc('googleCalendarTitle')}
-        kind={t('googleKind')}
-        desc={t('googleDesc')}
-        glyph="31"
-        glyphClassName="text-[var(--ink-3)]"
-        detail={isGoogleConnected ? t('googleDetailOn') : t('googleDetailOff')}
-        badge={
-          isGoogleConnected ? (
-            <Badge variant="outline" className={OK_BADGE}>
-              {t('statusConnected')}
-            </Badge>
-          ) : undefined
-        }
-        action={googleAction}
-        error={error}
-      />
-      <IntegrationCard
-        name="Spotify"
-        kind={t('spotifyKind')}
-        desc={t('spotifyDesc')}
-        glyph="♪"
-        glyphClassName="text-[var(--ink-3)]"
-        detail={t('spotifyDetail')}
-        badge={<Badge variant="outline">{t('statusBuiltIn')}</Badge>}
-      />
+    <div>
+      <div className="grid grid-cols-1 gap-4 min-[860px]:grid-cols-2">
+        <IntegrationCard
+          name={tc('googleCalendarTitle')}
+          kind={t('googleKind')}
+          desc={t('googleDesc')}
+          glyph="31"
+          glyphClassName="text-[var(--ink-3)]"
+          detail={isGoogleConnected ? t('googleDetailOn') : t('googleDetailOff')}
+          badge={
+            isGoogleConnected ? (
+              <Badge variant="completed">{t('statusConnected')}</Badge>
+            ) : undefined
+          }
+          action={googleAction}
+          error={error}
+        />
+        <IntegrationCard
+          name="Spotify"
+          kind={t('spotifyKind')}
+          desc={t('spotifyDesc')}
+          glyph="♪"
+          glyphClassName="text-[var(--ink-3)]"
+          detail={t('spotifyDetail')}
+          badge={<Badge variant="outline">{t('statusBuiltIn')}</Badge>}
+        />
+      </div>
+      {isGoogleConnected && pendingConflictsCount ? (
+        <Link
+          href="/dashboard/calendar/conflicts"
+          className="mt-3 inline-block text-sm font-medium text-warning underline-offset-4 hover:underline dark:text-warning"
+        >
+          {tc('pendingConflicts', { count: pendingConflictsCount })}
+        </Link>
+      ) : null}
     </div>
   );
 }
