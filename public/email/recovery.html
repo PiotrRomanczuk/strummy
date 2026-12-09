@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="pl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Reset your Strummy password</title>
+    <title>Ustaw hasło do Strummy</title>
   </head>
   <body style="margin: 0; padding: 0; background: #f5f3ef; font-family: Georgia, serif">
     <!-- Outer wrapper -->
@@ -79,7 +79,7 @@
                           letter-spacing: 0.14em;
                         "
                       >
-                        Guitar · Lessons
+                        Lekcje gitary
                       </span>
                     </td>
                   </tr>
@@ -108,7 +108,7 @@
                     letter-spacing: 0.16em;
                   "
                 >
-                  Password reset
+                  Hasło
                 </p>
 
                 <!-- Headline -->
@@ -124,7 +124,7 @@
                     line-height: 1.15;
                   "
                 >
-                  Reset your<br />password
+                  Ustaw<br />hasło
                 </h1>
 
                 <!-- Body copy -->
@@ -137,8 +137,10 @@
                     line-height: 1.65;
                   "
                 >
-                  We received a request to reset the password for your Strummy account. Click below
-                  to choose a new one. If you didn't ask for this, no action is needed.
+                  Kliknij przycisk i ustaw hasło do swojego konta w Strummy. Jeśli dostałeś
+                  zaproszenie od nauczyciela i jeszcze nie ustawiłeś hasła, to jest ten sam krok —
+                  po nim zobaczysz swoje lekcje, piosenki i zadania. Jeśli nie prosiłeś o ten mail,
+                  nic nie musisz robić.
                 </p>
 
                 <!-- CTA button -->
@@ -159,7 +161,7 @@
                           text-transform: uppercase;
                         "
                       >
-                        Reset password &rarr;
+                        Ustaw hasło &rarr;
                       </a>
                     </td>
                   </tr>
@@ -178,30 +180,24 @@
                   </tr>
                 </table>
 
-                <!-- OTP code -->
+                <!-- English summary. GoTrue has one recovery template, and it is
+                     also what a re-sent invite uses for someone who opened the
+                     first link but never set a password (lib/auth/invite-delivery.ts),
+                     so the mail is Polish-first with a short English line. No code
+                     block: no screen accepts an OTP, only the link works. -->
                 <p
+                  lang="en"
                   style="
-                    margin: 0 0 6px;
-                    font-family: 'Courier New', monospace;
-                    font-size: 10px;
-                    color: #9a9589;
-                    text-transform: uppercase;
-                    letter-spacing: 0.14em;
+                    margin: 0 0 20px;
+                    font-family: Georgia, serif;
+                    font-size: 13px;
+                    color: #7a7a72;
+                    line-height: 1.6;
                   "
                 >
-                  Or enter this code manually
-                </p>
-                <p
-                  style="
-                    margin: 0 0 28px;
-                    font-family: 'Courier New', monospace;
-                    font-size: 28px;
-                    font-weight: 700;
-                    color: #1a1a1a;
-                    letter-spacing: 0.18em;
-                  "
-                >
-                  {{ .Token }}
+                  <strong>In English:</strong> use the button above to set the password for your
+                  Strummy account — whether you were invited by your teacher or asked to reset it.
+                  If you didn't ask for this, you can ignore this email.
                 </p>
 
                 <!-- Link fallback -->
@@ -214,7 +210,7 @@
                     line-height: 1.6;
                   "
                 >
-                  If the button above doesn't work, copy and paste this link:<br />
+                  Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:<br />
                   <a href="{{ .ConfirmationURL }}" style="color: #c9a84c; word-break: break-all">
                     {{ .ConfirmationURL }}
                   </a>
@@ -236,8 +232,8 @@
                     line-height: 1.8;
                   "
                 >
-                  This request was sent to {{ .Email }}&nbsp;&middot;&nbsp; If you didn't request a
-                  reset, you can safely ignore this email.
+                  Wiadomość wysłana na adres {{ .Email }}&nbsp;&middot;&nbsp; Jeśli nie prosiłeś o
+                  zmianę hasła, zignoruj tę wiadomość.
                 </p>
               </td>
             </tr>

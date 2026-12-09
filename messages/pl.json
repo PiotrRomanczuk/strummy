@@ -39,6 +39,7 @@
     "my-stats": "Moje statystyki",
     "practice": "Dziennik ćwiczeń",
     "import-logs": "Dzienniki importu",
+    "teacher-leads": "Zgłoszenia nauczycieli",
     "repertoire-stats": "Statystyki repertuaru",
     "lab": "Lab",
     "groups": {
@@ -239,7 +240,7 @@
     "songsTitle": "Utwory",
     "addShort": "Dodaj",
     "assignmentsHeading": "Zadania",
-    "quickAssignAll": "Szybko zadaj wszystkie {count} utwory",
+    "quickAssignAll": "{count, plural, one {Szybko zadaj utwór z tej lekcji} =2 {Szybko zadaj oba utwory z tej lekcji} few {Szybko zadaj wszystkie # utwory z tej lekcji} many {Szybko zadaj wszystkie # utworów z tej lekcji} other {Szybko zadaj wszystkie # utwora z tej lekcji}}",
     "planEyebrow": "Plan i obserwacje",
     "lessonNotesTitle": "Notatki z lekcji",
     "lessonNotesPlaceholder": "Plan lekcji, cele, obserwacje…",
@@ -296,6 +297,12 @@
       "proficient": "Biegle",
       "mastered": "Opanowane"
     },
+    "stageSaveFailed": "Nie udało się zapisać etapu. Spróbuj ponownie.",
+    "notesSavedAt": "✓ Zapisano {time}",
+    "notesSaving": "Zapisywanie…",
+    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "songKey": "tonacja {key}",
+    "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
     "previousLabel": "Poprzednie",
     "mobileLessonNumber": "Lekcja #{number}",
@@ -306,8 +313,8 @@
     "mobileBack": "Wróć do lekcji",
     "summaryEyebrow": "Po lekcji",
     "summaryTitle": "Podsumowanie lekcji",
-    "summaryGenerate": "Wygeneruj z AI",
-    "summaryRegenerate": "Wygeneruj ponownie",
+    "summaryGenerate": "✦ Wygeneruj z AI",
+    "summaryRegenerate": "✦ Wygeneruj ponownie",
     "summaryWorking": "Piszę…",
     "summaryEmpty": "Brak podsumowania. Wygeneruj je z piosenek, notatek i pracy domowej tej lekcji, popraw i wyślij uczniowi.",
     "summarySave": "Zapisz",
@@ -316,7 +323,23 @@
     "summarySentAt": "Wysłano {date}",
     "summaryNotSent": "Jeszcze nie wysłano",
     "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką.",
-    "quickAssignHomeworkTitle": "Ćwicz: {song}"
+    "quickAssignHomeworkTitle": "Ćwicz: {song}",
+    "continuityTitle": "Poprzednie lekcje z {name}",
+    "assignmentCompleted": "ukończone",
+    "deleteShort": "Usuń",
+    "historyTitle": "Historia zmian",
+    "historyClose": "Zamknij",
+    "historyEmpty": "Brak historii zmian.",
+    "historyCreated": "Utworzono",
+    "historyStatusChanged": "Status: {to}",
+    "historyStatusFromTo": "Status: {from} → {to}",
+    "summaryErrorGeneric": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+    "summaryErrorNotFound": "Nie znaleziono tej lekcji.",
+    "summaryErrorForbidden": "Nie masz uprawnień do tej lekcji.",
+    "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
+    "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
+    "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",
+    "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {
     "submit": "Wyślij prośbę",
@@ -482,6 +505,10 @@
     "capoFret": "próg {fret}",
     "metaTempo": "Tempo",
     "tempoBpm": "{tempo} BPM",
+    "tempoCounted": "w nagraniu liczone {counted} BPM",
+    "tempoCheck": "sprawdź",
+    "tempoCheckHint": "Nagranie gra w {recording} BPM, w utworze zapisano {song} BPM. Sprawdź tempo.",
+    "timingFromRecording": "Z analizowanego nagrania",
     "metaTime": "Metrum",
     "metaLength": "Długość",
     "openFullPage": "Otwórz pełną stronę",
@@ -826,8 +853,6 @@
     "mapEyebrow": "Mapa utworu",
     "mapTitle": "Części, akordy i groove",
     "mapMachine": "Maszynowa analiza nagrania — może się mylić; sprawdź na słuch.",
-    "mapTempo": "{bpm} BPM",
-    "mapTempoFelt": "{bpm} BPM (odczuwalne {felt})",
     "mapKeyMajor": "{tonic}-dur",
     "mapKeyMinor": "{tonic}-moll",
     "mapPartCount": "{count, plural, one {# część} few {# części} many {# części} other {# części}}",
@@ -906,11 +931,29 @@
     "sectionModalChords": "Akordy",
     "sectionModalLyrics": "Tekst",
     "sectionModalDelete": "Usuń sekcję",
-    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć."
+    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć.",
+    "formErrors": {
+      "title_required": "Podaj tytuł utworu.",
+      "author_required": "Podaj wykonawcę.",
+      "level_required": "Wybierz poziom trudności.",
+      "url_invalid": "To nie jest poprawny adres URL.",
+      "duplicate": "Ten utwór jest już w bibliotece (ten sam tytuł i wykonawca).",
+      "save_failed": "Nie udało się zapisać utworu. Spróbuj ponownie.",
+      "forbidden": "Tylko nauczyciel albo administrator może zapisywać utwory.",
+      "demo_blocked": "Ta akcja nie jest dostępna na kontach testowych.",
+      "invalid": "Sprawdź wartość tego pola."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",
     "listTitle": "Osoby",
+    "listTitleStudents": "Uczniowie",
+    "detailEditLink": "Edytuj",
+    "archiveStudentButton": "Archiwizuj",
+    "restoreStudentButton": "Przywróć",
+    "archiveStudentDialogTitle": "Zarchiwizować tego ucznia?",
+    "archiveStudentDialogDescription": "Zniknie z listy aktywnych uczniów. Lekcje, utwory i historia zostają, a ucznia możesz w każdej chwili przywrócić.",
+    "archiveStudentError": "Nie udało się zapisać. Spróbuj ponownie.",
     "listCountShown": "Widoczne: {count}",
     "listNewStudentButton": "+ Nowy uczeń",
     "listEmptyState": "Brak osób pasujących do tych filtrów.",
@@ -1459,6 +1502,11 @@
       "privacyPolicy": "Polityka prywatności",
       "copyright": "© 2026 Strummy · Publiczna beta"
     }
+  },
+  "BetaDocument": {
+    "toc": "Na tej stronie",
+    "tocCount": "Na tej stronie · {count, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}",
+    "privacy": "Polityka prywatności →"
   },
   "BetaNotice": {
     "metaTitle": "Informacja o becie — Strummy",
@@ -2511,9 +2559,11 @@
         "placeholder": "Dopytywanie kto co ćwiczył, przepisywanie tego samego zadania, szukanie notatek sprzed miesiąca…"
       },
       "consent": "Możesz do mnie pisać w sprawie Strummy",
+      "retry": "Wyślij ponownie",
+      "honeypot": "Strona WWW",
       "submit": "Wyślij",
       "submitting": "Wysyłam…",
-      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz notę o becie."
+      "privacy": "Użyję tego wyłącznie po to, żeby Ci odpisać. Żadnej listy mailingowej, żadnego udostępniania — zobacz <beta>notę o becie</beta>."
     },
     "success": {
       "heading": "Dziękuję — wiadomość dotarła",
@@ -3044,7 +3094,12 @@
     "inviteInvalidBody": "Najczęściej jest niepełny. Otwórz go jeszcze raz prosto z maila, przyciskiem „Przyjmij zaproszenie”.",
     "inviteHavePassword": "Mam już hasło, zaloguj mnie",
     "acceptGateEyebrow": "Zaproszenie dla innego konta",
-    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto."
+    "acceptGateTitle": "Najpierw <em>wyloguj</em> obecne konto.",
+    "passwordRequiredCount": "{count}/3 wymagane",
+    "reqRule_length": "8+ znaków",
+    "reqRule_letter": "1 litera",
+    "reqRule_number": "1 cyfra",
+    "reqSpecialOptional": "znak specjalny (opcjonalnie)"
   },
   "NotFound": {
     "eyebrow": "Błąd 404",
@@ -3053,6 +3108,19 @@
     "cta": "Wróć do panelu",
     "homeCta": "Wróć na stronę główną",
     "signIn": "Zaloguj się"
+  },
+  "AdminBar": {
+    "label": "Narzędzia administratora",
+    "eyebrow": "Administracja",
+    "choose": "Wybierz stronę",
+    "items": {
+      "system": "Stan systemu",
+      "logs": "Dzienniki",
+      "importLogs": "Dzienniki importu",
+      "prompts": "Prompty AI",
+      "spotify": "Spotify",
+      "driveVideos": "Wideo z Dysku"
+    }
   },
   "RouteError": {
     "title": "Nie udało się wczytać {place}",
@@ -3079,6 +3147,51 @@
       "theory": "teorii",
       "users": "użytkowników"
     }
+  },
+  "TeacherLeads": {
+    "title": "Zgłoszenia nauczycieli",
+    "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
+    "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
+    "filterLabel": "Filtruj zgłoszenia",
+    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "column": {
+      "date": "Data",
+      "name": "Imię i nazwisko",
+      "email": "E-mail",
+      "language": "Język",
+      "source": "Źródło",
+      "status": "Status",
+      "action": "Akcja"
+    },
+    "status": {
+      "new": "Nowe",
+      "contacted": "Odpowiedziano",
+      "converted": "Pozyskany",
+      "declined": "Odrzucone"
+    },
+    "locale": { "pl": "polski", "en": "angielski" },
+    "action": {
+      "mark": "Oznacz: odpowiedziano",
+      "undo": "Cofnij",
+      "markLabel": "Oznacz zgłoszenie {name} jako obsłużone",
+      "undoLabel": "Przywróć zgłoszenie {name} do nieobsłużonych"
+    },
+    "toast": {
+      "replied": "Oznaczono jako odpowiedziane",
+      "reopened": "Przywrócono do nieobsłużonych"
+    },
+    "errors": {
+      "invalid": "Nie udało się zaktualizować zgłoszenia.",
+      "forbidden": "Tylko administrator może to zrobić.",
+      "testAccount": "Ta akcja nie jest dostępna na kontach testowych.",
+      "notFound": "To zgłoszenie już nie istnieje.",
+      "failed": "Zapis się nie udał. Spróbuj ponownie."
+    },
+    "empty": "Nikt jeszcze nie wypełnił formularza Dla nauczycieli.",
+    "emptyUnhandled": "Na każde zgłoszenie jest odpowiedź.",
+    "prevPage": "Poprzednia",
+    "nextPage": "Następna",
+    "pageOf": "Strona {page} z {total}"
   },
   "RepertoireStats": {
     "title": "Statystyki repertuaru",
@@ -3810,6 +3923,9 @@
       "error": "Nie udało się pokazać taba"
     }
   },
+  "Loading": {
+    "label": "Ładowanie"
+  },
   "ParentHome": {
     "portalLabel": "Panel rodzica",
     "noChildTitle": "Nie ma jeszcze podpiętego dziecka",
@@ -3871,6 +3987,9 @@
       "mastered": "Opanowane"
     }
   },
+  "EmptyState": {
+    "clearFilters": "Wyczyść filtry"
+  },
   "Exercises": {
     "eyebrow": "Ćwiczenie",
     "title": "Ćwiczenia",
@@ -3913,6 +4032,29 @@
       "recording": "nagranie",
       "backing": "podkład"
     }
+  },
+  "SongProgress": {
+    "eyebrow": "Postęp ucznia",
+    "hintParts": "Dotknij tempa, w którym uczeń gra część z nagraniem. Każde dotknięcie to nowy wpis w historii.",
+    "hintWhole": "Utwór nie ma podziału na części, więc zaznaczasz go w całości.",
+    "partsUnavailable": "Nie udało się wczytać części utworu, więc nie można teraz zaznaczać postępu. Odśwież stronę.",
+    "part": "Część {label}",
+    "student": "Uczeń",
+    "pickStudent": "Wybierz ucznia…",
+    "noStudent": "Wybierz ucznia, żeby zobaczyć i zaznaczyć jego postęp.",
+    "statusLabel": "Status utworu:",
+    "status": {
+      "not_started": "nie zaczęty",
+      "started": "zaczęty",
+      "mastered": "opanowany"
+    },
+    "wholeSong": "Cały utwór",
+    "latest": "{tempo}% · {date}",
+    "notMarked": "jeszcze nie zaznaczono",
+    "tempoFor": "Tempo: {part}",
+    "markAt": "{part}: gra w {tempo}% tempa",
+    "saving": "Zapisuję…",
+    "failed": "Nie udało się zapisać. Spróbuj jeszcze raz."
   },
   "SongCard": {
     "backToSong": "← Wróć do piosenki",

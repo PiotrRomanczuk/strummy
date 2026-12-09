@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { AuthHeader, AuthLayout } from '@/components/auth';
+import { Button } from '@/components/ui/button';
 import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
 
 /**
@@ -18,9 +19,9 @@ export default async function AuthCodeError() {
     <div className={`theme-strummy ${dashboardFontVariables}`}>
       <AuthLayout>
         <AuthHeader eyebrow={t('eyebrow')} title={t('title')} subtitle={t('subtitle')} />
-        <Link href="/sign-in" className="ui-auth-primary text-center no-underline">
-          {t('backToSignIn')}
-        </Link>
+        <Button asChild size="lg" className="w-full">
+          <Link href="/sign-in">{t('backToSignIn')}</Link>
+        </Button>
       </AuthLayout>
     </div>
   );

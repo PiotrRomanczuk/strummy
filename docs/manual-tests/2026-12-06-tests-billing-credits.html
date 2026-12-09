@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2026-12-06 Tests: lesson credits and billing (#2730)</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}code{background:#f3f3f3;padding:0 3px}</style>
+</head>
+<body>
+<p><em>2026-12-06</em></p>
+<h1>Tests for lesson credits and student billing (tester stage, #2730)</h1>
+<p>Tests only. No app code, migration or config changed. Covers PRs already on <code>test</code>: #1027, #1086, #1088, #1160, #1195.</p>
+
+<h2>New tests</h2>
+<table>
+<tr><th>PR</th><th>File</th><th>Asserts</th><th>Layer</th></tr>
+<tr><td>#1027</td><td><code>app/actions/billing-settings.rls.test.ts</code></td><td>Price-list and billing-settings actions under real sessions: price to grosze, input bounds (price decimals, 1-100 lessons, name length, term 0-90, date format), a teacher cannot edit or switch another teacher's package, student / visitor / demo account refused, settings saved only for the caller, moving the start date rebuilds held-lesson entries and keeps purchase credit.</td><td>RLS / real dev DB</td></tr>
+<tr><td>#1027</td><td><code>lib/testing/rls/__tests__/lesson-credit-edges.rls.test.ts</code></td><td>Balance trigger edges: lesson created already held, several lessons, reassigned to another student (charge moves), moved to a teacher without a start date, hard delete, Warsaw midnight at the start date, purchase + manual + refund + lessons sum. Ledger and purchase CHECK / unique constraints.</td><td>RLS / real dev DB</td></tr>
+<tr><td>#1027, #1086, #1088</td><td><code>lib/testing/rls/__tests__/billing-access-matrix.rls.test.ts</code></td><td>Visitor reads nothing; parent of another child sees nothing of this child's ledger; payer sees the sale but not the ledger; admin reads all; update, delete and insert on all five billing tables by teacher, other teacher, student, parent, payer, admin and visitor change nothing.</td><td>RLS / real dev DB</td></tr>
+<tr><td>#1086</td><td><code>lib/services/billing/billing-dates.test.ts</code></td><td>Warsaw day, DST days, new year, leap day, due date from the Warsaw day of the sale, day display.</td><td>Unit</td></tr>
+<tr><td>#1160</td><td><code>lib/invoicing/infakt-http.unit.test.ts</code></td><td>Mocked fetch: API key only in the header (not URL, body or logs), URL encoding, blank / broken body, network failure never throws and is retryable, logs hold no secret or payload.</td><td>Unit (mocked HTTP)</td></tr>
+<tr><td>#1160</td><td><code>lib/invoicing/infakt-errors.unit.test.ts</code></td><td>Status to kind and retryability table (only 429 / 5xx / network retry), message precedence, odd error bodies, bank-account refusal.</td><td>Unit</td></tr>
+</table>
+
+<h2>How to run</h2>
+<pre>npx jest lib/invoicing/infakt-http.unit.test.ts lib/invoicing/infakt-errors.unit.test.ts lib/services/billing/billing-dates.test.ts
+npm run test:rls -- app/actions/billing-settings.rls.test.ts lib/testing/rls/__tests__/billing-access-matrix.rls.test.ts lib/testing/rls/__tests__/lesson-credit-edges.rls.test.ts</pre>
+
+<h2>Results</h2>
+<ul>
+<li>Unit: 3 suites, 57 tests passed.</li>
+<li>RLS (dev stack): 3 suites, 72 tests passed (25 + 24 + 23).</li>
+<li>eslint on the new files: clean. <code>npm run typecheck</code>: clean.</li>
+<li>The RLS global teardown reported leftover rows of other agents' suites running on the shared dev stack at the same time (onboarding, assignments, e2e flow accounts). None carry the billing fixtures of these tests.</li>
+</ul>
+
+<h2>Gaps left</h2>
+<ul>
+<li>#1086 / #1088 billing tab and page UI per role: already covered by <code>tests/e2e/teacher/billing.spec.ts</code>, <code>tests/e2e/parent/student-parent-billing.spec.ts</code> and component tests; no new E2E added.</li>
+<li>Billing read queries: <code>billing-queries.rls.test.ts</code> already covers them and is edited by open PR #1252, so not touched.</li>
+<li>inFakt client request/response and webhook signature: already covered by <code>infakt-client.unit.test.ts</code> and <code>infakt-webhook.unit.test.ts</code>; payload and config modules are edited by open PR #1252, so not tested here.</li>
+<li>Purchase actions: covered by <code>billing-purchases.rls.test.ts</code> (edited by #1252 and #1253).</li>
+</ul>
+</body>
+</html>

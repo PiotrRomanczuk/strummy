@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { createTranslator } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import enMessages from '@/messages/en.json';
 import plMessages from '@/messages/pl.json';
@@ -23,13 +23,29 @@ jest.mock('next/font/google', () => {
   return { Fraunces: font, Geist: font, Geist_Mono: font };
 });
 
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: async () => ({ user: null }),
+}));
+jest.mock('@/components/layout/LanguageToggle', () => ({ LanguageToggle: () => null }));
+jest.mock('@/components/shared/fonts.constants', () => ({ themeFontClass: 'theme-strummy' }));
+
+const renderPage = async () =>
+  render(
+    <NextIntlClientProvider
+      locale={mockLocale}
+      messages={mockLocale === 'pl' ? plMessages : enMessages}
+    >
+      {await BetaNoticePage()}
+    </NextIntlClientProvider>
+  );
+
 describe('/beta', () => {
   it('renders the English notice', async () => {
     mockLocale = 'en';
-    render(await BetaNoticePage());
+    await renderPage();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Beta notice');
-    expect(screen.getByText('What is stored')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What is stored' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'p.romanczuk@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:p.romanczuk@gmail.com'
@@ -38,12 +54,42 @@ describe('/beta', () => {
 
   it('renders the Polish notice, with the contact address filled in', async () => {
     mockLocale = 'pl';
-    render(await BetaNoticePage());
+    await renderPage();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Informacja o becie');
-    expect(screen.getByText('Co jest przechowywane')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Co jest przechowywane' })).toBeInTheDocument();
     expect(screen.getByText(/Napisz na p\.romanczuk@gmail\.com/)).toBeInTheDocument();
     expect(screen.queryByText('What is stored')).not.toBeInTheDocument();
+  });
+
+  it.each(['en', 'pl'] as const)('keeps every sentence of the %s notice', async (locale) => {
+    mockLocale = locale;
+    const { container } = await renderPage();
+    const notice = (locale === 'pl' ? plMessages : enMessages).BetaNotice;
+    // The browser tab and the old back link are not part of the document.
+    const outside = ['metaTitle', 'metaDescription', 'back'];
+    const copy = Object.entries(notice).filter(([key]) => !outside.includes(key));
+    const sentences = copy.flatMap(([, value]) =>
+      typeof value === 'string' ? [value] : Object.values(value)
+    );
+    for (const sentence of sentences) {
+      const text = sentence.replace(/<\/?mail>/g, '').replace('{contact}', 'p.romanczuk@gmail.com');
+      expect(container).toHaveTextContent(text);
+    }
+  });
+
+  it('anchors the table of contents to the five sections', async () => {
+    mockLocale = 'en';
+    const { container } = await renderPage();
+
+    const nav = screen.getAllByRole('navigation', { name: 'On this page' })[0];
+    const anchors = [...nav.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href'));
+    expect(anchors).toEqual(['#meaning', '#stored', '#where', '#minors', '#delete']);
+    for (const anchor of anchors) expect(container.querySelector(anchor!)).not.toBeNull();
+    expect(screen.getByText('On this page · 5 sections')).toBeInTheDocument();
+
+    fireEvent.click(nav.querySelector('a[href="#where"]')!);
+    expect(nav.querySelector('a[href="#where"]')).toHaveAttribute('aria-current', 'location');
   });
 
   it('translates the page title', async () => {

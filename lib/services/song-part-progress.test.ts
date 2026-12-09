@@ -4,7 +4,12 @@
 
 import { createClient } from '@/lib/supabase/server';
 
-import { getSongPartProgress, partLabelsFromParts } from './song-part-progress';
+import {
+  getSongPartLabels,
+  getSongPartProgress,
+  getSongProgressMarks,
+  partLabelsFromParts,
+} from './song-part-progress';
 
 jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
@@ -39,6 +44,28 @@ describe('partLabelsFromParts', () => {
     ]);
     expect(partLabelsFromParts(null)).toEqual([]);
     expect(partLabelsFromParts({ label: 'A' })).toEqual([]);
+  });
+});
+
+describe('getSongPartLabels', () => {
+  it('reads the distinct labels of the stored parts, empty without segments', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({
+        song_segments: { data: { parts: [{ label: 'A' }, { label: 'A' }] }, error: null },
+      })
+    );
+    expect(await getSongPartLabels('song-1')).toEqual(['A']);
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ song_segments: { data: null, error: null } })
+    );
+    expect(await getSongPartLabels('song-1')).toEqual([]);
+  });
+
+  it('is null when the segments cannot be read', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ song_segments: { data: null, error: { message: 'boom' } } })
+    );
+    expect(await getSongPartLabels('song-1')).toBeNull();
   });
 });
 
@@ -85,5 +112,23 @@ describe('getSongPartProgress', () => {
       status: 'not_started',
       parts: [],
     });
+  });
+});
+
+describe('getSongProgressMarks', () => {
+  it('maps every stored row, whole-song marks included', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ student_song_progress: { data: [ROW(null, 90, 1)], error: null } })
+    );
+    expect(await getSongProgressMarks('student-1', 'song-1')).toEqual([
+      { partLabel: null, tempoPercent: 90, markedAt: '2026-11-01T10:00:00Z' },
+    ]);
+  });
+
+  it('is empty when the marks cannot be read', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      clientWith({ student_song_progress: { data: null, error: { message: 'boom' } } })
+    );
+    expect(await getSongProgressMarks('student-1', 'song-1')).toEqual([]);
   });
 });

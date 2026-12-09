@@ -32,10 +32,7 @@ import { sendWeeklyInsights } from '@/lib/email/send-weekly-insights';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
-import {
-  processQueuedNotifications,
-  retryFailedNotifications,
-} from '@/lib/services/notification-queue-processor';
+import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import {
   checkFailureRate,
@@ -56,9 +53,10 @@ type JobResult = {
 };
 
 /**
- * Cron routes deliberately return 200-with-an-error-payload rather than 500
- * (no paging on known-degraded states), so a thrown exception is not the only
- * way a job fails — `{ success: false }` in the body is the commoner one, and
+ * Many cron routes return 200-with-an-error-payload rather than 500 (no paging
+ * on known-degraded states; some answer 500), so the dispatcher reads
+ * `{ success: false }` from the JSON body, not the status. That payload is the
+ * commoner way a job fails, and
  * it used to be counted as a success and reported nowhere.
  */
 function reportedFailure(result: unknown): string | null {
@@ -170,10 +168,10 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
 const queueJob: Job = {
   name: 'process-notification-queue',
   fn: async () => {
-    const queue = await processQueuedNotifications(100);
-    const retry = await retryFailedNotifications();
+    // Holds the drain lease: the uwh timer may be draining at the same minute.
+    const { skipped, queue, retry } = await drainNotificationQueue(100);
     await cleanupExpiredAuthEntries();
-    return { queue, retry };
+    return { skipped, queue, retry };
   },
 };
 

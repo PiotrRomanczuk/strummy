@@ -11,6 +11,10 @@ import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { SongHero } from './SongHero';
 import type { Song } from '@/components/songs/types';
 
+jest.mock('@/lib/services/song-timing-queries', () => ({
+  getSongTiming: jest.fn().mockResolvedValue(null),
+}));
+
 const SONG = { id: 'song-abc', title: 'Wonderwall' } as Song;
 
 describe('SongHero — edit link gating', () => {
@@ -60,5 +64,15 @@ describe('SongHero — delete button gating', () => {
     unmount();
     await renderServerTree(<SongHero song={SONG} chordTokens={[]} canOpenCard />);
     expect(screen.getByRole('link', { name: /Song card/ })).toBeInTheDocument();
+  });
+
+  it('shows the song-of-the-week control only to an admin', async () => {
+    const { unmount } = await renderServerTree(<SongHero song={SONG} chordTokens={[]} canEdit />);
+    expect(
+      screen.queryByRole('button', { name: 'Set as Song of the Week' })
+    ).not.toBeInTheDocument();
+    unmount();
+    await renderServerTree(<SongHero song={SONG} chordTokens={[]} canEdit canSetSongOfTheWeek />);
+    expect(screen.getByRole('button', { name: 'Set as Song of the Week' })).toBeInTheDocument();
   });
 });
