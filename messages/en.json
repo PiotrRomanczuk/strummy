@@ -383,6 +383,7 @@
     "linksTitle": "Songs without a recording",
     "linksIntro": "These songs have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
     "linksCount": "{count, plural, =0 {Nothing to link} one {# song to link} other {# songs to link}}",
+    "linksShowingFirst": "The first {shown} are below.",
     "linksEmpty": "Every song has its recording.",
     "linksLoadFailed": "Could not load the songs.",
     "linksBack": "Back to songs",
