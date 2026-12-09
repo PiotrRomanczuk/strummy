@@ -5,17 +5,27 @@ import { useTranslations } from 'next-intl';
 
 import { useAssignmentFormSubmit } from '@/components/assignments/create/useAssignmentFormSubmit';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
-import { cn } from '@/lib/utils';
 import {
   DAILY_TARGET_OPTIONS,
   SubmissionTypeEnum,
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 
-import { QA_INPUT, QaField, QaStudents } from './QuickAssign.Fields';
+import { QaField, QaStudents } from './QuickAssign.Fields';
 import { QaSong } from './QuickAssign.Song';
+
+/** Radix items cannot carry an empty value, so "no daily target" is this sentinel. */
+const NO_TARGET = 'none';
 
 const SUBMISSION_KEYS: Record<SubmissionType, string> = {
   self_report: 'submissionTypeSelfReport',
@@ -111,52 +121,47 @@ export const QuickAssign = ({
         </QaField>
         <div className="grid grid-cols-2 gap-2.5">
           <QaField label={t('quickAssignDue')} htmlFor="quick-assign-due">
-            <input
+            <Input
               id="quick-assign-due"
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className={QA_INPUT}
             />
           </QaField>
           <QaField label={t('createFormDailyTargetLabel')} htmlFor="quick-assign-target">
-            <select
-              id="quick-assign-target"
-              value={dailyTarget ?? ''}
-              onChange={(e) => setDailyTarget(e.target.value ? Number(e.target.value) : null)}
-              className={cn(QA_INPUT, 'cursor-pointer')}
+            <Select
+              value={dailyTarget === null ? NO_TARGET : String(dailyTarget)}
+              onValueChange={(v) => setDailyTarget(v === NO_TARGET ? null : Number(v))}
             >
-              <option value="">{t('createFormNoTargetOption')}</option>
-              {DAILY_TARGET_OPTIONS.map((m) => (
-                <option key={m} value={m}>
-                  {t('createFormMinPerDay', { minutes: m })}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="quick-assign-target" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
+                {DAILY_TARGET_OPTIONS.map((m) => (
+                  <SelectItem key={m} value={String(m)}>
+                    {t('createFormMinPerDay', { minutes: m })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </QaField>
         </div>
         <QaField label={t('submissionTypeQuestion')}>
           <div role="radiogroup" className="flex flex-wrap gap-1.5">
-            {SubmissionTypeEnum.options.map((opt) => {
-              const isOn = submissionType === opt;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  role="radio"
-                  aria-checked={isOn}
-                  onClick={() => setSubmissionType(opt)}
-                  className={cn(
-                    'cursor-pointer rounded-md border px-2.5 py-1.5 text-xs max-md:min-h-11',
-                    isOn
-                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                      : 'border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-3)]'
-                  )}
-                >
-                  {t(SUBMISSION_KEYS[opt])}
-                </button>
-              );
-            })}
+            {SubmissionTypeEnum.options.map((opt) => (
+              <Button
+                key={opt}
+                type="button"
+                role="radio"
+                size="sm"
+                variant={submissionType === opt ? 'default' : 'outline'}
+                aria-checked={submissionType === opt}
+                onClick={() => setSubmissionType(opt)}
+              >
+                {t(SUBMISSION_KEYS[opt])}
+              </Button>
+            ))}
           </div>
         </QaField>
         {error && (

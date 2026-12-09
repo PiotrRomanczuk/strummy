@@ -60,7 +60,7 @@ export const AssignmentsList = async ({
         ?.id ??
       rows[0]?.id;
     return (
-      <div className="flex flex-col gap-6 bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)] md:flex-row md:items-start">
+      <div className="flex min-h-full flex-col gap-6 bg-[var(--ivory)] px-0 pt-1 pb-16 text-[13px] leading-snug text-[var(--ink)] md:flex-row md:items-start md:px-8 md:pt-7">
         <StudentAssignmentsList rows={rows} selectedId={openId} />
         <div className="hidden min-w-0 flex-1 md:block">
           {openId ? <StudentAssignmentPane assignmentId={openId} /> : <StudentAssignmentPickOne />}
@@ -70,7 +70,7 @@ export const AssignmentsList = async ({
   }
   const current = { page, tab: tab ?? 'open', q, studentId } as const;
   return (
-    <div className="min-h-full bg-[var(--ivory)] px-4 text-[13px] leading-snug text-[var(--ink)] md:px-8">
+    <div className="min-h-full bg-[var(--ivory)] px-4 pt-5 pb-16 text-[13px] leading-snug text-[var(--ink)] md:px-8 md:pt-7">
       <AssignmentsListHeader counts={counts} canCreate={canCreate} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <AssignmentsBoard

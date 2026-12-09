@@ -6,6 +6,13 @@ import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { StudentOption } from '@/lib/services/lesson-form-data';
 
 import { assignmentsHref, type AssignmentsHrefState } from './assignment-href.helpers';
@@ -14,6 +21,9 @@ type Props = {
   current: AssignmentsHrefState;
   students?: StudentOption[];
 };
+
+/** Radix items cannot carry an empty value, so "all students" is this sentinel. */
+const ALL_STUDENTS = 'all';
 
 /** Search by title (Enter) and a student filter; both live in `?q=` / `?student=`. */
 export const AssignmentsFilters = ({ current, students }: Props) => {
@@ -25,7 +35,7 @@ export const AssignmentsFilters = ({ current, students }: Props) => {
     router.push(assignmentsHref(next, current));
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mb-3 flex flex-wrap gap-2">
       <form
         role="search"
         className="relative min-w-0 flex-1 basis-48"
@@ -48,19 +58,22 @@ export const AssignmentsFilters = ({ current, students }: Props) => {
         />
       </form>
       {students && students.length > 0 && (
-        <select
-          value={current.studentId ?? ''}
-          onChange={(e) => apply({ studentId: e.target.value || undefined })}
-          aria-label={t('listFilterByStudentAriaLabel')}
-          className="border-input bg-background h-11 w-full rounded-lg border px-3 text-sm sm:w-52"
+        <Select
+          value={current.studentId ?? ALL_STUDENTS}
+          onValueChange={(v) => apply({ studentId: v === ALL_STUDENTS ? undefined : v })}
         >
-          <option value="">{t('listAllStudentsOption')}</option>
-          {students.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name ?? s.email}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label={t('listFilterByStudentAriaLabel')} className="w-full sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_STUDENTS}>{t('listAllStudentsOption')}</SelectItem>
+            {students.map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                {s.name ?? s.email}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
     </div>
   );

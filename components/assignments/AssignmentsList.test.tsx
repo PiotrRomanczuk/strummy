@@ -141,11 +141,7 @@ describe('AssignmentsList', () => {
       );
 
       const tabs = screen.getAllByRole('tab');
-      expect(tabs.map((tab) => tab.textContent)).toEqual([
-        'Open · 3',
-        'Completed · 4',
-        'Cancelled · 0',
-      ]);
+      expect(tabs.map((tab) => tab.textContent)).toEqual(['Open3', 'Completed4', 'Cancelled0']);
       expect(tabs[0]).toHaveAttribute('href', '/dashboard/assignments');
       expect(tabs[1]).toHaveAttribute('href', '/dashboard/assignments?tab=completed');
       expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
@@ -167,13 +163,14 @@ describe('AssignmentsList', () => {
         />
       );
 
-      const row = screen.getByRole('link', { name: 'Emma · Wonderwall' });
-      expect(row).toHaveAttribute('href', '/dashboard/assignments/assignment-1');
+      const link = screen.getByRole('link', { name: 'Emma · Wonderwall' });
+      expect(link).toHaveAttribute('href', '/dashboard/assignments/assignment-1');
+      const row = link.parentElement as HTMLElement;
       expect(within(row).getByText('Clean chord changes')).toBeInTheDocument();
       expect(within(row).queryByText(/Then add the strum/)).not.toBeInTheDocument();
       expect(within(row).getByText(/^50% · last /)).toBeInTheDocument();
       expect(within(row).getByText('Due 08/01')).toBeInTheDocument();
-      expect(within(row).getByText('In progress')).toBeInTheDocument();
+      expect(within(row).getAllByText('In progress').length).toBeGreaterThan(0);
     });
 
     it('falls back to the title, and to the title as the brief, when there is no song', async () => {
@@ -186,7 +183,8 @@ describe('AssignmentsList', () => {
         />
       );
 
-      const row = screen.getByRole('link', { name: 'Emma · Barre chord drill' });
+      const row = screen.getByRole('link', { name: 'Emma · Barre chord drill' })
+        .parentElement as HTMLElement;
       expect(within(row).getByText('No due date')).toBeInTheDocument();
       // No checklist: an in-progress row reads as half done.
       expect(within(row).getByText(/^50% · /)).toBeInTheDocument();
@@ -275,7 +273,7 @@ describe('AssignmentsList', () => {
         'data-assignment-id',
         'open'
       );
-      const openCard = screen.getByText('Wonderwall').closest('a');
+      const [openCard] = screen.getAllByRole('link', { name: 'Wonderwall' });
       expect(openCard).toHaveAttribute('aria-current', 'true');
       expect(openCard).toHaveAttribute('href', '/dashboard/assignments?selected=open');
     });
@@ -295,7 +293,10 @@ describe('AssignmentsList', () => {
         'data-assignment-id',
         'done'
       );
-      expect(screen.getByText('Old drill').closest('a')).toHaveAttribute('aria-current', 'true');
+      expect(screen.getAllByRole('link', { name: 'Old drill' })[0]).toHaveAttribute(
+        'aria-current',
+        'true'
+      );
     });
 
     it('renders the status label and due date on each card', async () => {
@@ -308,11 +309,13 @@ describe('AssignmentsList', () => {
         />
       );
 
-      const doneCard = screen.getByText('Old drill').closest('a') as HTMLElement;
-      expect(within(doneCard).getByText('Completed')).toBeInTheDocument();
-      expect(within(doneCard).getByText('✓')).toBeInTheDocument();
-      const openCard = screen.getByText('Wonderwall').closest('a') as HTMLElement;
-      expect(within(openCard).getByText('Due Aug 1')).toBeInTheDocument();
+      const doneCard = screen.getAllByRole('link', { name: 'Old drill' })[0]
+        .parentElement as HTMLElement;
+      expect(within(doneCard).getAllByText('Completed').length).toBeGreaterThan(0);
+      expect(within(doneCard).getAllByText('✓').length).toBeGreaterThan(0);
+      const openCard = screen.getAllByRole('link', { name: 'Wonderwall' })[0]
+        .parentElement as HTMLElement;
+      expect(within(openCard).getAllByText('Due Aug 1').length).toBeGreaterThan(0);
     });
 
     it('shows the empty inbox copy and a pick-one prompt when there are no rows', async () => {

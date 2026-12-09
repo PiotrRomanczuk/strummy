@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { DataList, type DataListColumn } from '@/components/shared/DataList';
 import EmptyState from '@/components/shared/EmptyState';
 import { ListPagination } from '@/components/shared/ListPagination';
 import {
@@ -10,12 +11,12 @@ import {
   type AssignmentTab,
 } from '@/lib/services/assignment-list-params';
 import type { StudentOption } from '@/lib/services/lesson-form-data';
-import { cn } from '@/lib/utils';
 
 import { AssignmentsEmptyFiltered } from './AssignmentsList.EmptyFiltered';
 import { AssignmentsFilters } from './AssignmentsList.Filters';
 import { AssignmentTeacherRow } from './AssignmentsList.TeacherRow';
 import { assignmentsHref, type AssignmentsHrefState } from './assignment-href.helpers';
+import { TEACHER_TEMPLATE } from './assignments-list.constants';
 
 type Props = {
   rows: AssignmentRow[];
@@ -34,7 +35,7 @@ const TAB_LABEL: Record<AssignmentTab, string> = {
   cancelled: 'listTabCancelled',
 };
 
-/** Design v2 1a left column: tabs, search + student filter, rows, pager. */
+/** Design v2 1a left column: tabs, search + student filter, DataList, pager. */
 export const AssignmentsBoard = async ({
   rows,
   counts,
@@ -53,6 +54,12 @@ export const AssignmentsBoard = async ({
   const hasFilters = Boolean(current.q || current.studentId);
   const from = (current.page - 1) * ASSIGNMENTS_PAGE_SIZE + 1;
   const to = Math.min(current.page * ASSIGNMENTS_PAGE_SIZE, total);
+  const columns: DataListColumn[] = [
+    { label: t('listColStudentTitle') },
+    { label: t('listColProgress') },
+    { label: t('listColDue') },
+    { label: t('listColStatus') },
+  ];
 
   const empty = hasFilters ? (
     <AssignmentsEmptyFiltered
@@ -64,41 +71,31 @@ export const AssignmentsBoard = async ({
       action={{ label: t('listNewAssignmentButton'), href: '/dashboard/assignments/new' }}
     />
   ) : (
-    <p className="m-0 px-5 py-10 text-center font-[family-name:var(--serif)] text-[var(--ink-4)] italic">
-      {t('listEmptyTab')}
-    </p>
+    t('listEmptyTab')
   );
 
   return (
     <div className="min-w-0">
-      <nav role="tablist" className="flex overflow-x-auto border-b border-[var(--rule)]">
-        {(Object.keys(TAB_LABEL) as AssignmentTab[]).map((k) => {
-          const isActive = k === current.tab;
-          return (
-            <Link
-              key={k}
-              role="tab"
-              aria-selected={isActive}
-              href={assignmentsHref({ tab: k }, current)}
-              className={cn(
-                '-mb-px flex min-h-11 items-center border-b-2 px-4 text-[13px] whitespace-nowrap no-underline md:px-5',
-                isActive
-                  ? 'border-[var(--gold-2)] font-medium text-[var(--ink)]'
-                  : 'border-transparent text-[var(--ink-4)]'
-              )}
-            >
-              {t(TAB_LABEL[k])} · {tabCount[k]}
-            </Link>
-          );
-        })}
-      </nav>
       <AssignmentsFilters current={current} students={students} />
-      <div className="mt-3 overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--card)]">
+      <nav role="tablist" className="ui-tabs mb-0! [scrollbar-width:none]">
+        {(Object.keys(TAB_LABEL) as AssignmentTab[]).map((k) => (
+          <Link
+            key={k}
+            role="tab"
+            aria-selected={k === current.tab}
+            href={assignmentsHref({ tab: k }, current)}
+            className={`ui-tab${k === current.tab ? ' is-active' : ''}`}
+          >
+            {t(TAB_LABEL[k])}
+            <span className="ui-tab-count">{tabCount[k]}</span>
+          </Link>
+        ))}
+      </nav>
+      <DataList columns={columns} template={TEACHER_TEMPLATE} attached empty={empty}>
         {rows.map((row) => (
           <AssignmentTeacherRow key={row.id} row={row} />
         ))}
-        {rows.length === 0 && empty}
-      </div>
+      </DataList>
       <ListPagination
         page={current.page}
         totalPages={totalPages}

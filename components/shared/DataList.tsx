@@ -117,6 +117,27 @@ export const DataList = ({
   );
 };
 
+/** The row-wide link stretched behind the cells (one definition for both targets). */
+const StretchedLink = ({
+  href,
+  label,
+  isCurrent,
+  className,
+}: {
+  href: string;
+  label?: string;
+  isCurrent?: boolean;
+  className?: string;
+}) => (
+  <Link
+    href={href}
+    aria-label={label}
+    aria-current={isCurrent ? 'true' : undefined}
+    className={className}
+    style={stretchedLinkStyle}
+  />
+);
+
 type DataListRowProps = {
   template: string;
   children: ReactNode;
@@ -144,6 +165,11 @@ type DataListRowProps = {
    * test can select it either.
    */
   label?: string;
+  /**
+   * Phone-only target (below `md`) replacing `href` there, for lists whose
+   * desktop click opens a side pane that a phone does not have.
+   */
+  mobileHref?: string;
   /** Marks this row as the one currently open in the detail panel. */
   selected?: boolean;
   /**
@@ -166,6 +192,7 @@ export const DataListRow = ({
   detail,
   href,
   label,
+  mobileHref,
   selected = false,
   mobileTrail,
   mobileSplit = false,
@@ -179,13 +206,14 @@ export const DataListRow = ({
       style={{ ...rowStyle, ...(dense ? denseStyle : null), ...cols(template) }}
     >
       {href && (
-        <Link
+        <StretchedLink
           href={href}
-          aria-label={label}
-          aria-current={selected ? 'true' : undefined}
-          style={stretchedLinkStyle}
+          label={label}
+          isCurrent={selected}
+          className={mobileHref ? 'max-md:hidden' : undefined}
         />
       )}
+      {mobileHref && <StretchedLink href={mobileHref} label={label} className="md:hidden" />}
       {children}
       {mobileTrail && <div className="ui-row-mobile-trail">{mobileTrail}</div>}
       {mobileMeta && (
