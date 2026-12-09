@@ -80,12 +80,12 @@ describe('CalendarPage', () => {
   it('shows them to a teacher', async () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(screen.getByTestId('integrations')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '+ New lesson' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New lesson' })).toBeInTheDocument();
   });
 
   it('gives a student no "new lesson" action', async () => {
     await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
-    expect(screen.queryByRole('link', { name: '+ New lesson' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New lesson' })).not.toBeInTheDocument();
   });
 
   it('does not count conflicts without a Google connection', async () => {
