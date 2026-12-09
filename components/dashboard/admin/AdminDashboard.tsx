@@ -23,21 +23,11 @@ type Props = {
   now: Date;
 };
 
-const agoLabel = (iso: string, now: Date) => {
-  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 60_000));
-  return mins < 60
-    ? `${mins}m ago`
-    : mins < 1440
-      ? `${Math.floor(mins / 60)}h ago`
-      : `${Math.floor(mins / 1440)}d ago`;
-};
-
 /**
  * Claude Design admin dashboard — "is the platform healthy, and who's stuck?":
  * pulse + trending churn, cohort health + services, audit log + invites.
  */
 export const AdminDashboard = ({ pulse, platform, audit, invites, lockedAccounts, now }: Props) => {
-  const agoById = Object.fromEntries(audit.map((a) => [a.id, agoLabel(a.at, now)]));
   const top = platform.atRisk[0];
   return (
     <AdminHealthProvider>
@@ -57,7 +47,7 @@ export const AdminDashboard = ({ pulse, platform, audit, invites, lockedAccounts
               <AdminAtRiskCard students={platform.atRisk} total={platform.atRiskCount} />
             </div>
             <AdminCohortsCard cohorts={platform.cohorts} total={platform.studentCount} />
-            <AdminAuditCard entries={audit} agoById={agoById} />
+            <AdminAuditCard entries={audit} now={now} />
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <div className="hidden md:block">

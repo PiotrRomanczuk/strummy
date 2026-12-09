@@ -4349,6 +4349,68 @@
         "unreachable": "Unreachable",
         "check_failed": "Check failed"
       }
+    },
+    "justNow": "just now",
+    "atRisk": {
+      "title": "Churn risk · 90 days",
+      "count": "{count, plural, one {# student at risk} other {# students at risk}}",
+      "openStudents": "Open students →",
+      "empty": "Every active student practised this month.",
+      "teacher": "teacher: {name} ·",
+      "noPractice": "no practice for {days, plural, one {# day} other {# days}}",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "draftEmail": "Draft email"
+    },
+    "cohorts": {
+      "title": "Cohort health",
+      "subtitle": "Students: {count} · by last practice",
+      "empty": "No students.",
+      "segment": {
+        "healthy": "up to 7 days",
+        "atRisk": "8–30 days",
+        "dormant": "over 30"
+      },
+      "label": {
+        "new": "New (0–3 mo)",
+        "active": "Active (3–12 mo)",
+        "long": "Long-term (1y+)"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Recent activity",
+      "empty": "Nothing recorded.",
+      "systemActor": "system",
+      "filter": {
+        "all": "All",
+        "admin": "Admin",
+        "teacher": "Teacher",
+        "system": "System"
+      },
+      "event": {
+        "created": "created {entity} <b>{target}</b>",
+        "updated": "updated {entity} <b>{target}</b>",
+        "deleted": "deleted {entity} <b>{target}</b>",
+        "status_changed": "changed the status of {entity} <b>{target}</b>",
+        "rescheduled": "rescheduled {entity} <b>{target}</b>",
+        "cancelled": "cancelled {entity} <b>{target}</b>",
+        "completed": "completed {entity} <b>{target}</b>",
+        "role_changed": "changed the role of {entity} <b>{target}</b>"
+      },
+      "entity": {
+        "profile": "user",
+        "lesson": "lesson",
+        "assignment": "assignment",
+        "song": "song",
+        "song_progress": "song progress"
+      },
+      "entityOf": {
+        "profile": "user",
+        "lesson": "lesson",
+        "assignment": "assignment",
+        "song": "song",
+        "song_progress": "song progress"
+      }
     }
   }
 }

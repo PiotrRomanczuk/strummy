@@ -216,8 +216,7 @@ describe('AdminDashboard', () => {
       <AdminDashboard {...baseProps} platform={{ ...PLATFORM, atRisk: [], atRiskCount: 0 }} />
     );
 
-    expect(screen.getByText('Every active student practised this month.')).toBeInTheDocument();
-    expect(screen.getByText('Nobody has gone quiet. Lovely.')).toBeInTheDocument();
+    expect(screen.getAllByText('Every active student practised this month.')).toHaveLength(2);
   });
 
   it('renders the platform pulse metrics with week-over-week deltas', () => {
@@ -253,11 +252,11 @@ describe('AdminDashboard', () => {
   it('renders cohort health by tenure', () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(screen.getByText('100 students across the platform')).toBeInTheDocument();
+    expect(screen.getByText('Students: 100 · by last practice')).toBeInTheDocument();
     expect(screen.getByText('New (0–3 mo)')).toBeInTheDocument();
     expect(screen.getByText('Active (3–12 mo)')).toBeInTheDocument();
     expect(screen.getByText('Long-term (1y+)')).toBeInTheDocument();
-    expect(screen.getByText('Dormant 8')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /over 30: 8/ })).toBeInTheDocument();
   });
 
   it('fetches /api/health once and lists the checked services with their notes', async () => {
@@ -288,21 +287,31 @@ describe('AdminDashboard', () => {
     render(<AdminDashboard {...baseProps} />);
 
     expect(screen.getByText('Lesson #12')).toBeInTheDocument();
-    expect(screen.getByText('45m ago')).toBeInTheDocument();
-    expect(screen.getByText('2d ago')).toBeInTheDocument();
+    expect(screen.getByText('45 min. ago')).toBeInTheDocument();
+    expect(screen.getByText('2 days ago')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'admin' }));
-    expect(screen.getByRole('button', { name: 'admin' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Admin' }));
+    expect(screen.getByRole('button', { name: 'Admin' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Lesson #12')).not.toBeInTheDocument();
     expect(screen.getByText('Noah Bell')).toBeInTheDocument();
 
     // A student's event carries the legacy label `teacher` but is not a teacher's.
-    await user.click(screen.getByRole('button', { name: 'teacher' }));
+    await user.click(screen.getByRole('button', { name: 'Teacher' }));
     expect(screen.getByText('Lesson #12')).toBeInTheDocument();
     expect(screen.queryByText('assignment “Barre drill”')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'system' }));
+    await user.click(screen.getByRole('button', { name: 'System' }));
     expect(screen.getByText('Nothing recorded.')).toBeInTheDocument();
+  });
+
+  it('builds the audit sentence from the event key in Polish', () => {
+    renderPolish(<AdminDashboard {...baseProps} />);
+
+    const row = screen.getByText('Noah Bell').closest('div') as HTMLElement;
+    expect(row).toHaveTextContent('admin@example.com zmienił rolę użytkownika Noah Bell');
+    expect(screen.getByText('Ola Student')).toBeInTheDocument();
+    expect(screen.getByText(/zmienił status zadania/)).toBeInTheDocument();
+    expect(screen.getByText('45 min temu')).toBeInTheDocument();
   });
 
   it('renders pending invites with relative timestamps', () => {

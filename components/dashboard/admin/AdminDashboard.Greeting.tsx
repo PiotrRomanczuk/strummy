@@ -16,6 +16,8 @@ export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) =>
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    // Fixed zone: the server and the browser must print the same day.
+    timeZone: 'Europe/Warsaw',
   });
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">

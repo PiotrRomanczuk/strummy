@@ -4352,6 +4352,68 @@
         "unreachable": "Brak połączenia",
         "check_failed": "Nie udało się sprawdzić"
       }
+    },
+    "justNow": "przed chwilą",
+    "atRisk": {
+      "title": "Ryzyko odejścia · 90 dni",
+      "count": "{count, plural, one {# uczeń zagrożony} few {# uczniów zagrożonych} many {# uczniów zagrożonych} other {# ucznia zagrożonego}}",
+      "openStudents": "Otwórz uczniów →",
+      "empty": "Każdy aktywny uczeń ćwiczył w tym miesiącu.",
+      "teacher": "nauczyciel: {name} ·",
+      "noPractice": "brak ćwiczeń od {days, plural, one {# dnia} other {# dni}}",
+      "days": "{days, plural, one {# dzień} other {# dni}}",
+      "draftEmail": "Napisz wiadomość"
+    },
+    "cohorts": {
+      "title": "Kondycja kohort",
+      "subtitle": "Uczniów: {count} · wg ostatniego ćwiczenia",
+      "empty": "Brak uczniów.",
+      "segment": {
+        "healthy": "do 7 dni",
+        "atRisk": "8–30 dni",
+        "dormant": "ponad 30"
+      },
+      "label": {
+        "new": "Nowi (0–3 mies.)",
+        "active": "Aktywni (3–12 mies.)",
+        "long": "Długoletni (ponad rok)"
+      }
+    },
+    "audit": {
+      "title": "Dziennik audytu",
+      "subtitle": "Ostatnia aktywność",
+      "empty": "Nic nie zapisano.",
+      "systemActor": "system",
+      "filter": {
+        "all": "Wszystko",
+        "admin": "Admin",
+        "teacher": "Nauczyciel",
+        "system": "System"
+      },
+      "event": {
+        "created": "dodał {entity} <b>{target}</b>",
+        "updated": "zmienił {entity} <b>{target}</b>",
+        "deleted": "usunął {entity} <b>{target}</b>",
+        "status_changed": "zmienił status {entity} <b>{target}</b>",
+        "rescheduled": "przełożył {entity} <b>{target}</b>",
+        "cancelled": "odwołał {entity} <b>{target}</b>",
+        "completed": "zakończył {entity} <b>{target}</b>",
+        "role_changed": "zmienił rolę {entity} <b>{target}</b>"
+      },
+      "entity": {
+        "profile": "użytkownika",
+        "lesson": "lekcję",
+        "assignment": "zadanie",
+        "song": "utwór",
+        "song_progress": "postęp w utworze"
+      },
+      "entityOf": {
+        "profile": "użytkownika",
+        "lesson": "lekcji",
+        "assignment": "zadania",
+        "song": "utworu",
+        "song_progress": "postępu w utworze"
+      }
     }
   }
 }
