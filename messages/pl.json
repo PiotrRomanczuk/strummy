@@ -330,6 +330,16 @@
     "mobileAssignments": "Zadania",
     "mobileDue": "Termin {date}",
     "mobileBack": "Wróć do lekcji",
+    "mobileMenu": "Menu lekcji",
+    "stagePrevious": "← Etap",
+    "stageNext": "Etap →",
+    "stagePreviousAria": "Poprzedni etap utworu {title}",
+    "stageNextAria": "Następny etap utworu {title}",
+    "mobileFinishLesson": "Zakończ lekcję",
+    "mobileFinishFailed": "Nie udało się zakończyć lekcji.",
+    "notFoundTitle": "Nie ma takiej lekcji",
+    "notFoundBody": "Została usunięta albo nie masz do niej dostępu.",
+    "notFoundBack": "← Lekcje",
     "summaryEyebrow": "Po lekcji",
     "summaryTitle": "Podsumowanie lekcji",
     "summaryGenerate": "✦ Wygeneruj z AI",
@@ -383,6 +393,16 @@
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "forbidden": "Nie masz uprawnień do tej operacji.",
+      "demoAccount": "Konto demonstracyjne nie może zapisywać zmian.",
+      "invalidInput": "Sprawdź wpisane dane i spróbuj ponownie.",
+      "notFound": "Nie znaleziono tego elementu. Odśwież stronę.",
+      "conflict": "Taki element już istnieje.",
+      "invalidTransition": "Tej zmiany statusu nie można wykonać.",
+      "serverError": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+    },
     "submit": "Wyślij prośbę",
     "submitting": "Wysyłanie...",
     "pendingRequests": "Oczekujące prośby",
@@ -391,11 +411,37 @@
     "requestByArtist": "wykonawca: {artist}",
     "requestedBy": "Prosi:",
     "requestUnknownStudent": "Nieznany uczeń",
+    "songRequests": {
+      "title": "Prośby o utwory",
+      "note": "„{note}”",
+      "back": "Utwory",
+      "backLabel": "Wróć do utworów",
+      "count": "{count, plural, =0 {Brak oczekujących} one {# oczekująca} few {# oczekujące} many {# oczekujących} other {# oczekującej}}",
+      "intro": "Uczniowie proszą o utwory, których nie ma w bibliotece.",
+      "loadFailed": "Nie udało się wczytać próśb.",
+      "retry": "Ponów",
+      "saving": "Zapisuję…",
+      "approved": "Zatwierdzona",
+      "rejected": "Odrzucona",
+      "undo": "Cofnij",
+      "notInLibrary": "Zatwierdzenie nie dodaje utworu do biblioteki.",
+      "addSong": "Dodaj ten utwór →",
+      "error": {
+        "notAuthenticated": "Sesja wygasła. Zaloguj się ponownie.",
+        "notAllowed": "Nie możesz zmienić tej prośby.",
+        "demoAccount": "Konto demo nie zapisuje zmian.",
+        "invalidInput": "Nie udało się zapisać decyzji. Spróbuj ponownie.",
+        "notFound": "Tej prośby już nie ma. Odśwież stronę.",
+        "alreadyReviewed": "Ta prośba została już rozpatrzona. Odśwież stronę.",
+        "notReviewed": "Ta prośba czeka na decyzję. Odśwież stronę.",
+        "saveFailed": "Nie udało się zapisać decyzji. Spróbuj ponownie.",
+        "loadFailed": "Nie udało się wczytać próśb."
+      }
+    },
     "missingLinks": "Brakujące linki",
     "linksTitle": "Utwory bez nagrania",
     "linksIntro": "Te utwory nie mają linku do YouTube, więc nie da się policzyć dla nich tempa i akordów. Znajdź właściwy film i wklej link albo oznacz pozycję jako ćwiczenie lub inne, jeśli nie ma nagrania.",
     "linksCount": "{count, plural, =0 {Nic do podlinkowania} one {# utwór do podlinkowania} few {# utwory do podlinkowania} many {# utworów do podlinkowania} other {# utworu do podlinkowania}}",
-    "linksShowingFirst": "Poniżej pierwsze {shown}.",
     "linksEmpty": "Każdy utwór ma swoje nagranie.",
     "linksLoadFailed": "Nie udało się wczytać utworów.",
     "linksBack": "Wróć do utworów",
@@ -412,6 +458,20 @@
     "invalidYoutubeLink": "Wklej link do jednego filmu na YouTube (youtube.com/watch?v=… albo youtu.be/…).",
     "linkNotAllowed": "Nie możesz zmienić tego utworu.",
     "linkSaveFailed": "Nie udało się zapisać. Spróbuj ponownie.",
+    "songLinks": {
+      "back": "Utwory",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "markExercise": "To ćwiczenie",
+      "undo": "Cofnij",
+      "undoFailed": "Nie udało się cofnąć. Utwór został zmieniony w międzyczasie.",
+      "prev": "Poprzednie",
+      "next": "Pokaż kolejne",
+      "range": "{from}–{to} z {total}",
+      "retry": "Ponów",
+      "savedLink": "Zapisano link dla „{title}”.",
+      "savedCategory": "„{title}” trafiła do kategorii {category}.",
+      "category": { "exercise": "Ćwiczenia", "other": "Inne" }
+    },
     "approve": "Zatwierdź",
     "reject": "Odrzuć",
     "requestSongAction": "Poproś o utwór",
@@ -1737,6 +1797,15 @@
     "tryAgain": "Spróbuj ponownie",
     "dashboardLink": "Panel",
     "agendaEmpty": "Brak lekcji w tym miesiącu.",
+    "newLesson": "+ Nowa lekcja",
+    "legendScheduled": "Zaplanowana",
+    "legendInProgress": "W trakcie",
+    "legendCompleted": "Zakończona",
+    "legendAwaiting": "Do potwierdzenia",
+    "legendCancelled": "Odwołana",
+    "awaitingBar": "{count, plural, one {# lekcja do potwierdzenia} few {# lekcje do potwierdzenia} many {# lekcji do potwierdzenia} other {# lekcji do potwierdzenia}}",
+    "awaitingBarAction": "Potwierdź →",
+    "agendaToday": "Dziś",
     "attendanceTitle": "Odbyte lekcje",
     "attendanceSubtitle": "Potwierdź minione lekcje. Na karnet liczą się tylko te, które się odbyły.",
     "attendanceNothingAwaiting": "Wszystkie minione lekcje z tego miesiąca są potwierdzone.",
@@ -1976,9 +2045,6 @@
   "Repertoire": {
     "pageTitle": "Repertuar",
     "chordMapLink": "Mapa akordów →",
-    "subtitleSingular": "{count} utwór w Twoim repertuarze",
-    "subtitlePlural": "{count} utworów w Twoim repertuarze",
-    "emptyState": "Twój repertuar jest pusty. Utwory pojawią się tutaj, gdy nauczyciel je przypisze.",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
     "notesLabel": "Moje notatki",
@@ -1997,8 +2063,16 @@
     "sortRecent": "Ostatnio ćwiczone",
     "sortTitle": "Tytuł",
     "sortStage": "Etap",
-    "subtitleFiltered": "{shown} z {total} utworów",
-    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów."
+    "subtitleFiltered": "{shown} z {total} {total, plural, one {utworu} other {utworów}}",
+    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów.",
+    "subtitle": "{count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworów}} w Twoim repertuarze",
+    "emptyTitle": "Twój repertuar jest pusty",
+    "emptyBody": "Utwory pojawią się tutaj, gdy nauczyciel je przypisze albo gdy wybierzesz „Chcę się nauczyć” w bibliotece.",
+    "libraryButton": "Biblioteka utworów",
+    "clearFilters": "Wyczyść filtry",
+    "toggleNotes": "Notatki",
+    "sortAriaLabel": "Sortuj repertuar",
+    "saveError": "Nie udało się zapisać notatki. Spróbuj ponownie."
   },
   "Practice": {
     "pageTitle": "Ćwiczenia",
@@ -2026,7 +2100,11 @@
     "notesPlaceholder": "Co ćwiczyłeś?",
     "logButton": "Zarejestruj ćwiczenia",
     "durationErrorToast": "Podaj czas trwania od 1 do 480 minut",
-    "loggedToast": "Ćwiczenia zarejestrowane"
+    "loggedToast": "Ćwiczenia zarejestrowane",
+    "loadError": {
+      "message": "Nie udało się wczytać historii.",
+      "retry": "Ponów"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# rozdział} few {# rozdziały} many {# rozdziałów} other {# rozdziału}}",
@@ -2089,7 +2167,24 @@
     "courseFormPublishLabel": "Opublikuj kurs",
     "courseFormSavingButton": "Zapisywanie...",
     "courseFormCreateButton": "Utwórz kurs",
-    "courseFormSaveButton": "Zapisz zmiany"
+    "courseFormSaveButton": "Zapisz zmiany",
+    "courseListDraftCount": "{count, plural, one {# szkic} few {# szkice} many {# szkiców} other {# szkicu}}",
+    "courseCardDraftHidden": "niewidoczny dla uczniów",
+    "courseDetailStartFirst": "Zacznij od rozdziału 1",
+    "courseDetailChaptersLabel": "Rozdziały",
+    "accessManagerHint": "Kurs widzą tylko uczniowie z tej listy.",
+    "accessManagerRevokeButton": "Odbierz",
+    "accessManagerRevokeLabel": "Odbierz dostęp: {name}",
+    "accessManagerRevokeConfirm": "Odebrać?",
+    "accessManagerRevokeYes": "Tak",
+    "accessManagerRevokeCancel": "Anuluj",
+    "accessManagerGrantLabel": "Nadaj dostęp",
+    "accessManagerSelectPlaceholder": "Wybierz ucznia",
+    "accessManagerGrantAction": "Nadaj",
+    "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
+    "accessManagerGranted": "Nadano dostęp: {name}.",
+    "accessManagerRevoked": "Odebrano dostęp: {name}.",
+    "accessManagerError": "Nie udało się zmienić dostępu."
   },
   "Skills": {
     "quizTitle": "Quiz akordów",
@@ -2158,6 +2253,8 @@
     "pickMode": "Wybierz tryb",
     "modeNameTitle": "Nazwij akord",
     "modeNameDesc": "Zobacz diagram. Wybierz nazwę.",
+    "modeNameTime": "{count} pytań · losowo",
+    "modeFirstRound": "Zagraj pierwszą rundę",
     "modeReviewTitle": "Powtórka akordów",
     "modeReviewDesc": "Powtórki z odstępami przywracają słabsze akordy.",
     "modeTime": "{minutes} min",
@@ -2507,6 +2604,51 @@
     "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane."
   },
   "AI": {
+    "historySubtitle": "Każdy wynik AI razem z użytym modelem. Oznaczaj wpisy gwiazdką albo usuwaj je.",
+    "historyDeleteAction": "Usuń",
+    "historyDeleteConfirm": "Usunąć?",
+    "historyDeleteError": "Nie udało się usunąć wpisu.",
+    "historyStarError": "Nie udało się zmienić oznaczenia.",
+    "historyLoadError": "Nie udało się wczytać historii.",
+    "historyEmptyTitle": "Nie ma jeszcze wyników AI",
+    "historyEmptyHint": "Pojawią się tu po pierwszym użyciu narzędzi albo czatu.",
+    "historyEmptyAction": "Przejdź do narzędzi",
+    "historyClearFilters": "Wyczyść filtry",
+    "historyPrevPage": "← Poprzednia",
+    "historyNextPage": "Następna →",
+    "historyPaginationLabel": "Stronicowanie historii AI",
+    "historyDetailModel": "Model",
+    "historyDetailProvider": "Dostawca",
+    "historyDetailAgent": "Agent",
+    "conversationsTitle": "Rozmowy",
+    "conversationsSheetDescription": "Lista rozmów z asystentem AI",
+    "conversationDeleteConfirm": "Usunąć „{title}”?",
+    "conversationDeleteYes": "Usuń",
+    "conversationDeleteCancel": "Anuluj",
+    "chatBackAriaLabel": "Wróć do pulpitu",
+    "chatSend": "Wyślij",
+    "chatFeedbackHelpful": "Pomocne",
+    "chatFeedbackNotHelpful": "Niepomocne",
+    "tabsAriaLabel": "Sekcje asystenta AI",
+    "tabs": {
+      "tools": "Narzędzia",
+      "chat": "Czat",
+      "history": "Historia"
+    },
+    "pageAssistantSubtitle": "Analiza postępów i szkice wiadomości. Każdy wynik trafia do historii.",
+    "noStudents": "Nie masz jeszcze uczniów. <link>Zaproś ucznia</link>, aby korzystać z narzędzi.",
+    "resultHistoryLink": "Zobacz w historii →",
+    "insightsTitle": "Analiza szkoły",
+    "insightsDescription": "Wnioski AI z liczby uczniów, lekcji i nauczycieli.",
+    "insightsUpdated": "Zaktualizowano {time}",
+    "insightsStudents": "Uczniowie",
+    "insightsLessons": "Lekcje",
+    "insightsSongs": "Utwory",
+    "insightsTeachers": "Nauczyciele",
+    "insightsGenerate": "Wygeneruj analizę",
+    "insightsHint": "Wynik pojawi się tutaj i w historii.",
+    "emailSongsPlaceholder": "np. Wonderwall, Hotel California",
+    "emailOpenInMail": "Otwórz w poczcie",
     "suggestedPromptCreatePracticePlan": "Ułóż plan ćwiczeń",
     "suggestedPromptExplainMusicTheory": "Wyjaśnij teorię muzyki",
     "suggestedPromptSongRecommendations": "Poleć utwory",
@@ -3323,7 +3465,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3339,7 +3484,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
@@ -3759,15 +3907,20 @@
       "bulk": {
         "fill": "Wpisz wszystko z nagrań ({count})",
         "ai": "Zatwierdź propozycje od {percent}% pewności ({count})",
-        "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola?",
-        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%?",
+        "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola? Istniejące wartości nie zostaną nadpisane.",
+        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%? Pola już uzupełnione zostaną pominięte.",
         "confirmLabel": "Potwierdź zmianę",
         "save": "Zapisz",
+        "saving": "Zapisywanie…",
         "cancel": "Anuluj",
         "filled": "Wpisano {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}}.",
         "accepted": "Zatwierdzono {count}; {stale} było już uzupełnionych.",
         "failedSome": "{count, plural, one {Nie udał się # zapis} few {Nie udały się # zapisy} many {Nie udało się # zapisów} other {Nie udało się # zapisów}}; spróbuj ponownie.",
-        "error": "Nie udało się zapisać. Spróbuj ponownie."
+        "error": {
+          "invalid": "Tych wartości nie da się zapisać.",
+          "forbidden": "To może zrobić tylko admin.",
+          "save-failed": "Nie udało się zapisać. Spróbuj ponownie."
+        }
       }
     }
   },
@@ -4352,9 +4505,13 @@
     "railTitle": "Ustawmy <em>wszystko</em>.",
     "railSubStudent": "Trzy minuty i możesz zaczynać ćwiczyć.",
     "railSubTeacher": "Trzy minuty i możesz zaczynać uczyć.",
-    "railProgress": "Krok {current} z {total} · zostało ok. {seconds} s",
+    "railProgress": "Krok {current} z {total} · zostało ok. {minutes} min",
     "stepEyebrow": "Krok {current} z {total}",
     "steps": {
+      "password": {
+        "title": "Hasło",
+        "sub": "Ustawione"
+      },
       "role": {
         "title": "Twoja rola",
         "sub": "Nauczyciel czy uczeń"
@@ -4438,7 +4595,23 @@
       "back": "Wstecz",
       "continue": "Dalej",
       "finish": "Zakończ",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "retry": "Spróbuj ponownie",
+      "laterHint": "Możesz to później zmienić w ustawieniach."
+    },
+    "errors": {
+      "alreadyComplete": "To konto ma już zakończoną konfigurację.",
+      "dashboardLink": "Przejdź do pulpitu",
+      "unauthorized": "Twoja sesja wygasła. Zaloguj się ponownie i dokończ konfigurację.",
+      "testAccount": "Ta czynność nie jest dostępna na koncie testowym.",
+      "invalid": "Nie udało się odczytać odpowiedzi. Odśwież stronę i spróbuj ponownie.",
+      "failed": "Nie udało się zapisać odpowiedzi. Spróbuj ponownie."
+    },
+    "boundary": {
+      "title": "Nie udało się wczytać konfiguracji",
+      "body": "Odśwież stronę. Twoje konto jest bezpieczne, nic nie zostało utracone.",
+      "retry": "Spróbuj ponownie",
+      "signOut": "Wyloguj się"
     },
     "done": {
       "eyebrow": "Gotowe",
