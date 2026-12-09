@@ -13,12 +13,16 @@ const sources: [string, string][] = [
 
 describe('LabSongFilters', () => {
   it('renders "must appear in" as chips that submit the repeated `has` param', async () => {
-    await renderServerTree(
+    const { container } = await renderServerTree(
       LabSongFilters({ action: '/lab/songs', q: 'oasis', has: ['tabs'], sort: 'name', sources })
     );
-    const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(3);
-    boxes.forEach((box) => expect(box).toHaveAttribute('name', 'has'));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    const submitted = Array.from(container.querySelectorAll('input[name="has"]'));
+    expect(submitted.map((input) => input.getAttribute('value'))).toEqual([
+      'liked',
+      'tabs',
+      'logic',
+    ]);
     expect(screen.getByRole('checkbox', { name: 'Tabs' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Liked' })).not.toBeChecked();
   });

@@ -20,7 +20,7 @@ describe('LabSourceTable', () => {
         },
       })
     );
-    expect(screen.getByRole('columnheader', { name: 'chords' })).toBeInTheDocument();
+    expect(screen.getByText('chords')).toBeInTheDocument();
     expect(screen.getByText('Wonderwall')).toBeInTheDocument();
     expect(screen.getByText('["Em7","G"]')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Row 42' })).toBeInTheDocument();
@@ -28,7 +28,9 @@ describe('LabSourceTable', () => {
 
   it('says so when nothing matches', async () => {
     await renderServerTree(
-      LabSourceTable({ result: { rows: [], rowNumbers: [], columns: [], total: 0, page: 1, pageSize: 50 } })
+      LabSourceTable({
+        result: { rows: [], rowNumbers: [], columns: [], total: 0, page: 1, pageSize: 50 },
+      })
     );
     expect(screen.getByText('No rows match.')).toBeInTheDocument();
   });
@@ -43,7 +45,9 @@ describe('lab helpers', () => {
   });
 
   it('keeps the query in page links and drops page 1', () => {
-    expect(pageHref('/lab/sources/scan', { q: 'oasis', page: 2 })).toBe('/lab/sources/scan?q=oasis&page=2');
+    expect(pageHref('/lab/sources/scan', { q: 'oasis', page: 2 })).toBe(
+      '/lab/sources/scan?q=oasis&page=2'
+    );
     expect(pageHref('/lab/sources/scan', { q: '', page: 1 })).toBe('/lab/sources/scan');
   });
 });

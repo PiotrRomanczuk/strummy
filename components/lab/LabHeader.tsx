@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+
 type Props = {
   title: string;
   subtitle?: string;
@@ -22,11 +24,11 @@ export async function LabHeader({ title, subtitle, children }: Props) {
   const t = await getTranslations('Lab');
   return (
     <header className="space-y-1">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <LabLocalBadge label={t('localOnly')} />
-      </div>
-      {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+      <ListPageHeader
+        title={title}
+        subtitle={subtitle}
+        extraActions={<LabLocalBadge label={t('localOnly')} />}
+      />
       {children}
     </header>
   );

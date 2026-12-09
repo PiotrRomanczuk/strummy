@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 import type { SongEntity } from '@/lib/private-data/private-data.types';
 import { strummyIdsOf } from '@/lib/private-data/songs';
@@ -47,11 +48,11 @@ export async function LabEntityHeader({ entity }: Props) {
       >
         ← {t('back')}
       </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{entity.title || '—'}</h1>
-        <LabLocalBadge label={tLab('localOnly')} />
-      </div>
-      <p className="text-muted-foreground">{entity.artist}</p>
+      <ListPageHeader
+        title={entity.title || '—'}
+        subtitle={entity.artist}
+        extraActions={<LabLocalBadge label={tLab('localOnly')} />}
+      />
       {links.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {links.map((link) => (

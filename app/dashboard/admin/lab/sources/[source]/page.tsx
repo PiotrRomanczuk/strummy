@@ -9,6 +9,7 @@ import { LabNav } from '@/components/lab/LabNav';
 import { LabPagination } from '@/components/lab/LabPagination';
 import { LabSearchForm } from '@/components/lab/LabSearchForm';
 import { LabSourceTable } from '@/components/lab/LabSourceTable';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { requireLabAdmin } from '@/lib/private-data/access';
 import { getSource } from '@/lib/private-data/manifest';
 import { readSourcePage } from '@/lib/private-data/source-rows';
@@ -46,12 +47,16 @@ export default async function LabSourcePage({ params, searchParams }: PageProps)
         >
           ← {t('allSources')}
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{source.label}</h1>
-          <Badge variant="outline">{source.license}</Badge>
-          <LabLocalBadge label={t('localOnly')} />
-        </div>
-        <p className="text-sm text-muted-foreground">{source.description}</p>
+        <ListPageHeader
+          title={source.label}
+          subtitle={source.description}
+          extraActions={
+            <>
+              <Badge variant="outline">{source.license}</Badge>
+              <LabLocalBadge label={t('localOnly')} />
+            </>
+          }
+        />
         <p className="break-all font-mono text-xs text-muted-foreground">
           {t('file')}: {source.path}
         </p>

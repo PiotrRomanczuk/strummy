@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import { LabSortSelect } from './LabSortSelect';
 
@@ -16,7 +18,7 @@ type Props = {
 };
 
 const CHIP =
-  'inline-flex cursor-pointer items-center rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs text-[var(--ink-3)] transition-colors hover:border-[var(--ink-4)] peer-checked:border-[var(--ink)] peer-checked:bg-[var(--ink)] peer-checked:text-[var(--paper)] peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/40 max-md:min-h-11';
+  'cursor-pointer gap-1.5 rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-normal text-[var(--ink-3)] transition-colors hover:border-[var(--ink-4)] has-[[data-state=checked]]:border-[var(--ink)] max-md:min-h-11';
 
 /** GET form: free text, "must appear in" chips (AND) and the sort — all in the URL. */
 export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
@@ -24,9 +26,9 @@ export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
   return (
     <form action={action} method="get" role="search" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="lab-songs-q" className="sr-only">
+        <Label htmlFor="lab-songs-q" className="sr-only">
           {t('searchLabel')}
-        </label>
+        </Label>
         <Input
           id="lab-songs-q"
           name="q"
@@ -45,19 +47,15 @@ export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
           {t('hasLabel')}:
         </span>
         {sources.map(([id, label]) => (
-          <span key={id} className="relative">
-            <input
-              type="checkbox"
+          <Label key={id} htmlFor={`lab-has-${id}`} className={CHIP}>
+            <Checkbox
               name="has"
               value={id}
               id={`lab-has-${id}`}
               defaultChecked={has.includes(id)}
-              className="peer sr-only"
             />
-            <label htmlFor={`lab-has-${id}`} className={CHIP}>
-              {label}
-            </label>
-          </span>
+            {label}
+          </Label>
         ))}
         {(q || has.length > 0) && (
           <Button asChild variant="ghost" size="sm">
