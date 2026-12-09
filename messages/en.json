@@ -233,7 +233,7 @@
     "formTitleCreate": "Schedule a",
     "formTitleEdit": "Edit",
     "formTitleNoun": "lesson",
-    "formSubtitle": "Pick a student, time, and what you'll cover. Songs and notes carry into the live lesson view.",
+    "formSubtitle": "A student and a time are enough. You can add songs and notes during the lesson.",
     "scheduleLesson": "Schedule lesson",
     "sectionStudentTime": "Student & time",
     "sectionLocation": "Location & recurrence",
@@ -343,6 +343,28 @@
     "summaryNotSent": "Not sent yet",
     "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
     "quickAssignHomeworkTitle": "Practice: {song}",
+    "previewLabel": "Preview",
+    "repeatsOnceShort": "One-time",
+    "repeatsWeeklyShort": "Weekly",
+    "repeatsFor": "For",
+    "repeatDatesLead": "Lessons will be created:",
+    "repeatDatesTail": ", {weekday, select, d0 {Sundays} d1 {Mondays} d2 {Tuesdays} d3 {Wednesdays} d4 {Thursdays} d5 {Fridays} d6 {Saturdays} other {}} at {time}.",
+    "repeatDatesPending": "Pick a date and time to see the dates.",
+    "previewRepeatWeekly": "weekly × {weeks}",
+    "previewRepeatOnce": "one-time",
+    "scheduleSeries": "Schedule {count} lessons",
+    "studentLockedHint": "The student can't be changed. Cancel this lesson and schedule a new one.",
+    "emptyLibraryLink": "Add a song",
+    "generateNotes": "Generate Lesson Notes",
+    "generateNotesHint": "Available once a student, songs and a title are set.",
+    "errorSessionExpired": "Your session expired. Sign in again.",
+    "errorTeacherOnly": "Only a teacher can schedule lessons.",
+    "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
+    "errorSaveFailed": "Couldn't save the lesson. Try again.",
+    "errorLessonNotFound": "Lesson not found.",
+    "errorStudentLookup": "Couldn't check the student. Try again.",
+    "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
+    "errorTestAccount": "This action is not available on test accounts.",
     "continuityTitle": "Previous lessons with {name}",
     "assignmentCompleted": "completed",
     "deleteShort": "Delete",
@@ -375,6 +397,7 @@
     "linksTitle": "Songs without a recording",
     "linksIntro": "These songs have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
     "linksCount": "{count, plural, =0 {Nothing to link} one {# song to link} other {# songs to link}}",
+    "linksShowingFirst": "The first {shown} are below.",
     "linksEmpty": "Every song has its recording.",
     "linksLoadFailed": "Could not load the songs.",
     "linksBack": "Back to songs",
@@ -999,6 +1022,40 @@
       "toastHashtagSetCreated": "Hashtag set added",
       "toastHashtagSetUpdated": "Hashtag set saved",
       "toastHashtagSetDeleted": "Hashtag set deleted"
+    },
+    "listV2": {
+      "requestsButton": "Student requests",
+      "missingButton": "No recording",
+      "colKeyShort": "Key",
+      "sortAria": "Sort songs",
+      "sortNewest": "Sort: Newest",
+      "sortOldest": "Sort: Oldest",
+      "sortTitle": "Sort: Title A–Z",
+      "sortTitleDesc": "Sort: Title Z–A",
+      "sortAuthorAsc": "Sort: Author A–Z",
+      "sortAuthorDesc": "Sort: Author Z–A",
+      "sortLevelAsc": "Sort: Level ascending",
+      "sortLevelDesc": "Sort: Level descending",
+      "sortKeyAsc": "Sort: Key A–Z",
+      "sortKeyDesc": "Sort: Key Z–A",
+      "filterAuthorLabel": "Author",
+      "filterSearchLabel": "Search",
+      "emptyLibraryTitle": "No songs in the library yet.",
+      "emptyLibraryHint": "Add the first one to get started.",
+      "emptyNoMatchTitle": "No songs match the current filters.",
+      "emptyLibraryStudent": "The library is still empty.",
+      "wantToLearnError": "Could not add the song. Try again.",
+      "requestDescription": "Your teacher will see the request and decide whether to add the song to the library.",
+      "requestUrlPlaceholder": "https://…",
+      "requestSuccess": "Request sent. Tell your teacher at the lesson or wait for a reply.",
+      "requestFailed": "Could not send the request. Try again.",
+      "requestClose": "Close",
+      "requestErrTitle": "Enter a song title (up to 200 characters).",
+      "requestErrArtist": "The artist can be up to 100 characters.",
+      "requestErrUrl": "Enter a valid link, e.g. https://…",
+      "requestErrNotes": "Notes can be up to 500 characters.",
+      "filtersClear": "Clear",
+      "filtersShow": "Show {count, plural, one {# song} other {# songs}}"
     },
     "formErrors": {
       "title_required": "Enter the song title.",
@@ -2667,6 +2724,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Loading the fretboard",
     "railEyebrow": "Studio tool",
     "railTitle": "Fretboard",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2724,7 +2782,8 @@
       "mute": "Mute audio",
       "unmute": "Unmute",
       "bpm": "BPM",
-      "volume": "Vol"
+      "volume": "Volume",
+      "unsupportedHint": "This browser cannot play audio. The fretboard works the same, just silent."
     },
     "quiz": "Quiz me on these notes",
     "style": {
@@ -2872,7 +2931,8 @@
       "eyebrow": "Fretboard",
       "controls": "Controls",
       "done": "Done",
-      "notes": "Notes"
+      "notes": "Notes",
+      "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
     },
     "presets": {
       "save": "Save preset",
@@ -2881,7 +2941,17 @@
       "cancel": "Cancel",
       "label": "Presets",
       "remove": "Delete preset {name}",
-      "saveFailed": "Could not save the preset."
+      "saveFailed": "Could not save the preset.",
+      "listFailed": "Could not load your presets.",
+      "removeFailed": "Could not delete the preset.",
+      "retry": "Retry",
+      "dismiss": "Dismiss",
+      "empty": "You have no presets yet. Set up the fretboard and choose “Save preset”.",
+      "nameLabel": "Preset name",
+      "count": "{count} / {max}",
+      "deleteTitle": "Delete preset “{name}”?",
+      "deleteBody": "The preset disappears from the list. The fretboard stays as it is.",
+      "deleteConfirm": "Delete"
     }
   },
   "FretboardPublic": {
@@ -3316,6 +3386,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Export CSV",
+    "emptyRepertoire": {
+      "title": "The library has no songs yet.",
+      "action": "Add a song"
+    },
     "views": "Views",
     "view": {
       "overview": "Overview",
@@ -3411,6 +3485,7 @@
       "students": "Students",
       "studentsHint": "Students with the song in their repertoire",
       "showRest": "Show the other {count}",
+      "downloadCsv": "Download CSV",
       "recording": {
         "title": "No recording",
         "todo": "Add a YouTube link when editing the song."
@@ -3494,6 +3569,9 @@
         "students": "Stud."
       },
       "emptyTitle": "No songs for these filters",
+      "filters": "Filters",
+      "cardCompare": "Compare",
+      "cardUncompare": "Remove from comparison",
       "clearFilters": "Clear filters",
       "footer": "{shown} of {total} songs · Str. = Strummy, Rec. = recording, Sug. = capo suggested by the recording",
       "more": "Show the next {count}"
@@ -3504,6 +3582,7 @@
       "capo": "{entered} in Strummy · {suggested} suggested",
       "noTranscription": "no transcription",
       "close": "Close the comparison",
+      "show": "Comparison ({count}) — show",
       "copyLink": "Copy link",
       "copied": "Copied",
       "row": {
@@ -3668,7 +3747,7 @@
       },
       "aiRule": "Proposals",
       "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
-      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
+      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app. It is run for the whole repertoire; new proposals show up here.",
       "ai": {
         "field": {
           "category": "genre",
@@ -3981,7 +4060,7 @@
       "searchPlaceholder": "Artist or title…",
       "kindLabel": "Kind",
       "kind": {
-        "all": "Songs and exercises",
+        "all": "All",
         "songs": "Songs",
         "exercises": "Exercises"
       },
@@ -4034,7 +4113,8 @@
       "zoom": "Zoom",
       "loading": "Rendering…",
       "playerLoading": "Loading the sounds…",
-      "error": "The tab could not be shown"
+      "error": "The tab could not be shown",
+      "errorHint": "Download the file and open it in Guitar Pro or TuxGuitar."
     }
   },
   "Loading": {
@@ -4453,5 +4533,11 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "AdminDriveVideos": {
+    "title": "Drive videos",
+    "emptyTitle": "Page under reconstruction",
+    "emptyDescription": "Matching Drive recordings to songs will return in a new version.",
+    "back": "Back to system status"
   }
 }

@@ -23,15 +23,15 @@ export function SongRequestActions({ requestId }: { requestId: string }) {
 
   return (
     <div className="flex gap-2">
-      <Button 
-        variant="outline" 
+      <Button
+        variant="outline"
         className="text-red-600 border-red-200 hover:bg-red-50"
         disabled={isUpdating}
         onClick={() => handleAction('rejected')}
       >
         {t('reject')}
       </Button>
-      <Button 
+      <Button
         className="bg-green-600 hover:bg-green-700 text-white"
         disabled={isUpdating}
         onClick={() => handleAction('approved')}
