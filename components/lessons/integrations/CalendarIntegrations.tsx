@@ -68,10 +68,13 @@ function ConflictsRow({ count }: { count: number | null }) {
 export function CalendarIntegrations({
   isGoogleConnected,
   pendingConflictsCount = null,
+  isWebhookEnabled = false,
 }: {
   isGoogleConnected: boolean;
   /** Sync conflicts waiting for review; null when they were not counted. */
   pendingConflictsCount?: number | null;
+  /** A real-time sync channel is already active, so the switch starts on. */
+  isWebhookEnabled?: boolean;
 }) {
   const t = useTranslations('Calendar');
   const tSettings = useTranslations('Settings');
@@ -89,7 +92,10 @@ export function CalendarIntegrations({
           {t('settingsLink')}
         </Link>
       </div>
-      <CalendarIntegrationsGoogle isConnected={isGoogleConnected} />
+      <CalendarIntegrationsGoogle
+        isConnected={isGoogleConnected}
+        isWebhookEnabled={isWebhookEnabled}
+      />
       {isGoogleConnected && (
         <>
           <ConflictsRow count={pendingConflictsCount} />

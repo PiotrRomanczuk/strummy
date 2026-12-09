@@ -39,7 +39,7 @@ function NotConnected() {
   );
 }
 
-function Connected() {
+function Connected({ isWebhookEnabled }: { isWebhookEnabled: boolean }) {
   const t = useTranslations('Calendar');
   const router = useRouter();
   const [isDisconnecting, startDisconnect] = useTransition();
@@ -64,7 +64,7 @@ function Connected() {
           {t('connectedStatus')}
         </span>
       </div>
-      <CalendarWebhookControl />
+      <CalendarWebhookControl initialEnabled={isWebhookEnabled} />
       <button
         type="button"
         onClick={disconnect}
@@ -83,5 +83,10 @@ function Connected() {
 }
 
 /** The Google Calendar row: not connected → connect; connected → sync switch and disconnect. */
-export const CalendarIntegrationsGoogle = ({ isConnected }: { isConnected: boolean }) =>
-  isConnected ? <Connected /> : <NotConnected />;
+export const CalendarIntegrationsGoogle = ({
+  isConnected,
+  isWebhookEnabled = false,
+}: {
+  isConnected: boolean;
+  isWebhookEnabled?: boolean;
+}) => (isConnected ? <Connected isWebhookEnabled={isWebhookEnabled} /> : <NotConnected />);

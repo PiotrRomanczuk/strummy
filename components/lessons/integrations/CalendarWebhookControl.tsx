@@ -9,11 +9,11 @@ import { enableCalendarWebhook } from '@/app/actions/calendar-webhook';
 import { Switch } from '@/components/ui/switch';
 
 /** "Real-time sync" switch of the connected Google row. Turning it on registers the webhook. */
-export function CalendarWebhookControl() {
+export function CalendarWebhookControl({ initialEnabled = false }: { initialEnabled?: boolean }) {
   const t = useTranslations('Calendar');
   const tToast = useTranslations('Toasts');
   const [isLoading, setIsLoading] = useState(false);
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [isEnabled, setIsEnabled] = useState(initialEnabled);
   const [error, setError] = useState<string | null>(null);
 
   const handleEnable = async () => {

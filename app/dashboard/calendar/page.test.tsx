@@ -17,11 +17,17 @@ jest.mock('@/lib/services/lessons-queries', () => ({
   getLessonsInRange: jest.fn().mockResolvedValue([]),
 }));
 let mockGoogleRow: { user_id: string } | null = null;
+let mockWebhookRows: { id: string }[] = [];
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn().mockResolvedValue({
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
-        eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mockGoogleRow }) }) }),
+        eq: () => ({
+          eq: () =>
+            table === 'webhook_subscriptions'
+              ? { gt: () => ({ limit: async () => ({ data: mockWebhookRows }) }) }
+              : { maybeSingle: async () => ({ data: mockGoogleRow }) },
+        }),
       }),
     }),
   }),
@@ -35,8 +41,16 @@ jest.mock('@/components/lessons/attendance/AttendanceReview', () => ({
   AttendanceReview: () => <div />,
 }));
 jest.mock('@/components/lessons/integrations/CalendarIntegrations', () => ({
-  CalendarIntegrations: ({ pendingConflictsCount }: { pendingConflictsCount: number | null }) => (
-    <div data-testid="integrations">{String(pendingConflictsCount)}</div>
+  CalendarIntegrations: ({
+    pendingConflictsCount,
+    isWebhookEnabled,
+  }: {
+    pendingConflictsCount: number | null;
+    isWebhookEnabled: boolean;
+  }) => (
+    <div data-testid="integrations" data-webhook={String(isWebhookEnabled)}>
+      {String(pendingConflictsCount)}
+    </div>
   ),
 }));
 
@@ -59,6 +73,7 @@ describe('CalendarPage', () => {
 
   beforeEach(() => {
     mockGoogleRow = null;
+    mockWebhookRows = [];
     mockCountPendingConflicts.mockReset();
   });
 
@@ -85,5 +100,20 @@ describe('CalendarPage', () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(mockCountPendingConflicts).toHaveBeenCalledWith(expect.anything(), 'p-1');
     expect(screen.getByTestId('integrations')).toHaveTextContent('3');
+  });
+
+  it('starts the sync switch on when an active channel exists', async () => {
+    mockGoogleRow = { user_id: 'auth-1' };
+    mockWebhookRows = [{ id: 'sub-1' }];
+    mockCountPendingConflicts.mockResolvedValue(0);
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(screen.getByTestId('integrations')).toHaveAttribute('data-webhook', 'true');
+  });
+
+  it('starts the sync switch off without an active channel', async () => {
+    mockGoogleRow = { user_id: 'auth-1' };
+    mockCountPendingConflicts.mockResolvedValue(0);
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(screen.getByTestId('integrations')).toHaveAttribute('data-webhook', 'false');
   });
 });

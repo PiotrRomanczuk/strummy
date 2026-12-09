@@ -9,12 +9,14 @@ export const CalendarPageAside = ({
   now,
   isGoogleConnected,
   pendingConflictsCount,
+  isWebhookEnabled,
 }: {
   lessons: LessonRow[];
   month: Date;
   now: Date;
   isGoogleConnected: boolean;
   pendingConflictsCount: number | null;
+  isWebhookEnabled: boolean;
 }) => (
   <aside className="min-w-0 space-y-4">
     <div id="odbyte-lekcje" className="scroll-mt-4">
@@ -23,6 +25,7 @@ export const CalendarPageAside = ({
     <CalendarIntegrations
       isGoogleConnected={isGoogleConnected}
       pendingConflictsCount={pendingConflictsCount}
+      isWebhookEnabled={isWebhookEnabled}
     />
   </aside>
 );
