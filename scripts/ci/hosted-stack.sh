@@ -22,8 +22,7 @@
 # migration apply); those two still carry their own copy. 543xx is
 # production's port range on uwh and must never appear here.
 #
-# Refuses to run outside CI: it starts containers and rewrites nothing in the
-# repo, but a stray `supabase start` on uwh next to the real stacks is not
+# CI only: a stray `supabase start` on uwh next to the real stacks is not
 # something to find out about later.
 set -euo pipefail
 
@@ -97,7 +96,6 @@ apply_migrations() {
     fi
   done
   echo "Applied ${#files[@]} migrations to a fresh database (log: $log)."
-  # PostgREST (when started) caches the schema; harmless without it.
   docker exec "$DB_CONTAINER" psql -U postgres -d postgres -qc "notify pgrst, 'reload schema'"
 }
 
@@ -120,11 +118,15 @@ export_env() {
   } >> "${GITHUB_ENV:?}"
 }
 
-# The four role logins + teacher@ teaches student@ (scripts/test-stack/e2e-accounts.sql),
-# with a password random per run, and a random CRON_SECRET. Nothing else: each
-# spec seeds what it needs (playwright-testing.md).
+# The dev stack's seed (supabase/seed.sql: the song library — what `npm run
+# seed` loads on a local stack; some specs read songs they did not create),
+# then the four role logins + teacher@ teaches student@
+# (scripts/test-stack/e2e-accounts.sql) with a password random per run, and a
+# random CRON_SECRET. Everything else each spec seeds itself.
 seed_accounts() {
   local pw cron role
+  docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
+    < "$REPO_ROOT/supabase/seed.sql"
   pw="$(openssl rand -hex 16)" && echo "::add-mask::$pw"
   cron="$(openssl rand -hex 24)" && echo "::add-mask::$cron"
   docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v test_password="$pw" \
