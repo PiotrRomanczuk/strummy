@@ -1,3 +1,6 @@
+import { getTranslations } from 'next-intl/server';
+
+import EmptyState from '@/components/shared/EmptyState';
 import { mismatchListOf } from '@/lib/repertoire-stats/mismatch-list';
 import type { QualityReportInput } from '@/lib/repertoire-stats/quality-list';
 import type { RepertoireSong } from '@/lib/repertoire-stats/repertoire-song';
@@ -21,12 +24,25 @@ type Props = {
 };
 
 /** The admin repertoire statistics (SNG-13): seven views over every song, switched through the URL. */
-export function RepertoireStats({ songs, params, detail, quality }: Props) {
+export async function RepertoireStats({ songs, params, detail, quality }: Props) {
+  const t = await getTranslations('RepertoireStats.emptyRepertoire');
   const counts = {
     mismatches: mismatchListOf(songs, null).total,
     songs: songs.length,
     arrangement: songs.filter((song) => song.transcription).length,
   };
+  if (songs.length === 0) {
+    return (
+      <div>
+        <RepertoireStatsHeader params={params} counts={counts} />
+        <EmptyState
+          variant="card"
+          title={t('title')}
+          action={{ label: t('action'), href: '/dashboard/songs/new' }}
+        />
+      </div>
+    );
+  }
   return (
     <div>
       <RepertoireStatsHeader params={params} counts={counts} />

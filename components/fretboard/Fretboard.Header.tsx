@@ -4,6 +4,7 @@ import { formatNote, getChordDisplayName, getScaleStepFormula } from '@/lib/musi
 
 import { FRETBOARD_STYLES } from './fretboard.constants';
 import { chordDescription, chordName, scaleName } from './fretboard.i18n';
+import { FretboardPresets } from './Fretboard.Presets';
 import { Segmented } from './Fretboard.Primitives';
 import { sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
@@ -43,7 +44,9 @@ export const FretboardHeader = ({ fb }: { fb: FretboardExplorerApi }) => {
   return (
     <header className="ui-fb-header">
       <div className="ui-fb-header-title" style={{ minWidth: 0 }}>
-        <div style={{ ...sectionLabel, letterSpacing: '.16em' }}>{t('eyebrow')}</div>
+        {fb.variant !== 'public' && (
+          <div style={{ ...sectionLabel, letterSpacing: '.16em' }}>{t('eyebrow')}</div>
+        )}
         <Title
           data-testid="fb-title"
           style={{
@@ -83,6 +86,7 @@ export const FretboardHeader = ({ fb }: { fb: FretboardExplorerApi }) => {
           options={FRETBOARD_STYLES.map(({ value }) => ({ value, label: t(`style.${value}`) }))}
         />
       </div>
+      {fb.variant === 'dashboard' && <FretboardPresets fb={fb} />}
     </header>
   );
 };
