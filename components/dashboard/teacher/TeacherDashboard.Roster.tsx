@@ -6,17 +6,25 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { StudioHealth, StudioStudent } from '@/lib/services/teacher-dashboard-studio-queries';
+import { cn } from '@/lib/utils';
 
-import { eyebrow } from './teacher-dashboard.styles';
 import { formatClock, levelLabel } from './teacher-format.helpers';
 
 type Sort = 'health' | 'recent' | 'az';
 
-const HEALTH_COLOR: Record<StudioHealth, string> = {
-  good: 'var(--success)',
-  needs_attention: 'var(--warn)',
-  at_risk: 'var(--danger)',
+const ROWS_SHOWN = 6;
+
+const HEALTH_DOT: Record<StudioHealth, string> = {
+  good: 'bg-[var(--success)]',
+  needs_attention: 'bg-[var(--gold)]',
+  at_risk: 'bg-[var(--danger)]',
 };
+const HEALTH_RANK: Record<StudioHealth, number> = { at_risk: 0, needs_attention: 1, good: 2 };
+const HEALTH_KEY = {
+  good: 'healthOk',
+  needs_attention: 'healthWatch',
+  at_risk: 'healthAtRisk',
+} as const;
 
 const nextLabel = (
   iso: string | null,
@@ -36,12 +44,12 @@ const nextLabel = (
 };
 
 const sorters: Record<Sort, (a: StudioStudent, b: StudioStudent) => number> = {
-  health: () => 0,
+  health: (a, b) => HEALTH_RANK[a.health] - HEALTH_RANK[b.health],
   recent: (a, b) => (a.daysSincePractice ?? 1e9) - (b.daysSincePractice ?? 1e9),
   az: (a, b) => (a.name ?? '').localeCompare(b.name ?? ''),
 };
 
-/** "Studio · N active students" — health-sorted roster with songs, mastery and next lesson. */
+/** "Studio": the six students who need a look first, sortable, with a link to all of them. */
 export const StudioRosterCard = ({
   total,
   rows,
@@ -55,156 +63,95 @@ export const StudioRosterCard = ({
   const t = useTranslations('TeacherHome');
   const locale = useLocale();
   const [sort, setSort] = useState<Sort>('health');
-  const sorted = [...rows].sort(sorters[sort]);
+  const shown = [...rows].sort(sorters[sort]).slice(0, ROWS_SHOWN);
+  const sorts: [Sort, string][] = [
+    ['health', t('sortHealth')],
+    ['recent', t('sortRecent')],
+    ['az', t('sortAz')],
+  ];
+
   return (
-    <div
-      style={{
-        background: 'var(--card)',
-        border: '1px solid var(--rule)',
-        borderRadius: 14,
-        padding: '20px 22px',
-        boxShadow: 'var(--shadow-sm)',
-        minWidth: 0,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}
-      >
+    <section className="min-w-0 overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)] shadow-[var(--shadow-sm)]">
+      <div className="flex flex-wrap items-start justify-between gap-2 px-[18px] pb-2 pt-4">
         <div>
-          <div style={eyebrow}>{t('studio')}</div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 18, marginTop: 2 }}>
+          <h2 className="m-0 font-[family-name:var(--serif)] text-lg font-normal">{t('studio')}</h2>
+          <div className="text-[12.5px] text-[var(--ink-3)]">
             {t('activeStudents', { count: total })}
           </div>
         </div>
-        <div className="flex gap-1 max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-11">
-          {(
-            [
-              ['health', t('sortHealth')],
-              ['recent', t('sortRecent')],
-              ['az', t('sortAz')],
-            ] as [Sort, string][]
-          ).map(([k, label]) => (
+        <div className="flex gap-1">
+          {sorts.map(([key, label]) => (
             <button
-              key={k}
+              key={key}
               type="button"
-              aria-pressed={sort === k}
-              onClick={() => setSort(k)}
-              style={{
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: sort === k ? 'var(--ink)' : 'transparent',
-                color: sort === k ? 'var(--paper)' : 'var(--ink-3)',
-                border: sort === k ? 'none' : '1px solid var(--rule)',
-                fontSize: 11,
-                cursor: 'pointer',
-              }}
+              aria-pressed={sort === key}
+              onClick={() => setSort(key)}
+              className={cn(
+                'rounded-full border px-2.5 py-1 text-[11.5px] max-md:min-h-11 max-md:min-w-11',
+                sort === key
+                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                  : 'border-[var(--rule)] text-[var(--ink-3)]'
+              )}
             >
               {label}
             </button>
           ))}
         </div>
       </div>
-      {sorted.map((s, i) => {
+      {shown.map((s) => {
         const next = nextLabel(s.nextLessonAt, now, locale);
+        const practice =
+          s.daysSincePractice == null
+            ? t('noPractice')
+            : t('daysAgo', { days: s.daysSincePractice });
         return (
           <Link
             prefetch={false}
             key={s.studentId}
             href={`/dashboard/users/${s.studentId}`}
-            className="ui-row ui-roster-row"
-            style={{
-              alignItems: 'center',
-              padding: '10px 0',
-              borderTop: i === 0 ? '1px solid var(--rule)' : 'none',
-              borderBottom: '1px solid var(--rule)',
-              color: 'inherit',
-              textDecoration: 'none',
-            }}
+            data-testid="roster-row"
+            className="ui-row flex items-center gap-3 border-t border-[var(--rule-2)] px-[18px] py-2.5 text-[var(--ink)] no-underline"
           >
             <StudentInitials name={s.name} email={s.email} color={s.color} size={26} />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
                 <span
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 500,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {s.name ?? s.email}
-                </span>
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    flexShrink: 0,
-                    background: HEALTH_COLOR[s.health],
-                    boxShadow: `0 0 0 3px color-mix(in srgb, ${HEALTH_COLOR[s.health]} 15%, transparent)`,
-                  }}
+                  aria-hidden="true"
+                  className={cn('size-2 shrink-0 rounded-full', HEALTH_DOT[s.health])}
                 />
+                <b className="min-w-0 truncate text-[13px] font-semibold">{s.name ?? s.email}</b>
+                <span className="sr-only">{t(HEALTH_KEY[s.health])}</span>
               </div>
-              <div
-                style={{
-                  fontSize: 11,
-                  color: 'var(--ink-4)',
-                  fontFamily: 'var(--mono)',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {s.level ? levelLabel(t, s.level) : '—'}
-              </div>
-            </div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-              <div>{t('songCount', { count: s.songs })}</div>
-              <div>
-                {s.daysSincePractice == null
-                  ? t('noPractice')
-                  : t('daysAgo', { days: s.daysSincePractice })}
+              <div className="truncate text-[12px] text-[var(--ink-3)]">
+                {[
+                  s.level ? levelLabel(t, s.level) : null,
+                  t('songCount', { count: s.songs }),
+                  practice,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </div>
             </div>
-            <div
-              style={{
-                height: 4,
-                background: 'var(--rule-2)',
-                borderRadius: 2,
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  width: `${s.masteredPct}%`,
-                  height: '100%',
-                  background:
-                    s.health === 'at_risk'
-                      ? 'var(--danger)'
-                      : s.health === 'needs_attention'
-                        ? 'var(--warn)'
-                        : 'var(--gold-2)',
-                }}
-              />
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: next.isToday ? 'var(--gold-2)' : 'var(--ink-3)',
-                fontWeight: next.isToday ? 500 : 400,
-                textAlign: 'right',
-              }}
+            <span
+              className={cn(
+                'shrink-0 font-[family-name:var(--mono)] text-[11px]',
+                next.isToday ? 'font-medium text-[var(--gold-ink)]' : 'text-[var(--ink-3)]'
+              )}
             >
               {next.text}
-            </div>
+            </span>
           </Link>
         );
       })}
-    </div>
+      <div className="border-t border-[var(--rule-2)] px-[18px] py-2.5 text-center">
+        <Link
+          prefetch={false}
+          href="/dashboard/users"
+          className="text-[13px] font-medium text-[var(--gold-ink)] no-underline hover:underline"
+        >
+          {t('allStudents', { count: total })}
+        </Link>
+      </div>
+    </section>
   );
 };

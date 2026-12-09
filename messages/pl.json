@@ -2914,9 +2914,6 @@
     "todaysSchedule": "Dzisiejszy plan",
     "nothingBooked": "Nic nie zaplanowano",
     "spineTeaching": "{total} uczenia",
-    "viewToday": "Dziś",
-    "viewWeek": "Tydzień",
-    "viewMonth": "Miesiąc",
     "prep": "Przygotuj →",
     "open": "Otwórz",
     "studentFallback": "Uczeń",
@@ -2942,7 +2939,15 @@
     },
     "durationShort": "{minutes} min",
     "lessonsToConfirm": "{count, plural, one {# lekcja do potwierdzenia} few {# lekcje do potwierdzenia} many {# lekcji do potwierdzenia} other {# lekcji do potwierdzenia}}",
-    "lessonsToConfirmAction": "Potwierdź"
+    "lessonsToConfirmAction": "Potwierdź",
+    "nowMarker": "TERAZ",
+    "cancelled": "odwołana",
+    "openCalendar": "Otwórz kalendarz →",
+    "allStudents": "Wszyscy uczniowie ({count}) →",
+    "healthOk": "ćwiczy na bieżąco",
+    "healthWatch": "do sprawdzenia",
+    "healthAtRisk": "brak ćwiczeń",
+    "lessonsToConfirmHint": "Zaznacz, czy się odbyły."
   },
   "Auth": {
     "backToHome": "Strona główna",
