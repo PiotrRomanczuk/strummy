@@ -9,7 +9,7 @@ import { AlbumThumb } from './AlbumThumb';
 import { MasteryBar } from './MasteryBar';
 import { SongRowCells } from './SongsList.Row.Cells';
 import { buildHref } from './songs-list.helpers';
-import { SONGS_TEMPLATE, titleMetaStyle } from './songs-row.styles';
+import { SONGS_TEMPLATE, titleMetaClass } from './songs-row.styles';
 
 export const SongRow = async ({
   song,
@@ -55,24 +55,24 @@ export const SongRow = async ({
         <>
           {learnerSummary && (
             <>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>
+              <span className="font-[family-name:var(--mono)] text-xs text-[var(--ink-3)]">
                 {learnerSummary.avgMastery}%
               </span>
               <MasteryBar percent={learnerSummary.avgMastery} barOnly />
             </>
           )}
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
+          <span className="font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)]">
             {t('learnersShort', { count: learnerSummary?.count ?? 0 })}
           </span>
         </>
       }
     >
       <DataListTitle>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <span className="flex min-w-0 items-center gap-2.5">
           <AlbumThumb songId={song.id} coverImageUrl={song.cover_image_url} />
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: 'block' }}>{title}</span>
-            {titleMeta && <span style={titleMetaStyle}>{titleMeta}</span>}
+          <span className="min-w-0">
+            <span className="block">{title}</span>
+            {titleMeta && <span className={titleMetaClass}>{titleMeta}</span>}
           </span>
         </span>
       </DataListTitle>

@@ -85,3 +85,19 @@ describe('difficulty filter', () => {
     expect(push).toHaveBeenCalledWith('/dashboard/songs', { scroll: false });
   });
 });
+
+describe('cleared filters', () => {
+  it('resets the selects when the filters are cleared', () => {
+    const { rerender } = renderWithIntl(
+      <SongsListFiltersForm
+        filters={{ ...FILTERS, key: 'Am', technique: 'slide', difficulty: 'no_barre' }}
+      />
+    );
+    expect(screen.getByLabelText('Filter by technique')).toHaveValue('slide');
+    rerender(<SongsListFiltersForm filters={FILTERS} />);
+    expect(screen.getByLabelText('Filter by technique')).toHaveValue('');
+    expect(screen.getByLabelText('Filter by difficulty measured from the recording')).toHaveValue(
+      ''
+    );
+  });
+});

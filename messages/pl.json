@@ -233,7 +233,7 @@
     "formTitleCreate": "Zaplanuj",
     "formTitleEdit": "Edytuj",
     "formTitleNoun": "lekcję",
-    "formSubtitle": "Wybierz ucznia, termin i materiał. Utwory i notatki trafią do widoku lekcji na żywo.",
+    "formSubtitle": "Uczeń i termin wystarczą. Utwory i notatki możesz dodać w trakcie lekcji.",
     "scheduleLesson": "Zaplanuj lekcję",
     "sectionStudentTime": "Uczeń i termin",
     "sectionLocation": "Miejsce i powtarzanie",
@@ -343,6 +343,28 @@
     "summaryNotSent": "Jeszcze nie wysłano",
     "summaryTemplateNotice": "AI nie odpowiedziało, więc to szablon z danych lekcji. Popraw go przed wysyłką.",
     "quickAssignHomeworkTitle": "Ćwicz: {song}",
+    "previewLabel": "Podgląd",
+    "repeatsOnceShort": "Jednorazowa",
+    "repeatsWeeklyShort": "Co tydzień",
+    "repeatsFor": "Przez",
+    "repeatDatesLead": "Powstaną lekcje:",
+    "repeatDatesTail": ", {weekday, select, d0 {niedziele} d1 {poniedziałki} d2 {wtorki} d3 {środy} d4 {czwartki} d5 {piątki} d6 {soboty} other {}} {time}.",
+    "repeatDatesPending": "Wybierz datę i godzinę, aby zobaczyć terminy.",
+    "previewRepeatWeekly": "co tydzień × {weeks}",
+    "previewRepeatOnce": "jednorazowa",
+    "scheduleSeries": "Zaplanuj {count, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}}",
+    "studentLockedHint": "Ucznia nie można zmienić. Odwołaj tę lekcję i zaplanuj nową.",
+    "emptyLibraryLink": "Dodaj utwór",
+    "generateNotes": "Wygeneruj notatki",
+    "generateNotesHint": "Aktywne po wybraniu ucznia, utworów i tytułu.",
+    "errorSessionExpired": "Sesja wygasła. Zaloguj się ponownie.",
+    "errorTeacherOnly": "Tylko nauczyciel może planować lekcje.",
+    "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
+    "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
+    "errorLessonNotFound": "Nie znaleziono lekcji.",
+    "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
+    "errorEmailNotStudent": "Ten adres e-mail należy do konta, które nie jest uczniem. Wybierz ucznia z listy.",
+    "errorTestAccount": "To działanie jest niedostępne na kontach testowych.",
     "continuityTitle": "Poprzednie lekcje z {name}",
     "assignmentCompleted": "ukończone",
     "deleteShort": "Usuń",
@@ -373,6 +395,7 @@
     "linksTitle": "Utwory bez nagrania",
     "linksIntro": "Te utwory nie mają linku do YouTube, więc nie da się policzyć dla nich tempa i akordów. Znajdź właściwy film i wklej link albo oznacz pozycję jako ćwiczenie lub inne, jeśli nie ma nagrania.",
     "linksCount": "{count, plural, =0 {Nic do podlinkowania} one {# utwór do podlinkowania} few {# utwory do podlinkowania} many {# utworów do podlinkowania} other {# utworu do podlinkowania}}",
+    "linksShowingFirst": "Poniżej pierwsze {shown}.",
     "linksEmpty": "Każdy utwór ma swoje nagranie.",
     "linksLoadFailed": "Nie udało się wczytać utworów.",
     "linksBack": "Wróć do utworów",
@@ -958,6 +981,27 @@
     "sectionModalLyrics": "Tekst",
     "sectionModalDelete": "Usuń sekcję",
     "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć.",
+    "listV2": {
+      "requestsButton": "Prośby uczniów",
+      "missingButton": "Bez nagrania",
+      "colKeyShort": "Ton.",
+      "sortAria": "Sortuj utwory",
+      "sortNewest": "Sort: Najnowsze",
+      "sortOldest": "Sort: Najstarsze",
+      "sortTitle": "Sort: Tytuł A–Z",
+      "sortTitleDesc": "Sort: Tytuł Z–A",
+      "sortAuthorAsc": "Sort: Autor A–Z",
+      "sortAuthorDesc": "Sort: Autor Z–A",
+      "sortLevelAsc": "Sort: Poziom rosnąco",
+      "sortLevelDesc": "Sort: Poziom malejąco",
+      "sortKeyAsc": "Sort: Tonacja A–Z",
+      "sortKeyDesc": "Sort: Tonacja Z–A",
+      "filterAuthorLabel": "Autor",
+      "filterSearchLabel": "Szukaj",
+      "emptyLibraryTitle": "Brak utworów w bibliotece.",
+      "emptyLibraryHint": "Dodaj pierwszy, aby zacząć.",
+      "emptyNoMatchTitle": "Żaden utwór nie pasuje do bieżących filtrów."
+    },
     "formErrors": {
       "title_required": "Podaj tytuł utworu.",
       "author_required": "Podaj wykonawcę.",
@@ -2625,6 +2669,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Ładowanie gryfu",
     "railEyebrow": "Narzędzie",
     "railTitle": "Gryf",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2657,7 +2702,7 @@
     "caged": {
       "label": "Pozycja CAGED",
       "off": "Wył.",
-      "all": "Wsz.",
+      "all": "Wszystkie",
       "offAria": "Bez nakładki CAGED",
       "allAria": "Wszystkie kształty",
       "shapeAria": "Kształt {shape}",
@@ -2682,7 +2727,8 @@
       "mute": "Wycisz",
       "unmute": "Włącz dźwięk",
       "bpm": "BPM",
-      "volume": "Głoś."
+      "volume": "Głośność",
+      "unsupportedHint": "Ta przeglądarka nie odtwarza dźwięku. Gryf działa tak samo, bez grania."
     },
     "quiz": "Przepytaj mnie z tych dźwięków",
     "style": {
@@ -2830,7 +2876,8 @@
       "eyebrow": "Gryf",
       "controls": "Ustawienia",
       "done": "Gotowe",
-      "notes": "Dźwięki"
+      "notes": "Dźwięki",
+      "sheetHint": "Ustawienia gryfu: tryb, skala lub akord, CAGED, wyświetlanie, styl i dźwięk. Zmiany widać od razu na gryfie."
     },
     "presets": {
       "save": "Zapisz preset",
@@ -3277,6 +3324,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Eksport CSV",
+    "emptyRepertoire": {
+      "title": "W bibliotece nie ma jeszcze utworów.",
+      "action": "Dodaj utwór"
+    },
     "views": "Widoki",
     "view": {
       "overview": "Przegląd",
@@ -3372,6 +3423,7 @@
       "students": "Uczniów",
       "studentsHint": "Uczniów z tą piosenką w repertuarze",
       "showRest": "Pokaż pozostałe {count}",
+      "downloadCsv": "Pobierz CSV",
       "recording": {
         "title": "Brak nagrania",
         "todo": "Dodaj link do YouTube w edycji piosenki."
@@ -3455,6 +3507,9 @@
         "students": "Ucz."
       },
       "emptyTitle": "Brak piosenek dla tych filtrów",
+      "filters": "Filtry",
+      "cardCompare": "Porównaj",
+      "cardUncompare": "Usuń z porównania",
       "clearFilters": "Wyczyść filtry",
       "footer": "{shown} z {total} piosenek · Str. = Strummy, Nagr. = nagranie, Sug. = kapodaster sugerowany z nagrania",
       "more": "Pokaż kolejne {count}"
@@ -3465,6 +3520,7 @@
       "capo": "{entered} w Strummy · sugerowany {suggested}",
       "noTranscription": "brak transkrypcji",
       "close": "Zamknij porównanie",
+      "show": "Porównanie ({count}) — pokaż",
       "copyLink": "Kopiuj link",
       "copied": "Skopiowano",
       "row": {
@@ -3629,7 +3685,7 @@
       },
       "aiRule": "Propozycje",
       "aiRuleHint": "Gatunek, poziom lub wykonawca zaproponowane przez model, inne utwory wykonawcy albo Deezera, czekają na decyzję.",
-      "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja:",
+      "aiHowTo": "Propozycje AI tworzy skrypt na komputerze w domu (Claude w trybie headless albo lokalny model), nigdy aplikacja. Uruchamia się ją dla całego repertuaru; nowe propozycje pojawią się tutaj.",
       "ai": {
         "field": {
           "category": "gatunek",
@@ -3975,7 +4031,7 @@
       "searchPlaceholder": "Wykonawca lub tytuł…",
       "kindLabel": "Rodzaj",
       "kind": {
-        "all": "Piosenki i ćwiczenia",
+        "all": "Wszystko",
         "songs": "Piosenki",
         "exercises": "Ćwiczenia"
       },
@@ -4028,7 +4084,8 @@
       "zoom": "Powiększenie",
       "loading": "Rysowanie…",
       "playerLoading": "Ładowanie brzmień…",
-      "error": "Nie udało się pokazać taba"
+      "error": "Nie udało się pokazać taba",
+      "errorHint": "Pobierz plik i otwórz go w programie Guitar Pro albo TuxGuitar."
     }
   },
   "Loading": {
@@ -4447,5 +4504,11 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "AdminDriveVideos": {
+    "title": "Wideo z Dysku",
+    "emptyTitle": "Strona w przebudowie",
+    "emptyDescription": "Dopasowywanie nagrań z Dysku do utworów wróci w nowej wersji.",
+    "back": "Wróć do stanu systemu"
   }
 }

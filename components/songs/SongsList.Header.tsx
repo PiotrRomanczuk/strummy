@@ -42,7 +42,7 @@ export const songsColumns = (
     sortable('title', t('colTitle'), filters),
     sortable('author', t('colAuthor'), filters),
     sortable('level', t('colLevel'), filters),
-    sortable('key', t('colKey'), filters, 'center'),
+    sortable('key', t('listV2.colKeyShort'), filters, 'center'),
     { label: t('colLearning'), align: 'right' },
   ];
   // The open detail panel repeats these two, so the narrowed table drops them.

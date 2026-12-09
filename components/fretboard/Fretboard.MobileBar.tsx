@@ -1,19 +1,20 @@
 'use client';
 
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { formatNote } from '@/lib/music-theory';
 
 import { chordName, scaleName } from './fretboard.i18n';
-import { sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
-type Props = { fb: FretboardExplorerApi; isOpen: boolean; onToggle: () => void };
+type BarProps = { fb: FretboardExplorerApi; isOpen: boolean; onOpen: () => void };
 
-/** Phone header from the mobile mockup: what is on the neck, plus a Controls toggle. */
-export const FretboardMobileBar = ({ fb, isOpen, onToggle }: Props) => {
+/** Phone header: what is on the neck, plus the button that opens the settings sheet. */
+export const FretboardMobileBar = ({ fb, isOpen, onOpen }: BarProps) => {
   const t = useTranslations('Fretboard');
+  // The in-app page owns the h1; the public page already has one in its hero.
+  const Title = fb.variant === 'public' ? 'h2' : 'h1';
   const subtitle =
     fb.mode === 'scale'
       ? scaleName(t, fb.scaleKey)
@@ -21,82 +22,62 @@ export const FretboardMobileBar = ({ fb, isOpen, onToggle }: Props) => {
         ? chordName(t, fb.chordKey)
         : t('mode.chromatic');
   return (
-    <div className="ui-fb-mobilebar md:hidden">
-      <div style={{ minWidth: 0 }}>
-        <div style={{ ...sectionLabel, letterSpacing: '.16em' }}>{t('mobile.eyebrow')}</div>
-        <div
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 22,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.1,
-            marginTop: 2,
-          }}
-        >
-          {formatNote(fb.key, fb.useFlats)} <em style={{ color: 'var(--gold-2)' }}>{subtitle}</em>
+    <div className="-mx-4 mb-3.5 flex items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--paper)] px-4 pt-2.5 pb-3">
+      <div className="min-w-0">
+        <div className="font-[family-name:var(--mono)] text-[11px] tracking-[.16em] text-[var(--ink-4)] uppercase">
+          {t('mobile.eyebrow')}
         </div>
+        <Title
+          data-testid="fb-title"
+          className="mt-0.5 font-[family-name:var(--serif)] text-[22px] leading-[1.1] font-normal tracking-[-0.02em]"
+        >
+          {formatNote(fb.key, fb.useFlats)}{' '}
+          <em className="text-[var(--gold-2)] italic">{subtitle}</em>
+        </Title>
       </div>
       <button
         type="button"
-        onClick={onToggle}
+        onClick={onOpen}
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
         data-testid="fb-controls-toggle"
-        className="ui-tap"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '7px 12px',
-          border: '1px solid var(--rule)',
-          borderRadius: 8,
-          background: 'var(--card)',
-          fontSize: 13,
-          color: 'var(--ink-2)',
-          whiteSpace: 'nowrap',
-        }}
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] whitespace-nowrap text-[var(--ink-2)]"
       >
-        {isOpen ? <X size={13} /> : <SlidersHorizontal size={13} />}{' '}
-        {isOpen ? t('mobile.done') : t('mobile.controls')}
+        <SlidersHorizontal size={14} aria-hidden />
+        {t('mobile.controls')}
       </button>
     </div>
   );
 };
 
-/** Phone-only "Notes" row: the active tones as tiles, root in gold. */
+/** Phone-only "Notes" row: the active tones as tiles, root in gold. Read by screen readers. */
 export const FretboardMobileNotes = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   if (fb.activeNotes.length === 0) return null;
   return (
-    <div className="md:hidden" aria-hidden="true">
-      <div style={{ ...sectionLabel, marginBottom: 8 }}>{t('mobile.notes')}</div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${Math.min(fb.activeNotes.length, 7)}, 1fr)`,
-          gap: 4,
-        }}
-      >
+    <section data-testid="fb-mobile-notes" aria-label={t('mobile.notes')}>
+      <div className="mb-2 font-[family-name:var(--mono)] text-[11px] tracking-[.14em] text-[var(--ink-4)] uppercase">
+        {t('mobile.notes')}
+      </div>
+      <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
         {fb.activeNotes.map((note, i) => {
           const isRoot = note === fb.key;
           return (
-            <div
+            <li
               key={`${note}-${i}`}
-              style={{
-                padding: '10px 0',
-                textAlign: 'center',
-                borderRadius: 6,
-                fontFamily: 'var(--serif)',
-                fontSize: 18,
-                background: isRoot ? 'var(--gold)' : 'var(--card)',
-                border: `1px solid ${isRoot ? 'var(--gold-2)' : 'var(--rule)'}`,
-                color: isRoot ? '#fff' : 'var(--ink)',
-              }}
+              data-testid="fb-mobile-note"
+              data-root={isRoot}
+              className={
+                isRoot
+                  ? 'min-w-11 flex-1 rounded-md border border-[var(--gold-2)] bg-[var(--gold)] py-2.5 text-center font-[family-name:var(--serif)] text-lg text-[var(--on-accent)]'
+                  : 'min-w-11 flex-1 rounded-md border border-[var(--rule)] bg-[var(--card)] py-2.5 text-center font-[family-name:var(--serif)] text-lg text-[var(--ink)]'
+              }
             >
               {formatNote(note, fb.useFlats)}
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 };
