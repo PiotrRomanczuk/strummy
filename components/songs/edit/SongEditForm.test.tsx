@@ -55,10 +55,9 @@ describe('SongEditForm', () => {
       'href',
       '/dashboard/songs'
     );
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute(
-      'href',
-      '/dashboard/songs/s1'
-    );
+    for (const cancel of screen.getAllByRole('link', { name: 'Cancel' })) {
+      expect(cancel).toHaveAttribute('href', '/dashboard/songs/s1');
+    }
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Wonderwall')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Oasis')).toBeInTheDocument();
@@ -93,5 +92,24 @@ describe('SongEditForm', () => {
     expect(screen.getByDisplayValue('Auto Author')).toBeInTheDocument();
     expect(screen.getByDisplayValue('1999')).toBeInTheDocument(); // Release year
     expect(screen.getByDisplayValue('140')).toBeInTheDocument(); // Tempo
+  });
+
+  describe('phone wizard', () => {
+    it('starts on step 1 of 4 with the edit label and no draft button', () => {
+      renderWithIntl(<SongEditForm song={song} />);
+      expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+      expect(screen.getByText('Edit song')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Draft' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '← Back' })).toBeDisabled();
+    });
+
+    it('walks to step 4 and ends on a Save changes submit button', () => {
+      renderWithIntl(<SongEditForm song={song} />);
+      for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+      expect(screen.getByText('Step 4 of 4')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Next/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId('song-save-mobile')).toHaveAttribute('type', 'submit');
+      expect(screen.getByTestId('song-save-mobile')).toHaveTextContent('Save changes');
+    });
   });
 });

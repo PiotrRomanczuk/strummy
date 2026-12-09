@@ -15,6 +15,7 @@ import { SongFormSection } from './SongForm.Section';
 import { SongFormFieldsNotes } from './SongForm.Fields.Notes';
 import { SongFormFieldsStrumming } from './SongForm.Fields.Strumming';
 import { SongFormUltimateGuitarImport } from './SongForm.UltimateGuitarImport';
+import { wizardStepClass } from './song-wizard.helpers';
 import type { SongFormState } from './useSongFormState';
 
 type Errors = Partial<Record<string, string | undefined>>;
@@ -46,7 +47,7 @@ export const SongFormSections = ({
       <input type="hidden" name="chords" value={v.chords.join(', ')} />
       <input type="hidden" name="strumming_pattern" value={v.strumming} />
 
-      <div className="ui-wizard-step" data-wizard-step="1">
+      <div className={wizardStepClass(1)} data-wizard-step="1">
         <SongFormSection id="essentials" populated={counts.essentials}>
           <SongFormFieldsIdentity
             title={v.title}
@@ -72,7 +73,7 @@ export const SongFormSections = ({
         </SongFormSection>
       </div>
 
-      <div className="ui-wizard-step" data-wizard-step="2">
+      <div className={wizardStepClass(2)} data-wizard-step="2">
         <SongFormSection id="resources" populated={counts.resources}>
           <SongFormFieldsExternal
             youtubeUrl={v.youtubeUrl}
@@ -87,7 +88,7 @@ export const SongFormSections = ({
         </SongFormSection>
       </div>
 
-      <div className="ui-wizard-step" data-wizard-step="3">
+      <div className={wizardStepClass(3)} data-wizard-step="3">
         <SongFormSection id="musical" populated={counts.musical}>
           <SongFormFieldsDetails
             capoFret={v.capoFret}
@@ -110,7 +111,7 @@ export const SongFormSections = ({
         </SongFormSection>
       </div>
 
-      <div className="ui-wizard-step" data-wizard-step="4">
+      <div className={wizardStepClass(4)} data-wizard-step="4">
         <SongFormSection id="content" populated={counts.content}>
           <SongFormUltimateGuitarImport onApply={form.applyUltimateGuitar} />
           <div className="mb-4">

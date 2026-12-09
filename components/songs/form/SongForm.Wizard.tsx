@@ -5,94 +5,72 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-export const WIZARD_STEPS = 4;
-const NUMERALS = ['I', 'II', 'III', 'IV'];
+import { cn } from '@/lib/utils';
+
+import { SONG_FORM_SECTIONS } from './song-form-sections.helpers';
+import { WIZARD_STEPS } from './song-wizard.helpers';
 
 type HeaderProps = {
   step: number;
   onStep: (step: number) => void;
   formId: string;
   isPending: boolean;
-  onDraft: (event: MouseEvent) => void;
+  /** Edit has no draft: the "Szkic" button is hidden and the label says "Edycja utworu". */
+  isEdit?: boolean;
+  cancelHref: string;
+  onDraft?: (event: MouseEvent) => void;
 };
 
 /**
- * Song Form mobile (Claude Design, Direction B): "Canto I · Essentials" with a
- * four-segment stepper. Phones only — the desktop page keeps its own header.
+ * Design v2 phone header (2b): "Anuluj | Nowy utwór | Szkic", "Krok N z 4" with the
+ * step name and a four-segment stepper. Phones only; desktop has its own header.
  */
-export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: HeaderProps) => {
+export const SongWizardHeader = ({
+  step,
+  onStep,
+  formId,
+  isPending,
+  isEdit = false,
+  cancelHref,
+  onDraft,
+}: HeaderProps) => {
   const t = useTranslations('Songs');
   return (
-    <div className="ui-song-wizard-head md:hidden">
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}
-      >
+    <div className="-mx-5 mb-5 border-b border-border bg-card px-5 pt-1.5 pb-4 md:hidden">
+      <div className="mb-3 flex items-center justify-between">
         <Link
-          href="/dashboard/songs"
-          className="ui-tap"
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 14,
-            color: 'var(--ink-3)',
-            textDecoration: 'none',
-          }}
+          href={cancelHref}
+          className="inline-flex min-h-11 basis-1/3 items-center font-serif text-sm text-muted-foreground"
         >
           {t('formCancelButton')}
         </Link>
-        <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            letterSpacing: '.14em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {t('wizardNewSong')}
+        <span className="basis-1/3 text-center font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+          {isEdit ? t('wizardEditSong') : t('wizardNewSong')}
         </span>
-        <button
-          type="submit"
-          form={formId}
-          disabled={isPending}
-          onClick={onDraft}
-          className="ui-tap"
-          style={{
-            border: 'none',
-            background: 'transparent',
-            fontSize: 12,
-            color: 'var(--gold-2)',
-            fontWeight: 500,
-            padding: 0,
-            cursor: 'pointer',
-          }}
-        >
-          {t('wizardDraft')}
-        </button>
-      </div>
-      <h1
-        style={{
-          margin: 0,
-          fontFamily: 'var(--serif)',
-          fontWeight: 400,
-          fontSize: 26,
-          letterSpacing: '-0.02em',
-          lineHeight: 1,
-        }}
-      >
-        <em style={{ color: 'var(--gold-2)' }}>
-          {t('wizardCanto', { numeral: NUMERALS[step - 1] })}
-        </em>{' '}
-        · {t(`wizardStep${step}`)}
-      </h1>
-      <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
-        {NUMERALS.map((_, i) => (
+        {isEdit || !onDraft ? (
+          <span className="basis-1/3" aria-hidden="true" />
+        ) : (
           <button
-            key={i}
+            type="submit"
+            form={formId}
+            disabled={isPending}
+            onClick={onDraft}
+            className="inline-flex min-h-11 basis-1/3 cursor-pointer items-center justify-end text-xs font-medium text-gold-ink"
+          >
+            {t('wizardDraft')}
+          </button>
+        )}
+      </div>
+      <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+        {t('wizardStepOf', { n: step, total: WIZARD_STEPS })}
+      </p>
+      <h1 className="font-serif text-[26px] leading-none font-normal tracking-[-0.02em]">
+        {t(SONG_FORM_SECTIONS[step - 1].titleKey)}
+      </h1>
+      <div className="mt-1 flex gap-1">
+        {SONG_FORM_SECTIONS.map((section, i) => (
+          <button
+            key={section.id}
             type="button"
             aria-label={t('wizardGoToStep', { n: i + 1 })}
             aria-current={i + 1 === step ? 'step' : undefined}
@@ -101,15 +79,14 @@ export const SongWizardHeader = ({ step, onStep, formId, isPending, onDraft }: H
           >
             {/* The bar stays 4px; the button around it is the 44pt target. */}
             <span
-              className="block h-1 w-full rounded-sm"
-              style={{
-                background:
-                  i + 1 === step
-                    ? 'var(--gold-2)'
-                    : i + 1 < step
-                      ? 'var(--ink-2)'
-                      : 'var(--rule-2)',
-              }}
+              className={cn(
+                'block h-1 w-full rounded-sm',
+                i + 1 === step
+                  ? 'bg-gold-ink'
+                  : i + 1 < step
+                    ? 'bg-muted-foreground'
+                    : 'bg-[var(--rule-2)]'
+              )}
             />
           </button>
         ))}
@@ -123,43 +100,31 @@ type FooterProps = {
   onStep: (step: number) => void;
   formId: string;
   isPending: boolean;
+  isEdit?: boolean;
   onCreate: (event: MouseEvent) => void;
 };
 
+const primaryClass =
+  'flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-foreground px-4 py-3 text-[13px] font-medium text-background disabled:opacity-60 dark:bg-primary dark:text-primary-foreground';
+
 /** Fixed Back / Next bar; the last step's primary button submits the form. */
-export const SongWizardFooter = ({ step, onStep, formId, isPending, onCreate }: FooterProps) => {
+export const SongWizardFooter = ({
+  step,
+  onStep,
+  formId,
+  isPending,
+  isEdit = false,
+  onCreate,
+}: FooterProps) => {
   const t = useTranslations('Songs');
   const isLast = step === WIZARD_STEPS;
-  const primary = {
-    flex: 1,
-    padding: '12px 16px',
-    border: 'none',
-    background: 'var(--ink)',
-    color: 'var(--paper)',
-    borderRadius: 10,
-    fontSize: 13,
-    fontWeight: 500,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    cursor: 'pointer',
-  } as const;
   return (
-    <div className="ui-song-wizard-foot md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 border-t border-border bg-card px-5 pt-3.5 pb-6 md:hidden">
       <button
         type="button"
         disabled={step === 1}
         onClick={() => onStep(Math.max(1, step - 1))}
-        style={{
-          padding: '12px 18px',
-          border: '1px solid var(--rule)',
-          background: 'var(--card)',
-          borderRadius: 10,
-          fontSize: 13,
-          color: 'var(--ink-2)',
-          opacity: step === 1 ? 0.5 : 1,
-        }}
+        className="cursor-pointer rounded-[10px] border border-border bg-card px-[18px] py-3 text-[13px] text-foreground disabled:opacity-50"
       >
         {t('wizardBack')}
       </button>
@@ -172,13 +137,14 @@ export const SongWizardFooter = ({ step, onStep, formId, isPending, onCreate }: 
           form={formId}
           disabled={isPending}
           onClick={onCreate}
-          style={primary}
+          className={primaryClass}
           data-testid="song-save-mobile"
         >
-          <Check size={13} /> {isPending ? t('formSavingButton') : t('wizardCreate')}
+          <Check size={13} />{' '}
+          {isPending ? t('formSavingButton') : isEdit ? t('editFormSaveButton') : t('wizardCreate')}
         </button>
       ) : (
-        <button key="next" type="button" onClick={() => onStep(step + 1)} style={primary}>
+        <button key="next" type="button" onClick={() => onStep(step + 1)} className={primaryClass}>
           {t('wizardNext')} <ArrowRight size={13} />
         </button>
       )}

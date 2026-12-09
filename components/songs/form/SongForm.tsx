@@ -12,6 +12,7 @@ import { SongFormHeader } from './SongForm.Header';
 import { SongFormSections } from './SongForm.Sections';
 import { SongFormSpotifyAccelerator } from './SongForm.SpotifyAccelerator';
 import { SongWizardFooter, SongWizardHeader } from './SongForm.Wizard';
+import { wizardStepClass } from './song-wizard.helpers';
 import { useSongWizard } from './useSongWizard';
 import { useSongFormState } from './useSongFormState';
 import { useSongFormErrors } from './useSongFormErrors';
@@ -36,7 +37,7 @@ export const SongForm = () => {
 
   return (
     <div
-      className="ui-song-wizard min-h-full bg-[var(--ivory)] px-10 pt-7 pb-[120px] text-[var(--ink)]"
+      className="ui-song-wizard group/wiz min-h-full bg-[var(--ivory)] px-5 pt-1 pb-[120px] text-[var(--ink)] md:px-10 md:pt-7"
       data-step={step}
     >
       <SongWizardHeader
@@ -44,6 +45,7 @@ export const SongForm = () => {
         onStep={jumpTo}
         formId={FORM_ID}
         isPending={pending}
+        cancelHref="/dashboard/songs"
         onDraft={onDraft}
       />
       <SongFormHeader
@@ -62,7 +64,7 @@ export const SongForm = () => {
         onSubmit={() => setDraft(false)}
       />
 
-      <div className="ui-wizard-step" data-wizard-step="1">
+      <div className={wizardStepClass(1)} data-wizard-step="1">
         <SongFormSpotifyAccelerator onAutoFill={form.applySpotify} />
       </div>
 
