@@ -132,7 +132,7 @@ export const AdminMobileTop = ({
         </section>
       )}
 
-      <AdminServicesCard isCompact />
+      <AdminServicesCard />
 
       <div
         style={{

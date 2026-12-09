@@ -27,7 +27,7 @@ export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) =>
         </div>
         <h1
           data-tone={tone}
-          className="m-0 font-serif text-[36px] font-normal tracking-[-0.02em] text-[var(--ink)] data-[tone=danger]:text-[var(--danger)]"
+          className="m-0 font-serif text-[26px] md:text-[36px] font-normal tracking-[-0.02em] text-[var(--ink)] data-[tone=danger]:text-[var(--danger)]"
         >
           {headline}
         </h1>
@@ -44,7 +44,7 @@ export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) =>
       </div>
       <Link
         href="/dashboard/users/new"
-        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-[13px] font-medium text-[var(--paper)] no-underline focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
+        className="inline-flex items-center gap-1.5 max-md:min-h-11 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-[13px] font-medium text-[var(--paper)] no-underline focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
       >
         <Plus size={12} /> {t('inviteUser')}
       </Link>

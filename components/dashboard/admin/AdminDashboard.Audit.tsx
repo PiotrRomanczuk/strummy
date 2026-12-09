@@ -41,7 +41,7 @@ export function AdminAuditCard({ entries, now }: { entries: AuditEntry[]; now: D
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cn(
-                'ui-tap cursor-pointer rounded-full border px-2.5 py-1 text-[11px]',
+                'ui-tap cursor-pointer rounded-full border px-2.5 py-1 text-[11px] max-md:min-h-11',
                 filter === f
                   ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
                   : 'border-[var(--rule)] bg-transparent text-[var(--ink-3)]'

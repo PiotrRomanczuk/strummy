@@ -4351,7 +4351,8 @@
         "http_error": "Błąd odpowiedzi ({status})",
         "unreachable": "Brak połączenia",
         "check_failed": "Nie udało się sprawdzić"
-      }
+      },
+      "showAll": "Pokaż wszystkie ({count})"
     },
     "justNow": "przed chwilą",
     "atRisk": {

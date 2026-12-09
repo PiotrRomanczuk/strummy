@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulpit admina na telefonie — raport testów ręcznych</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 16px;
+      }
+      code {
+        background: #eee;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pulpit admina na telefonie (OpenProject #2901)</h1>
+    <p>
+      <em
+        >2026-12-09 · raport bez zrzutów ekranu: serwer dev nie wstaje przez symlink node_modules po
+        restarcie Maca.</em
+      >
+    </p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Telefon używa tych samych kart co komputer, w jednej kolumnie; osobny widok mobilny nie jest
+        już montowany.
+      </li>
+      <li>
+        Kolejność: nagłówek ze stanem, liczniki, Usługi, Ryzyko odejścia, Zablokowane konta,
+        Zaproszenia, Kohorty, Audyt, Strummy AI.
+      </li>
+      <li>
+        Usługi na telefonie pokazują tylko problemy; „Pokaż wszystkie (N)” rozwija pełną listę.
+        Stopka zastępcza usunięta.
+      </li>
+      <li>
+        Cele dotyku co najmniej 44 px: Odblokuj, Otwórz, filtry audytu, Zaproś użytkownika,
+        Dzienniki, Pokaż wszystkie.
+      </li>
+    </ul>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>Dev, admin, <code>/dashboard?view=admin</code>, szerokość 390 px.</li>
+      <li>
+        Każda sekcja z komputera jest widoczna w podanej kolejności, bez poziomego przewijania.
+      </li>
+      <li>Przy spowolnionej usłudze widać tylko ją; „Pokaż wszystkie” dodaje resztę.</li>
+      <li>Karta zablokowanych kont znika, gdy nie ma blokad.</li>
+    </ol>
+  </body>
+</html>

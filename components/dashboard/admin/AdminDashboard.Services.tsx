@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 
@@ -27,11 +28,12 @@ const TONE: Record<ServiceStatus, AdminTone> = {
 };
 
 /** "Services": the live /api/health checks, named and described from stable keys. */
-export function AdminServicesCard({ isCompact = false }: { isCompact?: boolean }) {
+export function AdminServicesCard() {
   const t = useTranslations('AdminDashboard.services');
   const format = useFormatter();
   const { state, retry } = useAdminHealth();
   const services = state.status === 'ready' ? configuredServices(state.services) : null;
+  const [isExpanded, setIsExpanded] = useState(false);
   const ok = services?.filter((s) => s.status === 'healthy').length ?? 0;
 
   const latency = (s: IdentifiedServiceCheck) => {
@@ -72,38 +74,38 @@ export function AdminServicesCard({ isCompact = false }: { isCompact?: boolean }
       {services?.length === 0 && (
         <div className="px-5 py-4 text-[12px] text-[var(--ink-4)]">{t('none')}</div>
       )}
-      <div className={isCompact ? 'grid grid-cols-3 gap-1.5 p-3' : undefined}>
-        {services?.map((s) =>
-          isCompact ? (
-            <div
-              key={s.id}
-              className="flex flex-col gap-1 rounded-lg border border-[var(--rule)] p-2"
-            >
-              <span className={cn('size-1.5 rounded-full', adminDotClass[TONE[s.status]])} />
-              <div className="text-[11px] font-medium">{t(`names.${s.id}`)}</div>
-              <div className={adminMonoClass}>{latency(s)}</div>
+      <div>
+        {services?.map((s) => (
+          <div
+            key={s.id}
+            className={cn(adminRowClass, s.status === 'healthy' && !isExpanded && 'max-md:hidden')}
+          >
+            <span className={cn('size-2 shrink-0 rounded-full', adminDotClass[TONE[s.status]])} />
+            <div className="min-w-0 flex-1 text-[13px]">
+              {t(`names.${s.id}`)}
+              {note(s) && <div className="truncate text-[11px] text-[var(--ink-4)]">{note(s)}</div>}
             </div>
-          ) : (
-            <div key={s.id} className={adminRowClass}>
-              <span className={cn('size-2 shrink-0 rounded-full', adminDotClass[TONE[s.status]])} />
-              <div className="min-w-0 flex-1 text-[13px]">
-                {t(`names.${s.id}`)}
-                {note(s) && (
-                  <div className="truncate text-[11px] text-[var(--ink-4)]">{note(s)}</div>
-                )}
-              </div>
-              <span className={adminMonoClass}>{latency(s)}</span>
-            </div>
-          )
-        )}
+            <span className={adminMonoClass}>{latency(s)}</span>
+          </div>
+        ))}
       </div>
-      {!isCompact && (
-        <div className="px-5 py-2.5">
-          <Link href="/dashboard/logs" className={adminLinkClass}>
-            {t('logs')}
-          </Link>
-        </div>
-      )}
+      <div className="flex items-center justify-between px-5 py-1 md:py-2.5">
+        {services && !isExpanded && ok > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded(true)}
+            className={cn(adminLinkClass, 'min-h-11 md:hidden')}
+          >
+            {t('showAll', { count: services.length })}
+          </button>
+        )}
+        <Link
+          href="/dashboard/logs"
+          className={cn(adminLinkClass, 'max-md:min-h-11 max-md:inline-flex max-md:items-center')}
+        >
+          {t('logs')}
+        </Link>
+      </div>
     </section>
   );
 }

@@ -70,7 +70,7 @@ export const AdminAtRiskCard = ({
             {s.email && (
               <a
                 href={`mailto:${s.email}`}
-                className="rounded-md border border-[var(--rule)] px-2.5 py-1 text-[11px] text-[var(--ink-2)] no-underline hover:bg-[var(--rule-2)]"
+                className="hidden rounded-md border border-[var(--rule)] px-2.5 py-1 text-[11px] text-[var(--ink-2)] no-underline hover:bg-[var(--rule-2)] md:inline-block"
               >
                 {t('draftEmail')}
               </a>
