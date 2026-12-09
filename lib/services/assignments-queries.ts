@@ -1,14 +1,23 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { ChecklistSchema, checklistProgress } from '@/schemas/AssignmentSchema';
+import type { AssignmentStatus } from '@/schemas/AssignmentSchema';
 import {
-  buildAssignmentListResult,
-  deriveEffectiveStatus,
   emptyAssignmentCounts,
   type AssignmentListParams,
   type AssignmentListResult,
   type AssignmentRow,
 } from '@/lib/services/assignment-list-params';
+import {
+  countByStatus,
+  ordersFor,
+  eqFiltersFor,
+  pageWindow,
+  searchPatternFor,
+  statusesFor,
+  totalFor,
+  type AssignmentListScope,
+} from '@/lib/services/assignment-list-query';
 
 export type {
   AssignmentRow,
@@ -18,6 +27,10 @@ export type {
   AssignmentSortField,
 } from '@/lib/services/assignment-list-params';
 export { parseAssignmentListParams } from '@/lib/services/assignment-list-params';
+export type { AssignmentListScope } from '@/lib/services/assignment-list-query';
+
+/** Security-invoker view over `assignments` with effective status + ranks. */
+const LIST_VIEW = 'assignment_list_items';
 
 // Translation-key lookup (not the label itself) — callers supply `t` from
 // their own `useTranslations('Assignments')`/`getTranslations('Assignments')`
@@ -49,6 +62,7 @@ type RawAssignment = {
   id: string;
   title: string;
   status: string;
+  effective_status: string;
   due_date: string | null;
   teacher_id: string;
   student_id: string;
@@ -62,18 +76,20 @@ type RawAssignment = {
 
 type RawStudent = { full_name: string | null; email: string | null; avatar_color?: string | null };
 
+const LIST_SELECT =
+  'id, title, status, effective_status, due_date, teacher_id, student_id, created_at, updated_at, checklist, description, student:profiles!student_id(full_name, email, avatar_color), song:songs!song_id(title)';
+
 const mapRow = (row: RawAssignment): AssignmentRow => {
   const student = Array.isArray(row.student) ? row.student[0] : row.student;
   const song = Array.isArray(row.song) ? row.song[0] : row.song;
-  const dueDate = row.due_date ?? null;
   const checklist = ChecklistSchema.safeParse(row.checklist).data ?? [];
   const { done, total } = checklistProgress(checklist);
   return {
     id: row.id,
     title: row.title,
     status: row.status,
-    effectiveStatus: deriveEffectiveStatus(dueDate, row.status),
-    dueDate,
+    effectiveStatus: row.effective_status as AssignmentStatus,
+    dueDate: row.due_date ?? null,
     teacherId: row.teacher_id,
     studentId: row.student_id,
     studentName: student?.full_name ?? null,
@@ -87,46 +103,53 @@ const mapRow = (row: RawAssignment): AssignmentRow => {
   };
 };
 
-/**
- * Whose assignments the list holds: a student's own, the ones a teacher set,
- * or — for an admin — every one RLS lets them read (ASG-6: an admin used to be
- * scoped like a teacher and saw only the assignments they had set themselves).
- */
-export type AssignmentListScope = 'student' | 'teacher' | 'admin';
+const EMPTY_RESULT: AssignmentListResult = {
+  rows: [],
+  counts: emptyAssignmentCounts(),
+  total: 0,
+  page: 1,
+  totalPages: 1,
+};
 
 /**
- * Role-scoped assignments list with filtering, effective-status counts, and
- * ordering. Because RLS already bounds the set to the caller's own rows (tens–
- * low hundreds), the whole set is fetched once (cap 500) and all status logic
- * runs in JS over `effectiveStatus`, keeping counts/tabs/sort mutually
- * consistent. Past ~500 live rows, push the overdue predicate into SQL — the
- * admin scope spans every teacher and reaches that cap first.
+ * Role-scoped assignments list: whose rows (a student's own, a teacher's, or
+ * every row RLS lets an admin read — ASG-6), the tab / status / student /
+ * search filters, ordering and one page, all in the database. Counts span the
+ * whole filter before the tab, so the tab badges stay stable.
  */
 export async function getAssignmentsList(
-  userId: string,
+  profileId: string,
   scope: AssignmentListScope,
   params: AssignmentListParams
 ): Promise<AssignmentListResult> {
   const supabase = await createClient();
+  const counts = await countByStatus(supabase, LIST_VIEW, profileId, scope, params);
+  if (!counts) return EMPTY_RESULT;
+
+  const statuses = statusesFor(params);
+  const total = totalFor(counts, statuses);
+  const { page, totalPages, from, to } = pageWindow(params.page, total);
+  if (total === 0) return { ...EMPTY_RESULT, counts };
+
   let query = supabase
-    .from('assignments')
-    .select(
-      'id, title, status, due_date, teacher_id, student_id, created_at, updated_at, checklist, description, student:profiles!assignments_student_id_fkey(full_name, email, avatar_color), song:songs(title)'
-    )
-    .is('deleted_at', null);
-
-  if (scope === 'student') query = query.eq('student_id', userId);
-  if (scope === 'teacher') query = query.eq('teacher_id', userId);
-  if (scope !== 'student' && params.studentId) query = query.eq('student_id', params.studentId);
-  if (params.search) query = query.ilike('title', `%${params.search}%`);
-
-  const { data, error } = await query.limit(500);
-
+    .from(LIST_VIEW)
+    .select(LIST_SELECT)
+    .is('deleted_at', null)
+    .in('effective_status', statuses);
+  for (const [column, value] of eqFiltersFor(profileId, scope, params)) {
+    query = query.eq(column, value);
+  }
+  const pattern = searchPatternFor(params);
+  if (pattern) query = query.ilike('title', pattern);
+  for (const o of ordersFor(params)) {
+    query = query.order(o.column, { ascending: o.ascending, nullsFirst: o.nullsFirst });
+  }
+  const { data, error } = await query.range(from, to);
   if (error) {
-    logger.warn('[assignments-queries] list error', { error: error.message, code: error.code });
-    return { rows: [], counts: emptyAssignmentCounts(), total: 0, page: 1, totalPages: 1 };
+    logger.warn('[assignments-queries] list error', { code: error.code });
+    return { ...EMPTY_RESULT, counts };
   }
 
   const rows = (data ?? []).map((row) => mapRow(row as unknown as RawAssignment));
-  return buildAssignmentListResult(rows, params);
+  return { rows, counts, total, page, totalPages };
 }
