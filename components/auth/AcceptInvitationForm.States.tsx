@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { AuthWait } from '@/components/auth/AuthWait';
 
 /** Design v2 1b: one sentence while the link token is exchanged. */
@@ -30,12 +31,11 @@ export const DeadLinkState = ({ reason }: DeadLinkProps) => {
         >
           !
         </div>
-        <h1 className="m-0 font-[family-name:var(--serif)] text-[26px] font-normal leading-[1.12] tracking-[-0.02em] sm:text-[30px]">
-          {reason === 'expired' ? t('acceptDeadExpiredTitle') : t('acceptDeadInvalidTitle')}
-        </h1>
-        <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--ink-3)]">
-          {t('inviteAskTeacher')}
-        </p>
+        <ListPageHeader
+          isCentered
+          title={reason === 'expired' ? t('acceptDeadExpiredTitle') : t('acceptDeadInvalidTitle')}
+          subtitle={t('inviteAskTeacher')}
+        />
       </div>
       <p className="m-0 border-t border-[var(--rule)] pt-4 text-center text-[13px] text-[var(--ink-3)]">
         {t('inviteSignInPrompt')}{' '}
