@@ -187,7 +187,7 @@ describe('AssignmentsList', () => {
       );
 
       const row = screen.getByRole('link', { name: 'Emma · Barre chord drill' });
-      expect(within(row).getByText('—')).toBeInTheDocument();
+      expect(within(row).getByText('No due date')).toBeInTheDocument();
       // No checklist: an in-progress row reads as half done.
       expect(within(row).getByText(/^50% · /)).toBeInTheDocument();
     });
@@ -312,7 +312,7 @@ describe('AssignmentsList', () => {
       expect(within(doneCard).getByText('Completed')).toBeInTheDocument();
       expect(within(doneCard).getByText('✓')).toBeInTheDocument();
       const openCard = screen.getByText('Wonderwall').closest('a') as HTMLElement;
-      expect(within(openCard).getByText('Due 08/01')).toBeInTheDocument();
+      expect(within(openCard).getByText('Due Aug 1')).toBeInTheDocument();
     });
 
     it('shows the empty inbox copy and a pick-one prompt when there are no rows', async () => {

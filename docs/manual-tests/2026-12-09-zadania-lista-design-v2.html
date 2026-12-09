@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>2026-12-09 Zadania domowe: lista, design v2</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code {
+        background: #f3eee4;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Zadania domowe: lista nauczyciela i ucznia (design v2)</h1>
+    <p>
+      <em>2026-12-09 · OpenProject #2849, #2850 · trasa <code>/dashboard/assignments</code></em>
+    </p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Nauczyciel: nagłówek z przyciskami „Szablony” i „Nowe zadanie”, szukajka (<code>?q=</code>,
+        Enter), filtr ucznia (<code>?student=</code>), zakładki z licznikami z bazy, pager „1–50 z
+        N” (<code>?page=</code>), wiersz dwuliniowy na telefonie, stany: pusto, pusto po filtrze
+        („Wyczyść filtry”).
+      </li>
+      <li>
+        „Szybkie zadanie”: komponenty na Tailwindzie, zwinięte pod przyciskiem poniżej 1024 px,
+        usunięcie chipa i błędy walidacji po polsku.
+      </li>
+      <li>
+        Uczeń: szyna kart z pigułką statusu i terminem „2 gru”, panel z datą długą po polsku,
+        etykiety dni pn–nd z komunikatów, „Wybierz zadanie z listy” zamiast pustego panelu, na
+        telefonie sama lista (dotknięcie karty otwiera <code>/dashboard/assignments/[id]</code>).
+      </li>
+    </ul>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Zaloguj się jako nauczyciel (dev), otwórz <code>/dashboard/assignments</code>: zakładki,
+        wpisz fragment tytułu i Enter, wybierz ucznia, przejdź pagerem (przy &gt; 50 zadaniach),
+        kliknij „Szablony”.
+      </li>
+      <li>Wyszukaj nieistniejącą frazę: komunikat i „Wyczyść filtry”.</li>
+      <li>Zwęź okno do 390 px: wiersz dwuliniowy, „Szybkie zadanie” pod przyciskiem.</li>
+      <li>
+        Zaloguj się jako uczeń: karty, wybór karty (panel po prawej), motyw ciemny; na 390 px tylko
+        lista.
+      </li>
+    </ol>
+    <h2>Weryfikacja</h2>
+    <p>
+      Testy jednostkowe zmienionych komponentów, <code>typecheck</code>,
+      <code>check:lint-baseline</code>, <code>check:structure</code>, <code>check-gates</code>:
+      zielone.
+    </p>
+    <p>
+      <strong>Zrzuty ekranu:</strong> niewykonane. W chwili pracy na maszynie chodziło kilka innych
+      serwerów dev (<code>next-server</code>), a zasada koordynatora zabrania zrzutów w takim
+      stanie. Do uzupełnienia.
+    </p>
+  </body>
+</html>

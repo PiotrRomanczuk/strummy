@@ -4,14 +4,17 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useAssignmentFormSubmit } from '@/components/assignments/create/useAssignmentFormSubmit';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
+import { cn } from '@/lib/utils';
 import {
   DAILY_TARGET_OPTIONS,
   SubmissionTypeEnum,
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 
-import { QaField, QaStudents, qaInput } from './QuickAssign.Fields';
+import { QA_INPUT, QaField, QaStudents } from './QuickAssign.Fields';
 import { QaSong } from './QuickAssign.Song';
 
 const SUBMISSION_KEYS: Record<SubmissionType, string> = {
@@ -21,7 +24,7 @@ const SUBMISSION_KEYS: Record<SubmissionType, string> = {
   note: 'submissionTypeNote',
 };
 
-/** Claude Design "Quick assign" composer — the list page's right-hand card. */
+/** Design v2 1a "Szybkie zadanie" composer, the list page's right-hand card. */
 export const QuickAssign = ({
   students,
   songs,
@@ -51,31 +54,25 @@ export const QuickAssign = ({
     dailyTargetMinutes: dailyTarget,
     submissionType,
   });
-  const fieldError = fieldErrors.student ?? fieldErrors.title ?? error;
+  // The hook reports which field failed; the wording is ours (it is English there).
+  const studentError = fieldErrors.student ? t('quickAssignErrorStudent') : null;
+  const titleError = fieldErrors.title ? t('quickAssignErrorTitle') : null;
 
   return (
     <form
       onSubmit={handleSubmit}
       aria-label={t('quickAssignTitle')}
-      style={{ background: 'var(--card)', border: '1px solid var(--rule)', borderRadius: 10 }}
+      className="rounded-xl border border-[var(--rule)] bg-[var(--card)]"
     >
-      <div style={{ padding: '20px 24px 14px' }}>
-        <div
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            textTransform: 'uppercase',
-            letterSpacing: '.14em',
-          }}
-        >
+      <div className="px-6 pt-5 pb-3.5">
+        <div className="font-[family-name:var(--mono)] text-[11px] tracking-[.14em] text-[var(--ink-4)] uppercase">
           {t('quickAssignEyebrow')}
         </div>
-        <div style={{ fontFamily: 'var(--serif)', fontSize: 20, fontWeight: 500, marginTop: 4 }}>
+        <div className="mt-1 font-[family-name:var(--serif)] text-xl font-medium">
           {t('quickAssignTitle')}
         </div>
       </div>
-      <div style={{ padding: '0 24px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="flex flex-col gap-3.5 px-6 pb-6">
         <QaField label={t('quickAssignToStudents')}>
           <QaStudents
             students={students}
@@ -84,6 +81,11 @@ export const QuickAssign = ({
             onAdd={(id) => setStudentIds((ids) => [...ids, id])}
             onRemove={(id) => setStudentIds((ids) => ids.filter((x) => x !== id))}
           />
+          {studentError && (
+            <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
+              {studentError}
+            </p>
+          )}
         </QaField>
         <QaField label={t('createFormSongDrillLabel')}>
           <QaSong
@@ -92,31 +94,29 @@ export const QuickAssign = ({
             placeholder={t('createFormNoSongOption')}
             onSongId={setSongId}
           />
+          {titleError && (
+            <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
+              {titleError}
+            </p>
+          )}
         </QaField>
         <QaField label={t('createFormTaskLabel')} htmlFor="quick-assign-task">
-          <textarea
+          <Textarea
             id="quick-assign-task"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t('createFormBriefPlaceholder')}
-            style={{
-              ...qaInput,
-              fontFamily: 'var(--sans)',
-              lineHeight: 1.5,
-              minHeight: 72,
-              resize: 'vertical',
-              padding: '10px 12px',
-            }}
+            className="min-h-[72px] resize-y"
           />
         </QaField>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="grid grid-cols-2 gap-2.5">
           <QaField label={t('quickAssignDue')} htmlFor="quick-assign-due">
             <input
               id="quick-assign-due"
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              style={qaInput}
+              className={QA_INPUT}
             />
           </QaField>
           <QaField label={t('createFormDailyTargetLabel')} htmlFor="quick-assign-target">
@@ -124,7 +124,7 @@ export const QuickAssign = ({
               id="quick-assign-target"
               value={dailyTarget ?? ''}
               onChange={(e) => setDailyTarget(e.target.value ? Number(e.target.value) : null)}
-              style={{ ...qaInput, cursor: 'pointer' }}
+              className={cn(QA_INPUT, 'cursor-pointer')}
             >
               <option value="">{t('createFormNoTargetOption')}</option>
               {DAILY_TARGET_OPTIONS.map((m) => (
@@ -136,7 +136,7 @@ export const QuickAssign = ({
           </QaField>
         </div>
         <QaField label={t('submissionTypeQuestion')}>
-          <div role="radiogroup" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div role="radiogroup" className="flex flex-wrap gap-1.5">
             {SubmissionTypeEnum.options.map((opt) => {
               const isOn = submissionType === opt;
               return (
@@ -146,16 +146,12 @@ export const QuickAssign = ({
                   role="radio"
                   aria-checked={isOn}
                   onClick={() => setSubmissionType(opt)}
-                  className="ui-tap"
-                  style={{
-                    padding: '6px 10px',
-                    borderRadius: 6,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    background: isOn ? 'var(--ink)' : 'var(--paper)',
-                    color: isOn ? 'var(--paper)' : 'var(--ink-3)',
-                    border: `1px solid ${isOn ? 'var(--ink)' : 'var(--rule)'}`,
-                  }}
+                  className={cn(
+                    'cursor-pointer rounded-md border px-2.5 py-1.5 text-xs max-md:min-h-11',
+                    isOn
+                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                      : 'border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-3)]'
+                  )}
                 >
                   {t(SUBMISSION_KEYS[opt])}
                 </button>
@@ -163,29 +159,14 @@ export const QuickAssign = ({
             })}
           </div>
         </QaField>
-        {fieldError && (
-          <div style={{ color: 'var(--danger)', fontSize: 12, fontFamily: 'var(--mono)' }}>
-            {fieldError}
-          </div>
+        {error && (
+          <p role="alert" className="font-[family-name:var(--mono)] text-xs text-[var(--danger)]">
+            {error}
+          </p>
         )}
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="max-md:min-h-11"
-          style={{
-            marginTop: 6,
-            padding: 12,
-            borderRadius: 8,
-            border: 'none',
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: isSaving ? 'wait' : 'pointer',
-          }}
-        >
+        <Button type="submit" disabled={isSaving} className="mt-1.5 w-full">
           {isSaving ? t('createFormSavingButton') : t('quickAssignSend')}
-        </button>
+        </Button>
       </div>
     </form>
   );

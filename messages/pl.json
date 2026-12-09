@@ -1796,9 +1796,9 @@
     "statusActionsCancelDialogTitle": "Anulować to zadanie?",
     "statusActionsCancelDialogDescription": "Czy na pewno chcesz anulować to zadanie? Tej czynności nie można cofnąć.",
     "statusActionsConfirmCancelButton": "Tak, anuluj",
-    "pagerPrev": "← Nowsze",
-    "pagerNext": "Starsze →",
-    "pagerStatus": "Strona {page} z {total}",
+    "pagerPrev": "← Poprzednie",
+    "pagerNext": "Następne →",
+    "pagerStatus": "{from}–{to} z {total}",
     "panelLabel": "Szczegóły zadania: {title}",
     "panelEyebrow": "Zadanie",
     "openFullPage": "Otwórz pełną stronę",
@@ -1851,7 +1851,18 @@
     "studentSubmitEyebrow": "Oddaj zadanie",
     "studentSubmitTitle": "Zaznacz postęp",
     "studentPickOne": "Wybierz zadanie z listy.",
-    "detailViewHistory": "Historia zmian"
+    "detailViewHistory": "Historia zmian",
+    "listNoDue": "Bez terminu",
+    "quickAssignRemove": "Usuń: {name}",
+    "quickAssignErrorStudent": "Wybierz ucznia.",
+    "quickAssignErrorTitle": "Wybierz utwór albo opisz zadanie.",
+    "weekday0": "nd",
+    "weekday1": "pn",
+    "weekday2": "wt",
+    "weekday3": "śr",
+    "weekday4": "cz",
+    "weekday5": "pt",
+    "weekday6": "sb"
   },
   "ChordMap": {
     "eyebrow": "Mapa akordów",
@@ -3209,7 +3220,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3225,7 +3239,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
