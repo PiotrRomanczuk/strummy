@@ -65,14 +65,14 @@ function Connected({ isWebhookEnabled }: { isWebhookEnabled: boolean }) {
         </span>
       </div>
       <CalendarWebhookControl initialEnabled={isWebhookEnabled} />
-      <button
-        type="button"
+      <Button
+        variant="destructive-outline"
+        size="sm"
         onClick={disconnect}
         disabled={isDisconnecting}
-        className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[var(--danger)] underline disabled:opacity-50"
       >
         {isDisconnecting ? t('disconnecting') : t('disconnectButton')}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="m-0 text-[13px] text-[var(--danger)]">
           {error}

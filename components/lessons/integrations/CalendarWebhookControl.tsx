@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 import { enableCalendarWebhook } from '@/app/actions/calendar-webhook';
@@ -39,9 +41,7 @@ export function CalendarWebhookControl({ initialEnabled = false }: { initialEnab
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="calendar-webhook-switch" className="text-[13px] text-[var(--ink)]">
-          {t('webhookTitle')}
-        </label>
+        <Label htmlFor="calendar-webhook-switch">{t('webhookTitle')}</Label>
         <Switch
           id="calendar-webhook-switch"
           checked={isEnabled}

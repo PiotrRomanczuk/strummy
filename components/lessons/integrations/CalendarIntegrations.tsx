@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+
 import { CalendarIntegrationsGoogle } from './CalendarIntegrations.Google';
 import { HistoricalCalendarSync } from './HistoricalCalendarSync';
 
@@ -20,14 +22,15 @@ function ImportRow() {
           <b className="text-sm font-semibold text-[var(--ink)]">{t('importRowTitle')}</b>
           <p className="m-0 text-[13px] text-[var(--ink-3)]">{t('importRowHint')}</p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((open) => !open)}
-          className={`${LINK} shrink-0 cursor-pointer border-0 bg-transparent p-0`}
+          className="shrink-0"
         >
           {isOpen ? t('importClose') : t('importOpen')}
-        </button>
+        </Button>
       </div>
       {isOpen && (
         <div className="px-4 pb-4">

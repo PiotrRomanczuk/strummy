@@ -40,7 +40,14 @@ describe('AttendanceReview', () => {
     expect(within(rows[0]).getByText('Anna Kowalska')).toBeInTheDocument();
     expect(within(rows[0]).getByTestId('attendance-held')).toHaveTextContent('Took place');
     expect(within(rows[0]).getByTestId('attendance-not-held')).toBeInTheDocument();
-    expect(screen.getAllByTestId('attendance-summary-row')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Anna Kowalska' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/s1'
+    );
+    expect(screen.getByRole('link', { name: 'Marek Nowak' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/s2'
+    );
   });
 
   it('shows the all-confirmed state when nothing is waiting', async () => {
