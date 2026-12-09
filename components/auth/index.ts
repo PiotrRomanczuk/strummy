@@ -6,6 +6,8 @@ export { RequireAuth, RequireAdmin, RequireTeacher, RequireStudent } from './Req
 
 // New Stitch-based auth components
 export { AuthLayout, AuthHeader, AuthDivider, AuthAccent } from './AuthLayout';
+export { AuthWait } from './AuthWait';
+export { AuthField } from './AuthField';
 export { DbConnectionIndicator } from './DbConnectionIndicator';
 export { DevQuickLogin } from './DevQuickLogin';
 export { PasswordInput } from './PasswordInput';
