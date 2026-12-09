@@ -1675,6 +1675,16 @@
       "invalid_transition": "This status change isn't possible.",
       "failed": "Saving failed. Please try again."
     },
+    "templateActionErrors": {
+      "unauthorized": "Sign in again to save the template.",
+      "forbidden": "You can't change this template.",
+      "demo_blocked": "This action is not available on test accounts.",
+      "invalid": "Check the form fields.",
+      "not_found": "This template was not found.",
+      "not_your_student": "You can't change this template.",
+      "invalid_transition": "Saving the template failed. Please try again.",
+      "failed": "Saving the template failed. Please try again."
+    },
     "templatePickerLabel": "Start from template (optional)",
     "templatePickerBlankOption": "Blank assignment",
     "submissionTypeQuestion": "How should they submit?",
