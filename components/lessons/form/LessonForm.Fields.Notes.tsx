@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { FIELD, HINT, INPUT, LABEL, TEXTAREA } from './lesson-form.styles';
 
 type Props = {
   title: string;
@@ -15,32 +15,32 @@ type Props = {
 export const LessonFormFieldsNotes = ({ title, notes, onTitle, onNotes }: Props) => {
   const t = useTranslations('Lessons');
   return (
-    <>
-      <div style={s.field}>
-        <label style={s.label} htmlFor="lesson-title">
+    <div className="flex flex-col gap-4">
+      <div className={FIELD}>
+        <label className={LABEL} htmlFor="lesson-title">
           {t('colTitle')}
         </label>
         <input
           id="lesson-title"
-          style={s.input}
+          className={INPUT}
           value={title}
           placeholder={t('titlePlaceholder')}
           onChange={(e) => onTitle(e.target.value)}
         />
       </div>
-      <div style={{ ...s.field, marginBottom: 0 }}>
-        <label style={s.label} htmlFor="lesson-notes">
+      <div className={FIELD}>
+        <label className={LABEL} htmlFor="lesson-notes">
           {t('notesTitle')}
         </label>
         <textarea
           id="lesson-notes"
-          style={s.textarea}
+          className={TEXTAREA}
           value={notes}
           placeholder={t('notesPlaceholder')}
           onChange={(e) => onNotes(e.target.value)}
         />
-        <span style={s.hint}>{t('notesHint')}</span>
+        <span className={HINT}>{t('notesHint')}</span>
       </div>
-    </>
+    </div>
   );
 };
