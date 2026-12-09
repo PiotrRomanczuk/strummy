@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export type LessonContentTab = 'edit' | 'preview';
 
@@ -21,20 +21,18 @@ export function TheoryLessonTabs({ tab, onChange }: TabsProps) {
   return (
     <div role="tablist" className="inline-flex rounded-lg bg-muted p-0.5">
       {tabs.map(({ id, label }) => (
-        <button
+        <Button
           key={id}
           type="button"
           role="tab"
+          size="sm"
+          variant={tab === id ? 'secondary' : 'ghost'}
           aria-selected={tab === id}
           aria-controls="lesson-content-panel"
           onClick={() => onChange(id)}
-          className={cn(
-            'rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors',
-            tab === id && 'bg-card text-foreground shadow-sm'
-          )}
         >
           {label}
-        </button>
+        </Button>
       ))}
     </div>
   );

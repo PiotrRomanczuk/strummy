@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft } from 'lucide-react';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 
 interface HeaderProps {
   backHref: string;
@@ -23,9 +24,9 @@ export function TheoryLessonHeader({ backHref, courseTitle, isEdit }: HeaderProp
         <ArrowLeft className="size-4" aria-hidden="true" />
         {courseTitle}
       </Link>
-      <h1 className="mt-1 font-serif text-2xl">
-        {isEdit ? t('lessonFormEditTitle') : t('lessonFormNewTitle')}
-      </h1>
+      <div className="mt-1">
+        <ListPageHeader title={isEdit ? t('lessonFormEditTitle') : t('lessonFormNewTitle')} />
+      </div>
     </>
   );
 }
