@@ -3,12 +3,13 @@
 import { useTranslations } from 'next-intl';
 
 import FormAlert from '@/components/shared/FormAlert';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { EXERCISE_KINDS, EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX } from '@/schemas/SongExerciseSchema';
 
-import { groupClass, optionClass } from '../SongCardView.Tempo';
+import { groupClass } from '../SongCardView.Tempo';
 import type { useSaveExercise } from './useSaveExercise';
 
 const fieldLabel = 'font-mono text-[11px] uppercase tracking-[.12em] text-[var(--ink-4)]';
@@ -41,15 +42,16 @@ export const SaveExerciseForm = ({ form }: { form: ReturnType<typeof useSaveExer
         <Label className={fieldLabel}>{t('exerciseKind')}</Label>
         <div className={`${groupClass} flex-wrap self-start justify-self-start`}>
           {EXERCISE_KINDS.map((kind) => (
-            <button
+            <Button
               key={kind}
               type="button"
+              variant="segment"
+              size="segment"
               aria-pressed={form.kind === kind}
               onClick={() => form.setKind(kind)}
-              className={`${optionClass(form.kind === kind)} max-md:min-h-11`}
             >
               {t(`exerciseKinds.${kind}`)}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 
 import { SaveExerciseForm } from './SongCardView.SaveExercise.Form';
-import { groupClass as group, optionClass as option } from '../SongCardView.Tempo';
+import { groupClass as group } from '../SongCardView.Tempo';
 import type { CardSource } from '../song-card-link.helpers';
 import { useSaveExercise } from './useSaveExercise';
 
@@ -45,14 +45,17 @@ export const SongCardSaveExercise = ({ partN, ...settings }: Props) => {
 
   return (
     <>
-      <button
-        type="button"
-        disabled={partN === null}
-        onClick={() => open(true)}
-        className={`${group} ${option(false)}`}
-      >
-        {t('saveExercise')}
-      </button>
+      <span className={group}>
+        <Button
+          type="button"
+          variant="segment"
+          size="segment"
+          disabled={partN === null}
+          onClick={() => open(true)}
+        >
+          {t('saveExercise')}
+        </Button>
+      </span>
       <Dialog open={isOpen} onOpenChange={open}>
         {/* The dialog renders in a portal, outside the page's .theme-strummy: carry the tokens in. */}
         <DialogContent className="theme-strummy">
