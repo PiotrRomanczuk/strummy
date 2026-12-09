@@ -1,76 +1,49 @@
-import type { ReactNode } from 'react';
-
 type TileTone = 'neutral' | 'gold' | 'success' | 'danger';
 
 export type StatTileData = {
   label: string;
   value: string;
   unit: string;
-  icon: ReactNode;
   tone: TileTone;
 };
 
-const ICON_COLOR: Record<TileTone, string> = {
-  neutral: 'var(--ink-4)',
-  gold: 'var(--gold-2)',
-  success: 'var(--success)',
-  danger: 'var(--danger)',
+const TONE_CLASS: Record<TileTone, string> = {
+  neutral: 'text-[var(--ink)]',
+  gold: 'text-[var(--ink)]',
+  success: 'text-[var(--ink)]',
+  danger: 'text-[var(--danger)]',
 };
 
-/** Claude Design `StatTile` row: icon + mono label, 32px serif value + unit. */
+/** Design v2 1a `kpi` row: mono eyebrow, 32px serif value, small unit. 2 columns on a phone. */
 export const StudentStatTiles = ({ tiles }: { tiles: StatTileData[] }) => (
-  <div className="ui-stat-tiles">
+  <div data-testid="student-stat-tiles" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
     {tiles.map((s) => {
       const isDanger = s.tone === 'danger';
       return (
         <div
           key={s.label}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            background: isDanger
-              ? 'color-mix(in srgb, var(--danger) 10%, var(--card))'
-              : 'var(--card)',
-            border: `1px solid ${isDanger ? 'color-mix(in srgb, var(--danger) 25%, var(--card))' : 'var(--rule)'}`,
-            borderRadius: 12,
-            padding: '16px 18px',
-          }}
+          className={
+            isDanger
+              ? 'min-w-0 rounded-xl border border-[color-mix(in_srgb,var(--danger)_25%,var(--card))] bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))] p-3.5 md:px-[18px] md:py-4'
+              : 'min-w-0 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3.5 md:px-[18px] md:py-4'
+          }
         >
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              color: ICON_COLOR[s.tone],
-              marginBottom: 10,
-            }}
+            className={`mb-2.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.1em] ${
+              isDanger ? 'text-[var(--danger)]' : 'text-[var(--ink-4)]'
+            }`}
           >
-            {s.icon}
-            <span
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: isDanger ? 'var(--danger)' : 'var(--ink-4)',
-              }}
-            >
-              {s.label}
-            </span>
+            {s.label}
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: 32,
-                fontWeight: 500,
-                letterSpacing: '-0.02em',
-                color: isDanger ? 'var(--danger)' : 'var(--ink)',
-              }}
+              className={`font-[family-name:var(--serif)] text-[28px] font-medium tracking-[-0.02em] md:text-[32px] ${TONE_CLASS[s.tone]}`}
             >
               {s.value}
             </span>
-            <span style={{ fontSize: 13, color: isDanger ? 'var(--danger)' : 'var(--ink-4)' }}>
+            <span
+              className={`text-[13px] ${isDanger ? 'text-[var(--danger)]' : 'text-[var(--ink-4)]'}`}
+            >
               {s.unit}
             </span>
           </div>

@@ -1,114 +1,72 @@
 import Link from 'next/link';
-import { Calendar, Download, Grid3x3, Mail } from 'lucide-react';
+import { Calendar, Mail } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import { Button } from '@/components/ui/button';
 import type { StudentProfile } from '@/lib/services/student-detail-queries';
 
-import { DeleteShadowButton } from './DeleteShadowButton';
-import { HeaderManage } from './StudentDetail.Header.Manage';
 import { InlineInviteButton } from './InlineInviteButton';
 import { InviteShadowButton } from './InviteShadowButton';
+import { HeaderMore } from './StudentDetail.Header.More';
 
-const btn: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  padding: '9px 16px',
-  fontSize: 14,
-  fontWeight: 500,
-  fontFamily: 'var(--sans)',
-  borderRadius: 8,
-  border: '1px solid transparent',
-  lineHeight: 1,
-  whiteSpace: 'nowrap',
-  textDecoration: 'none',
-};
-const outline: React.CSSProperties = {
-  ...btn,
-  background: 'var(--card)',
-  color: 'var(--ink-2)',
-  borderColor: 'var(--rule)',
+type Props = {
+  profile: StudentProfile;
+  isAtRisk: boolean;
+  /** Staff viewer (admin or teacher). Without it the header shows no actions at all. */
+  canEdit?: boolean;
+  isAdmin?: boolean;
+  /** Admin, or a teacher who teaches this student (#1178). */
+  canEditProfile?: boolean;
 };
 
 /**
- * Claude Design header buttons — "Message" (outline) and "Schedule lesson"
- * (dark, or red when the student is at risk) — plus the account actions the
- * app needs (invite, import songs, remove a shadow profile) as quiet links.
+ * Header actions (design v2 1a / 1e): one primary action, "Message" beside it
+ * when there is an address, the rest in the "More" menu. A profile without an
+ * account gets "Invite to Strummy" as the primary action instead of scheduling.
  */
 export const HeaderActions = async ({
   profile,
   isAtRisk,
+  canEdit = false,
+  isAdmin = false,
   canEditProfile = false,
-}: {
-  profile: StudentProfile;
-  isAtRisk: boolean;
-  /** Admin, or a teacher who teaches this student (#1178). */
-  canEditProfile?: boolean;
-}) => {
+}: Props) => {
+  if (!canEdit) return null;
   const t = await getTranslations('Users');
+  const canResend = !profile.isShadow && !profile.hasSignedIn && Boolean(profile.email);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-      <div style={{ display: 'flex', gap: 10 }}>
-        {profile.email && (
-          <a href={`mailto:${profile.email}`} style={outline}>
-            <Mail size={17} strokeWidth={2} aria-hidden="true" /> {t('detailMessageLabel')}
+    <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:flex-1">
+      <HeaderMore
+        studentId={profile.id}
+        isShadow={profile.isShadow}
+        isAdmin={isAdmin}
+        canEditProfile={canEditProfile}
+        isArchived={profile.studentStatus === 'archived'}
+      />
+      {canResend && (
+        // Already invited but never signed in: re-send. Invite links expire,
+        // and without this a student who missed the window had no route back.
+        <InlineInviteButton userId={profile.id} inviteEmail={profile.email ?? ''} isResend />
+      )}
+      {!profile.isShadow && profile.email && (
+        <Button asChild variant="secondary">
+          <a href={`mailto:${profile.email}`}>
+            <Mail aria-hidden="true" /> {t('detailMessageLabel')}
           </a>
-        )}
-        {/* Carry the student through so the teacher isn't asked to re-pick the
-            person whose page they're already on (LES-5). */}
-        <Link
-          href={`/dashboard/lessons/new?studentId=${encodeURIComponent(profile.id)}`}
-          style={{
-            ...btn,
-            background: isAtRisk ? 'var(--danger)' : 'var(--ink)',
-            color: isAtRisk ? '#fff' : 'var(--paper)',
-          }}
-        >
-          <Calendar size={17} strokeWidth={2} aria-hidden="true" /> {t('detailScheduleLessonLink')}
-        </Link>
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap',
-          justifyContent: 'flex-end',
-          fontSize: 12,
-        }}
-      >
-        {profile.isShadow ? (
-          <InviteShadowButton userId={profile.id} defaultEmail={profile.inviteEmail} />
-        ) : (
-          // Already invited but never signed in: re-send. Invite links expire,
-          // and without this a student who missed the window had no route back.
-          !profile.hasSignedIn &&
-          profile.email && (
-            <InlineInviteButton userId={profile.id} inviteEmail={profile.email} isResend />
-          )
-        )}
-        <Link
-          href={`/dashboard/users/${profile.id}/import`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            color: 'var(--ink-3)',
-            textDecoration: 'none',
-          }}
-        >
-          <Download size={13} aria-hidden="true" /> {t('detailImportSongsLink')}
-        </Link>
-        <Link
-          href={`/dashboard/users/${profile.id}/chord-map`}
-          className="inline-flex items-center gap-1.5 text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"
-        >
-          <Grid3x3 size={13} aria-hidden="true" /> {t('detailChordMapLink')}
-        </Link>
-        {canEditProfile && <HeaderManage profile={profile} />}
-        {profile.isShadow && <DeleteShadowButton userId={profile.id} />}
-      </div>
+        </Button>
+      )}
+      {profile.isShadow ? (
+        <InviteShadowButton userId={profile.id} defaultEmail={profile.inviteEmail} />
+      ) : (
+        // Carry the student through so the teacher isn't asked to re-pick the
+        // person whose page they're already on (LES-5).
+        <Button asChild variant={isAtRisk ? 'destructive' : 'default'}>
+          <Link href={`/dashboard/lessons/new?studentId=${encodeURIComponent(profile.id)}`}>
+            <Calendar aria-hidden="true" /> {t('detailScheduleLessonLink')}
+          </Link>
+        </Button>
+      )}
     </div>
   );
 };

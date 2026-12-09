@@ -194,8 +194,8 @@ test.describe('Kuba Spiridono — manual onboarding', () => {
 
     await page.screenshot({ path: 'test-results/kuba-06-student-profile.png' });
 
-    // InviteShadowButton: first click opens the email form ("Invite to claim")
-    const openInviteBtn = page.getByRole('button', { name: /Invite to claim/i });
+    // InviteShadowButton: first click opens the email form ("Invite to Strummy")
+    const openInviteBtn = page.getByRole('button', { name: /Invite to (claim|Strummy)/i });
     await expect(openInviteBtn).toBeVisible({ timeout: 10_000 });
     await openInviteBtn.click();
 

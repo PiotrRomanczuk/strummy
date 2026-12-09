@@ -1,0 +1,194 @@
+/**
+ * Component tests: student card header (design v2 1a / 1b menu / 1e)
+ *
+ * The action set per viewer: admin, teacher, a viewer without staff rights
+ * (a student looking at their own card must see no staff action at all) and a
+ * profile without an account.
+ *
+ * @see components/users/StudentDetail.Header.tsx
+ */
+
+import React from 'react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
+
+import type { StudentProfile } from '@/lib/services/student-detail-queries';
+import type { StudentHealth } from '@/lib/services/student-health.helpers';
+import { renderServerTree as render } from '@/lib/testing/intl-test-utils';
+
+import { StudentDetailHeader, type StudentHeaderStats } from './StudentDetail.Header';
+
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({
+  useRouter: jest.fn(() => ({ refresh: jest.fn(), push: mockPush })),
+}));
+
+const mockInviteShadowUser = jest.fn();
+const mockDeleteShadowUser = jest.fn();
+jest.mock('@/app/dashboard/actions', () => ({
+  inviteShadowUser: (...args: unknown[]) => mockInviteShadowUser(...args),
+  deleteShadowUser: (...args: unknown[]) => mockDeleteShadowUser(...args),
+  sendUserInvite: jest.fn(),
+}));
+
+jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: false }));
+
+const profile = (overrides: Partial<StudentProfile> = {}): StudentProfile => ({
+  id: 'student-1',
+  fullName: 'Jamie Fret',
+  email: 'jamie@example.com',
+  createdAt: '2026-01-15T12:00:00Z',
+  isShadow: false,
+  inviteEmail: null,
+  hasSignedIn: true,
+  phone: null,
+  instrument: null,
+  skillLevel: null,
+  avatarColor: null,
+  startDate: null,
+  ...overrides,
+});
+
+const HEALTH: StudentHealth = { status: 'on_track', daysSincePractice: 2, lastPracticedAt: null };
+
+const STATS: StudentHeaderStats = {
+  streak: 3,
+  daysSincePractice: 2,
+  attendance: 92,
+  attended: 25,
+  repertoire: 8,
+  lessonsCompleted: 23,
+};
+
+type Role = { canEdit?: boolean; isAdmin?: boolean; canEditProfile?: boolean };
+
+const renderHeader = (p: StudentProfile, role: Role = {}) =>
+  render(
+    <StudentDetailHeader
+      profile={p}
+      preferences={null}
+      health={HEALTH}
+      stats={STATS}
+      canEdit={role.canEdit}
+      isAdmin={role.isAdmin}
+      canEditProfile={role.canEditProfile}
+    />
+  );
+
+const openMenu = async () => {
+  const user = userEvent.setup({ pointerEventsCheck: 0 });
+  await user.click(screen.getByRole('button', { name: /^More/ }));
+  return user;
+};
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockInviteShadowUser.mockReset();
+  mockDeleteShadowUser.mockReset();
+});
+
+describe('StudentDetailHeader actions', () => {
+  it('gives an admin the primary action, Message and the full menu, Edit included', async () => {
+    await renderHeader(profile(), { canEdit: true, isAdmin: true, canEditProfile: true });
+    expect(screen.getByRole('link', { name: 'Schedule lesson' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new?studentId=student-1'
+    );
+    expect(screen.getByRole('link', { name: 'Message' })).toHaveAttribute(
+      'href',
+      'mailto:jamie@example.com'
+    );
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Import songs' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/student-1/import'
+    );
+    expect(screen.getByRole('menuitem', { name: 'Chord map' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/student-1/chord-map'
+    );
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/student-1/edit'
+    );
+    expect(screen.getByRole('menuitem', { name: 'Archive' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete profile' })).not.toBeInTheDocument();
+  });
+
+  it('keeps Edit for the admin only: a teacher gets the rest of the menu', async () => {
+    await renderHeader(profile(), { canEdit: true, isAdmin: false, canEditProfile: true });
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Import songs' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Chord map' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+  });
+
+  it('hides Archive from a teacher who does not teach this student', async () => {
+    await renderHeader(profile(), { canEdit: true, canEditProfile: false });
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Archive' })).not.toBeInTheDocument();
+  });
+
+  it('shows a viewer without staff rights no action at all', async () => {
+    await renderHeader(profile(), { canEdit: false, isAdmin: true, canEditProfile: true });
+    expect(screen.getByRole('heading', { level: 1, name: /Jamie Fret/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Schedule lesson' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^More/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('invite-shadow-open')).not.toBeInTheDocument();
+  });
+
+  it('omits Message when the student has no e-mail', async () => {
+    await renderHeader(profile({ email: null }), { canEdit: true });
+    expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Schedule lesson' })).toBeInTheDocument();
+  });
+});
+
+describe('StudentDetailHeader — profile without an account (1e)', () => {
+  const shadow = () => profile({ isShadow: true, email: null, inviteEmail: 'invite@example.com' });
+
+  it('makes the invite the primary action and explains it in a strip', async () => {
+    await renderHeader(shadow(), { canEdit: true, isAdmin: true, canEditProfile: true });
+    expect(screen.getByTestId('invite-shadow-open')).toHaveTextContent('Invite to Strummy');
+    expect(screen.queryByRole('link', { name: 'Schedule lesson' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('student-shadow-info')).toHaveTextContent(
+      'Jamie has no account yet.'
+    );
+    expect(screen.getByText('Unclaimed')).toBeInTheDocument();
+  });
+
+  it('shows "✓ Sent" once the invite went out', async () => {
+    mockInviteShadowUser.mockResolvedValue(undefined);
+    await renderHeader(shadow(), { canEdit: true });
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    await user.click(screen.getByTestId('invite-shadow-open'));
+    await user.click(screen.getByTestId('invite-shadow-send'));
+    await waitFor(() =>
+      expect(screen.getByTestId('invite-shadow-sent')).toHaveTextContent('✓ Sent')
+    );
+    expect(mockInviteShadowUser).toHaveBeenCalledWith('student-1', 'invite@example.com');
+  });
+
+  it('offers "Delete profile" only here, behind a confirmation', async () => {
+    mockDeleteShadowUser.mockResolvedValue(undefined);
+    await renderHeader(shadow(), { canEdit: true });
+    const user = await openMenu();
+    await user.click(screen.getByRole('menuitem', { name: 'Delete profile' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(mockDeleteShadowUser).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByTestId('delete-shadow-confirm'));
+    await waitFor(() => expect(mockDeleteShadowUser).toHaveBeenCalledWith('student-1'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users'));
+  });
+
+  it('keeps scheduling reachable from the menu', async () => {
+    await renderHeader(shadow(), { canEdit: true });
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Schedule lesson' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new?studentId=student-1'
+    );
+  });
+});

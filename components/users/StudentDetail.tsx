@@ -30,8 +30,10 @@ type Props = {
   nextLesson: NextLesson;
   /** True when the viewer is staff (admin/teacher) and may edit repertoire status. */
   canEdit?: boolean;
-  /** Admin, or a teacher who teaches this student: Edit + Archive on the card (#1178). */
+  /** Admin, or a teacher who teaches this student: Archive on the card (#1178). */
   canEditProfile?: boolean;
+  /** Admin only: the "Edit" item of the header menu. */
+  isAdmin?: boolean;
   /** All-time completed lessons — the fourth stat tile. */
   lessonsCompleted?: number;
   studentSkills?: StudentSkill[];
@@ -55,6 +57,7 @@ export const StudentDetail = ({
   nextLesson,
   canEdit = false,
   canEditProfile = false,
+  isAdmin = false,
   lessonsCompleted = 0,
   studentSkills = [],
   availableSkills = [],
@@ -72,21 +75,13 @@ export const StudentDetail = ({
   const past = lessons.filter((l) => Date.parse(l.scheduledAt) < now.getTime());
 
   return (
-    <div
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-        padding: '28px 32px 64px',
-        maxWidth: '100%',
-      }}
-    >
+    <div className="min-h-full max-w-full bg-[var(--ivory)] px-4 pb-16 pt-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-8 md:pt-7">
       <StudentDetailHeader
         profile={profile}
         preferences={preferences}
         health={health}
+        canEdit={canEdit}
+        isAdmin={isAdmin}
         canEditProfile={canEditProfile}
         stats={{
           streak: practiceStreak(practiceHistory, now),
