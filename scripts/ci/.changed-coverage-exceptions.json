@@ -1,0 +1,5 @@
+{
+  "files": {
+    "app/actions/lesson-edit.ts": "Server actions writing lessons; tested against the dev database only (app/actions/__tests__/lesson-edit.rls.test.ts, lib/access/lesson-access.rls.test.ts), not with a Supabase stub."
+  }
+}

@@ -1,36 +1,23 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { logger } from '@/lib/logger';
 import { getTeacherStudentIds } from '@/lib/services/teacher-students';
 
-export async function GET() {
+// No UI calls this route; it stays until #2047 decides (do not delete).
+export async function GET(request: Request) {
+  return withApiAuth(request, { requiredRole: 'teacher' }, listOwnStudents);
+}
+
+async function listOwnStudents({ profileId }: AuthedProfile) {
   try {
     const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Check teacher role from profiles table boolean flags
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, is_teacher')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!profile?.is_teacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
 
     // Own students = active teacher_student_links (CONTEXT.md: not through
     // `lessons`) — includes students added before their first lesson and
     // drops those whose collaboration was ended.
-    const studentIds = await getTeacherStudentIds(supabase, profile.id);
+    const studentIds = await getTeacherStudentIds(supabase, profileId);
 
     if (studentIds.length === 0) {
       return NextResponse.json({ students: [] });

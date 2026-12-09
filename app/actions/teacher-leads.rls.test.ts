@@ -64,12 +64,13 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
   });
 
   it('writes and sends nothing when the hidden field is filled', async () => {
-    await submitTeacherLead({
+    const result = await submitTeacherLead({
       fullName: 'Bot Testowy',
       email: email('honeypot'),
-      website: 'http://spam.example' as '',
+      website: 'http://spam.example',
     });
 
+    expect(result).toEqual({ success: true });
     expect(await rowsFor(email('honeypot'))).toHaveLength(0);
     expect(sendMail).not.toHaveBeenCalled();
   });
