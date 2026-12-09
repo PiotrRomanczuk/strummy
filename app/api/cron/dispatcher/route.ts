@@ -56,9 +56,10 @@ type JobResult = {
 };
 
 /**
- * Cron routes deliberately return 200-with-an-error-payload rather than 500
- * (no paging on known-degraded states), so a thrown exception is not the only
- * way a job fails — `{ success: false }` in the body is the commoner one, and
+ * Many cron routes return 200-with-an-error-payload rather than 500 (no paging
+ * on known-degraded states; some answer 500), so the dispatcher reads
+ * `{ success: false }` from the JSON body, not the status. That payload is the
+ * commoner way a job fails, and
  * it used to be counted as a success and reported nowhere.
  */
 function reportedFailure(result: unknown): string | null {
