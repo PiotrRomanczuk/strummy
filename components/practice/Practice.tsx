@@ -3,10 +3,12 @@ import { getTranslations } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PracticeLogForm, type RepertoireSongOption } from './PracticeLogForm';
 import { PracticeHistoryList } from './PracticeHistoryList';
-import type { PracticeSessionWithSong } from '@/app/actions/practice';
+import type { PracticeSessionWithSong, PracticeTotals } from '@/app/actions/practice';
 
 interface PracticeProps {
   sessions: PracticeSessionWithSong[];
+  /** Every session of the student, not only the listed ones (#2897). */
+  totals: PracticeTotals;
   songs: RepertoireSongOption[];
   /** Students log + undo; staff viewing a student see read-only history. */
   isOwnPractice: boolean;
@@ -17,18 +19,17 @@ interface PracticeProps {
  * same-day undo. Server component — interactivity lives in the leaf
  * client components.
  */
-export async function Practice({ sessions, songs, isOwnPractice }: PracticeProps) {
+export async function Practice({ sessions, totals, songs, isOwnPractice }: PracticeProps) {
   const t = await getTranslations('Practice');
-  const totalMinutes = sessions.reduce((sum, s) => sum + s.duration_minutes, 0);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{t('pageTitle')}</h1>
         <p className="text-sm text-muted-foreground">
-          {t(sessions.length === 1 ? 'summarySingular' : 'summaryPlural', {
-            count: sessions.length,
-            minutes: totalMinutes,
+          {t(totals.sessionCount === 1 ? 'summarySingular' : 'summaryPlural', {
+            count: totals.sessionCount,
+            minutes: totals.totalMinutes,
           })}
         </p>
       </div>
