@@ -907,7 +907,18 @@
     "sectionModalChords": "Chords",
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
-    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "formErrors": {
+      "title_required": "Enter the song title.",
+      "author_required": "Enter the artist.",
+      "level_required": "Choose a difficulty level.",
+      "url_invalid": "This is not a valid URL.",
+      "duplicate": "This song is already in the library (same title and artist).",
+      "save_failed": "Could not save the song. Try again.",
+      "forbidden": "Only a teacher or an admin can save songs.",
+      "demo_blocked": "This action is not available on test accounts",
+      "invalid": "Check the value of this field."
+    }
   },
   "Users": {
     "listEyebrow": "Studio",
