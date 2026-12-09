@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      2026-12-09 — Lista osób: poziom, następna lekcja, stronicowanie, filtr Rodzic (backend)
+    </title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        color: #1d1d1f;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f3f3f5;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+        font-size: 0.9em;
+      }
+      pre {
+        padding: 0.75rem;
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: #0a7a2f;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Lista osób — dane dla designu v2 (backend)</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2827 · gałąź <code>feature/users-list-backend</code> · tylko
+        warstwa danych, bez zmian UI (zrzutów brak: nic się nie zmienia na ekranie).</em
+      >
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <code>getUsersPage(scope, filters, page = 1, pageSize = 50)</code> w
+        <code>lib/services/users-list-queries.ts</code> zwraca
+        <code>{ users, total, page, pageSize }</code>. <code>total</code> to dokładna liczba osób
+        pasujących do filtrów (<code>count: 'exact'</code> w tym samym zapytaniu), strona przez
+        <code>range()</code>, kolejność <code>created_at desc, id asc</code> (stabilna między
+        stronami). Strona &lt; 1 → 1, rozmiar 1–200.
+      </li>
+      <li>
+        Wiersz <code>UserListRow</code> ma dwa nowe pola: <code>skillLevel: string | null</code> (z
+        <code>profiles.skill_level</code>) i <code>nextLessonAt: string | null</code> (ISO,
+        najbliższa przyszła lekcja <code>SCHEDULED</code>, nieusunięta).
+      </li>
+      <li>
+        <code>nextLessonAt</code> liczone jednym zapytaniem do <code>lessons</code> dla całej strony
+        (<code>lib/services/users-list-enrichment.ts</code>). Nauczyciel (nie admin): tylko lekcje,
+        które sam prowadzi (<code>teacher_id = jego profil</code>); admin: najbliższa z kimkolwiek.
+      </li>
+      <li>
+        Filtr <code>role=parent</code> (<code>is_parent</code>); mapowanie ról i parsowanie adresu w
+        <code>schemas/UsersListParamsSchema.ts</code>.
+      </li>
+      <li>
+        <code>getUsersList</code> zostaje (pierwsze 200 wierszy, tablica) — tego używa dzisiejszy
+        <code>UsersList</code>; przejście na strony to krok 5 zadania, po scaleniu PR-a z wyglądem
+        listy.
+      </li>
+    </ul>
+
+    <h2>Liczba zapytań na stronę (stała)</h2>
+    <table>
+      <tr>
+        <th>Rola</th>
+        <th>Zapytania</th>
+      </tr>
+      <tr>
+        <td>admin</td>
+        <td>profiles (+count) → równolegle: <code>profiles_signed_in</code>, lessons = 3</td>
+      </tr>
+      <tr>
+        <td>nauczyciel</td>
+        <td>
+          teacher_students → profiles (+count) → równolegle: <code>profiles_signed_in</code>,
+          lessons = 4
+        </td>
+      </tr>
+      <tr>
+        <td>sam uczeń</td>
+        <td>własny profil = 1</td>
+      </tr>
+    </table>
+
+    <h2>Wyniki testów automatycznych</h2>
+    <ul>
+      <li>
+        Jednostkowe:
+        <code
+          >npx jest lib/services/__tests__/users-list-queries.test.ts
+          schemas/UsersListParamsSchema.test.ts</code
+        >
+        — <span class="ok">51/51</span>; pokrycie zmienionych plików 100% (<code
+          >check:changed-coverage</code
+        >
+        ok).
+      </li>
+      <li>
+        Na prawdziwym stosie dev:
+        <code>npm run test:rls -- lib/services/users-list-queries.rls.test.ts</code> —
+        <span class="ok">6/6</span>: nauczyciel A widzi tylko swojego ucznia i swoją lekcję (dzień
+        +3, nie wcześniejszą lekcję nauczyciela B z dnia +1); nauczyciel B widzi wspólnego ucznia ze
+        swoją lekcją; admin widzi najbliższą (dzień +1); strony rozłączne z tym samym
+        <code>total</code>; <code>role=parent</code>; ta sama liczba żądań REST dla 1 i 50 osób.
+        Wszystko, co test tworzy, jest usuwane (konta → kaskada lekcji i powiązań).
+      </li>
+      <li>
+        <code>npm run typecheck</code>, eslint zmienionych plików, <code>check:lint-baseline</code>,
+        <code>check:structure</code>, <code>check-gates.mjs</code> — zielone.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Stos dev w <code>.env.local</code> (<code>192.168.1.75:55321</code>), nigdy produkcja.
+      </li>
+      <li>
+        Uruchom <code>npm run test:rls -- lib/services/users-list-queries.rls.test.ts</code>;
+        oczekiwane 6 zielonych. Jeśli teardown wypisze pozostawione wiersze innych przebiegów (np.
+        „E2E …”), to cudze — uruchom ponownie.
+      </li>
+      <li>
+        Strona <code>/dashboard/users</code> wygląda i działa jak dotąd (ta sama lista do 200 osób);
+        filtr „Rodzic” pojawi się w UI dopiero w kroku 5.
+      </li>
+      <li>
+        Przypadki brzegowe: <code>page=0</code>/<code>abc</code> → strona 1; nieznana rola → bez
+        filtra; błąd zapytania o lekcje → <code>nextLessonAt = null</code> (lista dalej się ładuje).
+      </li>
+    </ol>
+
+    <h2>Ograniczenie</h2>
+    <p>
+      Zapytanie o lekcje czyta najwyżej 1000 najbliższych przyszłych lekcji strony (50 osób). Uczeń,
+      którego najbliższa lekcja jest dalej niż 1000 wcześniejszych lekcji innych osób z tej strony,
+      dostałby <code>null</code> — przy tygodniowym rytmie lekcji nieosiągalne.
+    </p>
+  </body>
+</html>
