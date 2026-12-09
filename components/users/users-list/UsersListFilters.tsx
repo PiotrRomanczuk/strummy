@@ -1,0 +1,84 @@
+import { useTranslations } from 'next-intl';
+
+import { FilterBar, FilterChipRow } from '@/components/shared/ListFilters';
+import { ListFiltersForm, type FilterField } from '@/components/shared/ListFilters.Form';
+import type { UserListFilters } from '@/lib/services/users-list-queries';
+
+import { activeTabFor, filtersForTab, usersListHref, type StatusTab } from '../users-list.helpers';
+
+type Props = {
+  filters: UserListFilters;
+  /** Role list and the "Nieaktywni" tab are admin-only: a teacher's list holds only their students. */
+  showRoleFilters?: boolean;
+  /** Rows on screen, shown on the open tab (the other tabs' totals need a backend count). */
+  count?: number;
+};
+
+const filterFields = (
+  t: ReturnType<typeof useTranslations>,
+  filters: UserListFilters,
+  showRoleFilters: boolean
+): FilterField[] => {
+  const fields: FilterField[] = [
+    {
+      kind: 'search',
+      name: 'search',
+      placeholder: t('filterSearchPlaceholder'),
+      ariaLabel: t('filterSearchAriaLabel'),
+      value: filters.search,
+      grow: true,
+    },
+  ];
+  if (showRoleFilters) {
+    fields.push({
+      kind: 'select',
+      name: 'role',
+      ariaLabel: t('filterRoleAriaLabel'),
+      // "unclaimed" is a tab (`role=shadow`), not a role choice.
+      value: filters.role === 'shadow' ? '' : filters.role,
+      options: [
+        { value: '', label: t('filterAllRolesOption') },
+        { value: 'student', label: t('filterStudentsOption') },
+        { value: 'teacher', label: t('filterTeachersOption') },
+        { value: 'admin', label: t('filterAdminsOption') },
+      ],
+    });
+  }
+  return fields;
+};
+
+/** Search + role (admin) in the shared filter form, status tabs as chips below it. Same URL parameters as before. */
+export const UsersListFilters = ({ filters, showRoleFilters = true, count = 0 }: Props) => {
+  const t = useTranslations('Users');
+  const current = activeTabFor(filters);
+  const tabs: StatusTab[] = showRoleFilters
+    ? ['active', 'unclaimed', 'inactive', 'archived']
+    : ['active', 'unclaimed', 'archived'];
+
+  const fields = filterFields(t, filters, showRoleFilters);
+
+  return (
+    <FilterBar>
+      <ListFiltersForm
+        key={`${filters.search ?? ''}|${filters.role ?? ''}`}
+        basePath="/dashboard/users"
+        current={{
+          search: filters.search,
+          role: filters.role,
+          active: filters.active,
+          studentStatus: filters.studentStatus,
+        }}
+        fields={fields}
+      />
+      <FilterChipRow
+        chips={tabs.map((tab) => ({
+          key: tab,
+          href: usersListHref(filtersForTab(filters, tab)),
+          label: t(`tab.${tab}`),
+          isActive: tab === current,
+          count: tab === current ? count : undefined,
+        }))}
+      />
+    </FilterBar>
+  );
+};

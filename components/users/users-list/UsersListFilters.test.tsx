@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { UsersListFiltersForm } from './UsersList.FiltersForm';
+import { UsersListFilters } from './UsersListFilters';
 
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 jest.mock('next/navigation', () => ({
@@ -13,30 +13,31 @@ const roleOptions = () =>
     (o) => o.value
   );
 
-const tabHref = (tab: string) => screen.getByTestId(`users-tab-${tab}`).getAttribute('href');
+const tab = (name: string) => screen.getByRole('button', { name: new RegExp(`^tab\\.${name}`) });
+const tabHref = (name: string) => tab(name).getAttribute('href');
 
-describe('UsersListFiltersForm', () => {
+describe('UsersListFilters', () => {
   it('offers the role list to an admin, without the unclaimed pseudo-role (it is a tab)', () => {
-    render(<UsersListFiltersForm filters={{}} />);
+    render(<UsersListFilters filters={{}} />);
     expect(roleOptions()).toEqual(['', 'student', 'teacher', 'admin']);
   });
 
   it('has no role list for a teacher', () => {
-    render(<UsersListFiltersForm filters={{}} showRoleFilters={false} />);
+    render(<UsersListFilters filters={{}} showRoleFilters={false} />);
     expect(screen.queryByLabelText('filterRoleAriaLabel')).toBeNull();
   });
 
   it('shows the four tabs to an admin and hides "inactive" from a teacher', () => {
-    const { unmount } = render(<UsersListFiltersForm filters={{}} />);
-    expect(screen.getByTestId('users-tab-inactive')).toBeInTheDocument();
+    const { unmount } = render(<UsersListFilters filters={{}} />);
+    expect(tab('inactive')).toBeInTheDocument();
     unmount();
-    render(<UsersListFiltersForm filters={{}} showRoleFilters={false} />);
-    expect(screen.queryByTestId('users-tab-inactive')).toBeNull();
-    expect(screen.getByTestId('users-tab-archived')).toBeInTheDocument();
+    render(<UsersListFilters filters={{}} showRoleFilters={false} />);
+    expect(screen.queryByRole('button', { name: /^tab\.inactive/ })).toBeNull();
+    expect(tab('archived')).toBeInTheDocument();
   });
 
   it('maps tabs onto the existing URL parameters', () => {
-    render(<UsersListFiltersForm filters={{ search: 'ann' }} />);
+    render(<UsersListFilters filters={{ search: 'ann' }} />);
     expect(tabHref('active')).toBe('/dashboard/users?search=ann');
     expect(tabHref('unclaimed')).toBe('/dashboard/users?search=ann&role=shadow');
     expect(tabHref('inactive')).toBe('/dashboard/users?search=ann&active=false');
@@ -44,10 +45,10 @@ describe('UsersListFiltersForm', () => {
   });
 
   it('marks the tab selected by the URL and shows the row count on it only', () => {
-    render(<UsersListFiltersForm filters={{ role: 'shadow' }} count={2} />);
-    expect(screen.getByTestId('users-tab-unclaimed')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('users-tab-active')).not.toHaveAttribute('aria-current');
-    expect(screen.getByTestId('users-tab-unclaimed')).toHaveTextContent('2');
-    expect(screen.getByTestId('users-tab-active')).not.toHaveTextContent('2');
+    render(<UsersListFilters filters={{ role: 'shadow' }} count={2} />);
+    expect(tab('unclaimed')).toHaveAttribute('aria-pressed', 'true');
+    expect(tab('active')).toHaveAttribute('aria-pressed', 'false');
+    expect(tab('unclaimed')).toHaveTextContent('2');
+    expect(tab('active')).not.toHaveTextContent('2');
   });
 });

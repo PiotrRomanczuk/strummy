@@ -2,9 +2,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import type { UserListRow, UserListFilters } from '@/lib/services/users-list-queries';
 import { UsersListHeader } from './UsersList.Header';
-import { UsersListEmpty } from './UsersList.Empty';
-import { UsersListFiltersForm } from './UsersList.FiltersForm';
-import { UsersListTable } from './UsersList.Table';
+import { UsersListFilters } from './users-list/UsersListFilters';
+import { UsersListTable } from './users-list/UsersListTable';
 import { hasAnyFilter } from './users-list.helpers';
 
 type Props = {
@@ -39,29 +38,21 @@ export const UsersList = async ({ rows, filters, isAdmin = false }: Props) => {
   ];
 
   return (
-    <div className="min-h-full bg-[var(--ivory)] px-8 pt-7 pb-16 text-[13px] leading-snug text-[var(--ink)] max-md:px-4 max-md:pt-5">
+    <div className="min-h-full bg-[var(--ivory)] px-4 pt-5 pb-16 text-[13px] leading-[1.4] text-[var(--ink)] md:px-8 md:pt-7">
       <UsersListHeader
         title={isAdmin ? t('listTitle') : t('listTitleStudents')}
         count={rows.length}
         isAdmin={isAdmin}
       />
-
-      <UsersListFiltersForm filters={filters} showRoleFilters={isAdmin} count={rows.length} />
-
-      <div className="overflow-hidden rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
-        {rows.length === 0 ? (
-          <UsersListEmpty hasFilters={hasAnyFilter(filters)} />
-        ) : (
-          <UsersListTable
-            rows={rows}
-            isAdmin={isAdmin}
-            locale={locale}
-            rolesFor={rolesFor}
-            title={isAdmin ? t('listTitle') : t('listTitleStudents')}
-            headers={headers}
-          />
-        )}
-      </div>
+      <UsersListFilters filters={filters} showRoleFilters={isAdmin} count={rows.length} />
+      <UsersListTable
+        rows={rows}
+        isAdmin={isAdmin}
+        locale={locale}
+        rolesFor={rolesFor}
+        headers={headers}
+        hasFilters={hasAnyFilter(filters)}
+      />
     </div>
   );
 };

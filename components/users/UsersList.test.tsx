@@ -48,7 +48,7 @@ const FOUR = [
 ];
 
 const renderList = async (p: Parameters<typeof UsersList>[0]) => render(await UsersList(p));
-const rowOf = (name: string) => screen.getByText(name).closest('[role="row"]') as HTMLElement;
+const rowOf = (name: string) => screen.getByText(name).closest('.ui-row') as HTMLElement;
 
 describe('UsersList', () => {
   it('shows the account state of all four cases', async () => {

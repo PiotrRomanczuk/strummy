@@ -1,37 +1,30 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { InviteTeacherButton } from './InviteTeacherButton';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { Button } from '@/components/ui/button';
 
-const NEW_STUDENT_LINK =
-  'inline-flex h-10 items-center justify-center rounded-lg bg-[var(--ink)] px-4 text-sm font-medium whitespace-nowrap text-[var(--paper)] no-underline max-md:min-h-11';
+import { InviteTeacherButton } from './InviteTeacherButton';
 
 type Props = { title: string; count: number; isAdmin: boolean };
 
-/** Eyebrow, H1, visible count and the header actions ("Zaproś nauczyciela" for admin, "+ Nowy uczeń"). */
+/** Shared list header with the people-list actions ("Zaproś nauczyciela" for admin, "+ Nowy uczeń"). */
 export const UsersListHeader = ({ title, count, isAdmin }: Props) => {
   const t = useTranslations('Users');
   const newStudent = (
-    <Link href="/dashboard/users/new" className={NEW_STUDENT_LINK}>
-      {t('listNewStudentButton')}
-    </Link>
+    <Button asChild>
+      <Link href="/dashboard/users/new">{t('listNewStudentButton')}</Link>
+    </Button>
   );
   return (
-    <div className="mb-[18px] flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
-          {t('listEyebrow')}
-        </div>
-        <h1 className="mt-1 mb-1.5 font-[family-name:var(--serif)] text-[40px] font-normal tracking-[-0.02em] italic max-md:text-[30px]">
-          {title}
-        </h1>
-        <div className="text-[13px] text-[var(--ink-3)]">{t('listCountShown', { count })}</div>
-      </div>
-      {isAdmin ? (
-        <InviteTeacherButton actions={newStudent} />
-      ) : (
-        <div className="flex gap-2">{newStudent}</div>
-      )}
+    <div className="mb-4">
+      <ListPageHeader
+        eyebrow={t('listEyebrow')}
+        title={title}
+        subtitle={t('listCountShown', { count })}
+        extraActions={isAdmin ? <InviteTeacherButton actions={newStudent} /> : newStudent}
+        actionsClassName={isAdmin ? 'contents' : undefined}
+      />
     </div>
   );
 };
