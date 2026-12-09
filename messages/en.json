@@ -393,6 +393,16 @@
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Your session has expired. Sign in again.",
+      "forbidden": "You are not allowed to do this.",
+      "demoAccount": "A demo account cannot save changes.",
+      "invalidInput": "Check what you entered and try again.",
+      "notFound": "This item was not found. Refresh the page.",
+      "conflict": "This item already exists.",
+      "invalidTransition": "This status change is not possible.",
+      "serverError": "Something went wrong. Try again in a moment."
+    },
     "save": "Save",
     "cancel": "Cancel",
     "submit": "Submit Request",
@@ -1762,6 +1772,15 @@
     "tryAgain": "Try again",
     "dashboardLink": "Dashboard",
     "agendaEmpty": "No lessons this month.",
+    "newLesson": "+ New lesson",
+    "legendScheduled": "Scheduled",
+    "legendInProgress": "In progress",
+    "legendCompleted": "Completed",
+    "legendAwaiting": "To confirm",
+    "legendCancelled": "Cancelled",
+    "awaitingBar": "{count, plural, one {# lesson to confirm} other {# lessons to confirm}}",
+    "awaitingBarAction": "Confirm →",
+    "agendaToday": "Today",
     "attendanceTitle": "Lessons held",
     "attendanceSubtitle": "Confirm past lessons. Only lessons that took place count towards a package.",
     "attendanceNothingAwaiting": "Every past lesson this month is confirmed.",
@@ -2001,9 +2020,6 @@
   "Repertoire": {
     "pageTitle": "Repertoire",
     "chordMapLink": "Chord map →",
-    "subtitleSingular": "{count} song in your repertoire",
-    "subtitlePlural": "{count} songs in your repertoire",
-    "emptyState": "Your repertoire is empty. Songs appear here as your teacher assigns them, or you can add them yourself from the library.",
     "practicedMinutes": "{minutes}m practiced",
     "lastPracticed": "last {date}",
     "notesLabel": "My notes",
@@ -2022,8 +2038,16 @@
     "sortRecent": "Recently practised",
     "sortTitle": "Title",
     "sortStage": "Stage",
-    "subtitleFiltered": "{shown} of {total} songs",
-    "emptyFiltered": "No songs match these filters."
+    "subtitleFiltered": "{shown} of {total} {total, plural, one {song} other {songs}}",
+    "emptyFiltered": "No songs match these filters.",
+    "subtitle": "{count, plural, one {# song} other {# songs}} in your repertoire",
+    "emptyTitle": "Your repertoire is empty",
+    "emptyBody": "Songs appear here when your teacher assigns them, or when you pick “I want to learn” in the library.",
+    "libraryButton": "Song library",
+    "clearFilters": "Clear filters",
+    "toggleNotes": "Notes",
+    "sortAriaLabel": "Sort the repertoire",
+    "saveError": "Could not save the note. Please try again."
   },
   "Practice": {
     "pageTitle": "Practice",
@@ -2051,7 +2075,11 @@
     "notesPlaceholder": "What did you work on?",
     "logButton": "Log practice",
     "durationErrorToast": "Enter a duration between 1 and 480 minutes",
-    "loggedToast": "Practice logged"
+    "loggedToast": "Practice logged",
+    "loadError": {
+      "message": "Could not load the practice history.",
+      "retry": "Retry"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# chapter} other {# chapters}}",
@@ -2114,7 +2142,24 @@
     "courseFormPublishLabel": "Publish course",
     "courseFormSavingButton": "Saving...",
     "courseFormCreateButton": "Create Course",
-    "courseFormSaveButton": "Save Changes"
+    "courseFormSaveButton": "Save Changes",
+    "courseListDraftCount": "{count, plural, one {# draft} other {# drafts}}",
+    "courseCardDraftHidden": "hidden from students",
+    "courseDetailStartFirst": "Start with chapter 1",
+    "courseDetailChaptersLabel": "Chapters",
+    "accessManagerHint": "Only the students on this list can see the course.",
+    "accessManagerRevokeButton": "Revoke",
+    "accessManagerRevokeLabel": "Revoke access: {name}",
+    "accessManagerRevokeConfirm": "Revoke?",
+    "accessManagerRevokeYes": "Yes",
+    "accessManagerRevokeCancel": "Cancel",
+    "accessManagerGrantLabel": "Grant access",
+    "accessManagerSelectPlaceholder": "Choose a student",
+    "accessManagerGrantAction": "Grant",
+    "accessManagerNoStudents": "Every student already has access.",
+    "accessManagerGranted": "Access granted: {name}.",
+    "accessManagerRevoked": "Access revoked: {name}.",
+    "accessManagerError": "Could not change access."
   },
   "Skills": {
     "quizTitle": "Chord Quiz",
@@ -2183,6 +2228,8 @@
     "pickMode": "Pick a mode",
     "modeNameTitle": "Name the Chord",
     "modeNameDesc": "See a diagram. Pick its name.",
+    "modeNameTime": "{count} questions · random",
+    "modeFirstRound": "Play your first round",
     "modeReviewTitle": "Review due chords",
     "modeReviewDesc": "Spaced repetition brings the weak ones back.",
     "modeTime": "{minutes} min",
@@ -3398,7 +3445,10 @@
     "countAll": "{count, plural, =0 {No submissions yet} one {# submission from the For teachers form} other {# submissions from the For teachers form}}",
     "countUnhandled": "{count, plural, =0 {Nothing waiting for a reply} one {# waiting for a reply} other {# waiting for a reply}}",
     "filterLabel": "Filter leads",
-    "filter": { "all": "All", "unhandled": "Unhandled" },
+    "filter": {
+      "all": "All",
+      "unhandled": "Unhandled"
+    },
     "column": {
       "date": "Date",
       "name": "Name",
@@ -3414,14 +3464,20 @@
       "converted": "Converted",
       "declined": "Declined"
     },
-    "locale": { "pl": "Polish", "en": "English" },
+    "locale": {
+      "pl": "Polish",
+      "en": "English"
+    },
     "action": {
       "mark": "Mark replied",
       "undo": "Undo",
       "markLabel": "Mark {name} as replied",
       "undoLabel": "Move {name} back to unhandled"
     },
-    "toast": { "replied": "Marked as replied", "reopened": "Moved back to unhandled" },
+    "toast": {
+      "replied": "Marked as replied",
+      "reopened": "Moved back to unhandled"
+    },
     "errors": {
       "invalid": "That lead could not be updated.",
       "forbidden": "Only an admin can do that.",
@@ -4429,9 +4485,13 @@
     "railTitle": "Let's get you <em>set up</em>.",
     "railSubStudent": "Three minutes. We'll have you practising in no time.",
     "railSubTeacher": "Three minutes. We'll have you teaching in no time.",
-    "railProgress": "Step {current} of {total} · ~{seconds}s left",
+    "railProgress": "Step {current} of {total} · about {minutes} min left",
     "stepEyebrow": "Step {current} of {total}",
     "steps": {
+      "password": {
+        "title": "Password",
+        "sub": "Set"
+      },
       "role": {
         "title": "Your role",
         "sub": "Teacher or student"
@@ -4515,7 +4575,23 @@
       "back": "Back",
       "continue": "Continue",
       "finish": "Finish setup",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "retry": "Try again",
+      "laterHint": "You can change this later in settings."
+    },
+    "errors": {
+      "alreadyComplete": "This account has already finished setup.",
+      "dashboardLink": "Go to dashboard",
+      "unauthorized": "Your session has expired. Sign in again to finish setup.",
+      "testAccount": "This action is not available on a test account.",
+      "invalid": "We could not read your answers. Refresh the page and try again.",
+      "failed": "We could not save your answers. Try again."
+    },
+    "boundary": {
+      "title": "We could not load setup",
+      "body": "Refresh the page. Your account is safe, nothing was lost.",
+      "retry": "Try again",
+      "signOut": "Sign out"
     },
     "done": {
       "eyebrow": "All done",
