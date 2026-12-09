@@ -14,50 +14,52 @@ import { FretboardPublicHeader } from './FretboardPublic.Header';
  * way in afterwards. Nothing here is gated: a tool that argues for the product
  * has to be the whole tool.
  */
-export const FretboardPublic = ({ isSignedIn = false }: { isSignedIn?: boolean }) => {
+export const FretboardPublic = ({
+  isSignedIn = false,
+  showLanguage = true,
+}: {
+  isSignedIn?: boolean;
+  showLanguage?: boolean;
+}) => {
   const t = useTranslations('FretboardPublic');
 
   return (
-    <div className="ui-fbp" data-testid="fbp-page">
-      <FretboardPublicHeader isSignedIn={isSignedIn} />
+    <div className="min-h-screen bg-[var(--ivory)] text-[var(--ink)]" data-testid="fbp-page">
+      <FretboardPublicHeader isSignedIn={isSignedIn} showLanguage={showLanguage} />
 
-      <section className="ui-fbp-hero">
-        <span className="ui-fbp-badge" data-testid="fbp-badge">
+      <section className="mx-auto max-w-[1440px] px-4 pt-6 md:px-8 md:pt-9">
+        <span
+          data-testid="fbp-badge"
+          className="inline-block rounded-full bg-[var(--gold-tint)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--gold-2)]"
+        >
           {t('badge')}
         </span>
         <h1
           data-testid="fbp-heading"
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 38,
-            fontWeight: 400,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.05,
-            margin: '10px 0 8px',
-          }}
+          className="mt-3 mb-0 font-[family-name:var(--serif)] text-[28px] leading-[1.04] font-normal tracking-[-0.03em] md:text-[40px]"
         >
           {t('heading')}
         </h1>
         <p
           data-testid="fbp-lede"
-          style={{
-            margin: 0,
-            maxWidth: 640,
-            fontSize: 15,
-            lineHeight: 1.6,
-            color: 'var(--ink-3)',
-          }}
+          className="mt-2.5 mb-0 max-w-[760px] text-[15px] leading-relaxed text-[var(--ink-3)] md:text-[15.5px]"
         >
           {t('lede')}
         </p>
       </section>
 
-      <Fretboard variant="public" />
+      <div className="pb-10">
+        <Fretboard variant="public" />
+      </div>
 
       <FretboardPublicCta isSignedIn={isSignedIn} />
 
-      <footer className="ui-fbp-footer" data-testid="fbp-footer">
-        {t('footer')}
+      <footer
+        data-testid="fbp-footer"
+        className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-2 px-4 pt-3.5 pb-10 text-xs text-[var(--ink-4)] md:px-8"
+      >
+        <span>{t('footer')}</span>
+        <span>strummy.online</span>
       </footer>
     </div>
   );

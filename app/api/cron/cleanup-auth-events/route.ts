@@ -22,6 +22,17 @@ const log = createLogger('cron:cleanup-auth-events');
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * A failed run answers 500 so the scheduler and monitoring see it. The body
+ * keeps `success: false`: the dispatcher reads the JSON, not the status.
+ */
+function failure(error: string) {
+  return NextResponse.json(
+    { success: false, error, timestamp: new Date().toISOString() },
+    { status: 500 }
+  );
+}
+
 export async function GET(request: Request) {
   const authError = verifyCronSecret(request);
   if (authError) return authError;
@@ -54,15 +65,8 @@ export async function GET(request: Request) {
         });
       }
 
-      log.error('Failed to delete expired auth events', error);
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Database deletion failed',
-          timestamp: new Date().toISOString(),
-        },
-        { status: 200 }
-      );
+      log.error('Failed to delete expired auth events', error, { code: error.code });
+      return failure('Database deletion failed');
     }
 
     const deletedCount = (data as unknown[] | null)?.length ?? 0;
@@ -82,6 +86,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     log.error('Unexpected error during auth events cleanup', error);
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 200 });
+    return failure('Internal server error');
   }
 }

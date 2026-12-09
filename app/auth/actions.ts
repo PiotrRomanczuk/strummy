@@ -23,7 +23,10 @@ import {
   logSignupSuccess,
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+// No address in any message or context: the auth_events log keeps who tried.
+const log = createLogger('auth');
 
 /**
  * What the forms show when the auth provider fails in a way they have no
@@ -59,7 +62,7 @@ export async function signIn(email: string, password: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'login');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for login: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'signIn' });
     logSigninRateLimited(email);
     return rateLimitError('login', rateLimit.retryAfter!);
   }
@@ -137,7 +140,7 @@ export async function signUp(
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for signup: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'signUp' });
     return rateLimitError('sign-up', rateLimit.retryAfter!);
   }
 
@@ -186,7 +189,7 @@ export async function resendVerificationEmail(email: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for resend email: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'resendVerificationEmail' });
     return rateLimitError('resend', rateLimit.retryAfter!);
   }
 
@@ -215,9 +218,10 @@ export async function resetPassword(email: string) {
   const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
 
   if (!rateLimit.allowed) {
-    logger.warn(
-      `[Auth] Rate limit exceeded for password reset: ${email}, retry after ${rateLimit.retryAfter}s`
-    );
+    log.warn('Rate limit exceeded', {
+      action: 'resetPassword',
+      retryAfter: rateLimit.retryAfter,
+    });
     return rateLimitError('password reset', rateLimit.retryAfter!);
   }
 
@@ -231,7 +235,9 @@ export async function resetPassword(email: string) {
   const origin = headersList.get('origin') || process.env.NEXT_PUBLIC_SITE_URL;
 
   if (!origin) {
-    logger.error('[Auth] Could not determine origin for password reset redirect');
+    log.error('Could not determine origin for password reset redirect', undefined, {
+      action: 'resetPassword',
+    });
     return { error: 'Configuration error: Could not determine site origin' };
   }
 
@@ -242,7 +248,7 @@ export async function resetPassword(email: string) {
   });
 
   if (error) {
-    logger.error(`[Auth] Password reset failed for ${email}`, error);
+    log.error('Password reset failed', error, { action: 'resetPassword' });
     logPasswordResetFailed(email, error.message);
     return { error: UNEXPECTED_ERROR };
   }
