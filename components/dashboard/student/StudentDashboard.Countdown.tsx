@@ -78,7 +78,7 @@ export async function StudentCountdown({ lesson, week, now }: Props) {
         </div>
         <Button
           asChild
-          className="bg-[var(--gold)] text-[#1a1613] hover:bg-[var(--gold-2)] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+          className="bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-2)] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
         >
           <Link href="/dashboard/practice">{t('startPractice')}</Link>
         </Button>
