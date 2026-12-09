@@ -3,32 +3,17 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-const noteTextStyle: React.CSSProperties = {
-  fontFamily: 'var(--sans)',
-  fontSize: 12,
-  color: 'var(--ink-4)',
-  marginTop: 4,
-  whiteSpace: 'pre-wrap',
-};
-
-const smallActionStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '.08em',
-  color: 'var(--gold-2)',
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  marginTop: 4,
-  cursor: 'pointer',
-};
+const SMALL_ACTION =
+  'mt-1 cursor-pointer border-0 bg-transparent p-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--gold-2)] disabled:cursor-not-allowed disabled:opacity-60';
 
 /** The read path — what a student sees. Renders nothing when there is no note. */
 export const SkillNoteText = ({ note }: { note: string | null | undefined }) => {
   if (!note) return null;
   return (
-    <div style={noteTextStyle} data-testid="skill-note-text">
+    <div
+      className="mt-1 text-xs whitespace-pre-wrap text-[var(--ink-3)]"
+      data-testid="skill-note-text"
+    >
       {note}
     </div>
   );
@@ -64,7 +49,7 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           // is: a level renders 20+ rows, and twenty identical "Add note"
           // buttons tell a screen-reader user nothing about which skill.
           aria-label={`${note ? t('skillNoteEdit') : t('skillNoteAdd')}: ${skillName}`}
-          style={smallActionStyle}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => {
             setDraft(note ?? '');
@@ -78,7 +63,7 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
   }
 
   return (
-    <div style={{ marginTop: 6 }} data-testid="skill-note-editor">
+    <div className="mt-1.5" data-testid="skill-note-editor">
       <textarea
         aria-label={`${t('skillNoteLabel')}: ${skillName}`}
         value={draft}
@@ -87,23 +72,13 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
         disabled={isSaving}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={t('skillNotePlaceholder')}
-        style={{
-          width: '100%',
-          fontFamily: 'var(--sans)',
-          fontSize: 12,
-          color: 'var(--ink-2)',
-          background: 'var(--card)',
-          border: '1px solid var(--rule)',
-          borderRadius: 6,
-          padding: '6px 8px',
-          resize: 'vertical',
-        }}
+        className="w-full resize-y rounded-md border border-[var(--rule)] bg-[var(--card)] px-2 py-1.5 text-xs text-[var(--ink-2)]"
       />
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div className="flex gap-3">
         <button
           type="button"
           aria-label={`${t('skillNoteSave')}: ${skillName}`}
-          style={smallActionStyle}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => {
             onSave(draft);
@@ -115,7 +90,7 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
         <button
           type="button"
           aria-label={`${t('skillNoteCancel')}: ${skillName}`}
-          style={{ ...smallActionStyle, color: 'var(--ink-4)' }}
+          className={`${SMALL_ACTION} !text-[var(--ink-4)]`}
           disabled={isSaving}
           onClick={() => setIsOpen(false)}
         >

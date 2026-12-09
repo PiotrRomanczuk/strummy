@@ -56,14 +56,7 @@ export const LevelTabs = ({
 export const ErrorNote = ({ message }: { message: string | null }) => {
   if (!message) return null;
   return (
-    <div
-      style={{
-        padding: '0 22px 16px',
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        color: 'var(--danger, #b3452e)',
-      }}
-    >
+    <div role="alert" className="px-4 pb-4 font-mono text-[11px] text-[var(--danger)] sm:px-6">
       {message}
     </div>
   );
