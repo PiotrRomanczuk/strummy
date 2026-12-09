@@ -1,13 +1,19 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { formatLessonDateTime } from '@/components/lessons/lesson-format.helpers';
+import { lessonStatusLabel } from '@/components/lessons/detail/LessonDetailPrimitives';
 
 export type RevisionHistoryEntry = {
   id: string;
@@ -21,6 +27,34 @@ export type RevisionHistoryEntry = {
   notes?: string | null;
 };
 
+type Translate = (key: string, values?: Record<string, string>) => string;
+
+const statusOf = (data: Record<string, unknown> | null | undefined): string | null =>
+  typeof data?.status === 'string' ? data.status : null;
+
+/** Known lesson statuses read from the translations; any other value is shown as stored. */
+const statusText = (status: string, t: Translate): string => {
+  const label = lessonStatusLabel(status, (key) => t(key));
+  return label === status ? status.replace(/_/g, ' ') : label;
+};
+
+/**
+ * One line describing the change, without a data diff. Known change types
+ * come from the translations; an unknown one keeps the label the query gave.
+ */
+const describeChange = (entry: RevisionHistoryEntry, t: Translate): string => {
+  if (entry.changeType === 'created') return t('historyCreated');
+  const next = statusOf(entry.newData);
+  if (entry.changeType === 'status_changed' && next) {
+    const previous = statusOf(entry.previousData);
+    return previous
+      ? t('historyStatusFromTo', { from: statusText(previous, t), to: statusText(next, t) })
+      : t('historyStatusChanged', { to: statusText(next, t) });
+  }
+  return entry.label;
+};
+
+/** "Historia zmian": a timeline of what changed, who changed it and when. */
 export function RevisionHistoryModal({
   history,
   triggerButton,
@@ -28,105 +62,57 @@ export function RevisionHistoryModal({
   history: RevisionHistoryEntry[];
   triggerButton: React.ReactNode;
 }) {
+  const t = useTranslations('Lessons') as Translate;
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>{triggerButton}</DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Revision History</DialogTitle>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="max-h-[80vh] gap-0 overflow-y-auto rounded-[14px] border-[var(--rule)] bg-[var(--card)] p-6 text-[var(--ink)] sm:max-w-[440px]"
+      >
+        <DialogHeader className="flex-row items-center justify-between gap-3">
+          <DialogTitle className="font-[family-name:var(--serif)] text-[22px] font-normal">
+            {t('historyTitle')}
+          </DialogTitle>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="sm">
+              {t('historyClose')}
+            </Button>
+          </DialogClose>
         </DialogHeader>
-        <div
-          data-testid="revision-history-list"
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}
-        >
-          {history.length === 0 && (
-            <div style={{ fontSize: 13, color: 'var(--ink-4)', fontStyle: 'italic' }}>
-              No history available.
-            </div>
-          )}
-          {history.map((entry) => (
-            <div
-              key={entry.id}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-                paddingBottom: 12,
-                borderBottom: '1px solid var(--rule)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 500 }}>
-                    {entry.label}
-                  </span>
-                  {entry.changedByName ? (
-                    <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                      by {entry.changedByName}
-                    </span>
-                  ) : entry.changedBy ? (
-                    <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                      by {entry.changedBy}
-                    </span>
-                  ) : null}
-                </div>
+        {history.length === 0 ? (
+          <p data-testid="revision-history-empty" className="mt-4 text-[13px] text-[var(--ink-3)]">
+            {t('historyEmpty')}
+          </p>
+        ) : (
+          <ol
+            data-testid="revision-history-list"
+            className="m-0 mt-4 flex list-none flex-col gap-4 border-l border-[var(--rule)] p-0 pl-4"
+          >
+            {history.map((entry) => (
+              <li key={entry.id} className="relative">
                 <span
-                  style={{
-                    fontSize: 11,
-                    fontFamily: 'var(--mono)',
-                    color: 'var(--ink-4)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {new Date(entry.changedAt).toLocaleString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-
-              {(entry.previousData || entry.newData) && (
-                <div
-                  style={{
-                    background: 'rgba(0,0,0,0.03)',
-                    padding: 8,
-                    borderRadius: 4,
-                    fontSize: 11,
-                    fontFamily: 'var(--mono)',
-                    overflowX: 'auto',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {entry.previousData && (
-                    <div style={{ color: 'var(--danger)', marginBottom: 4 }}>
-                      - {JSON.stringify(entry.previousData)}
-                    </div>
-                  )}
-                  {entry.newData && (
-                    <div style={{ color: 'var(--success)' }}>+ {JSON.stringify(entry.newData)}</div>
-                  )}
+                  aria-hidden="true"
+                  className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-[var(--gold-2)]"
+                />
+                <div className="text-[13.5px] font-medium text-[var(--ink)]">
+                  {describeChange(entry, t)}
                 </div>
-              )}
-
-              {entry.notes && (
-                <div style={{ fontSize: 12, color: 'var(--ink-2)', fontStyle: 'italic' }}>
-                  {entry.notes}
+                <div className="text-[12.5px] text-[var(--ink-3)]">
+                  {entry.changedByName ? `${entry.changedByName} · ` : ''}
+                  {formatLessonDateTime(entry.changedAt, locale)}
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+                {entry.notes && (
+                  <div className="mt-1 text-[12.5px] italic text-[var(--ink-2)]">{entry.notes}</div>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
       </DialogContent>
     </Dialog>
   );
