@@ -3,11 +3,9 @@
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import type { SearchResult } from './SongForm.SpotifyAccelerator';
 import { SpotifyMatchCard } from './SongForm.SpotifyAccelerator.Match';
-
-const GREEN = 'var(--brand-spotify)';
-const greenAlpha = (pct: number) => `color-mix(in oklab, ${GREEN} ${pct}%, transparent)`;
 
 type Props = {
   query: string;
@@ -19,7 +17,7 @@ type Props = {
   onSelect: (r: SearchResult) => void;
 };
 
-/** Claude Design "Spotify accelerator" card: green wash, search row, matched result. */
+/** Design v2 "Znajdź w Spotify" card: search row, results with "Użyj", the matched track. */
 export const SpotifyAcceleratorView = ({
   query,
   matched,
@@ -31,144 +29,65 @@ export const SpotifyAcceleratorView = ({
 }: Props) => {
   const t = useTranslations('Songs');
   return (
-    <div
-      className="ui-spotify-acc"
-      style={{
-        background: `linear-gradient(180deg, ${greenAlpha(10)} 0%, var(--card) 80%)`,
-        border: `1px solid ${greenAlpha(25)}`,
-        borderRadius: 14,
-        padding: '16px 20px',
-        marginBottom: 22,
-      }}
-    >
-      <div
-        className="ui-spotify-acc-head"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}
-      >
-        <span
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            background: GREEN,
-            boxShadow: `0 0 0 3px ${greenAlpha(13)}`,
-          }}
-        />
-        <span
-          style={{
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.14em',
-            color: GREEN,
-            fontWeight: 600,
-          }}
-        >
-          {t('formSpotifyAcceleratorTitle')}
-        </span>
-        <span style={{ fontSize: 11, color: 'var(--ink-4)', fontStyle: 'italic' }}>
-          {t('formSpotifyAcceleratorSub')}
-        </span>
+    <div className="ui-spotify-acc mb-4 rounded-xl border border-border bg-card p-4">
+      <div className="ui-spotify-acc-head mb-2.5 flex items-center gap-2 text-sm">
+        <span aria-hidden="true" className="size-2 rounded-full bg-[var(--brand-spotify)]" />
+        <b>{t('formSpotifyAcceleratorTitle')}</b>
+        <span className="text-muted-foreground">{t('formSpotifyAcceleratorSub')}</span>
       </div>
-      <div style={{ display: 'flex', gap: 10 }}>
-        <label
-          className="ui-spotify-acc-field"
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '10px 14px',
-            background: 'var(--card)',
-            border: '1px solid var(--rule)',
-            borderRadius: 8,
-          }}
-        >
-          <Search size={14} strokeWidth={1.6} color="var(--ink-4)" aria-hidden="true" />
+      <div className="flex gap-2.5">
+        <label className="ui-spotify-acc-field flex min-h-11 flex-1 items-center gap-2.5 rounded-lg border border-input bg-background px-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+          <Search
+            size={14}
+            strokeWidth={1.6}
+            className="text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             value={matched ? `${matched.name} — ${matched.artist}` : query}
             onChange={(e) => onQuery(e.target.value)}
             placeholder={t('formSpotifySearchPlaceholder')}
             aria-label={t('formSpotifySearchPlaceholder')}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: 'none',
-              outline: 'none',
-              background: 'transparent',
-              fontSize: 14,
-              color: 'var(--ink-2)',
-              fontFamily: 'var(--sans)',
-            }}
+            className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
           />
-          {matched && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: GREEN }}>
-              ✓ {t('formSpotifyMatched')}
-            </span>
-          )}
           {isSearching && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
+            <span className="font-mono text-[11px] text-muted-foreground">
               {t('formSpotifySearchingLabel')}
             </span>
           )}
         </label>
         {matched && (
-          <button
-            type="button"
-            onClick={onReset}
-            style={{
-              padding: '10px 16px',
-              background: GREEN,
-              color: 'var(--on-accent)',
-              border: 'none',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
+          <Button type="button" variant="secondary" onClick={onReset}>
             {t('formSpotifySearchAgainButton')}
-          </button>
+          </Button>
         )}
       </div>
       {results.length > 0 && (
-        <div
-          style={{
-            marginTop: 10,
-            background: 'var(--card)',
-            border: '1px solid var(--rule)',
-            borderRadius: 8,
-            overflow: 'hidden',
-          }}
-        >
+        <ul className="mt-2.5 overflow-hidden rounded-lg border border-border">
           {results.slice(0, 6).map((r) => (
-            <button
-              type="button"
-              key={r.id}
-              onClick={() => onSelect(r)}
-              className="ui-row"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                width: '100%',
-                padding: '8px 12px',
-                border: 'none',
-                borderBottom: '1px solid var(--rule)',
-                background: 'transparent',
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontFamily: 'var(--sans)',
-              }}
-            >
-              {r.coverUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- tiny 3rd-party thumbnail in a search dropdown
-                <img src={r.coverUrl} alt="" width={28} height={28} style={{ borderRadius: 4 }} />
-              )}
-              <span style={{ fontSize: 13 }}>{r.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--ink-4)' }}>— {r.artist}</span>
-            </button>
+            <li key={r.id} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                onClick={() => onSelect(r)}
+                className="ui-row flex min-h-11 w-full cursor-pointer items-center gap-2.5 bg-transparent px-3 py-2 text-left hover:bg-accent"
+              >
+                {r.coverUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element -- tiny 3rd-party thumbnail in a search dropdown
+                  <img src={r.coverUrl} alt="" width={28} height={28} className="rounded" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium">{r.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[r.artist, r.release_date?.slice(0, 4)].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className="rounded-[7px] border border-border px-3 py-1 text-[12.5px] font-medium">
+                  {t('formSpotifyUse')}
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       {matched && <SpotifyMatchCard matched={matched} />}
     </div>

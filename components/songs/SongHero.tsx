@@ -23,6 +23,8 @@ type Props = {
   studentCount?: number;
   /** A student who may pick songs: where the song stands in their repertoire. Omitted for everyone else. */
   wantToLearn?: WantToLearnState;
+  /** Admin only: setSongOfTheWeek and its RLS refuse teachers. */
+  canSetSongOfTheWeek?: boolean;
 };
 
 /**
@@ -35,6 +37,7 @@ export const SongHero = async ({
   canOpenCard = canEdit,
   studentCount,
   wantToLearn,
+  canSetSongOfTheWeek = false,
 }: Props) => {
   const t = await getTranslations('Songs');
   const d = await getTranslations('Songs.detailPage');
@@ -96,8 +99,10 @@ export const SongHero = async ({
         <SongHeroTiming song={song} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {/* The main action: on a phone it sticks to the bottom of the screen. */}
-        <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:[&>*]:flex-1">
+        {/* The main action: on a phone it sticks to the bottom of the screen. The dashboard has no
+            bottom nav (AppShell passes /dashboard through), so the bar sits on the edge; SongDetail
+            pads the page so the last card clears it. */}
+        <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] max-md:[&>*]:flex-1">
           {canEdit ? (
             <SongHeroEditLink songId={song.id} />
           ) : wantToLearn?.kind === 'absent' ? (
@@ -108,7 +113,12 @@ export const SongHero = async ({
         </div>
         {canEdit && canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
-          <SongHeroHeaderActions songId={song.id} songTitle={title} studentCount={studentCount} />
+          <SongHeroHeaderActions
+            songId={song.id}
+            songTitle={title}
+            studentCount={studentCount}
+            canSetSongOfTheWeek={canSetSongOfTheWeek}
+          />
         )}
         {wantToLearn && wantToLearn.kind !== 'absent' && (
           <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
