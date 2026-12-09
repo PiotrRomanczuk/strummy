@@ -1,3 +1,4 @@
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { syncLessonDeletion } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import type { UserProfile, SupabaseClient } from './types';
@@ -13,6 +14,11 @@ export async function deleteLessonHandler(
 
   if (!validateMutationPermission(profile)) {
     return { error: 'Only admins and teachers can delete lessons', status: 403 };
+  }
+  // Only the lesson's own teacher (or an admin); another teacher's lesson is
+  // "not found", as RLS would answer. Checked before any side effect.
+  if (!(await lessonEditableBy(supabase, profile, id))) {
+    return { error: 'Lesson not found', status: 404 };
   }
 
   await syncLessonDeletion(supabase, id);
