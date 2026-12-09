@@ -41,3 +41,7 @@ export const formatAdded = (iso: string | null, locale = 'en'): string => {
     day: 'numeric',
   });
 };
+
+/** Tailwind form of `titleMetaStyle`: the category · year kicker under a row title. */
+export const titleMetaClass =
+  'mt-0.5 block truncate font-[family-name:var(--mono)] text-[11px] tracking-[.06em] text-[var(--ink-4)] uppercase';

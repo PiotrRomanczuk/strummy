@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import type { Song } from '@/components/songs/types';
@@ -9,7 +8,9 @@ import { DataList } from '@/components/shared/DataList';
 import { ListPagination } from '@/components/shared/ListPagination';
 
 import { SongsListCategoryTabs } from './SongsList.CategoryTabs';
+import { SongsListEmpty } from './SongsList.Empty';
 import { SongsListFiltersBar } from './SongsList.Filters';
+import { SongsListHeading } from './SongsList.Heading';
 import { songsColumns } from './SongsList.Header';
 import { SongsListPanel } from './SongsList.Panel';
 import { SongRow } from './SongsList.Row';
@@ -30,47 +31,6 @@ type Props = {
   canPickToLearn?: boolean;
   /** Song ids already in the viewer's repertoire — one query, not one per row. */
   repertoireSongIds?: Set<string>;
-};
-
-const EmptyState = ({
-  filters,
-  emptyNoMatch,
-  emptyNoSongs,
-  clearLabel,
-}: {
-  filters: SongsListFilters;
-  emptyNoMatch: string;
-  emptyNoSongs: string;
-  clearLabel: string;
-}) => {
-  const hasFilters = Boolean(
-    filters.search || filters.level || filters.key || filters.author || filters.category
-  );
-  return (
-    <div
-      style={{
-        padding: '48px 24px',
-        textAlign: 'center',
-        color: 'var(--ink-4)',
-        fontStyle: 'italic',
-        fontFamily: 'var(--serif)',
-        fontSize: 15,
-      }}
-    >
-      {hasFilters ? emptyNoMatch : emptyNoSongs}
-      {/* An empty result needs a way out, not just a diagnosis. */}
-      {hasFilters && (
-        <div className="mt-4 font-[family-name:var(--sans)] not-italic">
-          <Link
-            href="/dashboard/songs"
-            className="inline-flex h-9 items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3.5 text-[13px] text-[var(--ink-2)] no-underline"
-          >
-            {clearLabel}
-          </Link>
-        </div>
-      )}
-    </div>
-  );
 };
 
 export const SongsList = async ({
@@ -95,25 +55,16 @@ export const SongsList = async ({
   const isCompact = Boolean(selectedSong);
 
   return (
-    <div
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-        padding: '28px 32px 64px',
-      }}
-    >
-      <SongsListFiltersBar
+    <div className="min-h-full bg-[var(--ivory)] px-4 pt-5 pb-16 text-[13px] leading-[1.4] text-[var(--ink)] md:px-8 md:pt-7">
+      <SongsListHeading
         total={total}
-        canCreate={canCreate}
-        breakdown={breakdown}
         filters={filters}
+        canCreate={canCreate}
         canRequest={canPickToLearn}
       />
-      <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <SongsListFiltersBar breakdown={breakdown} filters={filters} />
+      <div className="flex items-start gap-5">
+        <div className="min-w-0 flex-1">
           {/* The tab strip is the table's top edge, so it lives in the list
               column: with the detail panel open it stays as wide as the table. */}
           <SongsListCategoryTabs categories={categories} total={total} filters={filters} />
@@ -122,14 +73,7 @@ export const SongsList = async ({
             template={SONGS_TEMPLATE(canPickToLearn, isCompact)}
             attached={categories.length > 0}
             dense
-            empty={
-              <EmptyState
-                filters={filters}
-                emptyNoMatch={t('emptyNoMatch')}
-                emptyNoSongs={t('emptyNoSongs')}
-                clearLabel={t('clearFilters')}
-              />
-            }
+            empty={<SongsListEmpty filters={filters} canCreate={canCreate} />}
           >
             {songs.map((song) => (
               <SongRow
