@@ -94,7 +94,7 @@ test.describe('Lesson repeat-weekly', { tag: ['@teacher', '@lessons'] }, () => {
     await expect(page.getByTestId('lesson-repeat-weeks-select')).toBeVisible();
     await page.getByTestId('lesson-repeat-weeks-select').selectOption('4');
 
-    await page.getByRole('button', { name: 'Schedule lesson' }).click();
+    await page.getByRole('button', { name: 'Schedule 4 lessons' }).click();
 
     // Recurring create has no single lessonId to land on — back to the list.
     await page.waitForURL(/\/dashboard\/lessons$/, { timeout: 20_000 });

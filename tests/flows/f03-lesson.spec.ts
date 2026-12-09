@@ -79,7 +79,7 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
     await page.getByTestId('lesson-repeat-weekly-checkbox').click();
     await expect(page.getByTestId('lesson-repeat-weeks-select')).toBeVisible();
     await page.getByTestId('lesson-repeat-weeks-select').selectOption('4');
-    await page.getByRole('button', { name: 'Schedule lesson' }).click();
+    await page.getByRole('button', { name: 'Schedule 4 lessons' }).click();
     // A series has no single lesson to land on: back to the list.
     await page.waitForURL(/\/dashboard\/lessons$/, { timeout: 30_000 });
 
