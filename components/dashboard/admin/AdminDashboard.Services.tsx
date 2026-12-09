@@ -91,13 +91,14 @@ export function AdminServicesCard() {
       </div>
       <div className="flex items-center justify-between px-5 py-1 md:py-2.5">
         {services && !isExpanded && ok > 0 && (
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => setIsExpanded(true)}
-            className={cn(adminLinkClass, 'min-h-11 md:hidden')}
+            className={cn(adminLinkClass, 'h-auto min-h-11 p-0 md:hidden')}
           >
             {t('showAll', { count: services.length })}
-          </button>
+          </Button>
         )}
         <Link
           href="/dashboard/logs"
