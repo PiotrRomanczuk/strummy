@@ -2,30 +2,18 @@
 
 import { useTranslations } from 'next-intl';
 
+import { FieldMessage } from '@/components/ui/label';
 import { LEVEL_LABEL_KEYS } from '@/components/shared/level-label.helpers';
 import { LYRICS_MAX_LENGTH } from '@/schemas/CommonSchema';
 
 import type { UltimateGuitarDraft } from './ultimate-guitar.types';
 
-const rowLabelStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-4)',
-  textTransform: 'uppercase',
-  letterSpacing: '.12em',
-  minWidth: 92,
-};
-const rowValueStyle: React.CSSProperties = {
-  fontFamily: 'var(--sans)',
-  fontSize: 13,
-  color: 'var(--ink)',
-  overflowWrap: 'anywhere',
-};
-
 const Row = ({ label, value }: { label: string; value: string }) => (
-  <div style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '3px 0' }}>
-    <span style={rowLabelStyle}>{label}</span>
-    <span style={rowValueStyle}>{value}</span>
+  <div className="flex items-baseline gap-3 py-0.5">
+    <span className="min-w-[92px] font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+      {label}
+    </span>
+    <span className="text-[13px] [overflow-wrap:anywhere]">{value}</span>
   </div>
 );
 
@@ -42,17 +30,8 @@ export const SongFormUltimateGuitarImportSummary = ({ draft }: { draft: Ultimate
   const isTabOverLimit = body.length > LYRICS_MAX_LENGTH;
 
   return (
-    <div style={{ marginTop: 12 }}>
-      <div
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--gold-2)',
-          textTransform: 'uppercase',
-          letterSpacing: '.12em',
-          marginBottom: 6,
-        }}
-      >
+    <div className="mt-3">
+      <div className="mb-1.5 font-mono text-[11px] tracking-[0.12em] text-gold-ink uppercase">
         {t('ugImportFoundHeading')}
       </div>
       {draft.title && <Row label={t('formLabelTitle')} value={draft.title} />}
@@ -77,22 +56,14 @@ export const SongFormUltimateGuitarImportSummary = ({ draft }: { draft: Ultimate
         />
       )}
       {isTabPage && (
-        <p className="mt-2 text-xs leading-normal text-[var(--ink-3)]">
+        <p className="mt-2 text-xs leading-normal text-muted-foreground">
           {t('ugImportTabPageNote')}
         </p>
       )}
       {isTabOverLimit && (
-        <div
-          style={{
-            marginTop: 8,
-            fontSize: 12,
-            lineHeight: 1.5,
-            color: 'var(--danger)',
-            fontFamily: 'var(--sans)',
-          }}
-        >
+        <FieldMessage tone="error" role="alert" className="mt-2 leading-normal">
           {t('ugImportTabTooLong', { max: LYRICS_MAX_LENGTH.toLocaleString() })}
-        </div>
+        </FieldMessage>
       )}
       {draft.ultimateGuitarLink && (
         <Row label={t('formLabelUltimateGuitar')} value={draft.ultimateGuitarLink} />

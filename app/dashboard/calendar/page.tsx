@@ -2,16 +2,14 @@ import '@/app/design-tokens.css';
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { addDays, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from 'date-fns';
 import { redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
 
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getLessonsInRange } from '@/lib/services/lessons-queries';
+import { countPendingConflicts } from '@/lib/services/sync-conflict-queries';
+import { CalendarPageAside } from '@/components/lessons/CalendarPage.Aside';
+import { CalendarPageHeader } from '@/components/lessons/CalendarPage.Header';
 import { MonthCalendar } from '@/components/lessons/MonthCalendar';
-import { AttendanceReview } from '@/components/lessons/attendance/AttendanceReview';
-import { HistoricalCalendarSync } from '@/components/lessons/integrations/HistoricalCalendarSync';
-import { CalendarWebhookControl } from '@/components/lessons/integrations/CalendarWebhookControl';
-import { IntegrationsSection } from '@/components/settings/IntegrationsSection';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -43,8 +41,24 @@ function parseMonth(value: string | string[] | undefined, fallback: Date): Date 
   return fallback;
 }
 
+/** user_integrations is keyed by the auth id on purpose (lessons use profile ids). */
+/** Google link (keyed by the auth id) and, only when linked, the sync conflicts waiting for review. */
+async function loadIntegrationState(authUserId: string, profileId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('user_integrations')
+    .select('user_id')
+    .eq('user_id', authUserId)
+    .eq('provider', 'google')
+    .maybeSingle();
+  const isGoogleConnected = Boolean(data);
+  const pendingConflictsCount = isGoogleConnected
+    ? await countPendingConflicts(supabase, profileId)
+    : null;
+  return { isGoogleConnected, pendingConflictsCount };
+}
+
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
-  const t = await getTranslations('Calendar');
   const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/calendar');
@@ -69,90 +83,25 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   // Integrations (Google Calendar, Spotify) belong to staff; a student only sees their lessons.
   const isStaff = isTeacher || isAdmin;
-  const supabase = await createClient();
-  const { data: googleIntegration } = isStaff
-    ? await supabase
-        .from('user_integrations')
-        .select('user_id')
-        .eq('user_id', user.id)
-        .eq('provider', 'google')
-        .maybeSingle()
-    : { data: null };
-
-  const isGoogleConnected = Boolean(googleIntegration);
+  const integrations = isStaff
+    ? await loadIntegrationState(user.id, profileId)
+    : { isGoogleConnected: false, pendingConflictsCount: null };
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      <div
-        style={{
-          background: 'var(--ivory)',
-          color: 'var(--ink)',
-          minHeight: '100%',
-          padding: '28px 32px 64px',
-        }}
-      >
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div>
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--ink-4)',
-                textTransform: 'uppercase',
-                letterSpacing: '.16em',
-              }}
-            >
-              {t('toolsEyebrow')}
-            </div>
-            <h1
-              style={{
-                margin: '4px 0 6px',
-                fontFamily: 'var(--serif)',
-                fontWeight: 400,
-                fontSize: 40,
-                letterSpacing: '-0.02em',
-                fontStyle: 'italic',
-              }}
-            >
-              {t('pageTitle')}
-            </h1>
-            <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>{t('pageSubtitle')}</p>
+      <div className="min-h-full bg-[var(--ivory)] px-4 pb-16 pt-7 text-[var(--ink)] md:px-8">
+        <div className="mx-auto max-w-[1280px] space-y-5">
+          <CalendarPageHeader canCreate={isStaff} />
+          <div
+            className={
+              isStaff ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]' : 'max-w-5xl'
+            }
+          >
+            <MonthCalendar lessons={lessons} month={month} now={now} showStudent={isStaff} />
+            {isStaff && (
+              <CalendarPageAside lessons={lessons} month={month} now={now} {...integrations} />
+            )}
           </div>
-
-          <MonthCalendar
-            lessons={lessons}
-            month={month}
-            now={now}
-            showStudent={isTeacher || isAdmin}
-          />
-
-          {(isTeacher || isAdmin) && <AttendanceReview lessons={lessons} month={month} now={now} />}
-
-          {isStaff && <IntegrationsSection isGoogleConnected={isGoogleConnected} />}
-
-          {isStaff && isGoogleConnected && (
-            <>
-              <CalendarWebhookControl />
-              <HistoricalCalendarSync />
-            </>
-          )}
-
-          {isStaff && !isGoogleConnected && (
-            <div
-              style={{
-                border: '1px dashed var(--rule)',
-                borderRadius: 10,
-                padding: 32,
-                textAlign: 'center',
-                color: 'var(--ink-4)',
-                fontStyle: 'italic',
-                fontFamily: 'var(--serif)',
-                fontSize: 14,
-              }}
-            >
-              {t('connectPrompt')}
-            </div>
-          )}
         </div>
       </div>
     </div>

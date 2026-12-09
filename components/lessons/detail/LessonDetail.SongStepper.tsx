@@ -1,32 +1,39 @@
 'use client';
 
-import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { updateLessonSongStatus } from '@/app/dashboard/lessons/actions';
 import {
   STAGES,
   STAGE_COLOR,
   stageLabelKey,
   type StageKey,
 } from '@/components/songs/SongPrimitives';
-
-const isStageKey = (value: string | null): value is StageKey =>
-  value != null && STAGES.some((stage) => stage.key === value);
+import { cn } from '@/lib/utils';
+import { useSongStage } from './useSongStage';
 
 type Props = {
   lessonId: string;
   songId: string;
   initialStatus: string | null;
   readOnly: boolean;
-  /** Mobile mockup: segments only, no stage names underneath. */
+  /** Mobile mockup: segments only, no stage names. */
   hideLabels?: boolean;
 };
 
+const chipTone = (idx: number, activeIdx: number): string => {
+  if (idx === activeIdx) {
+    return 'bg-[var(--gold-dim)] font-semibold text-[var(--ink)] ring-1 ring-[var(--gold)]';
+  }
+  return idx < activeIdx
+    ? 'bg-[var(--gold-tint)] text-[var(--gold-2)]'
+    : 'bg-[var(--rule-2)] text-[var(--ink-4)]';
+};
+
 /**
- * Per-song progress stepper. Reuses the shared STAGES + the existing
- * `updateLessonSongStatus` server action (RLS-scoped, Zod-validated). Teachers
- * click a segment to advance the stage; students see it read-only.
+ * Per-song progress stepper (teacher: five named stages to click; student and
+ * phone: a read-only bar). Stage names come from `Songs.stage*`, the same
+ * source as the lessons list. A failed save restores the previous stage and
+ * says so in text.
  */
 export const LessonSongStepper = ({
   lessonId,
@@ -36,88 +43,79 @@ export const LessonSongStepper = ({
   hideLabels = false,
 }: Props) => {
   const t = useTranslations('Songs');
-  const [status, setStatus] = useState<StageKey | null>(
-    isStageKey(initialStatus) ? initialStatus : null
-  );
-  const [isPending, startTransition] = useTransition();
-
+  const tLessons = useTranslations('Lessons');
+  const { status, hasError, isPending, commit } = useSongStage(lessonId, songId, initialStatus);
   const activeIdx = status ? STAGES.findIndex((stage) => stage.key === status) : -1;
-  const activeColor = status ? STAGE_COLOR[status] : 'var(--rule)';
+  const label = (key: StageKey) => t(stageLabelKey(key));
 
-  const commit = (key: StageKey) => {
-    if (readOnly || key === status) return;
-    const previous = status;
-    setStatus(key);
-    startTransition(async () => {
-      try {
-        await updateLessonSongStatus(lessonId, songId, key);
-      } catch {
-        setStatus(previous);
-      }
-    });
-  };
+  if (readOnly || hideLabels) {
+    const color = status ? STAGE_COLOR[status] : undefined;
+    const segmentClass = (i: number) =>
+      cn('h-1.5 flex-1 rounded-sm p-0', i > activeIdx && 'bg-[var(--rule)]');
+    return (
+      <div className={cn('w-full', isPending && 'opacity-60')}>
+        <div className="flex items-center gap-2">
+          <div className="flex flex-1 items-center gap-[3px]">
+            {STAGES.map((stage, i) =>
+              readOnly ? (
+                <div
+                  key={stage.key}
+                  title={label(stage.key)}
+                  className={segmentClass(i)}
+                  style={i <= activeIdx ? { background: color } : undefined}
+                />
+              ) : (
+                <button
+                  key={stage.key}
+                  type="button"
+                  onClick={() => commit(stage.key)}
+                  disabled={isPending}
+                  aria-label={t('setStatusTo', { label: label(stage.key) })}
+                  aria-pressed={stage.key === status}
+                  title={label(stage.key)}
+                  className={cn(segmentClass(i), 'cursor-pointer border-0 disabled:cursor-wait')}
+                  style={i <= activeIdx ? { background: color } : undefined}
+                />
+              )
+            )}
+          </div>
+          {status && !hideLabels && (
+            <span className="shrink-0 text-xs text-[var(--ink-3)]">{label(status)}</span>
+          )}
+        </div>
+        {hasError && (
+          <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
+            {tLessons('stageSaveFailed')}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div style={{ opacity: isPending ? 0.6 : 1, transition: 'opacity .15s' }}>
-      <div style={{ display: 'flex', gap: 3, alignItems: 'center', width: '100%' }}>
-        {STAGES.map((stage, i) => {
-          const stageLabel = t(stageLabelKey(stage.key));
-          const filled = i <= activeIdx;
-          const segStyle = {
-            flex: 1,
-            height: 8,
-            borderRadius: 2,
-            padding: 0,
-            border: 'none',
-            background: filled ? activeColor : 'var(--rule)',
-          };
-          return readOnly ? (
-            <div key={stage.key} title={stageLabel} style={segStyle} />
-          ) : (
-            <button
-              key={stage.key}
-              type="button"
-              onClick={() => commit(stage.key)}
-              disabled={isPending}
-              aria-label={t('setStatusTo', { label: stageLabel })}
-              aria-pressed={stage.key === status}
-              title={stageLabel}
-              style={{ ...segStyle, cursor: isPending ? 'wait' : 'pointer' }}
-            />
-          );
-        })}
+    <div className={cn('transition-opacity', isPending && 'opacity-60')}>
+      <div className="flex flex-wrap gap-[3px]">
+        {STAGES.map((stage, i) => (
+          <button
+            key={stage.key}
+            type="button"
+            onClick={() => commit(stage.key)}
+            disabled={isPending}
+            aria-label={t('setStatusTo', { label: label(stage.key) })}
+            aria-pressed={stage.key === status}
+            className={cn(
+              'cursor-pointer whitespace-nowrap rounded-md px-2 py-[5px] text-[10.5px] font-medium disabled:cursor-wait',
+              chipTone(i, activeIdx)
+            )}
+          >
+            {label(stage.key)}
+          </button>
+        ))}
       </div>
-      {/* Claude Design StageStepper: every stage named under its segment,
-          the current one in its colour. Labels are clickable like segments. */}
-      {!hideLabels && (
-        <div
-          style={{
-            marginTop: 6,
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.06em',
-          }}
-        >
-          {STAGES.map((stage) => {
-            const isCurrent = stage.key === status;
-            return (
-              <span
-                key={stage.key}
-                onClick={() => commit(stage.key)}
-                style={{
-                  color: isCurrent ? activeColor : 'var(--ink-4)',
-                  fontWeight: isCurrent ? 500 : 400,
-                  cursor: readOnly ? 'default' : 'pointer',
-                }}
-              >
-                {t(`stageShort.${stage.key}`)}
-              </span>
-            );
-          })}
-        </div>
+      {hasError && (
+        <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
+          {tLessons('stageSaveFailed')}
+        </p>
       )}
     </div>
   );
