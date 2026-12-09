@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
 interface DebugRefreshButtonProps {
@@ -10,53 +12,57 @@ interface DebugRefreshButtonProps {
   isLoading: boolean;
 }
 
-const AUTO_REFRESH_INTERVAL = 30_000;
-const COUNTDOWN_START = AUTO_REFRESH_INTERVAL / 1000;
+const AUTO_REFRESH_SECONDS = 30;
 
 export function DebugRefreshButton({ onRefresh, isLoading }: DebugRefreshButtonProps) {
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const [countdown, setCountdown] = useState(COUNTDOWN_START);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const t = useTranslations('AdminDebug');
+  const switchId = useId();
+  const [isAuto, setIsAuto] = useState(false);
+  const [countdown, setCountdown] = useState(AUTO_REFRESH_SECONDS);
+  const onRefreshRef = useRef(onRefresh);
 
   useEffect(() => {
-    if (!autoRefresh) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (countdownRef.current) clearInterval(countdownRef.current);
-      return;
-    }
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
 
-    intervalRef.current = setInterval(onRefresh, AUTO_REFRESH_INTERVAL);
-    countdownRef.current = setInterval(() => {
-      setCountdown((c) => (c <= 1 ? COUNTDOWN_START : c - 1));
-    }, 1000);
-
+  useEffect(() => {
+    if (!isAuto) return;
+    const refreshTimer = setInterval(() => onRefreshRef.current(), AUTO_REFRESH_SECONDS * 1000);
+    const tickTimer = setInterval(
+      () => setCountdown((seconds) => (seconds <= 1 ? AUTO_REFRESH_SECONDS : seconds - 1)),
+      1000
+    );
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (countdownRef.current) clearInterval(countdownRef.current);
+      clearInterval(refreshTimer);
+      clearInterval(tickTimer);
     };
-  }, [autoRefresh, onRefresh]);
+  }, [isAuto]);
 
-  const handleToggleAutoRefresh = () => {
-    if (!autoRefresh) {
-      setCountdown(COUNTDOWN_START);
-    }
-    setAutoRefresh((v) => !v);
+  const handleToggle = (next: boolean) => {
+    setCountdown(AUTO_REFRESH_SECONDS);
+    setIsAuto(next);
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" onClick={onRefresh} disabled={isLoading} className="gap-2">
-        <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
-        Refresh
-      </Button>
+    <div className="flex flex-wrap items-center gap-3">
+      <label htmlFor={switchId} className="flex items-center gap-2 text-sm">
+        <Switch id={switchId} checked={isAuto} onCheckedChange={handleToggle} />
+        {t('autoRefresh')}
+        {isAuto && (
+          <span className="font-[family-name:var(--mono)] text-[var(--ink-3)]">
+            {t('autoCountdown', { seconds: countdown })}
+          </span>
+        )}
+      </label>
       <Button
-        variant={autoRefresh ? 'secondary' : 'ghost'}
+        variant="outline"
         size="sm"
-        onClick={handleToggleAutoRefresh}
-        className="gap-1 text-xs"
+        onClick={onRefresh}
+        disabled={isLoading}
+        className="gap-2"
       >
-        {autoRefresh ? `Auto (${countdown}s)` : 'Auto-refresh'}
+        <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden="true" />
+        {isLoading ? t('refreshing') : t('refresh')}
       </Button>
     </div>
   );

@@ -2,25 +2,30 @@
 
 import { useRef, useState, type MouseEvent } from 'react';
 
-import { firstInvalidWizardStep } from './song-form.helpers';
-import { WIZARD_STEPS } from './SongForm.Wizard';
+import { firstInvalidWizardStep } from '../song-form.helpers';
+import { WIZARD_STEPS, firstErrorStep } from './song-wizard.helpers';
 
 /**
- * Phone wizard state for the song form. Every step but the current one is
- * display:none, and the browser silently refuses to submit a form whose invalid
- * control it cannot focus — so Next and the submit buttons move to the step
- * holding the first invalid field before letting the browser report it.
+ * Phone wizard state for the song form (create and edit). Every step but the
+ * current one is display:none, and the browser silently refuses to submit a form
+ * whose invalid control it cannot focus — so Next and the submit buttons move to
+ * the step holding the first invalid field before letting the browser report it.
+ * `setDraft` is only given by the create form (edit has no draft).
  */
-export function useSongWizard(errors: unknown, setDraft: (isDraft: boolean) => void) {
+export function useSongWizard(
+  errors: Record<string, unknown> | undefined,
+  setDraft?: (isDraft: boolean) => void
+) {
   const [step, setStep] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Every required field lives in step I, so a rejected server-side submit
-  // always sends the user back there to see the errors.
+  // A rejected server-side save sends the user to the step of the first field it
+  // names; an error about the whole form stays where the user is.
   const [seenErrors, setSeenErrors] = useState(errors);
   if (errors !== seenErrors) {
     setSeenErrors(errors);
-    if (errors) setStep(1);
+    const target = firstErrorStep(errors);
+    if (target) setStep(target);
   }
 
   const blockOnInvalid = (maxStep: number): boolean => {
@@ -32,7 +37,7 @@ export function useSongWizard(errors: unknown, setDraft: (isDraft: boolean) => v
   };
 
   const submitFromWizard = (isDraft: boolean) => (event: MouseEvent) => {
-    setDraft(isDraft);
+    setDraft?.(isDraft);
     if (blockOnInvalid(WIZARD_STEPS)) event.preventDefault();
   };
 

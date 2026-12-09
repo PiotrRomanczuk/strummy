@@ -117,7 +117,7 @@
     "components/auth/AcceptInvitationSessionGate.test.tsx",
     "components/auth/ResetPasswordForm.test.tsx",
     "components/settings/Settings.test.tsx",
-    "components/songs/form/SongForm.CoverUpload.test.tsx",
+    "components/songs/form/fields/SongForm.CoverUpload.test.tsx",
     "jest.setup.js",
     "lib/__tests__/supabase-destination.test.ts",
     "lib/access/__tests__/StudentAccess.test.ts",
