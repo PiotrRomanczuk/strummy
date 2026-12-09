@@ -6,24 +6,12 @@ import { useTranslations } from 'next-intl';
 
 import { VALID_STATUS_TRANSITIONS, type AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { updateAssignmentStatusAction } from '@/app/actions/assignment-status';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 
-// Translation-key lookup for the target-status action verb — not the label
-// itself, so it renders in the active locale via the caller's own `t`.
+// Translation-key lookup for the target-status action verb.
 const LABEL_KEYS: Record<string, string> = {
   in_progress: 'statusActionsStartWorking',
   completed: 'statusActionsMarkComplete',
-  cancelled: 'statusActionsCancelAssignment',
 };
 
 // Students may only advance to these states; teachers/admin get the full set.
@@ -35,6 +23,10 @@ type Props = {
   canManage: boolean; // teacher or admin
 };
 
+/**
+ * Status buttons for the allowed transitions. Cancelling is not here: it lives
+ * in the detail toolbar's "More" menu, behind a confirmation.
+ */
 export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage }: Props) => {
   const router = useRouter();
   const t = useTranslations('Assignments');
@@ -42,9 +34,9 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
   const [error, setError] = useState('');
 
   const transitions = (VALID_STATUS_TRANSITIONS[currentStatus] ?? []) as AssignmentStatus[];
-  const targets = canManage
-    ? transitions
-    : transitions.filter((status) => STUDENT_TARGETS.includes(status));
+  const targets = (
+    canManage ? transitions : transitions.filter((status) => STUDENT_TARGETS.includes(status))
+  ).filter((status) => status !== 'cancelled');
 
   const onClick = useCallback(
     async (next: AssignmentStatus) => {
@@ -64,17 +56,9 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
 
   if (targets.length === 0) {
     return (
-      <div
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          textTransform: 'uppercase',
-          letterSpacing: '.1em',
-        }}
-      >
+      <p className="font-mono text-[11px] uppercase tracking-[.1em] text-muted-foreground">
         {t('statusActionsNoFurtherActions')}
-      </div>
+      </p>
     );
   }
 
@@ -87,74 +71,34 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
       : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap gap-2.5">
         {targets.map((next) => {
           const isPrimary = next === primaryTarget;
-          const buttonEl = (
-            <button
-              className="max-md:min-h-11"
+          return (
+            <Button
+              key={next}
               type="button"
               data-testid={`assignment-status-${next}`}
+              variant={isPrimary ? 'default' : 'secondary'}
               disabled={busy !== null}
-              onClick={next !== 'cancelled' ? () => onClick(next) : undefined}
-              // Claude Design buttons: the next step is the full-width dark
-              // "Submit assignment" bar; the rest are quiet card buttons.
-              style={{
-                width: isPrimary ? '100%' : undefined,
-                border: isPrimary ? 'none' : '1px solid var(--rule)',
-                background: isPrimary ? 'var(--ink)' : 'var(--card)',
-                color: isPrimary ? 'var(--paper)' : 'var(--ink-2)',
-                borderRadius: 8,
-                padding: isPrimary ? 12 : '8px 14px',
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: busy ? 'wait' : 'pointer',
-                fontFamily: 'var(--sans)',
-                opacity: busy && busy !== next ? 0.5 : 1,
-              }}
+              loading={busy === next}
+              onClick={() => onClick(next)}
+              className={
+                isPrimary
+                  ? 'w-full max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:w-auto max-md:shadow-lg'
+                  : undefined
+              }
             >
-              {busy === next
-                ? t('createFormSavingButton')
-                : LABEL_KEYS[next]
-                  ? t(LABEL_KEYS[next])
-                  : next}
-            </button>
-          );
-
-          if (next === 'cancelled') {
-            return (
-              <AlertDialog key={next}>
-                <AlertDialogTrigger asChild>{buttonEl}</AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t('statusActionsCancelDialogTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t('statusActionsCancelDialogDescription')}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{t('templateEditKeepButton')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => onClick('cancelled')}>
-                      {t('statusActionsConfirmCancelButton')}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            );
-          }
-
-          return (
-            <span key={next} style={{ display: 'flex', flex: isPrimary ? '1 1 100%' : '0 0 auto' }}>
-              {buttonEl}
-            </span>
+              {LABEL_KEYS[next] ? t(LABEL_KEYS[next]) : next}
+            </Button>
           );
         })}
       </div>
       {error && (
-        <span style={{ color: 'var(--danger)', fontSize: 12, fontFamily: 'var(--mono)' }}>
+        <p role="alert" className="text-xs text-destructive">
           {error}
-        </span>
+        </p>
       )}
     </div>
   );

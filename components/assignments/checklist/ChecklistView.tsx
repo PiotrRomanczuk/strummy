@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { toggleChecklistItemAction } from '@/app/actions/assignment-checklist';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
-import { ChecklistProgress } from './ChecklistProgress';
 
 type Props = {
   assignmentId: string;
@@ -15,23 +17,24 @@ type Props = {
 
 /** Read/tick view of a checklist. Ticking routes through the server action
  * (student → SECURITY DEFINER RPC; teacher/admin → owned update). Optimistic
- * with rollback on error. */
+ * with rollback and a message when the save fails. */
 export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props) => {
   const router = useRouter();
+  const t = useTranslations('Assignments');
   const [items, setItems] = useState(initial);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState('');
+  const [hasError, setHasError] = useState(false);
 
   const toggle = (id: string, done: boolean) => {
     if (!canToggle || pending) return;
     const prev = items;
     setItems(items.map((i) => (i.id === id ? { ...i, done } : i)));
-    setError('');
+    setHasError(false);
     startTransition(async () => {
-      const res = await toggleChecklistItemAction(assignmentId, id, done);
-      if ('error' in res) {
+      const res = await toggleChecklistItemAction(assignmentId, id, done).catch(() => null);
+      if (!res || 'error' in res) {
         setItems(prev);
-        setError(res.error);
+        setHasError(true);
         return;
       }
       router.refresh();
@@ -40,69 +43,40 @@ export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props
 
   if (items.length === 0) return null;
   const done = items.filter((i) => i.done).length;
+  const pct = Math.round((done / items.length) * 100);
 
   return (
     <div>
-      <ChecklistProgress done={done} total={items.length} />
-      <ul
-        style={{
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-        }}
-      >
+      <ul className="m-0 flex list-none flex-col p-0">
         {items.map((item) => (
           <li key={item.id}>
-            {/* Whole row is the tap target (~44px min) — a bare 13px native
-                checkbox is unusable on touch screens. */}
+            {/* Whole row is the tap target (≥ 44px on a phone). */}
             <label
-              style={{
-                display: 'flex',
-                gap: 10,
-                alignItems: 'flex-start',
-                padding: '6px 8px',
-                margin: '-2px -8px',
-                borderRadius: 6,
-                minHeight: 32,
-                cursor: canToggle && !pending ? 'pointer' : 'default',
-              }}
+              className={cn(
+                'flex items-start gap-2.5 py-2 text-sm max-md:min-h-11',
+                canToggle && !pending ? 'cursor-pointer' : 'cursor-default'
+              )}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={item.done}
                 disabled={!canToggle || pending}
-                onChange={(e) => toggle(item.id, e.target.checked)}
-                style={{
-                  marginTop: 3,
-                  width: 16,
-                  height: 16,
-                  accentColor: 'var(--gold-2)',
-                  cursor: 'inherit',
-                  flexShrink: 0,
-                }}
+                onCheckedChange={(value) => toggle(item.id, value === true)}
+                className="mt-0.5"
               />
-              <span
-                style={{
-                  fontSize: 14,
-                  color: item.done ? 'var(--ink-4)' : 'var(--ink)',
-                  textDecoration: item.done ? 'line-through' : 'none',
-                }}
-              >
+              <span className={cn(item.done && 'text-muted-foreground line-through')}>
                 {item.text}
               </span>
             </label>
           </li>
         ))}
       </ul>
-      {error && (
-        <div
-          style={{ color: 'var(--danger)', fontSize: 12, marginTop: 8, fontFamily: 'var(--mono)' }}
-        >
-          {error}
-        </div>
+      <p className="mt-2 font-mono text-[11.5px] text-muted-foreground">
+        {t('checklistProgressSummary', { done, total: items.length, pct })}
+      </p>
+      {hasError && (
+        <p role="alert" className="mt-2 text-[12.5px] text-destructive">
+          {t('checklistRollbackError')}
+        </p>
       )}
     </div>
   );

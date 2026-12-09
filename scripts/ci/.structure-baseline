@@ -165,6 +165,8 @@ C4 getStudentLatestNote
 C4 getStudentNextLesson
 C4 getStudentPracticeHistory
 C4 getUsersList
+C5 components/assignments/checklist/ChecklistProgress.tsx
+C5 components/assignments/detail/SaveAsTemplateButton.tsx
 C5 components/dashboard/admin/AIConversationHistory.tsx
 C5 components/ui/accordion.tsx
 C5 lib/ai/workflows/engine.ts

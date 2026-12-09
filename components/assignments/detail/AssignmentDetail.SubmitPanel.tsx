@@ -6,21 +6,13 @@ import type { AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { AssignmentStatusActions } from '../status/AssignmentStatusActions';
 import { ChecklistView } from '../checklist/ChecklistView';
 import { ChordDrillView } from '../chord-drill/ChordDrillView';
+import { EYEBROW_CLASS } from './assignment-detail.helpers';
 
 type Props = {
   assignment: AssignmentDetail;
   canManage: boolean; // teacher/admin
   canAct: boolean; // owning student or manager — may change status
   effectiveStatus: AssignmentStatus;
-};
-
-const eyebrowStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '.14em',
-  color: 'var(--gold-2)',
-  marginBottom: 8,
 };
 
 /**
@@ -41,67 +33,50 @@ export const AssignmentSubmitPanel = async ({
   const hasWorkItems = Boolean(assignment.chordDrill) || assignment.checklist.length > 0;
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {assignment.chordDrill && (
-        <div style={{ marginBottom: 18 }}>
-          {/* Only the owning student, never a manager: the drill result is
-              saved through `student_complete_chord_drill`, which rejects
-              anyone but `assignment.student_id`. Offering the CTA to a teacher
-              sent them through the whole quiz only to fail at the save. */}
-          <ChordDrillView
-            assignmentId={assignment.id}
-            drill={assignment.chordDrill}
-            result={assignment.chordDrillResult}
-            canAct={isStudentSubmitter}
-          />
-        </div>
+        // Only the owning student, never a manager: the drill result is saved
+        // through `student_complete_chord_drill`, which rejects anyone but
+        // `assignment.student_id`.
+        <ChordDrillView
+          assignmentId={assignment.id}
+          drill={assignment.chordDrill}
+          result={assignment.chordDrillResult}
+          canAct={isStudentSubmitter}
+        />
       )}
       {assignment.checklist.length > 0 && (
-        <div style={{ marginBottom: 18 }}>
-          <ChecklistView
-            assignmentId={assignment.id}
-            items={assignment.checklist}
-            canToggle={canAct}
-          />
-        </div>
+        <ChecklistView
+          assignmentId={assignment.id}
+          items={assignment.checklist}
+          canToggle={canAct}
+        />
       )}
 
       {canAct ? (
-        <div
-          style={{
-            borderTop: hasWorkItems ? '1px solid var(--rule)' : 'none',
-            paddingTop: hasWorkItems ? 16 : 0,
-          }}
-        >
-          <div style={eyebrowStyle}>
+        <div className={hasWorkItems ? 'border-t border-border pt-4' : undefined}>
+          <h3 className={EYEBROW_CLASS}>
             {isStudentSubmitter ? t('detailHandItInLabel') : t('detailUpdateStatusLabel')}
-          </div>
-          {/* Drop the hand-in instruction once the work is handed in — it used to
-              sit directly above "No further actions", telling the student to do
-              something they'd already done. */}
+          </h3>
+          {/* Drop the hand-in instruction once the work is handed in. */}
           {isStudentSubmitter && !isTerminal && (
-            <p
-              style={{
-                margin: '0 0 12px',
-                fontSize: 13,
-                lineHeight: 1.55,
-                color: 'var(--ink-3)',
-              }}
-            >
+            <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
               {t('detailHandItInHint')}
             </p>
           )}
-          <AssignmentStatusActions
-            assignmentId={assignment.id}
-            currentStatus={assignment.status as AssignmentStatus}
-            canManage={canManage}
-          />
+          <div className="mt-3">
+            <AssignmentStatusActions
+              assignmentId={assignment.id}
+              currentStatus={assignment.status as AssignmentStatus}
+              canManage={canManage}
+            />
+          </div>
         </div>
       ) : (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
+        <div className="font-mono text-[11px] text-muted-foreground">
           {t('detailStatusPrefix')} {assignmentStatusLabel(effectiveStatus, t)}
         </div>
       )}
-    </>
+    </div>
   );
 };
