@@ -16,7 +16,7 @@ test.describe('Admin Import Logs', { tag: ['@admin', '@import-logs'] }, () => {
       }
     );
 
-    // Check table
-    await expect(page.locator('table')).toBeVisible();
+    // Check the list header strip (DataList)
+    await expect(page.locator('.ui-datalist-grid').first()).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { TableCell, TableRow } from '@/components/ui/table';
+import { DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
 import {
   ImportLogDate,
   ImportLogMessage,
@@ -8,25 +8,41 @@ import {
   ImportLogStatus,
   useSourceLabel,
 } from './ImportLogs.Parts';
+import { IMPORT_LOG_TEMPLATE } from './import-logs.helpers';
 import type { AppleShortcutSongImportLog } from './import-logs.types';
 
 export function ImportLogsTableRow({ log }: { log: AppleShortcutSongImportLog }) {
   const sourceLabel = useSourceLabel();
   return (
-    <TableRow>
-      <TableCell className="whitespace-nowrap font-mono text-sm">
-        <ImportLogDate iso={log.created_at} />
-      </TableCell>
-      <TableCell>
+    <DataListRow
+      template={IMPORT_LOG_TEMPLATE}
+      dense
+      mobileSplit
+      mobileTrail={<ImportLogStatus status={log.status} />}
+      mobileMeta={
+        <>
+          <ImportLogDate iso={log.created_at} /> · {sourceLabel(log.source)}
+          {log.error_message && (
+            <span className="mt-1 block">
+              <ImportLogMessage log={log} />
+            </span>
+          )}
+        </>
+      }
+    >
+      <DataListTitle>
         <ImportLogSong log={log} />
-      </TableCell>
-      <TableCell>
+      </DataListTitle>
+      <DataListCell mono>
+        <ImportLogDate iso={log.created_at} />
+      </DataListCell>
+      <DataListCell>
         <ImportLogStatus status={log.status} />
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground">{sourceLabel(log.source)}</TableCell>
-      <TableCell className="max-w-xs truncate text-sm text-[var(--ink-3)]">
+      </DataListCell>
+      <DataListCell>{sourceLabel(log.source)}</DataListCell>
+      <DataListCell>
         <ImportLogMessage log={log} />
-      </TableCell>
-    </TableRow>
+      </DataListCell>
+    </DataListRow>
   );
 }

@@ -2,7 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { IMPORT_LOG_FILTERS, type ImportLogFilter } from './import-logs.helpers';
 
 interface Props {
@@ -11,7 +18,7 @@ interface Props {
   onChange: (value: ImportLogFilter) => void;
 }
 
-/** Status switch with counts: pills from md up, a select on a phone. */
+/** Status switch with counts: buttons from md up, a select on a phone. */
 export function ImportLogsFilter({ value, counts, onChange }: Props) {
   const t = useTranslations('ImportLogs.filter');
   const label = (f: ImportLogFilter) => `${t(f)} (${counts[f]})`;
@@ -20,34 +27,30 @@ export function ImportLogsFilter({ value, counts, onChange }: Props) {
     <>
       <div role="group" aria-label={t('label')} className="hidden gap-2 md:flex">
         {IMPORT_LOG_FILTERS.map((f) => (
-          <button
+          <Button
             key={f}
             type="button"
+            size="sm"
+            variant={value === f ? 'default' : 'outline'}
             aria-pressed={value === f}
             onClick={() => onChange(f)}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-[13px]',
-              value === f
-                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--ink-5)]'
-            )}
           >
             {label(f)}
-          </button>
+          </Button>
         ))}
       </div>
-      <select
-        aria-label={t('label')}
-        value={value}
-        onChange={(e) => onChange(e.target.value as ImportLogFilter)}
-        className="h-11 w-full rounded-[10px] border border-[var(--rule)] bg-[var(--card)] px-3 text-sm md:hidden"
-      >
-        {IMPORT_LOG_FILTERS.map((f) => (
-          <option key={f} value={f}>
-            {label(f)}
-          </option>
-        ))}
-      </select>
+      <Select value={value} onValueChange={(next) => onChange(next as ImportLogFilter)}>
+        <SelectTrigger aria-label={t('label')} className="w-full md:hidden">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {IMPORT_LOG_FILTERS.map((f) => (
+            <SelectItem key={f} value={f}>
+              {label(f)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </>
   );
 }

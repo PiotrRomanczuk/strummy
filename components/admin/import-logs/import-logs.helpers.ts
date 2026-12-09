@@ -56,6 +56,38 @@ export function countByFilter(logs: AppleShortcutSongImportLog[]): Record<Import
   return counts;
 }
 
+/** Song, date, status, source, message. */
+export const IMPORT_LOG_TEMPLATE = 'minmax(0, 1.4fr) 150px 120px 110px minmax(0, 2fr)';
+
+/** Column sort, kept in the `?sort=` param: `key` ascending, `-key` descending. */
+export type ImportLogSort =
+  'created_at' | '-created_at' | 'song_title' | '-song_title' | 'status' | '-status';
+
+export const IMPORT_LOG_SORT_PAIRS = {
+  date: ['created_at', '-created_at'],
+  song: ['song_title', '-song_title'],
+  status: ['status', '-status'],
+} as const satisfies Record<string, readonly [ImportLogSort, ImportLogSort]>;
+
+const SORTS: readonly string[] = Object.values(IMPORT_LOG_SORT_PAIRS).flat();
+
+/** Newest first unless the URL names a known sort. */
+export function parseImportLogSort(value: string | null): ImportLogSort {
+  return value && SORTS.includes(value) ? (value as ImportLogSort) : '-created_at';
+}
+
+export function sortImportLogs(
+  logs: AppleShortcutSongImportLog[],
+  sort: ImportLogSort
+): AppleShortcutSongImportLog[] {
+  const isDesc = sort.startsWith('-');
+  const key = isDesc ? sort.slice(1) : sort;
+  const sorted = [...logs].sort((a, b) =>
+    getImportLogSortValue(a, key).localeCompare(getImportLogSortValue(b, key))
+  );
+  return isDesc ? sorted.reverse() : sorted;
+}
+
 export function getImportLogSortValue(log: AppleShortcutSongImportLog, key: string): string {
   if (key === 'song_title') return log.song_title ?? '';
   if (key === 'status') return log.status;

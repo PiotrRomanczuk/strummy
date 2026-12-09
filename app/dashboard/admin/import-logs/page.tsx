@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { ImportLogs } from '@/components/admin/import-logs/ImportLogs';
 import type { AppleShortcutSongImportLog } from '@/components/admin/import-logs/import-logs.types';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
@@ -32,12 +33,7 @@ export default async function ImportLogsPage() {
 
   return (
     <div className="container mx-auto space-y-6 px-4 py-8">
-      <header>
-        <h1 className="font-serif text-[34px] font-normal leading-[1.1] tracking-[-0.02em]">
-          {t('title')}
-        </h1>
-        <p className="mt-1.5 text-[13px] text-[var(--ink-4)]">{t('subtitle')}</p>
-      </header>
+      <ListPageHeader title={t('title')} subtitle={t('subtitle')} />
 
       <ImportLogs logs={(logs as AppleShortcutSongImportLog[] | null) ?? []} hasError={!!error} />
     </div>

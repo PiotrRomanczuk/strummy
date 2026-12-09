@@ -7,7 +7,10 @@ import { countByFilter, filterLogs, sourceKey, statusKey, statusTone } from './i
 import type { AppleShortcutSongImportLog } from './import-logs.types';
 
 const refresh = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const log = (over: Partial<AppleShortcutSongImportLog>): AppleShortcutSongImportLog => ({
   id: 'x',
