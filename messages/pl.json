@@ -3063,7 +3063,17 @@
     "reqRule_length": "8+ znaków",
     "reqRule_letter": "1 litera",
     "reqRule_number": "1 cyfra",
-    "reqSpecialOptional": "znak specjalny (opcjonalnie)"
+    "reqSpecialOptional": "znak specjalny (opcjonalnie)",
+    "accountDeactivated": "To konto jest wyłączone. Napisz do swojego nauczyciela, jeśli to pomyłka.",
+    "profileUnavailable": "Nie udało się wczytać Twojego profilu. Spróbuj zalogować się ponownie.",
+    "emailPlaceholder": "adres@example.com",
+    "demoOpening": "Otwieramy studio demo…",
+    "demoOpeningHint": "Przykładowe dane, nic nie zapisujesz na stałe.",
+    "devQuickLogin": "Szybkie logowanie (dev)",
+    "devRoleAdmin": "Admin",
+    "devRoleTeacher": "Nauczyciel",
+    "devRoleStudent": "Uczeń",
+    "dbConnectedTo": "Aplikacja jest połączona z bazą {host}"
   },
   "NotFound": {
     "eyebrow": "Błąd 404",

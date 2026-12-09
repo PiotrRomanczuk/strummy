@@ -3063,7 +3063,17 @@
     "reqRule_length": "8+ characters",
     "reqRule_letter": "1 letter",
     "reqRule_number": "1 digit",
-    "reqSpecialOptional": "special character (optional)"
+    "reqSpecialOptional": "special character (optional)",
+    "accountDeactivated": "This account is disabled. Write to your teacher if that is a mistake.",
+    "profileUnavailable": "We could not load your profile. Try signing in again.",
+    "emailPlaceholder": "name@example.com",
+    "demoOpening": "Opening the demo studio…",
+    "demoOpeningHint": "Sample data, nothing you do is saved.",
+    "devQuickLogin": "Dev quick login",
+    "devRoleAdmin": "Admin",
+    "devRoleTeacher": "Teacher",
+    "devRoleStudent": "Student",
+    "dbConnectedTo": "The app is connected to the database {host}"
   },
   "NotFound": {
     "eyebrow": "Error 404",
