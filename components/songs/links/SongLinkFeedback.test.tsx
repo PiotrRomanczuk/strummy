@@ -15,9 +15,21 @@ import { SongLinkForm } from './SongLinkForm';
 jest.mock('@/app/actions/song-links', () => ({
   saveSongYoutubeLink: jest.fn(),
   markSongWithoutRecording: jest.fn(),
+  undoSongLinkChange: jest.fn(),
 }));
 
-import { markSongWithoutRecording, saveSongYoutubeLink } from '@/app/actions/song-links';
+import {
+  markSongWithoutRecording,
+  saveSongYoutubeLink,
+  undoSongLinkChange,
+} from '@/app/actions/song-links';
+
+const UNDO = {
+  songId: '00000000-1111-4000-a000-000000000001',
+  field: 'category',
+  expected: 'Ćwiczenia',
+  restore: null,
+};
 
 const SONG_ID = '00000000-1111-4000-a000-000000000001';
 
@@ -35,7 +47,10 @@ const setup = () => {
 
 beforeEach(() => {
   (saveSongYoutubeLink as jest.Mock).mockReset().mockResolvedValue({ success: true });
-  (markSongWithoutRecording as jest.Mock).mockReset().mockResolvedValue({ success: true });
+  (markSongWithoutRecording as jest.Mock)
+    .mockReset()
+    .mockResolvedValue({ success: true, undo: UNDO });
+  (undoSongLinkChange as jest.Mock).mockReset().mockResolvedValue({ success: true });
 });
 
 describe('song link confirmation', () => {
@@ -59,6 +74,28 @@ describe('song link confirmation', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       '„Gama C-dur” trafiła do kategorii Ćwiczenia.'
     );
+  });
+
+  it('takes the change back with the undo the action returned, then clears the bar', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'To ćwiczenie' }));
+    await user.click(await screen.findByRole('button', { name: 'Cofnij' }));
+
+    await waitFor(() => expect(undoSongLinkChange).toHaveBeenCalledWith(UNDO));
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+  });
+
+  it('says so when the undo is refused and keeps the bar', async () => {
+    (undoSongLinkChange as jest.Mock).mockResolvedValue({
+      success: false,
+      error: 'linkSaveFailed',
+    });
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'To ćwiczenie' }));
+    await user.click(await screen.findByRole('button', { name: 'Cofnij' }));
+
+    expect(await screen.findByText(/Nie udało się cofnąć/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('shows no confirmation when the save is refused, only the error', async () => {

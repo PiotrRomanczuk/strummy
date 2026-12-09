@@ -1,13 +1,23 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react';
 import { useTranslations } from 'next-intl';
 
 import FormAlert from '@/components/shared/FormAlert';
-import type { NoRecordingKind } from '@/schemas/SongLinkSchema';
+import { undoSongLinkChange } from '@/app/actions/song-links';
+import { Button } from '@/components/ui/button';
+import type { NoRecordingKind, SongLinkUndo } from '@/schemas/SongLinkSchema';
 
-export type SongLinkNotice =
-  { kind: 'linked'; title: string } | { kind: 'filed'; title: string; category: NoRecordingKind };
+export type SongLinkNotice = { title: string; undo?: SongLinkUndo } & (
+  { kind: 'linked' } | { kind: 'filed'; category: NoRecordingKind }
+);
 
 type Notify = (notice: SongLinkNotice | null) => void;
 
@@ -32,11 +42,13 @@ export function SongLinkFeedbackProvider({ children }: { children: ReactNode }) 
 
 export const useSongLinkNotify = (): Notify => useContext(NoticeContext);
 
-/** The confirmation bar: what was saved, or which category the entry went to. */
+/** The confirmation bar: what was saved, or which category the entry went to, with a way back. */
 export function SongLinkFeedbackBar() {
   const t = useTranslations('Songs');
   const notice = useContext(StateContext);
   const notify = useContext(NoticeContext);
+  const [isPending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
   if (!notice) return null;
 
   const message =
@@ -47,12 +59,37 @@ export function SongLinkFeedbackBar() {
           category: t(`songLinks.category.${notice.category}`),
         });
 
+  const undo = (change: SongLinkUndo) =>
+    startTransition(async () => {
+      const result = await undoSongLinkChange(change);
+      setFailed(!result.success);
+      if (result.success) notify(null);
+    });
+
   return (
-    <FormAlert
-      type={notice.kind === 'linked' ? 'success' : 'info'}
-      message={message}
-      dismissable
-      onDismiss={() => notify(null)}
-    />
+    <div className="space-y-2">
+      <FormAlert
+        type={notice.kind === 'linked' ? 'success' : 'info'}
+        message={message}
+        dismissable
+        onDismiss={() => notify(null)}
+      />
+      {notice.undo && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          loading={isPending}
+          onClick={() => undo(notice.undo as SongLinkUndo)}
+        >
+          {t('songLinks.undo')}
+        </Button>
+      )}
+      {failed && (
+        <p role="alert" className="text-[12px] text-[var(--danger)]">
+          {t('songLinks.undoFailed')}
+        </p>
+      )}
+    </div>
   );
 }

@@ -27,7 +27,7 @@ export function SongLinkForm({ songId, songTitle }: Props) {
     startTransition(async () => {
       const result = await action();
       setError(result.success ? null : t(result.error ?? 'linkSaveFailed'));
-      if (result.success) notify(notice);
+      if (result.success) notify({ ...notice, undo: result.undo });
     });
 
   const save = () => {
