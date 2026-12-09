@@ -18,7 +18,7 @@ const STAGE_TEXT: Record<StageKey, string> = {
   to_learn: 'text-[var(--ink-4)]',
   started: 'text-[var(--info)]',
   remembered: 'text-[var(--warn)]',
-  with_author: 'text-[#7a6aa0]',
+  with_author: 'text-[var(--ink-2)]',
   mastered: 'text-[var(--success)]',
 };
 
