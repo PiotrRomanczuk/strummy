@@ -1,16 +1,14 @@
 'use client';
 
-import { useCallback, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+
+import FormAlert from '@/components/shared/FormAlert';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { logPracticeSession } from '@/app/actions/practice';
-import { DURATION_PRESETS } from '@/schemas/PracticeSessionSchema';
-import { cn } from '@/lib/utils';
+
+import { PracticeLogFormDuration } from './PracticeLogForm.Duration';
+import { PracticeLogFormNotes } from './PracticeLogForm.Notes';
+import { PracticeLogFormSong } from './PracticeLogForm.Song';
+import { usePracticeLogForm } from './usePracticeLogForm';
 
 export interface RepertoireSongOption {
   songId: string;
@@ -22,145 +20,31 @@ interface PracticeLogFormProps {
   songs: RepertoireSongOption[];
 }
 
-const NO_SONG = '';
-
+/** The log form (design v2 3a): song, BPM (with a song), duration, notes; errors under the field. */
 export function PracticeLogForm({ songs }: PracticeLogFormProps) {
   const t = useTranslations('Practice');
-  const router = useRouter();
-  const [songId, setSongId] = useState<string>(NO_SONG);
-  const [duration, setDuration] = useState<number | ''>('');
-  const [bpm, setBpm] = useState<number | ''>('');
-  const [notes, setNotes] = useState('');
-  const [isPending, startTransition] = useTransition();
-
-  const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      const durationNum = typeof duration === 'number' ? duration : 0;
-      if (durationNum < 1 || durationNum > 480) {
-        toast.error(t('durationErrorToast'));
-        return;
-      }
-
-      startTransition(async () => {
-        const result = await logPracticeSession({
-          duration_minutes: durationNum,
-          ...(songId !== NO_SONG && { song_id: songId }),
-          ...(typeof bpm === 'number' && songId !== NO_SONG && { bpm_practiced: bpm }),
-          ...(notes.trim() && { notes: notes.trim() }),
-        });
-
-        if ('error' in result) {
-          toast.error(result.error);
-          return;
-        }
-
-        toast.success(t('loggedToast'));
-        setSongId(NO_SONG);
-        setDuration('');
-        setBpm('');
-        setNotes('');
-        router.refresh();
-      });
-    },
-    [duration, songId, bpm, notes, router, t]
-  );
+  const form = usePracticeLogForm();
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="practice-song">
-          {t('songLabel')}{' '}
-          <span className="font-normal text-muted-foreground">{t('optionalLabel')}</span>
-        </Label>
-        <select
-          id="practice-song"
-          value={songId}
-          onChange={(e) => {
-            setSongId(e.target.value);
-            setBpm('');
-          }}
-          className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm dark:bg-background"
-        >
-          <option value={NO_SONG}>{t('noSongOption')}</option>
-          {songs.map((s) => (
-            <option key={s.songId} value={s.songId}>
-              {s.title}
-              {s.author ? ` — ${s.author}` : ''}
-            </option>
-          ))}
-        </select>
-      </div>
+    <form onSubmit={form.submit} noValidate className="grid gap-4">
+      <PracticeLogFormSong
+        songs={songs}
+        songId={form.songId}
+        onSongChange={form.pickSong}
+        bpm={form.bpm}
+        onBpmChange={form.setBpm}
+        error={form.errors.bpm}
+      />
+      <PracticeLogFormDuration
+        value={form.duration}
+        onChange={form.setDuration}
+        hasError={!!form.errors.duration}
+      />
+      <PracticeLogFormNotes value={form.notes} onChange={form.setNotes} />
 
-      {songId !== NO_SONG && (
-        <div className="space-y-2">
-          <Label htmlFor="practice-bpm">
-            {t('bpmLabel')}{' '}
-            <span className="font-normal text-muted-foreground">{t('optionalLabel')}</span>
-          </Label>
-          <input
-            id="practice-bpm"
-            type="number"
-            min={20}
-            max={300}
-            inputMode="numeric"
-            value={bpm}
-            onChange={(e) => setBpm(e.target.value === '' ? '' : Number(e.target.value))}
-            placeholder={t('bpmPlaceholder')}
-            className="h-9 w-32 rounded-lg border border-border bg-card px-3 text-sm dark:bg-background"
-          />
-        </div>
-      )}
+      {form.saveError && <FormAlert type="error" message={form.saveError} />}
 
-      <div className="space-y-2">
-        <Label>{t('durationLabel')}</Label>
-        <div className="flex flex-wrap gap-2">
-          {DURATION_PRESETS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => setDuration(preset)}
-              className={cn(
-                'ui-tap rounded-full border px-3 py-1.5 text-sm transition-colors',
-                duration === preset
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border hover:bg-muted'
-              )}
-            >
-              {t('durationUnit', { minutes: preset })}
-            </button>
-          ))}
-          <input
-            type="number"
-            min={1}
-            max={480}
-            inputMode="numeric"
-            aria-label={t('customDurationAriaLabel')}
-            value={duration}
-            onChange={(e) => setDuration(e.target.value === '' ? '' : Number(e.target.value))}
-            placeholder={t('customDurationPlaceholder')}
-            className="h-9 w-24 rounded-lg border border-border bg-card px-3 text-sm dark:bg-background"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="practice-notes">
-          {t('notesLabel')}{' '}
-          <span className="font-normal text-muted-foreground">{t('optionalLabel')}</span>
-        </Label>
-        <Textarea
-          id="practice-notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          maxLength={500}
-          rows={3}
-          placeholder={t('notesPlaceholder')}
-        />
-      </div>
-
-      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      <Button type="submit" loading={form.isPending} className="w-full">
         {t('logButton')}
       </Button>
     </form>
