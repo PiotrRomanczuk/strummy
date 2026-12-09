@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moje sprawy: design v2 (2026-12-09)</title>
+  </head>
+  <body>
+    <h1>Moje sprawy (/dashboard/tasks), design v2</h1>
+    <p><em>2026-12-09. OpenProject #2856. Zależy od #1462.</em></p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Tytuł, teksty i komunikaty błędów przez next-intl (przestrzeń Tasks, pl i en), tytuł
+        metadanych „Moje sprawy”.
+      </li>
+      <li>Trzy kolumny z licznikami; na telefonie zakładki. „Usuń” widoczne zawsze.</li>
+      <li>
+        Dodawanie w miejscu, bez przeładowania; zmiana statusu i usuwanie optymistyczne z cofnięciem
+        i komunikatem (kody unauthorized, demo, invalid, not_found, failed).
+      </li>
+      <li>
+        loading.tsx (szkielet), error.tsx (RouteError), tokeny motywu, tryb ciemny przez zmienne.
+      </li>
+    </ul>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>Zaloguj się jako nauczyciel i wejdź na /dashboard/tasks.</li>
+      <li>
+        „+ Nowa sprawa”, wpisz tytuł, „Dodaj”: karta pojawia się w „Do zrobienia”, strona się nie
+        przeładowuje.
+      </li>
+      <li>
+        Zmień status w liście: karta przechodzi do innej kolumny. Konto demo: komunikat i cofnięcie.
+      </li>
+      <li>„Usuń”: karta znika. Szerokość 390 px: zakładki zamiast kolumn.</li>
+    </ol>
+    <h2>Testy automatyczne</h2>
+    <p>app/dashboard/tasks/TaskBoard.test.tsx (6 testów), page.test.tsx.</p>
+    <h2>Braki</h2>
+    <p>
+      Brak zrzutów ekranu: w chwili pracy na maszynie chodziły inne serwery dev, a polecenie
+      koordynatora zabrania zrzutów w takiej sytuacji.
+    </p>
+  </body>
+</html>

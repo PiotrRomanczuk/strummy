@@ -13,6 +13,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('@/app/actions/tasks', () => ({ getTasks: jest.fn() }));
+jest.mock('@/components/shared/fonts.constants', () => ({ themeFontClass: 'theme-strummy' }));
 jest.mock('./TaskBoard', () => ({
   TaskBoard: ({ initialTasks }: { initialTasks: unknown[] }) => (
     <div data-testid="board">{initialTasks.length}</div>
@@ -35,5 +36,6 @@ describe('TasksPage', () => {
     jest.mocked(getTasks).mockResolvedValue([{ id: 't1' }] as never);
     render(await TasksPage());
     expect(screen.getByTestId('board')).toHaveTextContent('1');
+    expect(screen.getByRole('heading', { level: 1, name: 'My tasks' })).toBeInTheDocument();
   });
 });

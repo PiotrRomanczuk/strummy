@@ -4392,5 +4392,32 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "Tasks": {
+    "title": "My tasks",
+    "eyebrow": "Only for you",
+    "subtitle": "Your own to-do list. Nobody else can see it.",
+    "new": "+ New task",
+    "titleLabel": "Task title",
+    "titlePlaceholder": "What needs to be done?",
+    "add": "Add",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteLabel": "Delete task: {title}",
+    "statusLabel": "Task status: {title}",
+    "tabsLabel": "Task statuses",
+    "emptyColumn": "No tasks",
+    "status": {
+      "open": "To do",
+      "inProgress": "In progress",
+      "done": "Done"
+    },
+    "errors": {
+      "unauthorized": "Your session expired. Sign in again.",
+      "demo": "A demo account cannot change tasks.",
+      "invalid": "Invalid data. Check the title and try again.",
+      "not_found": "This task no longer exists. Refresh the page.",
+      "failed": "Could not save the change. Try again."
+    }
   }
 }

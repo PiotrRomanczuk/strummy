@@ -4395,5 +4395,32 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "Tasks": {
+    "title": "Moje sprawy",
+    "eyebrow": "Tylko dla Ciebie",
+    "subtitle": "Własna lista rzeczy do zrobienia. Nikt inny jej nie widzi.",
+    "new": "+ Nowa sprawa",
+    "titleLabel": "Tytuł sprawy",
+    "titlePlaceholder": "Co trzeba zrobić?",
+    "add": "Dodaj",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "deleteLabel": "Usuń sprawę: {title}",
+    "statusLabel": "Status sprawy: {title}",
+    "tabsLabel": "Statusy spraw",
+    "emptyColumn": "Brak spraw",
+    "status": {
+      "open": "Do zrobienia",
+      "inProgress": "W toku",
+      "done": "Zrobione"
+    },
+    "errors": {
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "demo": "Konto demo nie może zmieniać spraw.",
+      "invalid": "Nieprawidłowe dane. Sprawdź tytuł i spróbuj jeszcze raz.",
+      "not_found": "Nie ma już tej sprawy. Odśwież stronę.",
+      "failed": "Nie udało się zapisać zmiany. Spróbuj ponownie."
+    }
   }
 }
