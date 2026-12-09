@@ -4879,5 +4879,38 @@
       "aiStale": "Nie udało się pobrać danych o AI. Poprzedni wynik z {time}.",
       "retry": "Ponów"
     }
+  },
+  "ImportLogs": {
+    "title": "Dzienniki importu",
+    "subtitle": "Ostatnie próby dodania utworu skrótem z telefonu. 100 najnowszych.",
+    "columns": {
+      "date": "Data",
+      "song": "Utwór",
+      "status": "Status",
+      "source": "Źródło",
+      "message": "Komunikat"
+    },
+    "filter": {
+      "label": "Status importu",
+      "all": "Wszystkie",
+      "success": "Dodane",
+      "duplicate": "Duplikaty",
+      "error": "Błędy"
+    },
+    "status": {
+      "success": "Dodano",
+      "duplicate": "Duplikat",
+      "error": "Błąd"
+    },
+    "source": {
+      "shortcut": "skrót",
+      "api": "API",
+      "debug-page": "strona testowa"
+    },
+    "none": "—",
+    "empty": "Nie było jeszcze żadnego importu.",
+    "emptyFiltered": "Brak wpisów o tym statusie.",
+    "loadError": "Nie udało się wczytać dziennika importu.",
+    "retry": "Ponów"
   }
 }
