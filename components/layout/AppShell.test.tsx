@@ -23,12 +23,15 @@ const renderSignedIn = (pathname: string) => {
 };
 
 describe('AppShell', () => {
-  it.each(['/for-teachers'])('adds no app bar above the public page %s', (pathname) => {
-    renderSignedIn(pathname);
+  it.each(['/for-teachers', '/fretboard'])(
+    'adds no app bar above the public page %s',
+    (pathname) => {
+      renderSignedIn(pathname);
 
-    expect(screen.getByText('page')).toBeInTheDocument();
-    expect(screen.queryByTestId('app-chrome')).not.toBeInTheDocument();
-  });
+      expect(screen.getByText('page')).toBeInTheDocument();
+      expect(screen.queryByTestId('app-chrome')).not.toBeInTheDocument();
+    }
+  );
 
   it('keeps the app chrome on the other signed-in pages', () => {
     renderSignedIn('/unsubscribe');
