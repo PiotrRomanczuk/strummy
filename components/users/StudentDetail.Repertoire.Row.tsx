@@ -1,14 +1,21 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import type { ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ToneBadge, type Tone } from '@/components/shared/ToneBadge';
 import { STAGES, stageLabelKey, type StageKey } from '@/components/songs/SongPrimitives';
 import type { StudentRepertoireRow } from '@/lib/services/student-detail-queries';
+import { cn } from '@/lib/utils';
 import { updateRepertoireEntryAction } from '@/app/actions/repertoire';
 import { formatMinutes } from './student-detail.shared';
 import { TAB_ROW_CLASS } from './StudentDetail.Section';
@@ -72,16 +79,47 @@ export const ReadOnlyRow = ({ row }: { row: StudentRepertoireRow }) => {
   );
 };
 
+type StageSelectProps = {
+  row: StudentRepertoireRow;
+  status: string;
+  isPending: boolean;
+  onChange: (status: string) => void;
+};
+
+const StageSelect = ({ row, status, isPending, onChange }: StageSelectProps) => {
+  const t = useTranslations('Songs');
+  return (
+    <Select value={status} onValueChange={onChange} disabled={isPending}>
+      <SelectTrigger
+        size="sm"
+        aria-label={t('statusForSong', { title: row.songTitle })}
+        className={cn(
+          'max-w-[9.5rem] shrink-0 text-[13px]',
+          isStage(status) ? STAGE_TEXT[status] : 'text-[var(--ink-4)]',
+          isPending && 'cursor-wait'
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STAGES.map((stage) => (
+          <SelectItem key={stage.key} value={stage.key}>
+            {t(stageLabelKey(stage.key))}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
+
 /** Staff view: a stage select; a failed save rolls back and shows the error under the row. */
 export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
-  const t = useTranslations('Songs');
   const router = useRouter();
   const [status, setStatus] = useState(row.status);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const newStatus = event.target.value;
+  const handleChange = (newStatus: string) => {
     const previousStatus = status;
     setStatus(newStatus);
     setError(null);
@@ -101,21 +139,7 @@ export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
     <div className="border-b border-[var(--rule)] last:border-b-0">
       <div className={`${TAB_ROW_CLASS} border-b-0`}>
         <TitleBlock row={row} />
-        <select
-          aria-label={t('statusForSong', { title: row.songTitle })}
-          value={status}
-          onChange={handleChange}
-          disabled={isPending}
-          className={`max-w-[9.5rem] shrink-0 rounded-md border border-[var(--rule)] bg-[var(--card)] px-2 py-1.5 text-[13px] ${
-            isStage(status) ? STAGE_TEXT[status] : 'text-[var(--ink-4)]'
-          } ${isPending ? 'cursor-wait' : 'cursor-pointer'}`}
-        >
-          {STAGES.map((stage) => (
-            <option key={stage.key} value={stage.key}>
-              {t(stageLabelKey(stage.key))}
-            </option>
-          ))}
-        </select>
+        <StageSelect row={row} status={status} isPending={isPending} onChange={handleChange} />
       </div>
       {error && (
         <p role="alert" className="m-0 px-4 pb-3 text-[13px] text-[var(--danger)] md:px-5">
