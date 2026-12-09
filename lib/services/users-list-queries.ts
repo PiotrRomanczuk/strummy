@@ -3,6 +3,13 @@ import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
 import { logger } from '@/lib/logger';
 import { getTeacherStudentIds } from '@/lib/services/teacher-students';
+import { loadNextLessons, loadSignedIn } from '@/lib/services/users-list-enrichment';
+import {
+  clampUsersPage,
+  USERS_MAX_PAGE_SIZE,
+  USERS_PAGE_SIZE,
+  usersListRoleColumn,
+} from '@/schemas/UsersListParamsSchema';
 
 export type UserListRow = {
   id: string;
@@ -23,6 +30,10 @@ export type UserListRow = {
    * unrecoverable (the invite button keyed off is_shadow and vanished).
    */
   hasSignedIn: boolean;
+  /** `profiles.skill_level` (beginner / intermediate / advanced), null when unset. */
+  skillLevel: string | null;
+  /** Earliest upcoming SCHEDULED lesson: with the viewing teacher, or (admin) with anyone. */
+  nextLessonAt: string | null;
 };
 
 export type UserListFilters = {
@@ -34,10 +45,10 @@ export type UserListFilters = {
 
 export type UserListScope = {
   /**
-   * The caller's PROFILE id (profiles.id), not their auth id. Both uses below
-   * are profile-id space — the own-row lookup and the lessons.teacher_id
-   * filter — and passing an auth id here silently returns an empty list.
-   * Named profileId deliberately: the previous `userId` read as either.
+   * The caller's PROFILE id (profiles.id), not their auth id. Every use below
+   * is profile-id space — the own-row lookup, the teacher's student ids and
+   * lessons.teacher_id — and passing an auth id here silently returns an
+   * empty list. Named profileId deliberately: the previous `userId` read as either.
    */
   profileId: string;
   isAdmin: boolean;
@@ -45,8 +56,11 @@ export type UserListScope = {
   isStudent: boolean;
 };
 
+/** One page of the list plus how many people match the filters in total. */
+export type UserListPage = { users: UserListRow[]; total: number; page: number; pageSize: number };
+
 const SELECT =
-  'id, email, full_name, is_admin, is_teacher, is_student, is_shadow, is_active, invite_email, student_status, created_at';
+  'id, email, full_name, is_admin, is_teacher, is_student, is_shadow, is_active, invite_email, student_status, created_at, skill_level';
 
 type Row = {
   id: string;
@@ -60,9 +74,10 @@ type Row = {
   invite_email: string | null;
   student_status: string | null;
   created_at: string | null;
+  skill_level?: string | null;
 };
 
-const toRow = (r: Row, signedIn: Set<string>): UserListRow => ({
+const toRow = (r: Row, signedIn: Set<string>, next: Map<string, string>): UserListRow => ({
   id: r.id,
   fullName: r.full_name,
   email: maskShadowEmail(r.email ?? ''),
@@ -75,51 +90,56 @@ const toRow = (r: Row, signedIn: Set<string>): UserListRow => ({
   studentStatus: r.student_status ?? 'active',
   createdAt: r.created_at,
   hasSignedIn: signedIn.has(r.id),
+  skillLevel: r.skill_level ?? null,
+  nextLessonAt: next.get(r.id) ?? null,
+});
+
+const emptyPage = (page: number, pageSize: number): UserListPage => ({
+  users: [],
+  total: 0,
+  page,
+  pageSize,
 });
 
 /**
- * auth.users is unreadable by the authenticated role, so sign-in state comes
- * from a SECURITY DEFINER helper (admin/teacher only). It returns only the ids
- * that HAVE signed in, so anything absent is treated as unclaimed. A failure
- * here degrades to "nobody has signed in", which at worst offers a redundant
- * resend button -- never hides a student.
+ * A student-only caller sees just their own row. They are signed in by
+ * definition, and the sign-in helper refuses non-teachers anyway.
  */
-async function loadSignedIn(
+async function getOwnRowPage(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  ids: string[]
-): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const { data, error } = await supabase.rpc('profiles_signed_in', { p_profile_ids: ids });
-  if (error) {
-    logger.warn('[users-list-queries] signed-in lookup failed', { error: error.message });
-    return new Set();
-  }
-  return new Set((data ?? []).map((r: { profile_id: string }) => r.profile_id));
+  profileId: string,
+  pageSize: number
+): Promise<UserListPage> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(SELECT)
+    .eq('id', profileId)
+    .single();
+  if (error || !data) return emptyPage(1, pageSize);
+  const own = data as Row;
+  return { users: [toRow(own, new Set([own.id]), new Map())], total: 1, page: 1, pageSize };
 }
 
 /**
- * Role-scoped Profile list for the users surface (SSR, RLS-bound).
+ * Role-scoped, paged Profile list for the users surface (SSR, RLS-bound).
  * - student-only → just their own row
  * - teacher (non-admin) → their active teacher_student_links (inactive hidden by RLS)
  * - admin → all (RLS bypass via is_admin())
  * `active='false'` reveals deactivated rows (admin only, by RLS).
+ * Constant query count per page: links (teacher) + profiles with count, then
+ * sign-in state and next lessons for the page's ids in parallel.
  */
-export async function getUsersList(
+export async function getUsersPage(
   scope: UserListScope,
-  filters: UserListFilters = {}
-): Promise<UserListRow[]> {
+  filters: UserListFilters = {},
+  requestedPage = 1,
+  requestedSize = USERS_PAGE_SIZE
+): Promise<UserListPage> {
+  const { page, pageSize } = clampUsersPage(requestedPage, requestedSize);
   const supabase = await createClient();
 
   if (scope.isStudent && !scope.isAdmin && !scope.isTeacher) {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select(SELECT)
-      .eq('id', scope.profileId)
-      .single();
-    if (error || !data) return [];
-    // A student viewing only their own row is signed in by definition, and the
-    // helper refuses non-teachers anyway.
-    return [toRow(data as Row, new Set([(data as Row).id]))];
+    return getOwnRowPage(supabase, scope.profileId, pageSize);
   }
 
   let allowedStudentIds: string[] | null = null;
@@ -127,23 +147,17 @@ export async function getUsersList(
     // Own students = active teacher_student_links (via the teacher_students
     // view), so a student appears as soon as they are added, before any lesson.
     allowedStudentIds = await getTeacherStudentIds(supabase, scope.profileId);
-    if (allowedStudentIds.length === 0) return [];
+    if (allowedStudentIds.length === 0) return emptyPage(page, pageSize);
   }
 
-  let query = supabase.from('profiles').select(SELECT);
-
-  if (allowedStudentIds !== null) {
-    query = query.in('id', allowedStudentIds);
-  }
+  let query = supabase.from('profiles').select(SELECT, { count: 'exact' });
+  if (allowedStudentIds !== null) query = query.in('id', allowedStudentIds);
   if (filters.search) {
     const pattern = containsPattern(filters.search);
     query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern}`);
   }
-  if (filters.role === 'admin') query = query.eq('is_admin', true);
-  else if (filters.role === 'teacher') query = query.eq('is_teacher', true);
-  else if (filters.role === 'student') query = query.eq('is_student', true);
-  else if (filters.role === 'shadow') query = query.eq('is_shadow', true);
-
+  const roleColumn = usersListRoleColumn(filters.role);
+  if (roleColumn) query = query.eq(roleColumn, true);
   if (filters.studentStatus && filters.studentStatus !== 'all') {
     query = query.eq('student_status', filters.studentStatus);
   }
@@ -151,17 +165,35 @@ export async function getUsersList(
     query = query.eq('is_active', filters.active === 'true');
   }
 
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
+  const from = (page - 1) * pageSize;
+  const { data, error, count } = await query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true })
+    .range(from, from + pageSize - 1);
 
   if (error) {
     logger.warn('[users-list-queries] list error', { error: error.message, code: error.code });
-    return [];
+    return emptyPage(page, pageSize);
   }
 
   const rows = (data ?? []) as Row[];
-  const signedIn = await loadSignedIn(
-    supabase,
-    rows.map((r) => r.id)
-  );
-  return rows.map((r) => toRow(r, signedIn));
+  const ids = rows.map((r) => r.id);
+  const [signedIn, next] = await Promise.all([
+    loadSignedIn(supabase, ids),
+    loadNextLessons(supabase, ids, scope),
+  ]);
+  const users = rows.map((r) => toRow(r, signedIn, next));
+  return { users, total: count ?? users.length, page, pageSize };
+}
+
+/**
+ * First 200 rows as a flat array — the shape `UsersList` takes today. Kept
+ * until the list renders pages and `total` (OpenProject #2827, step 5); new
+ * callers use {@link getUsersPage}.
+ */
+export async function getUsersList(
+  scope: UserListScope,
+  filters: UserListFilters = {}
+): Promise<UserListRow[]> {
+  return (await getUsersPage(scope, filters, 1, USERS_MAX_PAGE_SIZE)).users;
 }

@@ -4,7 +4,7 @@
  * needs-attention ordering and paging past the old 500-row in-memory cap.
  *
  * @see lib/services/assignments-list-db.ts
- * @see supabase/migrations/20261209120000_assignment_list_items_view.sql
+ * @see supabase/migrations/20261209120500_assignment_list_items_view.sql
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
