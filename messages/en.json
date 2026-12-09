@@ -2345,6 +2345,15 @@
     "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted."
   },
   "AI": {
+    "conversationsTitle": "Conversations",
+    "conversationsSheetDescription": "List of conversations with the AI assistant",
+    "conversationDeleteConfirm": "Delete \"{title}\"?",
+    "conversationDeleteYes": "Delete",
+    "conversationDeleteCancel": "Cancel",
+    "chatBackAriaLabel": "Back to dashboard",
+    "chatSend": "Send",
+    "chatFeedbackHelpful": "Helpful",
+    "chatFeedbackNotHelpful": "Not helpful",
     "tabsAriaLabel": "AI assistant sections",
     "tabs": {
       "tools": "Tools",

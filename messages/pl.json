@@ -2356,6 +2356,15 @@
     "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane."
   },
   "AI": {
+    "conversationsTitle": "Rozmowy",
+    "conversationsSheetDescription": "Lista rozmów z asystentem AI",
+    "conversationDeleteConfirm": "Usunąć „{title}”?",
+    "conversationDeleteYes": "Usuń",
+    "conversationDeleteCancel": "Anuluj",
+    "chatBackAriaLabel": "Wróć do pulpitu",
+    "chatSend": "Wyślij",
+    "chatFeedbackHelpful": "Pomocne",
+    "chatFeedbackNotHelpful": "Niepomocne",
     "tabsAriaLabel": "Sekcje asystenta AI",
     "tabs": {
       "tools": "Narzędzia",
