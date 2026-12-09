@@ -3069,6 +3069,19 @@
     "homeCta": "Wróć na stronę główną",
     "signIn": "Zaloguj się"
   },
+  "AdminBar": {
+    "label": "Narzędzia administratora",
+    "eyebrow": "Administracja",
+    "choose": "Wybierz stronę",
+    "items": {
+      "system": "Stan systemu",
+      "logs": "Dzienniki",
+      "importLogs": "Dzienniki importu",
+      "prompts": "Prompty AI",
+      "spotify": "Spotify",
+      "driveVideos": "Wideo z Dysku"
+    }
+  },
   "RouteError": {
     "title": "Nie udało się wczytać {place}",
     "hint": "Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.",

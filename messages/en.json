@@ -3069,6 +3069,19 @@
     "homeCta": "Back to the home page",
     "signIn": "Sign in"
   },
+  "AdminBar": {
+    "label": "Admin tools",
+    "eyebrow": "Administration",
+    "choose": "Choose a page",
+    "items": {
+      "system": "System status",
+      "logs": "Logs",
+      "importLogs": "Import logs",
+      "prompts": "AI prompts",
+      "spotify": "Spotify",
+      "driveVideos": "Drive videos"
+    }
+  },
   "RouteError": {
     "title": "Couldn't load {place}",
     "hint": "Please try again. If the error keeps coming back, tell your teacher.",
