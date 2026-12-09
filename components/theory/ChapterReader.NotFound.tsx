@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 
 interface ChapterNotFoundProps {
@@ -14,9 +15,7 @@ export function ChapterNotFound({ href, isCourse }: ChapterNotFoundProps) {
   const t = useTranslations('Theory');
   return (
     <div className="mx-auto max-w-md px-4 py-16 text-center">
-      <h1 className="font-serif text-2xl font-normal text-[var(--ink)]">
-        {t('chapterNotFoundTitle')}
-      </h1>
+      <ListPageHeader title={t('chapterNotFoundTitle')} />
       <Button asChild variant="secondary" size="sm" className="mt-4">
         <Link href={href}>{isCourse ? t('chapterBackToCourse') : t('courseListTitle')}</Link>
       </Button>

@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { ChapterContent } from './ChapterContent';
 import { ChapterReaderHeader } from './ChapterReader.Header';
 import { ChapterReaderNav } from './ChapterReader.Nav';
@@ -47,10 +48,9 @@ export function ChapterReader({
           canEdit={canEdit}
         />
 
-        <h1 className="mt-4 font-serif text-[28px] font-normal leading-tight text-[var(--ink)] md:text-4xl">
-          {lesson.title}
-        </h1>
-        {lesson.excerpt && <p className="mt-2 italic text-[var(--ink-3)]">{lesson.excerpt}</p>}
+        <div className="mt-4">
+          <ListPageHeader title={lesson.title} subtitle={lesson.excerpt ?? undefined} />
+        </div>
       </header>
 
       <div className="mt-4">
