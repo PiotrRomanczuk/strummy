@@ -3,8 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 import { CreateSongVideoInputSchema } from '@/schemas/SongVideoSchema';
 import { setFilePublicReadable, getVideoMetadata } from '@/lib/services/google-drive';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
+import { productionErrorResponse } from '@/lib/api/production-error-response';
 
 const log = createLogger('SongVideosAPI');
 
@@ -27,13 +28,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
       if (error) {
         log.error('Error fetching videos', { error, songId });
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return productionErrorResponse('serverError');
       }
 
       return NextResponse.json({ videos });
     } catch (error) {
       log.error('Unexpected error listing videos', { error });
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      return productionErrorResponse('serverError');
     }
   });
 }
@@ -49,13 +50,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const supabase = await createClient();
 
       if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return productionErrorResponse('forbidden');
       }
 
       // Before parsing the body: a demo account is refused whatever it sends,
       // and answering 400 first leaked payload feedback to a blocked caller.
       if (isDemoMutationBlocked(flags.isDevelopment)) {
-        return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
+        return productionErrorResponse('demoAccount');
       }
 
       const body = await request.json();
@@ -111,19 +112,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       if (error) {
         log.error('Error saving video metadata', { error, songId });
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return productionErrorResponse('serverError');
       }
 
       return NextResponse.json({ video }, { status: 201 });
     } catch (error) {
       if (error instanceof Error && error.name === 'ZodError') {
-        return NextResponse.json(
-          { error: 'Invalid request data', details: (error as Error).message },
-          { status: 400 }
-        );
+        return productionErrorResponse('invalidInput');
       }
       log.error('Unexpected error registering video', { error });
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      return productionErrorResponse('serverError');
     }
   });
 }
