@@ -3332,6 +3332,9 @@
         "students": "Ucz."
       },
       "emptyTitle": "Brak piosenek dla tych filtrów",
+      "filters": "Filtry",
+      "cardCompare": "Porównaj",
+      "cardUncompare": "Usuń z porównania",
       "clearFilters": "Wyczyść filtry",
       "footer": "{shown} z {total} piosenek · Str. = Strummy, Nagr. = nagranie, Sug. = kapodaster sugerowany z nagrania",
       "more": "Pokaż kolejne {count}"
@@ -3342,6 +3345,7 @@
       "capo": "{entered} w Strummy · sugerowany {suggested}",
       "noTranscription": "brak transkrypcji",
       "close": "Zamknij porównanie",
+      "show": "Porównanie ({count}) — pokaż",
       "copyLink": "Kopiuj link",
       "copied": "Skopiowano",
       "row": {

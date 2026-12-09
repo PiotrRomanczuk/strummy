@@ -3329,6 +3329,9 @@
         "students": "Stud."
       },
       "emptyTitle": "No songs for these filters",
+      "filters": "Filters",
+      "cardCompare": "Compare",
+      "cardUncompare": "Remove from comparison",
       "clearFilters": "Clear filters",
       "footer": "{shown} of {total} songs · Str. = Strummy, Rec. = recording, Sug. = capo suggested by the recording",
       "more": "Show the next {count}"
@@ -3339,6 +3342,7 @@
       "capo": "{entered} in Strummy · {suggested} suggested",
       "noTranscription": "no transcription",
       "close": "Close the comparison",
+      "show": "Comparison ({count}) — show",
       "copyLink": "Copy link",
       "copied": "Copied",
       "row": {
