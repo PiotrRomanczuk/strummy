@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { SELECT_CLASS } from './assignment-form.constants';
+import { Label } from '@/components/ui/label';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 
 type Props = {
@@ -16,13 +17,13 @@ export const TemplatePicker = ({ templates, onApply, disabled }: Props) => {
   const t = useTranslations('Assignments');
   if (templates.length === 0) return null;
   return (
-    <div style={s.field}>
-      <label style={s.label} htmlFor="assignment-template">
+    <div className="mb-4 flex flex-col gap-1.5">
+      <Label variant="field" htmlFor="assignment-template">
         {t('templatePickerLabel')}
-      </label>
+      </Label>
       <select
         id="assignment-template"
-        style={s.input}
+        className={SELECT_CLASS}
         defaultValue=""
         disabled={disabled}
         onChange={(e) => {
@@ -31,9 +32,9 @@ export const TemplatePicker = ({ templates, onApply, disabled }: Props) => {
         }}
       >
         <option value="">{t('templatePickerBlankOption')}</option>
-        {templates.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.title}
+        {templates.map((tpl) => (
+          <option key={tpl.id} value={tpl.id}>
+            {tpl.title}
           </option>
         ))}
       </select>

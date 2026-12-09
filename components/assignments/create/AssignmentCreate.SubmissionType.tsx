@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { cn } from '@/lib/utils';
 import { SubmissionTypeEnum, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 type Props = {
@@ -22,12 +22,17 @@ export const AssignmentSubmissionTypeToggle = ({ value, onChange, disabled }: Pr
   };
 
   return (
-    <div style={{ ...s.field, marginBottom: 0 }}>
-      <label style={s.label}>{t('submissionTypeQuestion')}</label>
+    <div className="flex flex-col gap-1.5">
+      <span
+        id="assignment-proof-label"
+        className="font-mono text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase"
+      >
+        {t('submissionTypeQuestion')}
+      </span>
       <div
         role="radiogroup"
-        aria-label={t('submissionTypeAriaLabel')}
-        style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+        aria-labelledby="assignment-proof-label"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
       >
         {SubmissionTypeEnum.options.map((option) => {
           const isSelected = value === option;
@@ -39,18 +44,12 @@ export const AssignmentSubmissionTypeToggle = ({ value, onChange, disabled }: Pr
               aria-checked={isSelected}
               disabled={disabled}
               onClick={() => onChange(option)}
-              className="ui-tap"
-              style={{
-                padding: '8px 12px',
-                borderRadius: 8,
-                fontSize: 12,
-                cursor: disabled ? 'default' : 'pointer',
-                background: isSelected ? 'var(--ink)' : 'var(--card)',
-                color: isSelected ? 'var(--paper)' : 'var(--ink-3)',
-                border: '1px solid',
-                borderColor: isSelected ? 'var(--ink)' : 'var(--rule)',
-                fontFamily: 'var(--sans, inherit)',
-              }}
+              className={cn(
+                'min-h-11 rounded-md px-3 text-sm whitespace-nowrap transition-colors md:min-h-8',
+                isSelected
+                  ? 'bg-card font-medium text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
             >
               {labels[option]}
             </button>
