@@ -49,7 +49,7 @@ export const PasswordField = ({
           aria-invalid={hasError}
           onChange={(e) => onChange(e.target.value)}
           className={cn(
-            'min-h-[46px] w-full pr-[72px] focus-visible:!border-[var(--gold)] focus-visible:!bg-white focus-visible:!shadow-[0_0_0_3px_var(--gold-tint)] focus-visible:!outline-none',
+            'min-h-[46px] w-full rounded-lg border border-[var(--rule)] bg-[var(--paper)] py-3 pl-3.5 pr-[72px] text-sm text-[var(--ink)] focus-visible:!border-[var(--gold)] focus-visible:!bg-white focus-visible:!shadow-[0_0_0_3px_var(--gold-tint)] focus-visible:!outline-none',
             isDisabled && '!bg-[var(--ivory)] text-[var(--ink-3)]',
             hasError &&
               '!border-[var(--danger)] !bg-white !shadow-[0_0_0_3px_var(--danger-tint)] focus-visible:!border-[var(--danger)] focus-visible:!shadow-[0_0_0_3px_var(--danger-tint)]'
