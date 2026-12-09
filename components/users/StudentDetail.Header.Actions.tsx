@@ -36,7 +36,9 @@ export const HeaderActions = async ({
   const canResend = !profile.isShadow && !profile.hasSignedIn && Boolean(profile.email);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:flex-1">
+    // On a phone the buttons keep their text (`min-w-fit`) and wrap onto the next
+    // line instead of squeezing into one row; each row then fills the width.
+    <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:min-w-fit max-md:[&>*]:grow">
       <HeaderMore
         studentId={profile.id}
         isShadow={profile.isShadow}

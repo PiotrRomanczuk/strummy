@@ -1,0 +1,127 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import type { ChangeEvent } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+
+import { ToneBadge, type Tone } from '@/components/shared/ToneBadge';
+import { STAGES, stageLabelKey, type StageKey } from '@/components/songs/SongPrimitives';
+import type { StudentRepertoireRow } from '@/lib/services/student-detail-queries';
+import { updateRepertoireEntryAction } from '@/app/actions/repertoire';
+import { formatMinutes } from './student-detail.shared';
+import { TAB_ROW_CLASS } from './StudentDetail.Section';
+
+/** Static class names so Tailwind sees them; same colours as `STAGE_COLOR`. */
+const STAGE_TEXT: Record<StageKey, string> = {
+  to_learn: 'text-[var(--ink-4)]',
+  started: 'text-[var(--info)]',
+  remembered: 'text-[var(--warn)]',
+  with_author: 'text-[#7a6aa0]',
+  mastered: 'text-[var(--success)]',
+};
+
+const STAGE_TONE: Record<StageKey, Tone> = {
+  to_learn: 'neutral',
+  started: 'info',
+  remembered: 'gold',
+  with_author: 'info',
+  mastered: 'success',
+};
+
+const isStage = (status: string): status is StageKey => STAGES.some((s) => s.key === status);
+
+const TitleBlock = ({ row }: { row: StudentRepertoireRow }) => {
+  const t = useTranslations('Users');
+  const meta = [row.songAuthor, formatMinutes(row.totalPracticeMinutes)]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Link
+      href={`/dashboard/songs/${row.songId}`}
+      className="min-w-0 flex-1 text-inherit no-underline"
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="min-w-0 truncate font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]">
+          {row.songTitle}
+        </span>
+        {/* Provenance: the student chose this one rather than being assigned it. */}
+        {row.addedByStudent && (
+          <span data-testid="student-picked-badge">
+            <ToneBadge tone="gold">{t('repertoireStudentPicked')}</ToneBadge>
+          </span>
+        )}
+      </div>
+      <div className="mt-0.5 truncate text-[13px] text-[var(--ink-4)]">{meta}</div>
+    </Link>
+  );
+};
+
+/** Student's view: the stage is a badge, nothing to change. */
+export const ReadOnlyRow = ({ row }: { row: StudentRepertoireRow }) => {
+  const t = useTranslations('Songs');
+  const stage = isStage(row.status) ? row.status : null;
+  return (
+    <div className={TAB_ROW_CLASS}>
+      <TitleBlock row={row} />
+      <ToneBadge tone={stage ? STAGE_TONE[stage] : 'neutral'}>
+        {stage ? t(stageLabelKey(stage)) : row.status}
+      </ToneBadge>
+    </div>
+  );
+};
+
+/** Staff view: a stage select; a failed save rolls back and shows the error under the row. */
+export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
+  const t = useTranslations('Songs');
+  const router = useRouter();
+  const [status, setStatus] = useState(row.status);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const newStatus = event.target.value;
+    const previousStatus = status;
+    setStatus(newStatus);
+    setError(null);
+
+    startTransition(async () => {
+      const result = await updateRepertoireEntryAction(row.id, { current_status: newStatus });
+      if ('error' in result) {
+        setStatus(previousStatus);
+        setError(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="border-b border-[var(--rule)] last:border-b-0">
+      <div className={`${TAB_ROW_CLASS} border-b-0`}>
+        <TitleBlock row={row} />
+        <select
+          aria-label={t('statusForSong', { title: row.songTitle })}
+          value={status}
+          onChange={handleChange}
+          disabled={isPending}
+          className={`max-w-[9.5rem] shrink-0 rounded-md border border-[var(--rule)] bg-[var(--card)] px-2 py-1.5 text-[13px] ${
+            isStage(status) ? STAGE_TEXT[status] : 'text-[var(--ink-4)]'
+          } ${isPending ? 'cursor-wait' : 'cursor-pointer'}`}
+        >
+          {STAGES.map((stage) => (
+            <option key={stage.key} value={stage.key}>
+              {t(stageLabelKey(stage.key))}
+            </option>
+          ))}
+        </select>
+      </div>
+      {error && (
+        <p role="alert" className="m-0 px-4 pb-3 text-[13px] text-[var(--danger)] md:px-5">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};

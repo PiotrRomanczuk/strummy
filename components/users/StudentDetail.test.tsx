@@ -502,7 +502,7 @@ describe('StudentDetail', () => {
   it('delegates repertoire rows to the Repertoire tab with canEdit=false by default', async () => {
     await renderDetail({ repertoire: [buildRepertoireRow()] });
     openTab(/Repertoire/);
-    expect(screen.getByText('Songs the student is learning')).toBeInTheDocument();
+    expect(screen.getByText(/Songs the student is learning/)).toBeInTheDocument();
     expect(screen.getByText('Wonderwall')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
@@ -548,7 +548,7 @@ describe('StudentDetail', () => {
     );
     await renderDetail({ repertoire });
     openTab(/Repertoire/);
-    expect(screen.getByText('15 songs')).toBeInTheDocument();
+    expect(screen.getByText(/Songs the student is learning · 15/)).toBeInTheDocument();
   });
 
   it('shows the activity empty state on the Overview tab', async () => {
@@ -567,12 +567,12 @@ describe('StudentDetail', () => {
     const expectedDate = new Date(lesson.scheduledAt).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
     });
     await renderDetail({ lessons: [lesson] });
     openTab(/^Lessons/);
     expect(screen.getByText('Intro to chords')).toBeInTheDocument();
-    expect(screen.getByText(`${expectedDate} · Completed`)).toBeInTheDocument();
+    expect(screen.getByText(expectedDate)).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Intro to chords/i })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-1'

@@ -26,7 +26,6 @@ import { PracticeLogCard } from './StudentDetail.PracticeLog';
 import { StudentDetailRepertoire } from './StudentDetail.Repertoire';
 import { StudentDetailBilling } from './StudentDetail.Billing';
 import { SkillsChecklist } from '@/components/curriculum';
-import { Card, CardHeader } from './student-detail.shared';
 import { StudentDetailTabs } from './StudentDetail.Tabs';
 import { useStudentTab } from './useStudentTab';
 import type { StudentTabKey } from './student-detail-tab.helpers';
@@ -97,7 +96,6 @@ export const StudentDetailBody = ({
   canEndCollaboration = false,
 }: Props) => {
   const t = useTranslations('Users');
-  const tSongs = useTranslations('Songs');
   const tabDefs = visibleTabs(Boolean(billing));
   const [tab, selectTab] = useStudentTab(tabDefs.map((td) => td.key));
 
@@ -134,25 +132,12 @@ export const StudentDetailBody = ({
         </div>
       )}
 
-      {tab === 'lessons' && <LessonsCard lessons={lessons} />}
+      {tab === 'lessons' && (
+        <LessonsCard lessons={lessons} studentId={studentId} canEdit={canEdit} />
+      )}
 
       {tab === 'repertoire' && (
-        <Card>
-          <CardHeader
-            eyebrow={t('detailRepertoireEyebrow')}
-            title={t('detailRepertoireTitle')}
-            meta={
-              repertoire.length > 0
-                ? `${repertoire.length} ${
-                    repertoire.length === 1
-                      ? tSongs('songCountSingular')
-                      : tSongs('songCountPlural')
-                  }`
-                : undefined
-            }
-          />
-          <StudentDetailRepertoire repertoire={repertoire} canEdit={canEdit} />
-        </Card>
+        <StudentDetailRepertoire repertoire={repertoire} studentId={studentId} canEdit={canEdit} />
       )}
 
       {tab === 'skills' && (
