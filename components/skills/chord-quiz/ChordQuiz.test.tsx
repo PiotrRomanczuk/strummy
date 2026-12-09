@@ -49,7 +49,7 @@ function getCurrentChordName(): string {
  * aria-pressed, so scope to the choice class rather than the pressed state.
  */
 function getOptionButtons(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('button.ui-quiz-choice'));
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-testid="quiz-choice"]'));
 }
 
 /** The option's chord name — the button also holds its aria-hidden "1"–"4" key. */
@@ -90,7 +90,7 @@ describe('ChordQuiz', () => {
 
     expect(getOptionButtons()).toHaveLength(4);
     getOptionButtons().forEach((btn, i) =>
-      expect(btn.querySelector('.ui-quiz-key')).toHaveTextContent(String(i + 1))
+      expect(btn.querySelector('[data-testid="quiz-key"]')).toHaveTextContent(String(i + 1))
     );
     // No feedback or "next" control until an answer is picked.
     expect(screen.queryByText(/^Correct!$/)).not.toBeInTheDocument();
@@ -113,9 +113,28 @@ describe('ChordQuiz', () => {
     for (const option of getOptionButtons()) {
       expect(option).toBeDisabled();
     }
-    // A right answer keeps every heart; progress moves with the answer.
-    expect(screen.getByTestId('quiz-hearts')).toHaveAccessibleName('5 hearts left');
+    // A teacher's drill has no hearts; progress moves with the answer.
+    expect(screen.queryByTestId('quiz-hearts')).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+  });
+
+  it('keeps every heart after a right answer in free play', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ChordQuiz />);
+
+    await answerCurrentQuestion(user, 'correct');
+
+    expect(screen.getByTestId('quiz-hearts')).toHaveAccessibleName('5 hearts left');
+  });
+
+  it('explains an empty drill and offers a way back to the assignment', () => {
+    renderWithIntl(<ChordQuiz drill={{ assignmentId: 'a-1', chordIds: [] }} />);
+
+    expect(screen.getByText(/no playable chords/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to assignment' })).toHaveAttribute(
+      'href',
+      '/dashboard/assignments/a-1'
+    );
   });
 
   it('picks an answer with the number keys', async () => {
@@ -216,7 +235,7 @@ describe('ChordQuiz', () => {
 
   it('completes a drill, shows the score summary, and submits attempts for the assignment', async () => {
     const user = userEvent.setup();
-    const { container } = renderWithIntl(<ChordQuiz drill={drill} />);
+    renderWithIntl(<ChordQuiz drill={drill} />);
     const total = DRILL_CHORD_IDS.length;
 
     for (let i = 0; i < DRILL_CHORD_IDS.length; i++) {
@@ -231,7 +250,7 @@ describe('ChordQuiz', () => {
     // like "3"), so scope the percentage to the score element itself.
     await screen.findByText('Solid — drill the missed ones.');
     expect(screen.getByText('Session complete')).toBeInTheDocument();
-    expect(container.querySelector('.ui-quiz-score')).toHaveTextContent('75%');
+    expect(screen.getByText('Session complete').nextElementSibling).toHaveTextContent('75%');
     expect(screen.getByText(`${total - 1} of ${total} correct`)).toBeInTheDocument();
     expect(screen.getByText('Got right')).toBeInTheDocument();
     expect(screen.getByText('Need work')).toBeInTheDocument();

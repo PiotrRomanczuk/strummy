@@ -6,13 +6,16 @@ import { submitChordQuizSession } from '@/app/actions/chord-quiz';
 import { type ChordQuizAttemptInput, QUIZ_SESSION_LENGTH } from '@/schemas/ChordQuizAttemptSchema';
 import { ALL_CHORD_NAMES, CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
 import { heartsLeft } from '@/lib/services/chord-quiz-progress.helpers';
+import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button';
+import { ChordQuizModeToggle, type QuizMode } from './ChordQuiz.ModeToggle';
+import { ChordQuizSkeleton } from './ChordQuiz.Skeleton';
 import { ChordQuizQuestion } from './ChordQuiz.Question';
 import { ChordQuizResults } from './ChordQuiz.Results';
 import { ChordQuizTopBar } from './ChordQuiz.TopBar';
 import { useChordQuiz } from './useChordQuiz';
 
 type SubmitState = 'idle' | 'submitting' | 'saved' | 'error';
-type QuizMode = 'random' | 'review';
 
 interface ChordQuizProps {
   /** Chord IDs due for SRS review. When non-empty a Review Mode toggle is shown. */
@@ -54,6 +57,7 @@ export function ChordQuiz({
     [dueChordIds]
   );
 
+  const isEmptyDrill = !!drill && drillPool?.length === 0;
   const activePool = drill
     ? drillPool
     : mode === 'review' && reviewPool.length > 0
@@ -126,46 +130,40 @@ export function ChordQuiz({
     : 0;
 
   return (
-    <section className="ui-quiz-page">
+    <section className="min-h-full bg-[var(--ivory)] text-[13px] text-[var(--ink)]">
       <ChordQuizTopBar
         closeHref={closeHref}
         closeLabel={t('quizClose')}
         progress={quiz.phase === 'finished' ? 100 : progress}
-        hearts={hearts}
-        heartsLabel={t('quizHeartsLeft', { count: hearts })}
+        hearts={drill ? undefined : hearts}
+        heartsLabel={drill ? undefined : t('quizHeartsLeft', { count: hearts })}
         streak={start.streak}
         streakLabel={t('streakLabel', { count: start.streak })}
       />
 
-      <div className="ui-quiz-body">
-        {drill && <p className="ui-quiz-note">{t('quizSubtitleDrill')}</p>}
-        {drill && drillPool?.length === 0 && <p className="ui-quiz-note">{t('quizEmptyDrill')}</p>}
+      <div className="mx-auto max-w-5xl px-4 pt-6 pb-28 md:px-10 md:pt-12 md:pb-16">
+        {drill && <p className="mb-5 text-[13px] text-[var(--ink-3)]">{t('quizSubtitleDrill')}</p>}
+        {isEmptyDrill && (
+          <p role="status" className="mb-5 text-[13px] text-[var(--ink-3)]">
+            {t('quizEmptyDrill')}
+          </p>
+        )}
 
         {!drill && dueChordIds.length > 0 && quiz.phase !== 'finished' && (
-          <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
-            {(['random', 'review'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => handleModeChange(m)}
-                aria-pressed={mode === m}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 999,
-                  border: `1px solid ${mode === m ? 'var(--ink)' : 'var(--rule)'}`,
-                  background: mode === m ? 'var(--ink)' : 'var(--card)',
-                  color: mode === m ? 'var(--paper)' : 'var(--ink-3)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
-                {m === 'random'
-                  ? t('quizModeRandom')
-                  : t('quizModeReviewCount', { count: dueChordIds.length })}
-              </button>
-            ))}
-          </div>
+          <ChordQuizModeToggle
+            mode={mode}
+            dueCount={dueChordIds.length}
+            onChange={handleModeChange}
+          />
         )}
+
+        {isEmptyDrill && (
+          <Link href={closeHref} className={buttonVariants({ size: 'lg' })}>
+            {t('resultsBackToAssignmentButton')}
+          </Link>
+        )}
+
+        {!isEmptyDrill && quiz.phase !== 'finished' && !quiz.current && <ChordQuizSkeleton />}
 
         {quiz.phase !== 'finished' && quiz.current && (
           <ChordQuizQuestion

@@ -4,16 +4,13 @@ import Link from 'next/link';
 import { ArrowRight, Clock, Flame, RotateCcw, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { buttonVariants, Button } from '@/components/ui/button';
 import { xpFor } from '@/lib/services/chord-quiz-progress.helpers';
+import { cn } from '@/lib/utils';
 import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
 import { type QuizQuestion } from './chord-quiz.helpers';
-import {
-  ChordStrip,
-  PillStat,
-  resultsCard,
-  resultsEyebrow,
-  SessionDots,
-} from './ChordQuiz.ResultsParts';
+import { ROUND_EYEBROW, ROUND_SERIF, verdictKey } from './chord-quiz.styles';
+import { ChordStrip, PillStat, SessionDots } from './ChordQuiz.ResultsParts';
 
 interface ChordQuizResultsProps {
   questions: QuizQuestion[];
@@ -33,7 +30,7 @@ interface ChordQuizResultsProps {
   isOutOfHearts?: boolean;
 }
 
-/** Claude Design end-of-session summary: accuracy hero, stats, right/missed chords, per-question dots. */
+/** Design v2 3b end-of-session summary: accuracy hero, stats, right/missed chords, per-question dots. */
 export function ChordQuizResults({
   questions,
   attempts,
@@ -58,63 +55,48 @@ export function ChordQuizResults({
     .map((a) => a.response_time_ms)
     .filter((ms): ms is number => typeof ms === 'number');
   const avg = times.length
-    ? `${(times.reduce((s, ms) => s + ms, 0) / times.length / 1000).toFixed(1)}s`
+    ? `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(times.reduce((s, ms) => s + ms, 0) / times.length / 1000)} s`
     : '—';
-  const verdict = isOutOfHearts
-    ? t('resultsOutOfHearts')
-    : score === total
-      ? t('resultsPerfect')
-      : score >= total * 0.8
-        ? t('resultsStrong')
-        : score >= total * 0.5
-          ? t('resultsSolid')
-          : t('resultsKeepAt');
+  const verdict = t(verdictKey(score, total, isOutOfHearts));
 
   return (
-    <div
-      style={{ maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}
-    >
-      <div style={{ textAlign: 'center', paddingBottom: 8 }}>
-        <p style={{ ...resultsEyebrow, marginBottom: 8 }}>{t('summaryEyebrow')}</p>
-        <p className="ui-quiz-score">
-          {pct}
-          <span style={{ fontSize: '0.36em', fontWeight: 400, color: 'var(--ink-4)' }}>%</span>
-        </p>
+    <div className="mx-auto flex max-w-[720px] flex-col gap-5">
+      <div className="pb-2 text-center">
+        <p className={cn(ROUND_EYEBROW, 'mb-2')}>{t('summaryEyebrow')}</p>
         <p
-          style={{
-            margin: '6px 0 0',
-            fontFamily: 'var(--mono)',
-            fontSize: 13,
-            color: 'var(--ink-3)',
-          }}
+          className={cn(
+            ROUND_SERIF,
+            'text-[88px] leading-none font-bold tracking-[-0.03em] text-[var(--gold-2)] tabular-nums md:text-[140px]'
+          )}
         >
+          {pct}
+          <span className="text-[0.36em] font-normal text-[var(--ink-4)]">%</span>
+        </p>
+        <p className="mt-1.5 font-[family-name:var(--mono)] text-[13px] text-[var(--ink-3)]">
           {t('summaryCorrectOf', { correct: score, total })}
         </p>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--ink-3)' }}>{verdict}</p>
+        <p className="mt-1 text-[13px] text-[var(--ink-3)]">{verdict}</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+      <SessionDots title={t('summaryThisSession')} questions={answered} attempts={attempts} />
+
+      <div className="grid grid-cols-3 gap-3">
         <PillStat
+          isAccent
           icon={<Zap size={16} />}
           value={`+${xpFor(score)}`}
           label={t('summaryXp')}
-          color="var(--gold-2)"
         />
         <PillStat
+          isAccent
           icon={<Flame size={16} />}
           value={String(streakAfter)}
           label={t('summaryStreak')}
-          color="var(--gold-2)"
           sub={
             isFirstToday ? t('summaryStreakFrom', { count: streakBefore }) : t('summaryStreakKept')
           }
         />
-        <PillStat
-          icon={<Clock size={16} />}
-          value={avg}
-          label={t('summaryAvg')}
-          color="var(--ink)"
-        />
+        <PillStat icon={<Clock size={16} />} value={avg} label={t('summaryAvg')} />
       </div>
 
       {right.length > 0 && (
@@ -129,16 +111,13 @@ export function ChordQuizResults({
         />
       )}
 
-      <SessionDots title={t('summaryThisSession')} questions={answered} attempts={attempts} />
-
       <div
         role="status"
         aria-live="polite"
-        style={{
-          textAlign: 'center',
-          fontSize: 12,
-          color: submitState === 'error' ? 'var(--danger)' : 'var(--ink-4)',
-        }}
+        className={cn(
+          'text-center text-xs',
+          submitState === 'error' ? 'text-[var(--danger)]' : 'text-[var(--ink-4)]'
+        )}
       >
         {submitState === 'submitting' && t('resultsSaving')}
         {submitState === 'saved' && t('resultsSaved')}
@@ -148,42 +127,11 @@ export function ChordQuizResults({
             : t('resultsSaveErrorGeneric'))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <button
-          type="button"
-          onClick={onRestart}
-          style={{
-            height: 48,
-            borderRadius: 10,
-            border: '1px solid var(--rule)',
-            background: 'var(--card)',
-            fontSize: 14,
-            fontWeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            cursor: 'pointer',
-          }}
-        >
+      <div className="grid grid-cols-2 gap-3">
+        <Button type="button" variant="outline" size="lg" onClick={onRestart}>
           <RotateCcw size={15} /> {t('resultsPlayAgainButton')}
-        </button>
-        <Link
-          href={continueHref}
-          style={{
-            height: 48,
-            borderRadius: 10,
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 14,
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            textDecoration: 'none',
-          }}
-        >
+        </Button>
+        <Link href={continueHref} className={buttonVariants({ size: 'lg' })}>
           {backHref ? t('resultsBackToAssignmentButton') : t('summaryContinue')}{' '}
           <ArrowRight size={15} />
         </Link>

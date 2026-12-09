@@ -1,57 +1,45 @@
 import type { ReactNode } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 
+import { cn } from '@/lib/utils';
 import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
 import { ChordDiagram } from './ChordDiagram';
 import { type QuizQuestion } from './chord-quiz.helpers';
-
-export const resultsEyebrow = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '.14em',
-  color: 'var(--ink-4)',
-  margin: 0,
-} as const;
-export const resultsCard = {
-  border: '1px solid var(--rule)',
-  borderRadius: 12,
-  background: 'var(--card)',
-  padding: 16,
-} as const;
+import { ROUND_CARD, ROUND_EYEBROW, ROUND_SERIF } from './chord-quiz.styles';
 
 export const PillStat = ({
   icon,
   value,
   label,
-  color,
+  isAccent,
   sub,
 }: {
   icon: ReactNode;
   value: string;
   label: string;
-  color: string;
+  isAccent?: boolean;
   sub?: string;
 }) => (
-  <div style={{ ...resultsCard, textAlign: 'center' }}>
-    <div style={{ color, display: 'flex', justifyContent: 'center', marginBottom: 8 }}>{icon}</div>
+  <div className={cn(ROUND_CARD, 'p-3 text-center md:p-4')}>
     <div
-      style={{ fontFamily: 'var(--serif)', fontSize: 26, fontWeight: 600, lineHeight: 1, color }}
+      className={cn(
+        'mb-2 flex justify-center',
+        isAccent ? 'text-[var(--gold-2)]' : 'text-[var(--ink)]'
+      )}
+    >
+      {icon}
+    </div>
+    <div
+      className={cn(
+        ROUND_SERIF,
+        'text-2xl leading-none font-semibold md:text-[26px]',
+        isAccent ? 'text-[var(--gold-2)]' : 'text-[var(--ink)]'
+      )}
     >
       {value}
     </div>
-    <div
-      style={{
-        fontSize: 11,
-        textTransform: 'uppercase',
-        letterSpacing: '.1em',
-        color: 'var(--ink-4)',
-        marginTop: 6,
-      }}
-    >
-      {label}
-    </div>
-    {sub && <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 2 }}>{sub}</div>}
+    <div className="mt-1.5 text-[11px] tracking-[0.1em] text-[var(--ink-4)] uppercase">{label}</div>
+    {sub && <div className="mt-0.5 text-[11px] text-[var(--ink-4)]">{sub}</div>}
   </div>
 );
 
@@ -65,52 +53,35 @@ export const ChordStrip = ({
   title: string;
   sub: string;
   items: QuizQuestion[];
-}) => {
-  const tone = isUp ? 'var(--success)' : 'var(--danger)';
-  return (
-    <div style={resultsCard}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <span
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: 6,
-            display: 'grid',
-            placeItems: 'center',
-            color: tone,
-            background: `color-mix(in oklab, ${tone} 14%, transparent)`,
-          }}
-        >
-          {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-        </span>
-        <span style={{ fontFamily: 'var(--serif)', fontSize: 15, fontWeight: 600 }}>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--ink-4)', marginLeft: 'auto' }}>{sub}</span>
-      </div>
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
-        {items.map((q) => (
-          <div
-            key={q.voicing.id}
-            style={{
-              flex: '0 0 auto',
-              border: '1px solid var(--rule)',
-              borderRadius: 8,
-              background: 'var(--rule-2)',
-              padding: 6,
-              textAlign: 'center',
-            }}
-          >
-            <ChordDiagram voicing={q.voicing} size="xs" hideName />
-            <div
-              style={{ fontFamily: 'var(--serif)', fontSize: 12, fontWeight: 600, marginTop: 4 }}
-            >
-              {q.voicing.name}
-            </div>
-          </div>
-        ))}
-      </div>
+}) => (
+  <div className={cn(ROUND_CARD, 'p-4')}>
+    <div className="mb-3 flex items-center gap-2">
+      <span
+        className={cn(
+          'grid size-6 place-items-center rounded-md',
+          isUp
+            ? 'bg-[var(--success)]/15 text-[var(--success)]'
+            : 'bg-[var(--danger)]/15 text-[var(--danger)]'
+        )}
+      >
+        {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+      </span>
+      <h2 className={cn(ROUND_SERIF, 'text-[15px] font-semibold')}>{title}</h2>
+      <span className="ml-auto text-right text-xs text-[var(--ink-4)]">{sub}</span>
     </div>
-  );
-};
+    <ul className="flex gap-2 overflow-x-auto">
+      {items.map((q) => (
+        <li
+          key={q.voicing.id}
+          className="flex-none rounded-lg border border-[var(--rule)] bg-[var(--rule-2)] p-1.5 text-center"
+        >
+          <ChordDiagram voicing={q.voicing} size="xs" hideName tokens="strummy" />
+          <div className={cn(ROUND_SERIF, 'mt-1 text-xs font-semibold')}>{q.voicing.name}</div>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 /** One square per answered question, green when right, red when missed. */
 export const SessionDots = ({
@@ -122,33 +93,23 @@ export const SessionDots = ({
   questions: QuizQuestion[];
   attempts: ChordQuizAttemptInput[];
 }) => (
-  <div style={resultsCard}>
-    <p style={{ ...resultsEyebrow, marginBottom: 12 }}>{title}</p>
-    <div style={{ display: 'flex', gap: 6 }}>
-      {questions.map((q, i) => {
-        const isOk = attempts[i]?.is_correct;
-        const tone = isOk ? 'var(--success)' : 'var(--danger)';
-        return (
-          <div
-            key={`${q.voicing.id}-${i}`}
-            title={q.voicing.name}
-            style={{
-              flex: 1,
-              height: 32,
-              borderRadius: 6,
-              display: 'grid',
-              placeItems: 'center',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: tone,
-              background: `color-mix(in oklab, ${tone} 14%, transparent)`,
-              border: `1px solid color-mix(in oklab, ${tone} 25%, transparent)`,
-            }}
-          >
-            {i + 1}
-          </div>
-        );
-      })}
+  <div className={cn(ROUND_CARD, 'p-4')}>
+    <p className={cn(ROUND_EYEBROW, 'mb-3')}>{title}</p>
+    <div className="flex gap-1.5">
+      {questions.map((q, i) => (
+        <div
+          key={`${q.voicing.id}-${i}`}
+          title={q.voicing.name}
+          className={cn(
+            'grid h-8 flex-1 place-items-center rounded-md border font-[family-name:var(--mono)] text-[11px]',
+            attempts[i]?.is_correct
+              ? 'border-[var(--success)]/25 bg-[var(--success)]/15 text-[var(--success)]'
+              : 'border-[var(--danger)]/25 bg-[var(--danger)]/15 text-[var(--danger)]'
+          )}
+        >
+          {i + 1}
+        </div>
+      ))}
     </div>
   </div>
 );
