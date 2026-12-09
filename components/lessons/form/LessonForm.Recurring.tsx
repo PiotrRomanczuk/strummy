@@ -1,9 +1,11 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
 import { WEEK_OPTIONS } from '@/schemas/RecurringLessonSchema';
+import { LessonFormSegmented } from './LessonForm.Segmented';
+import { FIELD, INPUT, LABEL } from './lesson-form.styles';
+import { formatClock, formatShortDate, seriesDates } from './lesson-form.helpers';
 
 const WEEK_LABEL_KEYS: Record<number, string> = {
   4: 'weeks4',
@@ -15,86 +17,80 @@ const WEEK_LABEL_KEYS: Record<number, string> = {
 type Props = {
   repeatWeekly: boolean;
   weeks: number;
+  scheduledLocal: string;
   disabled: boolean;
   onRepeatWeekly: (v: boolean) => void;
   onWeeks: (v: number) => void;
 };
 
-/** LES-3 "Repeats": the Claude Design toggle row, with the week count once on. */
+/** "Repeats": one-off or weekly, the week count, and the dates that will be created. */
 export const LessonFormRecurring = ({
   repeatWeekly,
   weeks,
+  scheduledLocal,
   disabled,
   onRepeatWeekly,
   onWeeks,
 }: Props) => {
   const t = useTranslations('Lessons');
+  const locale = useLocale();
+  const dates = repeatWeekly ? seriesDates(scheduledLocal, weeks) : [];
+  const first = dates[0];
+
   return (
-    <div style={{ ...s.field, marginBottom: 0 }}>
-      <span style={s.label}>{t('repeatsLabel')}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={repeatWeekly}
+    <div className={FIELD}>
+      <span className={LABEL} id="lesson-repeat-label">
+        {t('repeatsLabel')}
+      </span>
+      <LessonFormSegmented
+        labelledBy="lesson-repeat-label"
         disabled={disabled}
-        onClick={() => onRepeatWeekly(!repeatWeekly)}
-        data-testid="lesson-repeat-weekly-checkbox"
-        className="max-md:min-h-11"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '8px 12px',
-          border: '1px solid var(--rule)',
-          borderRadius: 8,
-          cursor: 'pointer',
-          background: 'var(--card)',
-          width: '100%',
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            width: 34,
-            height: 18,
-            borderRadius: 99,
-            background: repeatWeekly ? 'var(--gold-2)' : 'var(--rule-2)',
-            position: 'relative',
-            flex: '0 0 auto',
-          }}
-        >
-          <span
-            style={{
-              width: 14,
-              height: 14,
-              borderRadius: '50%',
-              background: 'var(--on-accent)',
-              position: 'absolute',
-              top: 2,
-              left: repeatWeekly ? 18 : 2,
-              transition: 'left .15s',
-            }}
-          />
-        </span>
-        <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-          {repeatWeekly ? t('repeatsWeekly') : t('repeatsOnce')}
-        </span>
-      </button>
+        value={repeatWeekly ? 'weekly' : 'once'}
+        onChange={(v) => onRepeatWeekly(v === 'weekly')}
+        options={[
+          { value: 'once', label: t('repeatsOnceShort') },
+          {
+            value: 'weekly',
+            label: t('repeatsWeeklyShort'),
+            testId: 'lesson-repeat-weekly-checkbox',
+          },
+        ]}
+      />
       {repeatWeekly && (
-        <select
-          aria-label={t('repeatsLabel')}
-          style={{ ...s.input, marginTop: 8 }}
-          value={weeks}
-          disabled={disabled}
-          onChange={(e) => onWeeks(Number(e.target.value))}
-          data-testid="lesson-repeat-weeks-select"
-        >
-          {WEEK_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(WEEK_LABEL_KEYS[opt.value])}
-            </option>
-          ))}
-        </select>
+        <>
+          <label className="mt-1 flex items-center gap-2 text-xs text-[var(--ink-3)]">
+            {t('repeatsFor')}
+            <select
+              className={INPUT}
+              value={weeks}
+              disabled={disabled}
+              onChange={(e) => onWeeks(Number(e.target.value))}
+              data-testid="lesson-repeat-weeks-select"
+            >
+              {WEEK_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(WEEK_LABEL_KEYS[opt.value])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="m-0 text-xs text-[var(--ink-3)]" data-testid="lesson-repeat-dates">
+            {first ? (
+              <>
+                {t('repeatDatesLead')}{' '}
+                <span className="font-[family-name:var(--mono)] text-[var(--ink)]">
+                  {dates.map((d) => formatShortDate(d, locale)).join(' · ')}
+                </span>
+                {t('repeatDatesTail', {
+                  weekday: `d${first.getDay()}`,
+                  time: formatClock(first, locale),
+                })}
+              </>
+            ) : (
+              t('repeatDatesPending')
+            )}
+          </p>
+        </>
       )}
     </div>
   );
