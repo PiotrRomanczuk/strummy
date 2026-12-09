@@ -23,16 +23,7 @@ export function LessonsYearSelect({
         const next = options.find((o) => o.value === event.target.value);
         if (next) router.push(next.href);
       }}
-      style={{
-        padding: '5px 8px',
-        borderRadius: 6,
-        border: '1px solid var(--rule)',
-        background: 'var(--card)',
-        color: 'var(--ink-2)',
-        fontSize: 12,
-        fontFamily: 'var(--sans)',
-        cursor: 'pointer',
-      }}
+      className="h-[34px] min-w-[120px] cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 text-[13px] text-[var(--ink-2)] focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

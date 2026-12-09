@@ -31,12 +31,34 @@ const WITH_MINUTES: [RegExp, string][] = [
   [/^Account temporarily locked .* Try again in (\d+) minutes?\.$/, 'errorLocked'],
 ];
 
-export function translateAuthMessage(t: Translate, message: string): string {
+/** The translation of a known message, or null when the message is not one of ours. */
+function matchAuthMessage(t: Translate, message: string): string | null {
   const key = EXACT[message];
   if (key) return t(key);
   for (const [pattern, minutesKey] of WITH_MINUTES) {
     const match = pattern.exec(message);
     if (match) return t(minutesKey, { minutes: Number(match[1]) });
   }
-  return message;
+  return null;
+}
+
+export function translateAuthMessage(t: Translate, message: string): string {
+  return matchAuthMessage(t, message) ?? message;
+}
+
+/**
+ * For errors a user reads (not field validation): an unrecognised message —
+ * a raw GoTrue sentence, usually English — is replaced by the generic Polish
+ * line and the original goes to `onUnknown` (the logs), never to the screen.
+ */
+export function translateAuthError(
+  t: Translate,
+  message: string,
+  onUnknown?: (original: string) => void,
+  fallbackKey = 'errorUnexpected'
+): string {
+  const known = matchAuthMessage(t, message);
+  if (known) return known;
+  onUnknown?.(message);
+  return t(fallbackKey);
 }
