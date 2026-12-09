@@ -52,7 +52,7 @@ export const TeacherLeadFields = (props: LeadFieldsProps) => {
 
       {/* Honeypot — off-screen rather than display:none, which some bots skip. */}
       <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-        <label htmlFor="lead-website">Website</label>
+        <label htmlFor="lead-website">{t('honeypot')}</label>
         <input
           id="lead-website"
           name="website"

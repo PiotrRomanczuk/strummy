@@ -2523,9 +2523,11 @@
         "placeholder": "Chasing who practised what, rewriting the same assignment, finding last month's notes…"
       },
       "consent": "You can email me about Strummy",
+      "retry": "Send again",
+      "honeypot": "Website",
       "submit": "Send",
       "submitting": "Sending…",
-      "privacy": "Only used to reply to you. No list, no sharing — see the beta notice."
+      "privacy": "Only used to reply to you. No list, no sharing — see <beta>the beta notice</beta>."
     },
     "success": {
       "heading": "Thank you — it arrived",
