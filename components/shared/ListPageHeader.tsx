@@ -10,10 +10,10 @@ interface ListPageHeaderAction {
 }
 
 interface ListPageHeaderProps {
-  /** Small mono line above the title. */
-  eyebrow?: string;
   title: string;
-  subtitle?: string;
+  /** Mono kicker above the title. */
+  eyebrow?: string;
+  subtitle?: React.ReactNode;
   count?: number;
   countLabel?: string;
   action?: ListPageHeaderAction;
@@ -21,8 +21,8 @@ interface ListPageHeaderProps {
 }
 
 export function ListPageHeader({
-  eyebrow,
   title,
+  eyebrow,
   subtitle,
   count,
   countLabel = 'total',
@@ -32,12 +32,12 @@ export function ListPageHeader({
   const Icon = action?.icon ?? Plus;
 
   return (
-    <div className="flex items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+          <div className="mb-1 font-mono text-[11px] tracking-[.16em] text-muted-foreground uppercase">
             {eyebrow}
-          </p>
+          </div>
         )}
         <h1 className="font-serif font-normal text-[34px] tracking-[-0.02em] leading-none">
           {title}
