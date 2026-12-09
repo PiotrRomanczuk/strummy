@@ -3318,6 +3318,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Export CSV",
+    "emptyRepertoire": {
+      "title": "The library has no songs yet.",
+      "action": "Add a song"
+    },
     "views": "Views",
     "view": {
       "overview": "Overview",
@@ -3413,6 +3417,7 @@
       "students": "Students",
       "studentsHint": "Students with the song in their repertoire",
       "showRest": "Show the other {count}",
+      "downloadCsv": "Download CSV",
       "recording": {
         "title": "No recording",
         "todo": "Add a YouTube link when editing the song."
@@ -3496,6 +3501,9 @@
         "students": "Stud."
       },
       "emptyTitle": "No songs for these filters",
+      "filters": "Filters",
+      "cardCompare": "Compare",
+      "cardUncompare": "Remove from comparison",
       "clearFilters": "Clear filters",
       "footer": "{shown} of {total} songs · Str. = Strummy, Rec. = recording, Sug. = capo suggested by the recording",
       "more": "Show the next {count}"
@@ -3506,6 +3514,7 @@
       "capo": "{entered} in Strummy · {suggested} suggested",
       "noTranscription": "no transcription",
       "close": "Close the comparison",
+      "show": "Comparison ({count}) — show",
       "copyLink": "Copy link",
       "copied": "Copied",
       "row": {
@@ -3670,7 +3679,7 @@
       },
       "aiRule": "Proposals",
       "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
-      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
+      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app. It is run for the whole repertoire; new proposals show up here.",
       "ai": {
         "field": {
           "category": "genre",
