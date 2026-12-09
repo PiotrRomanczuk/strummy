@@ -129,7 +129,7 @@ const makeContinuity = (overrides: Partial<ContinuityLesson> = {}): ContinuityLe
 
 describe('LessonDetail — content rendering', () => {
   it('renders the lesson title, status, student, and repertoire', async () => {
-    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} />);
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={true} />);
 
     const page = desktop();
     expect(page.getByRole('heading', { name: 'Fingerstyle basics' })).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('LessonDetail — content rendering', () => {
 
   it('falls back to "Untitled lesson" and the student email when data is missing', async () => {
     await renderServerTree(
-      <LessonDetail lesson={makeLesson({ title: null, studentName: null })} canEdit={false} />
+      <LessonDetail lesson={makeLesson({ title: null, studentName: null })} canEdit={true} />
     );
 
     expect(desktop().getByRole('heading', { name: 'Untitled lesson' })).toBeInTheDocument();
@@ -194,7 +194,9 @@ describe('LessonDetail — lesson info card', () => {
 
     expect(desktop().getAllByText('Lesson #12').length).toBeGreaterThan(0);
     expect(desktop().getByText('Lesson #12 with Emma')).toBeInTheDocument();
-    expect(desktop().getAllByText('Sarah Chen').length).toBeGreaterThan(0);
+    // Design 1a: the Info card has no teacher row and the hero names the
+    // student, so a staff view does not repeat the teacher's own name.
+    expect(desktop().queryByText('Sarah Chen')).not.toBeInTheDocument();
     // The phone header carries the number too.
     expect(mobile().getByText('Lesson #12')).toBeInTheDocument();
   });
@@ -205,9 +207,9 @@ describe('LessonDetail — lesson info card', () => {
     );
 
     expect(screen.queryByText(/Lesson #/)).not.toBeInTheDocument();
-    // "With Emma" now appears twice: the sequence fallback (this row degrading)
-    // and the always-present Continuity card header.
-    expect(desktop().getAllByText('With Emma')).toHaveLength(2);
+    // The continuity card header now reads "Previous lessons with …", so only
+    // this row's sequence fallback says "With Emma".
+    expect(desktop().getByText('With Emma')).toBeInTheDocument();
   });
 });
 
@@ -262,7 +264,7 @@ describe('LessonDetail — continuity card', () => {
       />
     );
 
-    expect(desktop().getByText('With Emma')).toBeInTheDocument();
+    expect(desktop().getByText('Previous lessons with Emma')).toBeInTheDocument();
     expect(desktop().getByRole('link', { name: /Chord transitions/ })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-0'
