@@ -35,7 +35,7 @@ export default async function CourseDetailPage({
   const firstLesson = lessons[0];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 max-md:pb-28 sm:px-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 py-6 max-md:pb-20 md:px-8">
       <CourseDetailHeader
         courseId={courseId}
         title={course.title}
@@ -54,7 +54,7 @@ export default async function CourseDetailPage({
       </div>
 
       {!isStaff && firstLesson && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
           <Button className="w-full" asChild>
             <Link href={`/dashboard/theory/${courseId}/${firstLesson.id}`}>
               {t('courseDetailStartFirst')}
