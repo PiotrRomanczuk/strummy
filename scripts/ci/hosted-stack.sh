@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# A throwaway Supabase stack on a GitHub-hosted runner, for the schema checks
-# of e2e.yml (`migrations-replay`, `DB types drift`, `E2E (Desktop Chrome)`,
-# `bruno`; since 2026-12-09, OpenProject #3424). They used to run on the self-hosted `e2e-light` runner on
-# uwh against the shared dev database; here the database lives and dies inside
-# the job, so other PRs' migrations and test data never reach it.
+# A throwaway Supabase stack on a GitHub-hosted runner for e2e.yml's
+# migrations-replay, DB types drift, E2E and bruno (2026-12-09, #3424): the
+# database lives and dies in the job, other PRs' migrations never reach it.
 #
 #   hosted-stack.sh start     write a CI-only config.toml copy, start the stack
 #   hosted-stack.sh migrate   apply supabase/migrations to the stack's `postgres`
-#
 #   hosted-stack.sh env       export the stack's URL and keys to $GITHUB_ENV
 #   hosted-stack.sh seed      the E2E role logins, random password + CRON_SECRET
 #
@@ -18,12 +15,10 @@
 # docker-exec scripts in scripts/e2e-remote/ run unchanged with
 # E2E_DEV_DB_CONTAINER / TYPES_DB_CONTAINER set to it.
 #
-# Same recipe as rls-hosted.yml and flows-hosted.yml (config patch, image pins,
-# migration apply); those two still carry their own copy. 543xx is
-# production's port range on uwh and must never appear here.
+# Same recipe as rls-hosted.yml and flows-hosted.yml (they keep own copies).
+# 543xx is production's port range on uwh and must never appear here.
 #
-# CI only: a stray `supabase start` on uwh next to the real stacks is not
-# something to find out about later.
+# CI only, never on uwh (next to the real stacks).
 set -euo pipefail
 
 STACK_ID="${STACK_ID:-StrummyCiSchema}"
@@ -35,6 +30,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DB_CONTAINER="supabase_db_$STACK_ID"
 
 [ "${CI:-}" = "true" ] || { echo "hosted-stack.sh runs in CI only (CI=true)." >&2; exit 2; }
+# shellcheck source=scripts/database/prod-guard.sh
+source "$REPO_ROOT/scripts/database/prod-guard.sh"
+refuse_on_production_host
 
 write_config() {
   local dir="$STACK_DIR/supabase"
@@ -118,11 +116,11 @@ export_env() {
   } >> "${GITHUB_ENV:?}"
 }
 
-# The dev stack's seed (supabase/seed.sql: the song library — what `npm run
-# seed` loads on a local stack; some specs read songs they did not create),
+# The dev seed (supabase/seed.sql, the song library `npm run seed` loads),
 # then the four role logins + teacher@ teaches student@
-# (scripts/test-stack/e2e-accounts.sql) with a password random per run, and a
-# random CRON_SECRET. Everything else each spec seeds itself.
+# (scripts/test-stack/e2e-accounts.sql) with a password random per run, the
+# public demo studio (*@strummy.app, as StrummyTest gets it: emit-demo-sql.ts)
+# and a random CRON_SECRET. Everything else each spec seeds itself.
 seed_accounts() {
   local pw cron role
   docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
@@ -131,6 +129,8 @@ seed_accounts() {
   cron="$(openssl rand -hex 24)" && echo "::add-mask::$cron"
   docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -q -v test_password="$pw" \
     < "$REPO_ROOT/scripts/test-stack/e2e-accounts.sql"
+  (cd "$REPO_ROOT" && npx tsx scripts/database/seeding/demo/emit-demo-sql.ts) |
+    docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f -
   {
     for role in ADMIN TEACHER STUDENT PARENT; do
       echo "TEST_${role}_PASSWORD=$pw"

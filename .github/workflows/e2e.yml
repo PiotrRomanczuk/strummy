@@ -301,7 +301,9 @@ jobs:
         run: |
           echo "T_TESTS=$(date +%s)" >> "$GITHUB_ENV"
           rc=0
-          npx playwright test --config=playwright.remote.config.ts --project="Desktop Chrome" || rc=$?
+          # @ai specs need a live AI provider; CI has no key (they run nightly on uwh).
+          npx playwright test --config=playwright.remote.config.ts --project="Desktop Chrome" \
+            --grep-invert @ai || rc=$?
           echo "T_TESTS_END=$(date +%s)" >> "$GITHUB_ENV"
           mkdir -p test-results
           cp .e2e-remote/server.log test-results/server.log 2>/dev/null || true
