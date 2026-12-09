@@ -70,14 +70,14 @@ describeIfRls('assignment form actions — own students only, on the real databa
       actAsAnonymous();
       await expect(
         createAssignmentAction({ studentId: fx.studentA1.id, title: 'RLS anon' })
-      ).resolves.toEqual({ error: 'Unauthorized' });
+      ).resolves.toEqual({ error: 'unauthorized' });
     });
 
     it('refuses a student, even for their own record', async () => {
       await actAs(fx.studentA1);
       await expect(
         createAssignmentAction({ studentId: fx.studentA1.id, title: 'RLS self-assigned' })
-      ).resolves.toEqual({ error: 'Only teachers and admins can create assignments' });
+      ).resolves.toEqual({ error: 'forbidden' });
       expect(await pairCount(fx.teacherA.id, fx.studentA1.id)).toBe(1);
     });
 
@@ -85,7 +85,7 @@ describeIfRls('assignment form actions — own students only, on the real databa
       await actAs(fx.teacherB);
       await expect(
         createAssignmentAction({ studentId: fx.studentA1.id, title: 'RLS cross-teacher' })
-      ).resolves.toEqual({ error: 'You can only create assignments for your own students' });
+      ).resolves.toEqual({ error: 'not_your_student' });
       expect(await pairCount(fx.teacherB.id, fx.studentA1.id)).toBe(0);
     });
 
@@ -97,7 +97,7 @@ describeIfRls('assignment form actions — own students only, on the real databa
           teacherId: fx.teacherA.id,
           title: 'RLS impersonation',
         })
-      ).resolves.toEqual({ error: 'Teachers can only create assignments for themselves' });
+      ).resolves.toEqual({ error: 'forbidden' });
       expect(await pairCount(fx.teacherA.id, fx.studentB1.id)).toBe(0);
     });
 
@@ -118,7 +118,7 @@ describeIfRls('assignment form actions — own students only, on the real databa
       await actAs(fx.teacherB);
       await expect(
         updateAssignmentAction(assignmentA, { studentId: fx.studentA1.id, title: 'RLS hijacked' })
-      ).resolves.toEqual({ error: 'Assignment not found' });
+      ).resolves.toEqual({ error: 'not_found' });
       expect(await titleOf(assignmentA)).toBe(title);
     });
 
@@ -126,7 +126,7 @@ describeIfRls('assignment form actions — own students only, on the real databa
       await actAs(fx.studentA1);
       await expect(
         updateAssignmentAction(assignmentA, { studentId: fx.studentA1.id, title: 'RLS by student' })
-      ).resolves.toEqual({ error: 'Only teachers and admins can update assignments' });
+      ).resolves.toEqual({ error: 'forbidden' });
       expect(await titleOf(assignmentA)).toBe(title);
     });
 

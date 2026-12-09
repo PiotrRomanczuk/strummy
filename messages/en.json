@@ -1665,6 +1665,16 @@
     "calendarSyncError": "An error occurred"
   },
   "Assignments": {
+    "actionErrors": {
+      "unauthorized": "Sign in again to save the assignment.",
+      "forbidden": "You can't change this assignment.",
+      "demo_blocked": "This action is not available on test accounts.",
+      "invalid": "Check the form fields.",
+      "not_found": "This assignment was not found.",
+      "not_your_student": "You can only assign work to your own students.",
+      "invalid_transition": "This status change isn't possible.",
+      "failed": "Saving failed. Please try again."
+    },
     "templatePickerLabel": "Start from template (optional)",
     "templatePickerBlankOption": "Blank assignment",
     "submissionTypeQuestion": "How should they submit?",

@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   createAssignmentAction,
   updateAssignmentAction,
@@ -48,6 +49,7 @@ export function useAssignmentFormSubmit({
   alsoSaveAsTemplate,
 }: SubmitArgs) {
   const router = useRouter();
+  const tError = useTranslations('Assignments.actionErrors');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ student?: string; title?: string }>({});
   // The mockup has no title field up front: fall back to the song, then the brief.
@@ -96,7 +98,7 @@ export function useAssignmentFormSubmit({
           studentId: studentIds[0] ?? '',
         });
         setIsSaving(false);
-        if ('error' in updated) return setError(updated.error);
+        if ('error' in updated) return setError(tError(updated.error));
         router.push(`/dashboard/assignments/${updated.assignmentId}`);
         router.refresh();
         return;
@@ -109,7 +111,7 @@ export function useAssignmentFormSubmit({
         const created = await createAssignmentAction({ ...base, studentId });
         if ('error' in created) {
           setIsSaving(false);
-          setError(created.error);
+          setError(tError(created.error));
           return;
         }
         createdIds.push(created.assignmentId);
@@ -150,6 +152,7 @@ export function useAssignmentFormSubmit({
       alsoSaveAsTemplate,
       initialAssignmentId,
       router,
+      tError,
     ]
   );
 
