@@ -908,7 +908,32 @@
     "sectionModalChords": "Akordy",
     "sectionModalLyrics": "Tekst",
     "sectionModalDelete": "Usuń sekcję",
-    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć."
+    "sectionModalDeleteConfirm": "Usunąć tę sekcję? Tego nie da się cofnąć.",
+    "detailPage": {
+      "backAria": "Wróć do listy utworów",
+      "coverAlt": "Okładka utworu {title}",
+      "more": "Więcej",
+      "tabsLabel": "Zawartość utworu",
+      "deleteTitle": "Usunąć „{title}”?",
+      "deleteBody": "Utwór zniknie z biblioteki. Historia lekcji zostaje.",
+      "deleteBodyStudents": "Utwór zniknie z biblioteki i z repertuaru {count, plural, one {# ucznia} other {# uczniów}}. Historia lekcji zostaje.",
+      "duplicated": "Zduplikowano.",
+      "openCopy": "Otwórz kopię",
+      "sotwError": "Nie udało się ustawić utworu tygodnia. Spróbuj ponownie.",
+      "noLyrics": "Nie dodano jeszcze tekstu.",
+      "chordSourcesOpenCard": "Otwórz kartę utworu",
+      "chordSourcesEditChords": "Edytuj akordy",
+      "sectionType": {
+        "intro": "Wstęp",
+        "verse": "Zwrotka",
+        "pre-chorus": "Przedrefren",
+        "chorus": "Refren",
+        "bridge": "Bridge",
+        "solo": "Solo",
+        "interlude": "Przerywnik",
+        "outro": "Outro"
+      }
+    }
   },
   "Users": {
     "listEyebrow": "Studio",

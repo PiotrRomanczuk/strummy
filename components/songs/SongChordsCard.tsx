@@ -19,15 +19,7 @@ export const SongChordsCard = async ({ title, chordTokens, newShapes = null }: P
     return (
       <Card>
         <CardHeader eyebrow={t('chordsEyebrow')} title={t('chordsTitle')} />
-        <div
-          style={{
-            padding: '0 24px 28px',
-            fontStyle: 'italic',
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--serif)',
-            fontSize: 14,
-          }}
-        >
+        <div className="px-5 pb-7 font-serif text-sm italic text-[var(--ink-4)] md:px-6">
           {t('noChordChart')}
         </div>
       </Card>
@@ -40,35 +32,18 @@ export const SongChordsCard = async ({ title, chordTokens, newShapes = null }: P
         eyebrow={t('chordsEyebrow')}
         title={
           <>
-            {t('chordsInTitlePrefix')}{' '}
-            <em style={{ fontFamily: 'var(--serif)', fontStyle: 'italic' }}>{title}</em>
+            {t('chordsInTitlePrefix')} <em className="font-serif italic">{title}</em>
           </>
         }
       />
       {newShapes && <SongChordsCardNewForYou shapes={newShapes} />}
-      <div
-        style={{
-          padding: '0 24px 22px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))',
-          gap: 14,
-        }}
-      >
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-3.5 px-5 pb-[22px] md:px-6">
         {chordTokens.map((c) => (
           <div
             key={c}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 6,
-              padding: '10px 4px',
-              border: '1px solid var(--rule)',
-              borderRadius: 8,
-              background: 'var(--paper)',
-            }}
+            className="flex flex-col items-center gap-1.5 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-1 py-2.5"
           >
-            <div style={{ fontFamily: 'var(--serif)', fontSize: 15, fontWeight: 500 }}>{c}</div>
+            <div className="font-serif text-[15px] font-medium">{c}</div>
             <ChordGrid name={c} size={56} />
           </div>
         ))}

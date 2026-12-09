@@ -1,49 +1,70 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
-import { Copy } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
-import { songGhostButton } from './song-hero.styles';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-import { duplicateSongAction } from '@/app/actions/songs';
+import { useDuplicateSong } from './SongHero.useDuplicateSong';
+import { SongHeroDeleteDialog } from './SongHero.DeleteDialog';
+import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 
-type Props = { songId: string };
+type Props = { songId: string; songTitle: string; studentCount?: number };
 
-/** Staff-only Duplicate action of the song hero's action row. */
-export const SongHeroHeaderActions = ({ songId }: Props) => {
+/** Staff-only "More" menu of the song header: the rare actions — duplicate, song of the week, delete. */
+export const SongHeroHeaderActions = ({ songId, songTitle, studentCount }: Props) => {
   const t = useTranslations('Songs');
-  const router = useRouter();
-  const [isDuplicating, setIsDuplicating] = useState(false);
+  const d = useTranslations('Songs.detailPage');
+  const [isWeekOpen, setIsWeekOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-  const handleDuplicate = async () => {
-    setIsDuplicating(true);
-    const result = await duplicateSongAction(songId);
-    setIsDuplicating(false);
-
-    if (!result.success || !result.id) {
-      toast.error(result.error ?? t('duplicateSongError'));
-      return;
-    }
-
-    toast.success(t('duplicateSongSuccess'));
-    router.push(`/dashboard/songs/${result.id}`);
-  };
+  const { isDuplicating, duplicate } = useDuplicateSong(songId);
 
   return (
     <>
-      <button
-        type="button"
-        data-testid="duplicate-song-button"
-        onClick={handleDuplicate}
-        disabled={isDuplicating}
-        style={songGhostButton}
-        className="ui-tap"
-      >
-        <Copy size={12} strokeWidth={1.6} aria-hidden="true" /> {t('duplicateShort')}
-      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" data-testid="song-more-menu">
+            {d('more')} <ChevronDown aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem
+            data-testid="duplicate-song-button"
+            disabled={isDuplicating}
+            onSelect={duplicate}
+          >
+            {t('duplicateShort')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setIsWeekOpen(true)}>
+            {t('setSongOfTheWeek')}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            data-testid="song-delete-button"
+            onSelect={() => setIsDeleteOpen(true)}
+          >
+            {t('deleteSongLink')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <SongOfTheWeekAdmin songId={songId} open={isWeekOpen} onOpenChange={setIsWeekOpen} />
+      <SongHeroDeleteDialog
+        songId={songId}
+        songTitle={songTitle}
+        studentCount={studentCount}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+      />
     </>
   );
 };

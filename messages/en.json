@@ -908,7 +908,32 @@
     "sectionModalChords": "Chords",
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
-    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone."
+    "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "detailPage": {
+      "backAria": "Back to the song list",
+      "coverAlt": "Cover of {title}",
+      "more": "More",
+      "tabsLabel": "Song content",
+      "deleteTitle": "Delete “{title}”?",
+      "deleteBody": "The song disappears from the library. Lesson history stays.",
+      "deleteBodyStudents": "The song disappears from the library and from the repertoire of {count, plural, one {# student} other {# students}}. Lesson history stays.",
+      "duplicated": "Duplicated.",
+      "openCopy": "Open the copy",
+      "sotwError": "Could not set the song of the week. Try again.",
+      "noLyrics": "No lyrics added yet.",
+      "chordSourcesOpenCard": "Open the song card",
+      "chordSourcesEditChords": "Edit chords",
+      "sectionType": {
+        "intro": "Intro",
+        "verse": "Verse",
+        "pre-chorus": "Pre-chorus",
+        "chorus": "Chorus",
+        "bridge": "Bridge",
+        "solo": "Solo",
+        "interlude": "Interlude",
+        "outro": "Outro"
+      }
+    }
   },
   "Users": {
     "listEyebrow": "Studio",

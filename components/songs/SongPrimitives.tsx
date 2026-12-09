@@ -1,15 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 export const Card = ({ children }: { children: ReactNode }) => (
-  <div
-    style={{
-      background: 'var(--card)',
-      border: '1px solid var(--rule)',
-      borderRadius: 10,
-      boxShadow: 'var(--shadow-sm)',
-      overflow: 'hidden',
-    }}
-  >
+  <div className="overflow-hidden rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
     {children}
   </div>
 );
@@ -23,38 +15,12 @@ export const CardHeader = ({
   title: ReactNode;
   action?: ReactNode;
 }) => (
-  <div
-    style={{
-      padding: '20px 24px 12px',
-      display: 'flex',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-    }}
-  >
-    <div>
-      <div
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          textTransform: 'uppercase',
-          letterSpacing: '.14em',
-          fontWeight: 500,
-        }}
-      >
+  <div className="flex items-end justify-between gap-3 px-5 pb-3 pt-5 md:px-6">
+    <div className="min-w-0">
+      <div className="font-mono text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
         {eyebrow}
       </div>
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 20,
-          fontWeight: 400,
-          letterSpacing: '-0.01em',
-          marginTop: 2,
-        }}
-      >
-        {title}
-      </div>
+      <div className="mt-0.5 font-serif text-xl font-normal tracking-[-0.01em]">{title}</div>
     </div>
     {action}
   </div>

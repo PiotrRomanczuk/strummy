@@ -4,13 +4,11 @@ import type { Song } from '@/components/songs/types';
 import { resolveSongTiming } from '@/lib/music-theory/song-tempo';
 import { getSongTiming } from '@/lib/services/song-timing-queries';
 
-import { msToClock } from './song-format.helpers';
+import { SongHeroFact } from './SongHero.Fact';
+import { metreLabel, msToClock } from './song-format.helpers';
 import { SongTempoValue } from './SongTempoValue';
 
 type Props = { song: Pick<Song, 'id' | 'tempo' | 'time_signature' | 'duration_ms'> };
-
-const label = 'font-mono text-[9px] uppercase tracking-[.16em] text-[var(--ink-4)]';
-const value = 'mt-0.5 font-mono text-sm font-medium text-[var(--ink-2)]';
 
 /**
  * Tempo, metre and length in the song's hero. With an analysed recording, tempo and length are the recording's —
@@ -29,26 +27,23 @@ export const SongHeroTiming = async ({ song }: Props) => {
   return (
     <>
       {timing.tempo && (
-        <div title={timing.tempo.source === 'recording' ? fromRecording : undefined}>
-          <div className={label}>{t('metaTempo')}</div>
-          <div className={value}>
-            <SongTempoValue tempo={timing.tempo} />
-          </div>
-        </div>
+        <SongHeroFact
+          label={t('metaTempo')}
+          title={timing.tempo.source === 'recording' ? fromRecording : undefined}
+        >
+          <SongTempoValue tempo={timing.tempo} />
+        </SongHeroFact>
       )}
       {song.time_signature != null && (
-        <div>
-          <div className={label}>{t('metaTime')}</div>
-          <div className={value}>{`${song.time_signature}/4`}</div>
-        </div>
+        <SongHeroFact label={t('metaTime')}>{metreLabel(song.time_signature)}</SongHeroFact>
       )}
       {duration && (
-        <div title={timing.lengthSource === 'recording' ? fromRecording : undefined}>
-          <div className={label}>{t('metaLength')}</div>
-          <div className={value} data-testid="song-length">
-            {duration}
-          </div>
-        </div>
+        <SongHeroFact
+          label={t('metaLength')}
+          title={timing.lengthSource === 'recording' ? fromRecording : undefined}
+        >
+          <span data-testid="song-length">{duration}</span>
+        </SongHeroFact>
       )}
     </>
   );

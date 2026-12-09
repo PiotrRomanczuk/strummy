@@ -45,6 +45,7 @@ function readForm(form: HTMLFormElement, songId: string, id: string | undefined)
 
 export const EditSongSectionModal = ({ songId, section, onClose }: Props) => {
   const t = useTranslations('Songs');
+  const d = useTranslations('Songs.detailPage');
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -99,7 +100,7 @@ export const EditSongSectionModal = ({ songId, section, onClose }: Props) => {
             >
               {SONG_SECTION_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {d(`sectionType.${type}`)}
                 </option>
               ))}
             </select>

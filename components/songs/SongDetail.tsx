@@ -12,6 +12,7 @@ import type {
 } from '@/lib/services/song-detail-queries';
 import type { StudentPickerOption } from '@/components/users/student-picker/StudentPicker';
 
+import EmptyState from '@/components/shared/EmptyState';
 import { SongChordsCard } from './SongChordsCard';
 import { SongChordSourcesCard } from './SongChordSourcesCard';
 import { SongHarmonyCard } from './SongHarmonyCard';
@@ -102,6 +103,7 @@ export const SongDetail = async ({
   admin = null,
 }: Props) => {
   const t = await getTranslations('Songs');
+  const d = await getTranslations('Songs.detailPage');
   const chordTokens = chordTokensFromSong(song);
 
   // Students get their own progress, not studio analytics phrased for staff.
@@ -118,21 +120,30 @@ export const SongDetail = async ({
       <SongTechniquesCard songId={song.id} />
       {canSeeProduction && <SongChordSourcesCard songId={song.id} />}
       {canSeeProduction && <SongTranscriptionCard songId={song.id} />}
-      {canSeeProduction && <SongMapCard songId={song.id} />}
+      {canSeeProduction && <SongMapCard songId={song.id} canEdit={canEdit} />}
       {canSeeProduction && <SongSections songId={song.id} sections={sections} canEdit={canEdit} />}
     </>
   );
 
-  const lyrics = (
+  const hasText = !!song.lyrics_with_chords?.trim() || !!song.notes?.trim();
+  const lyrics = hasText ? (
     <>
       <SongLyricsCard lyrics={song.lyrics_with_chords} />
       <SongNotesCard notes={song.notes} />
     </>
+  ) : (
+    <EmptyState
+      variant="card"
+      title={d('noLyrics')}
+      action={
+        canEdit ? { label: t('editSongLink'), href: `/dashboard/songs/${song.id}/edit` } : undefined
+      }
+    />
   );
 
   const overview = (
-    <div className="ui-grid-hero" style={{ padding: '0 32px', marginTop: 24 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+    <div className="ui-grid-hero mt-6 px-4 md:px-8">
+      <div className="flex min-w-0 flex-col gap-5">
         <SongAudioPlayer audioFiles={song.audio_files} />
         <SongDetailContentTabs
           chords={chordsAndStructure}
@@ -141,7 +152,7 @@ export const SongDetail = async ({
           production={canSeeProduction ? <ProductionTab songId={song.id} /> : undefined}
         />
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="flex flex-col gap-5">
         {isStaffViewer ? (
           <>
             <UsageCard stats={stats} />
@@ -165,19 +176,9 @@ export const SongDetail = async ({
   );
 
   return (
-    <div
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-        padding: '0 0 60px',
-      }}
-    >
+    <div className="min-h-full bg-[var(--ivory)] pb-[60px] text-[13px] leading-[1.4] text-[var(--ink)]">
       <SongHero
         song={song}
-        chordTokens={chordTokens}
         canEdit={canEdit}
         canOpenCard={canSeeProduction || viewerEntry !== null}
       />

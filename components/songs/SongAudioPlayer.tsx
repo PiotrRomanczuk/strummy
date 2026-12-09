@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+
 import { SongAudioWaveform } from './SongAudioPlayer.Waveform';
-import { songGhostButton } from './song-hero.styles';
 
 type Props = {
   /** `songs.audio_files` — jsonb map of audio type to URL, or null/empty. */
@@ -76,19 +77,13 @@ export const SongAudioPlayer = ({ audioFiles }: Props) => {
 
   const progress = duration > 0 ? currentTime / duration : 0;
 
+  const pressed =
+    'aria-pressed:border-[var(--gold-2)] aria-pressed:text-[var(--gold-2)] max-md:min-w-0';
+
   return (
     <div
       data-testid="song-audio-player"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
-        alignItems: 'center',
-        gap: 18,
-        padding: '14px 18px',
-        border: '1px solid var(--rule)',
-        borderRadius: 12,
-        background: 'var(--card)',
-      }}
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] px-4 py-3.5 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:gap-[18px] md:px-[18px]"
     >
       <audio
         ref={audioRef}
@@ -104,17 +99,7 @@ export const SongAudioPlayer = ({ audioFiles }: Props) => {
         data-testid="audio-play-toggle"
         aria-label={isPlaying ? t('pauseAudio') : t('playAudio')}
         onClick={togglePlay}
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: '50%',
-          border: 'none',
-          background: 'var(--ink)',
-          color: 'var(--paper)',
-          display: 'grid',
-          placeItems: 'center',
-          cursor: 'pointer',
-        }}
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-[var(--paper)]"
       >
         {isPlaying ? (
           <Pause size={16} fill="currentColor" />
@@ -122,50 +107,46 @@ export const SongAudioPlayer = ({ audioFiles }: Props) => {
           <Play size={16} fill="currentColor" />
         )}
       </button>
-      <SongAudioWaveform
-        progress={progress}
-        duration={duration}
-        currentTime={currentTime}
-        onSeek={handleSeek}
-      />
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>
-        <span style={{ color: 'var(--ink)' }}>{formatTime(currentTime)}</span> /{' '}
+      <div className="min-w-0 basis-full max-md:order-last md:basis-auto">
+        <SongAudioWaveform
+          progress={progress}
+          duration={duration}
+          currentTime={currentTime}
+          onSeek={handleSeek}
+        />
+      </div>
+      <span className="font-mono text-xs text-[var(--ink-3)]">
+        <span className="text-[var(--ink)]">{formatTime(currentTime)}</span> /{' '}
         {formatTime(duration)}
       </span>
-      <div style={{ display: 'flex', gap: 4 }}>
+      <div className="flex gap-1 max-md:ml-auto">
         {SPEEDS.map((s) => (
-          <button
+          <Button
             key={s}
             type="button"
+            variant="secondary"
+            size="sm"
             data-testid={s === 1 ? 'audio-speed-toggle' : 'audio-speed-slow'}
             aria-pressed={speed === s}
             onClick={() => setSpeed(s)}
             title={t('audioSpeed')}
-            style={{
-              ...songGhostButton,
-              padding: '6px 10px',
-              borderColor: speed === s ? 'var(--gold-2)' : 'var(--rule)',
-              color: speed === s ? 'var(--gold-2)' : 'var(--ink-2)',
-            }}
+            className={pressed}
           >
             {s}×
-          </button>
+          </Button>
         ))}
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           data-testid="audio-loop-toggle"
           aria-pressed={loop}
           onClick={toggleLoop}
           title={t('loopAudio')}
-          style={{
-            ...songGhostButton,
-            padding: '6px 10px',
-            borderColor: loop ? 'var(--gold-2)' : 'var(--rule)',
-            color: loop ? 'var(--gold-2)' : 'var(--ink-2)',
-          }}
+          className={pressed}
         >
           {t('loopAudio')}
-        </button>
+        </Button>
       </div>
     </div>
   );

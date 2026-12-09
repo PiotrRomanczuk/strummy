@@ -1,22 +1,18 @@
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { songGhostButton } from './song-hero.styles';
+import { Button } from '@/components/ui/button';
 
 type Props = { songId: string };
 
-/** Ghost "Edit" button of the song hero's action row. */
+/** The primary "Edit" action of the song header (staff only). */
 export const SongHeroEditLink = async ({ songId }: Props) => {
   const t = await getTranslations('Songs');
   return (
-    <Link
-      href={`/dashboard/songs/${songId}/edit`}
-      aria-label={t('editSongLink')}
-      style={songGhostButton}
-      className="ui-tap"
-    >
-      <Pencil size={12} strokeWidth={1.6} aria-hidden="true" /> {t('editShort')}
-    </Link>
+    <Button asChild>
+      <Link href={`/dashboard/songs/${songId}/edit`} aria-label={t('editSongLink')}>
+        {t('editShort')}
+      </Link>
+    </Button>
   );
 };
