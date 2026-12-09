@@ -2,16 +2,62 @@
  * @jest-environment node
  */
 
-import { GET, POST } from './route';
+import { GET, PATCH, POST } from './route';
 import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 
 // Mock dependencies
 jest.mock('@/lib/supabase/server');
 jest.mock('@/lib/supabase/admin');
-jest.mock('@/lib/getUserWithRolesSSR');
+
+type MockCaller = {
+  user: { id: string; email?: string } | null;
+  profileId?: string;
+  isAdmin?: boolean;
+  isTeacher?: boolean;
+  isStudent?: boolean;
+  isDevelopment?: boolean;
+};
+type GateOptions = { requiredRole?: string | string[]; blockDemo?: boolean };
+
+// The caller `withApiAuth` resolves. The fake gate applies the options the
+// route passes (role list, demo block) the way the real one does, so these
+// tests see the same 401/403 split; the real gate has its own tests.
+const mockCaller = jest.fn<Promise<MockCaller>, []>();
+jest.mock('@/lib/auth/withApiAuth', () => ({
+  withApiAuth: jest.fn(
+    async (
+      request: Request,
+      options: GateOptions,
+      handler: (authed: unknown, request: Request) => Promise<Response>
+    ) => {
+      const caller = await mockCaller();
+      const refuse = (error: string, status: number) => Response.json({ error }, { status });
+      if (!caller?.user) return refuse('Unauthorized', 401);
+      const roles = {
+        isAdmin: Boolean(caller.isAdmin),
+        isTeacher: Boolean(caller.isTeacher),
+        isStudent: Boolean(caller.isStudent),
+      };
+      const required = [options.requiredRole ?? []].flat();
+      const has = (role: string) =>
+        roles[`is${role[0].toUpperCase()}${role.slice(1)}` as 'isAdmin'];
+      if (options.requiredRole !== undefined && !required.some(has))
+        return refuse('Forbidden', 403);
+      if (options.blockDemo && caller.isDevelopment) return refuse('Demo account', 403);
+      const flags = { isParent: false, isDevelopment: Boolean(caller.isDevelopment) };
+      const authed = {
+        user: caller.user,
+        profileId: caller.profileId ?? caller.user.id,
+        roles,
+        flags,
+      };
+      return handler(authed, request);
+    }
+  ),
+}));
 const mockSendUserInvite = jest.fn();
 jest.mock('@/app/dashboard/actions', () => ({
   sendUserInvite: (id: string) => mockSendUserInvite(id),
@@ -71,8 +117,8 @@ describe('Users API - GET endpoint', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // Mock getUserWithRolesSSR to return admin
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue(mockAdminUser);
+    // The caller the gate resolves: admin
+    mockCaller.mockResolvedValue(mockAdminUser);
   });
 
   describe('Registration status from is_shadow', () => {
@@ -177,7 +223,7 @@ describe('Users API - GET endpoint', () => {
       const TEACHER_AUTH_ID = 'auth-teacher-id';
       const TEACHER_PROFILE_ID = 'profile-teacher-id';
 
-      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      mockCaller.mockResolvedValue({
         user: { id: TEACHER_AUTH_ID, email: 'teacher@example.com' },
         profileId: TEACHER_PROFILE_ID,
         isAdmin: false,
@@ -207,7 +253,7 @@ describe('Users API - GET endpoint', () => {
 
   describe('Authorization', () => {
     it('should return 401 for unauthorized users', async () => {
-      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      mockCaller.mockResolvedValue({
         user: null,
         isAdmin: false,
         isTeacher: false,
@@ -232,7 +278,7 @@ describe('Users API - GET endpoint', () => {
         isDevelopment: false,
       };
 
-      (getUserWithRolesSSR as jest.Mock).mockResolvedValue(studentUser);
+      mockCaller.mockResolvedValue(studentUser);
 
       const mockSupabase = {
         from: jest.fn(() => ({
@@ -393,7 +439,7 @@ describe('Users API - POST endpoint', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue(mockAdminUser);
+    mockCaller.mockResolvedValue(mockAdminUser);
   });
 
   it('should create a shadow user when email is empty', async () => {
@@ -568,7 +614,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('should return 401 for unauthorized users', async () => {
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+    mockCaller.mockResolvedValue({
       user: null,
       isAdmin: false,
       isTeacher: false,
@@ -594,7 +640,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('should return 403 when teacher tries to create admin or teacher', async () => {
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+    mockCaller.mockResolvedValue({
       user: { id: 'teacher-id', email: 'teacher@example.com' },
       isAdmin: false,
       isTeacher: true,
@@ -623,7 +669,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('links a student created with an e-mail to the creating teacher (#1073)', async () => {
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+    mockCaller.mockResolvedValue({
       user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
       profileId: 'teacher-profile-id',
       isAdmin: false,
@@ -676,7 +722,7 @@ describe('Users API - POST endpoint', () => {
     });
   });
   it('returns linkError when the new student cannot be linked to the teacher', async () => {
-    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+    mockCaller.mockResolvedValue({
       user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
       profileId: 'teacher-profile-id',
       isAdmin: false,
@@ -724,5 +770,57 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(201);
     const body = await response.json();
     expect(body.linkError).toMatch(/not linked/);
+  });
+});
+
+describe('Users API - the gate each method goes through', () => {
+  const request = (method: string) =>
+    new Request('http://localhost:3000/api/users', {
+      method,
+      body: method === 'GET' ? undefined : JSON.stringify({}),
+    });
+  const gateOptionsOf = () => (withApiAuth as jest.Mock).mock.calls[0][1];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('GET admits every signed-in role and leaves demo accounts readable', async () => {
+    mockCaller.mockResolvedValue({ user: null });
+    await GET(request('GET'));
+    expect(gateOptionsOf()).toEqual({ requiredRole: ['admin', 'teacher', 'student'] });
+  });
+
+  it.each([
+    ['POST', POST],
+    ['PATCH', PATCH],
+  ])('%s needs admin or teacher and refuses demo accounts', async (method, handler) => {
+    mockCaller.mockResolvedValue({ user: null });
+    await handler(request(method));
+    expect(gateOptionsOf()).toEqual({ requiredRole: ['admin', 'teacher'], blockDemo: true });
+  });
+
+  it('answers 403, not 401, to a signed-in caller without a role', async () => {
+    mockCaller.mockResolvedValue({ user: { id: 'no-role' } });
+    const response = await GET(request('GET'));
+    expect(response.status).toBe(403);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['POST', POST],
+    ['PATCH', PATCH],
+  ])('a student cannot %s (403, nothing written)', async (method, handler) => {
+    mockCaller.mockResolvedValue({ user: { id: 'student-id' }, isStudent: true });
+    const response = await handler(request(method));
+    expect(response.status).toBe(403);
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+
+  it('a demo teacher cannot create a user', async () => {
+    mockCaller.mockResolvedValue({ user: { id: 't' }, isTeacher: true, isDevelopment: true });
+    const response = await POST(request('POST'));
+    expect(response.status).toBe(403);
+    expect(createAdminClient).not.toHaveBeenCalled();
   });
 });
