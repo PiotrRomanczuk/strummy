@@ -6,30 +6,24 @@ import {
 import type { ContentPost } from '@/types/ContentPost';
 import type { ContentPostMetric } from '@/types/ContentPostMetric';
 import { computeEngagementRate } from '@/lib/content/engagement';
+import { databaseError } from '@/lib/api/production-error-response';
+import { productionError, type ProductionError } from '@/lib/content/production-errors';
 
 export interface MetricsResponse {
   metric: ContentPostMetric;
   post: ContentPost;
 }
 
-export interface ApiError {
-  error: string;
-  status: number;
-}
-
-export type Result<T> = T | ApiError;
+export type Result<T> = T | ProductionError;
 
 export async function appendMetric(
   supabase: SupabaseClient,
   postId: string,
   input: unknown
 ): Promise<Result<MetricsResponse>> {
-  let parsed: CreateContentPostMetricInput;
-  try {
-    parsed = CreateContentPostMetricInputSchema.parse(input);
-  } catch (err) {
-    return { error: (err as Error).message, status: 400 };
-  }
+  const result = CreateContentPostMetricInputSchema.safeParse(input);
+  if (!result.success) return productionError('invalidInput');
+  const parsed: CreateContentPostMetricInput = result.data;
 
   const captured = parsed.captured_at ?? new Date().toISOString();
   const engagement = computeEngagementRate({
@@ -54,7 +48,7 @@ export async function appendMetric(
     })
     .select('*')
     .single();
-  if (insertErr) return { error: insertErr.message, status: 500 };
+  if (insertErr) return databaseError(insertErr);
 
   const { data: post, error: updateErr } = await supabase
     .from('content_posts')
@@ -70,7 +64,7 @@ export async function appendMetric(
     .eq('id', postId)
     .select('*')
     .single();
-  if (updateErr) return { error: updateErr.message, status: 500 };
+  if (updateErr) return databaseError(updateErr);
 
   return { metric: metric as ContentPostMetric, post: post as ContentPost };
 }
