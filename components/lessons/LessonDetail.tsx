@@ -128,6 +128,7 @@ export const LessonDetail = async ({
               lesson={lesson}
               studentDisplay={studentDisplay}
               counterpartFirstName={counterpartFirstName}
+              canLinkStudent={canEdit}
             />
             <LessonAssignmentsCard
               assignments={assignments}
