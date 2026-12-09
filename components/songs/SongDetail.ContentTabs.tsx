@@ -4,6 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 export const SONG_TABS = ['chords', 'lyrics', 'tabs', 'production'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
 
@@ -51,31 +53,19 @@ export const SongDetailContentTabs = ({ chords, lyrics, tabs: tablature, product
   };
 
   return (
-    <div className="min-w-0">
-      <div role="tablist" aria-label={d('tabsLabel')} className="ui-tabs [scrollbar-width:none]">
+    <Tabs value={active} onValueChange={(key) => select(key as SongTab)}>
+      <TabsList aria-label={d('tabsLabel')}>
         {available.map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`song-tab-${key}`}
-            aria-selected={active === key}
-            aria-controls="song-tabpanel"
-            onClick={() => select(key)}
-            className={`ui-tab${active === key ? ' is-active' : ''} max-md:min-h-11`}
-          >
+          <TabsTrigger key={key} value={key}>
             {labels[key]}
-          </button>
+          </TabsTrigger>
         ))}
-      </div>
-      <div
-        role="tabpanel"
-        id="song-tabpanel"
-        aria-labelledby={`song-tab-${active}`}
-        className="flex flex-col gap-5"
-      >
-        {bodies[active]}
-      </div>
-    </div>
+      </TabsList>
+      {available.map((key) => (
+        <TabsContent key={key} value={key} className="flex flex-col gap-5">
+          {bodies[key]}
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 };

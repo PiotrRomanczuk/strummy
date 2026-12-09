@@ -47,10 +47,10 @@ describe('SongDetailContentTabs', () => {
 
   it('writes the chosen tab to the address, and drops it for chords', () => {
     renderTabs({ production: true });
-    fireEvent.click(screen.getByRole('tab', { name: 'Production' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Production' }));
     expect(screen.getByText('production body')).toBeInTheDocument();
     expect(window.location.search).toBe('?tab=production');
-    fireEvent.click(screen.getByRole('tab', { name: 'Chords & structure' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Chords & structure' }));
     expect(window.location.search).toBe('');
   });
 });

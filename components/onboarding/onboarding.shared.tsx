@@ -15,38 +15,24 @@ export const OnbHeader = ({
   title: ReactNode;
   sub?: string;
 }) => (
-  <div style={{ marginBottom: 28 }}>
-    <div
-      style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        color: 'var(--ink-4)',
-        textTransform: 'uppercase',
-        letterSpacing: '.14em',
-        marginBottom: 8,
-      }}
-    >
+  <div className="mb-7">
+    <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
       {eyebrow}
     </div>
-    <h1
-      style={{
-        margin: '0 0 10px',
-        fontFamily: 'var(--serif)',
-        fontWeight: 400,
-        fontSize: 38,
-        letterSpacing: '-0.02em',
-        lineHeight: 1.05,
-      }}
-    >
+    <h1 className="mb-1.5 mt-1.5 font-[family-name:var(--serif)] text-[25px] font-normal leading-[1.12] tracking-[-0.02em] lg:text-[32px]">
       {title}
     </h1>
     {sub && (
-      <p
-        style={{ margin: 0, fontSize: 15, color: 'var(--ink-3)', lineHeight: 1.55, maxWidth: 520 }}
-      >
-        {sub}
-      </p>
+      <p className="m-0 max-w-[520px] text-[14px] leading-normal text-[var(--ink-3)]">{sub}</p>
     )}
+  </div>
+);
+
+/** A question above a control group (design v2 `onb-q`): label plus a muted hint. */
+export const OnbQuestion = ({ label, hint }: { label: string; hint?: string }) => (
+  <div className="mb-2.5 mt-[22px] first:mt-0 text-[13px] font-medium text-[var(--ink)]">
+    {label}
+    {hint && <span className="ml-1.5 font-normal text-[var(--ink-4)]">{hint}</span>}
   </div>
 );
 
