@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 
+import { logger } from '@/lib/logger';
+
 import { TabViewerControls, type TabViewerLabels } from './TabViewer.Controls';
 import { TabViewerError, TabViewerSkeleton } from './TabViewer.Notices';
 import { useAlphaTab } from './useAlphaTab';
@@ -27,7 +29,7 @@ export function TabViewer({ fileUrl, assetsUrl, initialTrack = 0, labels }: Prop
 
   // The exception text is for the console, never for the person looking at the page.
   useEffect(() => {
-    if (error) console.error('[lab tab viewer]', error);
+    if (error) logger.error('Lab tab viewer failed:', error);
   }, [error]);
 
   const status = error

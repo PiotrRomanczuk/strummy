@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+import { logger } from '@/lib/logger';
+
 import { TabViewer } from './TabViewer';
 import { INITIAL_STATE, type TabViewerState } from './useAlphaTab.types';
 
@@ -68,7 +70,7 @@ describe('TabViewer states', () => {
   });
 
   it('offers the file on an error and never prints the exception text', () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const spy = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
     show({ error: 'TypeError: boom at /secret/path' });
     expect(screen.getByRole('alert')).toHaveTextContent('The tab could not be shown');
     expect(screen.queryByText(/boom/)).not.toBeInTheDocument();
