@@ -1,9 +1,19 @@
-// Course browsing + reading (mobile/desktop split, lazy desktop variants).
+// Course browsing + reading. The list and the course page are one responsive layout.
 export { CourseList } from './CourseList';
+export { CourseDetailHeader } from './CourseDetail.Header';
+export { CourseDetailChapters } from './CourseDetail.Chapters';
+export { TheoryLevelBadge } from './TheoryLevelBadge';
 export { ChapterReader } from './ChapterReader';
 export { CourseForm } from './CourseForm';
 export { CourseListSkeleton } from './CourseList.Skeleton';
-export type { TheoryCourse, TheoryLesson, ChapterNav } from './theory.types';
+export type {
+  TheoryCourse,
+  TheoryLesson,
+  TheoryChapterRow,
+  ChapterNav,
+  CourseAccessRecord,
+  CourseAccessStudent,
+} from './theory.types';
 
 // Lesson authoring + access control — no mobile/desktop split.
 // TheoryLessonForm keeps its prefix: components/lessons/form/LessonForm.tsx
