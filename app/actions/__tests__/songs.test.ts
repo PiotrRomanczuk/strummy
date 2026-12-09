@@ -35,6 +35,12 @@ jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 
+// Owner check of one lesson: own unit + RLS suites (lib/access/lesson-access).
+const mockLessonEditableBy = jest.fn();
+jest.mock('@/lib/access/lesson-access', () => ({
+  lessonEditableBy: (...args: unknown[]) => mockLessonEditableBy(...args),
+}));
+
 /* ---------- Supabase stand-in ---------- */
 
 type QueryResult = { data?: unknown; error?: unknown };
@@ -129,6 +135,37 @@ beforeEach(() => {
 });
 
 describe('updateLessonSongStatus', () => {
+  const OWNED_ROW = { data: { lesson_id: 'lesson-of-this-song' } };
+  beforeEach(() => {
+    // The first lesson_songs read finds the lesson the row belongs to.
+    tableResults.lesson_songs = [OWNED_ROW];
+    mockLessonEditableBy.mockResolvedValue(true);
+  });
+
+  it('refuses a lesson song of a lesson the caller does not teach', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
+    mockLessonEditableBy.mockResolvedValueOnce(false);
+
+    await expect(updateLessonSongStatus(LESSON_SONG_ID, 'started')).rejects.toThrow(
+      'Lesson not found'
+    );
+    expect(mockLessonEditableBy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ isTeacher: true }),
+      'lesson-of-this-song'
+    );
+    expect(spy.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a lesson song that does not exist', async () => {
+    tableResults.lesson_songs = [{ data: null }];
+
+    await expect(updateLessonSongStatus(LESSON_SONG_ID, 'started')).rejects.toThrow(
+      'Lesson not found'
+    );
+    expect(spy.update).not.toHaveBeenCalled();
+  });
+
   it.each(['to_learn', 'started', 'remembered', 'with_author', 'mastered'])(
     'accepts the %s status',
     async (status) => {
@@ -165,7 +202,7 @@ describe('updateLessonSongStatus', () => {
   });
 
   it('throws and logs when the update fails', async () => {
-    tableResults.lesson_songs = [{ error: { message: 'Database error' } }];
+    tableResults.lesson_songs = [OWNED_ROW, { error: { message: 'Database error' } }];
 
     await expect(updateLessonSongStatus(LESSON_SONG_ID, 'mastered')).rejects.toThrow(
       'Failed to update status'

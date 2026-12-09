@@ -63,7 +63,7 @@ export const KeyGrid = ({
                 ...chipButton(active),
                 padding: '10px 0',
                 background: active ? 'var(--gold)' : isAccidental ? 'var(--rule-2)' : 'var(--card)',
-                color: active ? '#fff' : 'var(--ink)',
+                color: active ? 'var(--on-accent)' : 'var(--ink)',
                 fontFamily: 'var(--serif)',
                 fontSize: 16,
                 boxShadow: active ? '0 1px 4px rgba(177,127,18,.35)' : 'none',
