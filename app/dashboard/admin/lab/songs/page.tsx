@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { firstParam, LAB_PATH, listParam, pageParam } from '@/components/lab/lab.helpers';
+import { LabHeader } from '@/components/lab/LabHeader';
 import { LabNav } from '@/components/lab/LabNav';
 import { LabPagination } from '@/components/lab/LabPagination';
 import { LabSongFilters } from '@/components/lab/LabSongFilters';
@@ -10,7 +11,10 @@ import { requireLabAdmin } from '@/lib/private-data/access';
 import { loadManifest, sourceLabels } from '@/lib/private-data/manifest';
 import { loadSongIndex, searchSongs, songSourceIds } from '@/lib/private-data/songs';
 
-export const metadata = { title: 'Lab · songs' };
+export async function generateMetadata() {
+  const t = await getTranslations('Lab.meta');
+  return { title: t('songs') };
+}
 
 const BASE_PATH = `${LAB_PATH}/songs`;
 
@@ -33,10 +37,7 @@ export default async function LabSongsPage({ searchParams }: PageProps) {
 
   return (
     <div className="container mx-auto space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
-      </header>
+      <LabHeader title={t('title')} subtitle={t('subtitle')} />
       <LabNav active="songs" />
       <LabSongFilters
         action={BASE_PATH}
@@ -51,6 +52,7 @@ export default async function LabSongsPage({ searchParams }: PageProps) {
         page={result.page}
         pageSize={result.pageSize}
         total={result.total}
+        unit="songs"
       />
       <LabSongList songs={result.songs} labels={Object.fromEntries(labels)} />
     </div>

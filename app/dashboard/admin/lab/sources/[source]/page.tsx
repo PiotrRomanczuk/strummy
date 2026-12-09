@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { Badge } from '@/components/ui/badge';
 import { firstParam, LAB_PATH, pageParam } from '@/components/lab/lab.helpers';
+import { LabLocalBadge } from '@/components/lab/LabHeader';
 import { LabNav } from '@/components/lab/LabNav';
 import { LabPagination } from '@/components/lab/LabPagination';
 import { LabSearchForm } from '@/components/lab/LabSearchForm';
@@ -12,7 +13,10 @@ import { requireLabAdmin } from '@/lib/private-data/access';
 import { getSource } from '@/lib/private-data/manifest';
 import { readSourcePage } from '@/lib/private-data/source-rows';
 
-export const metadata = { title: 'Lab · source' };
+export async function generateMetadata() {
+  const t = await getTranslations('Lab.meta');
+  return { title: t('source') };
+}
 
 type PageProps = {
   params: Promise<{ source: string }>;
@@ -36,12 +40,16 @@ export default async function LabSourcePage({ params, searchParams }: PageProps)
   return (
     <div className="container mx-auto space-y-6 px-4 py-8">
       <header className="space-y-2">
-        <Link href={LAB_PATH} className="text-sm text-muted-foreground underline-offset-2 hover:underline">
+        <Link
+          href={LAB_PATH}
+          className="text-sm text-muted-foreground underline-offset-2 hover:underline"
+        >
           ← {t('allSources')}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-tight">{source.label}</h1>
           <Badge variant="outline">{source.license}</Badge>
+          <LabLocalBadge label={t('localOnly')} />
         </div>
         <p className="text-sm text-muted-foreground">{source.description}</p>
         <p className="break-all font-mono text-xs text-muted-foreground">
@@ -57,7 +65,7 @@ export default async function LabSourcePage({ params, searchParams }: PageProps)
         pageSize={result.pageSize}
         total={result.total}
       />
-      <LabSourceTable result={result} />
+      <LabSourceTable result={result} sourceLabel={source.label} />
     </div>
   );
 }

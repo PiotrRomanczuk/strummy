@@ -81,7 +81,10 @@ export async function LabEntitySection({ sourceId, label, value }: Props) {
   const rows = Array.isArray(value) ? value : [value];
   const labels = { chords: t('chords'), annotation: t('annotation'), bestTab: t('bestTab') };
   return (
-    <section className="space-y-3 rounded-md border p-4 dark:border-input" aria-label={label}>
+    <section
+      className="space-y-3 rounded-xl border bg-card p-4 dark:border-input"
+      aria-label={label}
+    >
       <h2 className="text-base font-semibold">
         {label}
         {rows.length > 1 && (

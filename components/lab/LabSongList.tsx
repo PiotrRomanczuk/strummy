@@ -25,7 +25,7 @@ export async function LabSongList({ songs, labels }: Props) {
     return <p className="py-8 text-center text-sm text-muted-foreground">{t('empty')}</p>;
   }
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
