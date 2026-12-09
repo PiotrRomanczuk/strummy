@@ -6,7 +6,7 @@ import { useKeyboardViewport } from '@/hooks/useKeyboardViewport';
 import { NavigationShell } from '@/components/navigation';
 
 /** Public pages that draw their own header (`PublicHeader`), signed in or not. */
-const PUBLIC_PAGES = ['/for-teachers'];
+const PUBLIC_PAGES = ['/for-teachers', '/fretboard', '/beta'];
 
 interface AppShellProps {
   children: React.ReactNode;
