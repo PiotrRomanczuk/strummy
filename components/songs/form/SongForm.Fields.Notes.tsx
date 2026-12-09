@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl';
 
 import type { SongLevel } from '@/components/shared/level-label.helpers';
 
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from './Field';
 import { SongNotesAI } from '@/components/songs/form/SongNotesAI';
 import { SHOW_AI_FEATURES } from '@/lib/config/features';
-import { songInput } from './song-form.styles';
 
 type Props = {
   notes: string;
@@ -45,13 +45,13 @@ export const SongFormFieldsNotes = ({ notes, notesError, pending, songData, onNo
         ) : undefined
       }
     >
-      <textarea
+      <Textarea
         name="notes"
         maxLength={4000}
         placeholder={
           SHOW_AI_FEATURES ? t('formNotesPlaceholderWithAi') : t('formNotesPlaceholderNoAi')
         }
-        style={{ ...songInput, minHeight: 100, resize: 'vertical', lineHeight: 1.5 }}
+        className="min-h-[100px] resize-y"
         value={notes}
         onChange={(e) => onNotes(e.target.value)}
       />
