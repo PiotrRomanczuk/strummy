@@ -4,6 +4,13 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PROMPT_CATEGORIES } from '@/schemas/PromptTemplateSchema';
 import type { AddFieldName, AddFormValues } from './prompts-add.helpers';
@@ -14,9 +21,6 @@ type Props = {
   isDisabled: boolean;
   onChange: (name: AddFieldName, value: string) => void;
 };
-
-const SELECT_CLASS =
-  'h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-invalid:border-destructive dark:bg-input/30 md:text-sm';
 
 function Field(props: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
@@ -36,22 +40,27 @@ function CategorySelect({ values, errors, isDisabled, onChange }: Props) {
   const t = useTranslations('AdminPrompts.add');
   const tc = useTranslations('AdminPrompts.categories');
   return (
-    <select
-      id="prompt-category"
-      className={SELECT_CLASS}
-      value={values.category}
+    <Select
+      value={values.category || undefined}
       disabled={isDisabled}
-      aria-invalid={!!errors.category}
-      aria-describedby={errors.category ? 'prompt-category-error' : undefined}
-      onChange={(e) => onChange('category', e.target.value)}
+      onValueChange={(value) => onChange('category', value)}
     >
-      <option value="">{t('categoryPlaceholder')}</option>
-      {PROMPT_CATEGORIES.map((c) => (
-        <option key={c} value={c}>
-          {tc(c)}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger
+        id="prompt-category"
+        className="w-full"
+        aria-invalid={!!errors.category}
+        aria-describedby={errors.category ? 'prompt-category-error' : undefined}
+      >
+        <SelectValue placeholder={t('categoryPlaceholder')} />
+      </SelectTrigger>
+      <SelectContent>
+        {PROMPT_CATEGORIES.map((c) => (
+          <SelectItem key={c} value={c}>
+            {tc(c)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

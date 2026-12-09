@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import FormAlert from '@/components/shared/FormAlert';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { SaveErrorKind } from './prompts.helpers';
 
@@ -39,9 +40,9 @@ export const PromptEditor = ({
 
   return (
     <div className="mt-3">
-      <label htmlFor={fieldId} className="sr-only">
+      <Label htmlFor={fieldId} className="sr-only">
         {label}
-      </label>
+      </Label>
       <Textarea
         id={fieldId}
         value={value}

@@ -10,6 +10,9 @@ jest.mock('@/app/actions/admin/prompts', () => ({
   updatePromptTemplate: jest.fn(),
   createPromptTemplate: jest.fn(),
 }));
+// Radix Select opened inside the Radix Dialog loops forever in jsdom (heap
+// exhaustion), so this suite swaps it for a native <select> with the same props.
+jest.mock('@/components/ui/select', () => jest.requireActual('@/lib/testing/select-native-shim'));
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
 
 const createMock = createPromptTemplate as jest.Mock;

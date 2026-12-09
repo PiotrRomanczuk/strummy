@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getPromptTemplates } from '@/app/actions/admin/prompts';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { PromptsClient } from './PromptsClient';
 
@@ -17,14 +18,7 @@ export default async function PromptsPage() {
 
   const [t, prompts] = await Promise.all([getTranslations('AdminPrompts'), getPromptTemplates()]);
 
-  const header = (
-    <header>
-      <h1 className="font-serif text-[34px] font-normal leading-none tracking-[-0.02em]">
-        {t('title')}
-      </h1>
-      <p className="mt-1.5 text-[13px] text-muted-foreground">{t('description')}</p>
-    </header>
-  );
+  const header = <ListPageHeader title={t('title')} subtitle={t('description')} />;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-7">
