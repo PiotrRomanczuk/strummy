@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata = { title: 'Data quality' };
+export async function generateMetadata() {
+  const t = await getTranslations('DataQuality');
+  return { title: t('badgeEyebrow') };
+}
 
 type PageProps = { searchParams: Promise<{ rule?: string }> };
 

@@ -1,10 +1,29 @@
 /**
  * Song Request Server Actions Tests
  *
- * Tests for submitSongRequest, getSongRequests, and reviewSongRequest
+ * Tests for submitSongRequest and getSongRequests
  */
 
-import { submitSongRequest, getSongRequests, reviewSongRequest } from '../song-requests';
+import {
+  submitSongRequest,
+  getSongRequests,
+  reviewSongRequest,
+  undoSongRequestReview,
+  getPendingSongRequestCount,
+} from '../song-requests';
+
+// The review actions only gate and parse; the database work behind them runs
+// against the real dev stack in app/actions/song-requests.rls.test.ts.
+const mockMove = jest.fn();
+const mockCount = jest.fn();
+jest.mock('@/lib/services/song-request-review', () => {
+  const actual = jest.requireActual('@/lib/services/song-request-review');
+  return {
+    ...actual,
+    moveSongRequest: (...args: unknown[]) => mockMove(...args),
+    countPendingSongRequests: () => mockCount(),
+  };
+});
 
 // The real Zod schemas do the parsing; the override exists only to reach the
 // defensive `?? 'Invalid form data'` fallback, which a real ZodError (always
@@ -25,6 +44,9 @@ jest.mock('@/schemas/SongRequestSchema', () => {
 // indirection keeps the spy resolution lazy.
 const mockLogError = jest.fn();
 jest.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }),
+  generateRequestId: () => 'request-id',
+  runWithRequestContext: (_context: unknown, run: () => unknown) => run(),
   logger: {
     error: (...args: unknown[]) => mockLogError(...args),
     warn: jest.fn(),
@@ -63,7 +85,6 @@ const mockSongRequest = {
 const mockSingle = jest.fn();
 const mockSelectChain = jest.fn();
 const mockInsertChain = jest.fn();
-const mockUpdateChain = jest.fn();
 const mockOrderChain = jest.fn();
 const mockEqChain = jest.fn();
 
@@ -335,111 +356,72 @@ describe('getSongRequests', () => {
   });
 });
 
-describe('reviewSongRequest', () => {
-  it('should reject unauthenticated users', async () => {
-    mockGetUserWithRoles.mockResolvedValue({
-      user: null,
-      isAdmin: false,
-      isTeacher: false,
-      isStudent: false,
-      isDevelopment: false,
-    });
-
-    const result = await reviewSongRequest('id', { status: 'approved' });
-    expect(result.success).toBe(false);
-    expect(result.error).toBe('Not authenticated');
-  });
-
-  it('should reject students', async () => {
-    mockGetUserWithRoles.mockResolvedValue({
-      user: mockStudentUser,
-      isAdmin: false,
-      isTeacher: false,
-      isStudent: true,
-      isDevelopment: false,
-    });
-
-    const result = await reviewSongRequest('id', { status: 'approved' });
-    expect(result.success).toBe(false);
-    expect(result.error).toBe('Unauthorized');
-  });
-
-  it('should reject invalid review data', async () => {
+describe('review actions (gate and input; database in the .rls suite)', () => {
+  const REQUEST_ID = '6f0b5c1e-2d4a-4b8e-9c3f-1a2b3c4d5e6f';
+  const asTeacher = (isDevelopment = false) =>
     mockGetUserWithRoles.mockResolvedValue({
       user: mockTeacherUser,
       isAdmin: false,
       isTeacher: true,
       isStudent: false,
-      isDevelopment: false,
+      isParent: false,
+      isDevelopment,
     });
 
+  it('passes a valid decision to the service with the reviewer and the code', async () => {
+    asTeacher();
+    mockMove.mockResolvedValue({ ok: true, code: 'approved' });
+    await expect(
+      reviewSongRequest(REQUEST_ID, { status: 'approved', reviewNotes: 'ok' })
+    ).resolves.toEqual({ ok: true, code: 'approved' });
+    expect(mockMove).toHaveBeenCalledWith({
+      requestId: REQUEST_ID,
+      from: ['pending'],
+      values: { status: 'approved', review_notes: 'ok', reviewed_by: mockTeacherUser.id },
+      code: 'approved',
+    });
+    await reviewSongRequest(REQUEST_ID, { status: 'rejected' });
+    expect(mockMove).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: { status: 'rejected', review_notes: null, reviewed_by: mockTeacherUser.id },
+      })
+    );
+  });
+
+  it('sends an undo back to pending, and refuses a bad id', async () => {
+    asTeacher();
+    mockMove.mockResolvedValue({ ok: true, code: 'undone' });
+    await expect(undoSongRequestReview(REQUEST_ID)).resolves.toEqual({ ok: true, code: 'undone' });
+    expect(mockMove).toHaveBeenCalledWith(
+      expect.objectContaining({ from: ['approved', 'rejected'], code: 'undone' })
+    );
+    await expect(undoSongRequestReview('x')).resolves.toEqual({ ok: false, code: 'invalidInput' });
     // @ts-expect-error - testing invalid status on purpose
-    const result = await reviewSongRequest('id', { status: 'pending' });
-    expect(result.success).toBe(false);
-    expect(result.error).toBe('Invalid review data');
-  });
-
-  it('should approve a request successfully', async () => {
-    mockGetUserWithRoles.mockResolvedValue({
-      user: mockTeacherUser,
-      isAdmin: false,
-      isTeacher: true,
-      isStudent: false,
-      isDevelopment: false,
-    });
-
-    mockEqChain.mockResolvedValue({ data: null, error: null });
-    mockUpdateChain.mockReturnValue({ eq: mockEqChain });
-    mockFrom.mockReturnValue({ update: mockUpdateChain });
-
-    const result = await reviewSongRequest('request-uuid-789', {
-      status: 'approved',
-      reviewNotes: 'Great choice!',
-    });
-
-    expect(result.success).toBe(true);
-    expect(mockFrom).toHaveBeenCalledWith('song_requests');
-  });
-
-  it('should handle database errors on review', async () => {
-    mockGetUserWithRoles.mockResolvedValue({
-      user: mockTeacherUser,
-      isAdmin: false,
-      isTeacher: true,
-      isStudent: false,
-      isDevelopment: false,
-    });
-
-    mockEqChain.mockResolvedValue({ data: null, error: { message: 'DB error' } });
-    mockUpdateChain.mockReturnValue({ eq: mockEqChain });
-    mockFrom.mockReturnValue({ update: mockUpdateChain });
-
-    const result = await reviewSongRequest('request-uuid-789', {
-      status: 'rejected',
-    });
-
-    expect(result.success).toBe(false);
-    expect(result.error).toBe('Failed to review request');
-    expect(mockLogError).toHaveBeenCalledWith('[reviewSongRequest] Error:', {
-      message: 'DB error',
+    await expect(reviewSongRequest(REQUEST_ID, { status: 'pending' })).resolves.toEqual({
+      ok: false,
+      code: 'invalidInput',
     });
   });
 
-  it('should block demo/test accounts before any auth or validation work', async () => {
-    mockGetUserWithRoles.mockResolvedValue({
-      user: mockTeacherUser,
-      isAdmin: false,
-      isTeacher: true,
-      isStudent: false,
-      isDevelopment: true,
+  it('maps refusals to codes', async () => {
+    mockGetUserWithRoles.mockResolvedValue({ user: null });
+    await expect(reviewSongRequest(REQUEST_ID, { status: 'approved' })).resolves.toEqual({
+      ok: false,
+      code: 'notAuthenticated',
     });
-
-    const result = await reviewSongRequest('request-uuid-789', { status: 'approved' });
-
-    expect(result).toEqual({
-      success: false,
-      error: 'This action is not available on test accounts',
+    mockGetUserWithRoles.mockResolvedValue({ user: mockStudentUser, isStudent: true });
+    await expect(getPendingSongRequestCount()).resolves.toEqual({ ok: false, code: 'notAllowed' });
+    asTeacher(true);
+    await expect(undoSongRequestReview(REQUEST_ID)).resolves.toEqual({
+      ok: false,
+      code: 'demoAccount',
     });
-    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockMove).not.toHaveBeenCalled();
+  });
+
+  it('returns the pending count for staff', async () => {
+    asTeacher();
+    mockCount.mockResolvedValue({ ok: true, count: 3 });
+    await expect(getPendingSongRequestCount()).resolves.toEqual({ ok: true, count: 3 });
   });
 });
