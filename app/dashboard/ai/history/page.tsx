@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
+import { AIPageHeader } from '@/components/ai/AIPageHeader';
 import { AIGenerationHistory } from '@/components/ai/AIGenerationHistory';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -21,11 +22,8 @@ export default async function Page() {
   const t = await getTranslations('AI');
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('pageHistoryTitle')}</h1>
-        <p className="text-sm text-muted-foreground">{t('pageHistoryIntro')}</p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-7">
+      <AIPageHeader title={t('pageAssistantTitle')} subtitle={t('historySubtitle')} />
       <AIGenerationHistory />
     </div>
   );
