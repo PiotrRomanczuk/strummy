@@ -11,6 +11,37 @@ export const countdownLabel = (iso: string, now: Date): string => {
   return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
 };
 
+/** Days / hours / minutes left to `iso`, never negative — the hero formats them per locale. */
+export const countdownParts = (iso: string, now: Date) => {
+  const mins = Math.max(0, Math.round((Date.parse(iso) - now.getTime()) / 60_000));
+  return {
+    days: Math.floor(mins / 1440),
+    hours: Math.floor((mins % 1440) / 60),
+    minutes: mins % 60,
+  };
+};
+
+export type GreetingKey =
+  | 'greetingStillHere'
+  | 'greetingMorning'
+  | 'greetingAfternoon'
+  | 'greetingEvening'
+  | 'greetingLateNight';
+
+/** The `StudentHome` message key for the time of day; the words live in messages/. */
+export const greetingKeyFor = (now: Date): GreetingKey => {
+  const h = now.getHours();
+  if (h < 5) return 'greetingStillHere';
+  if (h < 12) return 'greetingMorning';
+  if (h < 17) return 'greetingAfternoon';
+  if (h < 22) return 'greetingEvening';
+  return 'greetingLateNight';
+};
+
+/** Maps the app locale to one `toLocaleDateString` understands ('en' → 'en-US'). */
+export const dateLocaleFor = (locale: string): string =>
+  locale.toLowerCase().startsWith('en') ? 'en-US' : locale;
+
 export type WeekStripDay = { date: string; minutes: number; isToday: boolean };
 
 // Same UTC day keys as `bucketPracticeByDay`, so the strip lines up with its buckets.

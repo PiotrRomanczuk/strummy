@@ -1,6 +1,6 @@
 /**
- * LessonsList in Polish — the student's level under their name in the teacher's
- * table is a translated label ("Początkujący"), not the stored "beginner".
+ * LessonsList in Polish — week-group headings, the overdue status and the
+ * "Potwierdź →" action (teacher) versus "Czeka na potwierdzenie" (student).
  * The server-component mock is switched to pl.json for this file only.
  */
 import { screen, within } from '@testing-library/react';
@@ -12,6 +12,8 @@ import type { LessonRow } from '@/lib/services/lessons-queries';
 import { LessonsList } from './LessonsList';
 import { studentLevelLabel } from './lesson-format.helpers';
 
+const NOW = new Date('2026-12-09T10:00:00.000Z');
+
 jest.mock('@/lib/services/lesson-detail-queries', () => ({
   getLessonDetail: jest.fn(async () => ({ songs: [] })),
 }));
@@ -19,7 +21,7 @@ jest.mock('@/lib/services/lesson-detail-queries', () => ({
 const lesson = (studentLevel: string | null): LessonRow => ({
   id: 'lesson-1',
   lessonNumber: 3,
-  scheduledAt: '2026-07-22T12:00:00.000Z',
+  scheduledAt: '2026-12-07T12:00:00.000Z',
   status: 'scheduled',
   title: 'Barre chords',
   durationMinutes: 45,
@@ -37,7 +39,7 @@ const lesson = (studentLevel: string | null): LessonRow => ({
   teacherColor: null,
 });
 
-const renderList = (studentLevel: string | null) =>
+const renderList = (studentLevel: string | null, isStaff = true) =>
   renderServerTree(
     <LessonsList
       lessons={[lesson(studentLevel)]}
@@ -47,9 +49,9 @@ const renderList = (studentLevel: string | null) =>
       activeYear={undefined}
       flat={false}
       years={[2026]}
-      canCreate
-      showStudentColumn
-      showTeacherColumn={false}
+      canCreate={isStaff}
+      showStudentColumn={isStaff}
+      showTeacherColumn={!isStaff}
     />
   );
 
@@ -61,19 +63,38 @@ const desktopRow = () => {
   return link.closest('.ui-row') as HTMLElement;
 };
 
-beforeEach(() => __setMockLocale('pl'));
-afterEach(() => __setMockLocale('en'));
+beforeEach(() => {
+  __setMockLocale('pl');
+  jest.useFakeTimers();
+  jest.setSystemTime(NOW);
+});
+afterEach(() => {
+  __setMockLocale('en');
+  jest.useRealTimers();
+});
 
 describe('LessonsList (pl)', () => {
-  it('shows the student level as a Polish label', async () => {
-    await renderList('beginner');
-    expect(within(desktopRow()).getByText('Początkujący')).toBeInTheDocument();
-    expect(screen.queryByText('beginner')).not.toBeInTheDocument();
+  it('names the week group in Polish with the date range', async () => {
+    await renderList(null);
+    expect(screen.getAllByText('Ten tydzień · 7–13 grudnia').length).toBeGreaterThan(0);
   });
 
-  it('shows a level with no message as stored', async () => {
-    await renderList('virtuoso');
-    expect(within(desktopRow()).getByText('virtuoso')).toBeInTheDocument();
+  it('shows an overdue lesson to the teacher as "Zaległa" with a confirm link', async () => {
+    await renderList(null);
+    const row = desktopRow();
+    expect(within(row).getByText('Zaległa')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Potwierdź →' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/lesson-1'
+    );
+  });
+
+  it('shows the student "Czeka na potwierdzenie" and no confirm link', async () => {
+    await renderList(null, false);
+    const row = desktopRow();
+    expect(within(row).getByText('Czeka na potwierdzenie')).toBeInTheDocument();
+    expect(within(row).queryByRole('link', { name: 'Potwierdź →' })).not.toBeInTheDocument();
+    expect(within(row).getByText('Sarah Chen')).toBeInTheDocument();
   });
 });
 

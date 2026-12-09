@@ -21,6 +21,8 @@ type Props = {
   onSubmitClick?: () => void;
   /** data-testid for the primary submit button. */
   submitTestId?: string;
+  /** Set false when the page carries its own phone submit (a bar at the bottom). */
+  showSubmitOnPhone?: boolean;
 };
 
 /** The one gold-italic word in a form title ("Schedule a *lesson*."). */
@@ -83,7 +85,9 @@ export const FormPageHeader = (props: Props) => (
           disabled={props.isSaving}
           onClick={props.onSubmitClick}
           data-testid={props.submitTestId}
-          className={SUBMIT_CLASS}
+          className={
+            props.showSubmitOnPhone === false ? `${SUBMIT_CLASS} max-md:hidden` : SUBMIT_CLASS
+          }
         >
           <Check size={13} strokeWidth={2} aria-hidden="true" />
           {props.submitLabel}
