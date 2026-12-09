@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyInfaktSignature } from '@/lib/invoicing';
 import { logger } from '@/lib/logger';
 import { handleInvoicePaid, readWebhookBody } from '@/lib/services/billing/infakt-webhook-event';
-import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
+import { infaktWebhookSecret, invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ verification_code: parsed.code }, { status: 200 });
     }
 
-    const secret = process.env.INFAKT_WEBHOOK_SECRET;
+    const secret = infaktWebhookSecret();
     if (!secret) {
       logger.error('[inFakt Webhook] INFAKT_WEBHOOK_SECRET is not configured; request rejected');
       return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 });

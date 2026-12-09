@@ -45,6 +45,13 @@ export function infaktConfigFromEnv(env: Env) {
   };
 }
 
+/**
+ * The secret inFakt signs webhooks with. Unset until the webhook is added in
+ * the inFakt app; the webhook route then fails closed.
+ */
+export const infaktWebhookSecret = (env: Env = process.env) =>
+  blankToUndefined(env.INFAKT_WEBHOOK_SECRET);
+
 const isProductionApi = (baseUrl: string | undefined) =>
   new URL(baseUrl ?? INFAKT_PRODUCTION_URL).hostname === new URL(INFAKT_PRODUCTION_URL).hostname;
 

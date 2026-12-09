@@ -9,7 +9,6 @@ import { POST } from './route';
 // The database is never reached in these cases: no INFAKT_API_KEY means the
 // handler stops before reading anything (invoice_paid end to end runs on the
 // dev stack in lib/services/billing/infakt-webhook-event.rls.test.ts).
-jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn(() => ({})) }));
 
 const SECRET = 'infakt_webhook_test_secret';
 const sign = (rawBody: string, secret = SECRET) =>
