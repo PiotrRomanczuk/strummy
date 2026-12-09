@@ -1,4 +1,4 @@
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { SongEditForm } from './SongEditForm';
@@ -49,13 +49,17 @@ const song = {
 describe('SongEditForm', () => {
   it('pre-fills every field from the song prop', () => {
     renderWithIntl(<SongEditForm song={song} />);
-    // FormPageHeader: "Edit *song*." with the song title as the breadcrumb link.
+    // Header: "← Songs" back link and "Edit *song*.", with no draft button.
     expect(screen.getByRole('heading', { name: /^Edit\s+song\s*\.$/ })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Wonderwall' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '← Songs' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs'
+    );
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute(
       'href',
       '/dashboard/songs/s1'
     );
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Wonderwall')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Oasis')).toBeInTheDocument();
     expect(screen.getByDisplayValue('2')).toBeInTheDocument();
