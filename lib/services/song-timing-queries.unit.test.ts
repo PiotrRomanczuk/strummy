@@ -49,7 +49,7 @@ const env = process.env;
 beforeAll(() => {
   process.env = {
     ...env,
-    NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:55321',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon',
     NEXT_PUBLIC_SUPABASE_LOCAL_URL: '',
     NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY: '',
