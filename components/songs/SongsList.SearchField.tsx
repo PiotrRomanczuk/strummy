@@ -36,7 +36,7 @@ export const SongsListSearchField = ({ filters }: { filters: SongsListFilters })
         e.preventDefault();
         apply(String(new FormData(e.currentTarget).get('search') ?? ''), true);
       }}
-      className="relative md:w-[300px] md:flex-none"
+      className="relative min-w-0 flex-1 md:min-w-[240px]"
     >
       <Search
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--ink-4)]"

@@ -224,7 +224,7 @@ export async function getPendingConflicts(
       lesson_id,
       conflict_data,
       created_at,
-      lesson:lessons!sync_conflicts_lesson_id_fkey(
+      lesson:lessons!sync_conflicts_lesson_id_fkey!inner(
         teacher_id,
         title,
         scheduled_at,
@@ -237,9 +237,10 @@ export async function getPendingConflicts(
     .eq('lesson.teacher_id', teacherProfileId)
     .order('created_at', { ascending: false });
 
+  // Thrown, not swallowed: an empty list would read as "calendar in sync".
   if (error) {
     logger.error('Failed to fetch pending conflicts:', error);
-    return [];
+    throw new Error('conflicts_load_failed');
   }
 
   // The `lesson:...!fkey(...)` embed is a to-one relation at runtime (each

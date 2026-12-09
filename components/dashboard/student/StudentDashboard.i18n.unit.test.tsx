@@ -50,34 +50,62 @@ describe('streak pluralisation', () => {
   });
 });
 
-describe('week strip initials', () => {
+describe('week strip', () => {
   const renderWeek = (locale: 'en' | 'pl', messages: typeof enMessages) =>
     render(
       <NextIntlClientProvider locale={locale} messages={messages}>
-        <StudentWeekStrip week={weekStrip([], NOW)} label="Week" />
+        <StudentWeekStrip week={weekStrip([{ date: '2026-07-20', minutes: 15 }], NOW)} />
       </NextIntlClientProvider>
     );
 
-  it('shows Polish initials in Polish', () => {
-    const { container } = renderWeek('pl', plMessages as unknown as typeof enMessages);
-    const text = Array.from(container.querySelectorAll('div[title]')).map(
-      (d) => d.children[0].textContent
-    );
-    expect(text).toEqual(['P', 'W', 'Ś', 'C', 'P', 'S', 'N']);
+  it('names the days and the count in Polish', () => {
+    renderWeek('pl', plMessages as unknown as typeof enMessages);
+    expect(screen.getByLabelText('poniedziałek: 15 min')).toBeInTheDocument();
+    expect(screen.getByLabelText('niedziela: 0 min')).toBeInTheDocument();
+    expect(screen.getByText('1 z 7 dni z ćwiczeniem')).toBeInTheDocument();
   });
 
-  it('keeps English initials in English', () => {
-    const { container } = renderWeek('en', enMessages);
-    const text = Array.from(container.querySelectorAll('div[title]')).map(
-      (d) => d.children[0].textContent
+  it('names the days and the count in English', () => {
+    renderWeek('en', enMessages);
+    expect(screen.getByLabelText('Monday: 15 min')).toBeInTheDocument();
+    expect(screen.getByText('1 of 7 days practised')).toBeInTheDocument();
+  });
+});
+
+describe('countdown wording', () => {
+  it.each([
+    [1, 'dzień'],
+    [2, 'dni'],
+    [5, 'dni'],
+  ])('%i day(s) reads "%s" in Polish', (days, word) => {
+    expect(format(plMessages, 'pl', 'countdownDays', { days, hours: 4 })).toBe(
+      `${days} ${word} 4 h`
     );
-    expect(text).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+  });
+
+  it('writes the last hours without English abbreviations in Polish', () => {
+    expect(format(plMessages, 'pl', 'countdownHours', { hours: 2, minutes: 14 })).toBe(
+      '2 h 14 min'
+    );
   });
 });
 
 describe('today read-out without a target', () => {
+  const noGoalItem = {
+    assignmentId: 'a-1',
+    songId: null,
+    title: 'Warm-up',
+    sub: null,
+    musicalKey: null,
+    minutes: 0,
+    isSong: false,
+    isDoneToday: false,
+  };
+
   it('shows plain minutes instead of "20/0 min"', async () => {
-    await renderServerTree(<StudentPracticeSet items={[]} minutesToday={20} lesson={null} />);
+    await renderServerTree(
+      <StudentPracticeSet items={[noGoalItem]} minutesToday={20} lesson={null} />
+    );
     expect(screen.getByText('20 min')).toBeInTheDocument();
     expect(screen.queryByText('20/0 min')).not.toBeInTheDocument();
   });
