@@ -1,167 +1,102 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
-import { X } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import {
-  deleteFretboardPreset,
-  listFretboardPresets,
-  saveFretboardPreset,
-  type FretboardPreset,
-} from '@/app/actions/fretboard-presets';
+import type { FretboardPreset } from '@/app/actions/fretboard-presets';
+import { Button } from '@/components/ui/button';
 
-const chip = {
-  padding: '6px 12px',
-  border: '1px solid var(--rule)',
-  background: 'var(--card)',
-  color: 'var(--ink-2)',
-  borderRadius: 6,
-  fontSize: 11,
-  cursor: 'pointer',
-} as const;
+import { FretboardPresetsAlert } from './Fretboard.Presets.Alert';
+import { FretboardPresetsChips } from './Fretboard.Presets.Chips';
+import { FretboardPresetsDelete } from './Fretboard.Presets.Delete';
+import { FretboardPresetsForm } from './Fretboard.Presets.Form';
+import { parseStateFromSearch, stateToSearch } from './fretboard.helpers';
+import type { FretboardExplorerApi } from './useFretboardExplorer';
+import { useFretboardPresets } from './useFretboardPresets';
+
+/** Moves the explorer to a saved view in place: no navigation, no reload. */
+const applyPreset = (fb: FretboardExplorerApi, query: string) => {
+  const next = parseStateFromSearch(query, fb);
+  fb.setKey(next.key);
+  fb.setMode(next.mode);
+  fb.setScaleKey(next.scaleKey);
+  fb.setChordKey(next.chordKey);
+  fb.setCaged(next.caged);
+  fb.setStyle(next.style);
+};
 
 /**
- * "Save preset" beside Copy link (Claude Design fretboard), plus the saved
- * presets. A preset stores the shareable query string, so opening one is
- * just following its link.
+ * Design v2 1b/1f (dashboard only): the saved-preset row under the page title
+ * with "Save preset" at its end, the name form, a retry bar for every failed
+ * action and a confirmation before a preset is deleted. A preset stores the
+ * shareable query string.
  */
-export const FretboardPresets = ({ query, basePath }: { query: string; basePath: string }) => {
+export const FretboardPresets = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard.presets');
-  const [presets, setPresets] = useState<FretboardPreset[]>([]);
+  const query = stateToSearch(fb);
+  const api = useFretboardPresets(query);
   const [isNaming, setIsNaming] = useState(false);
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [toDelete, setToDelete] = useState<FretboardPreset | null>(null);
+  const { failure } = api;
 
-  useEffect(() => {
-    listFretboardPresets()
-      .then(setPresets)
-      .catch(() => setPresets([]));
-  }, []);
-
-  const save = () =>
-    startTransition(async () => {
-      const result = await saveFretboardPreset({ name, query });
-      if ('error' in result) return setError(t('saveFailed'));
-      setPresets((prev) => [result.data, ...prev]);
-      setIsNaming(false);
-      setName('');
-      setError(null);
-    });
-
-  const remove = (id: string) =>
-    startTransition(async () => {
-      const result = await deleteFretboardPreset(id);
-      if (!('error' in result)) setPresets((prev) => prev.filter((p) => p.id !== id));
-    });
+  const save = async () => {
+    if (!(await api.save(name))) return;
+    setIsNaming(false);
+    setName('');
+  };
 
   return (
-    <>
-      {isNaming ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            save();
-          }}
-          style={{ display: 'flex', gap: 6, flexBasis: '100%' }}
-        >
-          <input
-            autoFocus
-            data-testid="fb-preset-name"
-            aria-label={t('namePlaceholder')}
-            placeholder={t('namePlaceholder')}
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-            style={{ ...chip, flex: 1, minWidth: 0, cursor: 'text', fontSize: 12 }}
-          />
-          <button
-            type="submit"
-            disabled={isPending || !name.trim()}
-            style={{ ...chip, background: 'var(--ink)', color: 'var(--paper)', border: 'none' }}
-          >
-            {t('confirm')}
-          </button>
-          <button type="button" onClick={() => setIsNaming(false)} style={chip}>
-            {t('cancel')}
-          </button>
-        </form>
-      ) : (
-        <button
-          type="button"
-          data-testid="fb-save-preset"
-          className="ui-fb-chip"
-          onClick={() => setIsNaming(true)}
-          style={chip}
-        >
-          {t('save')}
-        </button>
-      )}
-      {error && (
-        <p style={{ margin: 0, flexBasis: '100%', fontSize: 11, color: 'var(--danger)' }}>
-          {error}
+    <div className="flex basis-full flex-wrap items-center gap-2" data-testid="fb-presets-row">
+      <span className="font-[family-name:var(--mono)] text-[11px] tracking-[.12em] text-[var(--ink-4)] uppercase">
+        {t('label')}
+      </span>
+      <FretboardPresetsChips
+        presets={api.presets}
+        activeQuery={query}
+        onOpen={(p) => applyPreset(fb, p.query)}
+        onAskDelete={setToDelete}
+      />
+      {!api.isLoading && failure !== 'list' && api.presets.length === 0 && (
+        <p data-testid="fb-presets-empty" className="m-0 text-[12px] text-[var(--ink-3)]">
+          {t('empty')}
         </p>
       )}
-
-      {presets.length > 0 && (
-        <div style={{ marginTop: 6, flexBasis: '100%' }}>
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              textTransform: 'uppercase',
-              letterSpacing: '.12em',
-              color: 'var(--ink-4)',
-              marginBottom: 6,
-            }}
-          >
-            {t('label')}
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} data-testid="fb-presets">
-            {presets.map((p) => (
-              <span
-                key={p.id}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  border: '1px solid var(--rule)',
-                  borderRadius: 999,
-                  background: 'var(--card)',
-                }}
-              >
-                <a
-                  href={`${basePath}${p.query}`}
-                  style={{
-                    padding: '4px 4px 4px 10px',
-                    fontSize: 12,
-                    color: 'var(--ink-2)',
-                    textDecoration: 'none',
-                  }}
-                >
-                  {p.name}
-                </a>
-                <button
-                  type="button"
-                  aria-label={t('remove', { name: p.name })}
-                  onClick={() => remove(p.id)}
-                  style={{
-                    border: 'none',
-                    background: 'none',
-                    padding: '4px 8px 4px 4px',
-                    color: 'var(--ink-4)',
-                    cursor: 'pointer',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        data-testid="fb-save-preset"
+        className="ml-auto"
+        aria-expanded={isNaming}
+        onClick={() => setIsNaming(true)}
+      >
+        {t('save')}
+      </Button>
+      {isNaming && (
+        <FretboardPresetsForm
+          name={name}
+          isPending={api.isPending}
+          onChange={setName}
+          onSubmit={save}
+          onCancel={() => setIsNaming(false)}
+        />
       )}
-    </>
+      {failure && (
+        <FretboardPresetsAlert
+          failure={failure}
+          onRetry={failure === 'save' ? save : api.retry}
+          onDismiss={api.dismiss}
+        />
+      )}
+      <FretboardPresetsDelete
+        name={toDelete?.name ?? null}
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          if (toDelete) api.remove(toDelete);
+          setToDelete(null);
+        }}
+      />
+    </div>
   );
 };
