@@ -3527,15 +3527,20 @@
       "bulk": {
         "fill": "Wpisz wszystko z nagrań ({count})",
         "ai": "Zatwierdź propozycje od {percent}% pewności ({count})",
-        "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola?",
-        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%?",
+        "fillConfirm": "Wpisać {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} z nagrań w puste pola? Istniejące wartości nie zostaną nadpisane.",
+        "aiConfirm": "Zatwierdzić {count, plural, one {# propozycję} few {# propozycje} many {# propozycji} other {# propozycji}} z pewnością od {percent}%? Pola już uzupełnione zostaną pominięte.",
         "confirmLabel": "Potwierdź zmianę",
         "save": "Zapisz",
+        "saving": "Zapisywanie…",
         "cancel": "Anuluj",
         "filled": "Wpisano {count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}}.",
         "accepted": "Zatwierdzono {count}; {stale} było już uzupełnionych.",
         "failedSome": "{count, plural, one {Nie udał się # zapis} few {Nie udały się # zapisy} many {Nie udało się # zapisów} other {Nie udało się # zapisów}}; spróbuj ponownie.",
-        "error": "Nie udało się zapisać. Spróbuj ponownie."
+        "error": {
+          "invalid": "Tych wartości nie da się zapisać.",
+          "forbidden": "To może zrobić tylko admin.",
+          "save-failed": "Nie udało się zapisać. Spróbuj ponownie."
+        }
       }
     }
   },
