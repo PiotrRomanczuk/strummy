@@ -941,7 +941,15 @@
       "emptyChordsOther": "Utworu nie ma w repertuarze — poproś nauczyciela o dodanie.",
       "notFoundTitle": "Nie ma takiego utworu.",
       "notFoundBody": "Mógł zostać usunięty albo link jest nieaktualny.",
-      "notFoundBack": "← Utwory"
+      "notFoundBack": "← Utwory",
+      "toastPostScheduled": "Post zaplanowany",
+      "toastPostUpdated": "Post zapisany",
+      "toastPostDeleted": "Post usunięty",
+      "toastMetricsSaved": "Wyniki zapisane",
+      "toastRecordingSaved": "Nagranie zapisane",
+      "toastHashtagSetCreated": "Zestaw hashtagów dodany",
+      "toastHashtagSetUpdated": "Zestaw hashtagów zapisany",
+      "toastHashtagSetDeleted": "Zestaw hashtagów usunięty"
     }
   },
   "Users": {
@@ -1581,7 +1589,7 @@
     "pageTitle": "Kalendarz",
     "pageSubtitle": "Twoje lekcje w jednym miejscu. Kliknij lekcję, aby ją otworzyć.",
     "connectPrompt": "Połącz kalendarz Google powyżej, aby importować lekcje i włączyć synchronizację w czasie rzeczywistym.",
-    "weekdays": ["weekdays", "Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"],
+    "weekdays": ["weekdays", "weekdays", "Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"],
     "prevMonthAriaLabel": "Poprzedni miesiąc",
     "todayLink": "Dziś",
     "nextMonthAriaLabel": "Następny miesiąc",

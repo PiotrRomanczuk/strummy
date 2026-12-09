@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { HashtagSet } from '@/types/HashtagSet';
 import type { CreateHashtagSetInput, UpdateHashtagSetInput } from '@/schemas/HashtagSetSchema';
@@ -19,6 +20,7 @@ export function useHashtagSets() {
 
 export function useCreateHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   return useMutation({
     mutationFn: async (input: CreateHashtagSetInput) => {
       const res = await fetch('/api/content/hashtag-sets', {
@@ -31,7 +33,7 @@ export function useCreateHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set created');
+      toast.success(d('toastHashtagSetCreated'));
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -39,6 +41,7 @@ export function useCreateHashtagSet() {
 
 export function useUpdateHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateHashtagSetInput }) => {
       const res = await fetch(`/api/content/hashtag-sets/${id}`, {
@@ -51,7 +54,7 @@ export function useUpdateHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set updated');
+      toast.success(d('toastHashtagSetUpdated'));
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -59,6 +62,7 @@ export function useUpdateHashtagSet() {
 
 export function useDeleteHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/content/hashtag-sets/${id}`, { method: 'DELETE' });
@@ -66,7 +70,7 @@ export function useDeleteHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set deleted');
+      toast.success(d('toastHashtagSetDeleted'));
     },
     onError: (err: Error) => toast.error(err.message),
   });

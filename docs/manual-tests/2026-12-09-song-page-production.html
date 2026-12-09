@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strona utworu v2 — zakładka Produkcja (2026-12-09)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code {
+        background: #eee;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Strona utworu v2 — zakładka Produkcja</h1>
+    <p>
+      <em
+        >2026-12-09 · OpenProject #2868 · gałąź
+        <code>feature/design-v2-song-page-production</code> · zależy od #1246, #1447 i #1448</em
+      >
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Zakładka Produkcja (Nagrania, Posty treści) na kartach v2; statusy nagrań i postów jako
+        plakietki w kolorach tokenów (jasny i ciemny motyw).
+      </li>
+      <li>Puste stany: brak nagrań; brak postów z przyciskiem „Zaplanuj post”.</li>
+      <li>Daty i liczby postów w języku interfejsu (wcześniej zawsze en-US).</li>
+      <li>
+        Komunikaty hooków przez next-intl: „Nagranie zapisane”, „Post zaplanowany”, „Post zapisany”,
+        „Post usunięty”, „Wyniki zapisane”, zestawy hashtagów.
+      </li>
+      <li>
+        Bez zmian w <code>app/api/song/**</code> i w logice hooków; komunikaty błędów z serwera są
+        wyświetlane tak, jak wracają (mapowanie kodów błędów czeka na zadanie #2870).
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev, port 3112)</h2>
+    <ol>
+      <li>Jako nauczyciel otwórz utwór, zakładka Produkcja (<code>?tab=production</code>).</li>
+      <li>
+        Utwór bez postów: „Nie zaplanowano jeszcze żadnych postów.” i przycisk „Zaplanuj post”
+        otwiera formularz.
+      </li>
+      <li>Zaplanuj post: toast „Post zaplanowany”; data w formacie polskim.</li>
+      <li>Zmień jakość nagrania: toast „Nagranie zapisane”. Usuń post: „Post usunięty”.</li>
+      <li>Ciemny motyw i 375 px.</li>
+    </ol>
+
+    <h2>Zweryfikowane automatycznie</h2>
+    <ul>
+      <li>
+        <code>npx jest components/songs __tests__/components/songs</code> — zielone, w tym nowe
+        <code>ProductionLists.test.tsx</code> (puste stany, etykiety statusów).
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>check:structure</code>,
+        <code>check:lint-baseline</code> — bez nowych ostrzeżeń.
+      </li>
+    </ul>
+
+    <h2>Uwaga</h2>
+    <p>
+      Brak zrzutów ekranu: sesja nie uruchamiała serwera dev (ograniczenie obciążenia Maca po
+      restarcie). Formularze (<code>PostFormDialog</code>, <code>RecordingQualityForm</code>,
+      <code>PostMetricsForm</code>, <code>HashtagSetPicker</code>) i karty admina
+      (<code>QualityCard</code>, <code>LabCard</code>) nie były przerabiane w tym PR poza tokenami z
+      poprzednich PR-ów.
+    </p>
+  </body>
+</html>

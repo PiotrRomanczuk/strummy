@@ -941,7 +941,15 @@
       "emptyChordsOther": "The song is not in the repertoire — ask the teacher to add it.",
       "notFoundTitle": "There is no such song.",
       "notFoundBody": "It may have been deleted, or the link is out of date.",
-      "notFoundBack": "← Songs"
+      "notFoundBack": "← Songs",
+      "toastPostScheduled": "Post scheduled",
+      "toastPostUpdated": "Post saved",
+      "toastPostDeleted": "Post deleted",
+      "toastMetricsSaved": "Results saved",
+      "toastRecordingSaved": "Recording saved",
+      "toastHashtagSetCreated": "Hashtag set added",
+      "toastHashtagSetUpdated": "Hashtag set saved",
+      "toastHashtagSetDeleted": "Hashtag set deleted"
     }
   },
   "Users": {
@@ -1581,7 +1589,7 @@
     "pageTitle": "Calendar",
     "pageSubtitle": "Your lessons at a glance. Click any lesson to open it.",
     "connectPrompt": "Connect your Google Calendar above to import lessons and enable real-time sync.",
-    "weekdays": ["weekdays", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "weekdays": ["weekdays", "weekdays", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "prevMonthAriaLabel": "Previous month",
     "todayLink": "Today",
     "nextMonthAriaLabel": "Next month",

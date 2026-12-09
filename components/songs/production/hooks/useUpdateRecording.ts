@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { SongVideo } from '@/types/SongVideo';
 import type { z } from 'zod';
@@ -10,6 +11,7 @@ export type UpdateRecordingInput = z.infer<typeof UpdateSongVideoInputSchema>;
 
 export function useUpdateRecording(songId: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   return useMutation({
     mutationFn: async ({ videoId, input }: { videoId: string; input: UpdateRecordingInput }) => {
       const res = await fetch(`/api/song/${songId}/videos/${videoId}`, {
@@ -22,7 +24,7 @@ export function useUpdateRecording(songId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['song-videos', songId] });
-      toast.success('Recording updated');
+      toast.success(d('toastRecordingSaved'));
     },
     onError: (err: Error) => toast.error(err.message),
   });
