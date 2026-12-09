@@ -4282,5 +4282,88 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "AdminDebug": {
+    "title": "Stan systemu",
+    "subtitle": "Usługi zewnętrzne, zadania cykliczne i infrastruktura AI.",
+    "checkedAt": "Sprawdzono o {time}.",
+    "refresh": "Odśwież",
+    "refreshing": "Odświeżanie…",
+    "autoRefresh": "Odświeżaj co 30 s",
+    "autoCountdown": "({seconds} s)",
+    "loading": "Sprawdzanie usług…",
+    "status": {
+      "healthy": "Sprawna",
+      "degraded": "Spowolniona",
+      "error": "Błąd",
+      "unconfigured": "Nieskonfigurowana"
+    },
+    "summary": {
+      "allHealthy": "Wszystkie usługi sprawne",
+      "error": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}}",
+      "degraded": "{count, plural, one {# spowolniona} few {# spowolnione} many {# spowolnionych} other {# spowolnionej}}",
+      "unconfigured": "{count, plural, one {# nieskonfigurowana} few {# nieskonfigurowane} many {# nieskonfigurowanych} other {# nieskonfigurowanej}}",
+      "healthy": "{count, plural, one {# sprawna} few {# sprawne} many {# sprawnych} other {# sprawnej}}"
+    },
+    "services": {
+      "title": "Usługi",
+      "details": "Szczegóły"
+    },
+    "cron": {
+      "title": "Zadania cykliczne",
+      "task": "Zadanie",
+      "path": "Ścieżka",
+      "trigger": "Wyzwalanie",
+      "schedule": "Harmonogram",
+      "triggers": {
+        "vercelCron": "cron Vercel",
+        "viaDispatcher": "przez dyspozytor",
+        "manual": "tylko ręcznie"
+      }
+    },
+    "ai": {
+      "title": "Infrastruktura AI",
+      "provider": {
+        "title": "Dostawca",
+        "configured": "Skonfigurowany",
+        "fallback": "Kolejność zapasowa",
+        "agents": "Agenci"
+      },
+      "streaming": {
+        "title": "Strumieniowanie",
+        "active": "aktywne sesje",
+        "total": "sesje łącznie",
+        "ttft": "czas do 1. tokenu",
+        "errors": "błędy"
+      },
+      "queue": {
+        "title": "Kolejka i limity",
+        "active": "w toku",
+        "queued": "w kolejce",
+        "perUser": "naraz / osobę",
+        "buckets": "aktywne limity",
+        "role": "Rola",
+        "perMinute": "Żądań / min"
+      },
+      "generations": {
+        "title": "Ostatnie generowania AI",
+        "history": "Historia →",
+        "empty": "Nie zapisano jeszcze żadnego generowania.",
+        "time": "Czas",
+        "agent": "Agent",
+        "model": "Model",
+        "duration": "Czas trwania",
+        "result": "Wynik",
+        "ok": "OK",
+        "failed": "Błąd"
+      }
+    },
+    "errors": {
+      "health": "Nie udało się sprawdzić usług.",
+      "healthStale": "Nie udało się sprawdzić usług. Poprzedni wynik z {time}.",
+      "ai": "Nie udało się pobrać danych o AI.",
+      "aiStale": "Nie udało się pobrać danych o AI. Poprzedni wynik z {time}.",
+      "retry": "Ponów"
+    }
   }
 }
