@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Input } from '@/components/ui/input';
 import { Field } from './Field';
 import { openableHref } from './external-link.helpers';
-import { filled, songMonoInput } from './song-form.styles';
 
 type Props = {
   youtubeUrl: string;
@@ -34,7 +34,7 @@ export const SongFormFieldsExternal = (p: Props) => {
       name: 'youtube_url',
       labelKey: 'formLabelYoutubeUrl',
       placeholderKey: 'formYoutubeUrlPlaceholder',
-      dot: 'var(--brand-youtube)',
+      dot: 'bg-[var(--brand-youtube)]',
       value: p.youtubeUrl,
       onChange: p.onYoutubeUrl,
     },
@@ -42,7 +42,7 @@ export const SongFormFieldsExternal = (p: Props) => {
       name: 'spotify_link_url',
       labelKey: 'formLabelSpotifyLink',
       placeholderKey: 'formSpotifyLinkPlaceholder',
-      dot: 'var(--brand-spotify)',
+      dot: 'bg-[var(--brand-spotify)]',
       value: p.spotifyLinkUrl,
       onChange: p.onSpotifyLinkUrl,
     },
@@ -50,7 +50,7 @@ export const SongFormFieldsExternal = (p: Props) => {
       name: 'ultimate_guitar_link',
       labelKey: 'formLabelUltimateGuitar',
       placeholderKey: 'formUltimateGuitarPlaceholder',
-      dot: 'var(--brand-soundcloud)',
+      dot: 'bg-[var(--brand-soundcloud)]',
       value: p.ultimateGuitarLink,
       onChange: p.onUltimateGuitarLink,
     },
@@ -58,38 +58,28 @@ export const SongFormFieldsExternal = (p: Props) => {
       name: 'tiktok_short_url',
       labelKey: 'formLabelTiktokShort',
       placeholderKey: 'formTiktokShortPlaceholder',
-      dot: 'var(--ink)',
+      dot: 'bg-foreground',
       value: p.tiktokShortUrl,
       onChange: p.onTiktokShortUrl,
     },
   ];
 
   return (
-    <div className="ui-form-row-2" style={{ gap: 16 }}>
+    <div className="grid gap-4 sm:grid-cols-2">
       {rows.map((r) => (
         <Field key={r.name} label={t(r.labelKey)} openHref={openableHref(r.value)}>
-          <div style={{ position: 'relative' }}>
+          <div className="relative">
             <span
               aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                background: r.dot,
-                boxShadow: `0 0 0 3px ${r.dot}22`,
-              }}
+              className={`absolute top-1/2 left-3.5 size-2 -translate-y-1/2 rounded-full ${r.dot}`}
             />
-            <input
+            <Input
               name={r.name}
               type="url"
               value={r.value}
               placeholder={t(r.placeholderKey)}
               aria-label={t(r.labelKey)}
-              style={{ ...filled(songMonoInput, Boolean(r.value)), paddingLeft: 30, fontSize: 12 }}
+              className="pl-8 font-mono text-xs"
               onChange={(e) => r.onChange(e.target.value)}
             />
           </div>
