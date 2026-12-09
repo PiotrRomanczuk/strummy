@@ -272,7 +272,9 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
 
     await loginAs('teacher');
     await page.goto(`/dashboard/users/${profileId}`);
-    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    // Edit lives in the header's "More" menu (design v2).
+    await page.getByTestId('header-more').click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
     await page.waitForURL(new RegExp(`/dashboard/users/${profileId}/edit$`), { timeout: 30_000 });
 
     // No role toggles for a teacher, only the card and the student status.

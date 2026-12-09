@@ -272,7 +272,10 @@ describe('Onboarding', () => {
     await user.click(screen.getByRole('button', { name: /Learn classic songs/ }));
     await clickButton(user, /Finish setup/);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to update profile');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not save your answers. Try again.'
+    );
+    expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled();
     expect(screen.getByRole('heading', { name: /Where are you with guitar/ })).toBeInTheDocument();
   });
 });
@@ -287,12 +290,58 @@ describe('Onboarding for an invited student', () => {
     mockSave.mockResolvedValue({ ok: true });
   });
 
-  it('counts the journey as step 1 of 2 in both the eyebrow and the rail', () => {
+  it('counts the journey as step 2 of 3 in both the eyebrow and the rail', () => {
     render(<Onboarding lockedRole="student" />);
 
-    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
-    expect(screen.getByText(/Step 1 of 2 · ~120s left/)).toBeInTheDocument();
-    expect(screen.queryByText('Step 2')).not.toBeInTheDocument();
+    // Eyebrow, phone header and rail footer all say the same thing.
+    const counters = screen.getAllByText(/Step \d of \d/);
+    expect(counters.length).toBeGreaterThanOrEqual(3);
+    for (const el of counters) expect(el.textContent).toMatch(/^Step 2 of 3/);
+    expect(screen.getByText('Step 2 of 3 · about 1 min left')).toBeInTheDocument();
+    expect(screen.queryByText('Step 1')).not.toBeInTheDocument();
+  });
+
+  it('lists the finished password step, the journey and the end in the rail', () => {
+    render(<Onboarding lockedRole="student" />);
+
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Password');
+    expect(items[0]).toHaveTextContent('✓');
+    expect(items[1]).toHaveAttribute('aria-current', 'step');
+    expect(items[1]).toHaveTextContent('Your guitar journey');
+    expect(items[2]).toHaveTextContent('Done');
+    expect(items[2]).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps Finish disabled and says why until a goal is picked', async () => {
+    const user = userEvent.setup();
+    render(<Onboarding lockedRole="student" />);
+
+    expect(screen.getByRole('button', { name: /Finish setup/ })).toBeDisabled();
+    expect(screen.getByText('Pick at least one goal to continue.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Learn classic songs/ }));
+    expect(screen.getByRole('button', { name: /Finish setup/ })).toBeEnabled();
+    expect(screen.queryByText('Pick at least one goal to continue.')).not.toBeInTheDocument();
+    expect(screen.getByText('You can change this later in settings.')).toBeInTheDocument();
+  });
+
+  it('links to the dashboard instead of retrying when setup is already complete', async () => {
+    mockSave.mockResolvedValue({ error: 'Onboarding is already complete for this account' });
+    const user = userEvent.setup();
+    render(<Onboarding lockedRole="student" />);
+    await user.click(screen.getByRole('button', { name: /Learn classic songs/ }));
+    await user.click(screen.getByRole('button', { name: /Finish setup/ }));
+
+    expect(await screen.findByText('This account has already finished setup.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Go to dashboard/ })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    expect(
+      screen.queryByRole('button', { name: /Finish setup|Try again/ })
+    ).not.toBeInTheDocument();
   });
 
   it('promises nothing the app does not do once a goal is picked', async () => {
@@ -316,7 +365,8 @@ describe('Onboarding for an invited student', () => {
     expect(
       screen.getByRole('heading', { name: 'Na jakim etapie jesteś z gitarą?' })
     ).toBeInTheDocument();
-    expect(screen.getByText('Krok 1 z 2')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Krok 2 z 3/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText('Hasło')).toBeInTheDocument();
     expect(screen.getByText('Konfiguracja ucznia')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Zakończ/ })).toBeDisabled();
 
@@ -331,6 +381,45 @@ describe('Onboarding for an invited student', () => {
     expect(
       await screen.findByRole('heading', { name: 'Wszystko gotowe, Ola.' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+  });
+});
+
+/** The save action answers in English; the student reads Polish. */
+describe('Onboarding save errors in Polish', () => {
+  const failWith = async (error: string) => {
+    mockSave.mockReset();
+    mockSave.mockResolvedValue({ error });
+    const user = userEvent.setup();
+    rawRender(
+      <NextIntlClientProvider locale="pl" messages={plMessages}>
+        <Onboarding lockedRole="student" />
+      </NextIntlClientProvider>
+    );
+    await user.click(screen.getByRole('button', { name: /Grać znane utwory/ }));
+    await user.click(screen.getByRole('button', { name: /Zakończ/ }));
+  };
+
+  it.each([
+    ['Failed to update profile', 'Nie udało się zapisać odpowiedzi. Spróbuj ponownie.'],
+    ['An unexpected error occurred', 'Nie udało się zapisać odpowiedzi. Spróbuj ponownie.'],
+    ['Unauthorized', /Twoja sesja wygasła/],
+    ['Invalid onboarding data', /Nie udało się odczytać odpowiedzi/],
+  ])('shows %s as a Polish sentence with a retry button', async (error, expected) => {
+    await failWith(error);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(error);
+    expect(screen.getByRole('button', { name: /Spróbuj ponownie/ })).toBeEnabled();
+  });
+
+  it('points an already finished account to the dashboard', async () => {
+    await failWith('Onboarding is already complete for this account');
+
+    expect(await screen.findByText('To konto ma już zakończoną konfigurację.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
       'href',
       '/dashboard'

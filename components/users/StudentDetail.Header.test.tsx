@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -76,9 +76,14 @@ const renderHeader = (p: StudentProfile, role: Role = {}) =>
     />
   );
 
+// Opens the Radix menu with the keyboard: a synthetic pointer click through
+// user-event timed out under load in CI-sized runs.
 const openMenu = async () => {
   const user = userEvent.setup({ pointerEventsCheck: 0 });
-  await user.click(screen.getByRole('button', { name: /^More/ }));
+  const trigger = screen.getByRole('button', { name: /^More/ });
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  await screen.findByRole('menu');
   return user;
 };
 
@@ -116,17 +121,21 @@ describe('StudentDetailHeader actions', () => {
     expect(screen.queryByRole('menuitem', { name: 'Delete profile' })).not.toBeInTheDocument();
   });
 
-  it('keeps Edit for the admin only: a teacher gets the rest of the menu', async () => {
+  it('gives a teacher who teaches the student Edit too (#1178)', async () => {
     await renderHeader(profile(), { canEdit: true, isAdmin: false, canEditProfile: true });
     await openMenu();
     expect(screen.getByRole('menuitem', { name: 'Import songs' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Chord map' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/student-1/edit'
+    );
   });
 
-  it('hides Archive from a teacher who does not teach this student', async () => {
+  it('hides Edit and Archive from a teacher who does not teach this student', async () => {
     await renderHeader(profile(), { canEdit: true, canEditProfile: false });
     await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).not.toBeInTheDocument();
   });
 

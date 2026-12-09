@@ -30,15 +30,13 @@ type Props = {
   studentId: string;
   /** Profile without an account: "Delete profile" shows, scheduling moves into the menu. */
   isShadow: boolean;
-  /** Edit is admin-only (the page redirects everyone else back to the card). */
-  isAdmin: boolean;
-  /** Admin, or a teacher who teaches this student: archive / restore (#1178). */
+  /** Admin, or a teacher who teaches this student: edit, archive / restore (#1178). */
   canEditProfile: boolean;
   isArchived: boolean;
 };
 
 /** The "More" menu of the student card header (design v2 1b). */
-export const HeaderMore = ({ studentId, isShadow, isAdmin, canEditProfile, isArchived }: Props) => {
+export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: Props) => {
   const t = useTranslations('Users');
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -72,7 +70,7 @@ export const HeaderMore = ({ studentId, isShadow, isAdmin, canEditProfile, isArc
               <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
             </Link>
           </DropdownMenuItem>
-          {isAdmin && (
+          {canEditProfile && (
             <DropdownMenuItem asChild>
               <Link href={`${base}/edit`}>
                 <Pencil aria-hidden="true" /> {t('detailEditLink')}
