@@ -16,7 +16,7 @@ import { LessonAddAssignmentLink } from './LessonDetail.Assignments';
 import { LessonDateBlock } from './LessonDetail.DateBlock';
 import { CounterpartCard, MobileSection, mono } from './LessonDetail.MobileParts';
 import { MobileAssignmentRow, MobileSongRow } from './LessonDetail.MobileRows';
-import { lessonStatusColour, lessonStatusLabel } from './LessonDetailPrimitives';
+import { lessonStatusColour, lessonStatusLabel } from '@/lib/services/lessons-queries';
 
 type Props = {
   lesson: LessonDetail;

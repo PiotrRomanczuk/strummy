@@ -2017,6 +2017,27 @@ export type Database = {
           },
         ]
       }
+      job_leases: {
+        Row: {
+          acquired_at: string
+          expires_at: string
+          holder: string
+          name: string
+        }
+        Insert: {
+          acquired_at?: string
+          expires_at: string
+          holder: string
+          name: string
+        }
+        Update: {
+          acquired_at?: string
+          expires_at?: string
+          holder?: string
+          name?: string
+        }
+        Relationships: []
+      }
       lesson_credit_entries: {
         Row: {
           created_at: string
@@ -6371,6 +6392,10 @@ export type Database = {
       refresh_song_engagement: { Args: never; Returns: undefined }
       refresh_song_popularity: { Args: never; Returns: undefined }
       refresh_teacher_performance: { Args: never; Returns: undefined }
+      release_job_lease: {
+        Args: { p_holder: string; p_name: string }
+        Returns: boolean
+      }
       remove_song_from_my_repertoire: {
         Args: { p_song_id: string }
         Returns: undefined
@@ -6524,6 +6549,10 @@ export type Database = {
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }
         Returns: Json
+      }
+      try_acquire_job_lease: {
+        Args: { p_holder: string; p_name: string; p_ttl_seconds: number }
+        Returns: boolean
       }
     }
     Enums: {
