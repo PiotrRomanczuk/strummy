@@ -1,21 +1,19 @@
 'use server';
 
 import { createShadowStudent } from '@/lib/services/import-utils';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { ACTION_FORBIDDEN, runAction } from '@/lib/auth/action-auth';
 
-export async function createStudentProfile(
-  email: string,
-  firstName: string,
-  lastName: string
-) {
-  const { user, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+/** Callers read `{ success, error }`; a non-teacher keeps the old "Unauthorized". */
+const refused = (error: string) => ({
+  success: false as const,
+  error: error === ACTION_FORBIDDEN ? 'Unauthorized' : error,
+});
 
-  if (!user || !isTeacher) {
-    return { success: false, error: 'Unauthorized' };
-  }
-  
-  return await createShadowStudent(email, firstName, lastName);
+/** A teacher adds a placeholder (shadow) student. No caller in the UI today. */
+export async function createStudentProfile(email: string, firstName: string, lastName: string) {
+  return runAction(
+    { roles: ['teacher'], write: true },
+    () => createShadowStudent(email, firstName, lastName),
+    refused
+  );
 }

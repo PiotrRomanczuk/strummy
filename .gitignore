@@ -162,3 +162,6 @@ docs/product-walkthrough/shots/*.png
 
 # Mobile standard audit output (tests/mobile-audit)
 mobile-audit-out/
+
+# jscpd report (check:duplication)
+.jscpd-report/

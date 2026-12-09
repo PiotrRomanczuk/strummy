@@ -6,7 +6,7 @@ import { useKeyboardViewport } from '@/hooks/useKeyboardViewport';
 import { NavigationShell } from '@/components/navigation';
 
 /** Public pages that draw their own header (`PublicHeader`), signed in or not. */
-const PUBLIC_PAGES = ['/for-teachers'];
+const PUBLIC_PAGES = ['/for-teachers', '/fretboard', '/beta', '/privacy'];
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -36,9 +36,14 @@ export function AppShell({
   // (Claude Design auth card / setup rail), so they get no app chrome either.
   const isAuthPage =
     ['/sign-in', '/sign-up', '/auth/login', '/auth/register'].includes(pathname || '') ||
-    ['/onboarding', '/forgot-password', '/reset-password', '/accept-invitation'].some((p) =>
-      (pathname || '').startsWith(p)
-    );
+    [
+      '/onboarding',
+      '/forgot-password',
+      '/reset-password',
+      '/accept-invitation',
+      '/auth/auth-code-error',
+      '/auth/verify-email-success',
+    ].some((p) => (pathname || '').startsWith(p));
   // /dashboard/* owns its own shell (Sidebar + Topbar) via app/dashboard/layout.tsx.
   const isDashboardPage = (pathname || '').startsWith('/dashboard');
 
