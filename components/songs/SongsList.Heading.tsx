@@ -39,10 +39,10 @@ export const SongsListHeading = async ({ total, filters, canCreate, canRequest }
       <div className="flex flex-wrap items-center gap-2">
         {canCreate && (
           <>
-            <Button variant="secondary" asChild>
+            <Button variant="secondary" asChild className="max-md:hidden">
               <Link href="/dashboard/songs/requests">{t('listV2.requestsButton')}</Link>
             </Button>
-            <Button variant="secondary" asChild>
+            <Button variant="secondary" asChild className="max-md:hidden">
               <Link href="/dashboard/songs/links">{t('listV2.missingButton')}</Link>
             </Button>
             <Button asChild>

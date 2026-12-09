@@ -8,9 +8,10 @@ import { SongsListFiltersDisclosure } from './SongsList.FiltersDisclosure';
 import { SongsListFiltersForm } from './SongsList.FiltersForm';
 import { SongsListSearchField } from './SongsList.SearchField';
 import { levelLabel } from './song-format.helpers';
-import { LEVELS, buildHref } from './songs-list.helpers';
+import { LEVELS, buildHref, clearFiltersHref } from './songs-list.helpers';
 
 type Props = {
+  total: number;
   breakdown: SongsListResult['breakdown'];
   filters: SongsListFilters;
 };
@@ -21,7 +22,7 @@ type Props = {
  * level chips with counts, the author field and "Clear filters" when anything
  * is active. On phones everything but the search folds into the disclosure.
  */
-export const SongsListFiltersBar = async ({ breakdown, filters }: Props) => {
+export const SongsListFiltersBar = async ({ total, breakdown, filters }: Props) => {
   const t = await getTranslations('Songs');
   const activeCount = [
     filters.level,
@@ -32,16 +33,19 @@ export const SongsListFiltersBar = async ({ breakdown, filters }: Props) => {
   ].filter(Boolean).length;
 
   return (
-    <div className="mb-3 md:flex md:flex-wrap md:items-center md:gap-2">
+    <div className="mb-3 flex flex-wrap items-center gap-2">
       <SongsListSearchField filters={filters} />
       <SongsListFiltersDisclosure
         label={
           activeCount > 0 ? t('filtersToggleActive', { count: activeCount }) : t('filtersToggle')
         }
         activeCount={activeCount}
+        clearHref={clearFiltersHref(filters)}
+        clearLabel={t('listV2.filtersClear')}
+        showLabel={t('listV2.filtersShow', { count: total })}
       >
         <SongsListFiltersForm filters={filters} />
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 md:mt-1 md:basis-full">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:order-first md:mt-1 md:basis-full">
           <FilterChipRow
             label={t('filterLevelLabel')}
             chips={LEVELS.map((lvl) => ({

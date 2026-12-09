@@ -927,7 +927,20 @@
       "filterSearchLabel": "Szukaj",
       "emptyLibraryTitle": "Brak utworów w bibliotece.",
       "emptyLibraryHint": "Dodaj pierwszy, aby zacząć.",
-      "emptyNoMatchTitle": "Żaden utwór nie pasuje do bieżących filtrów."
+      "emptyNoMatchTitle": "Żaden utwór nie pasuje do bieżących filtrów.",
+      "emptyLibraryStudent": "Biblioteka jest jeszcze pusta.",
+      "wantToLearnError": "Nie udało się dodać. Spróbuj ponownie.",
+      "requestDescription": "Nauczyciel zobaczy prośbę i zdecyduje, czy dodać utwór do biblioteki.",
+      "requestUrlPlaceholder": "https://…",
+      "requestSuccess": "Prośba wysłana. Daj znać nauczycielowi na lekcji albo poczekaj na odpowiedź.",
+      "requestFailed": "Nie udało się wysłać prośby. Spróbuj ponownie.",
+      "requestClose": "Zamknij",
+      "requestErrTitle": "Podaj tytuł utworu (do 200 znaków).",
+      "requestErrArtist": "Wykonawca może mieć do 100 znaków.",
+      "requestErrUrl": "Podaj poprawny link, np. https://…",
+      "requestErrNotes": "Notatki mogą mieć do 500 znaków.",
+      "filtersClear": "Wyczyść",
+      "filtersShow": "Pokaż {count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworu}}"
     }
   },
   "Users": {

@@ -6,8 +6,8 @@ import type { SongLearnerSummary } from '@/lib/services/song-detail-queries';
 import type { SongsListFilters } from '@/lib/services/songs-list-queries';
 
 import { AlbumThumb } from './AlbumThumb';
-import { MasteryBar } from './MasteryBar';
 import { SongRowCells } from './SongsList.Row.Cells';
+import { levelLabel } from './song-format.helpers';
 import { buildHref } from './songs-list.helpers';
 import { SONGS_TEMPLATE, titleMetaClass } from './songs-row.styles';
 
@@ -34,7 +34,14 @@ export const SongRow = async ({
   const isSelected = filters.selected === song.id;
   // Design "Song List Mobile" pairs artist with key on the collapsed row; level
   // moves into the detail sheet, where there is room to label it.
-  const mobileMeta = [song.author, song.key].filter(Boolean).join(' · ');
+  // A student has no learner trail, so the level moves into the meta line (design 1b).
+  const mobileMeta = [
+    song.author,
+    song.key,
+    action && song.level ? levelLabel(song.level, t) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const titleMeta = [song.category, song.release_year].filter(Boolean).join(' · ');
 
   return (
@@ -48,23 +55,21 @@ export const SongRow = async ({
       mobileMeta={mobileMeta || undefined}
       mobileSplit
       dense
-      // Always rendered, mirroring the desktop columns: a student sees no
-      // learner summary (RLS scopes it to staff), and a row that silently loses
-      // its trailing block on some viewers reads as a different component.
+      // Staff: "58%" over "6 learning" (design 1b). A student's own pick control
+      // lives in the action cell, and learner numbers are staff-only data.
       mobileTrail={
-        <>
-          {learnerSummary && (
-            <>
+        action ? undefined : (
+          <span className="flex flex-col items-end gap-0.5">
+            {learnerSummary && (
               <span className="font-[family-name:var(--mono)] text-xs text-[var(--ink-3)]">
                 {learnerSummary.avgMastery}%
               </span>
-              <MasteryBar percent={learnerSummary.avgMastery} barOnly />
-            </>
-          )}
-          <span className="font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)]">
-            {t('learnersShort', { count: learnerSummary?.count ?? 0 })}
+            )}
+            <span className="text-[11px] text-[var(--ink-4)]">
+              {t('learnersShort', { count: learnerSummary?.count ?? 0 })}
+            </span>
           </span>
-        </>
+        )
       }
     >
       <DataListTitle>
@@ -76,7 +81,12 @@ export const SongRow = async ({
           </span>
         </span>
       </DataListTitle>
-      <SongRowCells song={song} learnerSummary={learnerSummary} compact={isCompact} />
+      <SongRowCells
+        song={song}
+        learnerSummary={learnerSummary}
+        compact={isCompact}
+        isStudentView={Boolean(action)}
+      />
       {action && <DataListActionCell testId="song-row-action">{action}</DataListActionCell>}
     </DataListRow>
   );

@@ -43,8 +43,10 @@ export const songsColumns = (
     sortable('author', t('colAuthor'), filters),
     sortable('level', t('colLevel'), filters),
     sortable('key', t('listV2.colKeyShort'), filters, 'center'),
-    { label: t('colLearning'), align: 'right' },
   ];
+  // Learner columns are staff-only: a student's list carries the pick control instead.
+  if (hasAction) return [...columns, { label: '' }];
+  columns.push({ label: t('colLearning'), align: 'right' });
   // The open detail panel repeats these two, so the narrowed table drops them.
   if (!isCompact) {
     columns.push(
@@ -52,7 +54,5 @@ export const songsColumns = (
       sortable('added', t('colAdded'), filters, 'right')
     );
   }
-  // Trailing blank cell keeps the header aligned with the action column.
-  if (hasAction) columns.push({ label: '' });
   return columns;
 };
