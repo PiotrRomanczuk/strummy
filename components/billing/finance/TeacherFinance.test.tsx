@@ -103,7 +103,7 @@ describe('TeacherFinance states', () => {
 });
 
 describe('TeacherFinance amounts due', () => {
-  it('lists unpaid sales with the total, overdue marked, in a table and as cards', () => {
+  it('lists unpaid sales with the total, overdue marked, each row linking to the student', () => {
     renderWithIntl(<TeacherFinance finance={mixed} tab="due" filter="all" />);
     expect(screen.getByRole('link', { name: 'All · 2' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Overdue · 1' })).toHaveAttribute(
@@ -111,12 +111,13 @@ describe('TeacherFinance amounts due', () => {
       '/dashboard/billing?tab=due&filter=overdue'
     );
     expect(screen.getByText(/Total to pay/)).toHaveTextContent('960');
-    const table = within(screen.getByRole('table'));
-    expect(table.getAllByRole('row')).toHaveLength(3);
-    expect(table.getByText('Marta Wisniewska')).toBeInTheDocument();
-    expect(table.getByText(/days overdue/)).toBeInTheDocument();
-    // The phone cards carry the same sales.
-    expect(screen.getAllByText('Tomasz Nowak')).toHaveLength(2);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open student: Marta Wisniewska' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/st1'
+    );
+    expect(screen.getByRole('link', { name: 'Open student: Tomasz Nowak' })).toBeInTheDocument();
+    expect(screen.getAllByText(/days overdue/).length).toBeGreaterThan(0);
   });
 
   it('narrows to overdue and recounts the total', () => {
@@ -126,14 +127,14 @@ describe('TeacherFinance amounts due', () => {
       'page'
     );
     expect(screen.getByText(/Total to pay/)).toHaveTextContent('480');
-    expect(within(screen.getByRole('table')).queryByText('Tomasz Nowak')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tomasz Nowak')).not.toBeInTheDocument();
   });
 
   it('says nothing is overdue when the filter is empty', () => {
     const none = make([sale({ dueOn: '2999-01-01' })]);
     renderWithIntl(<TeacherFinance finance={none} tab="due" filter="overdue" />);
     expect(screen.getByText('Nothing overdue.')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Marta Wisniewska')).not.toBeInTheDocument();
   });
 
   it('says everything is paid when there is nothing to collect', () => {

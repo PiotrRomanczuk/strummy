@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import { formatBillingDay } from '@/lib/services/billing/billing-dates';
 import { formatPln } from '@/lib/services/billing/package-price';
 import type { TeacherFinance } from '@/lib/services/billing/teacher-finance.helpers';
 
 import { studentHref, tabHref } from './teacher-finance.helpers';
-import { CARD, EYEBROW, LINK_BTN } from './teacher-finance.styles';
+import { CARD, EYEBROW } from './teacher-finance.styles';
 
 const LIST_LIMIT = 5;
 
@@ -85,9 +86,9 @@ export const TeacherFinanceLists = ({ finance }: Props) => {
                     {t('daysOverdue', { days: sale.daysOverdue })}
                   </p>
                 </div>
-                <Link href={studentHref(sale.studentId)} className={LINK_BTN}>
-                  {t('openStudent')}
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={studentHref(sale.studentId)}>{t('openStudent')}</Link>
+                </Button>
               </li>
             ))}
           </ul>
@@ -110,9 +111,9 @@ export const TeacherFinanceLists = ({ finance }: Props) => {
                       : t('balanceLeft', { count: row.balance })}
                   </p>
                 </div>
-                <Link href={studentHref(row.studentId)} className={LINK_BTN}>
-                  {t('openStudent')}
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={studentHref(row.studentId)}>{t('openStudent')}</Link>
+                </Button>
               </li>
             ))}
           </ul>

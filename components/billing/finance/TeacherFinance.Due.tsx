@@ -2,16 +2,14 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import EmptyState from '@/components/shared/EmptyState';
+import { Button } from '@/components/ui/button';
 import { formatPln } from '@/lib/services/billing/package-price';
 import type { DueSale, TeacherFinance } from '@/lib/services/billing/teacher-finance.helpers';
 
 import { TeacherFinanceDueRows } from './TeacherFinance.DueRows';
 import { tabHref, type DueFilter } from './teacher-finance.helpers';
-import { CARD } from './teacher-finance.styles';
 
 type Props = { finance: TeacherFinance; filter: DueFilter };
-
-const PILL = 'rounded-full border px-3 py-1 text-sm no-underline';
 
 /** "Należności": every unpaid sale, overdue first, with the total still owed. */
 export const TeacherFinanceDue = ({ finance, filter }: Props) => {
@@ -35,18 +33,20 @@ export const TeacherFinanceDue = ({ finance, filter }: Props) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex flex-wrap gap-2" aria-label={t('filterLabel')}>
           {filters.map(({ value, label }) => (
-            <Link
+            <Button
               key={value}
-              href={tabHref('due', value)}
-              aria-current={value === filter ? 'page' : undefined}
-              className={`${PILL} ${
-                value === filter
-                  ? 'border-[var(--gold-2)] bg-[var(--gold-tint)] text-[var(--ink)]'
-                  : 'border-[var(--rule)] text-[var(--ink-3)]'
-              }`}
+              asChild
+              size="sm"
+              variant={value === filter ? 'default' : 'outline'}
+              className="rounded-full"
             >
-              {label}
-            </Link>
+              <Link
+                href={tabHref('due', value)}
+                aria-current={value === filter ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            </Button>
           ))}
         </nav>
         <p className="m-0 text-sm text-[var(--ink-3)]">
@@ -58,9 +58,7 @@ export const TeacherFinanceDue = ({ finance, filter }: Props) => {
       </div>
 
       {rows.length === 0 ? (
-        <section className={CARD}>
-          <EmptyState variant="table-cell" title={t('dueEmptyFilter')} />
-        </section>
+        <EmptyState variant="card" title={t('dueEmptyFilter')} />
       ) : (
         <TeacherFinanceDueRows rows={rows} />
       )}
