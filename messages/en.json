@@ -2345,6 +2345,26 @@
     "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted."
   },
   "AI": {
+    "tabsAriaLabel": "AI assistant sections",
+    "tabs": {
+      "tools": "Tools",
+      "chat": "Chat",
+      "history": "History"
+    },
+    "pageAssistantSubtitle": "Progress analysis and message drafts. Every result goes to history.",
+    "noStudents": "You have no students yet. <link>Invite a student</link> to use the tools.",
+    "resultHistoryLink": "See in history →",
+    "insightsTitle": "School analysis",
+    "insightsDescription": "AI insights from the number of students, lessons and teachers.",
+    "insightsUpdated": "Updated {time}",
+    "insightsStudents": "Students",
+    "insightsLessons": "Lessons",
+    "insightsSongs": "Songs",
+    "insightsTeachers": "Teachers",
+    "insightsGenerate": "Generate analysis",
+    "insightsHint": "The result appears here and in history.",
+    "emailSongsPlaceholder": "e.g. Wonderwall, Hotel California",
+    "emailOpenInMail": "Open in mail",
     "suggestedPromptCreatePracticePlan": "Create a practice plan",
     "suggestedPromptExplainMusicTheory": "Explain music theory",
     "suggestedPromptSongRecommendations": "Song recommendations",

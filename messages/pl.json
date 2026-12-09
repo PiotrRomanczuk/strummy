@@ -2356,6 +2356,26 @@
     "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane."
   },
   "AI": {
+    "tabsAriaLabel": "Sekcje asystenta AI",
+    "tabs": {
+      "tools": "Narzędzia",
+      "chat": "Czat",
+      "history": "Historia"
+    },
+    "pageAssistantSubtitle": "Analiza postępów i szkice wiadomości. Każdy wynik trafia do historii.",
+    "noStudents": "Nie masz jeszcze uczniów. <link>Zaproś ucznia</link>, aby korzystać z narzędzi.",
+    "resultHistoryLink": "Zobacz w historii →",
+    "insightsTitle": "Analiza szkoły",
+    "insightsDescription": "Wnioski AI z liczby uczniów, lekcji i nauczycieli.",
+    "insightsUpdated": "Zaktualizowano {time}",
+    "insightsStudents": "Uczniowie",
+    "insightsLessons": "Lekcje",
+    "insightsSongs": "Utwory",
+    "insightsTeachers": "Nauczyciele",
+    "insightsGenerate": "Wygeneruj analizę",
+    "insightsHint": "Wynik pojawi się tutaj i w historii.",
+    "emailSongsPlaceholder": "np. Wonderwall, Hotel California",
+    "emailOpenInMail": "Otwórz w poczcie",
     "suggestedPromptCreatePracticePlan": "Ułóż plan ćwiczeń",
     "suggestedPromptExplainMusicTheory": "Wyjaśnij teorię muzyki",
     "suggestedPromptSongRecommendations": "Poleć utwory",
