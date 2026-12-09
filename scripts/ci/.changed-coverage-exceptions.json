@@ -1,6 +1,7 @@
 {
   "files": {
     "app/actions/lesson-edit.ts": "Server actions writing lessons; tested against the dev database only (app/actions/__tests__/lesson-edit.rls.test.ts, lib/access/lesson-access.rls.test.ts), not with a Supabase stub.",
-    "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module."
+    "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module.",
+    "app/actions/tasks.ts": "Covered 90% (lines) by app/actions/tasks.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database."
   }
 }
