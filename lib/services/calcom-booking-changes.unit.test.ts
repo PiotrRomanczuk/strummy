@@ -14,7 +14,7 @@ interface QueryResult {
 /** A PostgREST-like builder: every filter chains, awaiting it gives `result`. */
 function query(result: QueryResult) {
   const builder: Record<string, jest.Mock> & { then?: unknown } = {};
-  for (const method of ['select', 'update', 'insert', 'eq', 'is', 'in', 'limit']) {
+  for (const method of ['select', 'update', 'insert', 'eq', 'is', 'in', 'or', 'limit']) {
     builder[method] = jest.fn(() => builder);
   }
   builder.maybeSingle = jest.fn().mockResolvedValue(result);
@@ -129,8 +129,7 @@ describe('rescheduleCalcomBooking (BOOKING_RESCHEDULED)', () => {
   it('creates the lesson like a new booking when neither uid is known', async () => {
     mockTables({
       lessons: [query(ok(null)), query(ok([])), query(ok(null)), query(ok({ id: 'lesson_9' }))],
-      user_roles: [query(ok({ profile_id: TEACHER_ID }))],
-      profiles: [query(ok({ id: 'student_1', is_parent: false }))],
+      profiles: [query(ok({ id: TEACHER_ID })), query(ok({ id: 'student_1', is_parent: false }))],
     });
 
     const result = await rescheduleCalcomBooking(reschedule, payload);
