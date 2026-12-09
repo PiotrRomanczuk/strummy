@@ -1,10 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-
-import { logger } from '@/lib/logger';
 import type { AssignmentStatus } from '@/schemas/AssignmentSchema';
 import {
   ASSIGNMENTS_PAGE_SIZE,
-  emptyAssignmentCounts,
   type AssignmentListCounts,
   type AssignmentListParams,
   type AssignmentTab,
@@ -95,38 +91,3 @@ export const eqFiltersFor = (
 /** ilike pattern for the title search, or null when there is no search. */
 export const searchPatternFor = (params: AssignmentListParams): string | null =>
   params.search ? `%${escapeLike(params.search)}%` : null;
-
-/** Per-effective-status counts over the scope + student + search filter (tab badges). */
-export async function countByStatus(
-  supabase: SupabaseClient,
-  view: string,
-  profileId: string,
-  scope: AssignmentListScope,
-  params: AssignmentListParams
-): Promise<AssignmentListCounts | null> {
-  const eqs = eqFiltersFor(profileId, scope, params);
-  const pattern = searchPatternFor(params);
-  const results = await Promise.all(
-    COUNTED_STATUSES.map((status) => {
-      let q = supabase
-        .from(view)
-        .select('id', { count: 'exact', head: true })
-        .is('deleted_at', null)
-        .eq('effective_status', status);
-      for (const [column, value] of eqs) q = q.eq(column, value);
-      if (pattern) q = q.ilike('title', pattern);
-      return q;
-    })
-  );
-  const failed = results.find((r) => r.error);
-  if (failed?.error) {
-    logger.warn('[assignment-list-query] count error', { code: failed.error.code });
-    return null;
-  }
-  const counts = emptyAssignmentCounts();
-  COUNTED_STATUSES.forEach((status, i) => {
-    counts[status] = results[i].count ?? 0;
-  });
-  counts.all = totalFor(counts, [...COUNTED_STATUSES]);
-  return counts;
-}

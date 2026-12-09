@@ -615,6 +615,13 @@ export type Database = {
             foreignKeyName: "assignment_history_assignment_id_fkey"
             columns: ["assignment_id"]
             isOneToOne: false
+            referencedRelation: "assignment_list_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignment_history_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
             referencedRelation: "assignments"
             referencedColumns: ["id"]
           },

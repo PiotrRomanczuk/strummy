@@ -61,6 +61,7 @@ const config: Config = {
     'app/actions/assignment-status.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
+    'lib/services/assignments-list-db.ts',
     'lib/services/billing/*-queries.ts',
   ],
   coverageReporters: ['text'],
@@ -80,6 +81,12 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './lib/services/assignments-list-db.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,
