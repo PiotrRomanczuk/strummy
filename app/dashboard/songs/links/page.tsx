@@ -39,7 +39,7 @@ export default async function SongLinksPage() {
   if (!isAdmin && !isTeacher) redirect('/dashboard/songs');
 
   const t = await getTranslations('Songs');
-  const { songs, error } = await getSongsMissingLink();
+  const { songs, total, error } = await getSongsMissingLink();
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
@@ -60,7 +60,9 @@ export default async function SongLinksPage() {
               <p className="mt-1.5 max-w-2xl text-[13px] text-[var(--ink-3)]">{t('linksIntro')}</p>
               {!error && (
                 <p className="mt-1.5 text-[13px] text-[var(--ink-2)]">
-                  {t('linksCount', { count: songs.length })}
+                  {t('linksCount', { count: total })}
+                  {/* The queue loads one page; say so until the screen pages through the rest. */}
+                  {total > songs.length && ` ${t('linksShowingFirst', { shown: songs.length })}`}
                 </p>
               )}
             </div>
