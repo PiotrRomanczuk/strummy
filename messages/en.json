@@ -1617,6 +1617,7 @@
     "conflictsPageTitle": "Sync Conflicts",
     "conflictsPageSubtitle": "Resolve differences between your local lessons and Google Calendar.",
     "conflictsLoadFailed": "Failed to load conflicts.",
+    "pendingConflicts": "{count, plural, one {# Google conflict} other {# Google conflicts}} — resolve",
     "conflictResolveFailed": "Failed to resolve conflict",
     "noConflicts": "No pending conflicts — your calendar is in sync.",
     "pendingCount": "{count} pending",
