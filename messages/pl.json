@@ -4400,7 +4400,7 @@
       "title": "Opowiedz o swojej pracowni.",
       "sub": "Tak zobaczą Cię uczniowie. Wszystko możesz później zmienić.",
       "nameLabel": "Nazwa pracowni",
-      "required": "widoczna dla uczniów",
+      "required": "wymagane",
       "namePlaceholder": "np. Gitara Warszawa",
       "taglineLabel": "Hasło",
       "optional": "opcjonalnie",

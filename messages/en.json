@@ -4400,7 +4400,7 @@
       "title": "Tell us about your studio.",
       "sub": "This is how students will see you. You can change any of it later.",
       "nameLabel": "Studio name",
-      "required": "public",
+      "required": "required",
       "namePlaceholder": "e.g. Warsaw Guitar",
       "taglineLabel": "Tagline",
       "optional": "optional",

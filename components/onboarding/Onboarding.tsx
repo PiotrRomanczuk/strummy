@@ -43,7 +43,7 @@ export const Onboarding = ({ firstName, lockedRole, initialSkillLevel }: Props) 
 
   return (
     <div className="grid min-h-dvh bg-[var(--ivory)] text-[var(--ink)] lg:place-items-center lg:p-6">
-      <div className="grid min-h-dvh w-full grid-cols-1 bg-[var(--card)] lg:min-h-[640px] lg:max-w-[1120px] lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[var(--rule)] lg:shadow-[var(--shadow-md)]">
+      <div className="grid min-h-dvh w-full grid-cols-1 grid-rows-[auto_1fr] bg-[var(--card)] lg:min-h-[640px] lg:max-w-[1120px] lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[var(--rule)] lg:shadow-[var(--shadow-md)]">
         <OnboardingRail progress={progress} role={role} />
 
         <div className="flex min-w-0 flex-col px-[18px] pt-5 lg:px-11 lg:pt-[34px]">
