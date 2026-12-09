@@ -2,15 +2,13 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import EmptyState from '@/components/shared/EmptyState';
+import { Button } from '@/components/ui/button';
 import type { TeacherFinance } from '@/lib/services/billing/teacher-finance.helpers';
 
 import { TeacherFinanceStudentRows } from './TeacherFinance.StudentRows';
 import { tabHref, type StudentFilter } from './teacher-finance.helpers';
-import { CARD } from './teacher-finance.styles';
 
 type Props = { finance: TeacherFinance; filter: StudentFilter };
-
-const PILL = 'rounded-full border px-3 py-1 text-sm no-underline';
 
 function StudentFilters({
   filter,
@@ -29,18 +27,20 @@ function StudentFilters({
   return (
     <nav className="flex flex-wrap gap-2" aria-label={t('studentsFilterLabel')}>
       {filters.map(({ value, label }) => (
-        <Link
+        <Button
           key={value}
-          href={tabHref('students', value)}
-          aria-current={value === filter ? 'page' : undefined}
-          className={`${PILL} ${
-            value === filter
-              ? 'border-[var(--gold-2)] bg-[var(--gold-tint)] text-[var(--ink)]'
-              : 'border-[var(--rule)] text-[var(--ink-3)]'
-          }`}
+          asChild
+          size="sm"
+          variant={value === filter ? 'default' : 'outline'}
+          className="rounded-full"
         >
-          {label}
-        </Link>
+          <Link
+            href={tabHref('students', value)}
+            aria-current={value === filter ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        </Button>
       ))}
     </nav>
   );
@@ -72,12 +72,10 @@ export const TeacherFinanceStudents = ({ finance, filter }: Props) => {
       />
 
       {rows.length === 0 ? (
-        <section className={CARD}>
-          <EmptyState
-            variant="table-cell"
-            title={filter === 'negative' ? t('studentsEmptyNegative') : t('studentsEmptyLow')}
-          />
-        </section>
+        <EmptyState
+          variant="card"
+          title={filter === 'negative' ? t('studentsEmptyNegative') : t('studentsEmptyLow')}
+        />
       ) : (
         <TeacherFinanceStudentRows rows={rows} />
       )}

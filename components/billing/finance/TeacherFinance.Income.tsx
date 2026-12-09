@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import EmptyState from '@/components/shared/EmptyState';
+import { Button } from '@/components/ui/button';
 import { formatPln } from '@/lib/services/billing/package-price';
 import type { TeacherFinance } from '@/lib/services/billing/teacher-finance.helpers';
 import { monthIncome, shiftMonth } from '@/lib/services/billing/teacher-finance-views.helpers';
@@ -9,11 +10,8 @@ import { monthIncome, shiftMonth } from '@/lib/services/billing/teacher-finance-
 import { TeacherFinanceCsvButton } from './TeacherFinance.CsvButton';
 import { TeacherFinanceIncomeRows } from './TeacherFinance.IncomeRows';
 import { monthLabel, tabHref } from './teacher-finance.helpers';
-import { CARD, LINK_BTN } from './teacher-finance.styles';
 
 type Props = { finance: TeacherFinance; month: string };
-
-const ARROW = `${LINK_BTN} h-8 w-8 px-0`;
 
 function MonthNav({ month, current }: { month: string; current: string }) {
   const t = useTranslations('TeacherFinance');
@@ -23,26 +21,34 @@ function MonthNav({ month, current }: { month: string; current: string }) {
 
   return (
     <nav className="flex items-center gap-2" aria-label={t('incomeMonthLabel')}>
-      <Link
-        href={tabHref('income', undefined, shiftMonth(month, -1))}
-        className={ARROW}
-        aria-label={t('prevMonth')}
-      >
-        ‹
-      </Link>
+      <Button asChild variant="outline" size="icon-sm">
+        <Link
+          href={tabHref('income', undefined, shiftMonth(month, -1))}
+          aria-label={t('prevMonth')}
+        >
+          ‹
+        </Link>
+      </Button>
       <strong className="min-w-32 text-center font-medium capitalize">{title}</strong>
       {isCurrent ? (
-        <span className={`${ARROW} opacity-40`} aria-disabled="true" aria-label={t('nextMonth')}>
-          ›
-        </span>
-      ) : (
-        <Link
-          href={tabHref('income', undefined, shiftMonth(month, 1))}
-          className={ARROW}
+        <Button
+          variant="outline"
+          size="icon-sm"
+          disabled
+          aria-disabled="true"
           aria-label={t('nextMonth')}
         >
           ›
-        </Link>
+        </Button>
+      ) : (
+        <Button asChild variant="outline" size="icon-sm">
+          <Link
+            href={tabHref('income', undefined, shiftMonth(month, 1))}
+            aria-label={t('nextMonth')}
+          >
+            ›
+          </Link>
+        </Button>
       )}
     </nav>
   );
@@ -70,13 +76,11 @@ export const TeacherFinanceIncome = ({ finance, month }: Props) => {
       </p>
 
       {rows.length === 0 ? (
-        <section className={CARD}>
-          <EmptyState
-            variant="table-cell"
-            title={t('incomeEmptyTitle')}
-            description={t('incomeEmptyText')}
-          />
-        </section>
+        <EmptyState
+          variant="card"
+          title={t('incomeEmptyTitle')}
+          description={t('incomeEmptyText')}
+        />
       ) : (
         <TeacherFinanceIncomeRows rows={rows} />
       )}

@@ -3,13 +3,13 @@
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import {
   buildIncomeCsv,
   incomeFileName,
   type IncomeRow,
 } from '@/lib/services/billing/teacher-finance-views.helpers';
 
-import { LINK_BTN } from './teacher-finance.styles';
 import { useMethodLabel } from './useMethodLabel';
 
 type Props = { rows: IncomeRow[]; month: string };
@@ -49,9 +49,9 @@ export const TeacherFinanceCsvButton = ({ rows, month }: Props) => {
   return (
     <div className="flex flex-col items-end gap-1">
       <a ref={linkRef} className="hidden" aria-hidden="true" tabIndex={-1} />
-      <button type="button" className={LINK_BTN} onClick={download} disabled={rows.length === 0}>
+      <Button variant="outline" size="sm" onClick={download} disabled={rows.length === 0}>
         {t('exportCsv')}
-      </button>
+      </Button>
       {hasFailed && (
         <p role="alert" className="m-0 text-xs text-[var(--danger)]">
           {t('exportError')}

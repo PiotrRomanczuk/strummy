@@ -1,6 +1,8 @@
 {
   "files": {
     "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters.",
+    "app/actions/practice.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (94% lines there, #2897); the mocked unit suite covers only part of it.",
+    "lib/services/practice-history.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (100% lines there, #2897); no Supabase mock for a query module.",
     "app/actions/lesson-edit.ts": "Server actions writing lessons; tested against the dev database only (app/actions/__tests__/lesson-edit.rls.test.ts, lib/access/lesson-access.rls.test.ts), not with a Supabase stub.",
     "app/actions/song-links.ts": "Tested on the real database in app/actions/song-links.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
     "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",

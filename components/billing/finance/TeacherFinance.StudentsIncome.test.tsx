@@ -51,14 +51,17 @@ describe('Students tab', () => {
       'href',
       '/dashboard/billing?tab=students&filter=negative'
     );
-    const names = list.getAllByText(/Karol Z|Tomasz Nowak|Marta Wisniewska/, { selector: 'td' });
-    expect(names.map((n) => n.textContent)).toEqual([
-      'Karol Z',
-      'Tomasz Nowak',
-      'Marta Wisniewska',
+    const names = list
+      .getAllByRole('link', { name: /^Open student: / })
+      .map((link) => link.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Open student: Karol Z',
+      'Open student: Tomasz Nowak',
+      'Open student: Marta Wisniewska',
     ]);
+    // Once in the desktop column, once in the phone meta line.
     expect(list.getAllByText('no payments')).toHaveLength(2);
-    expect(list.getAllByRole('link', { name: 'Open student' })[0]).toHaveAttribute(
+    expect(list.getByRole('link', { name: 'Open student: Karol Z' })).toHaveAttribute(
       'href',
       '/dashboard/users/st3'
     );
