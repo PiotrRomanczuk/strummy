@@ -4088,7 +4088,13 @@
     "familyPriceListTitle": "Packages",
     "familyPriceListHint": "Your prices. Your teacher issues a package — it then appears under “To pay”.",
     "familyEmpty": "Your teacher does not handle billing in Strummy yet. Once they issue the first package, you will see it here.",
-    "familySelf": "Me"
+    "familySelf": "Me",
+    "familyBalanceEyebrow": "Balance · lessons on the package",
+    "familyEmptyTitle": "Your teacher does not handle billing",
+    "familyPayNewTab": "opens in a new tab",
+    "familyColPackage": "Package",
+    "familyColAmount": "Amount",
+    "familyColDue": "Due"
   },
   "Lab": {
     "title": "Lab",
