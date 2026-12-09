@@ -8,12 +8,22 @@ import { AssignmentCreateSection as Section } from './AssignmentCreate.Section';
 import { DESCRIPTION_MAX, SELECT_CLASS } from './assignment-form.constants';
 import { Input } from '@/components/ui/input';
 import { Label, FieldMessage } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { StudentPillPicker } from '@/components/shared/StudentPillPicker';
 import { SongSelect } from '@/components/songs/song-picker';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { cn } from '@/lib/utils';
 import { DAILY_TARGET_OPTIONS } from '@/schemas/AssignmentSchema';
+
+/** Radix Select cannot hold an empty value, so "no daily target" gets a token. */
+const NO_TARGET = 'none';
 
 type Props = {
   mode: 'create' | 'edit';
@@ -127,21 +137,22 @@ export const AssignmentCreateFields = (props: Props) => {
             <Label variant="field" htmlFor="assignment-daily-target">
               {t('createFormDailyTargetLabel')}
             </Label>
-            <select
-              id="assignment-daily-target"
-              className={SELECT_CLASS}
-              value={props.dailyTargetMinutes ?? ''}
-              onChange={(e) =>
-                props.onDailyTargetMinutes(e.target.value ? Number(e.target.value) : null)
-              }
+            <Select
+              value={props.dailyTargetMinutes ? String(props.dailyTargetMinutes) : NO_TARGET}
+              onValueChange={(v) => props.onDailyTargetMinutes(v === NO_TARGET ? null : Number(v))}
             >
-              <option value="">{t('createFormNoTargetOption')}</option>
-              {DAILY_TARGET_OPTIONS.map((m) => (
-                <option key={m} value={m}>
-                  {t('createFormMinPerDay', { minutes: m })}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="assignment-daily-target" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
+                {DAILY_TARGET_OPTIONS.map((m) => (
+                  <SelectItem key={m} value={String(m)}>
+                    {t('createFormMinPerDay', { minutes: m })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </Section>

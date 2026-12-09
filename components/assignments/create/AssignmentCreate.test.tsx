@@ -11,6 +11,7 @@
  */
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import userEvent from '@testing-library/user-event';
 import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { createAssignmentAction, updateAssignmentAction } from '@/app/actions/assignment-edit';
@@ -85,6 +86,13 @@ const pickSong = () => {
   fireEvent.click(screen.getByLabelText(/^Song \/ drill/));
   fireEvent.click(screen.getByRole('option', { name: /Wonderwall/ }));
 };
+
+beforeAll(() => {
+  window.HTMLElement.prototype.hasPointerCapture = () => false;
+  window.HTMLElement.prototype.setPointerCapture = () => undefined;
+  window.HTMLElement.prototype.releasePointerCapture = () => undefined;
+  window.HTMLElement.prototype.scrollIntoView = () => undefined;
+});
 
 const sendButton = () => screen.getByRole('button', { name: 'Send assignment' });
 
@@ -237,7 +245,8 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
 
     fireEvent.click(studentPill('Emma'));
     pickSong();
-    fireEvent.change(screen.getByLabelText('Daily target'), { target: { value: '15' } });
+    await userEvent.click(screen.getByLabelText('Daily target'));
+    await userEvent.click(await screen.findByRole('option', { name: '15 min/day' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Video' }));
     fireEvent.click(sendButton());
 
@@ -332,7 +341,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     expect(screen.getByDisplayValue('Existing assignment')).toBeVisible();
     expect(screen.getByLabelText('Due date')).toHaveValue('2026-04-30');
     // Seeded from `initial`: the target select and the submission toggle.
-    expect(screen.getByLabelText('Daily target')).toHaveValue('20');
+    expect(screen.getByLabelText('Daily target')).toHaveTextContent('20 min/day');
     expect(screen.getByRole('radio', { name: 'Audio recording' })).toHaveAttribute(
       'aria-checked',
       'true'
