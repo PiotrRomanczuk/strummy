@@ -1,7 +1,8 @@
 /** Calendar page: integration cards (Google Calendar, Spotify) are staff-only. */
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import CalendarPage from './page';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -11,9 +12,6 @@ jest.mock('next/font/google', () => {
   return { Fraunces: font, Geist: font, Geist_Mono: font };
 });
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }));
-jest.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => key,
-}));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('@/lib/services/lessons-queries', () => ({
   getLessonsInRange: jest.fn().mockResolvedValue([]),
@@ -56,14 +54,14 @@ const renderAs = async (roles: { isTeacher: boolean; isAdmin: boolean; isStudent
     profileId: 'p-1',
     ...roles,
   } as unknown as Awaited<ReturnType<typeof getUserWithRolesSSR>>);
-  render(await CalendarPage({ searchParams: Promise.resolve({}) }));
+  await renderServerTree(await CalendarPage({ searchParams: Promise.resolve({}) }));
 };
 
-describe('CalendarPage integrations', () => {
+describe('CalendarPage', () => {
   it('hides the integration cards from a student', async () => {
     await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
     expect(screen.queryByTestId('integrations')).not.toBeInTheDocument();
-    expect(screen.queryByText('connectPrompt')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Connect your Google Calendar above/)).not.toBeInTheDocument();
   });
 
   beforeEach(() => {
@@ -74,6 +72,12 @@ describe('CalendarPage integrations', () => {
   it('shows them to a teacher', async () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(screen.getByTestId('integrations')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+ New lesson' })).toBeInTheDocument();
+  });
+
+  it('gives a student no "new lesson" action', async () => {
+    await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
+    expect(screen.queryByRole('link', { name: '+ New lesson' })).not.toBeInTheDocument();
   });
 
   it('does not count conflicts without a Google connection', async () => {
