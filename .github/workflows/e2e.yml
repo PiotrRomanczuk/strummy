@@ -14,6 +14,12 @@ name: E2E
 #     from an unrelated PR. Safe to add more read-only jobs here; never move
 #     anything that writes to the dev stack onto it.
 #
+# Since 2026-12-09 (#3424) detect, migrations-replay and "DB types drift" run
+# on GitHub-hosted runners (ubuntu-latest, free on a public repository), the
+# two schema checks against a throwaway stack built in the job
+# (scripts/ci/hosted-stack.sh). e2e-light keeps db-parity, test-data-report
+# and bruno — the jobs that read uwh's own databases or env.
+#
 # Cost & safety discipline (see ci.yml for the $200 backstory):
 #   - NEVER a broad trigger: manual dispatch, the `e2e` label, or the `detect`
 #     job classifying the diff as risky (auth/schema/e2e-infra paths) — never
@@ -123,11 +129,10 @@ jobs:
   detect:
     needs: [guard]
     if: github.event_name == 'pull_request' && needs.guard.outputs.trusted == 'true'
-    # Read-only (lists PR files via the API, no checkout, no DB) — runs on the
-    # e2e-light runner (a second self-hosted instance on the same box, its own
-    # workspace) so it never queues behind a heavy e2e/db-parity run on the
-    # main e2e runner.
-    runs-on: [self-hosted, e2e-light]
+    # Read-only (lists PR files via the API, no checkout, no DB). GitHub-hosted
+    # since 2026-12-09 (#3424): it waited in the e2e-light queue on uwh for
+    # nothing — it needs no machine of ours.
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pull-requests: read
@@ -407,107 +412,143 @@ jobs:
           path: test-data-check/test-data-report.txt
           retention-days: 14
 
-  # db-parity proves prod == dev; types-drift proves the generated types == the
-  # branch's migrations.
-  # Neither notices a schema change made ad-hoc through psql or Studio and never
-  # filed as a migration: it sits in dev, gets copied to prod, shows up in the
-  # types, and is simply absent from the repo — invisible until someone builds a
-  # database from scratch. This job replays supabase/migrations into a throwaway
-  # database inside the dev container and diffs the result against dev, closing
-  # the third side of that triangle (migrations == dev).
+  # Two schema checks on a GitHub-hosted runner since 2026-12-09 (#3424), each
+  # against a throwaway Supabase stack built inside the job
+  # (scripts/ci/hosted-stack.sh): Postgres + GoTrue at production's versions,
+  # nothing from the shared dev database on uwh.
   #
-  # Read-only with respect to both stacks (its scratch database is dropped on
-  # exit), so it is ungated for the same reason as db-parity: gating it behind a
-  # label means catching drift whenever someone remembers, which is not catching
-  # it. Runs on `e2e-light` — it writes only to its own database, so it does not
-  # need the serialized main runner.
+  #   migrations-replay  this branch's supabase/migrations build a database from
+  #                      zero — applied to the stack's `postgres` the way
+  #                      migrate-db.sh applies them, then replayed again into a
+  #                      scratch database with the service schemas copied in
+  #                      (check-migrations-replay.sh, the path types-drift uses).
+  #   DB types drift     database.types.ts == the types generated from that
+  #                      scratch database.
+  #
+  # What left with the move: on a PR, migrations-replay no longer diffs the
+  # replay against the live dev database (or StrummyTest for a PR into main).
+  # That comparison needs a machine of ours and a shared database other PRs
+  # write to — the queue and the cross-talk this move removes. It still runs
+  # where it is exact: deploy-db.yml after every push to dev, test and main
+  # (replay == that branch's database), on uwh.
+  #
+  # No secret, no `vars.`, no self-hosted runner, so no `guard`: fork and
+  # Dependabot PRs run these too (the old jobs skipped them, which branch
+  # protection read as passing). Keep it that way — a secret or a self-hosted
+  # runner here would need `guard` back.
+  #
+  # The job names are contracts with branch protection (required on dev):
+  # `migrations-replay` (the job id, no name) and "DB types drift".
   migrations-replay:
-    needs: [guard]
-    if: needs.guard.outputs.trusted == 'true' && github.event_name != 'push'
-    runs-on: [self-hosted, e2e-light]
-    timeout-minutes: 10
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      # Empty = the dev stack (see db-parity for which database a PR is compared with).
-      REPLAY_COMPARE_CONTAINER: ${{ github.base_ref == 'main' && 'supabase_db_StrummyTest' || '' }}
-    permissions:
-      contents: read
-      pull-requests: read
+      STACK_ID: StrummyCiReplay
     steps:
-      - uses: actions/checkout@v7
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: replay-check
-          clean: false
+          persist-credentials: false
 
-      # PRs only, as in db-parity: on pushes the replay stays strict.
-      - name: Fetch migrations of other open PRs
-        if: github.event_name == 'pull_request'
-        working-directory: replay-check
+      # 2.107.0 = the CLI on uwh that generated the committed types (types-drift
+      # below must match it byte for byte); both jobs use it so they build the
+      # same stack.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.107.0
+
+      - name: Start a throwaway Supabase stack (Postgres + GoTrue)
+        run: bash scripts/ci/hosted-stack.sh start
+
+      - name: Apply supabase/migrations to a fresh database
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          bash scripts/e2e-remote/fetch-open-pr-migrations.sh "${{ github.repository }}"
-          "$RUNNER_TEMP/open-pr-migrations-replay" "${{ github.event.pull_request.number }}"
+          MIGRATIONS_LOG: ${{ github.workspace }}/migration-replay.log
+        run: |
+          echo "T_MIGRATE=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/ci/hosted-stack.sh migrate
 
-      - name: Replay supabase/migrations into a scratch DB and diff against the branch database
-        working-directory: replay-check
+      - name: Replay them into a scratch database with the service schemas
         env:
-          OPEN_PR_MIGRATIONS_DIR: ${{ runner.temp }}/open-pr-migrations-replay
-        run: bash scripts/e2e-remote/check-migrations-replay.sh migration-replay.diff
+          E2E_DEV_DB_CONTAINER: supabase_db_StrummyCiReplay
+          REPLAY_BUILD_ONLY: '1'
+          MIGRATION_SHADOW_DB: strummy_migration_shadow
+        run: |
+          echo "T_REPLAY=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/e2e-remote/check-migrations-replay.sh migration-replay-scratch.diff
+          echo "T_END=$(date +%s)" >> "$GITHUB_ENV"
 
-      - name: Upload replay diff and psql log
+      - name: Upload psql logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: migration-replay-diff
+          name: migration-replay-log
           path: |
-            replay-check/migration-replay.diff
-            replay-check/migration-replay.log
+            migration-replay.log
+            migration-replay-scratch.log
           retention-days: 14
 
-  # Generated DB types must match the live schema. Lives here, not ci.yml,
-  # because it needs the dev database (self-hosted, cost: zero). Ungated: the
-  # failure it catches is a silent runtime 42703, and catching it whenever
-  # someone remembers a label is not catching it.
+      - name: Job summary
+        if: always()
+        run: bash scripts/ci/hosted-stack-summary.sh "migrations-replay"
+
+  # Generated DB types must match what THIS branch's migrations build (#1100:
+  # the shared dev database also held other PRs' migrations and turned this red
+  # on every PR). Ungated: the failure it catches is a silent runtime 42703.
   types-drift:
     name: DB types drift
-    needs: [guard]
-    if: needs.guard.outputs.trusted == 'true' && github.event_name != 'push'
-    # No TYPES_DB_CONTAINER here: the scratch database lives in the dev
-    # container whichever branch the PR goes into (the types come from the
-    # branch's own migrations, not from a live database).
-    # Read-only schema introspection, no repo mutation — runs on the
-    # e2e-light runner (own workspace) alongside `detect`, so it doesn't
-    # queue behind e2e/db-parity/rls on the main runner. Docker access to
-    # supabase_db_StrummyDevelopment is host-level, so this still reaches the
-    # same dev stack from the second runner instance.
-    runs-on: [self-hosted, e2e-light]
-    timeout-minutes: 10
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STACK_ID: StrummyCiTypes
     steps:
-      - uses: actions/checkout@v7
-        with:
-          clean: false
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
 
-      # The types must match what THIS branch's migrations build. The shared
-      # dev stack may also hold other open PRs' migrations (a branch may apply
-      # its migration there before merging), which turned this check red on
-      # every other PR (#1100). migrations-replay still proves the chain
-      # rebuilds dev, so dev stays in the triangle.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # See migrations-replay: the committed types come from CLI 2.107.0 on uwh.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.107.0
+
+      # The stack's `postgres` gets the migrations too: the scratch database
+      # copies its `extensions` schema, and an extension a migration creates
+      # (pg_trgm, …) must already sit there, or a bare `create extension` lands
+      # in public and its functions show up in the generated types (#1100).
+      - name: Start a throwaway Supabase stack (Postgres + GoTrue)
+        run: bash scripts/ci/hosted-stack.sh start
+
+      - name: Apply supabase/migrations to the stack
+        run: |
+          echo "T_MIGRATE=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/ci/hosted-stack.sh migrate
+
       - name: Build this branch's schema from its migrations (scratch database)
         env:
+          E2E_DEV_DB_CONTAINER: supabase_db_StrummyCiTypes
           REPLAY_BUILD_ONLY: '1'
           MIGRATION_SHADOW_DB: strummy_types_shadow
-        run: bash scripts/e2e-remote/check-migrations-replay.sh
+        run: |
+          echo "T_REPLAY=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/e2e-remote/check-migrations-replay.sh
 
+      # The throwaway stack's password is the CLI's public default.
       - name: Regenerate types from that schema and diff against the commit
         env:
-          TYPES_DB_NAME: strummy_types_shadow
-        run: npm run db:types:check
+          SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:55322/strummy_types_shadow
+        run: |
+          npm run db:types:check
+          echo "T_END=$(date +%s)" >> "$GITHUB_ENV"
 
-      - name: Drop the scratch database
+      - name: Job summary
         if: always()
-        run: >-
-          docker exec supabase_db_StrummyDevelopment psql -U postgres -d postgres -q
-          -c 'drop database if exists strummy_types_shadow with (force)'
+        run: bash scripts/ci/hosted-stack-summary.sh "DB types drift"
 
   # API-contract smoke against the 178-request Bruno collection (bruno/strummy/),
   # GET-only (see --get-only in run-bruno.sh) so it never mutates the shared dev
