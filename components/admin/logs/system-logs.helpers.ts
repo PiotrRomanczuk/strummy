@@ -1,14 +1,18 @@
 import type { SystemLogRow } from '@/lib/services/system-logs-queries';
+import type { StatusTone } from '@/lib/utils/status-dictionary';
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
 
-/** Level colours come from the theme tokens (warn = gold, never a literal). */
-export const LEVEL_CLASS: Record<SystemLogRow['level'], string> = {
-  debug: 'text-[var(--ink-4)]',
-  info: 'text-[var(--ink-3)]',
-  warn: 'text-[var(--gold-2)]',
-  error: 'text-[var(--danger)]',
+/** Level → StatusBadge tone (warn = gold, error = danger). */
+export const LEVEL_TONE: Record<SystemLogRow['level'], StatusTone> = {
+  debug: 'neutral',
+  info: 'info',
+  warn: 'gold',
+  error: 'danger',
 };
+
+/** Level, time, prefix, message, details toggle. */
+export const SYSTEM_LOGS_TEMPLATE = '110px 150px 220px minmax(0, 1fr) auto';
 
 export type LogDetailBlocks = {
   requestId: string | null;

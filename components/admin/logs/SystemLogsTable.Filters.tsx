@@ -2,13 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 import { useLogFilters } from './useLogFilters';
 import { SystemLogsLevelControl } from './SystemLogsTable.Level';
-
-const CONTROL =
-  'min-h-11 rounded-md border border-[var(--rule)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)] md:min-h-0';
 
 type Props = { level: string; prefix: string };
 
@@ -23,25 +21,18 @@ export const SystemLogsFilters = ({ level, prefix }: Props) => {
           level={level}
           onChange={(value) => apply({ level: value, prefix: text.trim() })}
         />
-        <input
+        <Input
           type="text"
           aria-label={t('prefixLabel')}
           value={text}
           onChange={(e) => onText(e.target.value)}
           placeholder={t('prefixPlaceholder')}
-          className={cn(
-            CONTROL,
-            'w-full font-[family-name:var(--mono)] md:w-auto md:min-w-[240px] md:flex-1'
-          )}
+          className="w-full font-mono md:w-auto md:min-w-[240px] md:flex-1"
         />
         {hasFilter && (
-          <button
-            type="button"
-            onClick={clear}
-            className="min-h-11 px-2 text-[13px] text-[var(--gold-2)] md:min-h-0"
-          >
+          <Button type="button" variant="ghost" onClick={clear}>
             {t('clear')}
-          </button>
+          </Button>
         )}
       </div>
       <p className="mt-2 text-[12px] text-[var(--ink-4)]">{t('prefixHint')}</p>

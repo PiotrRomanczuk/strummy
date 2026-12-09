@@ -4610,6 +4610,12 @@
       "warn": "Warning",
       "error": "Error"
     },
+    "columns": {
+      "level": "Level",
+      "time": "Time",
+      "prefix": "Prefix",
+      "message": "Message"
+    },
     "levelLabel": "Log level",
     "prefixLabel": "Log prefix",
     "prefixPlaceholder": "Prefix, e.g. cron:lesson-reminders",

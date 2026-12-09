@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -47,9 +47,10 @@ describe('SystemLogsTable', () => {
     expect(screen.getByText('4 wpisy, od najnowszych')).toBeInTheDocument();
   });
 
-  it('colours warn with a token, not a literal', () => {
+  it('shows the level as a status badge in the gold tone for warn', () => {
     renderTable([makeRow('warn')]);
-    expect(screen.getByText('Ostrzeżenie', { selector: 'span' }).className).toContain('--gold-2');
+    const list = screen.getByTestId('system-logs-list');
+    expect(within(list).getAllByText('Ostrzeżenie')[0].className).toContain('#8a6410');
   });
 
   it('expands details with context and error and copies what is visible', async () => {
@@ -63,7 +64,7 @@ describe('SystemLogsTable', () => {
       }),
     ]);
     expect(screen.queryByText('Kontekst')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Szczegóły/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Szczegóły/ })[0]);
     expect(screen.getByText('Kontekst')).toBeInTheDocument();
     expect(screen.getByText(/SmtpError: timeout/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Kopiuj' }));

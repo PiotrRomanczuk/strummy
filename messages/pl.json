@@ -4613,6 +4613,12 @@
       "warn": "Ostrzeżenie",
       "error": "Błąd"
     },
+    "columns": {
+      "level": "Poziom",
+      "time": "Czas",
+      "prefix": "Prefiks",
+      "message": "Wiadomość"
+    },
     "levelLabel": "Poziom wpisu",
     "prefixLabel": "Prefiks wpisu",
     "prefixPlaceholder": "Prefiks, np. cron:lesson-reminders",
