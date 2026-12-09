@@ -138,7 +138,7 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
     await expect(page.getByText('Remote notes from Google')).toBeVisible();
     await expect(page.getByText('1 pending')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Keep local' }).click();
+    await page.getByRole('button', { name: 'Keep Strummy version' }).click();
 
     await expect(page.getByText('Resolved — kept local version')).toBeVisible({
       timeout: 10_000,
@@ -161,7 +161,7 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
 
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText('No pending conflicts — your calendar is in sync.')).toBeVisible({
+    await expect(page.getByText('No conflicts')).toBeVisible({
       timeout: 10_000,
     });
   });

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { filled, songMonoInput } from './song-form.styles';
+import { songSelectClass } from './song-form.styles';
 
 const MAJOR_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'];
@@ -20,8 +20,10 @@ export const SongFormKeySelect = ({
   const t = useTranslations('Songs');
   return (
     <select
+      id="key"
       name="key"
-      style={filled(songMonoInput, Boolean(value))}
+      className={`${songSelectClass} font-mono`}
+      aria-invalid={hasError || undefined}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-describedby={hasError ? 'error-key' : undefined}
