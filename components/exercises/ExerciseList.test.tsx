@@ -9,7 +9,7 @@ import type { SongExercise } from '@/schemas/SongExerciseSchema';
 import { ExerciseList } from './ExerciseList';
 
 const refresh = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace: jest.fn() }) }));
 jest.mock('@/app/actions/song-exercises', () => ({ deleteSongExercise: jest.fn() }));
 
 const SONG = '62a9c235-aed2-4912-a78b-0f079079ac92';
@@ -66,25 +66,44 @@ describe('ExerciseList', () => {
       'href',
       `/dashboard/songs/${SONG}/card?part=3&loop=1&tempo=60&source=backing`
     );
-    expect(screen.getByText('2 exercises')).toBeInTheDocument();
+    expect(screen.getByText(/^2 exercises/)).toBeInTheDocument();
   });
 
-  it('deletes after a second click and refreshes the list', async () => {
+  it('confirms in the row, deletes, refreshes and says what was deleted', async () => {
     jest.mocked(deleteSongExercise).mockResolvedValue({ deleted: true });
     renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
+    expect(screen.getByText('Delete this exercise?')).toBeInTheDocument();
     expect(deleteSongExercise).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(deleteSongExercise).toHaveBeenCalledWith('e1');
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted “Main riff”.');
+  });
+
+  it('cancels the confirmation without deleting', () => {
+    renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(deleteSongExercise).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete exercise Main riff' })).toBeInTheDocument();
   });
 
   it('keeps the row and says so when the delete fails', async () => {
     jest.mocked(deleteSongExercise).mockResolvedValue({ error: 'failed' });
     renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete.');
     expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('offers the way to the songs from the empty library', () => {
+    renderWithIntl(<ExerciseList {...listProps([])} />);
+    expect(screen.getByRole('link', { name: 'Go to songs' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs'
+    );
   });
 });

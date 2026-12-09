@@ -1,21 +1,24 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { buttonVariants } from '@/components/ui/button';
 import {
   EXERCISES_PAGE_SIZE,
   exerciseListHref,
+  exercisePageCount,
   type ExerciseListParams,
 } from '@/schemas/ExerciseListParamsSchema';
 
-const step =
-  'inline-flex h-9 max-md:min-h-11 items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink-2)] no-underline';
+const step = buttonVariants({ variant: 'secondary', size: 'sm' });
 
-/** "Previous · page 2 of 11 · Next", keeping the filter; gone when everything fits on one page. */
+/** "← Previous · 26–50 of 61 · Next →", keeping the filter; gone when everything fits on one page. */
 export const ExercisePager = ({ params, total }: { params: ExerciseListParams; total: number }) => {
   const t = useTranslations('Exercises');
-  const pages = Math.ceil(total / EXERCISES_PAGE_SIZE);
+  const pages = exercisePageCount(total);
   if (pages <= 1) return null;
   const page = Math.min(params.page, pages);
+  const from = (page - 1) * EXERCISES_PAGE_SIZE + 1;
+  const to = Math.min(page * EXERCISES_PAGE_SIZE, total);
 
   return (
     <nav aria-label={t('pagesLabel')} className="flex items-center justify-between gap-3">
@@ -26,8 +29,11 @@ export const ExercisePager = ({ params, total }: { params: ExerciseListParams; t
       ) : (
         <span />
       )}
-      <span className="font-mono text-[11.5px] text-[var(--ink-4)]">
-        {t('pageOf', { page, pages })}
+      <span
+        className="font-mono text-[11.5px] text-[var(--ink-4)]"
+        title={t('pageOf', { page, pages })}
+      >
+        {t('range', { from, to, total })}
       </span>
       {page < pages ? (
         <Link href={exerciseListHref({ ...params, page: page + 1 })} className={step} rel="next">

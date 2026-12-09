@@ -7,7 +7,10 @@ import { ExerciseList } from '@/components/exercises/ExerciseList';
 import { ExerciseListLoadError } from '@/components/exercises/ExerciseList.LoadError';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { listExerciseSongs, listSongExercises } from '@/lib/services/song-exercises';
-import { parseExerciseListParams } from '@/schemas/ExerciseListParamsSchema';
+import {
+  outOfRangeExercisesHref,
+  parseExerciseListParams,
+} from '@/schemas/ExerciseListParamsSchema';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 const geistMono = Geist_Mono({
@@ -38,6 +41,8 @@ export default async function ExercisesPage({ searchParams }: PageProps) {
 
   const params = parseExerciseListParams(await searchParams);
   const [page, songs] = await Promise.all([listSongExercises(params), listExerciseSongs()]);
+  const lastPage = page.ok ? outOfRangeExercisesHref(params, page.total) : null;
+  if (lastPage) redirect(lastPage);
   return (
     <div
       className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}

@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { cardSection, eyebrow, hint } from '@/components/songs/song-card/song-card.styles';
+import EmptyState from '@/components/shared/EmptyState';
+import { eyebrow, hint } from '@/components/songs/song-card/song-card.styles';
+import { Button } from '@/components/ui/button';
 import type { ExerciseSongOption } from '@/lib/services/song-exercises';
 import type { ExerciseListParams } from '@/schemas/ExerciseListParamsSchema';
 import type { SongExercise } from '@/schemas/SongExerciseSchema';
 
 import { ExerciseFilters } from './ExerciseList.Filters';
 import { ExercisePager } from './ExerciseList.Pager';
-import { ExerciseRow } from './ExerciseList.Row';
+import { ExerciseRows } from './ExerciseList.Rows';
 
 interface Props {
   /** This page's exercises. */
@@ -27,36 +29,37 @@ export const ExerciseList = ({ exercises, total, params, songs }: Props) => {
   const isLibraryEmpty = total === 0 && !isFiltered;
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6">
+    <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 pb-16 pt-6 sm:px-6">
       <header>
-        <div className={eyebrow}>{t('eyebrow')}</div>
+        <div className={eyebrow}>{t('libraryEyebrow')}</div>
         <h1 className="mt-1 font-serif text-[40px] font-normal italic tracking-[-0.02em] text-[var(--ink)]">
           {t('title')}
         </h1>
-        <p className={`${hint} mt-1.5`}>{t('count', { count: total })}</p>
+        <p className={`${hint} mt-1.5`}>{t('subtitle', { count: t('count', { count: total }) })}</p>
       </header>
-      {!isLibraryEmpty && <ExerciseFilters params={params} songs={songs} />}
-      {exercises.length === 0 ? (
-        <div className={`${cardSection} items-center py-12 text-center`}>
-          <p className="font-serif text-lg italic text-[var(--ink-3)]">
-            {isLibraryEmpty ? t('emptyTitle') : t('noMatchTitle')}
-          </p>
-          {isLibraryEmpty ? (
-            <p className={`${hint} max-w-md`}>{t('emptyBody')}</p>
+      <>
+        {!isLibraryEmpty && <ExerciseFilters params={params} songs={songs} />}
+        {exercises.length === 0 ? (
+          isLibraryEmpty ? (
+            <EmptyState
+              variant="card"
+              title={t('emptyTitle')}
+              description={t('emptyBody')}
+              action={{ label: t('emptyAction'), href: '/dashboard/songs' }}
+            />
           ) : (
-            <Link href="/dashboard/exercises" className={`${hint} underline underline-offset-2`}>
-              {t('clearFilters')}
-            </Link>
-          )}
-        </div>
-      ) : (
-        <ul className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)] shadow-[var(--shadow-sm)]">
-          {exercises.map((exercise) => (
-            <ExerciseRow key={exercise.id} exercise={exercise} />
-          ))}
-        </ul>
-      )}
-      <ExercisePager params={params} total={total} />
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <h2 className="m-0 text-sm font-semibold text-[var(--ink)]">{t('noMatchTitle')}</h2>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/dashboard/exercises">{t('clearFilters')}</Link>
+              </Button>
+            </div>
+          )
+        ) : (
+          <ExerciseRows exercises={exercises} />
+        )}
+        <ExercisePager params={params} total={total} />
+      </>
     </div>
   );
 };
