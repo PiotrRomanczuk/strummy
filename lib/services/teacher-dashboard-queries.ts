@@ -83,15 +83,3 @@ export async function getTeacherDayLessons(teacherId: string, now: Date): Promis
     };
   });
 }
-
-export type TeacherDayStats = {
-  count: number;
-  totalMinutes: number;
-};
-
-const DEFAULT_LESSON_MINUTES = 45;
-
-export const summariseDayLessons = (lessons: DayLesson[]): TeacherDayStats => ({
-  count: lessons.length,
-  totalMinutes: lessons.reduce((sum, l) => sum + (l.durationMinutes ?? DEFAULT_LESSON_MINUTES), 0),
-});

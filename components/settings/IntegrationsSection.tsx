@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -8,6 +9,8 @@ import { disconnectGoogle } from '@/app/dashboard/calendar-actions';
 
 interface IntegrationsSectionProps {
   isGoogleConnected: boolean;
+  /** Pending Google sync conflicts; omitted or null shows no link. */
+  pendingConflictsCount?: number | null;
 }
 
 const pill = (color: string) => ({
@@ -109,7 +112,10 @@ const IntegrationCard = ({ name, kind, desc, logo, detail, action }: CardProps) 
 );
 
 /** Settings · Integrations — the services Strummy actually talks to. */
-export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionProps) {
+export function IntegrationsSection({
+  isGoogleConnected,
+  pendingConflictsCount,
+}: IntegrationsSectionProps) {
   const t = useTranslations('Settings');
   const tc = useTranslations('Calendar');
   const router = useRouter();
@@ -175,6 +181,14 @@ export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionPr
           action={<span style={pill('var(--success)')}>{t('statusBuiltIn')}</span>}
         />
       </div>
+      {isGoogleConnected && pendingConflictsCount ? (
+        <Link
+          href="/dashboard/calendar/conflicts"
+          className="mt-3 inline-block text-sm font-medium text-warning underline-offset-4 hover:underline dark:text-warning"
+        >
+          {tc('pendingConflicts', { count: pendingConflictsCount })}
+        </Link>
+      ) : null}
       {error && <p style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{error}</p>}
     </div>
   );
