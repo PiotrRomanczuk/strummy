@@ -4127,7 +4127,8 @@
     "familyPayNewTab": "otwiera się w nowej karcie",
     "familyColPackage": "Karnet",
     "familyColAmount": "Kwota",
-    "familyColDue": "Termin"
+    "familyColDue": "Termin",
+    "familyColInvoice": "Faktura"
   },
   "Lab": {
     "title": "Lab",
