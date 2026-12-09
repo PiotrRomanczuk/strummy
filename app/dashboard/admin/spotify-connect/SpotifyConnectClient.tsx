@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import FormAlert from '@/components/shared/FormAlert';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { consumeSpotifyRefreshToken } from './actions';
 import { SpotifyConnectNowPlaying } from './SpotifyConnect.NowPlaying';
 import { SpotifyConnectTokenCard } from './SpotifyConnect.TokenCard';
@@ -37,7 +38,7 @@ export function SpotifyConnectClient() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
-      <h1 className="font-serif text-2xl font-semibold">{t('title')}</h1>
+      <ListPageHeader title={t('title')} />
 
       {refreshToken && <SpotifyConnectTokenCard token={refreshToken} />}
 
