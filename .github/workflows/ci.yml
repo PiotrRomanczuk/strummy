@@ -204,6 +204,18 @@ jobs:
           CI: true
           SKIP_DB_TESTS: true
 
+      # Changed backend files (lib/, app/actions/) need >= 90% line
+      # coverage, so new untested code cannot hide in the global average
+      # (#3038). Files covered only by an RLS suite (a different job) go in
+      # scripts/ci/.changed-coverage-exceptions.json with the reason. Base ref
+      # is fetched explicitly: checkout of a PR does not create origin/<base>.
+      - name: Changed backend files coverage
+        id: changed_coverage
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          npm run check:changed-coverage -- --base "origin/${{ github.base_ref }}"
+
       - name: Integration tests
         id: integration
         run: npm run test:integration
@@ -248,6 +260,7 @@ jobs:
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
             echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
+            echo "| Changed backend files coverage | $(fmt '${{ steps.changed_coverage.outcome }}') |"
             echo "| Integration | $(fmt '${{ steps.integration.outcome }}') |"
             echo "| Build | $(fmt '${{ steps.build.outcome }}') |"
           } >> "$GITHUB_STEP_SUMMARY"
