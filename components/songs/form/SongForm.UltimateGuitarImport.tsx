@@ -3,59 +3,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+
 import { SongFormUltimateGuitarImportSummary } from './SongForm.UltimateGuitarImport.Summary';
 import { isEmptyDraft, parseUltimateGuitarPaste } from './ultimate-guitar.helpers';
 import type { UltimateGuitarDraft } from './ultimate-guitar.types';
-
-// Sits inside Section IV · Content as a quiet dashed strip, so the page keeps
-// the mockup's single accelerator card up top.
-const boxStyle: React.CSSProperties = {
-  border: '1px dashed var(--rule)',
-  borderRadius: 8,
-  padding: '10px 14px',
-  marginBottom: 16,
-};
-
-const headingStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--gold-2)',
-  textTransform: 'uppercase',
-  letterSpacing: '.12em',
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  cursor: 'pointer',
-  textAlign: 'left',
-};
-const textareaStyle: React.CSSProperties = {
-  width: '100%',
-  marginTop: 10,
-  padding: '9px 12px',
-  minHeight: 120,
-  resize: 'vertical',
-  border: '1px solid var(--gold-dim)',
-  borderRadius: 6,
-  background: 'var(--card)',
-  fontFamily: 'var(--mono)',
-  fontSize: 12,
-  lineHeight: 1.5,
-  color: 'var(--ink)',
-};
-const buttonStyle: React.CSSProperties = {
-  padding: '8px 14px',
-  borderRadius: 6,
-  border: '1px solid var(--rule)',
-  background: 'var(--card)',
-  fontSize: 12,
-  fontFamily: 'var(--mono)',
-  cursor: 'pointer',
-};
-const primaryButtonStyle: React.CSSProperties = {
-  ...buttonStyle,
-  border: '1px solid var(--gold-2)',
-  color: 'var(--gold-2)',
-};
 
 type Props = { onApply: (draft: UltimateGuitarDraft) => void };
 
@@ -80,59 +33,62 @@ export const SongFormUltimateGuitarImport = ({ onApply }: Props) => {
 
   const nothingFound = draft !== null && isEmptyDraft(draft);
 
+  // Design v2: a card inside section IV that unfolds ("Rozwiń +" / "Zwiń −").
   return (
-    <div style={boxStyle}>
-      <button
-        type="button"
-        className="ui-tap-row"
-        style={headingStyle}
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        {t('ugImportHeading')} {isOpen ? '−' : '+'}
-      </button>
-
+    <div className="mb-4 rounded-lg border border-border bg-card p-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{t('ugImportHeading')}</div>
+          <div className="text-xs text-muted-foreground">{t('ugImportSubtitle')}</div>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="ui-tap-row"
+          aria-expanded={isOpen}
+          aria-label={t('ugImportHeading')}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          {isOpen ? t('ugImportCollapse') : t('ugImportExpand')}
+        </Button>
+      </div>
       {isOpen && (
         <>
-          <textarea
+          <Textarea
             value={text}
             onChange={(e) => {
               setText(e.target.value);
               setDraft(null);
             }}
             placeholder={t('ugImportPlaceholder')}
-            style={textareaStyle}
-            aria-label={t('ugImportHeading')}
+            className="mt-2.5 min-h-[120px] resize-y font-mono text-xs"
+            aria-label={t('ugImportPasteAria')}
           />
-
           {nothingFound && (
-            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--ink-3)' }}>
-              {t('ugImportNothingFound')}
-            </div>
+            <div className="mt-2 text-xs text-muted-foreground">{t('ugImportNothingFound')}</div>
           )}
-
           {draft && !nothingFound && <SongFormUltimateGuitarImportSummary draft={draft} />}
-
-          <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+          <div className="mt-3 flex flex-wrap gap-2">
             {!draft && (
-              <button
+              <Button
                 type="button"
-                style={primaryButtonStyle}
+                size="sm"
                 disabled={text.trim().length === 0}
                 onClick={() => setDraft(parseUltimateGuitarPaste(text))}
               >
                 {t('ugImportParseButton')}
-              </button>
+              </Button>
             )}
             {draft && !nothingFound && (
-              <button type="button" style={primaryButtonStyle} onClick={apply}>
+              <Button type="button" size="sm" variant="secondary" onClick={apply}>
                 {t('ugImportApplyButton')}
-              </button>
+              </Button>
             )}
             {text.length > 0 && (
-              <button type="button" style={buttonStyle} onClick={reset}>
+              <Button type="button" size="sm" variant="ghost" onClick={reset}>
                 {t('ugImportDiscardButton')}
-              </button>
+              </Button>
             )}
           </div>
         </>

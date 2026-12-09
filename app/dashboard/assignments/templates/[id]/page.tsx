@@ -19,8 +19,10 @@ export default async function EditAssignmentTemplatePage({ params }: PageProps) 
     redirect('/dashboard/assignments');
   }
 
+  // RLS already hides other teachers' templates; the owner check here keeps
+  // the page right even if the read ever goes through a wider client.
   const template = await getAssignmentTemplate(id);
-  if (!template) {
+  if (!template || (!isAdmin && template.teacherId !== profileId)) {
     notFound();
   }
 
