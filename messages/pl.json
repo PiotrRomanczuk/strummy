@@ -4309,6 +4309,7 @@
     "emptyAction": "Przejdź do utworów",
     "untitledSong": "Utwór bez tytułu",
     "details": "Część {part} · {tempo}% · {source}",
+    "columnExercise": "Ćwiczenie",
     "open": "Otwórz w karcie",
     "delete": "Usuń",
     "deleteNamed": "Usuń ćwiczenie {name}",

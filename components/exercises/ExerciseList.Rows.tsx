@@ -1,17 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { DataList } from '@/components/shared/DataList';
 import type { SongExercise } from '@/schemas/SongExerciseSchema';
 
-import { ExerciseRow } from './ExerciseList.Row';
+import { EXERCISE_ROW_TEMPLATE, ExerciseRow } from './ExerciseList.Row';
 
 /**
  * The page's exercises plus the notice after a delete. The notice lives here and not in the row, because the row
  * is gone as soon as the list refreshes.
  */
-export const ExerciseRows = ({ exercises }: { exercises: SongExercise[] }) => {
+export const ExerciseRows = ({
+  exercises,
+  empty,
+}: {
+  exercises: SongExercise[];
+  /** Shown inside the list when the filter matches nothing. */
+  empty: ReactNode;
+}) => {
   const t = useTranslations('Exercises');
   const [deletedName, setDeletedName] = useState<string | null>(null);
 
@@ -25,11 +33,15 @@ export const ExerciseRows = ({ exercises }: { exercises: SongExercise[] }) => {
           {t('deleted', { name: deletedName })}
         </p>
       )}
-      <ul className="flex flex-col gap-2 sm:gap-0 sm:overflow-hidden sm:rounded-[14px] sm:border sm:border-[var(--rule)] sm:bg-[var(--card)] sm:shadow-[var(--shadow-sm)]">
+      <DataList
+        template={EXERCISE_ROW_TEMPLATE}
+        columns={[{ label: t('columnExercise') }, { label: '' }]}
+        empty={empty}
+      >
         {exercises.map((exercise) => (
           <ExerciseRow key={exercise.id} exercise={exercise} onDeleted={setDeletedName} />
         ))}
-      </ul>
+      </DataList>
     </>
   );
 };

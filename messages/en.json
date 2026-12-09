@@ -4309,6 +4309,7 @@
     "emptyAction": "Go to songs",
     "untitledSong": "Untitled song",
     "details": "Part {part} · {tempo}% · {source}",
+    "columnExercise": "Exercise",
     "open": "Open in the card",
     "delete": "Delete",
     "deleteNamed": "Delete exercise {name}",

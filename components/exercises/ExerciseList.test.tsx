@@ -52,17 +52,20 @@ describe('ExerciseList', () => {
   });
 
   it('lists an exercise with its song, part, tempo, note and a link into the card on that part', () => {
-    renderWithIntl(
+    const { container } = renderWithIntl(
       <ExerciseList {...listProps([exercise(), exercise({ id: 'e2', name: 'Chords' })])} />
     );
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    const first = screen.getAllByRole('listitem')[0];
+    const rows = container.querySelectorAll('.ui-row');
+    expect(rows).toHaveLength(2);
+    const first = rows[0];
     expect(first).toHaveTextContent('Main riff');
     expect(first).toHaveTextContent('Riff');
     expect(first).toHaveTextContent('Come Together · The Beatles');
     expect(first).toHaveTextContent('Part 3 · 60% · backing track');
     expect(first).toHaveTextContent('Keep the wrist loose');
-    expect(screen.getAllByRole('link', { name: 'Open in the card' })[0]).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: 'Open exercise Main riff in the card' })
+    ).toHaveAttribute(
       'href',
       `/dashboard/songs/${SONG}/card?part=3&loop=1&tempo=60&source=backing`
     );

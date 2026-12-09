@@ -6,14 +6,15 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { ExerciseSongOption } from '@/lib/services/song-exercises';
 import { exerciseListHref, type ExerciseListParams } from '@/schemas/ExerciseListParamsSchema';
 import { EXERCISE_KINDS, EXERCISE_NAME_MAX } from '@/schemas/SongExerciseSchema';
 
+import { ExerciseFilterSelect } from './ExerciseList.FilterSelect';
+
 const SEARCH_DELAY_MS = 300;
 const field = 'flex min-w-0 flex-col gap-1 text-[12px] text-[var(--ink-3)]';
-const select =
-  'h-9 w-full min-w-0 rounded-md border border-[var(--rule)] bg-[var(--card)] px-2 text-[13px] text-[var(--ink)] max-md:min-h-11';
 
 /**
  * Narrows the library by name, kind and song. There is no submit button: a change of kind or song applies at once,
@@ -61,7 +62,7 @@ export const ExerciseFilters = ({
       className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_180px_220px] sm:items-end sm:gap-3"
     >
       <div className={`${field} col-span-2 sm:col-span-1`}>
-        <label htmlFor="exercise-filter-q">{t('searchLabel')}</label>
+        <Label htmlFor="exercise-filter-q">{t('searchLabel')}</Label>
         <Input
           id="exercise-filter-q"
           type="search"
@@ -70,45 +71,26 @@ export const ExerciseFilters = ({
           onChange={(event) => onSearch(event.target.value)}
           maxLength={EXERCISE_NAME_MAX}
           placeholder={t('searchPlaceholder')}
-          className="bg-[var(--card)] text-[13px]"
         />
       </div>
-      <div className={field}>
-        <label htmlFor="exercise-filter-kind">{t('kindLabel')}</label>
-        <select
-          name="kind"
-          id="exercise-filter-kind"
-          value={params.kind ?? ''}
-          onChange={(event) =>
-            apply({ kind: (event.target.value || undefined) as ExerciseListParams['kind'] })
-          }
-          className={select}
-        >
-          <option value="">{t('allKinds')}</option>
-          {EXERCISE_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {t(`kinds.${kind}`)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className={field}>
-        <label htmlFor="exercise-filter-song">{t('songLabel')}</label>
-        <select
-          name="song"
-          id="exercise-filter-song"
-          value={params.song ?? ''}
-          onChange={(event) => apply({ song: event.target.value || undefined })}
-          className={select}
-        >
-          <option value="">{t('allSongs')}</option>
-          {songs.map((song) => (
-            <option key={song.id} value={song.id}>
-              {song.title || t('untitledSong')}
-            </option>
-          ))}
-        </select>
-      </div>
+      <ExerciseFilterSelect
+        id="exercise-filter-kind"
+        name="kind"
+        label={t('kindLabel')}
+        allLabel={t('allKinds')}
+        value={params.kind}
+        options={EXERCISE_KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }))}
+        onChange={(kind) => apply({ kind: kind as ExerciseListParams['kind'] })}
+      />
+      <ExerciseFilterSelect
+        id="exercise-filter-song"
+        name="song"
+        label={t('songLabel')}
+        allLabel={t('allSongs')}
+        value={params.song}
+        options={songs.map((song) => ({ value: song.id, label: song.title || t('untitledSong') }))}
+        onChange={(song) => apply({ song })}
+      />
       {isFiltered && (
         <Link
           href="/dashboard/exercises"

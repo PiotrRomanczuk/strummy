@@ -29,6 +29,18 @@ const songs = [
   { id: '11111111-1111-4111-8111-111111111111', title: null },
 ];
 
+// Radix Select needs these jsdom gaps filled to open.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.releasePointerCapture = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+});
+
+const pick = (label: string, option: string) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('option', { name: option }));
+};
+
 describe('ExerciseList filters and pages', () => {
   it('shows the filter as a GET form with the current values', () => {
     renderWithIntl(
@@ -42,13 +54,17 @@ describe('ExerciseList filters and pages', () => {
     const form = screen.getByRole('search', { name: 'Filter exercises' });
     expect(within(form).queryByRole('button')).not.toBeInTheDocument();
     expect(within(form).getByLabelText('Name')).toHaveValue('intro');
-    expect(within(form).getByLabelText('Kind')).toHaveValue('riff');
-    expect(within(form).getByLabelText('Song')).toHaveValue(SONG);
-    expect(within(form).getByRole('option', { name: 'Untitled song' })).toBeInTheDocument();
+    expect(within(form).getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Riff');
+    expect(within(form).getByRole('combobox', { name: 'Song' })).toHaveTextContent('Come Together');
+    // The named Select keeps a native field, so the GET form still sends kind and song.
+    expect(form.querySelector('select[name="kind"]')).toHaveValue('riff');
+    expect(form.querySelector('select[name="song"]')).toHaveValue(SONG);
     expect(within(form).getByRole('link', { name: 'Clear filters' })).toHaveAttribute(
       'href',
       '/dashboard/exercises'
     );
+    fireEvent.keyDown(within(form).getByRole('combobox', { name: 'Song' }), { key: 'Enter' });
+    expect(screen.getByRole('option', { name: 'Untitled song' })).toBeInTheDocument();
   });
 
   it('says nothing matches, rather than how to add the first exercise, when a filter empties the list', () => {
@@ -70,8 +86,9 @@ describe('ExerciseList filters and pages', () => {
       />
     );
     expect(screen.getByText(/^261 exercises/)).toBeInTheDocument();
-    const pages = screen.getByRole('navigation', { name: 'Pages' });
-    expect(pages).toHaveTextContent('26–50 of 261');
+    const pages = screen
+      .getByText('26–50 of 261')
+      .closest('[data-slot="list-pagination"]') as HTMLElement;
     expect(within(pages).getByRole('link', { name: '← Previous' })).toHaveAttribute(
       'href',
       '/dashboard/exercises?kind=riff'
@@ -86,7 +103,7 @@ describe('ExerciseList filters and pages', () => {
     renderWithIntl(
       <ExerciseList exercises={[exercise]} total={25} params={{ page: 1 }} songs={songs} />
     );
-    expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Next →' })).not.toBeInTheDocument();
   });
 
   describe('applies the filter without a button', () => {
@@ -108,11 +125,11 @@ describe('ExerciseList filters and pages', () => {
 
     it('changes the address at once for kind and song, back on the first page', () => {
       renderList();
-      fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'strum' } });
+      pick('Kind', 'Strumming');
       expect(replace).toHaveBeenLastCalledWith('/dashboard/exercises?kind=strum&q=old', {
         scroll: false,
       });
-      fireEvent.change(screen.getByLabelText('Song'), { target: { value: SONG } });
+      pick('Song', 'Come Together');
       expect(replace).toHaveBeenLastCalledWith(`/dashboard/exercises?song=${SONG}&q=old`, {
         scroll: false,
       });
