@@ -1,9 +1,10 @@
 /**
- * Drafted by local Gemma (gemma3:12b), corrected: mock the streaming server
- * action as an async generator; assert the card + generate button.
+ * Mock the streaming server action as an async generator; assert the card,
+ * the Polish-ready tiles and the generate button.
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AdminDashboardInsights } from '@/components/dashboard/admin/AdminDashboardInsights';
 
 const mockStream = jest.fn();
@@ -36,20 +37,35 @@ beforeEach(() => {
 
 describe('AdminDashboardInsights', () => {
   it('renders stats and the generate button', () => {
-    render(<AdminDashboardInsights adminStats={adminStats} />);
-    expect(screen.getByRole('button', { name: /generate ai insights/i })).toBeInTheDocument();
+    renderWithIntl(<AdminDashboardInsights adminStats={adminStats} />);
+    expect(screen.getByRole('button', { name: /generate analysis/i })).toBeInTheDocument();
     expect(screen.getByText('Students')).toBeInTheDocument();
+    expect(screen.getByText('20')).toBeInTheDocument();
+  });
+
+  it('is entirely Polish under the pl locale', () => {
+    renderPolish(<AdminDashboardInsights adminStats={adminStats} />);
+    expect(screen.getByText('Analiza szkoły')).toBeInTheDocument();
+    expect(screen.getByText('Uczniowie')).toBeInTheDocument();
+    expect(screen.getByText('Nauczyciele')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wygeneruj analizę' })).toBeInTheDocument();
+    expect(screen.queryByText(/Business Intelligence/)).not.toBeInTheDocument();
   });
 
   it('invokes the insights stream when generating', async () => {
-    render(<AdminDashboardInsights adminStats={adminStats} />);
-    fireEvent.click(screen.getByRole('button', { name: /generate ai insights/i }));
+    renderWithIntl(<AdminDashboardInsights adminStats={adminStats} />);
+    fireEvent.click(screen.getByRole('button', { name: /generate analysis/i }));
     await waitFor(() => expect(mockStream).toHaveBeenCalled());
   });
 
-  it('renders streamed chunks (awaits the promised async iterable)', async () => {
-    render(<AdminDashboardInsights adminStats={adminStats} />);
-    fireEvent.click(screen.getByRole('button', { name: /generate ai insights/i }));
+  it('renders streamed chunks in the result frame with a history link', async () => {
+    renderWithIntl(<AdminDashboardInsights adminStats={adminStats} />);
+    fireEvent.click(screen.getByRole('button', { name: /generate analysis/i }));
     await waitFor(() => expect(screen.getByText('Streamed insight')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /copy/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /see in history/i })).toHaveAttribute(
+      'href',
+      '/dashboard/ai/history'
+    );
   });
 });
