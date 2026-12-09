@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { OnboardingNavBar } from './Onboarding.NavBar';
+import { OnboardingPending } from './OnboardingPending';
 import { OnboardingRail } from './Onboarding.Rail';
 import { OnboardingSteps } from './Onboarding.Steps';
 import { wizardProgress } from './onboarding.helpers';
@@ -35,6 +36,10 @@ export const Onboarding = ({ firstName, lockedRole, initialSkillLevel }: Props) 
   // next to the button they explain.
   const hint =
     stepKey === 'journey' ? t(wizard.canNext ? 'nav.laterHint' : 'journey.pickGoal') : undefined;
+
+  // A teacher request leaves the account awaiting an admin: the same screen
+  // the account sees on every later visit (design 2d), not a second variant.
+  if (isDone && role === 'teacher') return <OnboardingPending />;
 
   return (
     <div className="grid min-h-dvh bg-[var(--ivory)] text-[var(--ink)] lg:place-items-center lg:p-6">

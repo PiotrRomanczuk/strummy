@@ -3221,7 +3221,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3237,7 +3240,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
@@ -4239,7 +4245,7 @@
     "railRoleNone": "Na początek",
     "railTitle": "Ustawmy <em>wszystko</em>.",
     "railSubStudent": "Trzy minuty i możesz zaczynać ćwiczyć.",
-    "railSubTeacher": "Trzy minuty i możesz zaczynać uczyć.",
+    "railSubTeacher": "Trzy minuty i prośba o konto nauczyciela jest wysłana.",
     "railProgress": "Krok {current} z {total} · zostało ok. {minutes} min",
     "stepEyebrow": "Krok {current} z {total}",
     "steps": {
@@ -4261,11 +4267,7 @@
       },
       "studio": {
         "title": "Twoja pracownia",
-        "sub": "Nazwa, miejsce, wygląd"
-      },
-      "schedule": {
-        "title": "Pierwsza lekcja",
-        "sub": "Wybierz termin"
+        "sub": "Nazwa, miejsce, zajęcia"
       },
       "doneStudent": {
         "title": "Gotowe",
@@ -4274,6 +4276,13 @@
       "doneTeacher": {
         "title": "Gotowe",
         "sub": "Prośba czeka na zatwierdzenie"
+      },
+      "questions": {
+        "title": "Kilka pytań",
+        "sub": "Zależą od roli"
+      },
+      "doneNeutral": {
+        "title": "Gotowe"
       }
     },
     "journey": {
@@ -4353,23 +4362,85 @@
       "title": "Wszystko gotowe, {name}.",
       "titleNoName": "Wszystko gotowe.",
       "copyStudent": "Twój profil jest gotowy. Plan pierwszej lekcji czeka na pulpicie.",
-      "copyTeacher": "Prośba wysłana. Każde konto nauczyciela zatwierdza administrator, który się z Tobą skontaktuje.",
       "cta": "Przejdź do pulpitu"
     },
     "role": {
       "eyebrow": "Ostatnia rzecz",
       "title": "Jak będziesz korzystać ze",
-      "sub": "Wybierz rolę, która do Ciebie pasuje. Rodziców zaprasza nauczyciel dziecka.",
+      "sub": "Wybierz rolę, która do Ciebie pasuje.",
       "teacherTitle": "Uczę gry na gitarze",
       "teacherSub": "Poproś o konto nauczyciela. Administrator zatwierdza je, zanim zobaczysz uczniów i poprowadzisz lekcje.",
       "studentTitle": "Biorę lekcje",
-      "studentSub": "Ćwicz, śledź postępy, odbieraj zadania i przeglądaj swój repertuar."
+      "studentSub": "Ćwicz, śledź postępy, odbieraj zadania i przeglądaj swój repertuar.",
+      "warning": "Roli nie zmienisz później samodzielnie. W razie pomyłki napisz do administratora."
     },
     "pending": {
       "eyebrow": "Czeka na zatwierdzenie",
       "title": "Twoje konto nauczyciela czeka na zatwierdzenie",
-      "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą. Jeśli chcesz brać lekcje, poproś swojego nauczyciela o zaproszenie.",
-      "signOut": "Wyloguj się"
+      "body": "Zapisaliśmy dane Twojej pracowni. Administrator sprawdza każde konto nauczyciela, zanim zobaczy ono uczniów, i skontaktuje się z Tobą.",
+      "signOut": "Wyloguj się",
+      "footer": "Chcesz brać lekcje? Poproś swojego nauczyciela o zaproszenie."
+    },
+    "railSubNone": "To zajmie około trzech minut.",
+    "about": {
+      "title": "O Tobie.",
+      "sub": "Tylko podstawy. Pod tym imieniem zobaczą Cię uczniowie.",
+      "nameLabel": "Imię i nazwisko",
+      "required": "wymagane",
+      "namePlaceholder": "np. Anna Nowak",
+      "instrumentLabel": "Główny instrument",
+      "instrumentDefault": "Gitara",
+      "yearsLabel": "Od ilu lat uczysz?",
+      "optional": "opcjonalnie",
+      "yearsPlaceholder": "np. 8",
+      "guitarsLabel": "Na czym grasz?",
+      "guitarsHint": "opcjonalnie"
+    },
+    "studio": {
+      "title": "Opowiedz o swojej pracowni.",
+      "sub": "Tak zobaczą Cię uczniowie. Wszystko możesz później zmienić.",
+      "nameLabel": "Nazwa pracowni",
+      "required": "widoczna dla uczniów",
+      "namePlaceholder": "np. Gitara Warszawa",
+      "taglineLabel": "Hasło",
+      "optional": "opcjonalnie",
+      "taglinePlaceholder": "np. Lekcje dla dorosłych",
+      "cityLabel": "Miasto",
+      "cityPlaceholder": "np. Warszawa",
+      "timezoneLabel": "Strefa czasowa",
+      "teachesLabel": "Czego uczysz?",
+      "teachesHint": "zaznacz wszystko, co pasuje",
+      "lengthLabel": "Domyślna długość lekcji",
+      "minutesUnit": "min",
+      "preview": "Podgląd",
+      "previewName": "Nazwa Twojej pracowni",
+      "previewMeta": "Lekcja {minutes} min"
+    },
+    "teaches": {
+      "acoustic": "Akustyczna",
+      "electric": "Elektryczna",
+      "classical": "Klasyczna",
+      "bass": "Bas",
+      "ukulele": "Ukulele",
+      "theory": "Teoria",
+      "songwriting": "Pisanie piosenek"
+    },
+    "timezones": {
+      "Europe_Warsaw": "Europa/Warszawa",
+      "Europe_London": "Europa/Londyn",
+      "Europe_Dublin": "Europa/Dublin",
+      "Europe_Berlin": "Europa/Berlin",
+      "Europe_Paris": "Europa/Paryż",
+      "Europe_Prague": "Europa/Praga",
+      "Europe_Vilnius": "Europa/Wilno",
+      "Europe_Kyiv": "Europa/Kijów",
+      "America_New_York": "Ameryka/Nowy Jork",
+      "America_Chicago": "Ameryka/Chicago",
+      "America_Denver": "Ameryka/Denver",
+      "America_Los_Angeles": "Ameryka/Los Angeles",
+      "America_Toronto": "Ameryka/Toronto",
+      "Australia_Sydney": "Australia/Sydney",
+      "UTC": "UTC"
     }
   },
   "StatusBadge": {

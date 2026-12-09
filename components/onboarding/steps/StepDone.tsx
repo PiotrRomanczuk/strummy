@@ -4,20 +4,20 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import type { OnboardingRole } from '@/types/onboarding';
 import { OnbHeader } from '../onboarding.shared';
 
-type Props = {
-  role: OnboardingRole | null;
-  firstName?: string;
-};
+type Props = { firstName?: string };
 
-/** Design v2 1b: a gold tick, the greeting and one way on — to the dashboard. */
-export const StepDone = ({ role, firstName }: Props) => {
+/**
+ * Design v2 1b (student path): a gold tick, the greeting and one way on — to
+ * the dashboard. A teacher never lands here: their request leaves the account
+ * pending and the wizard shows `OnboardingPending` instead.
+ */
+export const StepDone = ({ firstName }: Props) => {
   const t = useTranslations('Onboarding');
   const name = firstName?.trim();
   const title = name ? t('done.title', { name }) : t('done.titleNoName');
-  const copy = t(role === 'teacher' ? 'done.copyTeacher' : 'done.copyStudent');
+  const copy = t('done.copyStudent');
 
   return (
     <div className="flex flex-1 flex-col items-start justify-center pb-8">
@@ -29,13 +29,9 @@ export const StepDone = ({ role, firstName }: Props) => {
       </div>
       <OnbHeader eyebrow={t('done.eyebrow')} title={title} sub={copy} />
 
-      {/* A teacher request leaves the account pending: /dashboard would only
-          bounce back to the onboarding "awaiting approval" screen. */}
-      {role !== 'teacher' && (
-        <Button asChild size="lg" className="mt-1">
-          <Link href="/dashboard">{t('done.cta')} →</Link>
-        </Button>
-      )}
+      <Button asChild size="lg" className="mt-1">
+        <Link href="/dashboard">{t('done.cta')} →</Link>
+      </Button>
     </div>
   );
 };
