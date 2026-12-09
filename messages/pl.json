@@ -4289,5 +4289,69 @@
       "approved": "Przyjęta",
       "rejected": "Odrzucona"
     }
+  },
+  "AdminDashboard": {
+    "eyebrow": "Platforma · {date}",
+    "headline": {
+      "ok": "Wszystko działa",
+      "attention": "{count, plural, one {# usługa wymaga uwagi} few {# usługi wymagają uwagi} many {# usług wymaga uwagi} other {# usługi wymagają uwagi}}",
+      "outage": "Awaria: {names}",
+      "loading": "Sprawdzanie usług…",
+      "unknown": "Nie udało się sprawdzić usług"
+    },
+    "quietStudents": "Uczniowie bez ćwiczeń od ponad tygodnia:",
+    "nobodyQuiet": "Każdy aktywny uczeń ćwiczył w tym miesiącu.",
+    "inviteUser": "Zaproś użytkownika",
+    "pulse": {
+      "title": "Puls platformy",
+      "summary": "Uczniów, którzy ćwiczyli albo mieli lekcję w ostatnich 30 dniach: {count}.",
+      "services": {
+        "ok": "Usługi sprawne",
+        "attention": "Usługi działają · {count} do obserwacji",
+        "outage": "Awaria usługi",
+        "loading": "Sprawdzanie usług…",
+        "unknown": "Stan usług nieznany"
+      },
+      "active30": "Aktywni 30 dni",
+      "lessonsWeek": "Lekcje / tydzień",
+      "songs": "Utwory",
+      "retention28": "Retencja 28 dni",
+      "new7d": "Nowi 7 dni",
+      "students": "Uczniowie",
+      "teachers": "Nauczyciele"
+    },
+    "services": {
+      "title": "Usługi",
+      "okCount": "{ok}/{total} OK",
+      "logs": "Dzienniki →",
+      "none": "Brak skonfigurowanych usług.",
+      "failed": "Nie udało się sprawdzić usług.",
+      "retry": "Ponów",
+      "latency": {
+        "ms": "{value} ms",
+        "s": "{value} s"
+      },
+      "names": {
+        "supabase_local": "Baza danych (lokalna)",
+        "supabase_remote": "Baza danych",
+        "spotify": "Spotify",
+        "google_calendar": "Kalendarz Google",
+        "google_drive": "Dysk Google",
+        "email_smtp": "Poczta",
+        "openrouter": "Usługa AI",
+        "ollama": "Lokalny model AI"
+      },
+      "messages": {
+        "ok": "Działa",
+        "not_configured": "Nie skonfigurowano",
+        "not_running_optional": "Nie uruchomiono (usługa opcjonalna)",
+        "models_available": "Dostępne modele: {count}",
+        "circuit_open": "Wstrzymano po kolejnych błędach ({failures})",
+        "timeout": "Brak odpowiedzi w {ms} ms",
+        "http_error": "Błąd odpowiedzi ({status})",
+        "unreachable": "Brak połączenia",
+        "check_failed": "Nie udało się sprawdzić"
+      }
+    }
   }
 }

@@ -1,70 +1,50 @@
+'use client';
+
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 
-/** "Everything sounds roughly in tune." — the admin's one-line platform verdict. */
+import { useHealthHeadline } from './useHealthHeadline';
+
+/** The admin's one-line verdict on the platform, counted from the service checks. */
 export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) => {
-  const date = now.toLocaleDateString('en-US', {
+  const t = useTranslations('AdminDashboard');
+  const format = useFormatter();
+  const { headline, tone } = useHealthHeadline();
+  const date = format.dateTime(now, {
     weekday: 'long',
-    month: 'short',
     day: 'numeric',
+    month: 'long',
     year: 'numeric',
   });
   return (
-    <div className="ui-admin-greeting">
+    <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <div
-          style={{
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.16em',
-            marginBottom: 6,
-          }}
-        >
-          Platform · {date.replace(/, (?=\w+ \d)/, ' · ')}
+        <div className="mb-1.5 font-mono text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
+          {t('eyebrow', { date })}
         </div>
         <h1
-          style={{
-            margin: 0,
-            fontFamily: 'var(--serif)',
-            fontWeight: 400,
-            fontSize: 36,
-            letterSpacing: '-0.02em',
-          }}
+          data-tone={tone}
+          className="m-0 font-serif text-[36px] font-normal tracking-[-0.02em] text-[var(--ink)] data-[tone=danger]:text-[var(--danger)]"
         >
-          Everything sounds{' '}
-          <em style={{ color: 'var(--gold-2)' }}>{atRisk > 0 ? 'roughly in tune' : 'in tune'}</em>.
+          {headline}
         </h1>
-        <div style={{ color: 'var(--ink-3)', fontSize: 14, marginTop: 8, maxWidth: 580 }}>
+        <div className="mt-2 max-w-[580px] text-[14px] text-[var(--ink-3)]">
           {atRisk > 0 ? (
             <>
-              <span style={{ color: 'var(--danger)' }}>
-                {atRisk} {atRisk === 1 ? 'student' : 'students'}
-              </span>{' '}
-              have gone quiet on practice.
+              {t('quietStudents')}{' '}
+              <span className="text-[var(--danger)]">{format.number(atRisk)}</span>.
             </>
           ) : (
-            'Every active student practised this month.'
+            t('nobodyQuiet')
           )}
         </div>
       </div>
       <Link
         href="/dashboard/users/new"
-        style={{
-          padding: '9px 14px',
-          borderRadius: 8,
-          background: 'var(--ink)',
-          color: 'var(--paper)',
-          fontSize: 13,
-          fontWeight: 500,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          textDecoration: 'none',
-        }}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-[13px] font-medium text-[var(--paper)] no-underline focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
       >
-        <Plus size={12} /> Invite user
+        <Plus size={12} /> {t('inviteUser')}
       </Link>
     </div>
   );

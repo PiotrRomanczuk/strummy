@@ -4286,5 +4286,69 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "AdminDashboard": {
+    "eyebrow": "Platform · {date}",
+    "headline": {
+      "ok": "Everything is running",
+      "attention": "{count, plural, one {# service needs attention} other {# services need attention}}",
+      "outage": "Outage: {names}",
+      "loading": "Checking services…",
+      "unknown": "Could not check the services"
+    },
+    "quietStudents": "Students without practice for over a week:",
+    "nobodyQuiet": "Every active student practised this month.",
+    "inviteUser": "Invite user",
+    "pulse": {
+      "title": "Platform pulse",
+      "summary": "Students who practised or had a lesson in the last 30 days: {count}.",
+      "services": {
+        "ok": "Services healthy",
+        "attention": "Services running · {count} to watch",
+        "outage": "Service outage",
+        "loading": "Checking services…",
+        "unknown": "Service status unknown"
+      },
+      "active30": "Active 30 days",
+      "lessonsWeek": "Lessons / week",
+      "songs": "Songs",
+      "retention28": "Retention 28 days",
+      "new7d": "New 7 days",
+      "students": "Students",
+      "teachers": "Teachers"
+    },
+    "services": {
+      "title": "Services",
+      "okCount": "{ok}/{total} OK",
+      "logs": "Logs →",
+      "none": "No services configured.",
+      "failed": "Could not check the services.",
+      "retry": "Retry",
+      "latency": {
+        "ms": "{value} ms",
+        "s": "{value} s"
+      },
+      "names": {
+        "supabase_local": "Database (local)",
+        "supabase_remote": "Database",
+        "spotify": "Spotify",
+        "google_calendar": "Google Calendar",
+        "google_drive": "Google Drive",
+        "email_smtp": "Email",
+        "openrouter": "AI service",
+        "ollama": "Local AI model"
+      },
+      "messages": {
+        "ok": "Running",
+        "not_configured": "Not configured",
+        "not_running_optional": "Not running (optional service)",
+        "models_available": "Models available: {count}",
+        "circuit_open": "Paused after repeated failures ({failures})",
+        "timeout": "No response within {ms} ms",
+        "http_error": "Error response ({status})",
+        "unreachable": "Unreachable",
+        "check_failed": "Check failed"
+      }
+    }
   }
 }
