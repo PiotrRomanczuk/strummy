@@ -1875,7 +1875,11 @@
     "notesPlaceholder": "What did you work on?",
     "logButton": "Log practice",
     "durationErrorToast": "Enter a duration between 1 and 480 minutes",
-    "loggedToast": "Practice logged"
+    "loggedToast": "Practice logged",
+    "loadError": {
+      "message": "Could not load the practice history.",
+      "retry": "Retry"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# chapter} other {# chapters}}",

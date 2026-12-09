@@ -6342,6 +6342,13 @@ export type Database = {
       mark_overdue_assignments: { Args: never; Returns: number }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
+      practice_session_totals: {
+        Args: { p_student_id: string }
+        Returns: {
+          session_count: number
+          total_minutes: number
+        }[]
+      }
       profiles_invite_status: {
         Args: { p_profile_ids: string[] }
         Returns: {

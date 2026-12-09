@@ -1875,7 +1875,11 @@
     "notesPlaceholder": "Co ćwiczyłeś?",
     "logButton": "Zarejestruj ćwiczenia",
     "durationErrorToast": "Podaj czas trwania od 1 do 480 minut",
-    "loggedToast": "Ćwiczenia zarejestrowane"
+    "loggedToast": "Ćwiczenia zarejestrowane",
+    "loadError": {
+      "message": "Nie udało się wczytać historii.",
+      "retry": "Ponów"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# rozdział} few {# rozdziały} many {# rozdziałów} other {# rozdziału}}",

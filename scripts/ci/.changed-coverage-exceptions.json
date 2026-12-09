@@ -1,1 +1,6 @@
-{ "files": {} }
+{
+  "files": {
+    "app/actions/practice.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (94% lines there, #2897); the mocked unit suite covers only part of it.",
+    "lib/services/practice-history.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (100% lines there, #2897); no Supabase mock for a query module."
+  }
+}
