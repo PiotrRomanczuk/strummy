@@ -2007,6 +2007,8 @@
     "pickMode": "Wybierz tryb",
     "modeNameTitle": "Nazwij akord",
     "modeNameDesc": "Zobacz diagram. Wybierz nazwę.",
+    "modeNameTime": "{count} pytań · losowo",
+    "modeFirstRound": "Zagraj pierwszą rundę",
     "modeReviewTitle": "Powtórka akordów",
     "modeReviewDesc": "Powtórki z odstępami przywracają słabsze akordy.",
     "modeTime": "{minutes} min",

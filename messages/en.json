@@ -2007,6 +2007,8 @@
     "pickMode": "Pick a mode",
     "modeNameTitle": "Name the Chord",
     "modeNameDesc": "See a diagram. Pick its name.",
+    "modeNameTime": "{count} questions · random",
+    "modeFirstRound": "Play your first round",
     "modeReviewTitle": "Review due chords",
     "modeReviewDesc": "Spaced repetition brings the weak ones back.",
     "modeTime": "{minutes} min",
