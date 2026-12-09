@@ -73,6 +73,10 @@ const AUDIT: AuditEntry[] = [
   {
     id: 'audit-1',
     at: new Date(2026, 6, 20, 9, 15, 0).toISOString(),
+    actorRole: 'teacher',
+    actorName: 'sarah@example.com',
+    eventKey: 'lesson.created',
+    params: { target: 'Lesson #12' },
     role: 'teacher',
     who: 'sarah@example.com',
     verb: 'created',
@@ -81,10 +85,26 @@ const AUDIT: AuditEntry[] = [
   {
     id: 'audit-2',
     at: new Date(2026, 6, 18, 10, 0, 0).toISOString(),
+    actorRole: 'admin',
+    actorName: 'admin@example.com',
+    eventKey: 'profile.role_changed',
+    params: { target: 'Noah Bell', roleChanges: [{ role: 'teacher', isGranted: true }] },
     role: 'admin',
     who: 'admin@example.com',
     verb: 'changed the role of',
     object: 'Noah Bell',
+  },
+  {
+    id: 'audit-3',
+    at: new Date(2026, 6, 19, 10, 0, 0).toISOString(),
+    actorRole: 'student',
+    actorName: 'Ola Student',
+    eventKey: 'assignment.status_changed',
+    params: { target: 'Barre drill', fromStatus: 'in_progress', toStatus: 'completed' },
+    role: 'teacher',
+    who: 'Ola Student',
+    verb: 'changed the status of',
+    object: 'assignment “Barre drill”',
   },
 ];
 
@@ -230,6 +250,11 @@ describe('AdminDashboard', () => {
     expect(screen.getByRole('button', { name: 'admin' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Lesson #12')).not.toBeInTheDocument();
     expect(screen.getByText('Noah Bell')).toBeInTheDocument();
+
+    // A student's event carries the legacy label `teacher` but is not a teacher's.
+    await user.click(screen.getByRole('button', { name: 'teacher' }));
+    expect(screen.getByText('Lesson #12')).toBeInTheDocument();
+    expect(screen.queryByText('assignment “Barre drill”')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'system' }));
     expect(screen.getByText('Nothing recorded.')).toBeInTheDocument();

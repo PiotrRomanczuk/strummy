@@ -23,7 +23,7 @@ export function AdminAuditCard({
   agoById: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
-  const shown = filter === 'all' ? entries : entries.filter((e) => e.role === filter);
+  const shown = filter === 'all' ? entries : entries.filter((e) => e.actorRole === filter);
   return (
     <section style={adminCard}>
       <div
