@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { formatNote, getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
-import { shareLink, stateToSearch } from './fretboard.helpers';
-import { FretboardPresets } from './Fretboard.Presets';
+import { shareLink } from './fretboard.helpers';
 import { card, sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -169,19 +168,6 @@ const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
         >
           {copied ? t('share.copied') : t('share.copy')}
         </button>
-        {fb.variant === 'dashboard' && (
-          <FretboardPresets
-            query={stateToSearch({
-              key: fb.key,
-              mode: fb.mode,
-              scaleKey: fb.scaleKey,
-              chordKey: fb.chordKey,
-              caged: fb.caged,
-              style: fb.style,
-            })}
-            basePath={fb.links.base}
-          />
-        )}
       </div>
     </section>
   );
