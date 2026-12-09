@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulpit ucznia v2 - repertuar, prawa kolumna, telefon (2026-12-09)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1a1613;
+      }
+      code {
+        background: #f3ece0;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pulpit ucznia v2 - repertuar, prawa kolumna, telefon</h1>
+    <p><em>2026-12-09 - OpenProject #2888 (zależy od #1454)</em></p>
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Repertuar: licznik, link "Cały repertuar →", zakładki etapów, wiersz "tonacja · kapo N",
+        tytuł, autor, plakietka etapu na tokenach (bez koloru #7a6aa0, mapowanie lokalne).
+      </li>
+      <li>
+        Prawa kolumna: karta rozliczeń (tylko gdy jest podsumowanie, środek nietknięty), Aktywność
+        jako oś czasu (do 5), jedna karta Seria + Osiągnięcia (odznaki 3/7/14/30/60/100, 3
+        najbliższe osiągnięcia), Utwór tygodnia.
+      </li>
+      <li>
+        Telefon: te same karty jedna pod drugą (lekcja, praktyka, pasek Seria / Utwory / Opanowane,
+        ostatnia lekcja, repertuar, rozliczenia, aktywność, seria i osiągnięcia, utwór tygodnia);
+        stopka "Przewiń dalej…" usunięta.
+      </li>
+    </ul>
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        <code>PORT=3202 npm run dev</code>, konto <code>student@dev.local</code>,
+        <code>/dashboard?view=student</code>.
+      </li>
+      <li>1280 px, jasny i ciemny motyw: kolejność kart, plakietki etapów, odznaki serii.</li>
+      <li>
+        390 px: brak przewijania w poziomie, widać ostatnią lekcję i pasek Seria / Utwory /
+        Opanowane.
+      </li>
+      <li>Zakładki etapów filtrują listę; pusty etap pokazuje komunikat.</li>
+      <li>
+        Utwór tygodnia: "Dodaj do repertuaru" zmienia się w "Dodawanie…" i "Dodano do repertuaru!".
+      </li>
+    </ol>
+    <p>
+      <strong>Uwaga:</strong> zrzuty ekranu nie powstały (restarty maszyny przerwały sesje
+      przeglądarki); raport jest bez zrzutów.
+    </p>
+  </body>
+</html>

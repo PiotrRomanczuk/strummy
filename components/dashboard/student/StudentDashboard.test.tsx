@@ -269,9 +269,13 @@ describe('StudentDashboard', () => {
     it('lists every song with its key, practice time and a link to it', async () => {
       await renderDashboard();
 
-      expect(secondary().getByText('2 songs ·')).toBeInTheDocument();
-      expect(secondary().getByText('1 mastered')).toBeInTheDocument();
-      expect(secondary().getByText(/capo 2/)).toBeInTheDocument();
+      expect(secondary().getByText('2 songs · 1 mastered')).toBeInTheDocument();
+      expect(secondary().getByRole('link', { name: 'Full repertoire →' })).toHaveAttribute(
+        'href',
+        '/dashboard/repertoire'
+      );
+      expect(secondary().getByText('Em · capo 2')).toBeInTheDocument();
+      expect(secondary().getAllByText('Started')).toHaveLength(2); // tab + pill
       expect(secondary().getByText('2h 5m')).toBeInTheDocument();
       expect(secondary().getByText('2d ago')).toBeInTheDocument();
       expect(secondary().getByText('Blackbird').closest('a')).toHaveAttribute(
@@ -305,11 +309,17 @@ describe('StudentDashboard', () => {
   });
 
   describe('side column', () => {
+    it('leaves out the billing card when there is no billing summary', async () => {
+      await renderDashboard();
+
+      expect(document.querySelector('a[href="/dashboard/billing"]')).toBeNull();
+    });
+
     it('shows the streak and the distance to the next badge', async () => {
       await renderDashboard();
 
-      expect(secondary().getByText('4 more days to your')).toBeInTheDocument();
-      expect(secondary().getByText('7-day badge')).toBeInTheDocument();
+      expect(secondary().getByText('4 more days to your 7-day badge')).toBeInTheDocument();
+      expect(secondary().getByLabelText('7-day badge')).toBeInTheDocument();
     });
 
     it('describes recent activity, newest first', async () => {
