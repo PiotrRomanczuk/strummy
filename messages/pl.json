@@ -348,6 +348,15 @@
     "invalidYoutubeLink": "Wklej link do jednego filmu na YouTube (youtube.com/watch?v=… albo youtu.be/…).",
     "linkNotAllowed": "Nie możesz zmienić tego utworu.",
     "linkSaveFailed": "Nie udało się zapisać. Spróbuj ponownie.",
+    "songLinks": {
+      "back": "Utwory",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "markExercise": "To ćwiczenie",
+      "retry": "Ponów",
+      "savedLink": "Zapisano link dla „{title}”.",
+      "savedCategory": "„{title}” trafiła do kategorii {category}.",
+      "category": { "exercise": "Ćwiczenia", "other": "Inne" }
+    },
     "approve": "Zatwierdź",
     "reject": "Odrzuć",
     "requestSongAction": "Poproś o utwór",

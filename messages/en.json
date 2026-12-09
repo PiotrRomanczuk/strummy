@@ -350,6 +350,15 @@
     "invalidYoutubeLink": "Paste a link to one YouTube video (youtube.com/watch?v=… or youtu.be/…).",
     "linkNotAllowed": "You cannot change this song.",
     "linkSaveFailed": "Could not save. Try again.",
+    "songLinks": {
+      "back": "Songs",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "markExercise": "It is an exercise",
+      "retry": "Try again",
+      "savedLink": "Saved the link for “{title}”.",
+      "savedCategory": "“{title}” went to the {category} category.",
+      "category": { "exercise": "Exercises", "other": "Other" }
+    },
     "approve": "Approve",
     "reject": "Reject",
     "requestSongAction": "Request a Song",
