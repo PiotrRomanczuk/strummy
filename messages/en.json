@@ -3811,7 +3811,7 @@
       "searchPlaceholder": "Artist or title…",
       "kindLabel": "Kind",
       "kind": {
-        "all": "Songs and exercises",
+        "all": "All",
         "songs": "Songs",
         "exercises": "Exercises"
       },
@@ -3864,7 +3864,8 @@
       "zoom": "Zoom",
       "loading": "Rendering…",
       "playerLoading": "Loading the sounds…",
-      "error": "The tab could not be shown"
+      "error": "The tab could not be shown",
+      "errorHint": "Download the file and open it in Guitar Pro or TuxGuitar."
     }
   },
   "Loading": {
