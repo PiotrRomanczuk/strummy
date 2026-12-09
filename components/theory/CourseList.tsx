@@ -22,7 +22,7 @@ export function CourseList({ courses, isStaff }: CourseListProps) {
   if (isStaff && drafts > 0) counts.push(t('courseListDraftCount', { count: drafts }));
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6 py-6 md:px-8">
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">
