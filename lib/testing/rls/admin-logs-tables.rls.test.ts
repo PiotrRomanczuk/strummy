@@ -21,7 +21,7 @@ import {
   seedTwoTeachers,
   type SeededUser,
   type TwoTeacherFixture,
-} from '../index';
+} from './index';
 
 const TAG = `rls-logs-${rlsRunId()}-${Date.now().toString(36)}`;
 
