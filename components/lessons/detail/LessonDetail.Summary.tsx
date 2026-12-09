@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import {
   generateLessonSummaryAction,
@@ -10,8 +10,12 @@ import {
   type SummaryActionResult,
 } from '@/app/dashboard/lessons/lesson-summary-actions';
 import { DesignCard, DesignCardBody, DesignCardHeader } from '@/components/shared/DesignCard';
+import FormAlert from '@/components/shared/FormAlert';
+import { Button } from '@/components/ui/button';
 
-import { DRAFT_BUTTON_GHOST, DRAFT_BUTTON_PRIMARY, DRAFT_FIELD } from './transcript-draft.styles';
+import { formatLessonDate } from '../lesson-format.helpers';
+import { summaryErrorKey } from './lesson-summary-error.helpers';
+import { DRAFT_FIELD } from './transcript-draft.styles';
 
 type Props = {
   lessonId: string;
@@ -20,8 +24,9 @@ type Props = {
   canEdit: boolean;
 };
 
-const MESSAGE = 'm-0 whitespace-pre-wrap font-[family-name:var(--serif)] text-[15px] leading-[1.7] text-[var(--ink)]';
-const META = 'm-0 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-3)]';
+const MESSAGE =
+  'm-0 whitespace-pre-wrap font-[family-name:var(--serif)] text-[15px] leading-[1.7] text-[var(--ink)]';
+const META = 'm-0 text-[12.5px] text-[var(--ink-3)]';
 
 /**
  * "Podsumowanie lekcji": the teacher's message to the student after the
@@ -30,6 +35,7 @@ const META = 'm-0 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-3)]
  */
 export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props) => {
   const t = useTranslations('Lessons');
+  const locale = useLocale();
   const [text, setText] = useState(summary ?? '');
   const [sent, setSent] = useState(sentAt);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +45,7 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
   if (!canEdit) {
     if (!summary) return null;
     return (
-      <DesignCard>
+      <DesignCard testId="lesson-summary-card">
         <DesignCardHeader eyebrow={t('summaryEyebrow')} title={t('summaryTitle')} />
         <DesignCardBody>
           <p className={MESSAGE}>{summary}</p>
@@ -52,30 +58,29 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
     startTransition(async () => {
       setError(null);
       const result = await action();
-      if (!result.success) return setError(result.error);
+      if (!result.success) return setError(t(summaryErrorKey(result.error)));
       setText(result.summary);
       setIsTemplate(Boolean(result.isTemplate));
       if (markSent && result.sent) setSent(new Date().toISOString());
     });
 
   const dirty = text.trim() !== (summary ?? '').trim();
+  const sentLabel = sent
+    ? t('summarySentAt', { date: formatLessonDate(sent, locale) })
+    : t('summaryNotSent');
   return (
-    <DesignCard>
+    <DesignCard testId="lesson-summary-card">
       <DesignCardHeader
         eyebrow={t('summaryEyebrow')}
         title={t('summaryTitle')}
-        action={
-          <button type="button" className={DRAFT_BUTTON_GHOST} disabled={isPending} onClick={() => run(() => generateLessonSummaryAction(lessonId))}>
-            {isPending ? t('summaryWorking') : text ? t('summaryRegenerate') : t('summaryGenerate')}
-          </button>
-        }
+        action={text ? <span className={META}>{sentLabel}</span> : undefined}
       />
       <DesignCardBody>
         <div className="flex flex-col gap-3">
           {text || isPending ? (
             <textarea
               aria-label={t('summaryTitle')}
-              className={`${DRAFT_FIELD} min-h-[220px] font-[family-name:var(--serif)] text-[15px]`}
+              className={`${DRAFT_FIELD} min-h-[140px] font-[family-name:var(--serif)] text-[15px]`}
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={isPending}
@@ -83,19 +88,44 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
           ) : (
             <p className={META}>{t('summaryEmpty')}</p>
           )}
-          {error && <p className="m-0 text-[13px] text-[var(--danger)]">{error}</p>}
+          {error && <FormAlert type="error" message={error} />}
           {isTemplate && <p className={META}>{t('summaryTemplateNotice')}</p>}
-          {text && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={DRAFT_BUTTON_GHOST} disabled={isPending || !dirty} onClick={() => run(() => saveLessonSummaryAction(lessonId, text))}>
-                {t('summarySave')}
-              </button>
-              <button type="button" className={DRAFT_BUTTON_PRIMARY} disabled={isPending} onClick={() => run(() => sendLessonSummaryAction(lessonId, text), true)}>
-                {sent ? t('summaryResend') : t('summarySend')}
-              </button>
-              <span className={META}>{sent ? t('summarySentAt', { date: new Date(sent).toLocaleDateString('pl-PL') }) : t('summaryNotSent')}</span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={() => run(() => generateLessonSummaryAction(lessonId))}
+            >
+              {isPending
+                ? t('summaryWorking')
+                : text
+                  ? t('summaryRegenerate')
+                  : t('summaryGenerate')}
+            </Button>
+            {text && (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isPending || !dirty}
+                  onClick={() => run(() => saveLessonSummaryAction(lessonId, text))}
+                >
+                  {t('summarySave')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => run(() => sendLessonSummaryAction(lessonId, text), true)}
+                >
+                  {sent ? t('summaryResend') : t('summarySend')}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </DesignCardBody>
     </DesignCard>

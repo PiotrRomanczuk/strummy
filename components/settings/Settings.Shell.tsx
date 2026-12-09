@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { cn } from '@/lib/utils';
 
 export type SettingsTab = 'profile' | 'notifications' | 'billing' | 'integrations' | 'apiKeys';
@@ -89,12 +90,7 @@ export async function SettingsShell({ active, showOperatorTabs, sub, children }:
           <div className="font-[family-name:var(--mono)] text-[11px] tracking-[0.16em] text-[var(--ink-4)] uppercase">
             {t('headerEyebrow', { tab: title })}
           </div>
-          <h1 className="m-0 mt-1 mb-2 font-[family-name:var(--serif)] text-[28px] font-normal tracking-[-0.02em] md:text-[38px]">
-            {title}
-          </h1>
-          {sub && (
-            <p className="m-0 max-w-[680px] text-sm leading-relaxed text-[var(--ink-3)]">{sub}</p>
-          )}
+          <ListPageHeader title={title} subtitle={sub} />
         </div>
         {children}
       </div>

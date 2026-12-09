@@ -11,14 +11,10 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Star, Copy, Check, AlertTriangle, Bot, Cpu, Braces } from 'lucide-react';
+import { ToneBadge } from '@/components/shared/ToneBadge';
+import { Star, Copy, Check, AlertTriangle, Braces } from 'lucide-react';
 import type { AIGeneration } from '@/types/ai-generation';
-import {
-  getGenerationTypeColor,
-  formatRelativeDate,
-  normalizeNewlines,
-} from './ai-generation.helpers';
+import { formatRelativeDate, getGenerationTone, normalizeNewlines } from './ai-generation.helpers';
 import { generationTypeLabel } from './ai-generation.i18n';
 
 interface DetailProps {
@@ -26,6 +22,7 @@ interface DetailProps {
   isOpen: boolean;
   onClose: () => void;
   onToggleStar: (id: string) => void;
+  onDelete: (id: string) => void;
 }
 
 export function AIGenerationHistoryDetail({
@@ -33,11 +30,13 @@ export function AIGenerationHistoryDetail({
   isOpen,
   onClose,
   onToggleStar,
+  onDelete,
 }: DetailProps) {
   const t = useTranslations('AI');
   const locale = useLocale();
   const [isCopied, setIsCopied] = useState(false);
   const [showParams, setShowParams] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
 
   if (!generation) return null;
 
@@ -48,93 +47,83 @@ export function AIGenerationHistoryDetail({
   };
 
   const meta = [
-    generation.model_id && {
-      label: 'Model',
-      value: generation.model_id.split('/').pop(),
-      icon: Cpu,
-    },
-    generation.provider && {
-      label: 'Provider',
-      value: generation.provider,
-      icon: Bot,
-    },
-    generation.agent_id && {
-      label: 'Agent',
-      value: generation.agent_id,
-      icon: Bot,
-    },
-  ].filter(Boolean) as { label: string; value: string; icon: typeof Cpu }[];
+    { label: t('historyDetailModel'), value: generation.model_id?.split('/').pop() },
+    { label: t('historyDetailProvider'), value: generation.provider },
+    { label: t('historyDetailAgent'), value: generation.agent_id },
+  ].filter((item) => item.value);
+
+  const typeLabel = generationTypeLabel(generation.generation_type, t);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col gap-0">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          setIsConfirming(false);
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0">
         <DialogHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Badge className={getGenerationTypeColor(generation.generation_type)}>
-              {generationTypeLabel(generation.generation_type, t)}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToneBadge tone={getGenerationTone(generation.generation_type)}>{typeLabel}</ToneBadge>
             {!generation.is_successful && (
-              <Badge variant="destructive">{t('historyDetailFailedBadge')}</Badge>
+              <ToneBadge tone="danger">{t('historyDetailFailedBadge')}</ToneBadge>
             )}
-            <span className="text-xs text-muted-foreground ml-auto">
+            <span className="mr-8 ml-auto text-[13px] text-[var(--ink-3)]">
               {formatRelativeDate(generation.created_at, t, locale)}
             </span>
           </div>
-          <DialogTitle className="text-lg">
-            {generationTypeLabel(generation.generation_type, t)}
-          </DialogTitle>
+          <DialogTitle className="font-serif text-lg font-normal">{typeLabel}</DialogTitle>
           <DialogDescription className="sr-only">
             {t('historyDetailDialogDescription')}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 min-h-0 py-2">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
           {generation.error_message && (
-            <div className="flex items-start gap-2 rounded-md bg-destructive/10 border border-destructive/20 p-3">
-              <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
-              <p className="text-sm text-destructive">{generation.error_message}</p>
+            <div className="flex items-start gap-2 rounded-md border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))] p-3">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[var(--danger)]" />
+              <p className="text-sm text-[var(--danger)]">{generation.error_message}</p>
             </div>
           )}
 
-          {generation.output_content ? (
-            <div className="rounded-md border bg-muted/50 p-4 max-h-[400px] overflow-y-auto">
-              <div className="prose prose-sm dark:prose-invert max-w-none prose-headings:text-sm prose-headings:font-semibold prose-headings:mt-3 prose-headings:mb-1.5 prose-p:my-1 prose-p:text-[13px] prose-p:leading-relaxed prose-li:my-0.5 prose-li:text-[13px] prose-table:text-xs prose-strong:font-medium prose-h2:text-base">
+          <div className="max-h-[400px] overflow-y-auto rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] p-3.5">
+            {generation.output_content ? (
+              <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-p:leading-relaxed prose-li:my-0.5 prose-headings:text-sm prose-headings:font-semibold prose-strong:font-semibold">
                 <ReactMarkdown>{normalizeNewlines(generation.output_content)}</ReactMarkdown>
               </div>
-            </div>
-          ) : (
-            <div className="rounded-md border bg-muted/50 p-4 text-center">
-              <span className="text-sm italic text-muted-foreground">
+            ) : (
+              <span className="text-sm italic text-[var(--ink-3)]">
                 {t('historyDetailNoOutputContent')}
               </span>
-            </div>
-          )}
+            )}
+          </div>
 
           {meta.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {meta.map(({ label, value, icon: Icon }) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                >
-                  <Icon className="size-3.5" />
-                  <span className="font-mono">{value}</span>
+            <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--ink-4)]">
+              {meta.map(({ label, value }) => (
+                <div key={label} className="flex gap-1.5">
+                  <dt>{label}</dt>
+                  <dd className="font-mono text-[var(--ink-3)]">{value}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           )}
 
           {generation.input_params && Object.keys(generation.input_params).length > 0 && (
             <div>
               <button
+                type="button"
                 onClick={() => setShowParams(!showParams)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-1.5 text-[13px] text-[var(--ink-3)] hover:text-[var(--ink)]"
               >
                 <Braces className="size-3.5" />
                 {showParams ? t('historyDetailHideInputParams') : t('historyDetailShowInputParams')}
               </button>
               {showParams && (
-                <pre className="mt-2 rounded-md border bg-muted/50 p-3 text-xs overflow-x-auto">
+                <pre className="mt-2 overflow-x-auto rounded-md border border-[var(--rule)] bg-[var(--paper)] p-3 text-xs">
                   {JSON.stringify(generation.input_params, null, 2)}
                 </pre>
               )}
@@ -142,22 +131,34 @@ export function AIGenerationHistoryDetail({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onToggleStar(generation.id)}
-            className="gap-1.5"
-          >
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-3">
+          <Button variant="outline" size="sm" onClick={() => onToggleStar(generation.id)}>
             <Star
-              className={`size-4 ${generation.is_starred ? 'fill-yellow-400 text-yellow-400' : ''}`}
+              className={`size-4 ${generation.is_starred ? 'fill-[var(--gold)] text-[var(--gold)]' : ''}`}
             />
             {generation.is_starred ? t('historyDetailUnstarButton') : t('historyDetailStarButton')}
           </Button>
-          <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={handleCopy}>
             {isCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {isCopied ? t('historyDetailCopiedButton') : t('historyDetailCopyButton')}
           </Button>
+          <div className="ml-auto flex items-center gap-2">
+            {isConfirming ? (
+              <>
+                <span className="text-[13px] text-[var(--ink-3)]">{t('historyDeleteConfirm')}</span>
+                <Button size="sm" variant="destructive" onClick={() => onDelete(generation.id)}>
+                  {t('historyDeleteAction')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setIsConfirming(false)}>
+                  {t('conversationDeleteCancel')}
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => setIsConfirming(true)}>
+                {t('historyDeleteAction')}
+              </Button>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
