@@ -4003,7 +4003,6 @@
   "Billing": {
     "priceListEyebrow": "Price list",
     "priceListTitle": "Lesson packages",
-    "priceListEmpty": "You have no packages yet. Add the first one below.",
     "emptyTitle": "You have no packages yet",
     "emptyDescription": "Add the first one to start counting your students' lessons.",
     "newPackage": "+ New package",
