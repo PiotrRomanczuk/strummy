@@ -1000,7 +1000,20 @@
       "filterSearchLabel": "Search",
       "emptyLibraryTitle": "No songs in the library yet.",
       "emptyLibraryHint": "Add the first one to get started.",
-      "emptyNoMatchTitle": "No songs match the current filters."
+      "emptyNoMatchTitle": "No songs match the current filters.",
+      "emptyLibraryStudent": "The library is still empty.",
+      "wantToLearnError": "Could not add the song. Try again.",
+      "requestDescription": "Your teacher will see the request and decide whether to add the song to the library.",
+      "requestUrlPlaceholder": "https://…",
+      "requestSuccess": "Request sent. Tell your teacher at the lesson or wait for a reply.",
+      "requestFailed": "Could not send the request. Try again.",
+      "requestClose": "Close",
+      "requestErrTitle": "Enter a song title (up to 200 characters).",
+      "requestErrArtist": "The artist can be up to 100 characters.",
+      "requestErrUrl": "Enter a valid link, e.g. https://…",
+      "requestErrNotes": "Notes can be up to 500 characters.",
+      "filtersClear": "Clear",
+      "filtersShow": "Show {count, plural, one {# song} other {# songs}}"
     },
     "formErrors": {
       "title_required": "Enter the song title.",

@@ -2,10 +2,9 @@ import { getTranslations } from 'next-intl/server';
 
 import { ListDetailPanel } from '@/components/shared/ListDetailPanel';
 import type { Song } from '@/components/songs/types';
-import { getSongLearners, getSongUsageStats } from '@/lib/services/song-detail-queries';
 import type { SongsListFilters } from '@/lib/services/songs-list-queries';
 
-import { LearnersCard, UsageCard } from './SongSidebar';
+import { SongsListPanelUsage } from './SongsList.Panel.Usage';
 import { SongsListPanelHero } from './SongsList.Panel.Hero';
 import { buildHref } from './songs-list.helpers';
 import { WantToLearnButton } from './WantToLearnButton';
@@ -28,11 +27,6 @@ export const SongsListPanel = async ({
   isInRepertoire,
 }: Props) => {
   const t = await getTranslations('Songs');
-  const [usage, learners] = await Promise.all([
-    getSongUsageStats(song.id),
-    getSongLearners(song.id),
-  ]);
-
   const title = song.title || untitledFallback;
 
   return (
@@ -45,10 +39,7 @@ export const SongsListPanel = async ({
     >
       <SongsListPanelHero song={song} title={title} t={t} />
 
-      <div className="flex flex-col gap-4">
-        <UsageCard stats={usage} />
-        <LearnersCard learners={learners} />
-      </div>
+      {!canPickToLearn && <SongsListPanelUsage songId={song.id} />}
 
       {canPickToLearn && (
         <div className="mt-[18px]">
