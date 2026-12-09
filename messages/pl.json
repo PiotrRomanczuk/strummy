@@ -1579,6 +1579,7 @@
     "conflictsPageTitle": "Konflikty synchronizacji",
     "conflictsPageSubtitle": "Rozwiąż różnice między lokalnymi lekcjami a kalendarzem Google.",
     "conflictsLoadFailed": "Nie udało się wczytać konfliktów.",
+    "pendingConflicts": "{count, plural, one {# konflikt z Google} few {# konflikty z Google} many {# konfliktów z Google} other {# konfliktu z Google}} — rozwiąż",
     "conflictResolveFailed": "Nie udało się rozwiązać konfliktu",
     "noConflicts": "Brak oczekujących konfliktów — Twój kalendarz jest zsynchronizowany.",
     "pendingCount": "oczekujące: {count}",
