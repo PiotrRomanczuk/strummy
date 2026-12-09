@@ -393,6 +393,16 @@
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Your session has expired. Sign in again.",
+      "forbidden": "You are not allowed to do this.",
+      "demoAccount": "A demo account cannot save changes.",
+      "invalidInput": "Check what you entered and try again.",
+      "notFound": "This item was not found. Refresh the page.",
+      "conflict": "This item already exists.",
+      "invalidTransition": "This status change is not possible.",
+      "serverError": "Something went wrong. Try again in a moment."
+    },
     "save": "Save",
     "cancel": "Cancel",
     "submit": "Submit Request",
