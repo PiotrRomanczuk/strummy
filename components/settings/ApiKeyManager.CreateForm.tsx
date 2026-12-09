@@ -1,6 +1,13 @@
 'use client';
 
+import { useId } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SettingsCard } from './Settings.Card';
 
 interface Props {
   value: string;
@@ -11,35 +18,31 @@ interface Props {
 
 export function ApiKeyManagerCreateForm({ value, onChange, onSubmit, isCreating }: Props) {
   const t = useTranslations('Settings');
+  const id = useId();
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6">
-      <h3 className="text-lg font-semibold text-foreground mb-4">
-        {t('apiKeysCreateSectionTitle')}
-      </h3>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="name" className="block text-sm font-medium text-muted-foreground">
+    <SettingsCard title={t('apiKeysCreateSectionTitle')}>
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col gap-3 px-[18px] py-3.5 sm:flex-row sm:items-end"
+      >
+        <div className="grid flex-1 gap-1.5">
+          <Label htmlFor={id} className="text-[13px] text-[var(--ink-2)]">
             {t('apiKeysNameLabel')}
-          </label>
-          <input
-            type="text"
-            id="name"
+          </Label>
+          <Input
+            id={id}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={t('apiKeysNamePlaceholder')}
-            className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-foreground placeholder-muted-foreground bg-background focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             disabled={isCreating}
           />
         </div>
-        <button
-          type="submit"
-          disabled={isCreating}
-          className="inline-flex justify-center rounded-md border border-transparent bg-primary py-2 px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={isCreating}>
+          {isCreating && <Loader2 className="animate-spin" aria-hidden="true" />}
           {isCreating ? t('apiKeysCreatingButton') : t('apiKeysCreateButton')}
-        </button>
+        </Button>
       </form>
-    </div>
+    </SettingsCard>
   );
 }

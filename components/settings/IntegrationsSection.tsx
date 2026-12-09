@@ -5,108 +5,71 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { disconnectGoogle } from '@/app/dashboard/calendar-actions';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SettingsCard } from './Settings.Card';
 
 interface IntegrationsSectionProps {
   isGoogleConnected: boolean;
 }
 
-const pill = (color: string) => ({
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  padding: '3px 8px',
-  borderRadius: 4,
-  background: `color-mix(in oklab, ${color} 10%, transparent)`,
-  color,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '.1em',
-});
-
-const smallButton = (isPrimary: boolean) => ({
-  padding: '5px 12px',
-  borderRadius: 8,
-  border: isPrimary ? 'none' : '1px solid var(--rule)',
-  background: isPrimary ? 'var(--ink)' : 'var(--card)',
-  color: isPrimary ? 'var(--paper)' : 'var(--ink-2)',
-  fontSize: 12,
-  fontWeight: 500,
-  cursor: 'pointer',
-});
-
 type CardProps = {
   name: string;
   kind: string;
   desc: string;
-  logo: string;
+  /** Mark shown in the tile; the brand colour lives only here. */
+  glyph: string;
+  glyphClassName: string;
   detail: string;
-  action: ReactNode;
+  /** State badge, if the integration has one. */
+  badge?: ReactNode;
+  action?: ReactNode;
+  error?: string | null;
 };
 
-/** Claude Design integration card: brand tile, name + kind, description, detail line, state. */
-const IntegrationCard = ({ name, kind, desc, logo, detail, action }: CardProps) => (
-  <div
-    style={{
-      padding: 18,
-      border: '1px solid var(--rule)',
-      borderRadius: 12,
-      background: 'var(--card)',
-      display: 'flex',
-      gap: 14,
-      alignItems: 'flex-start',
-    }}
-  >
-    <div
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 10,
-        background: logo,
-        color: 'var(--on-accent)',
-        display: 'grid',
-        placeItems: 'center',
-        fontFamily: 'var(--serif)',
-        fontSize: 18,
-        fontWeight: 600,
-        flex: '0 0 44px',
-      }}
-    >
-      {name[0]}
-    </div>
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 15, fontWeight: 500 }}>{name}</span>
-        <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            textTransform: 'uppercase',
-            letterSpacing: '.12em',
-          }}
-        >
-          {kind}
-        </span>
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.55, marginTop: 4 }}>
-        {desc}
-      </div>
-      <div
-        style={{
-          marginTop: 10,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
+/** One integration (design v2 3a): mark, kind + name, state badge, description, detail line, action. */
+const IntegrationCard = ({
+  name,
+  kind,
+  desc,
+  glyph,
+  glyphClassName,
+  detail,
+  badge,
+  action,
+  error,
+}: CardProps) => (
+  <SettingsCard className="p-[18px]">
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className={`grid size-9 shrink-0 place-items-center rounded-[9px] border border-[var(--rule)] bg-[var(--paper)] font-[family-name:var(--mono)] text-[13px] font-semibold ${glyphClassName}`}
       >
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-          {detail}
-        </span>
-        {action}
+        {glyph}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="font-[family-name:var(--mono)] text-[11px] tracking-[0.12em] text-[var(--ink-4)] uppercase">
+          {kind}
+        </div>
+        <div className="text-[15px] font-medium text-[var(--ink)]">{name}</div>
       </div>
+      {badge}
     </div>
-  </div>
+    <p className="m-0 my-3 text-[13px] leading-relaxed text-[var(--ink-3)]">{desc}</p>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="font-[family-name:var(--mono)] text-xs text-[var(--ink-4)]">{detail}</span>
+      {action}
+    </div>
+    {error && (
+      <Alert variant="destructive" className="mt-3">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    )}
+  </SettingsCard>
 );
+
+const OK_BADGE = 'border-transparent bg-success/15 text-success';
 
 /** Settings · Integrations — the services Strummy actually talks to. */
 export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionProps) {
@@ -132,50 +95,55 @@ export function IntegrationsSection({ isGoogleConnected }: IntegrationsSectionPr
   };
 
   const googleAction = isGoogleConnected ? (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <span style={pill('var(--success)')}>{t('statusConnected')}</span>
-      <button
-        type="button"
-        onClick={handleDisconnect}
-        disabled={isDisconnecting}
-        style={smallButton(false)}
-      >
-        {isDisconnecting ? tc('disconnecting') : t('disconnect')}
-      </button>
-    </span>
-  ) : (
-    <button
+    <Button
       type="button"
+      variant="secondary"
+      size="sm"
+      onClick={handleDisconnect}
+      disabled={isDisconnecting}
+    >
+      {isDisconnecting ? tc('disconnecting') : t('disconnect')}
+    </Button>
+  ) : (
+    <Button
+      type="button"
+      size="sm"
       onClick={handleConnect}
       disabled={isConnecting}
       aria-label={isConnecting ? undefined : tc('connectButton')}
-      style={smallButton(true)}
     >
       {isConnecting ? tc('connecting') : t('connect')}
-    </button>
+    </Button>
   );
 
   return (
-    <div>
-      <div className="ui-integrations">
-        <IntegrationCard
-          name={tc('googleCalendarTitle')}
-          kind={t('googleKind')}
-          desc={t('googleDesc')}
-          logo="#4285F4"
-          detail={isGoogleConnected ? t('googleDetailOn') : t('googleDetailOff')}
-          action={googleAction}
-        />
-        <IntegrationCard
-          name="Spotify"
-          kind={t('spotifyKind')}
-          desc={t('spotifyDesc')}
-          logo="#1db954"
-          detail={t('spotifyDetail')}
-          action={<span style={pill('var(--success)')}>{t('statusBuiltIn')}</span>}
-        />
-      </div>
-      {error && <p style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{error}</p>}
+    <div className="grid grid-cols-1 gap-4 min-[860px]:grid-cols-2">
+      <IntegrationCard
+        name={tc('googleCalendarTitle')}
+        kind={t('googleKind')}
+        desc={t('googleDesc')}
+        glyph="31"
+        glyphClassName="text-[var(--ink-3)]"
+        detail={isGoogleConnected ? t('googleDetailOn') : t('googleDetailOff')}
+        badge={
+          isGoogleConnected ? (
+            <Badge variant="outline" className={OK_BADGE}>
+              {t('statusConnected')}
+            </Badge>
+          ) : undefined
+        }
+        action={googleAction}
+        error={error}
+      />
+      <IntegrationCard
+        name="Spotify"
+        kind={t('spotifyKind')}
+        desc={t('spotifyDesc')}
+        glyph="♪"
+        glyphClassName="text-[var(--ink-3)]"
+        detail={t('spotifyDetail')}
+        badge={<Badge variant="outline">{t('statusBuiltIn')}</Badge>}
+      />
     </div>
   );
 }

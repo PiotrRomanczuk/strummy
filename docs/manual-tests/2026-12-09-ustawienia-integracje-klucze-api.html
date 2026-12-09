@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ustawienia: Integracje i Klucze API (design v2) - raport testów ręcznych</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #222;
+      }
+      code {
+        background: #f3f0e6;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .note {
+        background: #fbf1d3;
+        padding: 10px 14px;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ustawienia: Integracje i Klucze API (design v2)</h1>
+    <p>
+      2026-12-09 · OpenProject #2819 · gałąź
+      <code>feature/design-v2-settings-integrations</code> (zależy od #1442)
+    </p>
+    <p class="note">
+      <b>Brak zrzutów ekranu:</b> serwer dev nie wstaje przez symlink <code>node_modules</code>.
+      Zrobiono testy jednostkowe i bramki; poniżej kroki do ręcznego sprawdzenia.
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        Integracje: karta (znak, rodzaj, nazwa, odznaka stanu, opis, akcja) na
+        <code>SettingsCard</code>; błąd rozłączania w karcie Google; znaki w neutralnym kolorze
+        tokenu.
+      </li>
+      <li>
+        Klucze API: baner nowego klucza z polskim ostrzeżeniem z <code>messages</code> (nie z API),
+        „Kopiuj klucz”, „Zamknij”; formularz tworzenia; lista jako tabela z sortowaniem (aria-label
+        po polsku) i odznakami Aktywny/Nieaktywny, na telefonie karty; szkielet ładowania, pusty
+        stan, błąd listy z „Ponów”.
+      </li>
+      <li>
+        Usuwanie klucza: okno potwierdzenia (AlertDialog) z nazwą klucza zamiast
+        <code>confirm()</code>.
+      </li>
+      <li><code>/api/api-keys</code> bez zmian.</li>
+    </ul>
+
+    <h2>Kroki ręczne (nauczyciel/admin)</h2>
+    <table>
+      <tr>
+        <th>#</th>
+        <th>Krok</th>
+        <th>Oczekiwane</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td><code>/dashboard/settings?tab=integrations</code></td>
+        <td>Dwie karty (Kalendarz Google, Spotify); 2 kolumny od 860 px, 1 poniżej</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Połącz / Rozłącz Google</td>
+        <td>Odznaka „Połączono” przy połączonym; błąd rozłączenia widać w karcie Google</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><code>?tab=apiKeys</code>, utwórz klucz</td>
+        <td>
+          Baner z kluczem i polskim ostrzeżeniem; „Kopiuj klucz” pokazuje potwierdzenie; po
+          „Zamknij” klucza nie widać nigdzie
+        </td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Sortowanie kolumn</td>
+        <td>Przyciski „Sortuj według: …”</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Usuń klucz</td>
+        <td>Okno „Usunąć klucz „nazwa”?”; Anuluj nic nie robi; „Usuń klucz” usuwa</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>Telefon 390 px, motyw ciemny</td>
+        <td>Klucze jako karty; kolory z tokenów</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>Brak kluczy / błąd pobrania</td>
+        <td>Pusty stan; komunikat z „Ponów”</td>
+      </tr>
+    </table>
+
+    <h2>Automatyczne</h2>
+    <p>
+      <code>components/settings</code>: 46 testów zielonych (baner po utworzeniu, kopiowanie,
+      usuwanie z potwierdzeniem i anulowaniem, pusty stan, ponów, polskie etykiety). Typecheck,
+      <code>check:structure</code>, <code>check:lint-baseline</code> zielone.
+    </p>
+  </body>
+</html>
