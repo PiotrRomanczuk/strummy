@@ -352,6 +352,28 @@ describe('Auth Actions', () => {
     });
   });
 
+  describe('logs carry no e-mail address', () => {
+    it('rate-limit and provider-failure logs never print the address', async () => {
+      const printed: unknown[] = [];
+      const capture = (...args: unknown[]) => void printed.push(...args);
+      const warn = jest.spyOn(console, 'warn').mockImplementation(capture);
+      const error = jest.spyOn(console, 'error').mockImplementation(capture);
+      const limited = { allowed: false, remaining: 0, resetTime: Date.now(), retryAfter: 60 };
+      (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
+      (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
+      mockResetPasswordForEmail.mockResolvedValue({ error: { message: 'boom' } });
+
+      await signIn('leak@example.com', 'Password123!');
+      await resendVerificationEmail('leak@example.com');
+      await resetPassword('leak@example.com');
+
+      warn.mockRestore();
+      error.mockRestore();
+      expect(printed.length).toBeGreaterThan(0);
+      expect(JSON.stringify(printed.map(String))).not.toContain('leak@example.com');
+    });
+  });
+
   describe('resendVerificationEmail', () => {
     beforeEach(() => {
       mockResend.mockResolvedValue({ error: null });
