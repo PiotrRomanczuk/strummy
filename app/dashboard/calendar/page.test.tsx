@@ -34,14 +34,8 @@ jest.mock('@/components/lessons/MonthCalendar', () => ({ MonthCalendar: () => <d
 jest.mock('@/components/lessons/attendance/AttendanceReview', () => ({
   AttendanceReview: () => <div />,
 }));
-jest.mock('@/components/lessons/integrations/HistoricalCalendarSync', () => ({
-  HistoricalCalendarSync: () => <div />,
-}));
-jest.mock('@/components/lessons/integrations/CalendarWebhookControl', () => ({
-  CalendarWebhookControl: () => <div />,
-}));
-jest.mock('@/components/settings/IntegrationsSection', () => ({
-  IntegrationsSection: ({ pendingConflictsCount }: { pendingConflictsCount: number | null }) => (
+jest.mock('@/components/lessons/integrations/CalendarIntegrations', () => ({
+  CalendarIntegrations: ({ pendingConflictsCount }: { pendingConflictsCount: number | null }) => (
     <div data-testid="integrations">{String(pendingConflictsCount)}</div>
   ),
 }));
@@ -61,7 +55,6 @@ describe('CalendarPage', () => {
   it('hides the integration cards from a student', async () => {
     await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
     expect(screen.queryByTestId('integrations')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Connect your Google Calendar above/)).not.toBeInTheDocument();
   });
 
   beforeEach(() => {
