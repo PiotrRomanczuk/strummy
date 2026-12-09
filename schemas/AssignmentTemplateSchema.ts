@@ -21,10 +21,16 @@ export const AssignmentTemplateInputSchema = z.object({
   checklist: ChecklistInputSchema, // only carried when authored (no default injected)
 });
 
-// Assignment Template update schema (partial of input)
-export const AssignmentTemplateUpdateSchema = AssignmentTemplateInputSchema.partial().extend({
-  id: z.string().uuid(),
-});
+// Assignment Template update schema (partial of input). The owner is not
+// editable: a template stays with the teacher who made it (unknown keys,
+// teacher_id included, are dropped by the parse).
+export const AssignmentTemplateUpdateSchema = AssignmentTemplateInputSchema.omit({
+  teacher_id: true,
+})
+  .partial()
+  .extend({
+    id: z.string().uuid(),
+  });
 
 export type AssignmentTemplate = z.infer<typeof AssignmentTemplateSchema>;
 export type AssignmentTemplateInput = z.infer<typeof AssignmentTemplateInputSchema>;

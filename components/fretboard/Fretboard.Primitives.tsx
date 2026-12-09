@@ -1,4 +1,4 @@
-import { sectionLabel } from './fretboard.styles';
+import { cn } from '@/lib/utils';
 
 /** Pill-shaped segmented control — the design's mode / accidental / style switch. */
 export function Segmented<T extends string>({
@@ -20,13 +20,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      style={{
-        display: 'inline-flex',
-        background: 'var(--rule-2)',
-        borderRadius: 999,
-        padding: 2,
-        gap: 2,
-      }}
+      className="inline-flex gap-0.5 rounded-full bg-[var(--rule-2)] p-0.5"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -34,24 +28,18 @@ export function Segmented<T extends string>({
           <button
             key={option.value}
             type="button"
-            className="ui-fb-seg"
+            className={cn(
+              'ui-fb-seg cursor-pointer rounded-full border-none font-[family-name:var(--sans)]',
+              size === 'sm' ? 'px-[9px] py-[3px] text-[11px]' : 'px-3 py-[5px] text-xs',
+              active
+                ? 'bg-[var(--card)] font-medium text-[var(--ink)] shadow-[var(--shadow-sm)]'
+                : 'bg-transparent font-normal text-[var(--ink-3)]'
+            )}
             data-testid={`${testId}-${option.value}`}
             data-active={active}
             aria-pressed={active}
             aria-label={option.ariaLabel}
             onClick={() => onChange(option.value)}
-            style={{
-              border: 'none',
-              background: active ? 'var(--card)' : 'transparent',
-              color: active ? 'var(--ink)' : 'var(--ink-3)',
-              padding: size === 'sm' ? '3px 9px' : '5px 12px',
-              borderRadius: 999,
-              fontSize: size === 'sm' ? 11 : 12,
-              fontWeight: active ? 500 : 400,
-              fontFamily: 'var(--sans)',
-              cursor: 'pointer',
-              boxShadow: active ? 'var(--shadow-sm)' : 'none',
-            }}
           >
             {option.label}
           </button>
@@ -71,15 +59,10 @@ export const Group = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 8,
-      }}
-    >
-      <div style={sectionLabel}>{label}</div>
+    <div className="mb-2 flex items-center justify-between">
+      <div className="font-[family-name:var(--mono)] text-[11px] font-medium tracking-[.14em] text-[var(--ink-4)] uppercase">
+        {label}
+      </div>
       {aside}
     </div>
     {children}
@@ -104,50 +87,23 @@ export const Toggle = ({
     data-testid={`fb-toggle-${id}`}
     aria-pressed={value}
     onClick={() => onChange(!value)}
-    style={{
-      width: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      padding: '8px 0',
-      borderBottom: '1px solid var(--rule)',
-      background: 'transparent',
-      border: 'none',
-      cursor: 'pointer',
-      fontSize: 13,
-      textAlign: 'left',
-      color: 'var(--ink-2)',
-    }}
+    className="flex w-full cursor-pointer items-center justify-between gap-3 border-none bg-transparent py-2 text-left text-[13px] text-[var(--ink-2)]"
   >
     <span>
       {label}
-      {hint && (
-        <span style={{ display: 'block', fontSize: 11, color: 'var(--ink-4)', marginTop: 1 }}>
-          {hint}
-        </span>
-      )}
+      {hint && <span className="mt-px block text-[11px] text-[var(--ink-4)]">{hint}</span>}
     </span>
     <span
-      style={{
-        width: 36,
-        height: 20,
-        borderRadius: 999,
-        background: value ? 'var(--gold)' : 'var(--ink-5)',
-        position: 'relative',
-        flexShrink: 0,
-      }}
+      className={cn(
+        'relative h-5 w-9 shrink-0 rounded-full',
+        value ? 'bg-[var(--gold)]' : 'bg-[var(--ink-5)]'
+      )}
     >
       <span
-        style={{
-          position: 'absolute',
-          top: 2,
-          left: value ? 18 : 2,
-          width: 16,
-          height: 16,
-          borderRadius: '50%',
-          background: '#fff',
-        }}
+        className={cn(
+          'absolute top-0.5 size-4 rounded-full bg-[var(--on-accent)]',
+          value ? 'left-[18px]' : 'left-0.5'
+        )}
       />
     </span>
   </button>

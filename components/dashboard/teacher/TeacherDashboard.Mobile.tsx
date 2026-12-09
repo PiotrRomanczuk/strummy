@@ -5,6 +5,7 @@ import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 import { PulseDot, StringWaves } from '../DashboardPrimitives';
+import { isCancelledStatus, summariseActiveLessons } from './teacher-format.helpers';
 import { attentionReasonText, type AttentionFlag } from './teacher-attention.helpers';
 import { card, eyebrow } from './teacher-dashboard.styles';
 import { formatClock, levelLabel, totalMinutesLabel } from './teacher-format.helpers';
@@ -166,16 +167,19 @@ export const TeacherMobileTop = async ({
   now: Date;
 }) => {
   const [t, locale] = await Promise.all([getTranslations('TeacherHome'), getLocale()]);
-  const next = lessons.find((l) => Date.parse(l.scheduledAt) + mins(l) * 60_000 > now.getTime());
-  const total = lessons.reduce((s, l) => s + mins(l), 0);
+  const next = lessons.find(
+    (l) =>
+      !isCancelledStatus(l.status) && Date.parse(l.scheduledAt) + mins(l) * 60_000 > now.getTime()
+  );
+  const stats = summariseActiveLessons(lessons);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
       {next && <NextLessonHero lesson={next} now={now} t={t} locale={locale} />}
 
       <div style={{ ...card, padding: '14px 16px' }}>
         <div style={{ ...eyebrow, marginBottom: 10 }}>
-          {t('todayCount', { count: lessons.length })}
-          {lessons.length > 0 ? ` · ${totalMinutesLabel(total)}` : ''}
+          {t('todayCount', { count: stats.count })}
+          {stats.count > 0 ? ` · ${totalMinutesLabel(stats.totalMinutes)}` : ''}
         </div>
         {lessons.length === 0 ? (
           <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--ink-4)' }}>
