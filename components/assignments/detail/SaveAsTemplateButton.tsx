@@ -2,23 +2,10 @@
 
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import type { CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { saveAssignmentAsTemplate } from '@/app/actions/assignment-templates';
-
-const buttonStyle: CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-3)',
-  textTransform: 'uppercase',
-  letterSpacing: '.1em',
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  cursor: 'pointer',
-  textDecoration: 'none',
-};
+import { Button } from '@/components/ui/button';
 
 /** Teacher/admin action on assignment detail — copies this assignment into a reusable template. */
 export const SaveAsTemplateButton = ({ assignmentId }: { assignmentId: string }) => {
@@ -29,12 +16,11 @@ export const SaveAsTemplateButton = ({ assignmentId }: { assignmentId: string })
 
   if (templateId) {
     return (
-      <Link
-        href={`/dashboard/assignments/templates/${templateId}`}
-        style={{ ...buttonStyle, color: 'var(--gold-2)' }}
-      >
-        {t('detailSavedViewTemplateLink')}
-      </Link>
+      <Button asChild variant="link" size="sm">
+        <Link href={`/dashboard/assignments/templates/${templateId}`}>
+          {t('detailSavedViewTemplateLink')}
+        </Link>
+      </Button>
     );
   }
 
@@ -49,18 +35,18 @@ export const SaveAsTemplateButton = ({ assignmentId }: { assignmentId: string })
   };
 
   return (
-    <button
+    <Button
       type="button"
+      variant={hasError ? 'destructive-outline' : 'ghost'}
+      size="sm"
       onClick={handleClick}
       disabled={isPending}
-      className="ui-tap"
-      style={{ ...buttonStyle, color: hasError ? 'var(--danger)' : buttonStyle.color }}
     >
       {isPending
         ? t('createFormSavingButton')
         : hasError
           ? t('detailRetrySaveButton')
           : t('detailSaveAsTemplateButton')}
-    </button>
+    </Button>
   );
 };

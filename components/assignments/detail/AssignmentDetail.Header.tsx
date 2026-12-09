@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
 import { getStatusEntry } from '@/lib/utils/status-dictionary';
@@ -19,7 +20,7 @@ type Props = {
   dailyTargetMinutes: number | null;
 };
 
-/** Status chip, serif title and the "for <student> · due <date>" line. */
+/** Title through the shared header; status chip and "for <student> · due <date>" below it. */
 export const AssignmentDetailHeader = async ({
   title,
   status,
@@ -32,19 +33,14 @@ export const AssignmentDetailHeader = async ({
   const [t, locale] = await Promise.all([getTranslations('Assignments'), getLocale()]);
   const isOverdue = status === 'overdue';
 
-  return (
-    <header className="flex flex-col gap-2">
-      <div>
-        <StatusBadge
-          status={status}
-          entry={getStatusEntry('assignment', status)}
-          labelMap={{ [status]: assignmentStatusLabel(status, t) }}
-        />
-      </div>
-      <h1 className="font-serif text-[28px] font-normal italic leading-[1.1] tracking-tight text-balance md:text-[40px]">
-        {title}
-      </h1>
-      <p className="text-sm text-muted-foreground">
+  const subtitle = (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <StatusBadge
+        status={status}
+        entry={getStatusEntry('assignment', status)}
+        labelMap={{ [status]: assignmentStatusLabel(status, t) }}
+      />
+      <span>
         {!isStudentView && (
           <>
             {t('detailForPrefix')}{' '}
@@ -63,7 +59,9 @@ export const AssignmentDetailHeader = async ({
         {isStudentView && dailyTargetMinutes != null && (
           <> · {t('createFormMinPerDay', { minutes: dailyTargetMinutes })}</>
         )}
-      </p>
-    </header>
+      </span>
+    </span>
   );
+
+  return <ListPageHeader title={title} subtitle={subtitle} />;
 };

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { toggleChecklistItemAction } from '@/app/actions/assignment-checklist';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 
@@ -51,7 +52,7 @@ export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props
         {items.map((item) => (
           <li key={item.id}>
             {/* Whole row is the tap target (≥ 44px on a phone). */}
-            <label
+            <Label
               className={cn(
                 'flex items-start gap-2.5 py-2 text-sm max-md:min-h-11',
                 canToggle && !pending ? 'cursor-pointer' : 'cursor-default'
@@ -66,7 +67,7 @@ export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props
               <span className={cn(item.done && 'text-muted-foreground line-through')}>
                 {item.text}
               </span>
-            </label>
+            </Label>
           </li>
         ))}
       </ul>
