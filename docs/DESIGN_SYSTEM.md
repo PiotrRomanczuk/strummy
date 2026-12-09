@@ -1,6 +1,6 @@
 ---
 created: 2026-10-14
-updated: 2026-10-14
+updated: 2026-12-05
 ---
 
 # Strummy — Design System
@@ -156,7 +156,7 @@ Zod schemas in `/schemas/*Schema.ts` are the single validation source. Server Ac
 | `ListPageHeader`, `FormPageHeader`, `FormTitleAccent`                                                         | `components/shared/`                                                                                                                                                                                                                                                           | page titles                                                                                    |
 | `StatusBadge`                                                                                                 | `components/shared/StatusBadge.tsx`                                                                                                                                                                                                                                            | pill; caller passes `styleMap`/`labelMap` per status (Tailwind classes)                        |
 | `ToneBadge`, `TONE_STYLES`                                                                                    | `components/shared/ToneBadge.tsx`                                                                                                                                                                                                                                              | tones `neutral · gold · success · danger · info` on Strummy tokens                             |
-| `EmptyState`                                                                                                  | `components/shared/EmptyState.tsx`                                                                                                                                                                                                                                             | `icon`/`illustration`, title, description, action; variants `default · card · table-cell`      |
+| `EmptyState`                                                                                                  | `components/shared/EmptyState.tsx`                                                                                                                                                                                                                                             | `icon`/`illustration`, title, description, action; variants `default · card · table-cell · filtered` (`onClearFilters`); skeletons `ListSkeleton`, `CardGridSkeleton`, `DetailSkeleton` in `components/ui/skeleton-screens.tsx` |
 | `LoadingScreen`, `RouteError`, `ErrorBoundary`, `DashboardErrorState`                                         | `components/shared/`, `components/dashboard/`                                                                                                                                                                                                                                  | loading / error surfaces                                                                       |
 | `BottomActionSheet`, `FloatingActionButton`, `SwipeableListItem`, `FullScreenSearchPicker`, `MobilePageShell` | `components/shared/`                                                                                                                                                                                                                                                           | phone interaction set                                                                          |
 | `BrandMark` / `PickMark`                                                                                      | `components/shared/BrandMark.tsx`                                                                                                                                                                                                                                              | logo, uses `--gold-2`                                                                          |
@@ -188,6 +188,7 @@ File naming under `components/` is fixed and enforced (`C6` in `npm run check:st
 - Do reach for `DataList`, `DesignCard`, `ListPageHeader`, `FormSection`, `EmptyState`, `ToneBadge` before writing a new card or table.
 - Do read `components/ui/<name>.tsx` before using a shadcn prop; do pass `dark:` on every Tailwind palette colour.
 - Do write mobile-first: the shell splits at `md` (768px), lists collapse at 860px, dialogs become drawers below 768px.
+- Do follow the mobile standard (§10) for every screen below `md`.
 - Don't add inline `style={{…}}` objects or `*.styles.ts` colour maps; don't hardcode hex values outside `design-tokens.css` / `globals.css`.
 - Don't hardcode UI strings — every label goes through `next-intl`.
 - Don't ship a bare `primitives.tsx`/`helpers.ts`; name the file for its subject (`C6`).
@@ -201,3 +202,45 @@ File naming under `components/` is fixed and enforced (`C6` in `npm run check:st
 - `.claude/rules/code-style.md` (naming, size limits, `dark:`, form UX) · `.claude/rules/structure.md` (S1–S10) · `~/.claude/rules/code-quality.md` (no inline styles)
 - `docs/app-blueprint/reference/LIST_TABLE_PATTERN.md` (2026-08-09, current) · `FORMS_SPECIFICATION.md` (field inventory, partly stale) · `UI_STANDARDS.md` (2026-07-27, naming section current, token tables stale) · `.interface-design/system.md` (2026-02-01, pre-Strummy palette — historical)
 - `docs/app-blueprint/93-design-mockup-audit.md`, `docs/2026-07-23-mockups-vs-implementation.html` — mockup → implementation history
+
+## 10. Mobile standard
+
+Below `md` (768px) Strummy follows Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) (HIG, read 2026-12-05). Where this section is silent, the HIG answers; do not invent a house variant. Read `pt` as CSS px. This is the target, not a description of the code: new and touched screens follow it, older ones do not all meet it. On phones it wins over §3, §4 and §8.
+
+### From the HIG
+
+| Topic           | Rule                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hit target      | at least 44×44 (`h-11 min-w-11`). `Button` sizes are `h-8` to `h-10`, so use `h-11 md:h-9`                                                                               |
+| Spacing         | about 12px around controls with a bezel, 24px around controls without one                                                                                                |
+| Text            | body 17px, nothing under 11px (the 10px eyebrows of §3 are too small); text must survive 200% enlargement; avoid light weights                                           |
+| Contrast        | 4.5:1 up to 17px, 3:1 for 18px and for bold; never colour as the only signal                                                                                             |
+| Safe areas      | `.pt-safe` / `.pb-safe` (§2)                                                                                                                                             |
+| Tab bar         | main navigation, at the bottom, visible on every section; navigation only, no actions; few tabs, single-word labels, avoid needing "More"; never hide or disable a tab   |
+| Title           | large title that collapses on scroll; under 15 characters; not the app name                                                                                              |
+| Back            | the standard chevron on the leading side, without the word "Back"                                                                                                        |
+| Toolbar         | only the most important actions, the rest in a "More" menu; one prominent primary action, on the trailing side                                                           |
+| Floating button | the HIG pages read give none for iPhone: put the action in the toolbar, not in `FloatingActionButton`                                                                    |
+| Sheet           | for a short, scoped task: Cancel on the leading side, Done or Save on the trailing side; swipe closes it, confirming first if changes would be lost; one sheet at a time |
+| Action sheet    | choices that follow an action: destructive at the top, Cancel at the bottom (`BottomActionSheet`)                                                                        |
+| Alert           | rare, only for what is critical: up to three buttons, short title, the way out is called "Cancel"                                                                        |
+| Text fields     | the keyboard type that fits the value; a Clear button; offer choices instead of typing where possible                                                                    |
+| Search          | a dedicated tab or the bottom toolbar                                                                                                                                    |
+| Loading         | show something at once (placeholders); determinate progress when the duration is known                                                                                   |
+
+### Strummy additions (not from the HIG)
+
+- A screen works at 375, 402 and 440px with no horizontal page scroll and nothing clipped.
+- Text in `input`, `select`, `textarea` is at least 16px: below that iOS Safari zooms on focus. Do not block zoom with `maximumScale: 1`.
+- Every screen defines loading, empty (`EmptyState`), error with a retry, and content. A name the viewer may not see is written out in words, never as "?".
+- Dates rendered on server and client go through one formatter with a fixed locale and time zone, so hydration matches.
+- Form validation timing stays as in `.claude/rules/code-style.md` (on blur).
+
+### Check before a PR that touches UI
+
+- [ ] 375px and 440px: no horizontal scroll, nothing clipped.
+- [ ] Controls at least 44px; field text at least 16px.
+- [ ] Title, Back and primary action as in the table.
+- [ ] Loading, empty and error states seen.
+- [ ] Light and dark; `en` and `pl` (Polish labels are longer).
+- [ ] Looked at on an iPhone or the iOS Simulator, scrolled to the bottom, keyboard open on forms.

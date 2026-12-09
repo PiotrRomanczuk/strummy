@@ -211,6 +211,7 @@
         "likes_count",
         "metrics_updated_at",
         "notes",
+        "owner_id",
         "platform",
         "published_at",
         "saves_count",
@@ -246,7 +247,16 @@
     },
     "fretboard_presets": { "keep": ["created_at", "id", "name", "profile_id", "query"] },
     "hashtag_sets": {
-      "keep": ["created_at", "description", "hashtags", "id", "is_active", "name", "updated_at"]
+      "keep": [
+        "created_at",
+        "description",
+        "hashtags",
+        "id",
+        "is_active",
+        "name",
+        "owner_id",
+        "updated_at"
+      ]
     },
     "in_app_notifications": {
       "keep": [
@@ -527,6 +537,18 @@
         "updated_at"
       ]
     },
+    "song_week_projects": {
+      "keep": [
+        "completed_at",
+        "created_at",
+        "id",
+        "owner_id",
+        "published_at",
+        "song_id",
+        "updated_at",
+        "week_start"
+      ]
+    },
     "song_sections": {
       "keep": [
         "chords",
@@ -776,6 +798,9 @@
       ],
       "name": ["display_name"],
       "text": ["studio_name", "tagline"]
+    },
+    "teacher_student_links": {
+      "keep": ["created_at", "ended_at", "id", "source", "student_id", "teacher_id"]
     },
     "theoretical_course_access": {
       "keep": ["course_id", "granted_at", "granted_by", "id", "profile_id"]

@@ -24,7 +24,7 @@ type Props = {
   filters: LessonsListFilters;
 };
 
-const mono = { fontFamily: 'var(--mono)', fontSize: 10, textTransform: 'uppercase' } as const;
+const mono = { fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'uppercase' } as const;
 
 /** Phone-only trailing block: time and status — what a teacher scans a day for. */
 const MobileTrail = ({

@@ -8,7 +8,7 @@ import {
 } from '@/schemas/ExerciseListParamsSchema';
 
 const step =
-  'inline-flex h-9 items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink-2)] no-underline';
+  'inline-flex h-9 max-md:min-h-11 items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 text-[13px] text-[var(--ink-2)] no-underline';
 
 /** "Previous · page 2 of 11 · Next", keeping the filter; gone when everything fits on one page. */
 export const ExercisePager = ({ params, total }: { params: ExerciseListParams; total: number }) => {

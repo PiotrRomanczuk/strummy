@@ -9,7 +9,7 @@ import type { UltimateGuitarDraft } from './ultimate-guitar.types';
 
 const rowLabelStyle: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 10,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.12em',
@@ -46,7 +46,7 @@ export const SongFormUltimateGuitarImportSummary = ({ draft }: { draft: Ultimate
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--gold-2)',
           textTransform: 'uppercase',
           letterSpacing: '.12em',

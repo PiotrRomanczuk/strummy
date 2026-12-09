@@ -13,7 +13,14 @@ export type Admin = ReturnType<typeof createAdminClient>;
 export type IngestTranscriptInput = TranscriptIngestInput & {
   /** `profiles.id` of the authenticated teacher — owner of a lesson we create. */
   teacherProfileId: string;
+  /** Admins match any teacher's lesson; everyone else only their own. */
+  isAdmin?: boolean;
 };
+
+/** The lesson owner filter for a non-admin sender; `null` = no filter (admin). */
+export function ownerFilter(input: IngestTranscriptInput): string | null {
+  return input.isAdmin ? null : input.teacherProfileId;
+}
 
 export type MatchedStudent = { id: string; name: string | null };
 
@@ -45,18 +52,27 @@ export async function findStudent(admin: Admin, email: string): Promise<MatchedS
   return row ? { id: row.id, name: row.full_name } : null;
 }
 
-/** The student's non-deleted lesson closest to `startedAt`, within ±90 min. */
+/**
+ * The student's non-deleted, non-cancelled lesson closest to `startedAt`, within ±90 min.
+ * `teacherId` (non-admin senders) limits the match to that teacher's lessons,
+ * so a recording never lands on another teacher's lesson with the student.
+ */
 export async function findNearbyLesson(
   admin: Admin,
   studentId: string,
-  startedAt: string
+  startedAt: string,
+  teacherId: string | null
 ): Promise<string | null> {
   const start = new Date(startedAt).getTime();
-  const { data, error } = await admin
+  let query = admin
     .from('lessons')
     .select('id, scheduled_at')
     .eq('student_id', studentId)
     .is('deleted_at', null)
+    // A recording means the lesson happened: never attach it to a cancelled one.
+    .neq('status', 'CANCELLED');
+  if (teacherId) query = query.eq('teacher_id', teacherId);
+  const { data, error } = await query
     .gte('scheduled_at', new Date(start - MATCH_WINDOW_MS).toISOString())
     .lte('scheduled_at', new Date(start + MATCH_WINDOW_MS).toISOString());
   if (error) fail('lesson lookup', error.message);
@@ -66,13 +82,33 @@ export async function findNearbyLesson(
   return closest?.id ?? null;
 }
 
+/** True when `teacherId` is null (admin) or the lesson is that teacher's. */
+export async function lessonIsOwnedBy(
+  admin: Admin,
+  lessonId: string,
+  teacherId: string | null
+): Promise<boolean> {
+  if (!teacherId) return true;
+  const { data, error } = await admin
+    .from('lessons')
+    .select('teacher_id')
+    .eq('id', lessonId)
+    .maybeSingle();
+  if (error) fail('lesson owner lookup', error.message);
+  return data?.teacher_id === teacherId;
+}
+
 export function durationMinutes(startedAt: string, endedAt?: string): number {
   if (!endedAt) return DEFAULT_DURATION_MINUTES;
   const ms = new Date(endedAt).getTime() - new Date(startedAt).getTime();
   return ms > 0 ? Math.round(ms / 60_000) : DEFAULT_DURATION_MINUTES;
 }
 
-/** A recording with no lesson in its window gets a COMPLETED lesson at its start time. */
+/**
+ * A recording with no lesson in its window gets a lesson at its start time.
+ * It is SCHEDULED: the teacher confirms it (dashboard, or "mark as held" when
+ * applying the draft) before the balance counts it.
+ */
 export async function createLesson(
   admin: Admin,
   input: IngestTranscriptInput,
@@ -86,7 +122,7 @@ export async function createLesson(
       scheduled_at: input.started_at,
       duration_minutes: durationMinutes(input.started_at, input.ended_at),
       title: input.title ?? `Lekcja ${input.started_at.slice(0, 10)}`,
-      status: 'COMPLETED',
+      status: 'SCHEDULED',
     })
     .select('id')
     .single();

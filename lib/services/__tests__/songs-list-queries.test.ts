@@ -19,6 +19,10 @@ const mockIdsWithTechnique = jest.fn();
 jest.mock('@/lib/services/song-techniques-queries', () => ({
   getSongIdsWithTechnique: (...args: unknown[]) => mockIdsWithTechnique(...args),
 }));
+const mockIdsByDifficulty = jest.fn();
+jest.mock('@/lib/services/song-difficulty-queries', () => ({
+  getSongIdsByDifficulty: (...args: unknown[]) => mockIdsByDifficulty(...args),
+}));
 jest.mock('@/app/api/song/handlers', () => ({
   getSongsHandler: (...args: unknown[]) => mockGetSongsHandler(...args),
 }));
@@ -155,10 +159,44 @@ describe('getSongsForList', () => {
     ]);
   });
 
+  it('narrows the list to the songs whose recording passes the difficulty rule', async () => {
+    mockIdsByDifficulty.mockResolvedValue(['song-c']);
+
+    await getSongsForList(user, teacherRoles, { ...baseFilters, difficulty: 'no_barre' });
+
+    expect(mockIdsByDifficulty).toHaveBeenCalledWith(expect.anything(), 'no_barre');
+    expect(mockIdsWithTechnique).not.toHaveBeenCalled();
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: ['song-c'] })
+    );
+  });
+
+  it('keeps only the songs both filters allow when technique and difficulty are set', async () => {
+    mockIdsWithTechnique.mockResolvedValue(['song-a', 'song-b', 'song-c']);
+    mockIdsByDifficulty.mockResolvedValue(['song-c', 'song-a', 'song-z']);
+
+    await getSongsForList(user, teacherRoles, {
+      ...baseFilters,
+      technique: 'slide',
+      difficulty: 'steady_strum',
+    });
+
+    expect(mockGetSongsHandler).toHaveBeenCalledWith(
+      expect.anything(),
+      user,
+      expect.anything(),
+      expect.objectContaining({ ids: ['song-a', 'song-c'] })
+    );
+  });
+
   it('asks for no ids and adds no id filter without a technique', async () => {
     await getSongsForList(user, teacherRoles, baseFilters);
 
     expect(mockIdsWithTechnique).not.toHaveBeenCalled();
+    expect(mockIdsByDifficulty).not.toHaveBeenCalled();
     expect(mockBreakdownIn).not.toHaveBeenCalled();
     expect(mockGetSongsHandler).toHaveBeenCalledWith(
       expect.anything(),

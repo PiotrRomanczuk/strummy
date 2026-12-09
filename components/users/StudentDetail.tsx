@@ -30,6 +30,8 @@ type Props = {
   nextLesson: NextLesson;
   /** True when the viewer is staff (admin/teacher) and may edit repertoire status. */
   canEdit?: boolean;
+  /** Admin, or a teacher who teaches this student: Edit + Archive on the card (#1178). */
+  canEditProfile?: boolean;
   /** All-time completed lessons — the fourth stat tile. */
   lessonsCompleted?: number;
   studentSkills?: StudentSkill[];
@@ -37,6 +39,8 @@ type Props = {
   enabledFeatures?: StudentFeature[];
   /** Staff only — the "Rozliczenia" tab. */
   billing?: StudentBilling | null;
+  /** The viewer teaches this student (active link) and may end the collaboration. */
+  canEndCollaboration?: boolean;
   /** Staff only — the "Parent or guardian" card. */
   parent?: StudentParent | null;
 };
@@ -50,12 +54,14 @@ export const StudentDetail = ({
   practiceSessions,
   nextLesson,
   canEdit = false,
+  canEditProfile = false,
   lessonsCompleted = 0,
   studentSkills = [],
   availableSkills = [],
   enabledFeatures = [],
   billing = null,
   parent = null,
+  canEndCollaboration = false,
 }: Props) => {
   const now = new Date();
   const lastPracticed = latestOf(
@@ -81,6 +87,7 @@ export const StudentDetail = ({
         profile={profile}
         preferences={preferences}
         health={health}
+        canEditProfile={canEditProfile}
         stats={{
           streak: practiceStreak(practiceHistory, now),
           daysSincePractice: health.daysSincePractice,
@@ -104,6 +111,7 @@ export const StudentDetail = ({
         enabledFeatures={enabledFeatures}
         billing={billing}
         parent={parent}
+        canEndCollaboration={canEndCollaboration}
         isAtRisk={SHOW_PRACTICE_FEATURES && health.status === 'at_risk'}
       />
     </div>

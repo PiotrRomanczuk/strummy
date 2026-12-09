@@ -13,6 +13,7 @@ import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroDeleteButton } from './SongHero.DeleteButton';
 import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
+import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 
 type Props = {
   song: Song;
@@ -20,11 +21,13 @@ type Props = {
   canEdit?: boolean;
   /** Staff, or a student with the song in their repertoire: the song card (SNG-17) is theirs to open. */
   canOpenCard?: boolean;
+  /** Admin only: setSongOfTheWeek and its RLS refuse teachers. */
+  canSetSongOfTheWeek?: boolean;
 };
 
 const META_ITEM: React.CSSProperties = {
   fontFamily: 'var(--mono)',
-  fontSize: 9,
+  fontSize: 11,
   color: 'var(--ink-4)',
   textTransform: 'uppercase',
   letterSpacing: '.16em',
@@ -50,6 +53,7 @@ export const SongHero = async ({
   chordTokens,
   canEdit = false,
   canOpenCard = canEdit,
+  canSetSongOfTheWeek = false,
 }: Props) => {
   const t = await getTranslations('Songs');
   const duration = msToClock(song.duration_ms ?? null);
@@ -96,7 +100,7 @@ export const SongHero = async ({
         {canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <>
-            <SongOfTheWeekAdmin songId={song.id} />
+            {canSetSongOfTheWeek && <SongOfTheWeekAdmin songId={song.id} />}
             <SongHeroDeleteButton
               songId={song.id}
               songTitle={song.title ?? t('untitledFallback')}
@@ -185,6 +189,7 @@ export const SongHero = async ({
                 <span>{levelLabel(song.level, t)}</span>
               </>
             )}
+            {!song.level && canEdit && <SongHeroSuggestedLevel songId={song.id} />}
             {song.release_year != null && (
               <>
                 <span>·</span>
@@ -254,7 +259,7 @@ export const SongHero = async ({
                       key={tag}
                       style={{
                         fontFamily: 'var(--mono)',
-                        fontSize: 10,
+                        fontSize: 11,
                         padding: '4px 9px',
                         background: 'var(--paper)',
                         border: '1px solid var(--rule)',

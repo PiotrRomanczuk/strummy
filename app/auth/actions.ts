@@ -1,12 +1,10 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { headers } from 'next/headers';
 import { checkAuthRateLimit } from '@/lib/auth/rate-limiter';
-import { SignInSchema, SignUpSchema } from '@/schemas/AuthSchema';
-import { isDisposableEmail } from '@/lib/auth/disposable-email-checker';
-import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
+import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
+import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import {
   checkAccountLockout,
   incrementFailedAttempts,
@@ -25,7 +23,18 @@ import {
   logSignupSuccess,
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
-import { logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
+
+// No address in any message or context: the auth_events log keeps who tried.
+const log = createLogger('auth');
+
+/**
+ * What the forms show when the auth provider fails in a way they have no
+ * message for. The provider's own text goes to the logs, never to the page
+ * (`docs/BACKEND_STANDARDS.md` rule 5); the forms translate this sentence
+ * (`components/auth/auth-messages.helpers.ts`).
+ */
+const UNEXPECTED_ERROR = 'An unexpected error occurred';
 
 async function getClientIdentifier(email: string): Promise<string> {
   const headersList = await headers();
@@ -53,7 +62,7 @@ export async function signIn(email: string, password: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'login');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for login: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'signIn' });
     logSigninRateLimited(email);
     return rateLimitError('login', rateLimit.retryAfter!);
   }
@@ -92,7 +101,7 @@ export async function signIn(email: string, password: string) {
         emailNotConfirmed: true,
       };
     }
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   if (data.user) {
@@ -104,48 +113,14 @@ export async function signIn(email: string, password: string) {
     return { success: true };
   }
 
-  return { error: 'An unexpected error occurred' };
+  return { error: UNEXPECTED_ERROR };
 }
 
-/**
- * Registration is closed to strangers, but NOT to people a teacher has already
- * added.
- *
- * There are two ways a student gets an account, and only one of them is an
- * invitation email. The other is the shadow claim: a teacher creates the
- * student as a profile with no auth user, the student registers with that same
- * address, and `handle_new_user` links the two — carrying their existing
- * lessons and repertoire across (migration 20260727110000).
- *
- * Closing sign-up outright killed that second path, which is a regression, not
- * a feature: it is not self-service registration, because it only works for an
- * address the teacher entered first. So the gate is "is someone expecting
- * you?" rather than "are you allowed to register?".
- *
- * The check runs with the admin client on purpose — an anonymous caller cannot
- * see shadow profiles under RLS, which is the point.
- */
-async function findClaimableProfile(email: string): Promise<boolean> {
-  const admin = createAdminClient();
-  // Two exact lookups: the address is untrusted form input, and inside an
-  // `.or()` filter a `,` or `)` in it would change which rows match.
-  const lookups = await Promise.all(
-    (['invite_email', 'email'] as const).map((column) =>
-      admin.from('profiles').select('id').eq(column, email).is('user_id', null).limit(1)
-    )
-  );
-  const error = lookups.find((result) => result.error)?.error;
-  const data = lookups.flatMap((result) => result.data ?? []);
-
-  if (error) {
-    // Fail closed. An unreadable profiles table must not become an open door.
-    logger.error('[Auth] Claimable-profile lookup failed; refusing sign-up', {
-      message: error.message,
-    });
-    return false;
+function signUpErrorMessage(message: string): string {
+  if (message.includes('already registered') || message.includes('already been registered')) {
+    return 'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.';
   }
-
-  return (data?.length ?? 0) > 0;
+  return UNEXPECTED_ERROR;
 }
 
 export async function signUp(
@@ -155,35 +130,22 @@ export async function signUp(
   password: string,
   confirmPassword: string
 ) {
-  // Invite-only beta: nobody registers unless a teacher already added them.
-  if (!(await findClaimableProfile(email))) {
-    logger.warn('[Auth] Blocked sign-up with no profile awaiting it', { email });
-    return { error: SIGNUP_CLOSED_ERROR };
-  }
-
-  const parsed = SignUpSchema.safeParse({
-    firstName,
-    lastName,
-    email,
-    password,
-    confirmPassword,
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
-  if (isDisposableEmail(email)) {
-    return {
-      error: 'Disposable email addresses are not allowed. Please use a permanent email address.',
-    };
-  }
+  // Shape first (no database), then the rate limit, then the lookup: a flood of
+  // well-formed requests never reaches the profile lookup, and a typo does not
+  // spend one of the caller's sign-up attempts.
+  const input = { firstName, lastName, email, password, confirmPassword };
+  const invalid = validateSignUpInput(input);
+  if (invalid) return invalid;
 
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for signup: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'signUp' });
     return rateLimitError('sign-up', rateLimit.retryAfter!);
   }
+
+  const refusal = await checkSignUpGate(input);
+  if (refusal) return refusal;
 
   logSignupAttempt(email);
 
@@ -201,16 +163,7 @@ export async function signUp(
 
   if (error) {
     logSignupFailure(email, error.message);
-    if (
-      error.message.includes('already registered') ||
-      error.message.includes('already been registered')
-    ) {
-      return {
-        error:
-          'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.',
-      };
-    }
-    return { error: error.message };
+    return { error: signUpErrorMessage(error.message) };
   }
 
   // Shadow user detection: identities array is empty for admin-created accounts
@@ -229,15 +182,20 @@ export async function signUp(
     return { success: true };
   }
 
-  return { error: 'An unexpected error occurred' };
+  return { error: UNEXPECTED_ERROR };
 }
 
 export async function resendVerificationEmail(email: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
   if (!rateLimit.allowed) {
-    logger.warn(`[Auth] Rate limit exceeded for resend email: ${email}`);
+    log.warn('Rate limit exceeded', { action: 'resendVerificationEmail' });
     return rateLimitError('resend', rateLimit.retryAfter!);
+  }
+
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
   }
 
   const supabase = await createClient();
@@ -248,7 +206,7 @@ export async function resendVerificationEmail(email: string) {
 
   if (error) {
     logResendVerification(email, false, error.message);
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   logResendVerification(email, true);
@@ -260,10 +218,16 @@ export async function resetPassword(email: string) {
   const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
 
   if (!rateLimit.allowed) {
-    logger.warn(
-      `[Auth] Rate limit exceeded for password reset: ${email}, retry after ${rateLimit.retryAfter}s`
-    );
+    log.warn('Rate limit exceeded', {
+      action: 'resetPassword',
+      retryAfter: rateLimit.retryAfter,
+    });
     return rateLimitError('password reset', rateLimit.retryAfter!);
+  }
+
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
   }
 
   const supabase = await createClient();
@@ -271,7 +235,9 @@ export async function resetPassword(email: string) {
   const origin = headersList.get('origin') || process.env.NEXT_PUBLIC_SITE_URL;
 
   if (!origin) {
-    logger.error('[Auth] Could not determine origin for password reset redirect');
+    log.error('Could not determine origin for password reset redirect', undefined, {
+      action: 'resetPassword',
+    });
     return { error: 'Configuration error: Could not determine site origin' };
   }
 
@@ -282,9 +248,9 @@ export async function resetPassword(email: string) {
   });
 
   if (error) {
-    logger.error(`[Auth] Password reset failed for ${email}`, error);
+    log.error('Password reset failed', error, { action: 'resetPassword' });
     logPasswordResetFailed(email, error.message);
-    return { error: error.message };
+    return { error: UNEXPECTED_ERROR };
   }
 
   logPasswordResetRequested(email);

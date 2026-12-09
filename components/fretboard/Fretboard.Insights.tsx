@@ -69,7 +69,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                 style={{
                   display: 'block',
                   fontFamily: 'var(--mono)',
-                  fontSize: 9,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   letterSpacing: '.08em',
                 }}
@@ -88,7 +88,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                 }}
               >
                 {formatNote(chord.root, fb.useFlats)}
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                   {chord.quality}
                 </span>
               </span>

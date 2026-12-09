@@ -34,7 +34,7 @@ export function ChordList({
         <span key={`${chord}-${i}`} className="inline-flex flex-col gap-0.5">
           <ChordChip name={chord} names={names} />
           {degrees && (
-            <span className="text-center font-mono text-[10.5px] text-[var(--ink-4)]">
+            <span className="text-center font-mono text-[11px] text-[var(--ink-4)]">
               {degrees[i]}
             </span>
           )}
