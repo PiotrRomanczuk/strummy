@@ -181,6 +181,8 @@ export const SongDetail = async ({
         song={song}
         canEdit={canEdit}
         canOpenCard={canSeeProduction || viewerEntry !== null}
+        studentCount={stats.assignedTo}
+        canSetSongOfTheWeek={admin !== null}
       />
 
       {overview}

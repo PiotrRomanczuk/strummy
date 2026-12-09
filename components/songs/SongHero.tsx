@@ -19,6 +19,8 @@ type Props = {
   canOpenCard?: boolean;
   /** How many students have the song in their repertoire; the delete dialog says so. */
   studentCount?: number;
+  /** Admin only: setSongOfTheWeek and its RLS refuse teachers. */
+  canSetSongOfTheWeek?: boolean;
 };
 
 /**
@@ -30,6 +32,7 @@ export const SongHero = async ({
   canEdit = false,
   canOpenCard = canEdit,
   studentCount,
+  canSetSongOfTheWeek = false,
 }: Props) => {
   const t = await getTranslations('Songs');
   const d = await getTranslations('Songs.detailPage');
@@ -94,7 +97,12 @@ export const SongHero = async ({
         {canEdit && <SongHeroEditLink songId={song.id} />}
         {canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
-          <SongHeroHeaderActions songId={song.id} songTitle={title} studentCount={studentCount} />
+          <SongHeroHeaderActions
+            songId={song.id}
+            songTitle={title}
+            studentCount={studentCount}
+            canSetSongOfTheWeek={canSetSongOfTheWeek}
+          />
         )}
       </div>
     </header>

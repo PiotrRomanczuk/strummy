@@ -17,10 +17,21 @@ import { useDuplicateSong } from './SongHero.useDuplicateSong';
 import { SongHeroDeleteDialog } from './SongHero.DeleteDialog';
 import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
 
-type Props = { songId: string; songTitle: string; studentCount?: number };
+type Props = {
+  songId: string;
+  songTitle: string;
+  studentCount?: number;
+  /** Admin only: setSongOfTheWeek and its RLS refuse teachers. */
+  canSetSongOfTheWeek?: boolean;
+};
 
 /** Staff-only "More" menu of the song header: the rare actions — duplicate, song of the week, delete. */
-export const SongHeroHeaderActions = ({ songId, songTitle, studentCount }: Props) => {
+export const SongHeroHeaderActions = ({
+  songId,
+  songTitle,
+  studentCount,
+  canSetSongOfTheWeek = false,
+}: Props) => {
   const t = useTranslations('Songs');
   const d = useTranslations('Songs.detailPage');
   const [isWeekOpen, setIsWeekOpen] = useState(false);
@@ -44,9 +55,11 @@ export const SongHeroHeaderActions = ({ songId, songTitle, studentCount }: Props
           >
             {t('duplicateShort')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setIsWeekOpen(true)}>
-            {t('setSongOfTheWeek')}
-          </DropdownMenuItem>
+          {canSetSongOfTheWeek && (
+            <DropdownMenuItem onSelect={() => setIsWeekOpen(true)}>
+              {t('setSongOfTheWeek')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -57,7 +70,9 @@ export const SongHeroHeaderActions = ({ songId, songTitle, studentCount }: Props
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <SongOfTheWeekAdmin songId={songId} open={isWeekOpen} onOpenChange={setIsWeekOpen} />
+      {canSetSongOfTheWeek && (
+        <SongOfTheWeekAdmin songId={songId} open={isWeekOpen} onOpenChange={setIsWeekOpen} />
+      )}
       <SongHeroDeleteDialog
         songId={songId}
         songTitle={songTitle}

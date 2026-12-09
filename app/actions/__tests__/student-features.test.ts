@@ -46,6 +46,14 @@ describe('setStudentFeature', () => {
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
+  it('refuses a demo account before writing', async () => {
+    mockRoles.mockResolvedValue({ ...staff, isDevelopment: true });
+    await expect(setStudentFeature(input(true))).resolves.toEqual({
+      error: 'This action is not available on test accounts',
+    });
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
   it('refuses a signed-out caller', async () => {
     mockRoles.mockResolvedValue({ user: null });
     await expect(setStudentFeature(input(true))).resolves.toEqual({ error: 'Unauthorized' });

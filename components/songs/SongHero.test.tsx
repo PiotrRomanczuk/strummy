@@ -17,6 +17,7 @@ jest.mock('@/lib/services/song-timing-queries', () => ({
 }));
 
 const SONG = { id: 'song-abc', title: 'Wonderwall' } as Song;
+const SOTW = /Song of the Week/i;
 
 describe('SongHero — edit link gating', () => {
   it('renders no "Edit song" link when canEdit is omitted (students)', async () => {
@@ -73,5 +74,18 @@ describe('SongHero — delete button gating', () => {
     unmount();
     await renderServerTree(<SongHero song={SONG} canOpenCard />);
     expect(screen.getByRole('link', { name: /Song card/ })).toBeInTheDocument();
+  });
+
+  it('leaves song of the week out of More for a teacher', async () => {
+    await renderServerTree(<SongHero song={SONG} canEdit />);
+    await userEvent.click(screen.getByRole('button', { name: /More/ }));
+    expect(screen.getByRole('menuitem', { name: 'Delete song' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: SOTW })).not.toBeInTheDocument();
+  });
+
+  it('puts song of the week in More for an admin', async () => {
+    await renderServerTree(<SongHero song={SONG} canEdit canSetSongOfTheWeek />);
+    await userEvent.click(screen.getByRole('button', { name: /More/ }));
+    expect(screen.getByRole('menuitem', { name: SOTW })).toBeInTheDocument();
   });
 });
