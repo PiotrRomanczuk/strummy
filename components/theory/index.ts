@@ -5,6 +5,7 @@ export { CourseDetailMore } from './CourseDetail.More';
 export { CourseDetailChapters } from './CourseDetail.Chapters';
 export { TheoryLevelBadge } from './TheoryLevelBadge';
 export { ChapterReader } from './ChapterReader';
+export { ChapterContent } from './ChapterContent';
 export { CourseForm } from './CourseForm';
 export { CourseListSkeleton } from './CourseList.Skeleton';
 export type {
