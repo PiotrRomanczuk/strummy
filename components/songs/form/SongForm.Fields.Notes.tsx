@@ -34,6 +34,7 @@ export const SongFormFieldsNotes = ({ notes, notesError, pending, songData, onNo
     <Field
       label={t('formLabelTeachingNotes')}
       error={notesError}
+      hint={`${notes.length} / 4000`}
       labelAction={
         SHOW_AI_FEATURES ? (
           <SongNotesAI
