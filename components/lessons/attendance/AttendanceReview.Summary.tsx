@@ -9,7 +9,7 @@ type Props = {
   who: (row: StudentAttendance) => string;
 };
 
-const TEMPLATE = '1fr 90px 110px 120px';
+const TEMPLATE = 'minmax(0, 1fr) 32px 40px 48px';
 
 /** Per-student counts for the month: held, not held, still to confirm. */
 export async function AttendanceReviewSummary({ rows, who }: Props) {
