@@ -3728,7 +3728,10 @@
     "familyPriceListTitle": "Karnety",
     "familyPriceListHint": "Ceny dla Ciebie. Karnet wystawia nauczyciel — pojawi się wtedy w „Do zapłaty”.",
     "familyEmpty": "Nauczyciel nie prowadzi jeszcze rozliczeń w Strummy. Gdy wystawi pierwszy karnet, zobaczysz go tutaj.",
-    "familySelf": "Ja"
+    "familySelf": "Ja",
+    "familyBalanceEyebrow": "Saldo · lekcje w karnecie",
+    "familyEmptyTitle": "Nauczyciel nie prowadzi rozliczeń",
+    "familyPayNewTab": "otwiera się w nowej karcie"
   },
   "Lab": {
     "title": "Lab",

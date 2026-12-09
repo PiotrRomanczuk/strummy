@@ -1,8 +1,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Card, CardHeader } from '@/components/dashboard/DashboardPrimitives';
 import type { PriceListItem } from '@/lib/services/billing/family-billing-queries';
 import { formatPln } from '@/lib/services/billing/package-price';
+
+import { FamilyBillingCard } from './FamilyBilling.Card';
+import { BILLING_ROW } from './family-billing.styles';
 
 type Props = { priceList: PriceListItem[] };
 
@@ -13,11 +15,10 @@ export const FamilyBillingPriceList = ({ priceList }: Props) => {
   if (priceList.length === 0) return null;
 
   return (
-    <Card>
-      <CardHeader eyebrow={t('familyPriceListEyebrow')} title={t('familyPriceListTitle')} />
-      <ul className="m-0 list-none divide-y divide-[var(--rule-2)] p-0">
+    <FamilyBillingCard title={t('familyPriceListEyebrow')} aside={t('familyPriceListTitle')}>
+      <ul className="m-0 list-none p-0">
         {priceList.map((item) => (
-          <li key={item.id} className="flex items-baseline justify-between gap-4 px-6 py-3">
+          <li key={item.id} className={`${BILLING_ROW} !flex-row items-baseline justify-between`}>
             <span className="min-w-0 text-sm text-[var(--ink-2)]">
               {item.name} · {t('packageLessons', { count: item.lessonCount })}
             </span>
@@ -27,7 +28,9 @@ export const FamilyBillingPriceList = ({ priceList }: Props) => {
           </li>
         ))}
       </ul>
-      <p className="px-6 pb-5 pt-1 text-xs text-[var(--ink-4)]">{t('familyPriceListHint')}</p>
-    </Card>
+      <p className="m-0 border-t border-[var(--rule)] px-[18px] py-2.5 text-[13px] text-[var(--ink-4)]">
+        {t('familyPriceListHint')}
+      </p>
+    </FamilyBillingCard>
   );
 };
