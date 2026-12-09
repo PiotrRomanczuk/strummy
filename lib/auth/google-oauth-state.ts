@@ -35,6 +35,23 @@ export function oauthStateCookieOptions(isHttps: boolean, maxAge = MAX_AGE_SECON
   };
 }
 
+/**
+ * The cookie holds `<auth user id>.<state>`, so a flow belongs to the account
+ * that started it: the callback completes it only for that same account.
+ * Neither part contains a `.` (uuid, base64url).
+ */
+export function oauthStateCookieValue(authUserId: string, state: string): string {
+  return `${authUserId}.${state}`;
+}
+
+export function parseOAuthStateCookie(
+  value: string | null | undefined
+): { owner: string; state: string } | null {
+  const dot = value ? value.indexOf('.') : -1;
+  if (!value || dot <= 0 || dot === value.length - 1) return null;
+  return { owner: value.slice(0, dot), state: value.slice(dot + 1) };
+}
+
 /** Constant-time comparison; a missing value on either side never matches. */
 export function isOAuthStateValid(
   fromQuery: string | null | undefined,
