@@ -2020,9 +2020,6 @@
   "Repertoire": {
     "pageTitle": "Repertuar",
     "chordMapLink": "Mapa akordów →",
-    "subtitleSingular": "{count} utwór w Twoim repertuarze",
-    "subtitlePlural": "{count} utworów w Twoim repertuarze",
-    "emptyState": "Twój repertuar jest pusty. Utwory pojawią się tutaj, gdy nauczyciel je przypisze.",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
     "notesLabel": "Moje notatki",
@@ -2041,8 +2038,16 @@
     "sortRecent": "Ostatnio ćwiczone",
     "sortTitle": "Tytuł",
     "sortStage": "Etap",
-    "subtitleFiltered": "{shown} z {total} utworów",
-    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów."
+    "subtitleFiltered": "{shown} z {total} {total, plural, one {utworu} other {utworów}}",
+    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów.",
+    "subtitle": "{count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworów}} w Twoim repertuarze",
+    "emptyTitle": "Twój repertuar jest pusty",
+    "emptyBody": "Utwory pojawią się tutaj, gdy nauczyciel je przypisze albo gdy wybierzesz „Chcę się nauczyć” w bibliotece.",
+    "libraryButton": "Biblioteka utworów",
+    "clearFilters": "Wyczyść filtry",
+    "toggleNotes": "Notatki",
+    "sortAriaLabel": "Sortuj repertuar",
+    "saveError": "Nie udało się zapisać notatki. Spróbuj ponownie."
   },
   "Practice": {
     "pageTitle": "Ćwiczenia",
@@ -3416,7 +3421,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3432,7 +3440,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
