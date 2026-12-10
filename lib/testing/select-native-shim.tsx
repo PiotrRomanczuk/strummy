@@ -2,7 +2,8 @@
  * Test-only stand-in for `@/components/ui/select` (Radix): a native <select>
  * with the same props, for jsdom suites where the Radix Select cannot open
  * (inside a Radix Dialog it loops until the heap runs out). Use with
- * `jest.mock('@/components/ui/select', () => jest.requireActual('@/lib/testing/select-native-shim'))`,
+ * `import * as mockNativeSelect from '@/lib/testing/select-native-shim'` (before the
+ * component under test) and `jest.mock('@/components/ui/select', () => mockNativeSelect)`,
  * then `user.selectOptions(field, value)`. The trigger's `id` and aria props land
  * on the <select>, so `getByLabelText` keeps working.
  */

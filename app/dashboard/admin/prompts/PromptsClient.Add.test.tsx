@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { createPromptTemplate, type PromptTemplateRow } from '@/app/actions/admin/prompts';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+// Imported before PromptsClient so the select mock below can hand it out.
+import * as mockNativeSelect from '@/lib/testing/select-native-shim';
 import { PromptsClient } from './PromptsClient';
 import { validateAddForm, EMPTY_ADD_FORM } from './prompts-add.helpers';
 
@@ -12,7 +14,7 @@ jest.mock('@/app/actions/admin/prompts', () => ({
 }));
 // Radix Select opened inside the Radix Dialog loops forever in jsdom (heap
 // exhaustion), so this suite swaps it for a native <select> with the same props.
-jest.mock('@/components/ui/select', () => jest.requireActual('@/lib/testing/select-native-shim'));
+jest.mock('@/components/ui/select', () => mockNativeSelect);
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
 
 const createMock = createPromptTemplate as jest.Mock;
