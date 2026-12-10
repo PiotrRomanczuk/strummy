@@ -12,7 +12,7 @@ interface ListPageHeaderAction {
 
 interface ListPageHeaderProps {
   title: string;
-  /** Small mono line above the title. */
+  /** Mono kicker above the title. */
   eyebrow?: string;
   /** Text, or a node (a meta line with icons); a string keeps the default look. */
   subtitle?: React.ReactNode;
@@ -76,7 +76,7 @@ function HeaderTitle({
   return (
     <>
       {eyebrow && (
-        <div className="font-mono text-[11px] uppercase tracking-[.16em] text-muted-foreground">
+        <div className="mb-1 font-mono text-[11px] tracking-[.16em] text-muted-foreground uppercase">
           {eyebrow}
         </div>
       )}
