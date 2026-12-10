@@ -5,7 +5,7 @@ import type { PracticeSessionWithSong, PracticeTotals } from '@/app/actions/prac
 
 import { PracticeHistory } from './Practice.History';
 import { PracticeLoadError } from './Practice.LoadError';
-import { PracticeLogForm, type RepertoireSongOption } from './PracticeLogForm';
+import { PracticeLogForm, type RepertoireSongOption } from './log-form/PracticeLogForm';
 import { durationParts } from './practice-format.helpers';
 
 interface PracticeProps {

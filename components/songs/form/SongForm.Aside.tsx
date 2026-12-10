@@ -11,7 +11,7 @@ export const SongFormAside = ({ form }: { form: SongFormState }) => {
   const t = useTranslations('Songs');
   const { values: v, counts } = form;
   return (
-    <aside className="ui-song-aside self-start md:sticky md:top-0">
+    <aside className="ui-song-aside self-start max-md:hidden md:sticky md:top-0">
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="mb-2 font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
           {t('formPreviewTitle')}

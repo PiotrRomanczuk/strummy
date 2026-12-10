@@ -158,7 +158,10 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     await expect(page.getByRole('button', { name: 'Log practice' })).toBeVisible({
       timeout: 30_000,
     });
-    await page.locator('button:has-text("10m")').click();
+    await page
+      .getByRole('group', { name: /Duration|Czas trwania/ })
+      .getByRole('button', { name: '10', exact: true })
+      .click();
     await page.locator('#practice-song').click();
     await page.getByRole('option', { name: new RegExp(SONG) }).click();
     await page.locator('textarea#practice-notes').fill(`Flow F07 logged ${RUN}`);

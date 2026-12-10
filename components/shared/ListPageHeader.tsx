@@ -11,9 +11,9 @@ interface ListPageHeaderAction {
 
 interface ListPageHeaderProps {
   title: string;
-  /** Mono label above the title ("Uczeń · ćwiczenia"). */
+  /** Mono kicker above the title. */
   eyebrow?: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   count?: number;
   countLabel?: string;
   action?: ListPageHeaderAction;
@@ -32,10 +32,10 @@ export function ListPageHeader({
   const Icon = action?.icon ?? Plus;
 
   return (
-    <div className="flex items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <div className="mb-1.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.12em] text-[var(--ink-4)]">
+          <div className="mb-1 font-mono text-[11px] tracking-[.16em] text-muted-foreground uppercase">
             {eyebrow}
           </div>
         )}
