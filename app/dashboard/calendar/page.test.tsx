@@ -1,7 +1,8 @@
 /** Calendar page: integration cards (Google Calendar, Spotify) are staff-only. */
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import CalendarPage from './page';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -11,19 +12,22 @@ jest.mock('next/font/google', () => {
   return { Fraunces: font, Geist: font, Geist_Mono: font };
 });
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }));
-jest.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => key,
-}));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('@/lib/services/lessons-queries', () => ({
   getLessonsInRange: jest.fn().mockResolvedValue([]),
 }));
 let mockGoogleRow: { user_id: string } | null = null;
+let mockWebhookRows: { id: string }[] = [];
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn().mockResolvedValue({
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
-        eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mockGoogleRow }) }) }),
+        eq: () => ({
+          eq: () =>
+            table === 'webhook_subscriptions'
+              ? { gt: () => ({ limit: async () => ({ data: mockWebhookRows }) }) }
+              : { maybeSingle: async () => ({ data: mockGoogleRow }) },
+        }),
       }),
     }),
   }),
@@ -36,15 +40,17 @@ jest.mock('@/components/lessons/MonthCalendar', () => ({ MonthCalendar: () => <d
 jest.mock('@/components/lessons/attendance/AttendanceReview', () => ({
   AttendanceReview: () => <div />,
 }));
-jest.mock('@/components/lessons/integrations/HistoricalCalendarSync', () => ({
-  HistoricalCalendarSync: () => <div />,
-}));
-jest.mock('@/components/lessons/integrations/CalendarWebhookControl', () => ({
-  CalendarWebhookControl: () => <div />,
-}));
-jest.mock('@/components/settings/IntegrationsSection', () => ({
-  IntegrationsSection: ({ pendingConflictsCount }: { pendingConflictsCount: number | null }) => (
-    <div data-testid="integrations">{String(pendingConflictsCount)}</div>
+jest.mock('@/components/lessons/integrations/CalendarIntegrations', () => ({
+  CalendarIntegrations: ({
+    pendingConflictsCount,
+    isWebhookEnabled,
+  }: {
+    pendingConflictsCount: number | null;
+    isWebhookEnabled: boolean;
+  }) => (
+    <div data-testid="integrations" data-webhook={String(isWebhookEnabled)}>
+      {String(pendingConflictsCount)}
+    </div>
   ),
 }));
 
@@ -56,24 +62,30 @@ const renderAs = async (roles: { isTeacher: boolean; isAdmin: boolean; isStudent
     profileId: 'p-1',
     ...roles,
   } as unknown as Awaited<ReturnType<typeof getUserWithRolesSSR>>);
-  render(await CalendarPage({ searchParams: Promise.resolve({}) }));
+  await renderServerTree(await CalendarPage({ searchParams: Promise.resolve({}) }));
 };
 
-describe('CalendarPage integrations', () => {
+describe('CalendarPage', () => {
   it('hides the integration cards from a student', async () => {
     await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
     expect(screen.queryByTestId('integrations')).not.toBeInTheDocument();
-    expect(screen.queryByText('connectPrompt')).not.toBeInTheDocument();
   });
 
   beforeEach(() => {
     mockGoogleRow = null;
+    mockWebhookRows = [];
     mockCountPendingConflicts.mockReset();
   });
 
   it('shows them to a teacher', async () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(screen.getByTestId('integrations')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New lesson' })).toBeInTheDocument();
+  });
+
+  it('gives a student no "new lesson" action', async () => {
+    await renderAs({ isTeacher: false, isAdmin: false, isStudent: true });
+    expect(screen.queryByRole('link', { name: 'New lesson' })).not.toBeInTheDocument();
   });
 
   it('does not count conflicts without a Google connection', async () => {
@@ -88,5 +100,20 @@ describe('CalendarPage integrations', () => {
     await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
     expect(mockCountPendingConflicts).toHaveBeenCalledWith(expect.anything(), 'p-1');
     expect(screen.getByTestId('integrations')).toHaveTextContent('3');
+  });
+
+  it('starts the sync switch on when an active channel exists', async () => {
+    mockGoogleRow = { user_id: 'auth-1' };
+    mockWebhookRows = [{ id: 'sub-1' }];
+    mockCountPendingConflicts.mockResolvedValue(0);
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(screen.getByTestId('integrations')).toHaveAttribute('data-webhook', 'true');
+  });
+
+  it('starts the sync switch off without an active channel', async () => {
+    mockGoogleRow = { user_id: 'auth-1' };
+    mockCountPendingConflicts.mockResolvedValue(0);
+    await renderAs({ isTeacher: true, isAdmin: false, isStudent: false });
+    expect(screen.getByTestId('integrations')).toHaveAttribute('data-webhook', 'false');
   });
 });

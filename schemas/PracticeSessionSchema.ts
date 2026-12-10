@@ -3,21 +3,22 @@ import * as z from 'zod';
 /**
  * Input schema for logging a practice session.
  * song_id is optional (student might practice general technique).
+ * The messages are Polish: `logPracticeSession` returns them as the text the form shows (#2897).
  */
 export const PracticeSessionInputSchema = z.object({
-  song_id: z.string().uuid('Invalid song ID').optional(),
+  song_id: z.string().uuid('Nieprawidłowy utwór').optional(),
   duration_minutes: z
     .number()
-    .int('Duration must be a whole number')
-    .min(1, 'Duration must be at least 1 minute')
-    .max(480, 'Duration cannot exceed 8 hours'),
+    .int('Czas musi być liczbą całkowitą')
+    .min(1, 'Czas musi wynosić co najmniej 1 minutę')
+    .max(480, 'Czas nie może przekraczać 8 godzin'),
   bpm_practiced: z
     .number()
-    .int('BPM must be a whole number')
-    .min(20, 'BPM must be at least 20')
-    .max(300, 'BPM cannot exceed 300')
+    .int('Tempo (BPM) musi być liczbą całkowitą')
+    .min(20, 'Tempo (BPM) musi wynosić co najmniej 20')
+    .max(300, 'Tempo (BPM) nie może przekraczać 300')
     .optional(),
-  notes: z.string().max(500, 'Notes cannot exceed 500 characters').optional(),
+  notes: z.string().max(500, 'Notatka może mieć najwyżej 500 znaków').optional(),
 });
 
 export type PracticeSessionInput = z.infer<typeof PracticeSessionInputSchema>;

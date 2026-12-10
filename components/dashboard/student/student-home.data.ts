@@ -58,7 +58,7 @@ export async function loadStudentHome(profileId: string, now: Date) {
     agoBySong,
     activity,
     achievements: {
-      featured: featuredAchievements(achievements),
+      featured: featuredAchievements(achievements, 3),
       unlocked: achievements.filter((a) => a.isUnlocked).length,
       total: achievements.length,
     },
