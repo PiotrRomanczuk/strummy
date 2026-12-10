@@ -6,7 +6,6 @@ import type { TaskRow } from '@/app/actions/tasks';
 import { updateTask, createTask, deleteTask } from '@/app/actions/tasks';
 
 type TaskStatus = Database['public']['Enums']['task_status'];
-type TaskPriority = Database['public']['Enums']['task_priority'];
 
 type Props = {
   initialTasks: TaskRow[];
@@ -20,14 +19,19 @@ export const TaskBoard = ({ initialTasks }: Props) => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
 
   const handleStatusChange = async (id: string, newStatus: TaskStatus) => {
-    // Optimistic update
+    const before = tasks;
+    // Optimistic update; the server row (or the previous list) wins afterwards.
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status: newStatus } : t)));
-    await updateTask(id, { status: newStatus });
+    const result = await updateTask(id, { status: newStatus });
+    if ('error' in result) setTasks(before);
+    else setTasks((prev) => prev.map((t) => (t.id === id ? result.task : t)));
   };
 
   const handleDelete = async (id: string) => {
+    const before = tasks;
     setTasks((prev) => prev.filter((t) => t.id !== id));
-    await deleteTask(id);
+    const result = await deleteTask(id);
+    if ('error' in result) setTasks(before);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -38,18 +42,9 @@ export const TaskBoard = ({ initialTasks }: Props) => {
     setNewTaskTitle('');
     setIsAdding(false);
 
-    // We don't have the ID optimistically, so we just wait for the server action
-    // and rely on revalidatePath to refresh the page, but since we use local state,
-    // we need to either fetch again or just let Server Components re-render.
-    // For simplicity, we just trigger a page reload since revalidatePath is called in action.
-    await createTask({
-      title,
-      status: 'OPEN' satisfies TaskStatus,
-      priority: 'MEDIUM' satisfies TaskPriority,
-      description: null,
-      due_date: null,
-    });
-    window.location.reload();
+    // The action returns the created row, so no reload is needed.
+    const result = await createTask({ title, status: 'OPEN', priority: 'MEDIUM' });
+    if (!('error' in result)) setTasks((prev) => [result.task, ...prev]);
   };
 
   return (

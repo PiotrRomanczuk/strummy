@@ -1,4 +1,4 @@
-import { practiceStreak } from '@/components/users/student-detail-stats.helpers';
+import { practiceStreak } from '@/components/users/student-detail/practice/student-detail-stats.helpers';
 import { getStudentPracticeHistory } from '@/lib/services/student-health-queries';
 import {
   getLessonHomework,
@@ -58,7 +58,7 @@ export async function loadStudentHome(profileId: string, now: Date) {
     agoBySong,
     activity,
     achievements: {
-      featured: featuredAchievements(achievements),
+      featured: featuredAchievements(achievements, 3),
       unlocked: achievements.filter((a) => a.isUnlocked).length,
       total: achievements.length,
     },
