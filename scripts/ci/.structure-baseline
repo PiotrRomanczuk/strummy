@@ -72,7 +72,7 @@ C2 lib/animations
 C2 lib/calendar
 C2 lib/lessons
 C22 components/dashboard/admin/AIConversationHistory.tsx
-C24 components/assignments/create/useAssignmentFormSubmit.ts:79:        document.getElementById(firstInvalid)?.focus();
+C24 components/assignments/create/useAssignmentFormSubmit.ts:88:        document.getElementById(firstInvalid)?.focus();
 C24 components/shared/FullScreenSearchPicker.tsx:66:    document.body.style.overflow = 'hidden';
 C24 components/shared/FullScreenSearchPicker.tsx:69:      document.body.style.overflow = '';
 C24 hooks/useDatabaseStatus.helpers.ts:16:  document.cookie = `${COOKIE_NAME}=${type}; path=/; max-age=${COOKIE_MAX_AGE}`;
