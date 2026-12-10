@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 
 import { BillingBalance } from '@/components/billing/BillingBalance';
+import { StudentBillingBuyer } from '@/components/billing/invoice/StudentBillingBuyer';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 
-import { StudentBillingBuyer } from './StudentDetail.Billing.Buyer';
 import { StudentBillingLedger } from './StudentDetail.Billing.Ledger';
 import { StudentBillingPurchases } from './StudentDetail.Billing.Purchases';
 import { StudentBillingSell } from './StudentDetail.Billing.Sell';

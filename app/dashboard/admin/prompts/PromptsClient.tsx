@@ -1,113 +1,81 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import type { PromptTemplateRow } from '@/app/actions/admin/prompts';
-import { updatePromptTemplate, createPromptTemplate } from '@/app/actions/admin/prompts';
+import { Button } from '@/components/ui/button';
+import { PromptAddDialog } from './PromptsClient.AddDialog';
+import { PromptCard } from './PromptsClient.Card';
+import { groupByCategory } from './prompts.helpers';
 
 type Props = {
   initialPrompts: PromptTemplateRow[];
+  /** Page title block, rendered on the left of the add button. */
+  header: ReactNode;
 };
 
-export const PromptsClient = ({ initialPrompts }: Props) => {
+export const PromptsClient = ({ initialPrompts, header }: Props) => {
+  const t = useTranslations('AdminPrompts');
   const [prompts, setPrompts] = useState<PromptTemplateRow[]>(initialPrompts);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const groups = useMemo(() => groupByCategory(prompts), [prompts]);
 
-  const handleEdit = (prompt: PromptTemplateRow) => {
-    setEditingId(prompt.id);
-    setEditValue(prompt.prompt_template);
+  const handleSaved = (id: string, promptTemplate: string) => {
+    setPrompts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, prompt_template: promptTemplate } : p))
+    );
   };
 
-  const handleSave = async (id: string) => {
-    setIsSaving(true);
-    const res = await updatePromptTemplate(id, { prompt_template: editValue });
-    if (!res.error) {
-      setPrompts(prev => prev.map(p => p.id === id ? { ...p, prompt_template: editValue } : p));
-      setEditingId(null);
-    }
-    setIsSaving(false);
-  };
-
-  const handleCancel = () => {
-    setEditingId(null);
-    setEditValue('');
-  };
+  const handleCreated = (prompt: PromptTemplateRow) => setPrompts((prev) => [...prev, prompt]);
 
   return (
-    <div className="grid gap-6">
-      {prompts.map(prompt => (
-        <div key={prompt.id} className="bg-white dark:bg-slate-950 rounded-lg border p-6 shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h3 className="font-semibold text-lg flex items-center gap-2">
-                {prompt.name}
-                {prompt.is_system && (
-                  <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">System</span>
-                )}
-                {!prompt.is_active && (
-                  <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded">Inactive</span>
-                )}
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">{prompt.description}</p>
-            </div>
-            {editingId !== prompt.id && (
-              <button 
-                onClick={() => handleEdit(prompt)}
-                className="text-sm font-medium text-primary bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded transition-colors"
-              >
-                Edit
-              </button>
-            )}
-          </div>
-
-          {editingId === prompt.id ? (
-            <div className="mt-4">
-              <textarea
-                value={editValue}
-                onChange={e => setEditValue(e.target.value)}
-                className="w-full h-48 p-3 border rounded text-sm font-mono bg-slate-50 dark:bg-slate-900"
-                disabled={isSaving}
-              />
-              <div className="flex gap-2 mt-3">
-                <button 
-                  onClick={() => handleSave(prompt.id)}
-                  disabled={isSaving}
-                  className="bg-primary text-primary-foreground px-4 py-2 rounded text-sm font-medium"
-                >
-                  Save Changes
-                </button>
-                <button 
-                  onClick={handleCancel}
-                  disabled={isSaving}
-                  className="px-4 py-2 rounded text-sm border hover:bg-slate-50 dark:hover:bg-slate-900"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 p-4 rounded bg-slate-50 dark:bg-slate-900 border overflow-x-auto">
-              <pre className="text-sm font-mono whitespace-pre-wrap">{prompt.prompt_template}</pre>
-            </div>
-          )}
-
-          {prompt.variables && Object.keys(prompt.variables as object).length > 0 && (
-            <div className="mt-4 text-xs">
-              <strong className="text-slate-500">Variables: </strong>
-              <span className="text-slate-600 font-mono">
-                {Object.keys(prompt.variables as object).join(', ')}
-              </span>
-            </div>
-          )}
+    <>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        {header}
+        <Button onClick={() => setIsAddOpen(true)} className="shrink-0">
+          {t('add.button')}
+        </Button>
+      </div>
+      {prompts.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border py-12 text-center">
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+          <Button size="sm" className="mt-3" onClick={() => setIsAddOpen(true)}>
+            {t('add.button')}
+          </Button>
         </div>
-      ))}
-
-      {prompts.length === 0 && (
-        <div className="text-center py-12 border-2 border-dashed rounded-lg text-muted-foreground">
-          No prompt templates found.
-        </div>
+      ) : (
+        <PromptGroups groups={groups} onSaved={handleSaved} />
       )}
-    </div>
+      <PromptAddDialog open={isAddOpen} onOpenChange={setIsAddOpen} onCreated={handleCreated} />
+    </>
   );
 };
+
+function PromptGroups({
+  groups,
+  onSaved,
+}: {
+  groups: ReturnType<typeof groupByCategory>;
+  onSaved: (id: string, promptTemplate: string) => void;
+}) {
+  const t = useTranslations('AdminPrompts');
+  return (
+    <div className="grid gap-8">
+      {groups.map((group) => (
+        <section key={group.category} aria-labelledby={`prompt-group-${group.category}`}>
+          <h2
+            id={`prompt-group-${group.category}`}
+            className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground"
+          >
+            {t(`categories.${group.category}`)}
+          </h2>
+          <div className="grid gap-3">
+            {group.items.map((prompt) => (
+              <PromptCard key={prompt.id} prompt={prompt} onSaved={onSaved} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -15,6 +15,22 @@ components/<domain>/<feature>/        # directories are ALWAYS kebab-case
 └── feature.helpers.ts                # Support module: kebab-subject.role.ts
 ```
 
+**Sub-features get sub-directories** (owner decision 2026-12-09). A feature
+directory holds at most **15** modules (tests not counted). When a part of the
+feature has its own hook, helpers or several sub-components (a player, a
+progress panel, a save dialog), it moves into a kebab-case sub-directory and
+takes its hook, helpers and tests with it — hooks stay beside the component that
+uses them, never in a separate `hooks/` folder of the feature. App-wide hooks
+only live in `/hooks`. Enforced: `C26` in `npm run check:structure`.
+
+```
+components/songs/song-card/
+├── index.ts, SongCardView.tsx
+├── player/         SongCardView.Player.tsx, useCardPlayback.ts, useYouTubeClock.ts …
+├── progress/       SongCardProgress.tsx, useSongPartProgress.ts …
+└── save-exercise/  SongCardView.SaveExercise.tsx, useSaveExercise.ts …
+```
+
 ## File Naming (ONE convention — enforced by C6)
 
 Every file under `components/` matches exactly one of these five shapes. There
@@ -87,6 +103,8 @@ have accepted the drift; tightening the linter makes the rule true, and the
 ratchet keeps the jump in warnings (351 → 813) from turning into wallpaper.
 
 ## UI Components
+
+**Only shadcn components, used one way** (owner decision 2026-12-09): no raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<table>`/`<tr>`/`<td>`, `<details>`, `<progress>`, `<dialog>` outside `components/ui/`; lists through `DataList`, page titles through `ListPageHeader`/`FormPageHeader`, colour and size through component variants, no static inline `style`. Full contract: `docs/DESIGN_SYSTEM.md` "Component contract". **Enforced:** gates `ui-raw-element`, `ui-list-table`, `ui-page-title`, `ui-inline-style` in `npm run check:gates`.
 
 **Never guess at shadcn/ui component APIs or props.** When creating or modifying
 ANY UI component: if a shadcn MCP server is available in the session, query it

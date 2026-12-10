@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { cancelPackagePurchase, markPackagePurchasePaid } from '@/app/actions/billing-purchases';
+import { StudentBillingInvoice } from '@/components/billing/invoice/StudentBillingInvoice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
@@ -13,7 +14,6 @@ import { formatPln } from '@/lib/services/billing/package-price';
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import { MANUAL_PAYMENT_METHODS, type ManualPaymentMethod } from '@/schemas/BillingSchema';
 
-import { StudentBillingInvoice } from './StudentDetail.Billing.Invoice';
 import { Card, CardHeader, Empty } from './student-detail.shared';
 
 type Props = { purchases: StudentPurchase[] };
