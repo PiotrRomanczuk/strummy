@@ -4,6 +4,7 @@ import { useState, useCallback, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 interface ChatInputProps {
@@ -40,7 +41,7 @@ export function ChatInput({ onSend, isDisabled, className }: ChatInputProps) {
         className
       )}
     >
-      <input
+      <Input
         type="text"
         data-testid="ai-assistant-input"
         value={value}
@@ -49,7 +50,7 @@ export function ChatInput({ onSend, isDisabled, className }: ChatInputProps) {
         placeholder={t('chatInputPlaceholder')}
         aria-label={t('chatInputPlaceholder')}
         disabled={isDisabled}
-        className="h-11 min-w-0 grow rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3.5 text-sm text-[var(--ink)] outline-none transition-shadow placeholder:text-[var(--ink-4)] focus-visible:ring-2 focus-visible:ring-[var(--gold)] disabled:opacity-50"
+        className="h-11 grow"
       />
       <Button
         type="button"
