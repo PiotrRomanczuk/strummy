@@ -4115,7 +4115,10 @@
   "Billing": {
     "priceListEyebrow": "Price list",
     "priceListTitle": "Lesson packages",
-    "priceListEmpty": "You have no packages yet. Add the first one below.",
+    "emptyTitle": "You have no packages yet",
+    "emptyDescription": "Add the first one to start counting your students' lessons.",
+    "newPackage": "+ New package",
+    "editTitle": "Edit package",
     "packageLessons": "{count, plural, one {# lesson} other {# lessons}}",
     "packageInactive": "Off",
     "edit": "Edit",
@@ -4879,5 +4882,38 @@
       "aiStale": "Could not load the AI data. Previous result from {time}.",
       "retry": "Retry"
     }
+  },
+  "ImportLogs": {
+    "title": "Import logs",
+    "subtitle": "Recent attempts to add a song with the phone shortcut. Latest 100.",
+    "columns": {
+      "date": "Date",
+      "song": "Song",
+      "status": "Status",
+      "source": "Source",
+      "message": "Message"
+    },
+    "filter": {
+      "label": "Import status",
+      "all": "All",
+      "success": "Added",
+      "duplicate": "Duplicates",
+      "error": "Errors"
+    },
+    "status": {
+      "success": "Added",
+      "duplicate": "Duplicate",
+      "error": "Error"
+    },
+    "source": {
+      "shortcut": "shortcut",
+      "api": "API",
+      "debug-page": "test page"
+    },
+    "none": "—",
+    "empty": "No imports yet.",
+    "emptyFiltered": "No entries with this status.",
+    "loadError": "Could not load the import log.",
+    "retry": "Retry"
   }
 }
