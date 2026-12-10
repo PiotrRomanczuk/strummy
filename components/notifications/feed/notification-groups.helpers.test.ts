@@ -1,4 +1,4 @@
-import { countDigest, groupByDay, groupKeyFor } from './notifications.groups.helpers';
+import { countDigest, groupByDay, groupKeyFor } from './notification-groups.helpers';
 
 // Wed 2026-12-09 12:00 in Warsaw (UTC+1). The week started on Mon 2026-12-07.
 const NOW = new Date('2026-12-09T11:00:00Z');

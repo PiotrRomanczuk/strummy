@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { FilterChipRow } from '@/components/shared/ListFilters';
-import type { NotificationCategory } from './Notifications.KindIcon';
+import type { NotificationCategory } from '../Notifications.KindIcon';
 
 export type NotificationFilter = 'all' | NotificationCategory;
 

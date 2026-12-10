@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
 
 import type { InAppNotification } from '@/lib/services/in-app-notification-service';
-import type { DayGroup } from './notifications.groups.helpers';
-import { NotificationRowItem } from './Notifications.List.Row';
+import type { DayGroup } from './notification-groups.helpers';
+import { NotificationRowItem } from '../Notifications.List.Row';
 
 const GROUP_LABEL = { today: 'groupToday', week: 'groupWeek', older: 'groupOlder' } as const;
 

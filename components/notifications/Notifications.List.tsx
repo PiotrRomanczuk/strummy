@@ -11,19 +11,19 @@ import {
 } from '@/app/actions/in-app-notifications';
 import { DataList } from '@/components/shared/DataList';
 import type { InAppNotification } from '@/lib/services/in-app-notification-service';
-import { NotificationsDigest } from './Notifications.Digest';
-import { NotificationsEmpty, NotificationsFilterEmpty } from './Notifications.Empty';
+import { NotificationsDigest } from './feed/Notifications.Digest';
+import { NotificationsEmpty, NotificationsFilterEmpty } from './feed/Notifications.Empty';
 import {
   NotificationsFilters,
   toNotificationFilter,
   type NotificationFilter,
-} from './Notifications.Filters';
-import { NotificationsGroup } from './Notifications.Group';
+} from './feed/Notifications.Filters';
+import { NotificationsGroup } from './feed/Notifications.Group';
 import { NOTIFICATIONS_TEMPLATE } from './Notifications.List.Row';
-import { NotificationsHeader } from './Notifications.Header';
+import { NotificationsHeader } from './feed/Notifications.Header';
 import { kindMeta } from './Notifications.KindIcon';
-import { NotificationsMore } from './Notifications.More';
-import { countDigest, groupByDay } from './notifications.groups.helpers';
+import { NotificationsMore } from './feed/Notifications.More';
+import { countDigest, groupByDay } from './feed/notification-groups.helpers';
 
 type Props = {
   initialNotifications: InAppNotification[];
