@@ -43,6 +43,7 @@ export const AssignmentCreateSection = ({
             size="sm"
             aria-expanded={isOpen}
             aria-controls={bodyId}
+            aria-label={`${isOpen ? t('createFormCollapse') : t('createFormExpand')}: ${title}`}
             onClick={() => setIsOpen((v) => !v)}
             className="mt-2"
           >
