@@ -3,7 +3,7 @@ import '@/app/design-tokens.css';
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 
-import { StudentDetail } from '@/components/users/StudentDetail';
+import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentFeatures } from '@/lib/services/student-feature-access';
 import { getStudentBilling } from '@/lib/services/billing/student-billing-queries';

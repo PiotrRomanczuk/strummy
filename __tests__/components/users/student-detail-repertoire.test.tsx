@@ -21,7 +21,7 @@ jest.mock('@/app/actions/repertoire', () => ({
   updateRepertoireEntryAction: (...args: unknown[]) => mockUpdateRepertoireEntryAction(...args),
 }));
 
-import { StudentDetailRepertoire } from '@/components/users/StudentDetail.Repertoire';
+import { StudentDetailRepertoire } from '@/components/users/student-detail/StudentDetail.Repertoire';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 
 const buildRow = (overrides: Partial<StudentRepertoireRow> = {}): StudentRepertoireRow => ({
