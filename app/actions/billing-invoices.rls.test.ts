@@ -18,7 +18,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { retryPurchaseInvoice, saveBillingCustomer } from '../billing-invoices';
+import { retryPurchaseInvoice, saveBillingCustomer } from './billing-invoices';
 
 describeIfRls('billing invoice actions on the real database', () => {
   let fx: TwoTeacherFixture;

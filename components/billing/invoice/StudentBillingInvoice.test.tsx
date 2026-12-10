@@ -8,7 +8,7 @@ import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { StudentBillingInvoice } from './StudentBillingInvoice';
 
 // The server action is a network boundary in a component test; its behaviour
-// is tested on the dev stack (app/actions/__tests__/billing-invoices.rls.test.ts).
+// is tested on the dev stack (app/actions/billing-invoices.rls.test.ts).
 jest.mock('@/app/actions/billing-invoices', () => ({ retryPurchaseInvoice: jest.fn() }));
 
 const sale = (overrides: Partial<StudentPurchase> = {}): StudentPurchase => ({

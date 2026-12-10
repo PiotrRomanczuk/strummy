@@ -74,7 +74,7 @@ INFAKT_PAYMENT_METHOD="cash"</pre></li>
       <tr><th>Zestaw</th><th>Co sprawdza</th></tr>
       <tr><td><code>lib/services/billing/invoicing.unit.test.ts</code></td><td>mapowanie env, brak domyślnej stawki, bezpiecznik produkcji, kodowanie błędów</td></tr>
       <tr><td><code>lib/services/billing/invoice-sync.rls.test.ts</code> (baza dev, inFakt jako fałszywy fetch)</td><td>numer i link zapisane; drugi przebieg bez wywołań; brak nabywcy bez wywołania inFakt; 422 zostawia sprzedaż, ponowienie wystawia; link dopytywany osobno; <code>skipped</code> nietknięte; błąd konfiguracji</td></tr>
-      <tr><td><code>app/actions/__tests__/billing-invoices.rls.test.ts</code></td><td>„Ponów” i „Dane do faktury” tylko dla własnych uczniów</td></tr>
+      <tr><td><code>app/actions/billing-invoices.rls.test.ts</code></td><td>„Ponów” i „Dane do faktury” tylko dla własnych uczniów</td></tr>
       <tr><td><code>components/billing/invoice/StudentBillingInvoice.test.tsx</code></td><td>numer, link, „bez linku”, błędy po polsku, „Ponów”; dokument niezapisany (<code>orphan_document</code>) bez „Ponów”</td></tr>
       <tr><td><code>lib/services/billing/invoice-claim.rls.test.ts</code> + <code>invoice-claim.unit.test.ts</code> (2026-12-03)</td><td>dwa równoległe przebiegi: jedno wywołanie inFakt, drugi kończy się <code>busy</code>; dokument, którego nie udało się zapisać, zostaje <code>issuing</code> i nie jest wystawiany ponownie; błąd konfiguracji nie nadpisuje cudzego zajęcia</td></tr>
       <tr><td><code>lib/invoicing/infakt-client.unit.test.ts</code></td><td>termin płatności z karnetu, forma płatności, <code>paid_date</code>, adres <code>/v3</code></td></tr>
