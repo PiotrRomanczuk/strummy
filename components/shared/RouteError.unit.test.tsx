@@ -66,3 +66,15 @@ describe('RouteError', () => {
     }
   });
 });
+
+describe('RouteError on the dashboard', () => {
+  it('says the dashboard failed to load and offers a retry', () => {
+    const { retry } = renderError({ place: 'dashboard' });
+
+    expect(
+      screen.getByRole('heading', { name: 'Nie udało się wczytać pulpitu' })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+});

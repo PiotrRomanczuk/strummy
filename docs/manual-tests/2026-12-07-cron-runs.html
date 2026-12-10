@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Przebiegi cronów — test ręczny</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1d1d1f}code,pre{background:#f2f2f4;border-radius:4px;padding:.1rem .3rem}pre{padding:.7rem;overflow:auto}h2{margin-top:2rem}td,th{border:1px solid #ddd;padding:.3rem .5rem;text-align:left}table{border-collapse:collapse}</style></head>
+<body>
+<h1>Przebiegi cronów: historia i blokada dispatchera</h1>
+<p><em>2026-12-07 · OpenProject: reguła 27 standardów backendu · test bez przeglądarki (zmiana tylko po stronie serwera)</em></p>
+<h2>Co zrobiono</h2>
+<ul>
+<li>Nowa tabela <code>cron_runs</code> (migracja <code>20261207220000_cron_runs.sql</code>): wiersz na każdy przebieg dispatchera i na każdy job w nim — status, start, koniec, czas, liczniki wyniku, błąd.</li>
+<li>Blokada: częściowy indeks unikalny pozwala na jeden wiersz <code>running</code> na job. Drugi dispatcher uruchomiony w trakcie pierwszego odpowiada <code>{ success: true, skipped: true }</code> i nic nie robi.</li>
+<li>Przebieg zabity przez limit czasu zostaje <code>running</code>; następny start po 5 minutach oznacza go <code>abandoned</code>, więc blokada się sama zwalnia.</li>
+<li>Brak dostępu do tabeli nie zatrzymuje jobów (przebieg idzie bez historii, błąd w logu).</li>
+<li>Odczyt: tylko admin. Zapis: tylko rola serwisowa. Z wyniku joba zapisywane są tylko liczby i wartości logiczne (bez adresów i wierszy).</li>
+</ul>
+<h2>Jak przetestować (stos dev)</h2>
+<ol>
+<li>Migracja na StrummyDevelopment (już nałożona przez sesję 2026-12-07):<pre>ssh elite 'docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres' &lt; supabase/migrations/20261207220000_cron_runs.sql</pre></li>
+<li><code>npm run dev</code>, potem dwa wywołania naraz:<pre>for i in 1 2; do curl -s -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/dispatcher &amp; done; wait</pre>
+Oczekiwane: jedna odpowiedź z listą jobów, druga <code>{"success":true,"skipped":true,…}</code>.</li>
+<li>Historia:<pre>select job, status, duration_ms, result, error from cron_runs order by started_at desc limit 20;</pre>
+Oczekiwane: wiersz <code>dispatcher</code> z <code>result</code> = <code>{total, succeeded, failed}</code> i wiersze jobów z <code>parent_run_id</code> wskazującym na niego.</li>
+<li>Dostęp: zalogowany nauczyciel/uczeń przez API bazy dostaje pustą listę z <code>cron_runs</code>; admin widzi wiersze.</li>
+<li>Zabity przebieg: wstaw wiersz <code>running</code> z <code>started_at</code> sprzed 10 minut dla joba <code>dispatcher</code>, wywołaj dispatcher — stary wiersz staje się <code>abandoned</code>, nowy przebieg rusza.</li>
+</ol>
+<h2>Testy automatyczne</h2>
+<table><tr><th>Plik</th><th>Co sprawdza</th></tr>
+<tr><td><code>lib/cron/cron-runs.rls.test.ts</code> (<code>npm run test:rls</code>, prawdziwa baza dev)</td><td>blokada, zwolnienie po starcie, liczniki, dostęp admin / nauczyciel / uczeń / anon, brak zapisu dla zalogowanych</td></tr>
+<tr><td><code>lib/cron/run-job.test.ts</code></td><td>klasyfikacja wyniku, zapis historii, praca bez historii, liczniki</td></tr>
+<tr><td><code>__tests__/app/api/cron/dispatcher.test.ts</code></td><td>pominięcie przy zajętej blokadzie, wiersze jobów pod przebiegiem, praca przy niedostępnej tabeli</td></tr></table>
+<h2>Cofnięcie na dev</h2>
+<pre>drop table if exists public.cron_runs cascade;</pre>
+</body></html>

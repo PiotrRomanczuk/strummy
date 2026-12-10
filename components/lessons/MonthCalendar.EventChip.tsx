@@ -4,16 +4,20 @@ import { format } from 'date-fns';
 import type { LessonRow } from '@/lib/services/lessons-queries';
 import { cn } from '@/lib/utils';
 
-// Standard-theme dot colours (the calendar page doesn't load tokens).
+// Design v2 dots, the same tones as the lessons list (design tokens, no Tailwind palette).
 export const STATUS_DOT: Record<string, string> = {
-  scheduled: 'bg-blue-500',
-  in_progress: 'bg-amber-500',
-  completed: 'bg-emerald-500',
-  cancelled: 'bg-muted-foreground',
+  scheduled: 'bg-[var(--info)]',
+  in_progress: 'bg-[var(--gold)]',
+  completed: 'bg-[var(--success)]',
+  cancelled: 'bg-[var(--ink-4)]',
 };
 
-/** A past lesson nobody has answered for: hollow amber, so it reads as "open". */
-export const AWAITING_DOT = 'border border-amber-500 bg-transparent';
+/** A past lesson nobody has answered for: hollow gold ring, so it reads as "open". */
+export const AWAITING_DOT = 'bg-transparent ring-[1.5px] ring-inset ring-[var(--gold)]';
+
+/** Dot class for a lesson; unknown statuses read as scheduled. */
+export const dotClass = (status: string, isAwaiting: boolean): string =>
+  isAwaiting ? AWAITING_DOT : (STATUS_DOT[status.toLowerCase()] ?? STATUS_DOT.scheduled);
 
 /** One lesson inside a month-grid cell (md and up). */
 export const EventChip = ({
@@ -30,24 +34,25 @@ export const EventChip = ({
   const label = showStudent
     ? (lesson.studentName ?? lesson.studentEmail ?? lessonFallback)
     : (lesson.title ?? lessonFallback);
+  const time = format(new Date(lesson.scheduledAt), 'HH:mm');
+  const isCancelled = lesson.status.toLowerCase() === 'cancelled';
   return (
     <Link
       href={`/dashboard/lessons/${lesson.id}`}
-      title={`${format(new Date(lesson.scheduledAt), 'HH:mm')} · ${label}`}
-      className="flex items-center gap-1 truncate rounded px-1 py-0.5 text-[11px] leading-tight hover:bg-muted"
+      title={`${time} · ${label}`}
+      data-testid="calendar-chip"
+      className={cn(
+        'flex items-center gap-[5px] truncate rounded-[5px] border border-[var(--rule-2)] bg-[var(--paper)] px-1.5 py-0.5 text-[11px] leading-[1.3] text-[var(--ink-2)] no-underline hover:border-[var(--gold-dim)] focus-visible:outline-2 focus-visible:outline-[var(--gold)]',
+        isCancelled && 'text-[var(--ink-4)] line-through'
+      )}
     >
       <span
-        className={cn(
-          'h-1.5 w-1.5 shrink-0 rounded-full',
-          isAwaiting
-            ? AWAITING_DOT
-            : (STATUS_DOT[lesson.status.toLowerCase()] ?? 'bg-muted-foreground')
-        )}
+        data-testid="calendar-dot"
+        className={cn('size-1.5 shrink-0 rounded-full', dotClass(lesson.status, isAwaiting))}
       />
-      <span className="tabular-nums text-muted-foreground">
-        {format(new Date(lesson.scheduledAt), 'HH:mm')}
+      <span className="truncate">
+        {time} {label}
       </span>
-      <span className="truncate text-foreground">{label}</span>
     </Link>
   );
 };
