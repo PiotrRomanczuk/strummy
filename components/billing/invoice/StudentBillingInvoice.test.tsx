@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
-import { StudentBillingInvoice } from './StudentDetail.Billing.Invoice';
+import { StudentBillingInvoice } from './StudentBillingInvoice';
 
 // The server action is a network boundary in a component test; its behaviour
 // is tested on the dev stack (app/actions/__tests__/billing-invoices.rls.test.ts).

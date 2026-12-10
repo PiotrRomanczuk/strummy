@@ -8,10 +8,9 @@ import { saveBillingCustomer } from '@/app/actions/billing-invoices';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Card, CardHeader } from '@/components/users/student-detail.shared';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import type { BuyerState } from '@/lib/services/billing/student-billing-queries';
-
-import { Card, CardHeader } from './student-detail.shared';
 
 type Props = { studentId: string; buyer: BuyerState };
 
