@@ -40,6 +40,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/backfill/2026-11-song-transcriptions.ts',
   'scripts/backfill/2026-12-song-genres-deezer.ts',
   'scripts/backfill/__tests__/shadow-dedup.integration.test.ts',
+  'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
   'scripts/database/gen-types.sh',
   'scripts/database/inspect-db.ts',
