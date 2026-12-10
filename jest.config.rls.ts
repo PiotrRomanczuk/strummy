@@ -72,6 +72,7 @@ const config: Config = {
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
+    'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
   ],
   coverageReporters: ['text'],
@@ -97,6 +98,7 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
     './lib/services/assignments-list-db.ts': {
       branches: 65,

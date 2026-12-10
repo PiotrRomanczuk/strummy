@@ -42,57 +42,18 @@ import {
   sendDailyAdminSummary,
 } from '@/lib/services/notification-monitoring';
 import { logger } from '@/lib/logger';
+import { dailyWindowKey } from '@/lib/cron/cron-runs';
+import {
+  beginDispatcherRun,
+  countResults,
+  finishDispatcherRun,
+  runJob,
+  settledResults,
+  type Job,
+} from '@/lib/cron/run-job';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-type JobResult = {
-  name: string;
-  status: 'success' | 'error';
-  durationMs: number;
-  error?: string;
-};
-
-/**
- * Many cron routes return 200-with-an-error-payload rather than 500 (no paging
- * on known-degraded states; some answer 500), so the dispatcher reads
- * `{ success: false }` from the JSON body, not the status. That payload is the
- * commoner way a job fails, and
- * it used to be counted as a success and reported nowhere.
- */
-function reportedFailure(result: unknown): string | null {
-  if (typeof result !== 'object' || result === null) return null;
-  const body = result as { success?: unknown; error?: unknown; skipped?: unknown };
-  if (body.success !== false) return null;
-  if (body.skipped === true) return null; // deliberate no-op, not a failure
-  return typeof body.error === 'string' ? body.error : 'job reported success: false';
-}
-
-async function runJob(name: string, fn: () => Promise<unknown>): Promise<JobResult> {
-  const start = Date.now();
-  try {
-    const result = await fn();
-    const failure = reportedFailure(result);
-    if (failure) {
-      logger.error(`[Dispatcher] Job "${name}" reported failure`, undefined, {
-        job: name,
-        reason: failure,
-      });
-      return { name, status: 'error', durationMs: Date.now() - start, error: failure };
-    }
-    return { name, status: 'success', durationMs: Date.now() - start };
-  } catch (error) {
-    logger.error(`[Dispatcher] Job "${name}" failed`, error, { job: name });
-    return {
-      name,
-      status: 'error',
-      durationMs: Date.now() - start,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
-}
-
-type Job = { name: string; fn: () => Promise<unknown> };
 
 /**
  * Jobs that run on every dispatcher invocation. `authRequest` carries the
@@ -201,11 +162,21 @@ export async function GET(request: Request) {
   // recording a bogus success.
   if (authError) return authError;
 
-  const checkInId = openDispatcherCheckIn();
-
   const startTime = Date.now();
   const now = new Date();
   const dayOfWeek = now.getUTCDay(); // 0 = Sunday, 1 = Monday
+  const windowKey = dailyWindowKey(now);
+
+  // One run at a time (cron_runs lock): Hobby may start the cron at any minute
+  // of the hour, and the route can be called by hand with the same secret.
+  const run = await beginDispatcherRun(windowKey);
+  if (run.skipped) {
+    logger.warn('[Dispatcher] Another run is in progress, skipping', { windowKey });
+    return NextResponse.json({ success: true, skipped: true, timestamp: now.toISOString() });
+  }
+  const ctx = { parentRunId: run.runId, windowKey };
+
+  const checkInId = openDispatcherCheckIn();
 
   try {
     // Build an authenticated NextRequest for route handlers that verify CRON_SECRET
@@ -216,21 +187,14 @@ export async function GET(request: Request) {
     const producers = [...buildDailyJobs(authRequest), ...buildWeeklyJobs(authRequest, dayOfWeek)];
 
     // --- Phase 1: producers in parallel; Phase 2: deliver what they enqueued ---
-    const settled = await Promise.allSettled(producers.map((j) => runJob(j.name, j.fn)));
-    const queueResult = await runJob(queueJob.name, queueJob.fn);
+    const settled = await Promise.allSettled(producers.map((j) => runJob(j, ctx)));
+    const queueResult = await runJob(queueJob, ctx);
 
-    const results: JobResult[] = settled
-      .map((s) =>
-        s.status === 'fulfilled'
-          ? s.value
-          : { name: 'unknown', status: 'error' as const, durationMs: 0, error: String(s.reason) }
-      )
-      .concat(queueResult);
-
-    const succeeded = results.filter((r) => r.status === 'success').length;
-    const failed = results.filter((r) => r.status === 'error').length;
+    const results = settledResults(settled, queueResult);
+    const { succeeded, failed } = countResults(results);
 
     closeDispatcherCheckIn(checkInId, failed);
+    await finishDispatcherRun(run, results);
 
     // Non-2xx when any job failed. Individual /api/cron/* routes still return
     // 200-with-error-payload (no paging on known-degraded states), but the
@@ -252,6 +216,7 @@ export async function GET(request: Request) {
     // Fan-out itself blew up (not a single job) — close the check-in as failed
     // so the monitor reports error rather than hanging until Sentry times it out.
     closeDispatcherCheckIn(checkInId, 1);
+    await finishDispatcherRun(run, null);
     logger.error('[Dispatcher] Fan-out failed before results were aggregated', error);
 
     return NextResponse.json(
