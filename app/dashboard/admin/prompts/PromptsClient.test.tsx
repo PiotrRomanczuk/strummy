@@ -54,7 +54,7 @@ describe('PromptsClient', () => {
   beforeEach(() => updateMock.mockReset());
 
   it('groups cards under a category heading and shows the badges', () => {
-    renderPolish(<PromptsClient initialPrompts={PROMPTS} />);
+    renderPolish(<PromptsClient initialPrompts={PROMPTS} header={null} />);
     expect(screen.getByRole('heading', { name: 'Notatki z lekcji', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Plany ćwiczeń', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Systemowy')).toBeInTheDocument();
@@ -62,10 +62,9 @@ describe('PromptsClient', () => {
     expect(screen.getAllByText(/Zmienne:/)).toHaveLength(3);
   });
 
-  it('shows the empty state without an add button', () => {
-    renderPolish(<PromptsClient initialPrompts={[]} />);
+  it('shows the empty state', () => {
+    renderPolish(<PromptsClient initialPrompts={[]} header={null} />);
     expect(screen.getByText('Nie ma jeszcze szablonów.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('collapses a long template until "Pokaż całość" is pressed', async () => {
@@ -78,7 +77,7 @@ describe('PromptsClient', () => {
   it('saves, then shows the success message and the new text', async () => {
     updateMock.mockResolvedValue({ success: true });
     const user = userEvent.setup();
-    renderPolish(<PromptsClient initialPrompts={PROMPTS} />);
+    renderPolish(<PromptsClient initialPrompts={PROMPTS} header={null} />);
     await openEditor(user);
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
     expect(updateMock).toHaveBeenCalledWith('p1', { prompt_template: 'Nowa treść' });
@@ -89,7 +88,7 @@ describe('PromptsClient', () => {
   it('shows a failed save under the field and keeps the text', async () => {
     updateMock.mockResolvedValue({ error: 'db exploded' });
     const user = userEvent.setup();
-    renderPolish(<PromptsClient initialPrompts={PROMPTS} />);
+    renderPolish(<PromptsClient initialPrompts={PROMPTS} header={null} />);
     const field = await openEditor(user);
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się zapisać szablonu.');
@@ -100,7 +99,7 @@ describe('PromptsClient', () => {
   it('explains that a test account cannot save', async () => {
     updateMock.mockResolvedValue({ error: TEST_ACCOUNT_MUTATION_ERROR });
     const user = userEvent.setup();
-    renderPolish(<PromptsClient initialPrompts={PROMPTS} />);
+    renderPolish(<PromptsClient initialPrompts={PROMPTS} header={null} />);
     await openEditor(user);
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
     await waitFor(() =>

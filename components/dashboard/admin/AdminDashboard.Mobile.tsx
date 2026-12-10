@@ -107,7 +107,7 @@ export const AdminMobileTop = ({
         <ListPageHeader
           eyebrow={t('eyebrow', { date })}
           title={headline}
-          tone={tone === 'danger' ? 'danger' : 'default'}
+          titleClassName={tone === 'danger' ? 'text-[var(--danger)]' : undefined}
         />
       </div>
       <MobilePulse metrics={metrics} />
