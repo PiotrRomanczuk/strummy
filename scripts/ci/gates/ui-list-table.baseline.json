@@ -1,9 +1,6 @@
 {
-  "count": 7,
+  "count": 4,
   "items": [
-    "components/admin/teacher-leads/TeacherLeads.Row.tsx",
-    "components/admin/teacher-leads/TeacherLeads.Table.tsx",
-    "components/ai/AIGenerationHistory.Table.tsx",
     "components/lab/LabSongList.tsx",
     "components/lab/LabSourceTable.tsx",
     "components/lab/tabs/LabTabList.tsx",

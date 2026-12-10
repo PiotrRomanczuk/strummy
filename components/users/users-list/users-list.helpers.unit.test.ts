@@ -5,6 +5,7 @@ import {
   filtersForTab,
   hasAnyFilter,
   inviteAddressFor,
+  queryFiltersFor,
   usersListHref,
 } from './users-list.helpers';
 
@@ -85,5 +86,23 @@ describe('status tabs <-> URL parameters', () => {
   it('detects whether any filter is set', () => {
     expect(hasAnyFilter({})).toBe(false);
     expect(hasAnyFilter({ search: 'x' })).toBe(true);
+  });
+});
+
+describe('queryFiltersFor', () => {
+  it('limits the default tab to active, not archived people', () => {
+    expect(queryFiltersFor({})).toEqual({ active: 'true', studentStatus: 'active' });
+    expect(queryFiltersFor({ search: 'ola', role: 'student' })).toEqual({
+      search: 'ola',
+      role: 'student',
+      active: 'true',
+      studentStatus: 'active',
+    });
+  });
+
+  it('leaves the other tabs as their URL sets them', () => {
+    expect(queryFiltersFor({ active: 'false' })).toEqual({ active: 'false' });
+    expect(queryFiltersFor({ studentStatus: 'archived' })).toEqual({ studentStatus: 'archived' });
+    expect(queryFiltersFor({ role: 'shadow' })).toEqual({ role: 'shadow' });
   });
 });

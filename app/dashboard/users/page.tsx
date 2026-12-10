@@ -4,6 +4,7 @@ import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { UsersList } from '@/components/users/users-list/UsersList';
+import { queryFiltersFor } from '@/components/users/users-list/users-list.helpers';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getUsersList, type UserListFilters } from '@/lib/services/users-list-queries';
 
@@ -50,7 +51,10 @@ export default async function UsersListPage({ searchParams }: { searchParams: Se
     active: first(sp.active),
   };
 
-  const rows = await getUsersList({ profileId, isAdmin, isTeacher, isStudent }, filters);
+  const rows = await getUsersList(
+    { profileId, isAdmin, isTeacher, isStudent },
+    queryFiltersFor(filters)
+  );
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>

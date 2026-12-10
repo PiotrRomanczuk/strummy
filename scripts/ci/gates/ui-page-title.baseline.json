@@ -1,5 +1,5 @@
 {
-  "count": 56,
+  "count": 55,
   "items": [
     "app/auth/verify-email-success/page.tsx#1",
     "app/dashboard/admin/drive-videos/page.tsx#1",
@@ -31,7 +31,6 @@
     "components/dashboard/parent/ParentDashboard.Hero.tsx#1",
     "components/dashboard/student/StudentDashboard.Greeting.tsx#1",
     "components/dashboard/teacher/TeacherGreeting.tsx#1",
-    "components/exercises/ExerciseList.tsx#1",
     "components/fretboard/FretboardPublic.tsx#1",
     "components/lab/entity/LabEntityHeader.tsx#1",
     "components/lab/tabs/LabTabHeader.tsx#1",

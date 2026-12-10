@@ -69,3 +69,11 @@ export const filtersForTab = (f: UserListFilters, tab: StatusTab): UserListFilte
 
 export const hasAnyFilter = (f: UserListFilters): boolean =>
   Boolean(f.search || f.role || f.active || f.studentStatus);
+
+/**
+ * Filters the list query runs with. The default "Aktywni" tab carries no URL
+ * parameters, but it must still leave out deactivated and archived people, who
+ * have their own tabs; the other tabs already set their parameter.
+ */
+export const queryFiltersFor = (f: UserListFilters): UserListFilters =>
+  activeTabFor(f) === 'active' ? { ...f, active: 'true', studentStatus: 'active' } : f;

@@ -5,7 +5,7 @@ import { adminClient, getStudentId, studentEmail } from '../../helpers/seed-ids'
  * Users Management E2E Tests (A6.1 / A6.2 / A6.4)
  *
  * Journeys tested:
- *  A6.1 — Users list: loads, search filters roster, role filter works
+ *  A6.1 — Users list: loads, search filters roster, status tabs (teachers have no role filter)
  *  A6.2 — Student detail: renders profile/stats/lessons/assignments
  *  A6.4 — Edit student profile: admin edits anyone (name change persists), a
  *         teacher only a student they teach (#1178)
@@ -27,6 +27,10 @@ test.describe.configure({ mode: 'serial' });
 // TEST_STUDENT_EMAIL points at.
 let STUDENT_ID = '';
 let STUDENT_NAME = '';
+// The search test looks on the default "Aktywni" tab, which hides archived
+// people. Another run can leave the shared student archived, so the spec sets
+// the status it needs and puts back whatever it found.
+let STUDENT_STATUS_BEFORE: string | null = null;
 
 test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
   test.beforeAll(async () => {
@@ -35,6 +39,23 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     const { data } = await db.from('profiles').select('full_name').eq('id', STUDENT_ID).single();
     STUDENT_NAME = (data?.full_name as string) ?? '';
     expect(STUDENT_NAME, 'the E2E student needs a display name to search for').toBeTruthy();
+    const { data: status } = await db
+      .from('profiles')
+      .select('student_status')
+      .eq('id', STUDENT_ID)
+      .single();
+    STUDENT_STATUS_BEFORE = (status?.student_status as string | null) ?? null;
+    if (STUDENT_STATUS_BEFORE !== 'active') {
+      await db.from('profiles').update({ student_status: 'active' }).eq('id', STUDENT_ID);
+    }
+  });
+
+  test.afterAll(async () => {
+    if (!STUDENT_ID || !STUDENT_STATUS_BEFORE || STUDENT_STATUS_BEFORE === 'active') return;
+    await adminClient()
+      .from('profiles')
+      .update({ student_status: STUDENT_STATUS_BEFORE })
+      .eq('id', STUDENT_ID);
   });
 
   test.beforeEach(async ({ loginAs }) => {
@@ -73,17 +94,23 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     });
   });
 
-  test('A6.1 role filter shows only students', async ({ page }) => {
+  test('A6.1 teacher filters by status tab, not by role', async ({ page }) => {
     await page.goto('/dashboard/users');
     await page.waitForLoadState('networkidle');
 
-    const roleFilter = page.locator('select[name="role"]');
-    await expect(roleFilter).toBeVisible({ timeout: 10_000 });
-    // Selects apply immediately (live filters) — no submit button.
-    await roleFilter.selectOption('student');
-    await page.waitForLoadState('networkidle');
+    // A teacher's list holds only their students, so the role filter is admin-only.
+    await expect(page.locator('input[name="search"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('select[name="role"]')).toHaveCount(0);
 
-    // List renders without error
+    const activeTab = page.getByRole('button', { name: /^(Aktywni|Active)\b/ });
+    const archivedTab = page.getByRole('button', { name: /^(Zarchiwizowani|Archived)\b/ });
+    await expect(activeTab).toHaveAttribute('aria-pressed', 'true');
+    // Deactivating people is admin-only, so a teacher has no "inactive" tab.
+    await expect(page.getByRole('button', { name: /^(Nieaktywni|Inactive)\b/ })).toHaveCount(0);
+
+    await archivedTab.click();
+    await expect(page).toHaveURL(/studentStatus=archived/);
+    await expect(archivedTab).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('text=/something went wrong|error/i')).not.toBeVisible();
   });
 
