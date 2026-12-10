@@ -8,10 +8,10 @@ import {
   type LessonDayNumber,
 } from '@/schemas/StudentIntakeSchema';
 
-import { StudentFormCard } from './StudentFormCard';
-import { StudentSegmented } from './StudentSegmented';
+import { StudentFormCard } from './student-form/StudentFormCard';
+import { StudentSegmented } from './student-form/StudentSegmented';
 import { StudentField, type StudentSectionProps } from './student-fields.shared';
-import { fieldRow3Class, inputClass, monoInputClass } from './student-fields.styles';
+import { fieldRow3Class, inputClass, monoInputClass } from './student-form/student-fields.styles';
 import { lessonDayName } from './student-fields.helpers';
 
 /** Card 3 — Recurring lesson: day, time (24 h), length (3 fields). */

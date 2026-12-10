@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import { StudentFormCard } from './StudentFormCard';
+import { StudentFormCard } from './student-form/StudentFormCard';
 import { StudentField, type StudentSectionProps } from './student-fields.shared';
-import { inputClass, monoInputClass } from './student-fields.styles';
+import { inputClass, monoInputClass } from './student-form/student-fields.styles';
 
 /**
  * Card 4 — Rate & notes: rate per lesson (zł; overrides the price list when a
@@ -30,6 +30,7 @@ export const StudentFieldsBilling = ({ values, onChange, errors }: StudentSectio
               value={values.lessonRate}
               onChange={(e) => onChange('lessonRate', e.target.value)}
               placeholder={t('fieldsBillingRatePlaceholder')}
+              data-testid="lesson-rate-input"
               className={`${monoInputClass} pr-9`}
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-[family-name:var(--mono)] text-[13px] text-[var(--ink-4)]">

@@ -2,7 +2,7 @@
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CreateStudentFormFields } from './CreateStudentForm.Fields';
-import { CreateStudentFormHeader } from './CreateStudentForm.Header';
+import { CreateStudentFormHeader } from './student-form/CreateStudentForm.Header';
 import { CreateStudentFormInviteFailed } from './CreateStudentForm.InviteFailed';
 import { CreateStudentFormPreview } from './CreateStudentForm.Preview';
 import { useCreateStudentForm } from './useCreateStudentForm';

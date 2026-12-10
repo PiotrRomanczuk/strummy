@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-import { StudentFormCard } from './StudentFormCard';
+import { StudentFormCard } from './student-form/StudentFormCard';
 import { StudentField, type StudentSectionProps } from './student-fields.shared';
-import { fieldRowClass } from './student-fields.styles';
+import { fieldRowClass } from './student-form/student-fields.styles';
 
 type Props = StudentSectionProps & {
   /** Edit context manages the invite email via the dedicated invite flow. */
@@ -56,6 +56,7 @@ export const StudentFieldsContact = ({
               value={values.studentEmail}
               onChange={(e) => onChange('studentEmail', e.target.value)}
               placeholder={t('fieldsContactStudentEmailPlaceholder')}
+              data-testid="student-email-input"
               aria-invalid={Boolean(errors?.studentEmail)}
             />
           </StudentField>
@@ -76,6 +77,7 @@ export const StudentFieldsContact = ({
         variant="link"
         size="sm"
         aria-expanded={isGuardianOpen}
+        data-testid="guardian-toggle"
         onClick={() => setIsGuardianOpen((v) => !v)}
         className="self-start px-0"
       >
@@ -92,6 +94,7 @@ export const StudentFieldsContact = ({
               value={values.parentName}
               onChange={(e) => onChange('parentName', e.target.value)}
               placeholder={t('fieldsContactParentNamePlaceholder')}
+              data-testid="guardian-name-input"
               maxLength={200}
             />
           </StudentField>
@@ -101,6 +104,7 @@ export const StudentFieldsContact = ({
               value={values.parentEmail}
               onChange={(e) => onChange('parentEmail', e.target.value)}
               placeholder={t('fieldsContactParentEmailPlaceholder')}
+              data-testid="guardian-email-input"
               aria-invalid={Boolean(errors?.parentEmail)}
             />
           </StudentField>

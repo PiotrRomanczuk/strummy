@@ -5,15 +5,15 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { AVATAR_COLORS, INSTRUMENTS, SKILL_LEVELS } from '@/schemas/StudentIntakeSchema';
 
-import { StudentFormCard } from './StudentFormCard';
-import { StudentSegmented } from './StudentSegmented';
+import { StudentFormCard } from './student-form/StudentFormCard';
+import { StudentSegmented } from './student-form/StudentSegmented';
 import { StudentField, type StudentSectionProps } from './student-fields.shared';
 import {
   fieldRowClass,
   inputClass,
   invalidInputClass,
   requiredInputClass,
-} from './student-fields.styles';
+} from './student-form/student-fields.styles';
 import { INSTRUMENT_KEYS, LEVEL_KEYS } from './student-labels.helpers';
 
 type SwatchesProps = Pick<StudentSectionProps, 'values' | 'onChange'> & {
