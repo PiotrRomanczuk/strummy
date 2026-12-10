@@ -15,15 +15,18 @@ export interface NowPlayingTrack {
 /** `checking` lasts until the first fetch settles, so "not connected" is never shown early. */
 export type ConnectionStatus = 'checking' | 'connected' | 'disconnected';
 
+/** `network`: the request did not complete; `server`: the API answered with an error (not 503). */
+export type ConnectionError = 'network' | 'server' | null;
+
 export function useSpotifyConnection() {
   const [status, setStatus] = useState<ConnectionStatus>('checking');
   const [track, setTrack] = useState<NowPlayingTrack | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [hasNetworkError, setHasNetworkError] = useState(false);
+  const [error, setError] = useState<ConnectionError>(null);
 
   const check = useCallback(async () => {
     setIsTesting(true);
-    setHasNetworkError(false);
+    setError(null);
     try {
       const res = await fetch('/api/spotify/now-playing');
       if (res.status === 503) {
@@ -31,11 +34,19 @@ export function useSpotifyConnection() {
         setTrack(null);
         return;
       }
+      if (!res.ok) {
+        // 502 (Spotify refused, e.g. a revoked token), 401/403: not a working connection.
+        // Offer to reconnect instead of claiming a connection that does not work.
+        setError('server');
+        setTrack(null);
+        setStatus('disconnected');
+        return;
+      }
       const body = await res.json();
       setStatus('connected');
       setTrack(body.playing ? (body.track as NowPlayingTrack) : null);
     } catch {
-      setHasNetworkError(true);
+      setError('network');
       setStatus((current) => (current === 'checking' ? 'disconnected' : current));
     } finally {
       setIsTesting(false);
@@ -47,5 +58,5 @@ export function useSpotifyConnection() {
     void check();
   }, [check]);
 
-  return { status, track, isTesting, hasNetworkError, check };
+  return { status, track, isTesting, error, check };
 }

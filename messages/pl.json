@@ -4781,6 +4781,7 @@
     "coverAlt": "Okładka albumu {album}",
     "nothingPlaying": "Nic teraz nie gra na Spotify.",
     "networkError": "Nie udało się połączyć ze Spotify.",
+    "serverError": "Spotify odpowiedziało błędem. Połącz konto ponownie albo spróbuj później.",
     "oauthErrorTitle": "Błąd autoryzacji",
     "oauthErrorBody": "Spotify odrzucił połączenie. Spróbuj ponownie.",
     "tokenTitle": "Połączono ze Spotify",

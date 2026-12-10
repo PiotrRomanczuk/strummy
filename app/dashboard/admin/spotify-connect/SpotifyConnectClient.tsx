@@ -16,13 +16,15 @@ import { SpotifyConnectNowPlaying } from './SpotifyConnect.NowPlaying';
 import { SpotifyConnectTokenCard } from './SpotifyConnect.TokenCard';
 import { useSpotifyConnection } from './useSpotifyConnection';
 
+const ERROR_MESSAGE = { network: 'networkError', server: 'serverError' } as const;
+
 export function SpotifyConnectClient() {
   const t = useTranslations('SpotifyConnect');
   const searchParams = useSearchParams();
   const isAuthorised = Boolean(searchParams.get('success'));
   const hasOAuthError = Boolean(searchParams.get('error'));
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
-  const { status, track, isTesting, hasNetworkError, check } = useSpotifyConnection();
+  const { status, track, isTesting, error, check } = useSpotifyConnection();
 
   // The callback parks the token in a one-time cookie; read it once, never from the URL.
   // A repeated call (React strict mode) returns null and must not clear what the first got.
@@ -80,13 +82,13 @@ export function SpotifyConnectClient() {
             </div>
           )}
 
-          {hasNetworkError && <FormAlert type="error" message={t('networkError')} />}
+          {error && <FormAlert type="error" message={t(ERROR_MESSAGE[error])} />}
         </CardContent>
       </Card>
 
       {isConnected && track && <SpotifyConnectNowPlaying track={track} />}
 
-      {isConnected && !track && !hasNetworkError && !isTesting && (
+      {isConnected && !track && !error && !isTesting && (
         <Card>
           <CardContent className="text-muted-foreground py-4 text-center">
             {t('nothingPlaying')}

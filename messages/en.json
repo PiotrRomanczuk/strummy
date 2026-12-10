@@ -4781,6 +4781,7 @@
     "coverAlt": "Album cover for {album}",
     "nothingPlaying": "Nothing is playing on Spotify right now.",
     "networkError": "Could not reach Spotify.",
+    "serverError": "Spotify returned an error. Reconnect the account or try again later.",
     "oauthErrorTitle": "Authorisation error",
     "oauthErrorBody": "Spotify rejected the connection. Try again.",
     "tokenTitle": "Connected to Spotify",

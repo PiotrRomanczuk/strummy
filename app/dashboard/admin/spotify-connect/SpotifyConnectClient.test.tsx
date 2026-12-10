@@ -32,7 +32,11 @@ function mockFetch(impl: () => Promise<unknown>) {
   global.fetch = jest.fn(impl) as unknown as typeof fetch;
 }
 const json = (status: number, body: unknown) =>
-  Promise.resolve({ status, json: () => Promise.resolve(body) });
+  Promise.resolve({
+    status,
+    ok: status >= 200 && status < 300,
+    json: () => Promise.resolve(body),
+  });
 
 function renderPage() {
   return render(
@@ -71,6 +75,21 @@ describe('SpotifyConnectClient', () => {
     expect(await screen.findByText('Wonderwall')).toBeInTheDocument();
     expect(screen.getByText('Połączono')).toBeInTheDocument();
   });
+
+  it.each([502, 401, 403])(
+    'shows an error, not "Połączono", when the API answers %i',
+    async (code) => {
+      mockFetch(() => json(code, { error: 'x' }));
+      renderPage();
+      expect(
+        await screen.findByText(
+          'Spotify odpowiedziało błędem. Połącz konto ponownie albo spróbuj później.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Połączono')).not.toBeInTheDocument();
+      expect(screen.queryByText('Nic teraz nie gra na Spotify.')).not.toBeInTheDocument();
+    }
+  );
 
   it('says nothing is playing when connected without a track', async () => {
     mockFetch(() => json(200, { playing: false }));
