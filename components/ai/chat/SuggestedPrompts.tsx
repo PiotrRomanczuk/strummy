@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const SUGGESTED_PROMPT_KEYS = [
@@ -30,19 +31,18 @@ export function SuggestedPrompts({ onSelect, isDisabled, className }: SuggestedP
       {SUGGESTED_PROMPT_KEYS.map((key, index) => {
         const prompt = t(key);
         return (
-          <button
+          <Button
             key={key}
+            type="button"
+            variant="outline"
+            size="sm"
             data-testid={`ai-suggested-prompt-${index}`}
             onClick={() => onSelect(prompt)}
             disabled={isDisabled}
-            className={cn(
-              'min-h-9 rounded-full border border-[var(--rule)] bg-[var(--card)] px-4 text-[13px] text-[var(--ink-2)] max-md:min-h-11',
-              'transition-colors hover:bg-[var(--rule-2)]',
-              'disabled:cursor-not-allowed disabled:opacity-50'
-            )}
+            className="rounded-full px-4 font-normal text-[var(--ink-2)] hover:bg-[var(--rule-2)]"
           >
             {prompt}
-          </button>
+          </Button>
         );
       })}
     </section>
