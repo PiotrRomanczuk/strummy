@@ -5,8 +5,8 @@ import { resolveSongTiming } from '@/lib/music-theory/song-tempo';
 import { getSongTiming } from '@/lib/services/song-timing-queries';
 
 import { SongHeroFact } from './SongHero.Fact';
-import { metreLabel, msToClock } from './song-format.helpers';
-import { SongTempoValue } from './SongTempoValue';
+import { metreLabel, msToClock } from '../song-format.helpers';
+import { SongTempoValue } from '../SongTempoValue';
 
 type Props = { song: Pick<Song, 'id' | 'tempo' | 'time_signature' | 'duration_ms'> };
 

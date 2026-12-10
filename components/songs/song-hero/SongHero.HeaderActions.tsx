@@ -15,7 +15,7 @@ import {
 
 import { useDuplicateSong } from './SongHero.useDuplicateSong';
 import { SongHeroDeleteDialog } from './SongHero.DeleteDialog';
-import { SongOfTheWeekAdmin } from './SongOfTheWeekAdmin';
+import { SongOfTheWeekAdmin } from '../SongOfTheWeekAdmin';
 
 type Props = {
   songId: string;

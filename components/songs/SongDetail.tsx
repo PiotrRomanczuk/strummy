@@ -26,7 +26,7 @@ import { SongTranscriptionCard } from './SongTranscriptionCard';
 import { SongResourcesCard } from './SongResourcesCard';
 import ProductionTab from '@/components/songs/production/ProductionTab';
 import { SongDetailContentTabs } from './SongDetail.ContentTabs';
-import { SongHero } from './SongHero';
+import { SongHero } from './song-hero/SongHero';
 import { SongSections } from './SongSections';
 import { SongAudioPlayer } from './SongAudioPlayer';
 import { AdminCards, type SongAdminData } from './SongSidebar.AdminCards';

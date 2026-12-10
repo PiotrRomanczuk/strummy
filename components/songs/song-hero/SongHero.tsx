@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import type { Song } from '@/components/songs/types';
 
-import { levelLabel } from './song-format.helpers';
+import { levelLabel } from '../song-format.helpers';
 import { SongHeroCardLink } from './SongHero.CardLink';
 import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroFact } from './SongHero.Fact';

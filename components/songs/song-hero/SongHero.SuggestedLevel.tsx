@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { suggestedLevel } from '@/lib/music-theory/song-difficulty';
 import { getSongDifficultyMetrics } from '@/lib/services/song-difficulty-queries';
 
-import { levelLabel } from './song-format.helpers';
+import { levelLabel } from '../song-format.helpers';
 
 type Props = { songId: string };
 

@@ -5,8 +5,7 @@
  * allowed, point at/act on the right song, and — critically — stay absent by
  * default so students never see them.
  */
-import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { SongHero } from './SongHero';
@@ -16,8 +15,41 @@ jest.mock('@/lib/services/song-timing-queries', () => ({
   getSongTiming: jest.fn().mockResolvedValue(null),
 }));
 
+/**
+ * A light stand-in for the Radix dropdown: closed until the trigger is clicked,
+ * then a menu of items. Once a real Radix menu has opened, jsdom spends ~8 s per
+ * test matching `:fullscreen` selectors; what is asserted here is which items
+ * each role gets, not Radix itself.
+ */
+jest.mock('@/components/ui/dropdown-menu', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  type Children = { children?: React.ReactNode };
+  const Open = React.createContext<[boolean, (open: boolean) => void]>([false, () => {}]);
+  return {
+    DropdownMenu: ({ children }: Children) => {
+      const state = React.useState(false);
+      return <Open.Provider value={state}>{children}</Open.Provider>;
+    },
+    DropdownMenuTrigger: ({ children }: Children) => {
+      const [, setOpen] = React.useContext(Open);
+      const child = React.Children.only(children) as React.ReactElement<{ onClick?: () => void }>;
+      return React.cloneElement(child, { onClick: () => setOpen(true) });
+    },
+    DropdownMenuContent: ({ children }: Children) =>
+      React.useContext(Open)[0] ? <div role="menu">{children}</div> : null,
+    DropdownMenuItem: ({ children, onSelect }: Children & { onSelect?: () => void }) => (
+      <div role="menuitem" onClick={onSelect}>
+        {children}
+      </div>
+    ),
+    DropdownMenuSeparator: () => <hr />,
+  };
+});
+
 const SONG = { id: 'song-abc', title: 'Wonderwall' } as Song;
 const SOTW = /Song of the Week/i;
+
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: /More/ }));
 
 describe('SongHero — edit link gating', () => {
   it('renders no "Edit song" link when canEdit is omitted (students)', async () => {
@@ -51,7 +83,7 @@ describe('SongHero — delete button gating', () => {
   it('puts "Delete song" in the More menu when canEdit is true', async () => {
     await renderServerTree(<SongHero song={SONG} canEdit />);
     expect(screen.queryByRole('menuitem', { name: 'Delete song' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /More/ }));
+    openMore();
     expect(screen.getByRole('menuitem', { name: 'Delete song' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument();
   });
@@ -78,14 +110,14 @@ describe('SongHero — delete button gating', () => {
 
   it('leaves song of the week out of More for a teacher', async () => {
     await renderServerTree(<SongHero song={SONG} canEdit />);
-    await userEvent.click(screen.getByRole('button', { name: /More/ }));
+    openMore();
     expect(screen.getByRole('menuitem', { name: 'Delete song' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: SOTW })).not.toBeInTheDocument();
   });
 
   it('puts song of the week in More for an admin', async () => {
     await renderServerTree(<SongHero song={SONG} canEdit canSetSongOfTheWeek />);
-    await userEvent.click(screen.getByRole('button', { name: /More/ }));
+    openMore();
     expect(screen.getByRole('menuitem', { name: SOTW })).toBeInTheDocument();
   });
 });
