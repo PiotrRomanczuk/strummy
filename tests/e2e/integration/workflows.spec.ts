@@ -34,6 +34,7 @@ import { waitForSongsList } from '../../helpers/songs-list';
 import { pickLessonStudentById, setLessonWhen } from '../../helpers/lesson-form';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
 import { pickSongLevel } from '../../helpers/song-form';
+import { trackDerivedRows } from '../../helpers/derived-rows';
 
 // These are stateful journeys that create, read back and delete shared rows,
 // and they share one module-level `timestamp` for their fixture names. Run in
@@ -65,6 +66,8 @@ test.describe(
         const db = adminClient();
         const studentId = await getStudentId(db);
         let lessonId: string | undefined;
+        // The lesson trigger links admin and student; the link outlives the lesson.
+        const dropDerivedRows = await trackDerivedRows(db, [studentId]);
 
         try {
           await loginAs('admin');
@@ -94,6 +97,7 @@ test.describe(
         } finally {
           // Prod config disables global teardown, so clean up by id here.
           if (lessonId) await db.from('lessons').delete().eq('id', lessonId);
+          await dropDerivedRows();
         }
       });
     });
