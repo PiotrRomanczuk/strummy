@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 import {
@@ -10,7 +11,7 @@ import {
   nextLessonIndex,
   summariseActiveLessons,
   totalMinutesLabel,
-} from './teacher-format.helpers';
+} from '../teacher-format.helpers';
 import { TeacherDaySpineLesson } from './TeacherDaySpineLesson';
 
 // Design v2 window 9:00–20:00; it stretches to fit any lesson outside it.
@@ -62,40 +63,49 @@ export const TeacherDaySpine = async ({ lessons, now }: Props) => {
         </Link>
       </div>
 
-      <div className="relative px-[18px] pb-3.5 pt-1.5">
-        {hours.map((hour) => (
-          <div key={hour} className="grid h-14 grid-cols-[44px_minmax(0,1fr)]">
-            <div className="border-t border-[var(--rule-2)] pt-0.5 font-[family-name:var(--mono)] text-[10.5px] text-[var(--ink-4)]">
-              {formatHourLabel(hour, locale)}
+      {lessons.length === 0 ? (
+        <EmptyState
+          variant="table-cell"
+          title={t('noLessonsEmptyTitle')}
+          description={t('emptyScheduleHint')}
+          action={{ label: `+ ${t('newLesson')}`, href: '/dashboard/lessons/new' }}
+        />
+      ) : (
+        <div className="relative px-[18px] pb-3.5 pt-1.5">
+          {hours.map((hour) => (
+            <div key={hour} className="grid h-14 grid-cols-[44px_minmax(0,1fr)]">
+              <div className="border-t border-[var(--rule-2)] pt-0.5 font-[family-name:var(--mono)] text-[10.5px] text-[var(--ink-4)]">
+                {formatHourLabel(hour, locale)}
+              </div>
+              <div className="border-t border-[var(--rule-2)]" />
             </div>
-            <div className="border-t border-[var(--rule-2)]" />
-          </div>
-        ))}
-        {/* Blocks and marker share one overlay whose origin is the first hour line. */}
-        <div className="absolute inset-y-1.5 left-[62px] right-[18px]">
-          {lessons.map((l, idx) => (
-            <TeacherDaySpineLesson
-              key={l.id}
-              lesson={l}
-              top={((minutesIntoDay(l.scheduledAt) - startHour * 60) / 60) * HOUR_PX + 4}
-              durationMinutes={l.durationMinutes ?? DEFAULT_LESSON_MINUTES}
-              hourPx={HOUR_PX}
-              isNext={idx === nextIdx}
-            />
           ))}
-          {showNowMarker && (
-            <div
-              data-testid="spine-now"
-              className="absolute inset-x-0 z-[2] h-0 border-t-[1.5px] border-[var(--danger)]"
-              style={{ top: nowTop }}
-            >
-              <span className="absolute -top-[9px] right-0 bg-[var(--card)] px-1 font-[family-name:var(--mono)] text-[9.5px] font-semibold tracking-[.1em] text-[var(--danger)]">
-                {t('nowMarker')} {formatClock(now.toISOString(), locale)}
-              </span>
-            </div>
-          )}
+          {/* Blocks and marker share one overlay whose origin is the first hour line. */}
+          <div className="absolute inset-y-1.5 left-[62px] right-[18px]">
+            {lessons.map((l, idx) => (
+              <TeacherDaySpineLesson
+                key={l.id}
+                lesson={l}
+                top={((minutesIntoDay(l.scheduledAt) - startHour * 60) / 60) * HOUR_PX + 4}
+                durationMinutes={l.durationMinutes ?? DEFAULT_LESSON_MINUTES}
+                hourPx={HOUR_PX}
+                isNext={idx === nextIdx}
+              />
+            ))}
+            {showNowMarker && (
+              <div
+                data-testid="spine-now"
+                className="absolute inset-x-0 z-[2] h-0 border-t-[1.5px] border-[var(--danger)]"
+                style={{ top: nowTop }}
+              >
+                <span className="absolute -top-[9px] right-0 bg-[var(--card)] px-1 font-[family-name:var(--mono)] text-[9.5px] font-semibold tracking-[.1em] text-[var(--danger)]">
+                  {t('nowMarker')} {formatClock(now.toISOString(), locale)}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };
