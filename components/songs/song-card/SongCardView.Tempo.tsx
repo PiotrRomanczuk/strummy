@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { BACKING_MIN_RATE, BACKING_RATE_STEP } from '@/lib/music-theory/song-card-backing';
 
 import type { CardSource } from './song-card-link.helpers';
@@ -58,37 +59,40 @@ export const SongCardTempo = (props: Props) => {
         ) : (
           <span role="group" aria-label={t('tempo')} className={groupClass}>
             {props.rates.map((rate) => (
-              <button
+              <Button
                 key={rate}
                 type="button"
+                variant="segment"
+                size="segment"
                 aria-pressed={rate === props.rate}
                 onClick={() => props.onRate(rate)}
-                className={optionClass(rate === props.rate)}
               >
                 {`${Math.round(rate * 100)}%`}
-              </button>
+              </Button>
             ))}
           </span>
         )}
       </span>
       <span role="group" aria-label={t('soundSource')} className={groupClass}>
-        <button
+        <Button
           type="button"
           aria-pressed={!isBacking}
           disabled={!props.canRecord}
           onClick={() => props.onSource('recording')}
-          className={optionClass(!isBacking)}
+          variant="segment"
+          size="segment"
         >
           {t('sourceRecording')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           aria-pressed={isBacking}
           onClick={() => props.onSource('backing')}
-          className={optionClass(isBacking)}
+          variant="segment"
+          size="segment"
         >
           {t('sourceBacking')}
-        </button>
+        </Button>
       </span>
     </>
   );
