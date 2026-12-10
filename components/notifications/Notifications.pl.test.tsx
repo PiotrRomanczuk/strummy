@@ -59,13 +59,14 @@ describe('NotificationBellItem (pl)', () => {
 describe('NotificationRowItem (pl)', () => {
   it('shows the translated title and body in the inbox list', () => {
     renderPolish(
-      <NotificationRowItem notification={completed()} now={NOW} isLast onMarkRead={jest.fn()} />
+      <NotificationRowItem notification={completed()} now={NOW} onMarkRead={jest.fn()} />
     );
     expect(screen.getByText('Zadanie wykonane')).toBeInTheDocument();
     expect(
       screen.getByText('Emma Wright: ukończono zadanie „E2E Interact Assignment”')
     ).toBeInTheDocument();
-    expect(screen.getByText('1 godz. temu')).toBeInTheDocument();
+    // Once in the column, once in the phone trail.
+    expect(screen.getAllByText('1 godz. temu')).toHaveLength(2);
   });
 
   it('writes the calendar date of an old notification the Polish way', () => {
@@ -73,10 +74,9 @@ describe('NotificationRowItem (pl)', () => {
       <NotificationRowItem
         notification={completed({ created_at: '2026-10-01T10:00:00Z' })}
         now={NOW}
-        isLast
         onMarkRead={jest.fn()}
       />
     );
-    expect(screen.getByText(/1 paź/)).toBeInTheDocument();
+    expect(screen.getAllByText(/1 paź/)).toHaveLength(2);
   });
 });

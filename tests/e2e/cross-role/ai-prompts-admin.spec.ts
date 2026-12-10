@@ -34,18 +34,18 @@ test.describe('AI Prompts Administration', { tag: ['@cross-role', '@prompts'] },
     await page.waitForLoadState('networkidle');
 
     // Verify page loaded successfully for admin
-    await expect(page.getByRole('heading', { name: 'AI Prompt Templates' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'AI prompts' })).toBeVisible();
 
     // Verify edit functionality
-    const editButton = page.getByRole('button', { name: 'Edit' }).first();
+    const editButton = page.getByRole('button', { name: 'Edit', exact: true }).first();
     await editButton.click();
 
     const textArea = page.locator('textarea').first();
     await expect(textArea).toBeVisible();
 
     // We just verify the UI elements exist without modifying production prompts
-    const saveButton = page.getByRole('button', { name: 'Save Changes' });
-    const cancelButton = page.getByRole('button', { name: 'Cancel' });
+    const saveButton = page.getByRole('button', { name: 'Save changes' });
+    const cancelButton = page.getByRole('button', { name: 'Cancel', exact: true });
 
     await expect(saveButton).toBeVisible();
     await expect(cancelButton).toBeVisible();

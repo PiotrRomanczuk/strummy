@@ -1,6 +1,6 @@
 'use client';
 
-import { ProfileForm } from './Settings.ProfileForm';
+import { ProfileForm } from './profile/Settings.ProfileForm';
 import { SettingsDangerZone } from './Settings.DangerZone';
 import type { SettingsRole } from './settings.helpers';
 

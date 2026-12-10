@@ -1,24 +1,23 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { FormAvatar } from '@/components/shared/FormAvatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { StudentOption } from '@/lib/services/lesson-form-data';
 
-export const qaInput: CSSProperties = {
-  width: '100%',
-  padding: '8px 10px',
-  border: '1px solid var(--rule)',
-  borderRadius: 6,
-  background: 'var(--paper)',
-  fontFamily: 'var(--mono)',
-  fontSize: 13,
-  color: 'var(--ink)',
-  boxSizing: 'border-box',
-};
-
-/** Mono micro-label used throughout the Quick assign card. */
+/** Mono micro-label above a control, used throughout the Quick assign card. */
 export const QaField = ({
   label,
   htmlFor,
@@ -28,26 +27,15 @@ export const QaField = ({
   htmlFor?: string;
   children: ReactNode;
 }) => (
-  <div>
-    <label
-      htmlFor={htmlFor}
-      style={{
-        display: 'block',
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        color: 'var(--ink-4)',
-        textTransform: 'uppercase',
-        letterSpacing: '.12em',
-        marginBottom: 5,
-      }}
-    >
+  <div className="flex flex-col gap-1.5">
+    <Label variant="field" htmlFor={htmlFor}>
       {label}
-    </label>
+    </Label>
     {children}
   </div>
 );
 
-/** Chosen students as removable chips, plus a dashed "+ Add" picker. */
+/** Chosen students as removable chips, plus a "+ Add" picker (a Select that never holds a value). */
 export const QaStudents = ({
   students,
   selectedIds,
@@ -60,72 +48,46 @@ export const QaStudents = ({
   addLabel: string;
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
-}) => (
-  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-    {students
-      .filter((s) => selectedIds.includes(s.id))
-      .map((s) => (
-        <span
-          key={s.id}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '4px 10px 4px 4px',
-            background: 'var(--paper)',
-            border: '1px solid var(--rule)',
-            borderRadius: 99,
-            fontSize: 12,
-          }}
+}) => {
+  const t = useTranslations('Assignments');
+  const open = students.filter((s) => !selectedIds.includes(s.id));
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {students
+        .filter((s) => selectedIds.includes(s.id))
+        .map((s) => (
+          <Badge key={s.id} variant="outline" className="gap-1.5 py-1 pr-1 pl-1">
+            <FormAvatar name={s.name} email={s.email} color={s.color} size={18} />
+            {(s.name ?? s.email ?? '').split(/\s+/)[0]}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="size-5 rounded-full"
+              aria-label={t('quickAssignRemove', { name: s.name ?? s.email ?? '' })}
+              onClick={() => onRemove(s.id)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </Badge>
+        ))}
+      <Select value="" onValueChange={(id) => id && onAdd(id)}>
+        <SelectTrigger
+          id="quick-assign-student"
+          size="sm"
+          aria-label={addLabel}
+          data-testid="quick-assign-add-student"
         >
-          <FormAvatar name={s.name} email={s.email} color={s.color} size={18} />
-          {(s.name ?? s.email ?? '').split(/\s+/)[0]}
-          <button
-            type="button"
-            aria-label={`Remove ${s.name ?? s.email}`}
-            onClick={() => onRemove(s.id)}
-            style={{
-              border: 'none',
-              background: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              color: 'var(--ink-4)',
-              display: 'grid',
-            }}
-          >
-            <X size={10} />
-          </button>
-        </span>
-      ))}
-    <label
-      style={{
-        position: 'relative',
-        padding: '4px 10px',
-        borderRadius: 99,
-        border: '1px dashed var(--rule)',
-        fontSize: 12,
-        color: 'var(--ink-4)',
-        cursor: 'pointer',
-      }}
-    >
-      {addLabel}
-      <select
-        id="quick-assign-student"
-        aria-label={addLabel}
-        data-testid="quick-assign-add-student"
-        value=""
-        onChange={(e) => e.target.value && onAdd(e.target.value)}
-        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-      >
-        <option value="" />
-        {students
-          .filter((s) => !selectedIds.includes(s.id))
-          .map((s) => (
-            <option key={s.id} value={s.id}>
+          <SelectValue placeholder={addLabel} />
+        </SelectTrigger>
+        <SelectContent>
+          {open.map((s) => (
+            <SelectItem key={s.id} value={s.id}>
               {s.name ?? s.email}
-            </option>
+            </SelectItem>
           ))}
-      </select>
-    </label>
-  </div>
-);
+        </SelectContent>
+      </Select>
+    </div>
+  );
+};
