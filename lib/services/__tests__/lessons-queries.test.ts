@@ -461,10 +461,15 @@ describe('lessonStatusLabel', () => {
     expect(lessonStatusLabel('scheduled', t, past)).toBe('Overdue');
   });
 
-  it('falls back to the literal "Overdue" when the translation key is missing', () => {
+  it('has no English fallback: a missing key is a missing translation, not "Overdue"', () => {
     const past = new Date(Date.now() - 60_000).toISOString();
-    const tMissing = (key: string) => key; // simulates messages/en.json lacking statusOverdue
-    expect(lessonStatusLabel('scheduled', tMissing, past)).toBe('Overdue');
+    const tMissing = (key: string) => key;
+    expect(lessonStatusLabel('scheduled', tMissing, past)).toBe('statusOverdue');
+  });
+
+  it('tells the student their overdue lesson awaits confirmation', () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    expect(lessonStatusLabel('scheduled', t, past, true)).toBe('Awaiting confirmation');
   });
 });
 

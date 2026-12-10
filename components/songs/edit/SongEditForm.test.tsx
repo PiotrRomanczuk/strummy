@@ -1,4 +1,4 @@
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { SongEditForm } from './SongEditForm';
@@ -7,7 +7,7 @@ jest.mock('@/app/actions/song-edit', () => ({
   updateSongAction: jest.fn(),
 }));
 
-jest.mock('../form/SongForm.SpotifyAccelerator', () => ({
+jest.mock('../form/spotify/SongForm.SpotifyAccelerator', () => ({
   SongFormSpotifyAccelerator: ({
     onAutoFill,
   }: {
@@ -49,13 +49,16 @@ const song = {
 describe('SongEditForm', () => {
   it('pre-fills every field from the song prop', () => {
     renderWithIntl(<SongEditForm song={song} />);
-    // FormPageHeader: "Edit *song*." with the song title as the breadcrumb link.
+    // Header: "← Songs" back link and "Edit *song*.", with no draft button.
     expect(screen.getByRole('heading', { name: /^Edit\s+song\s*\.$/ })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'Wonderwall' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '← Songs' })).toHaveAttribute(
       'href',
-      '/dashboard/songs/s1'
+      '/dashboard/songs'
     );
+    for (const cancel of screen.getAllByRole('link', { name: 'Cancel' })) {
+      expect(cancel).toHaveAttribute('href', '/dashboard/songs/s1');
+    }
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Wonderwall')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Oasis')).toBeInTheDocument();
     expect(screen.getByDisplayValue('2')).toBeInTheDocument();
@@ -89,5 +92,24 @@ describe('SongEditForm', () => {
     expect(screen.getByDisplayValue('Auto Author')).toBeInTheDocument();
     expect(screen.getByDisplayValue('1999')).toBeInTheDocument(); // Release year
     expect(screen.getByDisplayValue('140')).toBeInTheDocument(); // Tempo
+  });
+
+  describe('phone wizard', () => {
+    it('starts on step 1 of 4 with the edit label and no draft button', () => {
+      renderWithIntl(<SongEditForm song={song} />);
+      expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+      expect(screen.getByText('Edit song')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Draft' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '← Back' })).toBeDisabled();
+    });
+
+    it('walks to step 4 and ends on a Save changes submit button', () => {
+      renderWithIntl(<SongEditForm song={song} />);
+      for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+      expect(screen.getByText('Step 4 of 4')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Next/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId('song-save-mobile')).toHaveAttribute('type', 'submit');
+      expect(screen.getByTestId('song-save-mobile')).toHaveTextContent('Save changes');
+    });
   });
 });

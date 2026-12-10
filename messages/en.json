@@ -200,6 +200,25 @@
     "openFullPage": "Open full page",
     "closePanel": "Close",
     "panelNoSongs": "No songs attached to this lesson.",
+    "listEmptyStaffTitle": "No lessons",
+    "listEmptyStaffHint": "Schedule the first one to get started.",
+    "listEmptyStudentTitle": "You have no lessons yet",
+    "listEmptyStudentHint": "They will appear here once your teacher schedules them.",
+    "listEmptyFilteredTitle": "Nothing in these filters",
+    "listEmptyFilteredHint": "No lessons match the selected status and year.",
+    "listShowAll": "Show all",
+    "groupUpcoming": "Upcoming",
+    "groupThisWeek": "This week · {range}",
+    "groupEarlier": "Earlier",
+    "dayToday": "today",
+    "moreMenu": "More options",
+    "dayTodayCap": "Today",
+    "newShort": "+ New",
+    "confirmAction": "Confirm →",
+    "panelFactDate": "Date",
+    "panelFactTime": "Time",
+    "panelFactStudent": "Student",
+    "panelFactTeacher": "Teacher",
     "recurring": "Recurring…",
     "newLessonShort": "New lesson",
     "colLesson": "Lesson",
@@ -214,7 +233,7 @@
     "formTitleCreate": "Schedule a",
     "formTitleEdit": "Edit",
     "formTitleNoun": "lesson",
-    "formSubtitle": "Pick a student, time, and what you'll cover. Songs and notes carry into the live lesson view.",
+    "formSubtitle": "A student and a time are enough. You can add songs and notes during the lesson.",
     "scheduleLesson": "Schedule lesson",
     "sectionStudentTime": "Student & time",
     "sectionLocation": "Location & recurrence",
@@ -240,7 +259,7 @@
     "songsTitle": "Songs",
     "addShort": "Add",
     "assignmentsHeading": "Assignments",
-    "quickAssignAll": "Quick-assign from all {count} songs",
+    "quickAssignAll": "{count, plural, one {Quick-assign the song from this lesson} =2 {Quick-assign both songs from this lesson} other {Quick-assign all # songs from this lesson}}",
     "planEyebrow": "Plan & observations",
     "lessonNotesTitle": "Lesson notes",
     "lessonNotesPlaceholder": "Lesson plan, goals, observations…",
@@ -297,6 +316,12 @@
       "proficient": "Proficient",
       "mastered": "Mastered"
     },
+    "stageSaveFailed": "Could not save the stage. Try again.",
+    "notesSavedAt": "✓ Saved {time}",
+    "notesSaving": "Saving…",
+    "notesAutosaveHint": "Saves when you leave the field.",
+    "songKey": "key {key}",
+    "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
     "previousLabel": "Previous",
     "mobileLessonNumber": "Lesson #{number}",
@@ -305,10 +330,20 @@
     "mobileAssignments": "Assignments",
     "mobileDue": "Due {date}",
     "mobileBack": "Back to lessons",
+    "mobileMenu": "Lesson menu",
+    "stagePrevious": "← Stage",
+    "stageNext": "Stage →",
+    "stagePreviousAria": "Previous stage of {title}",
+    "stageNextAria": "Next stage of {title}",
+    "mobileFinishLesson": "Finish lesson",
+    "mobileFinishFailed": "Could not finish the lesson.",
+    "notFoundTitle": "No such lesson",
+    "notFoundBody": "It was deleted or you do not have access to it.",
+    "notFoundBack": "← Lessons",
     "summaryEyebrow": "After the lesson",
     "summaryTitle": "Lesson summary",
-    "summaryGenerate": "Generate with AI",
-    "summaryRegenerate": "Generate again",
+    "summaryGenerate": "✦ Generate with AI",
+    "summaryRegenerate": "✦ Generate again",
     "summaryWorking": "Writing…",
     "summaryEmpty": "No summary yet. Generate it from this lesson's songs, notes and homework, then edit and send it to the student.",
     "summarySave": "Save",
@@ -317,9 +352,57 @@
     "summarySentAt": "Sent {date}",
     "summaryNotSent": "Not sent yet",
     "summaryTemplateNotice": "AI did not answer, so this is a template from the lesson data. Review it before sending.",
-    "quickAssignHomeworkTitle": "Practice: {song}"
+    "quickAssignHomeworkTitle": "Practice: {song}",
+    "previewLabel": "Preview",
+    "repeatsOnceShort": "One-time",
+    "repeatsWeeklyShort": "Weekly",
+    "repeatsFor": "For",
+    "repeatDatesLead": "Lessons will be created:",
+    "repeatDatesTail": ", {weekday, select, d0 {Sundays} d1 {Mondays} d2 {Tuesdays} d3 {Wednesdays} d4 {Thursdays} d5 {Fridays} d6 {Saturdays} other {}} at {time}.",
+    "repeatDatesPending": "Pick a date and time to see the dates.",
+    "previewRepeatWeekly": "weekly × {weeks}",
+    "previewRepeatOnce": "one-time",
+    "scheduleSeries": "Schedule {count} lessons",
+    "studentLockedHint": "The student can't be changed. Cancel this lesson and schedule a new one.",
+    "emptyLibraryLink": "Add a song",
+    "generateNotes": "Generate Lesson Notes",
+    "generateNotesHint": "Available once a student, songs and a title are set.",
+    "errorSessionExpired": "Your session expired. Sign in again.",
+    "errorTeacherOnly": "Only a teacher can schedule lessons.",
+    "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
+    "errorSaveFailed": "Couldn't save the lesson. Try again.",
+    "errorLessonNotFound": "Lesson not found.",
+    "errorStudentLookup": "Couldn't check the student. Try again.",
+    "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
+    "errorTestAccount": "This action is not available on test accounts.",
+    "continuityTitle": "Previous lessons with {name}",
+    "assignmentCompleted": "completed",
+    "deleteShort": "Delete",
+    "historyTitle": "Revision history",
+    "historyClose": "Close",
+    "historyEmpty": "No history available.",
+    "historyCreated": "Created",
+    "historyStatusChanged": "Status changed to {to}",
+    "historyStatusFromTo": "Status: {from} → {to}",
+    "summaryErrorGeneric": "Something went wrong. Please try again.",
+    "summaryErrorNotFound": "This lesson was not found.",
+    "summaryErrorForbidden": "You do not have access to this lesson.",
+    "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
+    "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
+    "summaryErrorNothingToSend": "There is no summary to send.",
+    "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Your session has expired. Sign in again.",
+      "forbidden": "You are not allowed to do this.",
+      "demoAccount": "A demo account cannot save changes.",
+      "invalidInput": "Check what you entered and try again.",
+      "notFound": "This item was not found. Refresh the page.",
+      "conflict": "This item already exists.",
+      "invalidTransition": "This status change is not possible.",
+      "serverError": "Something went wrong. Try again in a moment."
+    },
     "save": "Save",
     "cancel": "Cancel",
     "submit": "Submit Request",
@@ -330,6 +413,33 @@
     "requestByArtist": "by {artist}",
     "requestedBy": "Requested by",
     "requestUnknownStudent": "Unknown student",
+    "songRequests": {
+      "title": "Song requests",
+      "note": "“{note}”",
+      "back": "Songs",
+      "backLabel": "Back to songs",
+      "count": "{count, plural, =0 {None waiting} other {# waiting}}",
+      "intro": "Students ask for songs that are not in the library.",
+      "loadFailed": "Could not load the requests.",
+      "retry": "Try again",
+      "saving": "Saving…",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "undo": "Undo",
+      "notInLibrary": "Approving does not add the song to the library.",
+      "addSong": "Add this song →",
+      "error": {
+        "notAuthenticated": "Your session has expired. Sign in again.",
+        "notAllowed": "You cannot change this request.",
+        "demoAccount": "A demo account does not save changes.",
+        "invalidInput": "Could not save the decision. Try again.",
+        "notFound": "This request no longer exists. Reload the page.",
+        "alreadyReviewed": "This request was already decided. Reload the page.",
+        "notReviewed": "This request is waiting for a decision. Reload the page.",
+        "saveFailed": "Could not save the decision. Try again.",
+        "loadFailed": "Could not load the requests."
+      }
+    },
     "missingLinks": "Missing links",
     "linksTitle": "Songs without a recording",
     "linksIntro": "These songs have no YouTube link, so they cannot be analysed for tempo and chords. Find the right video, paste its link, or file the entry as an exercise or other if it has no recording.",
@@ -350,6 +460,20 @@
     "invalidYoutubeLink": "Paste a link to one YouTube video (youtube.com/watch?v=… or youtu.be/…).",
     "linkNotAllowed": "You cannot change this song.",
     "linkSaveFailed": "Could not save. Try again.",
+    "songLinks": {
+      "back": "Songs",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "markExercise": "It is an exercise",
+      "undo": "Undo",
+      "undoFailed": "Could not undo. The song was changed in the meantime.",
+      "prev": "Previous",
+      "next": "Show more",
+      "range": "{from}–{to} of {total}",
+      "retry": "Try again",
+      "savedLink": "Saved the link for “{title}”.",
+      "savedCategory": "“{title}” went to the {category} category.",
+      "category": { "exercise": "Exercises", "other": "Other" }
+    },
     "approve": "Approve",
     "reject": "Reject",
     "requestSongAction": "Request a Song",
@@ -614,6 +738,7 @@
     "formTiktokShortPlaceholder": "tiktok.com/…",
     "formPreviewNewSongFallback": "New song",
     "formPreviewCapoFretUnit": "{fret}fr",
+    "formPreviewCapoFret": "fret {fret}",
     "formPreviewTempoUnit": "{tempo} bpm",
     "formPreviewYoutubeLinkTitle": "YouTube link",
     "formPreviewSpotifyLinkTitle": "Spotify link",
@@ -626,6 +751,7 @@
     "formCoverInvalidFileFallback": "Invalid file",
     "formCoverUploadFailedFallback": "Upload failed",
     "formCompletionTitle": "Completion",
+    "formPreviewTitle": "Preview",
     "formDuplicateWarningMessage": "A song called “{title}” by {author} already exists. You can still save if this is a different arrangement.",
     "formDuplicateWarningViewLink": "View existing →",
     "formSpotifyAcceleratorHeading": "Spotify accelerator — auto-fills title, artist, key, tempo, year & links",
@@ -634,6 +760,10 @@
     "formSpotifySearchingLabel": "Searching…",
     "formSpotifyMatchedHint": "Matched — fields below were auto-filled and can still be edited.",
     "ugImportHeading": "Paste from Ultimate Guitar",
+    "ugImportPasteAria": "Pasted Ultimate Guitar page",
+    "ugImportCollapse": "Collapse −",
+    "ugImportExpand": "Expand +",
+    "ugImportSubtitle": "Recognises chords, capo, key and lyrics",
     "ugImportPlaceholder": "Paste the whole Ultimate Guitar page here — heading, difficulty, capo, the chord list and the tab itself.",
     "ugImportParseButton": "Parse",
     "ugImportApplyButton": "Apply to form",
@@ -729,13 +859,14 @@
     "formLyricsHint": "Monospace — chords align over lyrics",
     "formLabelImages": "Images",
     "formChordsHint": "Space-separated",
-    "formStrummingHint": "e.g. \"D DU UDU\"",
+    "formStrummingHint": "Click cycles: down (D) → up (U) → rest. Up to 16 beats.",
     "formCoverBadge": "COVER",
     "formAddImageLabel": "Add",
-    "formSpotifyAcceleratorTitle": "Spotify accelerator",
-    "formSpotifyAcceleratorSub": "— auto-fills 8 fields",
+    "formSpotifyAcceleratorTitle": "Find on Spotify",
+    "formSpotifyAcceleratorSub": "— fills up to 8 fields",
     "formSpotifyMatched": "matched",
-    "formSpotifyAutoFilled": "AUTO-FILLED",
+    "formSpotifyAutoFilled": "Filled",
+    "formSpotifyUse": "Use",
     "formCrumb": "Songs",
     "formCrumbNew": "New song",
     "formTitleLead": "Add a",
@@ -759,12 +890,14 @@
     "quickAssignAddStudent": "+ Add",
     "formRequiredSuffix": "required",
     "wizardNewSong": "New song",
+    "wizardEditSong": "Edit song",
     "wizardDraft": "Draft",
     "wizardCanto": "Canto {numeral}",
     "wizardStep1": "Essentials",
     "wizardStep2": "Resources",
     "wizardStep3": "Musical",
     "wizardStep4": "Content",
+    "wizardStepOf": "Step {n} of {total}",
     "wizardBack": "← Back",
     "wizardNext": "Next",
     "wizardCreate": "Create",
@@ -910,6 +1043,40 @@
     "sectionModalLyrics": "Lyrics",
     "sectionModalDelete": "Delete section",
     "sectionModalDeleteConfirm": "Delete this section? This cannot be undone.",
+    "listV2": {
+      "requestsButton": "Student requests",
+      "missingButton": "No recording",
+      "colKeyShort": "Key",
+      "sortAria": "Sort songs",
+      "sortNewest": "Sort: Newest",
+      "sortOldest": "Sort: Oldest",
+      "sortTitle": "Sort: Title A–Z",
+      "sortTitleDesc": "Sort: Title Z–A",
+      "sortAuthorAsc": "Sort: Author A–Z",
+      "sortAuthorDesc": "Sort: Author Z–A",
+      "sortLevelAsc": "Sort: Level ascending",
+      "sortLevelDesc": "Sort: Level descending",
+      "sortKeyAsc": "Sort: Key A–Z",
+      "sortKeyDesc": "Sort: Key Z–A",
+      "filterAuthorLabel": "Author",
+      "filterSearchLabel": "Search",
+      "emptyLibraryTitle": "No songs in the library yet.",
+      "emptyLibraryHint": "Add the first one to get started.",
+      "emptyNoMatchTitle": "No songs match the current filters.",
+      "emptyLibraryStudent": "The library is still empty.",
+      "wantToLearnError": "Could not add the song. Try again.",
+      "requestDescription": "Your teacher will see the request and decide whether to add the song to the library.",
+      "requestUrlPlaceholder": "https://…",
+      "requestSuccess": "Request sent. Tell your teacher at the lesson or wait for a reply.",
+      "requestFailed": "Could not send the request. Try again.",
+      "requestClose": "Close",
+      "requestErrTitle": "Enter a song title (up to 200 characters).",
+      "requestErrArtist": "The artist can be up to 100 characters.",
+      "requestErrUrl": "Enter a valid link, e.g. https://…",
+      "requestErrNotes": "Notes can be up to 500 characters.",
+      "filtersClear": "Clear",
+      "filtersShow": "Show {count, plural, one {# song} other {# songs}}"
+    },
     "formErrors": {
       "title_required": "Enter the song title.",
       "author_required": "Enter the artist.",
@@ -1528,6 +1695,111 @@
     "subtitle": "The link may have expired or already been used. Go back to sign in and try again.",
     "backToSignIn": "Back to sign in"
   },
+  "Unsubscribe": {
+    "logoLabel": "Strummy — home",
+    "successTitle": "You have been unsubscribed",
+    "successTypeLead": "You will no longer receive emails of this kind:",
+    "successGenericLead": "You will no longer receive these emails.",
+    "resubscribeNote": "Changed your mind? You can turn this notification back on in your settings.",
+    "emptyTitle": "Email notifications",
+    "emptyLead": "Which emails you receive is set in your account.",
+    "signInCta": "Sign in to change your settings",
+    "settingsCta": "Notification settings",
+    "dashboardCta": "Back to the dashboard",
+    "errorCode": "code: {code}",
+    "errors": {
+      "missing_params": {
+        "title": "Could not unsubscribe",
+        "lead": "The link from the email is incomplete or has expired. You can turn notifications off in your account settings."
+      },
+      "invalid_type": {
+        "title": "Unknown notification type",
+        "lead": "This link is for a notification we no longer send. Check your account settings."
+      },
+      "user_not_found": {
+        "title": "We could not find your account",
+        "lead": "Sign in and turn notifications off in your settings."
+      },
+      "generic": {
+        "title": "Something went wrong",
+        "lead": "The change could not be saved. Try the link from the email again or change it in your settings."
+      }
+    },
+    "types": {
+      "lesson_reminder_24h": {
+        "label": "24h lesson reminders",
+        "description": "A reminder the day before your scheduled lesson."
+      },
+      "lesson_recap": {
+        "label": "Lesson recaps",
+        "description": "A summary after each completed lesson."
+      },
+      "lesson_cancelled": {
+        "label": "Lesson cancellations",
+        "description": "An email when a lesson is cancelled."
+      },
+      "lesson_rescheduled": {
+        "label": "Lesson rescheduling",
+        "description": "An email when a lesson time changes."
+      },
+      "assignment_created": {
+        "label": "New assignments",
+        "description": "An email when your teacher adds an assignment."
+      },
+      "assignment_due_reminder": {
+        "label": "Assignment due reminders",
+        "description": "A reminder two days before an assignment is due."
+      },
+      "assignment_overdue_alert": {
+        "label": "Overdue assignment alerts",
+        "description": "An email when an assignment becomes overdue."
+      },
+      "assignment_completed": {
+        "label": "Assignment completions",
+        "description": "A confirmation when you complete an assignment."
+      },
+      "song_mastery_achievement": {
+        "label": "Song mastery",
+        "description": "An email when you master a new song."
+      },
+      "milestone_reached": {
+        "label": "Milestones",
+        "description": "An email for learning milestones and achievements."
+      },
+      "student_welcome": {
+        "label": "Welcome email",
+        "description": "A welcome message for new students."
+      },
+      "trial_ending_reminder": {
+        "label": "Trial ending",
+        "description": "A reminder when the trial period is ending."
+      },
+      "student_joined": {
+        "label": "Student joined",
+        "description": "An email when an invited student sets a password and can sign in."
+      },
+      "teacher_daily_summary": {
+        "label": "Daily summary",
+        "description": "A daily summary of lessons and student activity."
+      },
+      "weekly_progress_digest": {
+        "label": "Weekly progress",
+        "description": "A weekly summary of your learning progress."
+      },
+      "calendar_conflict_alert": {
+        "label": "Calendar conflicts",
+        "description": "An alert when lessons overlap."
+      },
+      "webhook_expiration_notice": {
+        "label": "Integration expiring",
+        "description": "An alert when the calendar integration needs renewal."
+      },
+      "admin_error_alert": {
+        "label": "System errors (admin)",
+        "description": "Critical system error notifications (admin only)."
+      }
+    }
+  },
   "Calendar": {
     "webhookTitle": "Real-time Sync",
     "webhookDescription": "Automatically import new lessons when they are added to your Google Calendar.",
@@ -1579,8 +1851,16 @@
     "conflictsPageTitle": "Sync Conflicts",
     "conflictsPageSubtitle": "Resolve differences between your local lessons and Google Calendar.",
     "conflictsLoadFailed": "Failed to load conflicts.",
+    "pendingConflicts": "{count, plural, one {# Google conflict} other {# Google conflicts}} — resolve",
     "conflictResolveFailed": "Failed to resolve conflict",
-    "noConflicts": "No pending conflicts — your calendar is in sync.",
+    "noConflicts": "No conflicts",
+    "noConflictsHint": "Your calendar is in sync.",
+    "conflictsBack": "← Calendar",
+    "conflictsRetry": "Retry",
+    "conflictColStrummy": "In Strummy",
+    "conflictColGoogle": "In Google",
+    "conflictEmptyValue": "(empty)",
+    "conflictDetected": "detected {date}",
     "pendingCount": "{count} pending",
     "resolvedThisSession": "{count} resolved this session",
     "conflictUntitledLesson": "Untitled lesson",
@@ -1590,8 +1870,8 @@
     "fieldTitle": "Title",
     "fieldDateTime": "Date/Time",
     "fieldNotes": "Notes",
-    "keepLocalButton": "Keep local",
-    "useGoogleButton": "Use Google",
+    "keepLocalButton": "Keep Strummy version",
+    "useGoogleButton": "Use Google version",
     "resolvedKeptLocal": "Resolved — kept local version",
     "resolvedKeptGoogle": "Resolved — kept Google version",
     "errorTitle": "Calendar Error",
@@ -1599,6 +1879,15 @@
     "tryAgain": "Try again",
     "dashboardLink": "Dashboard",
     "agendaEmpty": "No lessons this month.",
+    "newLesson": "+ New lesson",
+    "legendScheduled": "Scheduled",
+    "legendInProgress": "In progress",
+    "legendCompleted": "Completed",
+    "legendAwaiting": "To confirm",
+    "legendCancelled": "Cancelled",
+    "awaitingBar": "{count, plural, one {# lesson to confirm} other {# lessons to confirm}}",
+    "awaitingBarAction": "Confirm →",
+    "agendaToday": "Today",
     "attendanceTitle": "Lessons held",
     "attendanceSubtitle": "Confirm past lessons. Only lessons that took place count towards a package.",
     "attendanceNothingAwaiting": "Every past lesson this month is confirmed.",
@@ -1754,9 +2043,9 @@
     "statusActionsCancelDialogTitle": "Cancel this assignment?",
     "statusActionsCancelDialogDescription": "Are you sure you want to cancel this assignment? This can't be undone.",
     "statusActionsConfirmCancelButton": "Yes, cancel",
-    "pagerPrev": "← Newer",
-    "pagerNext": "Older →",
-    "pagerStatus": "Page {page} of {total}",
+    "pagerPrev": "← Previous",
+    "pagerNext": "Next →",
+    "pagerStatus": "{from}–{to} of {total}",
     "panelLabel": "Assignment detail: {title}",
     "panelEyebrow": "Assignment",
     "openFullPage": "Open full page",
@@ -1809,7 +2098,18 @@
     "studentSubmitEyebrow": "Submit your take",
     "studentSubmitTitle": "Mark your progress",
     "studentPickOne": "Pick an assignment on the left.",
-    "detailViewHistory": "View history"
+    "detailViewHistory": "View history",
+    "listNoDue": "No due date",
+    "quickAssignRemove": "Remove {name}",
+    "quickAssignErrorStudent": "Choose a student.",
+    "quickAssignErrorTitle": "Pick a song or describe the task.",
+    "weekday0": "Su",
+    "weekday1": "Mo",
+    "weekday2": "Tu",
+    "weekday3": "We",
+    "weekday4": "Th",
+    "weekday5": "Fr",
+    "weekday6": "Sa"
   },
   "ChordMap": {
     "eyebrow": "Chord map",
@@ -1838,9 +2138,6 @@
   "Repertoire": {
     "pageTitle": "Repertoire",
     "chordMapLink": "Chord map →",
-    "subtitleSingular": "{count} song in your repertoire",
-    "subtitlePlural": "{count} songs in your repertoire",
-    "emptyState": "Your repertoire is empty. Songs appear here as your teacher assigns them, or you can add them yourself from the library.",
     "practicedMinutes": "{minutes}m practiced",
     "lastPracticed": "last {date}",
     "notesLabel": "My notes",
@@ -1859,8 +2156,16 @@
     "sortRecent": "Recently practised",
     "sortTitle": "Title",
     "sortStage": "Stage",
-    "subtitleFiltered": "{shown} of {total} songs",
-    "emptyFiltered": "No songs match these filters."
+    "subtitleFiltered": "{shown} of {total} {total, plural, one {song} other {songs}}",
+    "emptyFiltered": "No songs match these filters.",
+    "subtitle": "{count, plural, one {# song} other {# songs}} in your repertoire",
+    "emptyTitle": "Your repertoire is empty",
+    "emptyBody": "Songs appear here when your teacher assigns them, or when you pick “I want to learn” in the library.",
+    "libraryButton": "Song library",
+    "clearFilters": "Clear filters",
+    "toggleNotes": "Notes",
+    "sortAriaLabel": "Sort the repertoire",
+    "saveError": "Could not save the note. Please try again."
   },
   "Practice": {
     "pageTitle": "Practice",
@@ -1888,7 +2193,11 @@
     "notesPlaceholder": "What did you work on?",
     "logButton": "Log practice",
     "durationErrorToast": "Enter a duration between 1 and 480 minutes",
-    "loggedToast": "Practice logged"
+    "loggedToast": "Practice logged",
+    "loadError": {
+      "message": "Could not load the practice history.",
+      "retry": "Retry"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# chapter} other {# chapters}}",
@@ -1951,7 +2260,24 @@
     "courseFormPublishLabel": "Publish course",
     "courseFormSavingButton": "Saving...",
     "courseFormCreateButton": "Create Course",
-    "courseFormSaveButton": "Save Changes"
+    "courseFormSaveButton": "Save Changes",
+    "courseListDraftCount": "{count, plural, one {# draft} other {# drafts}}",
+    "courseCardDraftHidden": "hidden from students",
+    "courseDetailStartFirst": "Start with chapter 1",
+    "courseDetailChaptersLabel": "Chapters",
+    "accessManagerHint": "Only the students on this list can see the course.",
+    "accessManagerRevokeButton": "Revoke",
+    "accessManagerRevokeLabel": "Revoke access: {name}",
+    "accessManagerRevokeConfirm": "Revoke?",
+    "accessManagerRevokeYes": "Yes",
+    "accessManagerRevokeCancel": "Cancel",
+    "accessManagerGrantLabel": "Grant access",
+    "accessManagerSelectPlaceholder": "Choose a student",
+    "accessManagerGrantAction": "Grant",
+    "accessManagerNoStudents": "Every student already has access.",
+    "accessManagerGranted": "Access granted: {name}.",
+    "accessManagerRevoked": "Access revoked: {name}.",
+    "accessManagerError": "Could not change access."
   },
   "Skills": {
     "quizTitle": "Chord Quiz",
@@ -2020,6 +2346,8 @@
     "pickMode": "Pick a mode",
     "modeNameTitle": "Name the Chord",
     "modeNameDesc": "See a diagram. Pick its name.",
+    "modeNameTime": "{count} questions · random",
+    "modeFirstRound": "Play your first round",
     "modeReviewTitle": "Review due chords",
     "modeReviewDesc": "Spaced repetition brings the weak ones back.",
     "modeTime": "{minutes} min",
@@ -2045,6 +2373,11 @@
     "historyMasterySub": "Accuracy across every attempt",
     "historyEmpty": "Play a round to start your history.",
     "historyBack": "← Chord quiz",
+    "historySessionsAccuracySub": "last 30 days · {pct}% accuracy",
+    "historyCellTip": "{date} · {count, plural, one {# answer} other {# answers}}",
+    "historyModeWeakest": "To improve",
+    "historyModeBest": "Best",
+    "historyPlay": "Play",
     "statXp": "XP",
     "statXpSub": "{count} to level {level}",
     "streakLabel": "{count, plural, one {# day streak} other {# day streak}}",
@@ -2358,6 +2691,51 @@
     "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted."
   },
   "AI": {
+    "historySubtitle": "Every AI result with the model used. Star entries or delete them.",
+    "historyDeleteAction": "Delete",
+    "historyDeleteConfirm": "Delete?",
+    "historyDeleteError": "Could not delete the entry.",
+    "historyStarError": "Could not change the star.",
+    "historyLoadError": "Could not load the history.",
+    "historyEmptyTitle": "No AI results yet",
+    "historyEmptyHint": "They will show up here after you first use the tools or the chat.",
+    "historyEmptyAction": "Go to tools",
+    "historyClearFilters": "Clear filters",
+    "historyPrevPage": "← Previous",
+    "historyNextPage": "Next →",
+    "historyPaginationLabel": "AI history pagination",
+    "historyDetailModel": "Model",
+    "historyDetailProvider": "Provider",
+    "historyDetailAgent": "Agent",
+    "conversationsTitle": "Conversations",
+    "conversationsSheetDescription": "List of conversations with the AI assistant",
+    "conversationDeleteConfirm": "Delete \"{title}\"?",
+    "conversationDeleteYes": "Delete",
+    "conversationDeleteCancel": "Cancel",
+    "chatBackAriaLabel": "Back to dashboard",
+    "chatSend": "Send",
+    "chatFeedbackHelpful": "Helpful",
+    "chatFeedbackNotHelpful": "Not helpful",
+    "tabsAriaLabel": "AI assistant sections",
+    "tabs": {
+      "tools": "Tools",
+      "chat": "Chat",
+      "history": "History"
+    },
+    "pageAssistantSubtitle": "Progress analysis and message drafts. Every result goes to history.",
+    "noStudents": "You have no students yet. <link>Invite a student</link> to use the tools.",
+    "resultHistoryLink": "See in history →",
+    "insightsTitle": "School analysis",
+    "insightsDescription": "AI insights from the number of students, lessons and teachers.",
+    "insightsUpdated": "Updated {time}",
+    "insightsStudents": "Students",
+    "insightsLessons": "Lessons",
+    "insightsSongs": "Songs",
+    "insightsTeachers": "Teachers",
+    "insightsGenerate": "Generate analysis",
+    "insightsHint": "The result appears here and in history.",
+    "emailSongsPlaceholder": "e.g. Wonderwall, Hotel California",
+    "emailOpenInMail": "Open in mail",
     "suggestedPromptCreatePracticePlan": "Create a practice plan",
     "suggestedPromptExplainMusicTheory": "Explain music theory",
     "suggestedPromptSongRecommendations": "Song recommendations",
@@ -2569,6 +2947,7 @@
     }
   },
   "Fretboard": {
+    "loading": "Loading the fretboard",
     "railEyebrow": "Studio tool",
     "railTitle": "Fretboard",
     "tuning": "STANDARD · E-A-D-G-B-e",
@@ -2626,7 +3005,8 @@
       "mute": "Mute audio",
       "unmute": "Unmute",
       "bpm": "BPM",
-      "volume": "Vol"
+      "volume": "Volume",
+      "unsupportedHint": "This browser cannot play audio. The fretboard works the same, just silent."
     },
     "quiz": "Quiz me on these notes",
     "style": {
@@ -2774,7 +3154,8 @@
       "eyebrow": "Fretboard",
       "controls": "Controls",
       "done": "Done",
-      "notes": "Notes"
+      "notes": "Notes",
+      "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
     },
     "presets": {
       "save": "Save preset",
@@ -2783,7 +3164,17 @@
       "cancel": "Cancel",
       "label": "Presets",
       "remove": "Delete preset {name}",
-      "saveFailed": "Could not save the preset."
+      "saveFailed": "Could not save the preset.",
+      "listFailed": "Could not load your presets.",
+      "removeFailed": "Could not delete the preset.",
+      "retry": "Retry",
+      "dismiss": "Dismiss",
+      "empty": "You have no presets yet. Set up the fretboard and choose “Save preset”.",
+      "nameLabel": "Preset name",
+      "count": "{count} / {max}",
+      "deleteTitle": "Delete preset “{name}”?",
+      "deleteBody": "The preset disappears from the list. The fretboard stays as it is.",
+      "deleteConfirm": "Delete"
     }
   },
   "FretboardPublic": {
@@ -2821,6 +3212,26 @@
     "rescheduleSubject": "Reschedule: lesson on {date}",
     "noLessonTitle": "No lesson booked",
     "noLessonBody": "Once your teacher schedules a lesson, the countdown starts here.",
+    "eyebrowDate": "{day} · {date} {year} · week {week}",
+    "greetingStillHere": "Still up",
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
+    "greetingLateNight": "Late night",
+    "countdownDays": "{days, plural, one {# day} other {# days}} {hours}h",
+    "countdownHours": "{hours}h {minutes}m",
+    "minutesLong": "{minutes} min",
+    "requestReschedule": "Ask to reschedule",
+    "weekPractised": "{count} of 7 days practised",
+    "weekDayLabel": "{day}: {minutes} min",
+    "noLessonHeading": "No lesson booked yet",
+    "noLessonHint": "Your teacher will add it here.",
+    "noLessonRecapYet": "The recap will show up after your first lesson.",
+    "emptyPractice": "Nothing assigned yet. You can practise any song from the library.",
+    "songLibrary": "Song library",
+    "practiceAction": "Practise",
+    "openAction": "Open",
+    "quote": "“{text}”",
     "minutesShort": "{minutes}m",
     "todaysPractice": "Today's practice",
     "setSummary": "{minutes} min · {count, plural, one {# piece} other {# pieces}}",
@@ -3046,8 +3457,8 @@
     "setPasswordContinue": "Set Password & Continue",
     "resetPageTitle": "Reset your password",
     "resetPageSubtitle": "Enter your new password below.",
-    "resetExpired": "This password reset link has expired. Request a new one from the sign-in page.",
-    "resetInvalid": "This password reset link is invalid or has already been used. Request a new one from the sign-in page.",
+    "resetExpired": "The password reset link has expired. Ask for a new one and we will send it right away.",
+    "resetInvalid": "The link is invalid or has already been used. Ask for a new one and we will send it right away.",
     "resetSuccess": "Password reset successfully",
     "redirecting": "Redirecting to dashboard...",
     "newPassword": "New Password",
@@ -3093,7 +3504,23 @@
     "reqRule_length": "8+ characters",
     "reqRule_letter": "1 letter",
     "reqRule_number": "1 digit",
-    "reqSpecialOptional": "special character (optional)"
+    "reqSpecialOptional": "special character (optional)",
+    "accountDeactivated": "This account is disabled. Write to your teacher if that is a mistake.",
+    "profileUnavailable": "We could not load your profile. Try signing in again.",
+    "emailPlaceholder": "name@example.com",
+    "demoOpening": "Opening the demo studio…",
+    "demoOpeningHint": "Sample data, nothing you do is saved.",
+    "devQuickLogin": "Dev quick login",
+    "devRoleAdmin": "Admin",
+    "devRoleTeacher": "Teacher",
+    "devRoleStudent": "Student",
+    "dbConnectedTo": "The app is connected to the database {host}",
+    "checkingLink": "Checking the link…",
+    "resetLinkDeadTitle": "This link no longer works",
+    "resendLinkIn": "Resend ({time})",
+    "backToSignInTop": "Back to sign in",
+    "resetSaveFailed": "Could not save the password. Try again.",
+    "goToDashboardNow": "Go to the dashboard now"
   },
   "NotFound": {
     "eyebrow": "Error 404",
@@ -3102,6 +3529,19 @@
     "cta": "Go to Dashboard",
     "homeCta": "Back to the home page",
     "signIn": "Sign in"
+  },
+  "AdminBar": {
+    "label": "Admin tools",
+    "eyebrow": "Administration",
+    "choose": "Choose a page",
+    "items": {
+      "system": "System status",
+      "logs": "Logs",
+      "importLogs": "Import logs",
+      "prompts": "AI prompts",
+      "spotify": "Spotify",
+      "driveVideos": "Drive videos"
+    }
   },
   "RouteError": {
     "title": "Couldn't load {place}",
@@ -3135,7 +3575,10 @@
     "countAll": "{count, plural, =0 {No submissions yet} one {# submission from the For teachers form} other {# submissions from the For teachers form}}",
     "countUnhandled": "{count, plural, =0 {Nothing waiting for a reply} one {# waiting for a reply} other {# waiting for a reply}}",
     "filterLabel": "Filter leads",
-    "filter": { "all": "All", "unhandled": "Unhandled" },
+    "filter": {
+      "all": "All",
+      "unhandled": "Unhandled"
+    },
     "column": {
       "date": "Date",
       "name": "Name",
@@ -3151,14 +3594,20 @@
       "converted": "Converted",
       "declined": "Declined"
     },
-    "locale": { "pl": "Polish", "en": "English" },
+    "locale": {
+      "pl": "Polish",
+      "en": "English"
+    },
     "action": {
       "mark": "Mark replied",
       "undo": "Undo",
       "markLabel": "Mark {name} as replied",
       "undoLabel": "Move {name} back to unhandled"
     },
-    "toast": { "replied": "Marked as replied", "reopened": "Moved back to unhandled" },
+    "toast": {
+      "replied": "Marked as replied",
+      "reopened": "Moved back to unhandled"
+    },
     "errors": {
       "invalid": "That lead could not be updated.",
       "forbidden": "Only an admin can do that.",
@@ -3181,6 +3630,10 @@
       "pl": "H / B"
     },
     "exportCsv": "Export CSV",
+    "emptyRepertoire": {
+      "title": "The library has no songs yet.",
+      "action": "Add a song"
+    },
     "views": "Views",
     "view": {
       "overview": "Overview",
@@ -3276,6 +3729,7 @@
       "students": "Students",
       "studentsHint": "Students with the song in their repertoire",
       "showRest": "Show the other {count}",
+      "downloadCsv": "Download CSV",
       "recording": {
         "title": "No recording",
         "todo": "Add a YouTube link when editing the song."
@@ -3359,6 +3813,9 @@
         "students": "Stud."
       },
       "emptyTitle": "No songs for these filters",
+      "filters": "Filters",
+      "cardCompare": "Compare",
+      "cardUncompare": "Remove from comparison",
       "clearFilters": "Clear filters",
       "footer": "{shown} of {total} songs · Str. = Strummy, Rec. = recording, Sug. = capo suggested by the recording",
       "more": "Show the next {count}"
@@ -3369,6 +3826,7 @@
       "capo": "{entered} in Strummy · {suggested} suggested",
       "noTranscription": "no transcription",
       "close": "Close the comparison",
+      "show": "Comparison ({count}) — show",
       "copyLink": "Copy link",
       "copied": "Copied",
       "row": {
@@ -3533,7 +3991,7 @@
       },
       "aiRule": "Proposals",
       "aiRuleHint": "Genre, level or artist proposed by a model, by the artist's other songs or by Deezer, waiting for your decision.",
-      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app:",
+      "aiHowTo": "AI proposals are made on a home machine (Claude headless or the local model), never by the app. It is run for the whole repertoire; new proposals show up here.",
       "ai": {
         "field": {
           "category": "genre",
@@ -3559,15 +4017,20 @@
       "bulk": {
         "fill": "Enter everything from the recordings ({count})",
         "ai": "Accept proposals from {percent}% ({count})",
-        "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields?",
-        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more?",
+        "fillConfirm": "Write {count, plural, one {# value} other {# values}} from the recordings into empty fields? Existing values will not be overwritten.",
+        "aiConfirm": "Accept {count, plural, one {# proposal} other {# proposals}} at {percent}% or more? Fields that are already filled will be skipped.",
         "confirmLabel": "Confirm the change",
         "save": "Save",
+        "saving": "Saving…",
         "cancel": "Cancel",
         "filled": "Entered {count, plural, one {# value} other {# values}}.",
         "accepted": "Accepted {count}; {stale} were already filled.",
         "failedSome": "{count, plural, one {# write failed} other {# writes failed}}; try again.",
-        "error": "Could not save. Try again."
+        "error": {
+          "invalid": "These values cannot be saved.",
+          "forbidden": "Only an admin can do this.",
+          "save-failed": "Could not save. Try again."
+        }
       }
     }
   },
@@ -3672,10 +4135,62 @@
       }
     }
   },
+  "TeacherFinance": {
+    "eyebrow": "Billing",
+    "title": "Finances",
+    "subtitle": "Payments, amounts due and lesson balances of all your students.",
+    "tabsLabel": "Finance tabs",
+    "tabSummary": "Summary",
+    "tabDue": "Amounts due",
+    "inflowLabel": "Income · {month}",
+    "inflowSub": "{count, plural, one {# payment} other {# payments}} · {previousMonth}: {previous}",
+    "openLabel": "Amounts due",
+    "openSub": "{count, plural, one {# unpaid sale} other {# unpaid sales}}",
+    "overdueLabel": "Of which overdue",
+    "overdueSub": "{count, plural, one {# sale} other {# sales}} · oldest {days, plural, one {# day} other {# days}}",
+    "endingLabel": "Running out of lessons",
+    "endingValue": "{count, plural, one {# student} other {# students}}",
+    "endingSub": "{low} with balance 0–1 · {negative} with negative balance",
+    "overdueEyebrow": "Overdue",
+    "overdueTitle": "To chase",
+    "overdueAll": "All amounts due →",
+    "overdueNone": "Nothing overdue.",
+    "endingEyebrow": "Lesson balance",
+    "endingTitle": "Running out of lessons",
+    "endingNone": "Nobody is running out of lessons.",
+    "saleLine": "{description} · {amount} · due {date}",
+    "saleLineNoDate": "{description} · {amount}",
+    "daysOverdue": "{days, plural, one {# day overdue} other {# days overdue}}",
+    "balanceOwed": "Balance {balance} · {count, plural, one {# lesson} other {# lessons}} over the package",
+    "balanceLeft": "{count, plural, =0 {No lessons left} one {# lesson left} other {# lessons left}}",
+    "openStudent": "Open student",
+    "emptyTitle": "Your finances will show up here",
+    "emptyText": "Set your price list and issue the first package or single lesson. Payments and amounts due appear here.",
+    "emptyAction": "Set price list",
+    "errorTitle": "Could not load finances",
+    "errorText": "Student data is safe. Try again in a moment.",
+    "errorRetry": "Try again",
+    "filterLabel": "Amounts due filter",
+    "filterAll": "All · {count}",
+    "filterOverdue": "Overdue · {count}",
+    "total": "Total to pay",
+    "colStudent": "Student",
+    "colSale": "Sale",
+    "colAmount": "Amount",
+    "colDue": "Due",
+    "soldOn": "issued {date}",
+    "noDeadline": "no deadline",
+    "dueEmptyTitle": "Everything is paid",
+    "dueEmptyText": "There is no unpaid sale.",
+    "dueEmptyFilter": "Nothing overdue."
+  },
   "Billing": {
     "priceListEyebrow": "Price list",
     "priceListTitle": "Lesson packages",
-    "priceListEmpty": "You have no packages yet. Add the first one below.",
+    "emptyTitle": "You have no packages yet",
+    "emptyDescription": "Add the first one to start counting your students' lessons.",
+    "newPackage": "+ New package",
+    "editTitle": "Edit package",
     "packageLessons": "{count, plural, one {# lesson} other {# lessons}}",
     "packageInactive": "Off",
     "edit": "Edit",
@@ -3760,7 +4275,13 @@
     "familyPriceListTitle": "Packages",
     "familyPriceListHint": "Your prices. Your teacher issues a package — it then appears under “To pay”.",
     "familyEmpty": "Your teacher does not handle billing in Strummy yet. Once they issue the first package, you will see it here.",
-    "familySelf": "Me"
+    "familySelf": "Me",
+    "familyBalanceEyebrow": "Balance · lessons on the package",
+    "familyEmptyTitle": "Your teacher does not handle billing",
+    "familyPayNewTab": "opens in a new tab",
+    "familyColPackage": "Package",
+    "familyColAmount": "Amount",
+    "familyColDue": "Due"
   },
   "Lab": {
     "title": "Lab",
@@ -3846,7 +4367,7 @@
       "searchPlaceholder": "Artist or title…",
       "kindLabel": "Kind",
       "kind": {
-        "all": "Songs and exercises",
+        "all": "All",
         "songs": "Songs",
         "exercises": "Exercises"
       },
@@ -3899,7 +4420,8 @@
       "zoom": "Zoom",
       "loading": "Rendering…",
       "playerLoading": "Loading the sounds…",
-      "error": "The tab could not be shown"
+      "error": "The tab could not be shown",
+      "errorHint": "Download the file and open it in Guitar Pro or TuxGuitar."
     }
   },
   "Loading": {
@@ -4010,6 +4532,10 @@
     "sources": {
       "recording": "recording",
       "backing": "backing track"
+    },
+    "loadError": {
+      "message": "Could not load the exercises.",
+      "retry": "Retry"
     }
   },
   "SongProgress": {
@@ -4138,7 +4664,12 @@
     "degreesHint": "Roman numerals under the bars: the chord's role in the key.",
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
-    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording."
+    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording.",
+    "loopShort": "Loop",
+    "retryPlayer": "Try again",
+    "playBacking": "Play with the backing",
+    "exerciseNotePlaceholder": "What to pay attention to…",
+    "loadingCard": "Loading the song card"
   },
   "Onboarding": {
     "railRoleTeacher": "Teacher setup",
@@ -4147,9 +4678,13 @@
     "railTitle": "Let's get you <em>set up</em>.",
     "railSubStudent": "Three minutes. We'll have you practising in no time.",
     "railSubTeacher": "Three minutes. We'll have you teaching in no time.",
-    "railProgress": "Step {current} of {total} · ~{seconds}s left",
+    "railProgress": "Step {current} of {total} · about {minutes} min left",
     "stepEyebrow": "Step {current} of {total}",
     "steps": {
+      "password": {
+        "title": "Password",
+        "sub": "Set"
+      },
       "role": {
         "title": "Your role",
         "sub": "Teacher or student"
@@ -4233,7 +4768,23 @@
       "back": "Back",
       "continue": "Continue",
       "finish": "Finish setup",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "retry": "Try again",
+      "laterHint": "You can change this later in settings."
+    },
+    "errors": {
+      "alreadyComplete": "This account has already finished setup.",
+      "dashboardLink": "Go to dashboard",
+      "unauthorized": "Your session has expired. Sign in again to finish setup.",
+      "testAccount": "This action is not available on a test account.",
+      "invalid": "We could not read your answers. Refresh the page and try again.",
+      "failed": "We could not save your answers. Try again."
+    },
+    "boundary": {
+      "title": "We could not load setup",
+      "body": "Refresh the page. Your account is safe, nothing was lost.",
+      "retry": "Try again",
+      "signOut": "Sign out"
     },
     "done": {
       "eyebrow": "All done",
@@ -4314,5 +4865,155 @@
       "approved": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "AdminPrompts": {
+    "title": "AI prompts",
+    "description": "System prompt templates for generation, chat and feedback.",
+    "system": "System",
+    "inactive": "Inactive",
+    "variables": "Variables",
+    "edit": "Edit",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "showAll": "Show all",
+    "collapse": "Collapse",
+    "editorLabel": "Template text “{name}”",
+    "saved": "Template “{name}” saved.",
+    "saveError": "Could not save the template. Your text is still in the field — try again.",
+    "testAccount": "Changes are not saved on a test account.",
+    "forbidden": "You are not allowed to save templates.",
+    "empty": "There are no templates yet.",
+    "categories": {
+      "email": "Emails",
+      "lesson_notes": "Lesson notes",
+      "practice_plan": "Practice plans",
+      "progress_report": "Progress reports",
+      "feedback": "Feedback",
+      "reminder": "Reminders",
+      "custom": "Custom"
+    }
+  },
+  "AdminDriveVideos": {
+    "title": "Drive videos",
+    "emptyTitle": "Page under reconstruction",
+    "emptyDescription": "Matching Drive recordings to songs will return in a new version.",
+    "back": "Back to system status"
+  },
+  "AdminDebug": {
+    "title": "System status",
+    "subtitle": "External services, scheduled jobs and AI infrastructure.",
+    "checkedAt": "Checked at {time}.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "autoRefresh": "Refresh every 30 s",
+    "autoCountdown": "({seconds} s)",
+    "loading": "Checking services…",
+    "status": {
+      "healthy": "Healthy",
+      "degraded": "Degraded",
+      "error": "Error",
+      "unconfigured": "Not configured"
+    },
+    "summary": {
+      "allHealthy": "All services healthy",
+      "error": "{count, plural, one {# error} other {# errors}}",
+      "degraded": "{count} degraded",
+      "unconfigured": "{count} not configured",
+      "healthy": "{count} healthy"
+    },
+    "services": {
+      "title": "Services",
+      "details": "Details"
+    },
+    "cron": {
+      "title": "Scheduled jobs",
+      "task": "Job",
+      "path": "Path",
+      "trigger": "Trigger",
+      "schedule": "Schedule",
+      "triggers": {
+        "vercelCron": "Vercel cron",
+        "viaDispatcher": "via dispatcher",
+        "manual": "manual only"
+      }
+    },
+    "ai": {
+      "title": "AI infrastructure",
+      "provider": {
+        "title": "Provider",
+        "configured": "Configured",
+        "fallback": "Fallback order",
+        "agents": "Agents"
+      },
+      "streaming": {
+        "title": "Streaming",
+        "active": "active sessions",
+        "total": "total sessions",
+        "ttft": "time to first token",
+        "errors": "errors"
+      },
+      "queue": {
+        "title": "Queue and limits",
+        "active": "in progress",
+        "queued": "queued",
+        "perUser": "concurrent / user",
+        "buckets": "active limits",
+        "role": "Role",
+        "perMinute": "Requests / min"
+      },
+      "generations": {
+        "title": "Recent AI generations",
+        "history": "History →",
+        "empty": "No generation has been recorded yet.",
+        "time": "Time",
+        "agent": "Agent",
+        "model": "Model",
+        "duration": "Duration",
+        "result": "Result",
+        "ok": "OK",
+        "failed": "Error"
+      }
+    },
+    "errors": {
+      "health": "Could not check the services.",
+      "healthStale": "Could not check the services. Previous result from {time}.",
+      "ai": "Could not load the AI data.",
+      "aiStale": "Could not load the AI data. Previous result from {time}.",
+      "retry": "Retry"
+    }
+  },
+  "ImportLogs": {
+    "title": "Import logs",
+    "subtitle": "Recent attempts to add a song with the phone shortcut. Latest 100.",
+    "columns": {
+      "date": "Date",
+      "song": "Song",
+      "status": "Status",
+      "source": "Source",
+      "message": "Message"
+    },
+    "filter": {
+      "label": "Import status",
+      "all": "All",
+      "success": "Added",
+      "duplicate": "Duplicates",
+      "error": "Errors"
+    },
+    "status": {
+      "success": "Added",
+      "duplicate": "Duplicate",
+      "error": "Error"
+    },
+    "source": {
+      "shortcut": "shortcut",
+      "api": "API",
+      "debug-page": "test page"
+    },
+    "none": "—",
+    "empty": "No imports yet.",
+    "emptyFiltered": "No entries with this status.",
+    "loadError": "Could not load the import log.",
+    "retry": "Retry"
   }
 }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import type { RepertoireSong } from '@/lib/repertoire-stats/repertoire-song';
 import {
   TABLE_PAGE,
@@ -98,14 +99,19 @@ export async function RepertoireStatsSongs({ songs, params }: Props) {
           <SortHead sort="students" label={t('songs.column.students')} params={params} isRight />
         </div>
         {rows.length === 0 ? (
-          <div className="border-t border-[var(--rule-2)] px-4 py-8 text-center">
-            <div className="font-serif text-[18px] font-medium">{t('songs.emptyTitle')}</div>
-            <Link
-              href={statsHref(params, { q: '', category: null, level: null, hasMismatches: false })}
-              className="mt-2 inline-block text-[var(--gold-2)]"
-            >
-              {t('songs.clearFilters')}
-            </Link>
+          <div className="border-t border-[var(--rule-2)]">
+            <EmptyState
+              title={t('songs.emptyTitle')}
+              action={{
+                label: t('songs.clearFilters'),
+                href: statsHref(params, {
+                  q: '',
+                  category: null,
+                  level: null,
+                  hasMismatches: false,
+                }),
+              }}
+            />
           </div>
         ) : (
           rows.map((song) => <RepertoireStatsSongRow key={song.id} song={song} params={params} />)
