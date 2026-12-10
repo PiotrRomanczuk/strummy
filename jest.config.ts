@@ -134,7 +134,8 @@ const config: Config = {
     // Files whose tests moved to the real dev database keep their lock in
     // jest.config.rls.ts, measured by the `rls` CI job (app/actions/lesson-edit.ts,
     // app/actions/assignment-status.ts since 2026-11-25; also
-    // app/actions/billing-purchases.ts and lib/services/billing/*-queries.ts).
+    // app/actions/billing-purchases.ts and lib/services/billing/*-queries.ts;
+    // lib/services/assignments-list-db.ts since 2026-12-09).
     //
     // ── app/actions/
     './app/actions/assignment-checklist.ts': {
@@ -215,6 +216,12 @@ const config: Config = {
       statements: 100,
     },
     './lib/services/assignment-template-queries.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/assignment-list-query.ts': {
       branches: 100,
       functions: 100,
       lines: 100,
