@@ -9,7 +9,7 @@
  *
  * @see components/settings/Settings.tsx
  * @see components/settings/Settings.Shell.tsx
- * @see components/settings/Settings.AvatarUpload.tsx
+ * @see components/settings/profile/Settings.AvatarUpload.tsx
  */
 
 import React from 'react';

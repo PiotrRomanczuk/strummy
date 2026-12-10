@@ -11,7 +11,7 @@ import { FieldMessage } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
 import { uploadAvatar, validateAvatarFile } from '@/lib/storage/avatar';
-import { initialsOf } from './settings.helpers';
+import { initialsOf } from '../settings.helpers';
 
 type Props = {
   userId: string;

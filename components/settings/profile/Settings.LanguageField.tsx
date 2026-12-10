@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { SettingsRow } from './Settings.Card';
+import { SettingsRow } from '../Settings.Card';
 
 type Result = 'saved' | 'error' | null;
 

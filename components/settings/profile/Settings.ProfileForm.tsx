@@ -9,10 +9,10 @@ import { FieldMessage } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { AvatarUpload } from './Settings.AvatarUpload';
-import { SettingsCard, SettingsRow } from './Settings.Card';
+import { SettingsCard, SettingsRow } from '../Settings.Card';
 import { LanguageField } from './Settings.LanguageField';
 import { SettingsSaveFooter, type SaveState } from './Settings.SaveFooter';
-import type { SettingsRole } from './settings.helpers';
+import type { SettingsRole } from '../settings.helpers';
 
 const INITIAL: ProfileSettingsState = {};
 

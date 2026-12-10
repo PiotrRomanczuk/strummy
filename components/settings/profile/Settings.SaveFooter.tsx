@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { SettingsCardFooter } from './Settings.Card';
+import { SettingsCardFooter } from '../Settings.Card';
 
 /** `clean` nothing changed · `dirty` unsaved edits · `saving` request running · `saved` just saved · `error` the save failed. */
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
