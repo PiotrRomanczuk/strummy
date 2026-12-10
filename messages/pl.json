@@ -4949,6 +4949,157 @@
       "rejected": "Odrzucona"
     }
   },
+  "AdminDashboard": {
+    "eyebrow": "Platforma · {date}",
+    "headline": {
+      "ok": "Wszystko działa",
+      "attention": "{count, plural, one {# usługa wymaga uwagi} few {# usługi wymagają uwagi} many {# usług wymaga uwagi} other {# usługi wymagają uwagi}}",
+      "outage": "Awaria: {names}",
+      "loading": "Sprawdzanie usług…",
+      "unknown": "Nie udało się sprawdzić usług"
+    },
+    "quietStudents": "Uczniowie bez ćwiczeń od ponad tygodnia:",
+    "nobodyQuiet": "Każdy aktywny uczeń ćwiczył w tym miesiącu.",
+    "inviteUser": "Zaproś użytkownika",
+    "mobileSections": "Kohorty · audyt · zaproszenia",
+    "pulse": {
+      "title": "Puls platformy",
+      "summary": "Uczniów, którzy ćwiczyli albo mieli lekcję w ostatnich 30 dniach: {count}.",
+      "services": {
+        "ok": "Usługi sprawne",
+        "attention": "Usługi działają · {count} do obserwacji",
+        "outage": "Awaria usługi",
+        "loading": "Sprawdzanie usług…",
+        "unknown": "Stan usług nieznany"
+      },
+      "active30": "Aktywni 30 dni",
+      "lessonsWeek": "Lekcje / tydzień",
+      "songs": "Utwory",
+      "retention28": "Retencja 28 dni",
+      "new7d": "Nowi 7 dni",
+      "students": "Uczniowie",
+      "teachers": "Nauczyciele"
+    },
+    "services": {
+      "title": "Usługi",
+      "okCount": "{ok}/{total} OK",
+      "logs": "Dzienniki →",
+      "none": "Brak skonfigurowanych usług.",
+      "failed": "Nie udało się sprawdzić usług.",
+      "retry": "Ponów",
+      "latency": {
+        "ms": "{value} ms",
+        "s": "{value} s"
+      },
+      "names": {
+        "supabase_local": "Baza danych (lokalna)",
+        "supabase_remote": "Baza danych",
+        "spotify": "Spotify",
+        "google_calendar": "Kalendarz Google",
+        "google_drive": "Dysk Google",
+        "email_smtp": "Poczta",
+        "openrouter": "Usługa AI",
+        "ollama": "Lokalny model AI"
+      },
+      "messages": {
+        "ok": "Działa",
+        "not_configured": "Nie skonfigurowano",
+        "not_running_optional": "Nie uruchomiono (usługa opcjonalna)",
+        "models_available": "Dostępne modele: {count}",
+        "circuit_open": "Wstrzymano po kolejnych błędach ({failures})",
+        "timeout": "Brak odpowiedzi w {ms} ms",
+        "http_error": "Błąd odpowiedzi ({status})",
+        "unreachable": "Brak połączenia",
+        "check_failed": "Nie udało się sprawdzić"
+      }
+    },
+    "justNow": "przed chwilą",
+    "atRisk": {
+      "title": "Ryzyko odejścia · 90 dni",
+      "count": "{count, plural, one {# uczeń zagrożony} few {# uczniowie zagrożeni} many {# uczniów zagrożonych} other {# ucznia zagrożonego}}",
+      "openStudents": "Otwórz uczniów →",
+      "empty": "Każdy aktywny uczeń ćwiczył w tym miesiącu.",
+      "teacher": "nauczyciel: {name} ·",
+      "noPractice": "brak ćwiczeń od {days, plural, one {# dnia} other {# dni}}",
+      "days": "{days, plural, one {# dzień} other {# dni}}",
+      "draftEmail": "Napisz wiadomość"
+    },
+    "cohorts": {
+      "title": "Kondycja kohort",
+      "subtitle": "Uczniów: {count} · wg ostatniego ćwiczenia",
+      "empty": "Brak uczniów.",
+      "segment": {
+        "healthy": "do 7 dni",
+        "atRisk": "8–30 dni",
+        "dormant": "ponad 30"
+      },
+      "label": {
+        "new": "Nowi (0–3 mies.)",
+        "active": "Aktywni (3–12 mies.)",
+        "long": "Długoletni (ponad rok)"
+      }
+    },
+    "audit": {
+      "title": "Dziennik audytu",
+      "subtitle": "Ostatnia aktywność",
+      "empty": "Nic nie zapisano.",
+      "systemActor": "system",
+      "filter": {
+        "all": "Wszystko",
+        "admin": "Admin",
+        "teacher": "Nauczyciel",
+        "system": "System"
+      },
+      "event": {
+        "created": "dodał {entity} <b>{target}</b>",
+        "updated": "zmienił {entity} <b>{target}</b>",
+        "deleted": "usunął {entity} <b>{target}</b>",
+        "status_changed": "zmienił status {entity} <b>{target}</b>",
+        "rescheduled": "przełożył {entity} <b>{target}</b>",
+        "cancelled": "odwołał {entity} <b>{target}</b>",
+        "completed": "zakończył {entity} <b>{target}</b>",
+        "role_changed": "zmienił rolę {entity} <b>{target}</b>"
+      },
+      "entity": {
+        "profile": "użytkownika",
+        "lesson": "lekcję",
+        "assignment": "zadanie",
+        "song": "utwór",
+        "song_progress": "postęp w utworze"
+      },
+      "entityOf": {
+        "profile": "użytkownika",
+        "lesson": "lekcji",
+        "assignment": "zadania",
+        "song": "utworu",
+        "song_progress": "postępu w utworze"
+      }
+    },
+    "invites": {
+      "title": "Oczekujące zaproszenia",
+      "open": "{count, plural, one {# otwarte} few {# otwarte} other {# otwartych}}",
+      "empty": "Brak oczekujących zaproszeń.",
+      "invited": "zaproszony {when}",
+      "today": "dziś",
+      "openInvite": "Otwórz"
+    },
+    "assistant": {
+      "title": "Strummy AI",
+      "prompt": "{name} najdłużej nie ćwiczy. Przygotować plan powrotu?",
+      "promptEmpty": "Zapytaj o trendy ćwiczeń, kohorty albo dowolnego ucznia.",
+      "draftPlan": "Przygotuj plan",
+      "ask": "Zapytaj"
+    },
+    "locked": {
+      "eyebrow": "Bezpieczeństwo",
+      "title": "Zablokowane konta",
+      "detail": "{count, plural, one {# nieudana próba} few {# nieudane próby} many {# nieudanych prób} other {# nieudanej próby}} · blokada do {until}",
+      "unlock": "Odblokuj",
+      "unlocking": "Odblokowywanie…",
+      "done": "Konto odblokowane: {name}.",
+      "failed": "Nie udało się odblokować konta."
+    }
+  },
   "AdminPrompts": {
     "title": "Prompty AI",
     "description": "Szablony poleceń systemowych dla generowania, czatu i informacji zwrotnej.",

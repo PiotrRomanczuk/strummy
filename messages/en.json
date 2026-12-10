@@ -4949,6 +4949,157 @@
       "rejected": "Declined"
     }
   },
+  "AdminDashboard": {
+    "eyebrow": "Platform · {date}",
+    "headline": {
+      "ok": "Everything is running",
+      "attention": "{count, plural, one {# service needs attention} other {# services need attention}}",
+      "outage": "Outage: {names}",
+      "loading": "Checking services…",
+      "unknown": "Could not check the services"
+    },
+    "quietStudents": "Students without practice for over a week:",
+    "nobodyQuiet": "Every active student practised this month.",
+    "inviteUser": "Invite user",
+    "mobileSections": "Cohorts · audit · invites",
+    "pulse": {
+      "title": "Platform pulse",
+      "summary": "Students who practised or had a lesson in the last 30 days: {count}.",
+      "services": {
+        "ok": "Services healthy",
+        "attention": "Services running · {count} to watch",
+        "outage": "Service outage",
+        "loading": "Checking services…",
+        "unknown": "Service status unknown"
+      },
+      "active30": "Active 30 days",
+      "lessonsWeek": "Lessons / week",
+      "songs": "Songs",
+      "retention28": "Retention 28 days",
+      "new7d": "New 7 days",
+      "students": "Students",
+      "teachers": "Teachers"
+    },
+    "services": {
+      "title": "Services",
+      "okCount": "{ok}/{total} OK",
+      "logs": "Logs →",
+      "none": "No services configured.",
+      "failed": "Could not check the services.",
+      "retry": "Retry",
+      "latency": {
+        "ms": "{value} ms",
+        "s": "{value} s"
+      },
+      "names": {
+        "supabase_local": "Database (local)",
+        "supabase_remote": "Database",
+        "spotify": "Spotify",
+        "google_calendar": "Google Calendar",
+        "google_drive": "Google Drive",
+        "email_smtp": "Email",
+        "openrouter": "AI service",
+        "ollama": "Local AI model"
+      },
+      "messages": {
+        "ok": "Running",
+        "not_configured": "Not configured",
+        "not_running_optional": "Not running (optional service)",
+        "models_available": "Models available: {count}",
+        "circuit_open": "Paused after repeated failures ({failures})",
+        "timeout": "No response within {ms} ms",
+        "http_error": "Error response ({status})",
+        "unreachable": "Unreachable",
+        "check_failed": "Check failed"
+      }
+    },
+    "justNow": "just now",
+    "atRisk": {
+      "title": "Churn risk · 90 days",
+      "count": "{count, plural, one {# student at risk} other {# students at risk}}",
+      "openStudents": "Open students →",
+      "empty": "Every active student practised this month.",
+      "teacher": "teacher: {name} ·",
+      "noPractice": "no practice for {days, plural, one {# day} other {# days}}",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "draftEmail": "Draft email"
+    },
+    "cohorts": {
+      "title": "Cohort health",
+      "subtitle": "Students: {count} · by last practice",
+      "empty": "No students.",
+      "segment": {
+        "healthy": "up to 7 days",
+        "atRisk": "8–30 days",
+        "dormant": "over 30"
+      },
+      "label": {
+        "new": "New (0–3 mo)",
+        "active": "Active (3–12 mo)",
+        "long": "Long-term (1y+)"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Recent activity",
+      "empty": "Nothing recorded.",
+      "systemActor": "system",
+      "filter": {
+        "all": "All",
+        "admin": "Admin",
+        "teacher": "Teacher",
+        "system": "System"
+      },
+      "event": {
+        "created": "created {entity} <b>{target}</b>",
+        "updated": "updated {entity} <b>{target}</b>",
+        "deleted": "deleted {entity} <b>{target}</b>",
+        "status_changed": "changed the status of {entity} <b>{target}</b>",
+        "rescheduled": "rescheduled {entity} <b>{target}</b>",
+        "cancelled": "cancelled {entity} <b>{target}</b>",
+        "completed": "completed {entity} <b>{target}</b>",
+        "role_changed": "changed the role of {entity} <b>{target}</b>"
+      },
+      "entity": {
+        "profile": "user",
+        "lesson": "lesson",
+        "assignment": "assignment",
+        "song": "song",
+        "song_progress": "song progress"
+      },
+      "entityOf": {
+        "profile": "user",
+        "lesson": "lesson",
+        "assignment": "assignment",
+        "song": "song",
+        "song_progress": "song progress"
+      }
+    },
+    "invites": {
+      "title": "Pending invites",
+      "open": "{count} open",
+      "empty": "No pending invitations.",
+      "invited": "invited {when}",
+      "today": "today",
+      "openInvite": "Open"
+    },
+    "assistant": {
+      "title": "Strummy AI",
+      "prompt": "{name} has been quiet longest. Prepare a plan to bring them back?",
+      "promptEmpty": "Ask about practice trends, cohorts or any student.",
+      "draftPlan": "Draft plan",
+      "ask": "Ask"
+    },
+    "locked": {
+      "eyebrow": "Security",
+      "title": "Locked accounts",
+      "detail": "{count, plural, one {# failed attempt} other {# failed attempts}} · locked until {until}",
+      "unlock": "Unlock",
+      "unlocking": "Unlocking…",
+      "done": "Account unlocked: {name}.",
+      "failed": "Could not unlock the account."
+    }
+  },
   "AdminPrompts": {
     "title": "AI prompts",
     "description": "System prompt templates for generation, chat and feedback.",
