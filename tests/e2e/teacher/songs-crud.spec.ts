@@ -85,7 +85,9 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
     await page.waitForLoadState('networkidle');
     await expect(page.locator('input[name="title"]')).toBeVisible({ timeout: 10_000 });
     await page.locator('input[name="title"]').fill(TEST_SONG_EDITED);
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    // At phone width the edit form is the design v2 step wizard: save sits on
+    // the last step, same as on create.
+    await submitSongForm(page);
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     await expect(page).not.toHaveURL(/\/edit/);
     await expect(page.getByRole('heading', { name: TEST_SONG_EDITED }).first()).toBeVisible({
