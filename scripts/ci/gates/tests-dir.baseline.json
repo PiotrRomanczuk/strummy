@@ -1,5 +1,5 @@
 {
-  "count": 275,
+  "count": 273,
   "items": [
     "__tests__/api/lessons/handlers.integration.test.ts",
     "__tests__/api/notifications/unsubscribe.test.ts",
@@ -21,7 +21,6 @@
     "__tests__/app/api/cron/process-notification-queue.test.ts",
     "__tests__/app/api/cron/prune-system-logs.test.ts",
     "__tests__/app/api/cron/renew-webhooks.test.ts",
-    "__tests__/app/api/cron/update-student-status.test.ts",
     "__tests__/app/api/cron/weekly-digest.test.ts",
     "__tests__/app/api/cron/weekly-insights.test.ts",
     "__tests__/app/api/health/live.test.ts",
@@ -86,7 +85,6 @@
     "app/actions/__tests__/assignment-templates.test.ts",
     "app/actions/__tests__/billing-purchases.rls.test.ts",
     "app/actions/__tests__/billing-settings.test.ts",
-    "app/actions/__tests__/calendar-conflicts.test.ts",
     "app/actions/__tests__/calendar-webhook.test.ts",
     "app/actions/__tests__/chord-quiz.test.ts",
     "app/actions/__tests__/dashboard-actions-delete-user.test.ts",

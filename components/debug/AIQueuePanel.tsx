@@ -1,9 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { useSortableTable } from '@/hooks/useSortableTable';
+import { DataList, DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
+import type { DataListColumn } from '@/components/shared/DataList';
 import type { AIDebugResponse } from '@/types/health';
 import { Eyebrow, PanelCard, StatTile } from './DebugPanelPrimitives';
 
@@ -11,60 +10,52 @@ interface AIQueuePanelProps {
   ai: AIDebugResponse;
 }
 
-interface RateLimitRow {
-  role: string;
-  maxRequests: number;
-}
+/** Role, requests per minute. */
+const TEMPLATE = 'minmax(0, 1fr) 120px';
 
 export function AIQueuePanel({ ai }: AIQueuePanelProps) {
   const t = useTranslations('AdminDebug.ai');
   const roles = useTranslations('Roles');
   const { queue, rateLimits } = ai;
-  const rows: RateLimitRow[] = Object.entries(rateLimits.limits).map(([role, cfg]) => ({
+  const rows = Object.entries(rateLimits.limits).map(([role, cfg]) => ({
     role,
+    label: roles.has(role) ? roles(role) : role,
     maxRequests: cfg.maxRequests,
   }));
-  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(rows);
-  const sortProps = {
-    activeSortKey: sortKey,
-    direction,
-    onSort: toggleSort,
-    className: 'text-xs h-8',
-  };
+  const columns: DataListColumn[] = [
+    { label: t('queue.role') },
+    { label: t('queue.perMinute'), align: 'right' },
+  ];
 
   return (
-    <PanelCard>
-      <Eyebrow>{t('queue.title')}</Eyebrow>
-      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={t('queue.active')} value={String(queue.totalActiveRequests)} />
-        <StatTile label={t('queue.queued')} value={String(queue.totalQueuedRequests)} />
-        <StatTile label={t('queue.perUser')} value={String(queue.config.maxConcurrentPerUser)} />
-        <StatTile label={t('queue.buckets')} value={String(rateLimits.activeBuckets)} />
-      </div>
-      <Table className="mt-3">
-        <TableHeader>
-          <TableRow>
-            <SortableTableHead sortKey="role" {...sortProps}>
-              {t('queue.role')}
-            </SortableTableHead>
-            <SortableTableHead sortKey="maxRequests" align="right" {...sortProps}>
-              {t('queue.perMinute')}
-            </SortableTableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedItems.map((row) => (
-            <TableRow key={row.role}>
-              <TableCell className="py-1 text-xs">
-                {roles.has(row.role) ? roles(row.role) : row.role}
-              </TableCell>
-              <TableCell className="py-1 text-right font-[family-name:var(--mono)] text-xs">
-                {row.maxRequests}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </PanelCard>
+    <div className="min-w-0 space-y-3">
+      <PanelCard>
+        <Eyebrow>{t('queue.title')}</Eyebrow>
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile label={t('queue.active')} value={String(queue.totalActiveRequests)} />
+          <StatTile label={t('queue.queued')} value={String(queue.totalQueuedRequests)} />
+          <StatTile label={t('queue.perUser')} value={String(queue.config.maxConcurrentPerUser)} />
+          <StatTile label={t('queue.buckets')} value={String(rateLimits.activeBuckets)} />
+        </div>
+      </PanelCard>
+      <DataList columns={columns} template={TEMPLATE} dense>
+        {rows.map((row) => (
+          <DataListRow
+            key={row.role}
+            template={TEMPLATE}
+            dense
+            mobileSplit
+            mobileTrail={
+              <span className="font-[family-name:var(--mono)] text-xs">{row.maxRequests}</span>
+            }
+          >
+            <DataListTitle>{row.label}</DataListTitle>
+            <DataListCell align="right" mono>
+              {row.maxRequests}
+            </DataListCell>
+          </DataListRow>
+        ))}
+      </DataList>
+    </div>
   );
 }
