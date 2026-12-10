@@ -10,7 +10,7 @@ import {
   removeSongFromMyRepertoireAction,
 } from '@/app/actions/repertoire';
 
-import type { WantToLearnState } from './WantToLearnButton';
+import type { WantToLearnState } from '../WantToLearnButton';
 
 type Props = { songId: string; state: WantToLearnState };
 

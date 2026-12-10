@@ -12,7 +12,7 @@ import { SongHeroHeaderActions } from './SongHero.HeaderActions';
 import { SongHeroSuggestedLevel } from './SongHero.SuggestedLevel';
 import { SongHeroTiming } from './SongHero.Timing';
 import { SongHeroWantToLearn } from './SongHero.WantToLearn';
-import type { WantToLearnState } from './WantToLearnButton';
+import type { WantToLearnState } from '../WantToLearnButton';
 
 type Props = {
   song: Song;
