@@ -66,7 +66,7 @@ beforeEach(() => {
   featuresMock.SHOW_PRACTICE_FEATURES = false;
 });
 
-import { StudentDetail } from '@/components/users/StudentDetail';
+import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 import { renderServerTree as render } from '@/lib/testing/intl-test-utils';

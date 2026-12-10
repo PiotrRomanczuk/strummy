@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { StudentStatTiles, type StatTileData } from './StudentDetail.StatTiles';
+import { StudentStatTiles, type StatTileData } from '../practice/StudentDetail.StatTiles';
 
 export type StudentHeaderStats = {
   streak: number;

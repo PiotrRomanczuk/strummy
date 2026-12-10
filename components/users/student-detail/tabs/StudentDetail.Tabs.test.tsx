@@ -11,7 +11,7 @@ import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { resetTestSearch, setTestSearch } from '@/lib/testing/navigation-store';
 
-import { StudentDetailBody } from './StudentDetail.Body';
+import { StudentDetailBody } from '../StudentDetail.Body';
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => {

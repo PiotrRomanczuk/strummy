@@ -4,7 +4,7 @@ import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
 
-import { StudentAttentionBanner } from './StudentDetail.About';
+import { StudentAttentionBanner } from '../StudentDetail.About';
 import { HeaderActions } from './StudentDetail.Header.Actions';
 import { StudentHeaderBreadcrumb, StudentHeaderIdentity } from './StudentDetail.Header.Identity';
 import { StudentHeaderShadowInfo } from './StudentDetail.Header.ShadowInfo';

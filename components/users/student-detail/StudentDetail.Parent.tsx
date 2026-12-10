@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
 import { Card, CardHeader } from './student-detail.shared';
-import { useParentLink } from './useParentLink';
+import { useParentLink } from '../useParentLink';
 
 type Props = { studentId: string; parent: StudentParent };
 

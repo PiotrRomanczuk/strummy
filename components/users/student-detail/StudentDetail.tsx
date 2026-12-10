@@ -15,8 +15,8 @@ import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 import { StudentDetailBody } from './StudentDetail.Body';
-import { StudentDetailHeader } from './StudentDetail.Header';
-import { attendancePct, practiceStreak } from './student-detail-stats.helpers';
+import { StudentDetailHeader } from './header/StudentDetail.Header';
+import { attendancePct, practiceStreak } from './practice/student-detail-stats.helpers';
 
 export { Empty, formatMinutes } from './student-detail.shared';
 

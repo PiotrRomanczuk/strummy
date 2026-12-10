@@ -21,15 +21,15 @@ import { StudentFeaturesCard } from './StudentDetail.Features';
 import { StudentParentCard } from './StudentDetail.Parent';
 import { StudentCollaborationCard } from './StudentDetail.Collaboration';
 import { StudentActivity } from './StudentDetail.Activity';
-import { StudentPracticeMinutes } from './StudentDetail.PracticeMinutes';
-import { PracticeLogCard } from './StudentDetail.PracticeLog';
+import { StudentPracticeMinutes } from './practice/StudentDetail.PracticeMinutes';
+import { PracticeLogCard } from './practice/StudentDetail.PracticeLog';
 import { StudentDetailRepertoire } from './StudentDetail.Repertoire';
-import { StudentDetailBilling } from './StudentDetail.Billing';
+import { StudentDetailBilling } from './billing/StudentDetail.Billing';
 import { SkillsChecklist } from '@/components/curriculum';
 import { Card, CardHeader } from './student-detail.shared';
-import { StudentDetailTabs } from './StudentDetail.Tabs';
-import { useStudentTab } from './useStudentTab';
-import type { StudentTabKey } from './student-detail-tab.helpers';
+import { StudentDetailTabs } from './tabs/StudentDetail.Tabs';
+import { useStudentTab } from './tabs/useStudentTab';
+import type { StudentTabKey } from './tabs/student-detail-tab.helpers';
 
 const ALL_TAB_DEFS = [
   { key: 'overview', labelKey: 'detailTabOverview' },

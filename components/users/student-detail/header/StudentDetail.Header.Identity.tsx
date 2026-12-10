@@ -8,10 +8,10 @@ import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
 
-import { StudentAboutLine } from './StudentDetail.About';
-import { ShadowBadge } from './ShadowBadge';
-import { INSTRUMENT_KEYS, LEVEL_KEYS, labelFor } from './student-labels.helpers';
-import { HEALTH_LABEL_KEY, HealthBadge, formatDate, initialsFor } from './student-detail.shared';
+import { StudentAboutLine } from '../StudentDetail.About';
+import { ShadowBadge } from '../../ShadowBadge';
+import { INSTRUMENT_KEYS, LEVEL_KEYS, labelFor } from '../../student-labels.helpers';
+import { HEALTH_LABEL_KEY, HealthBadge, formatDate, initialsFor } from '../student-detail.shared';
 
 type Props = {
   profile: StudentProfile;

@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-import { ArchiveDialog, useStudentStatusSave } from './ArchiveStudentButton';
+import { ArchiveDialog, useStudentStatusSave } from '../../ArchiveStudentButton';
 import { DeleteShadowDialog } from './DeleteShadowDialog';
 
 type Props = {

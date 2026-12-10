@@ -5,8 +5,8 @@ import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import type { StudentProfile } from '@/lib/services/student-detail-queries';
 
-import { InlineInviteButton } from './InlineInviteButton';
-import { InviteShadowButton } from './InviteShadowButton';
+import { InlineInviteButton } from '../../InlineInviteButton';
+import { InviteShadowButton } from '../../InviteShadowButton';
 import { HeaderMore } from './StudentDetail.Header.More';
 
 type Props = {
