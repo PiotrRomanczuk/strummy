@@ -1,5 +1,5 @@
 {
-  "count": 447,
+  "count": 438,
   "items": [
     "app/auth/verify-email-success/page.tsx#1",
     "app/dashboard/admin/prompts/PromptsClient.tsx#1",
@@ -79,15 +79,6 @@
     "components/assignments/create/TemplatePicker.tsx#2",
     "components/assignments/detail/AssignmentDetail.tsx#1",
     "components/assignments/detail/SaveAsTemplateButton.tsx#1",
-    "components/assignments/list/QuickAssign.Fields.tsx#1",
-    "components/assignments/list/QuickAssign.Fields.tsx#2",
-    "components/assignments/list/QuickAssign.Fields.tsx#3",
-    "components/assignments/list/QuickAssign.Fields.tsx#4",
-    "components/assignments/list/QuickAssign.tsx#1",
-    "components/assignments/list/QuickAssign.tsx#2",
-    "components/assignments/list/QuickAssign.tsx#3",
-    "components/assignments/list/QuickAssign.tsx#4",
-    "components/assignments/list/QuickAssign.tsx#5",
     "components/assignments/status/AssignmentStatusActions.tsx#1",
     "components/assignments/templates/TemplateEdit.tsx#1",
     "components/assignments/templates/TemplateEdit.tsx#2",
