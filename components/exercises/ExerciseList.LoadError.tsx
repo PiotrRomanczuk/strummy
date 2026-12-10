@@ -17,10 +17,10 @@ export function ExerciseListLoadError() {
     <div className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6">
       <div
         role="alert"
-        className="flex flex-col items-start gap-3 rounded-[14px] border border-[var(--danger)] bg-[var(--card)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        className="flex flex-col items-start gap-3 rounded-lg border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
       >
-        <p className="m-0 text-[13.5px] text-[var(--ink)]">{t('message')}</p>
-        <Button variant="outline" size="sm" onClick={() => router.refresh()}>
+        <p className="m-0 text-[13px] font-semibold text-[var(--danger)]">{t('message')}</p>
+        <Button variant="secondary" size="sm" onClick={() => router.refresh()}>
           {t('retry')}
         </Button>
       </div>

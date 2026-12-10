@@ -6,11 +6,29 @@
  * @see lib/services/notification-queue-processor.ts
  */
 
-import { retryFailedNotifications } from './notification-queue-processor';
+import {
+  processQueuedNotifications,
+  retryFailedNotifications,
+} from './notification-queue-processor';
+import { sendNotification } from './notification-service';
+import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
+import { isSmtpConfigured } from '@/lib/email/smtp-client';
 import transporter from '@/lib/email/smtp-client';
-import { getRetryableNotifications, updateNotificationRetry } from '@/lib/email/retry-handler';
+import {
+  getRetryableNotifications,
+  moveToDeadLetter,
+  processDeadLetterQueue,
+  shouldMoveToDeadLetter,
+  updateNotificationRetry,
+} from '@/lib/email/retry-handler';
 
-let recipient: Record<string, unknown>;
+let recipient: Record<string, unknown> | null;
+const db = {
+  throwOnCreate: false,
+  claimed: { data: [] as unknown[] | null, error: null as unknown },
+  sentRows: [] as unknown[],
+  updates: [] as { table: string; values: Record<string, unknown> }[],
+};
 
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() },
@@ -19,12 +37,23 @@ jest.mock('@/lib/logger', () => ({
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => {
+    if (db.throwOnCreate) throw new Error('no client');
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
+      limit: async () => ({ data: db.sentRows, error: null }),
       single: async () => ({ data: recipient, error: null }),
     };
-    return { from: () => chain };
+    return {
+      rpc: async () => db.claimed,
+      from: (table: string) => ({
+        ...chain,
+        update: (values: Record<string, unknown>) => {
+          db.updates.push({ table, values });
+          return { eq: async () => ({ error: null }) };
+        },
+      }),
+    };
   },
 }));
 
@@ -74,6 +103,10 @@ const OLD_ENV = process.env;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  db.throwOnCreate = false;
+  db.claimed = { data: [], error: null };
+  db.sentRows = [];
+  db.updates = [];
   process.env = { ...OLD_ENV };
   delete process.env.STUDENT_EMAILS_ENABLED;
   delete process.env.STUDENT_EMAIL_TYPES;
@@ -129,5 +162,152 @@ describe('retryFailedNotifications', () => {
 
     expect(transporter.sendMail).toHaveBeenCalledTimes(1);
     expect(result.retried).toBe(1);
+  });
+});
+
+describe('retryFailedNotifications — skips and failures', () => {
+  it('processes the dead-letter queue when nothing is retryable', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([]);
+    (processDeadLetterQueue as jest.Mock).mockResolvedValueOnce(3);
+
+    expect(await retryFailedNotifications()).toEqual({ retried: 0, failed: 0, deadLettered: 3 });
+  });
+
+  it('moves a mail past its retry limit to the dead letter queue', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (shouldMoveToDeadLetter as jest.Mock).mockReturnValueOnce(true);
+
+    await retryFailedNotifications();
+
+    expect(moveToDeadLetter).toHaveBeenCalledWith('log-1', 'Maximum retry attempts exceeded');
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+  });
+
+  it('skips a mail whose recipient no longer exists', async () => {
+    recipient = null;
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+
+    expect(await retryFailedNotifications()).toMatchObject({ retried: 0, failed: 0 });
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+  });
+
+  it('marks a mail to an undeliverable recipient as skipped', async () => {
+    recipient = { ...recipient, is_development: true };
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+
+    await retryFailedNotifications();
+
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+    expect(db.updates).toContainEqual({
+      table: 'notification_log',
+      values: expect.objectContaining({ status: 'skipped' }),
+    });
+  });
+
+  it('skips a recipient over the rate limit and stops at the system limit', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([
+      failedMail({}),
+      { ...failedMail({}), id: 'log-2' },
+      { ...failedMail({}), id: 'log-3' },
+    ]);
+    (checkRateLimit as jest.Mock).mockResolvedValueOnce({ allowed: false });
+    (checkSystemRateLimit as jest.Mock).mockResolvedValueOnce({ allowed: false });
+
+    const result = await retryFailedNotifications();
+
+    expect(checkRateLimit).toHaveBeenCalledTimes(2);
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+    expect(result.retried).toBe(0);
+  });
+
+  it('records a failure when SMTP is not configured', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (isSmtpConfigured as jest.Mock).mockReturnValueOnce(false);
+
+    const result = await retryFailedNotifications();
+
+    expect(updateNotificationRetry).toHaveBeenCalledWith(
+      'log-1',
+      'failed',
+      1,
+      'SMTP not configured'
+    );
+    expect(result.failed).toBe(1);
+  });
+
+  it('records the transport error when sending throws', async () => {
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (transporter.sendMail as jest.Mock).mockRejectedValueOnce(new Error('smtp down'));
+
+    const result = await retryFailedNotifications();
+
+    expect(updateNotificationRetry).toHaveBeenCalledWith('log-1', 'failed', 1, 'smtp down');
+    expect(result.failed).toBe(1);
+  });
+
+  it('returns zeros when the run itself fails', async () => {
+    db.throwOnCreate = true;
+
+    expect(await retryFailedNotifications()).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
+  });
+});
+
+describe('processQueuedNotifications', () => {
+  const queued = (over: Record<string, unknown> = {}) => ({
+    id: 'q-1',
+    notification_type: 'lesson_recap',
+    recipient_profile_id: 'recipient-1',
+    template_data: {},
+    entity_type: 'lesson',
+    entity_id: 'lesson-1',
+    priority: 5,
+    ...over,
+  });
+  const queueStatuses = () =>
+    db.updates.filter((u) => u.table === 'notification_queue').map((u) => u.values.status);
+
+  it('returns zeros when the claim fails or finds nothing', async () => {
+    db.claimed = { data: null, error: { message: 'rpc failed' } };
+    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
+
+    db.claimed = { data: [], error: null };
+    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('cancels a row whose entity was already mailed', async () => {
+    db.claimed = { data: [queued()], error: null };
+    db.sentRows = [{ id: 'log-1' }];
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 1, failed: 0 });
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(queueStatuses()).toEqual(['cancelled']);
+  });
+
+  it('marks rows sent or failed from the send result', async () => {
+    db.claimed = {
+      data: [queued(), queued({ id: 'q-2', entity_type: null, entity_id: null })],
+      error: null,
+    };
+    (sendNotification as jest.Mock)
+      .mockResolvedValueOnce({ success: true })
+      .mockResolvedValueOnce({ success: false });
+
+    expect(await processQueuedNotifications(10)).toEqual({ processed: 1, failed: 1 });
+    expect(queueStatuses()).toEqual(['sent', 'failed']);
+  });
+
+  it('marks a row failed when sending throws', async () => {
+    db.claimed = { data: [queued()], error: null };
+    (sendNotification as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 1 });
+    expect(queueStatuses()).toEqual(['failed']);
+  });
+
+  it('returns zeros when the run itself fails', async () => {
+    db.throwOnCreate = true;
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
   });
 });
