@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import type { LibrarySong } from '@/lib/services/teacher-dashboard-studio-queries';
 
 import { eyebrow } from './teacher-dashboard.styles';
@@ -48,6 +49,14 @@ export const SongLibraryCard = async ({
           {t('openLibrary')}
         </Link>
       </div>
+      {songs.length === 0 && (
+        <EmptyState
+          variant="table-cell"
+          title={t('emptyLibraryTitle')}
+          description={t('emptyLibraryHint')}
+          action={{ label: `+ ${t('addSong')}`, href: '/dashboard/songs/new' }}
+        />
+      )}
       {songs.map((s, i) => (
         <div
           key={s.id}

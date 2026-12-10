@@ -1,8 +1,12 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { DebugDashboardClient } from './DebugDashboardClient';
 
-export const metadata = { title: 'System Debug' };
+export async function generateMetadata() {
+  const t = await getTranslations('AdminDebug');
+  return { title: t('title') };
+}
 
 export default async function AdminDebugPage() {
   const { user, isAdmin } = await getUserWithRolesSSR();
