@@ -24,12 +24,19 @@ test.describe('Deleted stub routes render not-found', { tag: ['@teacher', '@prod
   // this list. They were rebuilt as real screens, so asserting not-found on
   // them was testing for the absence of a shipped feature. Their behaviour is
   // covered positively by tests/e2e/teacher/assignment-templates.spec.ts.
-  for (const path of ['/dashboard/lessons/import', '/dashboard/users/invite']) {
-    test(`${path} renders not-found`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.getByText('Page not found')).toBeVisible({ timeout: 15_000 });
+  test('/dashboard/lessons/import renders the lesson not-found', async ({ page }) => {
+    // With the stub gone, `import` falls into `lessons/[id]`, whose design v2
+    // not-found (1f) says "No such lesson" instead of the generic page.
+    await page.goto('/dashboard/lessons/import');
+    await expect(page.getByRole('heading', { name: 'No such lesson' })).toBeVisible({
+      timeout: 15_000,
     });
-  }
+  });
+
+  test('/dashboard/users/invite renders not-found', async ({ page }) => {
+    await page.goto('/dashboard/users/invite');
+    await expect(page.getByText('Page not found')).toBeVisible({ timeout: 15_000 });
+  });
 
   test('/dashboard/lessons/<id>/live renders not-found', async ({ page }) => {
     await page.goto('/dashboard/lessons/00000000-0000-0000-0000-000000000000/live');
