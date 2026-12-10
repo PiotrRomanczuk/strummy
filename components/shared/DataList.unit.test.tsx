@@ -249,3 +249,18 @@ describe('DataList layout options', () => {
     expect(container.querySelector('.ui-row')).toHaveStyle({ paddingTop: '10px' });
   });
 });
+
+describe('DataListRow mobileHref', () => {
+  it('adds a phone-only link and hides the desktop one below md', () => {
+    render(
+      <DataListRow template={TEMPLATE} href="/a?selected=1" mobileHref="/a/1" label="Row">
+        <DataListTitle>Blackbird</DataListTitle>
+      </DataListRow>
+    );
+    const [desktop, phone] = screen.getAllByRole('link', { name: 'Row' });
+    expect(desktop).toHaveAttribute('href', '/a?selected=1');
+    expect(desktop).toHaveClass('max-md:hidden');
+    expect(phone).toHaveAttribute('href', '/a/1');
+    expect(phone).toHaveClass('md:hidden');
+  });
+});
