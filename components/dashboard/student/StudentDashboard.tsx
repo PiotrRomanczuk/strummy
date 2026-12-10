@@ -6,7 +6,7 @@ import { StudentKpiStrip } from './StudentDashboard.Kpi';
 import { DashboardMobileHeader } from '../DashboardMobileHeader';
 import { StudentPracticeSet } from './StudentDashboard.PracticeSet';
 import { StudentProgressCard } from './StudentDashboard.Progress';
-import { StudentRepertoireCard } from './StudentDashboard.Repertoire';
+import { StudentRepertoireCard } from './repertoire/StudentDashboard.Repertoire';
 import { StudentSongOfWeekCard } from './StudentDashboard.SongOfWeek';
 import type { StudentHomeData } from './student-home.data';
 import { BillingHomeCard } from '@/components/billing/BillingHomeCard';

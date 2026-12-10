@@ -1,21 +1,44 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+
+import { createClient } from '@/lib/supabase/server';
+import { ACTION_UNAUTHORIZED, authorizeAction } from '@/lib/auth/action-auth';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
+import { UUIDPattern } from '@/schemas/CommonSchema';
+import {
+  PersonalTaskCreateSchema,
+  PersonalTaskUpdateSchema,
+  type PersonalTaskCreate,
+  type PersonalTaskUpdate,
+} from '@/schemas/PersonalTaskSchema';
 import type { Database } from '@/types/database.types';
 
 export type TaskRow = Database['public']['Tables']['task_management']['Row'];
-export type TaskInsert = Database['public']['Tables']['task_management']['Insert'];
-export type TaskUpdate = Database['public']['Tables']['task_management']['Update'];
+
+/** Why an action refused; the board maps each code to its own text. */
+export type TaskErrorCode = 'unauthorized' | 'demo' | 'invalid' | 'not_found' | 'failed';
+export type TaskResult = { task: TaskRow } | { error: TaskErrorCode };
+export type TaskDeleteResult = { deletedId: string } | { error: TaskErrorCode };
 
 const log = createLogger('tasks');
+const PAGE = '/dashboard/tasks';
+const NO_ROW = 'PGRST116';
 
+/** The caller's profile id, or the refusal code. Every write blocks demo accounts. */
+async function ownerOrError(): Promise<{ profileId: string } | { error: TaskErrorCode }> {
+  const auth = await authorizeAction({ write: true });
+  if ('error' in auth) {
+    return { error: auth.error === ACTION_UNAUTHORIZED ? 'unauthorized' : 'demo' };
+  }
+  return { profileId: auth.caller.profileId };
+}
+
+/** The signed-in caller's own tasks, newest first. */
 export async function getTasks(): Promise<TaskRow[]> {
   const { user, profileId } = await getUserWithRolesSSR();
-  if (!user) return [];
+  if (!user || !profileId) return [];
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -25,78 +48,78 @@ export async function getTasks(): Promise<TaskRow[]> {
     .order('created_at', { ascending: false });
 
   if (error) {
-    log.error('Error fetching tasks', { error, profileId });
+    log.error('Error fetching tasks', { code: error.code });
     return [];
   }
-  return (data || []) as TaskRow[];
+  return (data ?? []) as TaskRow[];
 }
 
-export async function createTask(
-  task: Omit<TaskInsert, 'profile_id' | 'id' | 'created_at' | 'updated_at'>
-) {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
-  if (!user) return { error: 'Unauthorized' };
-
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+/** Create a task owned by the caller; returns the new row so the board can show it at once. */
+export async function createTask(input: PersonalTaskCreate): Promise<TaskResult> {
+  const owner = await ownerOrError();
+  if ('error' in owner) return owner;
+  const parsed = PersonalTaskCreateSchema.safeParse(input);
+  if (!parsed.success) return { error: 'invalid' };
 
   const supabase = await createClient();
-  const { error } = await supabase.from('task_management').insert({
-    ...task,
-    profile_id: profileId,
-  });
-
-  if (error) {
-    log.error('Error creating task', { error, profileId });
-    return { error: error.message };
-  }
-
-  revalidatePath('/dashboard/tasks');
-  return { success: true };
-}
-
-export async function updateTask(id: string, updates: Omit<TaskUpdate, 'id' | 'profile_id'>) {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
-  if (!user) return { error: 'Unauthorized' };
-
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('task_management')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('profile_id', profileId);
-
-  if (error) {
-    log.error('Error updating task', { error, profileId, taskId: id });
-    return { error: error.message };
+    .insert({ ...parsed.data, profile_id: owner.profileId })
+    .select('*')
+    .single();
+  if (error || !data) {
+    log.error('Error creating task', { code: error?.code });
+    return { error: 'failed' };
   }
 
-  revalidatePath('/dashboard/tasks');
-  return { success: true };
+  revalidatePath(PAGE);
+  return { task: data as TaskRow };
 }
 
-export async function deleteTask(id: string) {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
-  if (!user) return { error: 'Unauthorized' };
-
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
+/** Change the caller's own task. Another user's task reads as not found. */
+export async function updateTask(id: string, updates: PersonalTaskUpdate): Promise<TaskResult> {
+  const owner = await ownerOrError();
+  if ('error' in owner) return owner;
+  const parsed = PersonalTaskUpdateSchema.safeParse(updates);
+  if (!UUIDPattern.safeParse(id).success || !parsed.success) return { error: 'invalid' };
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
+    .from('task_management')
+    .update({ ...parsed.data, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('profile_id', owner.profileId)
+    .select('*')
+    .single();
+  if (error?.code === NO_ROW) return { error: 'not_found' };
+  if (error || !data) {
+    log.error('Error updating task', { code: error?.code });
+    return { error: 'failed' };
+  }
+
+  revalidatePath(PAGE);
+  return { task: data as TaskRow };
+}
+
+/** Delete the caller's own task. Another user's task reads as not found. */
+export async function deleteTask(id: string): Promise<TaskDeleteResult> {
+  const owner = await ownerOrError();
+  if ('error' in owner) return owner;
+  if (!UUIDPattern.safeParse(id).success) return { error: 'invalid' };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
     .from('task_management')
     .delete()
     .eq('id', id)
-    .eq('profile_id', profileId);
-
+    .eq('profile_id', owner.profileId)
+    .select('id');
   if (error) {
-    log.error('Error deleting task', { error, profileId, taskId: id });
-    return { error: error.message };
+    log.error('Error deleting task', { code: error.code });
+    return { error: 'failed' };
   }
+  if (!data?.length) return { error: 'not_found' };
 
-  revalidatePath('/dashboard/tasks');
-  return { success: true };
+  revalidatePath(PAGE);
+  return { deletedId: id };
 }

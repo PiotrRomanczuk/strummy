@@ -4,8 +4,7 @@
  * last-lesson recap with homework), repertoire with stage filters,
  * streak, activity, achievements and the song-of-the-week side card.
  *
- * jsdom applies no media queries, so the phone composition (StudentMobileTop)
- * renders alongside the desktop one. Desktop assertions are scoped to the left
+ * One composition serves every width; assertions are scoped to the left
  * column (`hero()`) and the secondary grid (`.ui-student-secondary`).
  *
  * @see components/dashboard/student/StudentDashboard.tsx

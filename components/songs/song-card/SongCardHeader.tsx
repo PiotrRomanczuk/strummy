@@ -65,7 +65,7 @@ export const SongCardHeader = async ({
       </h1>
       {author && <p className="font-serif text-lg text-[var(--ink-3)]">{author}</p>}
       {showCapoHint && card?.capo && (
-        <p className="text-[13px] text-[var(--ink-3)]">
+        <p className="text-[13px] text-[var(--gold-2)]">
           {t('capoHint', {
             fret: card.capo.fret,
             shapes: Object.values(card.capo.shapes).join(' · '),
