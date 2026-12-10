@@ -2280,7 +2280,7 @@
     "courseDeleteTitle": "Usunąć kurs?",
     "courseDeleteBody": "Kurs „{title}” ({chapters}) zostanie usunięty. {students} Tej operacji nie można cofnąć.",
     "courseDeleteChapters": "{count, plural, one {# rozdział} few {# rozdziały} many {# rozdziałów} other {# rozdziału}}",
-    "courseDeleteStudents": "{count, plural, =0 {Żaden uczeń nie ma dostępu.} one {# uczeń straci dostęp.} other {# uczniów straci dostęp.}}",
+    "courseDeleteStudents": "{count, plural, =0 {Żaden uczeń nie ma dostępu.} one {# uczeń straci dostęp.} few {# uczniowie stracą dostęp.} many {# uczniów straci dostęp.} other {# ucznia straci dostęp.}}",
     "courseDeleteCancel": "Anuluj",
     "courseDeleteConfirm": "Usuń kurs",
     "courseDeleting": "Usuwanie...",

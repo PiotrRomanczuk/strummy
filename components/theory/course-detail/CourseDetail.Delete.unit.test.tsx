@@ -33,7 +33,7 @@ describe('CourseDeleteDialog (pl)', () => {
   it('names the chapters and students affected', () => {
     setup();
     expect(screen.getByText(/6 rozdziałów/)).toBeInTheDocument();
-    expect(screen.getByText(/4 uczniów straci dostęp/)).toBeInTheDocument();
+    expect(screen.getByText(/4 uczniowie stracą dostęp/)).toBeInTheDocument();
   });
 
   it('cancel does not delete', async () => {
