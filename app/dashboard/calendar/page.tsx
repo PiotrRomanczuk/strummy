@@ -42,7 +42,10 @@ function parseMonth(value: string | string[] | undefined, fallback: Date): Date 
 }
 
 /** user_integrations is keyed by the auth id on purpose (lessons use profile ids). */
-/** Google link (keyed by the auth id) and, only when linked, the sync conflicts waiting for review. */
+/**
+ * Google link (keyed by the auth id) and, only when linked, the sync conflicts waiting for
+ * review and whether a real-time sync channel is still active.
+ */
 async function loadIntegrationState(authUserId: string, profileId: string) {
   const supabase = await createClient();
   const { data } = await supabase
@@ -52,10 +55,20 @@ async function loadIntegrationState(authUserId: string, profileId: string) {
     .eq('provider', 'google')
     .maybeSingle();
   const isGoogleConnected = Boolean(data);
-  const pendingConflictsCount = isGoogleConnected
-    ? await countPendingConflicts(supabase, profileId)
-    : null;
-  return { isGoogleConnected, pendingConflictsCount };
+  if (!isGoogleConnected) {
+    return { isGoogleConnected, pendingConflictsCount: null, isWebhookEnabled: false };
+  }
+  const [pendingConflictsCount, { data: webhooks }] = await Promise.all([
+    countPendingConflicts(supabase, profileId),
+    supabase
+      .from('webhook_subscriptions')
+      .select('id')
+      .eq('user_id', authUserId)
+      .eq('provider', 'google_calendar')
+      .gt('expiration', Date.now())
+      .limit(1),
+  ]);
+  return { isGoogleConnected, pendingConflictsCount, isWebhookEnabled: Boolean(webhooks?.length) };
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
@@ -85,7 +98,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const isStaff = isTeacher || isAdmin;
   const integrations = isStaff
     ? await loadIntegrationState(user.id, profileId)
-    : { isGoogleConnected: false, pendingConflictsCount: null };
+    : { isGoogleConnected: false, pendingConflictsCount: null, isWebhookEnabled: false };
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>

@@ -11,27 +11,23 @@ import {
   useDebugData,
 } from '@/components/debug';
 import { formatClock } from '@/components/debug/service-status.helpers';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 
 export function DebugDashboardClient() {
   const t = useTranslations('AdminDebug');
   const locale = useLocale();
   const { health, ai, isLoading, hasLoadedOnce, refresh } = useDebugData();
+  const subtitle = `${t('subtitle')}${
+    health.checkedAt ? ` ${t('checkedAt', { time: formatClock(health.checkedAt, locale) })}` : ''
+  }`;
 
   return (
     <div className="container mx-auto space-y-6 px-4 py-6 md:py-8">
-      <header className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
-        <div>
-          <h1 className="font-[family-name:var(--serif)] text-2xl font-normal tracking-tight md:text-3xl">
-            {t('title')}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--ink-3)]">
-            {t('subtitle')}
-            {health.checkedAt &&
-              ` ${t('checkedAt', { time: formatClock(health.checkedAt, locale) })}`}
-          </p>
-        </div>
-        <DebugRefreshButton onRefresh={refresh} isLoading={isLoading} />
-      </header>
+      <ListPageHeader
+        title={t('title')}
+        subtitle={subtitle}
+        extraActions={<DebugRefreshButton onRefresh={refresh} isLoading={isLoading} />}
+      />
 
       {!hasLoadedOnce && <DebugSkeleton />}
 
