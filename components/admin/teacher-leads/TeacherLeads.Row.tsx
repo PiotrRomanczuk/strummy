@@ -26,6 +26,11 @@ export async function TeacherLeadsRow({ lead }: { lead: TeacherLeadListItem }) {
   const isHandled = isLeadHandled(lead.status);
   const language =
     lead.locale && KNOWN_LOCALES.includes(lead.locale) ? t(`locale.${lead.locale}`) : lead.locale;
+  const email = (
+    <a href={`mailto:${lead.email}`} className="underline-offset-4 hover:underline">
+      {lead.email}
+    </a>
+  );
   const status = <span className={statusClass(isHandled)}>{t(`status.${lead.status}`)}</span>;
 
   return (
@@ -35,7 +40,7 @@ export async function TeacherLeadsRow({ lead }: { lead: TeacherLeadListItem }) {
       dense
       mobileSplit
       mobileTrail={status}
-      mobileMeta={lead.email}
+      mobileMeta={email}
     >
       <DataListCell mono>
         <time dateTime={lead.created_at}>
@@ -43,11 +48,7 @@ export async function TeacherLeadsRow({ lead }: { lead: TeacherLeadListItem }) {
         </time>
       </DataListCell>
       <DataListTitle>{lead.full_name}</DataListTitle>
-      <DataListCell>
-        <a href={`mailto:${lead.email}`} className="underline-offset-4 hover:underline">
-          {lead.email}
-        </a>
-      </DataListCell>
+      <DataListCell>{email}</DataListCell>
       <DataListCell>{language ?? '—'}</DataListCell>
       <DataListCell>{lead.source ?? '—'}</DataListCell>
       <DataListCell>{status}</DataListCell>

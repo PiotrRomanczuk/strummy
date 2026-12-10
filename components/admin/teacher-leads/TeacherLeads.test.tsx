@@ -90,10 +90,10 @@ describe('TeacherLeads', () => {
     expect(rows).toHaveLength(2);
     const first = within(rows[0]);
     expect(first.getByText('Jan Testowy')).toBeInTheDocument();
-    expect(first.getByRole('link', { name: 'jan@example.com' })).toHaveAttribute(
-      'href',
-      'mailto:jan@example.com'
-    );
+    // The address is a mailto link both in the desktop cell and in the phone meta line.
+    const mailLinks = first.getAllByRole('link', { name: 'jan@example.com' });
+    expect(mailLinks).toHaveLength(2);
+    mailLinks.forEach((link) => expect(link).toHaveAttribute('href', 'mailto:jan@example.com'));
     expect(first.getByText('Polish')).toBeInTheDocument();
     expect(first.getByText('facebook')).toBeInTheDocument();
     expect(first.getAllByText('New').length).toBeGreaterThan(0);

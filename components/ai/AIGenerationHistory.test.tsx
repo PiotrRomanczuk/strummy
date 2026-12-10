@@ -64,6 +64,8 @@ describe('AIGenerationHistory', () => {
     expect(screen.getByTestId('ai-history-skeleton')).toBeInTheDocument();
     expect(await screen.findAllByText('Wynik 1')).not.toHaveLength(0);
     expect(screen.queryByTestId('ai-history-skeleton')).not.toBeInTheDocument();
+    // With entries there is nothing for the state card to hold: no empty frame above the list.
+    expect(screen.queryByTestId('ai-history-state-card')).not.toBeInTheDocument();
   });
 
   it('asks for confirmation before deleting an entry', async () => {
