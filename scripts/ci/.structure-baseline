@@ -6,8 +6,6 @@ C13 components/navigation/MobileBottomNav.tsx
 C13 components/navigation/MobileMoreMenu.tsx
 C13 components/navigation/NavigationShell.Desktop.tsx
 C13 components/onboarding/steps/StepStudio.Preview.tsx
-C13 components/songs/SongPrimitives.tsx
-C13 components/songs/SongSidebar.tsx
 C13 components/users/CreateStudentForm.Preview.tsx
 C13 components/users/DeleteShadowButton.tsx
 C13 components/users/SongImportForm.tsx
@@ -73,8 +71,8 @@ C19 app/actions/student-skills.ts:8:import type { Database } from '@/database.ty
 C2 lib/animations
 C2 lib/calendar
 C2 lib/lessons
-C22 components/dashboard/admin/AdminDashboard.Side.tsx
-C24 components/assignments/create/useAssignmentFormSubmit.ts:88:        document.getElementById(firstInvalid)?.focus();
+C22 components/dashboard/admin/AIConversationHistory.tsx
+C24 components/assignments/create/useAssignmentFormSubmit.ts:79:        document.getElementById(firstInvalid)?.focus();
 C24 components/shared/FullScreenSearchPicker.tsx:66:    document.body.style.overflow = 'hidden';
 C24 components/shared/FullScreenSearchPicker.tsx:69:      document.body.style.overflow = '';
 C24 hooks/useDatabaseStatus.helpers.ts:16:  document.cookie = `${COOKIE_NAME}=${type}; path=/; max-age=${COOKIE_MAX_AGE}`;
@@ -132,12 +130,13 @@ C26 components/auth#30
 C26 components/auth#31
 C26 components/auth#32
 C26 components/auth#33
-C26 components/auth#34
-C26 components/auth#35
-C26 components/auth#36
-C26 components/auth#37
 C26 components/dashboard/admin#16
 C26 components/dashboard/admin#17
+C26 components/dashboard/admin#18
+C26 components/dashboard/admin#19
+C26 components/dashboard/admin#20
+C26 components/dashboard/admin#21
+C26 components/dashboard/admin#22
 C26 components/debug#16
 C26 components/debug#17
 C26 components/debug#18
@@ -286,34 +285,6 @@ C26 components/songs#63
 C26 components/songs#64
 C26 components/songs#65
 C26 components/songs#66
-C26 components/songs#67
-C26 components/songs#68
-C26 components/songs#69
-C26 components/songs#70
-C26 components/songs/song-card#16
-C26 components/songs/song-card#17
-C26 components/songs/song-card#18
-C26 components/songs/song-card#19
-C26 components/songs/song-card#20
-C26 components/songs/song-card#21
-C26 components/songs/song-card#22
-C26 components/songs/song-card#23
-C26 components/songs/song-card#24
-C26 components/songs/song-card#25
-C26 components/songs/song-card#26
-C26 components/songs/song-card#27
-C26 components/songs/song-card#28
-C26 components/songs/song-card#29
-C26 components/songs/song-card#30
-C26 components/songs/song-card#31
-C26 components/songs/song-card#32
-C26 components/songs/song-card#33
-C26 components/songs/song-card#34
-C26 components/songs/song-card#35
-C26 components/songs/song-card#36
-C26 components/songs/song-card#37
-C26 components/songs/song-card#38
-C26 components/songs/song-card#39
 C26 components/theory#16
 C26 components/theory#17
 C26 components/users#16
