@@ -113,5 +113,7 @@ describe('SongImportForm', () => {
         'The import failed: Unauthorized. Nothing was saved.'
       )
     );
+    expect(screen.getByRole('textbox')).toHaveValue('Blackbird');
+    expect(screen.getByRole('button', { name: 'Import 1 song' })).toBeEnabled();
   });
 });

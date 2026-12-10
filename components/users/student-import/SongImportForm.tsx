@@ -29,7 +29,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
 
   const rows = parseSongList(text);
   const isEmpty = rows.length === 0;
-  const isImported = outcome?.mode === 'import';
+  const isImported = outcome?.mode === 'import' && !outcome.result.error;
   const profileHref = `/dashboard/users/${studentId}`;
 
   const run = (mode: ImportMode) => {
@@ -94,7 +94,7 @@ export const SongImportForm = ({ studentId, studentName }: Props) => {
               />
             </div>
             {outcome ? (
-              <SongImportResult mode="check" result={outcome.result} />
+              <SongImportResult mode={outcome.mode} result={outcome.result} />
             ) : (
               <SongImportPreview rows={rows} />
             )}

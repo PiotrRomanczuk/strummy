@@ -4,7 +4,7 @@ import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { SongImportForm } from '@/components/users/SongImportForm';
+import { SongImportForm } from '@/components/users/student-import/SongImportForm';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentProfile } from '@/lib/services/student-detail-queries';
 
