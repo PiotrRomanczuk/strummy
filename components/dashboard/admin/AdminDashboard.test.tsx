@@ -185,12 +185,13 @@ describe('AdminDashboard', () => {
   it('counts the header from the service checks and keeps the invite action', async () => {
     render(<AdminDashboard {...baseProps} />);
 
+    // Phone top and desktop greeting carry the same verdict (CSS shows one of them).
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Checking services…' })).toHaveLength(
+      2
+    );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Checking services…' })
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '1 service needs attention' })
-    ).toBeInTheDocument();
+      await screen.findAllByRole('heading', { level: 1, name: '1 service needs attention' })
+    ).toHaveLength(2);
     expect(screen.getByRole('link', { name: /Invite user/ })).toHaveAttribute(
       'href',
       '/dashboard/users/new'
@@ -205,9 +206,10 @@ describe('AdminDashboard', () => {
     renderPolish(<AdminDashboard {...baseProps} />);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Awaria: baza danych' })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Platforma · /)).toBeInTheDocument();
+      await screen.findAllByRole('heading', { level: 1, name: 'Awaria: baza danych' })
+    ).toHaveLength(2);
+    expect(screen.getAllByText(/Platforma · /)).toHaveLength(2);
+    expect(screen.getByText('Kohorty · audyt · zaproszenia')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Zaproś użytkownika/ })).toBeInTheDocument();
   });
 
@@ -237,7 +239,7 @@ describe('AdminDashboard', () => {
   it('lists trending-churn students with a profile link and a draft email', () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(screen.getByText('7 students at risk')).toBeInTheDocument();
+    expect(screen.getAllByText('7 students at risk')).toHaveLength(2); // desktop + phone
     const link = screen
       .getAllByText('Liam Fox')
       .map((el) => el.closest('a'))

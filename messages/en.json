@@ -890,12 +890,14 @@
     "quickAssignAddStudent": "+ Add",
     "formRequiredSuffix": "required",
     "wizardNewSong": "New song",
+    "wizardEditSong": "Edit song",
     "wizardDraft": "Draft",
     "wizardCanto": "Canto {numeral}",
     "wizardStep1": "Essentials",
     "wizardStep2": "Resources",
     "wizardStep3": "Musical",
     "wizardStep4": "Content",
+    "wizardStepOf": "Step {n} of {total}",
     "wizardBack": "← Back",
     "wizardNext": "Next",
     "wizardCreate": "Create",
@@ -1693,6 +1695,111 @@
     "subtitle": "The link may have expired or already been used. Go back to sign in and try again.",
     "backToSignIn": "Back to sign in"
   },
+  "Unsubscribe": {
+    "logoLabel": "Strummy — home",
+    "successTitle": "You have been unsubscribed",
+    "successTypeLead": "You will no longer receive emails of this kind:",
+    "successGenericLead": "You will no longer receive these emails.",
+    "resubscribeNote": "Changed your mind? You can turn this notification back on in your settings.",
+    "emptyTitle": "Email notifications",
+    "emptyLead": "Which emails you receive is set in your account.",
+    "signInCta": "Sign in to change your settings",
+    "settingsCta": "Notification settings",
+    "dashboardCta": "Back to the dashboard",
+    "errorCode": "code: {code}",
+    "errors": {
+      "missing_params": {
+        "title": "Could not unsubscribe",
+        "lead": "The link from the email is incomplete or has expired. You can turn notifications off in your account settings."
+      },
+      "invalid_type": {
+        "title": "Unknown notification type",
+        "lead": "This link is for a notification we no longer send. Check your account settings."
+      },
+      "user_not_found": {
+        "title": "We could not find your account",
+        "lead": "Sign in and turn notifications off in your settings."
+      },
+      "generic": {
+        "title": "Something went wrong",
+        "lead": "The change could not be saved. Try the link from the email again or change it in your settings."
+      }
+    },
+    "types": {
+      "lesson_reminder_24h": {
+        "label": "24h lesson reminders",
+        "description": "A reminder the day before your scheduled lesson."
+      },
+      "lesson_recap": {
+        "label": "Lesson recaps",
+        "description": "A summary after each completed lesson."
+      },
+      "lesson_cancelled": {
+        "label": "Lesson cancellations",
+        "description": "An email when a lesson is cancelled."
+      },
+      "lesson_rescheduled": {
+        "label": "Lesson rescheduling",
+        "description": "An email when a lesson time changes."
+      },
+      "assignment_created": {
+        "label": "New assignments",
+        "description": "An email when your teacher adds an assignment."
+      },
+      "assignment_due_reminder": {
+        "label": "Assignment due reminders",
+        "description": "A reminder two days before an assignment is due."
+      },
+      "assignment_overdue_alert": {
+        "label": "Overdue assignment alerts",
+        "description": "An email when an assignment becomes overdue."
+      },
+      "assignment_completed": {
+        "label": "Assignment completions",
+        "description": "A confirmation when you complete an assignment."
+      },
+      "song_mastery_achievement": {
+        "label": "Song mastery",
+        "description": "An email when you master a new song."
+      },
+      "milestone_reached": {
+        "label": "Milestones",
+        "description": "An email for learning milestones and achievements."
+      },
+      "student_welcome": {
+        "label": "Welcome email",
+        "description": "A welcome message for new students."
+      },
+      "trial_ending_reminder": {
+        "label": "Trial ending",
+        "description": "A reminder when the trial period is ending."
+      },
+      "student_joined": {
+        "label": "Student joined",
+        "description": "An email when an invited student sets a password and can sign in."
+      },
+      "teacher_daily_summary": {
+        "label": "Daily summary",
+        "description": "A daily summary of lessons and student activity."
+      },
+      "weekly_progress_digest": {
+        "label": "Weekly progress",
+        "description": "A weekly summary of your learning progress."
+      },
+      "calendar_conflict_alert": {
+        "label": "Calendar conflicts",
+        "description": "An alert when lessons overlap."
+      },
+      "webhook_expiration_notice": {
+        "label": "Integration expiring",
+        "description": "An alert when the calendar integration needs renewal."
+      },
+      "admin_error_alert": {
+        "label": "System errors (admin)",
+        "description": "Critical system error notifications (admin only)."
+      }
+    }
+  },
   "Calendar": {
     "webhookTitle": "Real-time Sync",
     "webhookDescription": "Automatically import new lessons when they are added to your Google Calendar.",
@@ -1936,9 +2043,9 @@
     "statusActionsCancelDialogTitle": "Cancel this assignment?",
     "statusActionsCancelDialogDescription": "Are you sure you want to cancel this assignment? This can't be undone.",
     "statusActionsConfirmCancelButton": "Yes, cancel",
-    "pagerPrev": "← Newer",
-    "pagerNext": "Older →",
-    "pagerStatus": "Page {page} of {total}",
+    "pagerPrev": "← Previous",
+    "pagerNext": "Next →",
+    "pagerStatus": "{from}–{to} of {total}",
     "panelLabel": "Assignment detail: {title}",
     "panelEyebrow": "Assignment",
     "openFullPage": "Open full page",
@@ -1991,7 +2098,18 @@
     "studentSubmitEyebrow": "Submit your take",
     "studentSubmitTitle": "Mark your progress",
     "studentPickOne": "Pick an assignment on the left.",
-    "detailViewHistory": "View history"
+    "detailViewHistory": "View history",
+    "listNoDue": "No due date",
+    "quickAssignRemove": "Remove {name}",
+    "quickAssignErrorStudent": "Choose a student.",
+    "quickAssignErrorTitle": "Pick a song or describe the task.",
+    "weekday0": "Su",
+    "weekday1": "Mo",
+    "weekday2": "Tu",
+    "weekday3": "We",
+    "weekday4": "Th",
+    "weekday5": "Fr",
+    "weekday6": "Sa"
   },
   "ChordMap": {
     "eyebrow": "Chord map",
@@ -2255,6 +2373,11 @@
     "historyMasterySub": "Accuracy across every attempt",
     "historyEmpty": "Play a round to start your history.",
     "historyBack": "← Chord quiz",
+    "historySessionsAccuracySub": "last 30 days · {pct}% accuracy",
+    "historyCellTip": "{date} · {count, plural, one {# answer} other {# answers}}",
+    "historyModeWeakest": "To improve",
+    "historyModeBest": "Best",
+    "historyPlay": "Play",
     "statXp": "XP",
     "statXpSub": "{count} to level {level}",
     "streakLabel": "{count, plural, one {# day streak} other {# day streak}}",
@@ -4000,10 +4123,62 @@
       }
     }
   },
+  "TeacherFinance": {
+    "eyebrow": "Billing",
+    "title": "Finances",
+    "subtitle": "Payments, amounts due and lesson balances of all your students.",
+    "tabsLabel": "Finance tabs",
+    "tabSummary": "Summary",
+    "tabDue": "Amounts due",
+    "inflowLabel": "Income · {month}",
+    "inflowSub": "{count, plural, one {# payment} other {# payments}} · {previousMonth}: {previous}",
+    "openLabel": "Amounts due",
+    "openSub": "{count, plural, one {# unpaid sale} other {# unpaid sales}}",
+    "overdueLabel": "Of which overdue",
+    "overdueSub": "{count, plural, one {# sale} other {# sales}} · oldest {days, plural, one {# day} other {# days}}",
+    "endingLabel": "Running out of lessons",
+    "endingValue": "{count, plural, one {# student} other {# students}}",
+    "endingSub": "{low} with balance 0–1 · {negative} with negative balance",
+    "overdueEyebrow": "Overdue",
+    "overdueTitle": "To chase",
+    "overdueAll": "All amounts due →",
+    "overdueNone": "Nothing overdue.",
+    "endingEyebrow": "Lesson balance",
+    "endingTitle": "Running out of lessons",
+    "endingNone": "Nobody is running out of lessons.",
+    "saleLine": "{description} · {amount} · due {date}",
+    "saleLineNoDate": "{description} · {amount}",
+    "daysOverdue": "{days, plural, one {# day overdue} other {# days overdue}}",
+    "balanceOwed": "Balance {balance} · {count, plural, one {# lesson} other {# lessons}} over the package",
+    "balanceLeft": "{count, plural, =0 {No lessons left} one {# lesson left} other {# lessons left}}",
+    "openStudent": "Open student",
+    "emptyTitle": "Your finances will show up here",
+    "emptyText": "Set your price list and issue the first package or single lesson. Payments and amounts due appear here.",
+    "emptyAction": "Set price list",
+    "errorTitle": "Could not load finances",
+    "errorText": "Student data is safe. Try again in a moment.",
+    "errorRetry": "Try again",
+    "filterLabel": "Amounts due filter",
+    "filterAll": "All · {count}",
+    "filterOverdue": "Overdue · {count}",
+    "total": "Total to pay",
+    "colStudent": "Student",
+    "colSale": "Sale",
+    "colAmount": "Amount",
+    "colDue": "Due",
+    "soldOn": "issued {date}",
+    "noDeadline": "no deadline",
+    "dueEmptyTitle": "Everything is paid",
+    "dueEmptyText": "There is no unpaid sale.",
+    "dueEmptyFilter": "Nothing overdue."
+  },
   "Billing": {
     "priceListEyebrow": "Price list",
     "priceListTitle": "Lesson packages",
-    "priceListEmpty": "You have no packages yet. Add the first one below.",
+    "emptyTitle": "You have no packages yet",
+    "emptyDescription": "Add the first one to start counting your students' lessons.",
+    "newPackage": "+ New package",
+    "editTitle": "Edit package",
     "packageLessons": "{count, plural, one {# lesson} other {# lessons}}",
     "packageInactive": "Off",
     "edit": "Edit",
@@ -4088,7 +4263,13 @@
     "familyPriceListTitle": "Packages",
     "familyPriceListHint": "Your prices. Your teacher issues a package — it then appears under “To pay”.",
     "familyEmpty": "Your teacher does not handle billing in Strummy yet. Once they issue the first package, you will see it here.",
-    "familySelf": "Me"
+    "familySelf": "Me",
+    "familyBalanceEyebrow": "Balance · lessons on the package",
+    "familyEmptyTitle": "Your teacher does not handle billing",
+    "familyPayNewTab": "opens in a new tab",
+    "familyColPackage": "Package",
+    "familyColAmount": "Amount",
+    "familyColDue": "Due"
   },
   "Lab": {
     "title": "Lab",
@@ -4471,7 +4652,12 @@
     "degreesHint": "Roman numerals under the bars: the chord's role in the key.",
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
-    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording."
+    "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording.",
+    "loopShort": "Loop",
+    "retryPlayer": "Try again",
+    "playBacking": "Play with the backing",
+    "exerciseNotePlaceholder": "What to pay attention to…",
+    "loadingCard": "Loading the song card"
   },
   "Onboarding": {
     "railRoleTeacher": "Teacher setup",
@@ -4680,6 +4866,7 @@
     "quietStudents": "Students without practice for over a week:",
     "nobodyQuiet": "Every active student practised this month.",
     "inviteUser": "Invite user",
+    "mobileSections": "Cohorts · audit · invites",
     "pulse": {
       "title": "Platform pulse",
       "summary": "Students who practised or had a lesson in the last 30 days: {count}.",
@@ -4818,10 +5005,154 @@
       "failed": "Could not unlock the account."
     }
   },
+  "AdminPrompts": {
+    "title": "AI prompts",
+    "description": "System prompt templates for generation, chat and feedback.",
+    "system": "System",
+    "inactive": "Inactive",
+    "variables": "Variables",
+    "edit": "Edit",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "showAll": "Show all",
+    "collapse": "Collapse",
+    "editorLabel": "Template text “{name}”",
+    "saved": "Template “{name}” saved.",
+    "saveError": "Could not save the template. Your text is still in the field — try again.",
+    "testAccount": "Changes are not saved on a test account.",
+    "forbidden": "You are not allowed to save templates.",
+    "empty": "There are no templates yet.",
+    "categories": {
+      "email": "Emails",
+      "lesson_notes": "Lesson notes",
+      "practice_plan": "Practice plans",
+      "progress_report": "Progress reports",
+      "feedback": "Feedback",
+      "reminder": "Reminders",
+      "custom": "Custom"
+    }
+  },
   "AdminDriveVideos": {
     "title": "Drive videos",
     "emptyTitle": "Page under reconstruction",
     "emptyDescription": "Matching Drive recordings to songs will return in a new version.",
     "back": "Back to system status"
+  },
+  "AdminDebug": {
+    "title": "System status",
+    "subtitle": "External services, scheduled jobs and AI infrastructure.",
+    "checkedAt": "Checked at {time}.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "autoRefresh": "Refresh every 30 s",
+    "autoCountdown": "({seconds} s)",
+    "loading": "Checking services…",
+    "status": {
+      "healthy": "Healthy",
+      "degraded": "Degraded",
+      "error": "Error",
+      "unconfigured": "Not configured"
+    },
+    "summary": {
+      "allHealthy": "All services healthy",
+      "error": "{count, plural, one {# error} other {# errors}}",
+      "degraded": "{count} degraded",
+      "unconfigured": "{count} not configured",
+      "healthy": "{count} healthy"
+    },
+    "services": {
+      "title": "Services",
+      "details": "Details"
+    },
+    "cron": {
+      "title": "Scheduled jobs",
+      "task": "Job",
+      "path": "Path",
+      "trigger": "Trigger",
+      "schedule": "Schedule",
+      "triggers": {
+        "vercelCron": "Vercel cron",
+        "viaDispatcher": "via dispatcher",
+        "manual": "manual only"
+      }
+    },
+    "ai": {
+      "title": "AI infrastructure",
+      "provider": {
+        "title": "Provider",
+        "configured": "Configured",
+        "fallback": "Fallback order",
+        "agents": "Agents"
+      },
+      "streaming": {
+        "title": "Streaming",
+        "active": "active sessions",
+        "total": "total sessions",
+        "ttft": "time to first token",
+        "errors": "errors"
+      },
+      "queue": {
+        "title": "Queue and limits",
+        "active": "in progress",
+        "queued": "queued",
+        "perUser": "concurrent / user",
+        "buckets": "active limits",
+        "role": "Role",
+        "perMinute": "Requests / min"
+      },
+      "generations": {
+        "title": "Recent AI generations",
+        "history": "History →",
+        "empty": "No generation has been recorded yet.",
+        "time": "Time",
+        "agent": "Agent",
+        "model": "Model",
+        "duration": "Duration",
+        "result": "Result",
+        "ok": "OK",
+        "failed": "Error"
+      }
+    },
+    "errors": {
+      "health": "Could not check the services.",
+      "healthStale": "Could not check the services. Previous result from {time}.",
+      "ai": "Could not load the AI data.",
+      "aiStale": "Could not load the AI data. Previous result from {time}.",
+      "retry": "Retry"
+    }
+  },
+  "ImportLogs": {
+    "title": "Import logs",
+    "subtitle": "Recent attempts to add a song with the phone shortcut. Latest 100.",
+    "columns": {
+      "date": "Date",
+      "song": "Song",
+      "status": "Status",
+      "source": "Source",
+      "message": "Message"
+    },
+    "filter": {
+      "label": "Import status",
+      "all": "All",
+      "success": "Added",
+      "duplicate": "Duplicates",
+      "error": "Errors"
+    },
+    "status": {
+      "success": "Added",
+      "duplicate": "Duplicate",
+      "error": "Error"
+    },
+    "source": {
+      "shortcut": "shortcut",
+      "api": "API",
+      "debug-page": "test page"
+    },
+    "none": "—",
+    "empty": "No imports yet.",
+    "emptyFiltered": "No entries with this status.",
+    "loadError": "Could not load the import log.",
+    "retry": "Retry"
   }
 }
