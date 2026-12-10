@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { Star } from 'lucide-react';
-import { songGhostButton } from './song-hero.styles';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -22,11 +20,14 @@ import { setSongOfTheWeek } from '@/app/actions/song-of-the-week';
 
 interface Props {
   songId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function SongOfTheWeekAdmin({ songId }: Props) {
+/** The "Set as song of the week" dialog; opened from the song header's "More" menu. */
+export function SongOfTheWeekAdmin({ songId, open, onOpenChange: setOpen }: Props) {
   const t = useTranslations('Songs');
-  const [open, setOpen] = useState(false);
+  const d = useTranslations('Songs.detailPage');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,10 +54,10 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
         reset();
         setOpen(false);
       } else {
-        setError(result.error || 'Failed to set song of the week');
+        setError(result.error || d('sotwError'));
       }
     } catch {
-      setError('An unexpected error occurred');
+      setError(d('sotwError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -64,17 +65,6 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={t('setSongOfTheWeek')}
-        title={t('setSongOfTheWeek')}
-        style={songGhostButton}
-        className="ui-tap"
-      >
-        <Star size={12} strokeWidth={1.6} />
-      </button>
-
       <ResponsiveDialog
         open={open}
         onOpenChange={(newOpen) => {
@@ -91,7 +81,14 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
           </ResponsiveDialogHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-4">
-            {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm">{error}</div>}
+            {error && (
+              <div
+                role="alert"
+                className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {error}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="teacher_message">{t('sotwTeacherMessage')}</Label>
@@ -102,7 +99,9 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
                 rows={3}
               />
               {errors.teacher_message && (
-                <p className="text-red-500 text-xs">{errors.teacher_message?.message as string}</p>
+                <p className="text-xs text-destructive">
+                  {errors.teacher_message?.message as string}
+                </p>
               )}
             </div>
 
@@ -110,7 +109,7 @@ export function SongOfTheWeekAdmin({ songId }: Props) {
               <Label htmlFor="active_until">{t('sotwActiveUntil')}</Label>
               <Input id="active_until" type="date" {...register('active_until')} />
               {errors.active_until && (
-                <p className="text-red-500 text-xs">{errors.active_until?.message as string}</p>
+                <p className="text-xs text-destructive">{errors.active_until?.message as string}</p>
               )}
             </div>
 
