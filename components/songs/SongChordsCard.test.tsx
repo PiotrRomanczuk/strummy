@@ -13,7 +13,12 @@ import { SongChordsCard } from './SongChordsCard';
 
 const renderCard = (newShapes?: string[] | null) =>
   renderServerTree(
-    <SongChordsCard title="Wonderwall" chordTokens={['Em', 'G']} newShapes={newShapes} />
+    <SongChordsCard
+      songId="s1"
+      title="Wonderwall"
+      chordTokens={['Em', 'G']}
+      newShapes={newShapes}
+    />
   );
 
 describe('SongChordsCard — new for you', () => {
@@ -34,5 +39,33 @@ describe('SongChordsCard — new for you', () => {
   it('shows no line for staff or a student without the chord map', async () => {
     await renderCard(null);
     expect(screen.queryByText(/New for you|already know/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SongChordsCard — empty state by role', () => {
+  const renderEmpty = (emptyFor?: 'editor' | 'student' | 'other') =>
+    renderServerTree(
+      <SongChordsCard songId="s1" title="Wonderwall" chordTokens={[]} emptyFor={emptyFor} />
+    );
+
+  it('offers the teacher "Edit song"', async () => {
+    await renderEmpty('editor');
+    expect(screen.getByText('No chords yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit song' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/s1/edit'
+    );
+  });
+
+  it('tells a student to wait for the teacher, with no edit link', async () => {
+    await renderEmpty('student');
+    expect(screen.getByText(/Your teacher has not added chords/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edit song' })).not.toBeInTheDocument();
+  });
+
+  it('points a parent to the repertoire', async () => {
+    await renderEmpty('other');
+    expect(screen.getByText(/not in the repertoire/)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,7 @@
+import { redirect } from 'next/navigation';
+
 import { getTasks } from '@/app/actions/tasks';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { TaskBoard } from './TaskBoard';
 
 export const metadata = {
@@ -6,6 +9,9 @@ export const metadata = {
 };
 
 export default async function TasksPage() {
+  const { user } = await getUserWithRolesSSR();
+  if (!user) redirect('/sign-in?redirect=/dashboard/tasks');
+
   const tasks = await getTasks();
 
   return (
