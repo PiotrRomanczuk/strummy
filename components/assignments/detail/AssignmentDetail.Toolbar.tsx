@@ -1,23 +1,16 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { updateAssignmentStatusAction } from '@/app/actions/assignment-status';
 import { RevisionHistoryModal } from '@/components/history/RevisionHistoryModal';
 import type { AssignmentHistoryEntry } from '@/lib/services/assignment-detail-queries';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { AssignmentDetailCancelDialog } from './AssignmentDetail.CancelDialog';
+import { AssignmentDetailMoreMenu } from './AssignmentDetail.MoreMenu';
 import { AssignmentDetailNotices } from './AssignmentDetail.Notices';
+import { useCancelAssignment } from './useCancelAssignment';
 import { useSaveAsTemplate } from './useSaveAsTemplate';
 
 type Props = {
@@ -28,70 +21,43 @@ type Props = {
   history: AssignmentHistoryEntry[];
 };
 
+/** Back to the assignments list; a 44px target on a phone. */
+const BackLink = ({ label }: { label: string }) => (
+  <Link
+    href="/dashboard/assignments"
+    className="text-sm text-muted-foreground hover:text-foreground max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+  >
+    {label}
+  </Link>
+);
+
 /** Back link + (for managers) Edit and the "More" menu, with the notices they produce. */
 export const AssignmentDetailToolbar = ({ assignmentId, canManage, canCancel, history }: Props) => {
   const t = useTranslations('Assignments');
-  const router = useRouter();
   const historyTrigger = useRef<HTMLButtonElement>(null);
-  const [isCancelOpen, setIsCancelOpen] = useState(false);
-  const [cancelError, setCancelError] = useState('');
+  const cancel = useCancelAssignment(assignmentId);
   const template = useSaveAsTemplate(assignmentId);
-
-  const confirmCancel = async () => {
-    setCancelError('');
-    const result = await updateAssignmentStatusAction(assignmentId, 'cancelled');
-    if ('error' in result) {
-      setCancelError(t(`actionErrors.${result.error}`));
-      return;
-    }
-    router.refresh();
-  };
+  const hasHistory = history.length > 0;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/dashboard/assignments"
-          className="text-sm text-muted-foreground hover:text-foreground max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-        >
-          {t('detailBackLink')}
-        </Link>
+        <BackLink label={t('detailBackLink')} />
         {canManage && (
-          <div className="flex items-center gap-2">
-            <Button asChild variant="secondary" size="sm">
-              <Link href={`/dashboard/assignments/${assignmentId}/edit`}>
-                {t('detailEditLink')}
-              </Link>
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="secondary" size="sm">
-                  {t('detailMoreMenu')}
-                  <ChevronDown aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={template.isPending} onSelect={template.save}>
-                  {t('detailSaveAsTemplateButton')}
-                </DropdownMenuItem>
-                {history.length > 0 && (
-                  <DropdownMenuItem onSelect={() => historyTrigger.current?.click()}>
-                    {t('detailViewHistory')}
-                  </DropdownMenuItem>
-                )}
-                {canCancel && (
-                  <DropdownMenuItem variant="destructive" onSelect={() => setIsCancelOpen(true)}>
-                    {t('statusActionsCancelAssignment')}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <AssignmentDetailMoreMenu
+            assignmentId={assignmentId}
+            hasHistory={hasHistory}
+            canCancel={canCancel}
+            isTemplatePending={template.isPending}
+            onSaveTemplate={template.save}
+            onOpenHistory={() => historyTrigger.current?.click()}
+            onCancel={() => cancel.setIsOpen(true)}
+          />
         )}
       </div>
       {canManage && (
         <>
-          {history.length > 0 && (
+          {hasHistory && (
             <RevisionHistoryModal
               history={history}
               triggerButton={
@@ -102,14 +68,14 @@ export const AssignmentDetailToolbar = ({ assignmentId, canManage, canCancel, hi
             />
           )}
           <AssignmentDetailCancelDialog
-            open={isCancelOpen}
-            onOpenChange={setIsCancelOpen}
-            onConfirm={confirmCancel}
+            open={cancel.isOpen}
+            onOpenChange={cancel.setIsOpen}
+            onConfirm={cancel.confirm}
           />
           <AssignmentDetailNotices
             template={template.state}
             onRetry={template.save}
-            cancelError={cancelError}
+            cancelError={cancel.error}
           />
         </>
       )}
