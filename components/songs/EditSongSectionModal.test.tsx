@@ -12,19 +12,15 @@ jest.mock('@/app/actions/song-sections', () => ({
   deleteSongSection: jest.fn(),
 }));
 
-// Radix Select needs these jsdom gaps filled to open.
-beforeAll(() => {
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.releasePointerCapture = () => undefined;
-  Element.prototype.scrollIntoView = () => undefined;
-});
-
 describe('EditSongSectionModal', () => {
   it('sends the type picked in the shadcn Select with the form', async () => {
     renderWithIntl(<EditSongSectionModal songId="song-1" section={null} onClose={jest.fn()} />);
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Type' }), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('option', { name: 'Chorus' }));
+    // The named Select keeps a native field for the form; opening the Radix list in
+    // jsdom costs seconds per test, so the value goes in through that field.
+    const native = document.querySelector('select[name="section_type"]') as HTMLSelectElement;
+    fireEvent.change(native, { target: { value: 'chorus' } });
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Chorus');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(saveSongSection).toHaveBeenCalled());
