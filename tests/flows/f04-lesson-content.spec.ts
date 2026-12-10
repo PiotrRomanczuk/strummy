@@ -177,11 +177,14 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     // teacher sends a summary, so completing alone sends no mail.
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await expect(page.getByRole('button', { name: 'Recap email' })).toHaveCount(0);
-    // Card title (messages/*.json, Lessons.summaryTitle); locale follows the cookie.
+    // The card renders in both the phone and the desktop layout (one hidden by
+    // CSS); its title is Lessons.summaryTitle, locale follows the cookie.
     await expect(
       page
-        .getByText(/Podsumowanie lekcji|Lesson summary/)
+        .getByTestId('lesson-summary-card')
         .filter({ visible: true })
+        .first()
+        .getByText(/Podsumowanie lekcji|Lesson summary/)
         .first()
     ).toBeVisible({ timeout: 15_000 });
   });
