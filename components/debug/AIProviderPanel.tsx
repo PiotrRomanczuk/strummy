@@ -1,58 +1,41 @@
-import { Cpu } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useTranslations } from 'next-intl';
 import type { AIDebugResponse } from '@/types/health';
+import { Eyebrow, PanelCard, StatTile } from './DebugPanelPrimitives';
 
 interface AIProviderPanelProps {
   ai: AIDebugResponse;
 }
 
 export function AIProviderPanel({ ai }: AIProviderPanelProps) {
+  const t = useTranslations('AdminDebug.ai');
   const { providerFactory, streamingAnalytics, agents } = ai;
+  const { aggregate } = streamingAnalytics;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Cpu className="h-4 w-4" />
-          AI Provider
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Row label="Configured Provider" value={<Badge variant="outline">{providerFactory.configuredProvider}</Badge>} />
-          <Row label="Fallback Order" value={providerFactory.fallbackOrder.join(' → ')} />
-          <Row label="Registered Agents" value={agents.length.toString()} />
-        </div>
-
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Streaming</p>
-          <Row label="Active Sessions" value={streamingAnalytics.activeSessions.toString()} />
-          <Row label="Total Sessions (in-mem)" value={streamingAnalytics.aggregate.totalSessions.toString()} />
-          <Row label="Avg TTFT" value={`${streamingAnalytics.aggregate.averageTTFT}ms`} />
-          <Row label="Errors" value={streamingAnalytics.aggregate.errorSessions.toString()} />
-        </div>
-
-        {agents.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Agents</p>
-            <div className="flex flex-wrap gap-1">
-              {agents.map((a) => (
-                <Badge key={a.id} variant="secondary" className="text-xs">{a.name}</Badge>
-              ))}
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <PanelCard>
+      <Eyebrow>{t('provider.title')}</Eyebrow>
+      <dl className="mt-2 space-y-1.5 text-sm">
+        <Row label={t('provider.configured')} value={providerFactory.configuredProvider} />
+        <Row label={t('provider.fallback')} value={providerFactory.fallbackOrder.join(' → ')} />
+        <Row label={t('provider.agents')} value={String(agents.length)} />
+      </dl>
+      <hr className="my-3 border-[var(--rule)]" />
+      <Eyebrow>{t('streaming.title')}</Eyebrow>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatTile label={t('streaming.active')} value={String(streamingAnalytics.activeSessions)} />
+        <StatTile label={t('streaming.total')} value={String(aggregate.totalSessions)} />
+        <StatTile label={t('streaming.ttft')} value={`${aggregate.averageTTFT} ms`} />
+        <StatTile label={t('streaming.errors')} value={String(aggregate.errorSessions)} />
+      </div>
+    </PanelCard>
   );
 }
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium">{value}</span>
+    <div className="flex items-start justify-between gap-3">
+      <dt className="text-[var(--ink-3)]">{label}</dt>
+      <dd className="break-words text-right font-[family-name:var(--mono)]">{value}</dd>
     </div>
   );
 }
