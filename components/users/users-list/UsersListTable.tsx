@@ -1,7 +1,7 @@
 import { DataList, type DataListColumn } from '@/components/shared/DataList';
 import type { UserListRow } from '@/lib/services/users-list-queries';
 
-import { UsersListEmpty } from '../UsersList.Empty';
+import { UsersListEmpty } from './UsersList.Empty';
 import { UsersListRow, usersTemplate } from './UsersListRow';
 
 type Props = {

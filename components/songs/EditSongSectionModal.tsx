@@ -16,6 +16,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
 type Props = {
@@ -45,6 +52,7 @@ function readForm(form: HTMLFormElement, songId: string, id: string | undefined)
 
 export const EditSongSectionModal = ({ songId, section, onClose }: Props) => {
   const t = useTranslations('Songs');
+  const d = useTranslations('Songs.detailPage');
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -91,18 +99,19 @@ export const EditSongSectionModal = ({ songId, section, onClose }: Props) => {
           <input type="hidden" name="notes" defaultValue={section?.notes ?? ''} />
           <div className="flex flex-col gap-1">
             <Label htmlFor="section_type">{t('sectionModalType')}</Label>
-            <select
-              id="section_type"
-              name="section_type"
-              defaultValue={section?.section_type ?? 'verse'}
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
-            >
-              {SONG_SECTION_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
+            {/* `name` makes Radix render a hidden native select, so FormData still carries the type. */}
+            <Select name="section_type" defaultValue={section?.section_type ?? 'verse'}>
+              <SelectTrigger id="section_type" size="sm" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SONG_SECTION_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {d(`sectionType.${type}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1">

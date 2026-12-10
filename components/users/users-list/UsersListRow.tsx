@@ -22,7 +22,7 @@ import {
   initialsFor,
   inviteAddressFor,
   type AccountState,
-} from '../users-list.helpers';
+} from './users-list.helpers';
 
 export const usersTemplate = (isAdmin: boolean): string =>
   isAdmin

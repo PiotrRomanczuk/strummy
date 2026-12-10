@@ -29,11 +29,10 @@ describe('SongSections', () => {
     expect(screen.getByText('No sections found.')).toBeInTheDocument();
   });
 
-  it('keeps only an "Add section" button under the map for an editor', async () => {
+  it('renders nothing under the map for an editor too: the map card carries "Add section"', async () => {
     mockedGet.mockResolvedValue(MAP);
-    await renderServerTree(<SongSections songId="s" sections={[]} canEdit />);
-    expect(screen.queryByText('No sections found.')).not.toBeInTheDocument();
-    expect(screen.getByTestId('add-section-button')).toBeInTheDocument();
+    const { container } = await renderServerTree(<SongSections songId="s" sections={[]} canEdit />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('shows nothing under the map to someone who cannot edit', async () => {
@@ -47,7 +46,7 @@ describe('SongSections', () => {
   it('shows written sections whether or not there is a map', async () => {
     mockedGet.mockResolvedValue(MAP);
     await renderServerTree(<SongSections songId="s" sections={[SECTION]} canEdit />);
-    expect(screen.getByTestId('song-section-sec-1')).toHaveTextContent('verse 1');
+    expect(screen.getByTestId('song-section-sec-1')).toHaveTextContent('Verse 1');
     expect(screen.getByText('F#')).toBeInTheDocument();
     expect(mockedGet).not.toHaveBeenCalled();
   });

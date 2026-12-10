@@ -4,7 +4,7 @@ import { FilterBar, FilterChipRow } from '@/components/shared/ListFilters';
 import { ListFiltersForm, type FilterField } from '@/components/shared/ListFilters.Form';
 import type { UserListFilters } from '@/lib/services/users-list-queries';
 
-import { activeTabFor, filtersForTab, usersListHref, type StatusTab } from '../users-list.helpers';
+import { activeTabFor, filtersForTab, usersListHref, type StatusTab } from './users-list.helpers';
 
 type Props = {
   filters: UserListFilters;
