@@ -63,6 +63,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/song-request-review.ts',
   ],
@@ -96,6 +97,7 @@ const config: Config = {
       lines: 95,
       statements: 95,
     },
+    './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,

@@ -183,6 +183,8 @@ type DataListRowProps = {
   mobileSplit?: boolean;
   /** Tighter vertical padding — see `DataList`'s `dense`. */
   dense?: boolean;
+  /** `data-testid` of the row (tests select rows by it). */
+  testId?: string;
 };
 
 export const DataListRow = ({
@@ -197,8 +199,9 @@ export const DataListRow = ({
   mobileTrail,
   mobileSplit = false,
   dense = false,
+  testId,
 }: DataListRowProps) => (
-  <div style={selectedRowStyle(selected)}>
+  <div style={selectedRowStyle(selected)} data-testid={testId}>
     <div
       className={`ui-row ui-datalist-grid${href ? ' ui-datalist-linkrow' : ''}${
         mobileSplit ? ' ui-row-mobile-split' : ''
