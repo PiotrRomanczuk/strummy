@@ -15,11 +15,12 @@ import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 import { DashboardMobileHeader } from '../DashboardMobileHeader';
 import { buildAttentionFlags } from './teacher-attention.helpers';
-import { TeacherDaySpine } from './TeacherDaySpine';
+import { TeacherDaySpine } from './day-spine/TeacherDaySpine';
 import { TeacherGreeting } from './TeacherGreeting';
 import { SongLibraryCard } from './TeacherDashboard.Library';
-import { TeacherMobileTop } from './TeacherDashboard.Mobile';
+import { TeacherMobileTop } from './mobile/TeacherDashboard.Mobile';
 import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmation';
+import { NewStudioCards } from './TeacherDashboard.NewStudio';
 import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';
 import { StudioRosterCard } from './TeacherDashboard.Roster';
 import { WeekCompareCard } from './TeacherDashboard.WeekCompare';
@@ -80,6 +81,35 @@ export const TeacherDashboard = ({
     ),
   }));
 
+  // Nothing yet: no lessons today, no students, no songs. Three cards, one action each.
+  const isNewStudio = lessons.length === 0 && roster.total === 0 && library.total === 0;
+  const greeting = (
+    <div className="hidden md:block">
+      <TeacherGreeting
+        fullName={fullName}
+        email={email}
+        now={now}
+        stats={stats}
+        insight={insight}
+      />
+    </div>
+  );
+
+  if (isNewStudio) {
+    return (
+      <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] leading-[1.4] text-[var(--ink)]">
+        <DashboardMobileHeader
+          fullName={fullName}
+          email={email}
+          now={now}
+          avatarColor="var(--ink-2)"
+        />
+        {greeting}
+        <NewStudioCards />
+      </div>
+    );
+  }
+
   return (
     <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] leading-[1.4] text-[var(--ink)]">
       <DashboardMobileHeader
@@ -93,23 +123,18 @@ export const TeacherDashboard = ({
           lessons={dayLessons}
           flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3, toInvite)}
           now={now}
+          awaitingConfirmation={awaitingConfirmation}
         />
       </div>
-      <div className="hidden md:block">
-        <TeacherGreeting
-          fullName={fullName}
-          email={email}
-          now={now}
-          stats={stats}
-          insight={insight}
-        />
-      </div>
+      {greeting}
       <div className="ui-grid-hero">
         <div className="hidden min-w-0 md:block">
           <TeacherDaySpine lessons={dayLessons} now={now} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <AwaitingConfirmationCard count={awaitingConfirmation} />
+          <div className="hidden md:block">
+            <AwaitingConfirmationCard count={awaitingConfirmation} />
+          </div>
           <div className="hidden md:block">
             <NeedsAttentionCard
               atRisk={practiceFlags}

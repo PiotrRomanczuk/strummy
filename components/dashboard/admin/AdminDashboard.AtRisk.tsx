@@ -1,13 +1,23 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { AdminAtRiskStudent } from '@/lib/services/admin-platform-queries';
+import { cn } from '@/lib/utils';
 
-import { eyebrow } from '../teacher/teacher-dashboard.styles';
-import { adminHero, rowRule } from './admin-dashboard.styles';
+import {
+  adminCardClass,
+  adminEyebrowClass,
+  adminLinkClass,
+  adminMonoClass,
+  adminRowClass,
+} from './admin-card.styles';
 
-const tone = (days: number) =>
-  days > 21 ? 'var(--danger)' : days > 14 ? 'var(--warn)' : 'var(--ink-4)';
+/** Over 21 quiet days is red, over 14 gold, otherwise muted. */
+const toneClass = (days: number) =>
+  days > 21 ? 'text-[var(--danger)]' : days > 14 ? 'text-[var(--warn)]' : 'text-[var(--ink-4)]';
+const barClass = (days: number) =>
+  days > 21 ? 'bg-[var(--danger)]' : days > 14 ? 'bg-[var(--warn)]' : 'bg-[var(--ink-4)]';
 
 /** "Trending churn": students whose practice went quiet 8–90 days ago, longest first. */
 export const AdminAtRiskCard = ({
@@ -16,146 +26,58 @@ export const AdminAtRiskCard = ({
 }: {
   students: AdminAtRiskStudent[];
   total: number;
-}) => (
-  <section style={{ ...adminHero, padding: '24px 26px' }}>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        marginBottom: 8,
-      }}
-    >
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: 'var(--danger)',
-              boxShadow: '0 0 0 3px rgba(184,74,58,.18)',
-            }}
-          />
-          <span style={{ ...eyebrow, color: 'var(--danger)' }}>Trending churn · 90d</span>
+}) => {
+  const t = useTranslations('AdminDashboard.atRisk');
+  return (
+    <section className={cn(adminCardClass, 'p-0')}>
+      <div className="flex items-baseline justify-between gap-3 border-b border-[var(--rule)] px-5 py-3.5">
+        <div>
+          <div className="text-[14px] font-semibold">{t('title')}</div>
+          <div className={adminEyebrowClass}>{t('count', { count: total })}</div>
         </div>
-        <div
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 28,
-            letterSpacing: '-0.02em',
-            marginTop: 6,
-          }}
-        >
-          {total} {total === 1 ? 'student' : 'students'} at risk
-        </div>
+        <Link href="/dashboard/users" className={adminLinkClass}>
+          {t('openStudents')}
+        </Link>
       </div>
-      <Link
-        href="/dashboard/users"
-        style={{ color: 'var(--ink-4)', fontSize: 12, textDecoration: 'none' }}
-      >
-        Open students →
-      </Link>
-    </div>
-
-    {students.length === 0 ? (
-      <div
-        style={{
-          color: 'var(--ink-4)',
-          fontFamily: 'var(--serif)',
-          fontStyle: 'italic',
-          marginTop: 12,
-        }}
-      >
-        Nobody has gone quiet. Lovely.
-      </div>
-    ) : (
-      <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
-        {students.map((s, i) => {
-          const days = s.daysQuiet ?? 0;
-          return (
-            <div
-              key={s.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '30px minmax(0,1fr) 80px auto',
-                gap: 10,
-                alignItems: 'center',
-                padding: '10px 0',
-                ...rowRule(i),
-              }}
+      {students.length === 0 && (
+        <div className="px-5 py-4 text-[13px] text-[var(--ink-4)]">{t('empty')}</div>
+      )}
+      {students.map((s) => {
+        const days = s.daysQuiet ?? 0;
+        return (
+          <div key={s.id} className={adminRowClass}>
+            <StudentInitials name={s.name} email={s.email} color={s.color} size={26} />
+            <Link
+              href={`/dashboard/users/${s.id}`}
+              className="min-w-0 flex-1 text-inherit no-underline"
             >
-              <StudentInitials name={s.name} email={s.email} color={s.color} size={26} />
-              <Link
-                href={`/dashboard/users/${s.id}`}
-                style={{ minWidth: 0, color: 'inherit', textDecoration: 'none' }}
-              >
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {s.name ?? s.email}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                  {s.teacher && <span style={{ color: 'var(--ink-4)' }}>{s.teacher} · </span>}No
-                  practice · {days} days
-                </div>
-              </Link>
-              <div>
-                <div
-                  style={{
-                    textAlign: 'right',
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    color: tone(days),
-                  }}
-                >
-                  {days}d
-                </div>
-                <div
-                  style={{
-                    height: 3,
-                    background: 'var(--rule-2)',
-                    borderRadius: 3,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${Math.min(100, (days / 30) * 100)}%`,
-                      height: '100%',
-                      background: tone(days),
-                    }}
-                  />
-                </div>
+              <div className="truncate text-[13px] font-medium">{s.name ?? s.email}</div>
+              <div className="text-[11px] text-[var(--ink-3)]">
+                {s.teacher && t('teacher', { name: s.teacher })} {t('noPractice', { days })}
               </div>
-              {s.email ? (
-                <a
-                  href={`mailto:${s.email}`}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    border: '1px solid var(--rule)',
-                    background: 'var(--card)',
-                    color: 'var(--ink-2)',
-                    fontSize: 11,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Draft email
-                </a>
-              ) : (
-                <span />
-              )}
+            </Link>
+            <div className="hidden w-[120px] shrink-0 sm:block">
+              <div className="h-[3px] overflow-hidden rounded-[3px] bg-[var(--rule-2)]">
+                <div
+                  className={cn('h-full', barClass(days))}
+                  style={{ width: `${Math.min(100, (days / 30) * 100)}%` }}
+                />
+              </div>
             </div>
-          );
-        })}
-      </div>
-    )}
-  </section>
-);
+            <span className={cn(adminMonoClass, 'w-14 text-right', toneClass(days))}>
+              {t('days', { days })}
+            </span>
+            {s.email && (
+              <a
+                href={`mailto:${s.email}`}
+                className="rounded-md border border-[var(--rule)] px-2.5 py-1 text-[11px] text-[var(--ink-2)] no-underline hover:bg-[var(--rule-2)]"
+              >
+                {t('draftEmail')}
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+};

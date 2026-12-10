@@ -11,23 +11,24 @@ import {
 
 export type NotificationCategory = 'lessons' | 'practice' | 'system';
 
-type KindMeta = { icon: LucideIcon; color: string; category: NotificationCategory };
+type KindMeta = { icon: LucideIcon; tone: string; category: NotificationCategory };
 
-const SYSTEM: KindMeta = { icon: Bell, color: 'var(--ink-3)', category: 'system' };
+const SYSTEM: KindMeta = { icon: Bell, tone: 'text-[var(--ink-3)]', category: 'system' };
 
-/** Claude Design activity-feed kinds: a tinted tile and a filter category per type. */
+/** Activity-feed kinds (design v2 table D): a tile tone and a filter category per type. */
 export const kindMeta = (type: string, variant: string | null): KindMeta => {
   if (variant === 'error' || type.includes('overdue'))
-    return { icon: AlertTriangle, color: 'var(--danger)', category: 'practice' };
+    return { icon: AlertTriangle, tone: 'text-[var(--danger)]', category: 'practice' };
   if (type.startsWith('lesson'))
-    return { icon: CalendarDays, color: 'var(--info)', category: 'lessons' };
+    return { icon: CalendarDays, tone: 'text-[var(--info)]', category: 'lessons' };
   if (type === 'assignment_completed')
-    return { icon: CheckCircle2, color: 'var(--success)', category: 'practice' };
+    return { icon: CheckCircle2, tone: 'text-[var(--success)]', category: 'practice' };
   if (type.startsWith('assignment'))
-    return { icon: ClipboardList, color: 'var(--gold-2)', category: 'practice' };
+    return { icon: ClipboardList, tone: 'text-[var(--gold-2)]', category: 'practice' };
   if (type.includes('mastery') || type.includes('milestone'))
-    return { icon: Star, color: 'var(--gold-2)', category: 'practice' };
-  if (type.includes('welcome')) return { icon: Hand, color: 'var(--gold-2)', category: 'system' };
+    return { icon: Star, tone: 'text-[var(--gold-2)]', category: 'practice' };
+  if (type.includes('welcome'))
+    return { icon: Hand, tone: 'text-[var(--gold-2)]', category: 'system' };
   return SYSTEM;
 };
 
@@ -38,19 +39,11 @@ export const NotificationKindIcon = ({
   type: string;
   variant: string | null;
 }) => {
-  const { icon: Icon, color } = kindMeta(type, variant);
+  const { icon: Icon, tone } = kindMeta(type, variant);
   return (
     <span
       aria-hidden="true"
-      style={{
-        width: 36,
-        height: 36,
-        borderRadius: 8,
-        display: 'grid',
-        placeItems: 'center',
-        color,
-        background: `color-mix(in oklab, ${color} 12%, var(--card))`,
-      }}
+      className={`grid size-9 place-items-center rounded-[9px] border border-[var(--rule)] bg-[var(--paper)] ${tone}`}
     >
       <Icon size={16} strokeWidth={1.7} />
     </span>

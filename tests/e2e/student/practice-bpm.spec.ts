@@ -129,7 +129,8 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
 
-      await page.selectOption('#practice-song', seededSongId!);
+      await page.locator('#practice-song').click();
+      await page.getByRole('option', { name: new RegExp(BPM_SONG_TITLE) }).click();
       await expect(page.locator('label:has-text("BPM practiced")')).toBeVisible({ timeout: 5_000 });
       await expect(page.locator('#practice-bpm')).toBeVisible();
     });
@@ -138,9 +139,9 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
 
-      const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
+      const historySection = page.getByRole('region', { name: /^(History|Historia)$/ });
       await expect(historySection).toBeVisible({ timeout: 10_000 });
-      const bpmRow = historySection.locator('li', { hasText: 'E2E-BPM past session' }).first();
+      const bpmRow = historySection.locator('.ui-row', { hasText: 'E2E-BPM past session' }).first();
       await expect(bpmRow).toBeVisible({ timeout: 10_000 });
       await expect(bpmRow.locator('text=/80 BPM/')).toBeVisible();
     });
@@ -149,9 +150,13 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
 
-      await page.selectOption('#practice-song', seededSongId!);
+      await page.locator('#practice-song').click();
+      await page.getByRole('option', { name: new RegExp(BPM_SONG_TITLE) }).click();
       await page.fill('#practice-bpm', '90');
-      await page.locator('button:has-text("15m")').click();
+      await page
+        .getByRole('group', { name: /Duration|Czas trwania/ })
+        .getByRole('button', { name: '15', exact: true })
+        .click();
       await page.locator('textarea#practice-notes').fill('E2E-BPM new session');
       await page.getByRole('button', { name: 'Log practice' }).click();
 
@@ -160,8 +165,8 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
       });
       await page.waitForLoadState('networkidle');
 
-      const historySection = page.locator('[data-slot="card"]', { hasText: /History/ }).first();
-      const newRow = historySection.locator('li', { hasText: 'E2E-BPM new session' }).first();
+      const historySection = page.getByRole('region', { name: /^(History|Historia)$/ });
+      const newRow = historySection.locator('.ui-row', { hasText: 'E2E-BPM new session' }).first();
       await expect(newRow.locator('text=/90 BPM/')).toBeVisible({ timeout: 10_000 });
     });
   });
@@ -174,7 +179,7 @@ test.describe('Practice Session BPM Tracking', { tag: ['@student', '@practice', 
     test('B7.5 admin practice page loads correctly', async ({ page }) => {
       await page.goto('/dashboard/practice');
       await page.waitForLoadState('networkidle');
-      await expect(page.getByRole('heading', { name: /practice/i })).toBeVisible({
+      await expect(page.getByRole('heading', { level: 1, name: /practice/i })).toBeVisible({
         timeout: 15_000,
       });
       await expect(page.getByRole('button', { name: 'Log practice' })).toBeVisible();
