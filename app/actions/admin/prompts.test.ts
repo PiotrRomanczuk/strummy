@@ -111,7 +111,7 @@ describe('updatePromptTemplate', () => {
     expect(revalidatePath).toHaveBeenCalledWith('/dashboard/admin/prompts');
     db.eq.mockResolvedValueOnce({ error: { message: 'nope' } });
     await expect(updatePromptTemplate('x', { prompt_template: 'a' })).resolves.toEqual({
-      error: 'nope',
+      error: 'Could not update prompt template.',
     });
   });
 });
@@ -162,10 +162,13 @@ describe('createPromptTemplate', () => {
     asAdmin();
     const db = fakeClient();
     db.single.mockResolvedValueOnce({ data: null, error: { message: 'dup' } });
-    await expect(createPromptTemplate(VALID)).resolves.toEqual({ error: 'dup' });
+    // The database text stays in the log; the client gets a fixed message.
+    await expect(createPromptTemplate(VALID)).resolves.toEqual({
+      error: 'Could not create prompt template.',
+    });
     db.single.mockResolvedValueOnce({ data: null, error: null });
     await expect(createPromptTemplate(VALID)).resolves.toEqual({
-      error: 'Insert returned no row.',
+      error: 'Could not create prompt template.',
     });
   });
 });

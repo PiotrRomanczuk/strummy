@@ -53,7 +53,7 @@ export async function updatePromptTemplate(
 
   if (error) {
     log.error('Error updating prompt template', { error, promptId: id });
-    return { error: error.message };
+    return { error: 'Could not update prompt template.' };
   }
 
   revalidatePath('/dashboard/admin/prompts');
@@ -81,7 +81,7 @@ export async function createPromptTemplate(
 
   if (error || !created) {
     log.error('Error creating prompt template', { error });
-    return { error: error?.message ?? 'Insert returned no row.' };
+    return { error: 'Could not create prompt template.' };
   }
 
   revalidatePath('/dashboard/admin/prompts');
