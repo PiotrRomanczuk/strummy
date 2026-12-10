@@ -4794,6 +4794,34 @@
       "rejected": "Declined"
     }
   },
+  "AdminPrompts": {
+    "title": "AI prompts",
+    "description": "System prompt templates for generation, chat and feedback.",
+    "system": "System",
+    "inactive": "Inactive",
+    "variables": "Variables",
+    "edit": "Edit",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "showAll": "Show all",
+    "collapse": "Collapse",
+    "editorLabel": "Template text “{name}”",
+    "saved": "Template “{name}” saved.",
+    "saveError": "Could not save the template. Your text is still in the field — try again.",
+    "testAccount": "Changes are not saved on a test account.",
+    "forbidden": "You are not allowed to save templates.",
+    "empty": "There are no templates yet.",
+    "categories": {
+      "email": "Emails",
+      "lesson_notes": "Lesson notes",
+      "practice_plan": "Practice plans",
+      "progress_report": "Progress reports",
+      "feedback": "Feedback",
+      "reminder": "Reminders",
+      "custom": "Custom"
+    }
+  },
   "AdminDriveVideos": {
     "title": "Drive videos",
     "emptyTitle": "Page under reconstruction",

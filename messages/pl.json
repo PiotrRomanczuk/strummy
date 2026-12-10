@@ -4794,6 +4794,34 @@
       "rejected": "Odrzucona"
     }
   },
+  "AdminPrompts": {
+    "title": "Prompty AI",
+    "description": "Szablony poleceń systemowych dla generowania, czatu i informacji zwrotnej.",
+    "system": "Systemowy",
+    "inactive": "Nieaktywny",
+    "variables": "Zmienne",
+    "edit": "Edytuj",
+    "save": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "cancel": "Anuluj",
+    "showAll": "Pokaż całość",
+    "collapse": "Zwiń",
+    "editorLabel": "Treść szablonu „{name}”",
+    "saved": "Zapisano szablon „{name}”.",
+    "saveError": "Nie udało się zapisać szablonu. Treść została w polu — spróbuj ponownie.",
+    "testAccount": "Na koncie testowym zmiany nie są zapisywane.",
+    "forbidden": "Brak uprawnień do zapisu szablonów.",
+    "empty": "Nie ma jeszcze szablonów.",
+    "categories": {
+      "email": "E-maile",
+      "lesson_notes": "Notatki z lekcji",
+      "practice_plan": "Plany ćwiczeń",
+      "progress_report": "Raporty postępów",
+      "feedback": "Informacja zwrotna",
+      "reminder": "Przypomnienia",
+      "custom": "Własne"
+    }
+  },
   "AdminDriveVideos": {
     "title": "Wideo z Dysku",
     "emptyTitle": "Strona w przebudowie",
