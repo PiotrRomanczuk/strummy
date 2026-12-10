@@ -80,23 +80,23 @@ export function AIGenerationHistory() {
             </button>
           </p>
         )}
-
-        {!isLoading && generations.length > 0 && (
-          <>
-            <AIGenerationHistoryTable
-              generations={generations}
-              onSelect={setSelected}
-              onToggleStar={history.handleToggleStar}
-              onDelete={history.handleDelete}
-            />
-            <AIGenerationPagination
-              page={filters.page ?? 0}
-              totalPages={history.totalPages}
-              onPageChange={history.setPage}
-            />
-          </>
-        )}
       </div>
+
+      {!isLoading && generations.length > 0 && (
+        <>
+          <AIGenerationHistoryTable
+            generations={generations}
+            onSelect={setSelected}
+            onToggleStar={history.handleToggleStar}
+            onDelete={history.handleDelete}
+          />
+          <AIGenerationPagination
+            page={filters.page ?? 0}
+            totalPages={history.totalPages}
+            onPageChange={history.setPage}
+          />
+        </>
+      )}
 
       <AIGenerationHistoryDetail
         generation={selected}

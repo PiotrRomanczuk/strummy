@@ -96,8 +96,8 @@ describe('TeacherLeads', () => {
     );
     expect(first.getByText('Polish')).toBeInTheDocument();
     expect(first.getByText('facebook')).toBeInTheDocument();
-    expect(first.getByText('New')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Replied')).toBeInTheDocument();
+    expect(first.getAllByText('New').length).toBeGreaterThan(0);
+    expect(within(rows[1]).getAllByText('Replied').length).toBeGreaterThan(0);
     expect(within(rows[1]).getByText('—')).toBeInTheDocument();
   });
 

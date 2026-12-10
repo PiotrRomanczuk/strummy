@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import {
   attachedCardStyle,
   cardStyle,
@@ -48,11 +50,13 @@ export type DataListColumn = {
    *
    * `direction` is the direction currently applied *by this column*, or `null`
    * when some other column owns the sort. Build both with `resolveSortLink`.
+   *
+   * Lists sorted in the browser over rows already fetched (no URL state) pass
+   * `onSort` instead of `href`: the heading is then a button, not a link.
    */
   sort?: {
-    href: string;
     direction: 'asc' | 'desc' | null;
-  };
+  } & ({ href: string; onSort?: never } | { href?: never; onSort: () => void });
 };
 
 const DataListHeaderCell = ({ column }: { column: DataListColumn }) => {
@@ -60,13 +64,31 @@ const DataListHeaderCell = ({ column }: { column: DataListColumn }) => {
     column.align && column.align !== 'left' ? ({ textAlign: column.align } as const) : undefined;
   if (!column.sort) return <span style={align}>{column.label}</span>;
 
-  const { href, direction } = column.sort;
+  const { href, onSort, direction } = column.sort;
+  const content = (
+    <>
+      {column.label}
+      {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
+    </>
+  );
   return (
     <span style={align}>
-      <Link href={href} style={sortLinkStyle(direction !== null)}>
-        {column.label}
-        {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
-      </Link>
+      {href === undefined ? (
+        <Button
+          type="button"
+          variant="link"
+          onClick={onSort}
+          className={`h-auto p-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase no-underline hover:no-underline ${
+            direction ? 'text-[var(--gold-2)]' : 'text-inherit'
+          }`}
+        >
+          {content}
+        </Button>
+      ) : (
+        <Link href={href} style={sortLinkStyle(direction !== null)}>
+          {content}
+        </Link>
+      )}
     </span>
   );
 };

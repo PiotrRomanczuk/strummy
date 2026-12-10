@@ -3,18 +3,21 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@/components/ui/table';
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
+  DataList,
+  DataListActionCell,
+  DataListCell,
+  DataListRow,
+  type DataListColumn,
+} from '@/components/shared/DataList';
 import { ToneBadge } from '@/components/shared/ToneBadge';
+import { Button } from '@/components/ui/button';
 import type { AIGeneration } from '@/types/ai-generation';
 import { useSortableTable } from '@/hooks/useSortableTable';
-import { formatRelativeDate, getGenerationTone } from './ai-generation.helpers';
+import {
+  AI_HISTORY_TEMPLATE,
+  formatRelativeDate,
+  getGenerationTone,
+} from './ai-generation.helpers';
 import { generationTypeLabel } from './ai-generation.i18n';
 import { AIGenerationActions } from './AIGenerationHistory.Actions';
 import { AIGenerationSummary } from './AIGenerationHistory.Summary';
@@ -26,7 +29,7 @@ interface TableProps {
   onDelete: (id: string) => void;
 }
 
-/** Table from `md` up, one card per entry below it. */
+/** DataList: columns from `md` up, a collapsed row (summary, badge · date, actions) below it. */
 export function AIGenerationHistoryTable({
   generations,
   onSelect,
@@ -40,95 +43,65 @@ export function AIGenerationHistoryTable({
     getSortValue: (gen, key) => gen[key as keyof AIGeneration] as string,
   });
 
-  const actions = (gen: AIGeneration, className?: string) => (
-    <AIGenerationActions
-      generation={gen}
-      isConfirming={confirmingId === gen.id}
-      onToggleStar={onToggleStar}
-      onAskDelete={setConfirmingId}
-      onCancelDelete={() => setConfirmingId(null)}
-      onConfirmDelete={(id) => {
-        setConfirmingId(null);
-        onDelete(id);
-      }}
-      className={className}
-    />
-  );
+  const sortable = (key: string, label: string): DataListColumn => ({
+    label,
+    sort: { direction: sortKey === key ? direction : null, onSort: () => toggleSort(key) },
+  });
+  const columns: DataListColumn[] = [
+    sortable('generation_type', t('historyTableColType')),
+    { label: t('historyTableColContent') },
+    sortable('created_at', t('historyTableColDate')),
+    { label: t('historyTableColActions'), align: 'right' },
+  ];
 
   return (
-    <>
-      <Table className="max-md:hidden">
-        <TableHeader>
-          <TableRow>
-            <SortableTableHead
-              sortKey="generation_type"
-              activeSortKey={sortKey}
-              direction={direction}
-              onSort={toggleSort}
-              className="w-[170px]"
-            >
-              {t('historyTableColType')}
-            </SortableTableHead>
-            <TableHead>{t('historyTableColContent')}</TableHead>
-            <SortableTableHead
-              sortKey="created_at"
-              activeSortKey={sortKey}
-              direction={direction}
-              onSort={toggleSort}
-              className="w-[120px]"
-            >
-              {t('historyTableColDate')}
-            </SortableTableHead>
-            <TableHead className="w-[210px] text-right">{t('historyTableColActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedItems.map((gen) => (
-            <TableRow key={gen.id} className="cursor-pointer" onClick={() => onSelect(gen)}>
-              <TableCell className="align-top pt-3">
-                <ToneBadge tone={getGenerationTone(gen.generation_type)}>
-                  {generationTypeLabel(gen.generation_type, t)}
-                </ToneBadge>
-              </TableCell>
-              <TableCell className="py-3 whitespace-normal">
-                <AIGenerationSummary generation={gen} />
-              </TableCell>
-              <TableCell className="align-top pt-3.5 text-[13px] text-[var(--ink-3)] whitespace-nowrap">
-                {formatRelativeDate(gen.created_at, t, locale)}
-              </TableCell>
-              <TableCell className="align-top pt-2" onClick={(e) => e.stopPropagation()}>
-                {actions(gen, 'justify-end')}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      <ul className="space-y-2 p-3 md:hidden">
-        {sortedItems.map((gen) => (
-          <li
+    <DataList columns={columns} template={AI_HISTORY_TEMPLATE}>
+      {sortedItems.map((gen) => {
+        const badge = (
+          <ToneBadge tone={getGenerationTone(gen.generation_type)}>
+            {generationTypeLabel(gen.generation_type, t)}
+          </ToneBadge>
+        );
+        const date = formatRelativeDate(gen.created_at, t, locale);
+        return (
+          <DataListRow
             key={gen.id}
-            className="rounded-[12px] border border-[var(--rule)] bg-[var(--card)] p-3.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <ToneBadge tone={getGenerationTone(gen.generation_type)}>
-                {generationTypeLabel(gen.generation_type, t)}
-              </ToneBadge>
-              <span className="text-[13px] text-[var(--ink-3)]">
-                {formatRelativeDate(gen.created_at, t, locale)}
+            template={AI_HISTORY_TEMPLATE}
+            testId="ai-history-row"
+            mobileMeta={
+              <span className="flex items-center gap-2">
+                {badge}
+                {date}
               </span>
-            </div>
-            <button
+            }
+          >
+            <DataListCell>{badge}</DataListCell>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => onSelect(gen)}
-              className="mt-2 block w-full text-left"
+              className="h-auto min-w-0 justify-start whitespace-normal p-0 text-left font-normal hover:bg-transparent"
             >
               <AIGenerationSummary generation={gen} />
-            </button>
-            {actions(gen, 'mt-1 justify-end')}
-          </li>
-        ))}
-      </ul>
-    </>
+            </Button>
+            <DataListCell>{date}</DataListCell>
+            <DataListActionCell>
+              <AIGenerationActions
+                generation={gen}
+                isConfirming={confirmingId === gen.id}
+                onToggleStar={onToggleStar}
+                onAskDelete={setConfirmingId}
+                onCancelDelete={() => setConfirmingId(null)}
+                onConfirmDelete={(id) => {
+                  setConfirmingId(null);
+                  onDelete(id);
+                }}
+                className="justify-end"
+              />
+            </DataListActionCell>
+          </DataListRow>
+        );
+      })}
+    </DataList>
   );
 }
