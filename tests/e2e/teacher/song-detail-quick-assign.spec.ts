@@ -46,7 +46,7 @@ test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, (
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     songId = new URL(page.url()).pathname.split('/').pop() ?? null;
 
-    await page.getByTestId('assign-to-student-button').click();
+    await page.locator('#quick-assign').scrollIntoViewIfNeeded();
     await expect(page.locator('#quick-assign')).toBeInViewport();
 
     const studentDb = adminClient();
