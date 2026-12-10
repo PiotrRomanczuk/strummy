@@ -3,8 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Loader2, Trash2 } from 'lucide-react';
-import { songGhostButton } from './song-hero.styles';
+import { Loader2 } from 'lucide-react';
 
 import {
   AlertDialog,
@@ -15,25 +14,39 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 import { deleteSong } from '@/app/actions/songs';
 
-type Props = { songId: string; songTitle: string };
+type Props = {
+  songId: string;
+  songTitle: string;
+  /** Students with the song in their repertoire; omitted when unknown. */
+  studentCount?: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
-export const SongHeroDeleteButton = ({ songId, songTitle }: Props) => {
+/** "Delete song" confirmation (design v2 1d): says what disappears and what stays. */
+export const SongHeroDeleteDialog = ({
+  songId,
+  songTitle,
+  studentCount,
+  open,
+  onOpenChange,
+}: Props) => {
   const t = useTranslations('Songs');
+  const d = useTranslations('Songs.detailPage');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
 
   const handleDelete = () => {
     setError(null);
     startTransition(async () => {
       const result = await deleteSong(songId);
       if (result.success) {
-        setOpen(false);
+        onOpenChange(false);
         router.push('/dashboard/songs');
       } else {
         setError(result.error);
@@ -42,28 +55,19 @@ export const SongHeroDeleteButton = ({ songId, songTitle }: Props) => {
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        {/* Mockup-style red trash ghost; the label stays as the accessible name. */}
-        <button
-          type="button"
-          data-testid="song-delete-button"
-          aria-label={t('deleteSongLink')}
-          title={t('deleteSongLink')}
-          style={{ ...songGhostButton, color: 'var(--danger)' }}
-          className="ui-tap"
-        >
-          <Trash2 size={12} strokeWidth={1.6} />
-        </button>
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t('deleteSongConfirmTitle')}</AlertDialogTitle>
+          <AlertDialogTitle>{d('deleteTitle', { title: songTitle })}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t('deleteSongConfirmDescription', { title: songTitle })}
+            {studentCount ? d('deleteBodyStudents', { count: studentCount }) : d('deleteBody')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>{t('cancel')}</AlertDialogCancel>
           <AlertDialogAction
@@ -73,9 +77,9 @@ export const SongHeroDeleteButton = ({ songId, songTitle }: Props) => {
             }}
             disabled={isPending}
             data-testid="delete-confirm-button"
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={buttonVariants({ variant: 'destructive' })}
           >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t('deleteSongLink')}
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : t('deleteSongLink')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
