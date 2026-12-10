@@ -24,7 +24,7 @@ describe('SongDetailContentTabs', () => {
   it('switches to the lyrics tab on click', () => {
     renderWithIntl(<SongDetailContentTabs chords={chordsStub} lyrics={lyricsStub} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
 
     expect(screen.getByTestId('lyrics-stub')).toBeInTheDocument();
     expect(screen.queryByTestId('chords-stub')).not.toBeInTheDocument();
@@ -33,8 +33,8 @@ describe('SongDetailContentTabs', () => {
   it('switches back to chords on click', () => {
     renderWithIntl(<SongDetailContentTabs chords={chordsStub} lyrics={lyricsStub} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
-    fireEvent.click(screen.getByRole('tab', { name: /chords & structure/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /chords & structure/i }));
 
     expect(screen.getByTestId('chords-stub')).toBeInTheDocument();
   });

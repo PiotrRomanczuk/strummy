@@ -25,3 +25,26 @@ export interface ChapterNav {
   id: string;
   title: string;
 }
+
+/** One chapter row on the course page (a slice of `TheoryLesson`). */
+export interface TheoryChapterRow {
+  id: string;
+  title: string;
+  excerpt: string | null;
+  is_published: boolean;
+  sort_order: number;
+}
+
+/** A student's access to a course, as returned by `getCourseAccess`. */
+export interface CourseAccessRecord {
+  id: string;
+  profile_id: string;
+  granted_at: string;
+  user: { id: string; full_name: string | null; email: string } | null;
+}
+
+export interface CourseAccessStudent {
+  id: string;
+  full_name: string | null;
+  email: string;
+}
