@@ -4967,6 +4967,23 @@
     "testAccount": "Changes are not saved on a test account.",
     "forbidden": "You are not allowed to save templates.",
     "empty": "There are no templates yet.",
+    "createError": "Could not add the template. Your data is still in the form — try again.",
+    "add": {
+      "button": "Add template",
+      "title": "New template",
+      "name": "Name",
+      "namePlaceholder": "e.g. Return-after-a-break plan",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "description": "Description",
+      "descriptionPlaceholder": "What it is for",
+      "text": "Template text",
+      "textPlaceholder": "Variables in double braces…",
+      "submit": "Add",
+      "submitting": "Adding…",
+      "required": "This field is required.",
+      "tooLong": "Too long."
+    },
     "categories": {
       "email": "Emails",
       "lesson_notes": "Lesson notes",

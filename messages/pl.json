@@ -4967,6 +4967,23 @@
     "testAccount": "Na koncie testowym zmiany nie są zapisywane.",
     "forbidden": "Brak uprawnień do zapisu szablonów.",
     "empty": "Nie ma jeszcze szablonów.",
+    "createError": "Nie udało się dodać szablonu. Dane zostały w formularzu — spróbuj ponownie.",
+    "add": {
+      "button": "Dodaj szablon",
+      "title": "Nowy szablon",
+      "name": "Nazwa",
+      "namePlaceholder": "np. Plan powrotu po przerwie",
+      "category": "Kategoria",
+      "categoryPlaceholder": "Wybierz kategorię",
+      "description": "Opis",
+      "descriptionPlaceholder": "Do czego służy",
+      "text": "Treść szablonu",
+      "textPlaceholder": "Zmienne w podwójnych klamrach…",
+      "submit": "Dodaj",
+      "submitting": "Dodawanie…",
+      "required": "To pole jest wymagane.",
+      "tooLong": "Za długie."
+    },
     "categories": {
       "email": "E-maile",
       "lesson_notes": "Notatki z lekcji",
