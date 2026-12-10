@@ -386,6 +386,22 @@ describe('TeacherDashboard', () => {
     expect(screen.getByText('Today · 1 lesson')).toBeInTheDocument();
   });
 
+  it('keeps a lesson under way as the phone hero ahead of the later one', async () => {
+    const running = {
+      id: 'lesson-run',
+      scheduledAt: new Date(2026, 6, 20, 13, 45, 0).toISOString(),
+      durationMinutes: 45,
+      status: 'SCHEDULED',
+      studentId: 'student-run',
+      studentName: 'Rita Running',
+      songs: [],
+    };
+    await renderDashboard({ lessons: [running, ...LESSONS] });
+
+    expect(screen.getByText('Next · now')).toBeInTheDocument();
+    expect(screen.queryByText('Next · in 55 min')).not.toBeInTheDocument();
+  });
+
   it('shows three cards with one action each for a brand-new studio', async () => {
     await renderDashboard({
       lessons: [],

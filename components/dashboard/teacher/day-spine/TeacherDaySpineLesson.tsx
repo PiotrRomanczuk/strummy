@@ -4,8 +4,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 import { cn } from '@/lib/utils';
 
-import { StudentInitials } from '../DashboardPrimitives';
-import { formatClock, isCancelledStatus, levelLabel } from './teacher-format.helpers';
+import { StudentInitials } from '../../DashboardPrimitives';
+import { formatClock, isCancelledStatus, levelLabel } from '../teacher-format.helpers';
 import { TeacherDaySpineLessonSongs } from './TeacherDaySpineLesson.Songs';
 
 type Props = {

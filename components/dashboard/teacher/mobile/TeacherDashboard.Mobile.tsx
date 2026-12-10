@@ -4,15 +4,15 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 import { cn } from '@/lib/utils';
 
-import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmation';
+import { AwaitingConfirmationCard } from '../TeacherDashboard.AwaitingConfirmation';
 import { NextLessonCard } from './TeacherDashboard.Mobile.Next';
-import { attentionReasonText, type AttentionFlag } from './teacher-attention.helpers';
+import { attentionReasonText, type AttentionFlag } from '../teacher-attention.helpers';
 import {
   formatClock,
   isCancelledStatus,
   nextLessonIndex,
   summariseActiveLessons,
-} from './teacher-format.helpers';
+} from '../teacher-format.helpers';
 
 const DEFAULT_MINUTES = 45;
 const ROW =
@@ -51,7 +51,7 @@ export const TeacherMobileTop = async ({
       endOf(l) > now.getTime()
   );
   const next = nextIdx >= 0 ? lessons[nextIdx] : undefined;
-  const hero = next ?? running;
+  const hero = running ?? next;
   const stats = summariseActiveLessons(lessons);
 
   return (

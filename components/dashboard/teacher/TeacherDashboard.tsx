@@ -15,10 +15,10 @@ import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
 import { DashboardMobileHeader } from '../DashboardMobileHeader';
 import { buildAttentionFlags } from './teacher-attention.helpers';
-import { TeacherDaySpine } from './TeacherDaySpine';
+import { TeacherDaySpine } from './day-spine/TeacherDaySpine';
 import { TeacherGreeting } from './TeacherGreeting';
 import { SongLibraryCard } from './TeacherDashboard.Library';
-import { TeacherMobileTop } from './TeacherDashboard.Mobile';
+import { TeacherMobileTop } from './mobile/TeacherDashboard.Mobile';
 import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmation';
 import { NewStudioCards } from './TeacherDashboard.NewStudio';
 import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';

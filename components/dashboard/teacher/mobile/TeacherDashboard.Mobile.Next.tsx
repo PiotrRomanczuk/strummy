@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
-import { formatClock } from './teacher-format.helpers';
+import { formatClock } from '../teacher-format.helpers';
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
 

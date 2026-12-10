@@ -11,7 +11,7 @@ import {
   nextLessonIndex,
   summariseActiveLessons,
   totalMinutesLabel,
-} from './teacher-format.helpers';
+} from '../teacher-format.helpers';
 import { TeacherDaySpineLesson } from './TeacherDaySpineLesson';
 
 // Design v2 window 9:00–20:00; it stretches to fit any lesson outside it.
