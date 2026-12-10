@@ -6,6 +6,10 @@
     "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module.",
     "app/actions/tasks.ts": "Covered 90% (lines) by app/actions/tasks.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
     "app/actions/song-links.ts": "Tested on the real database in app/actions/song-links.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
-    "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts."
+    "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
+    "lib/services/admin-audit-queries.ts": "Covered by lib/services/admin-audit-queries.rls.test.ts (real audit_log + RLS, 100% lines); its pure logic is in admin-audit.helpers.ts with unit tests.",
+    "lib/services/assignments-list-db.ts": "Covered 98% (lines) by lib/services/assignments-list-db.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
+    "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters.",
+    "lib/cron/cron-runs.ts": "Reads and writes cron_runs only; tested on the real dev database in lib/cron/cron-runs.rls.test.ts (98% lines, including the error paths) and locked at 95% in jest.config.rls.ts. No Supabase stub for a query module."
   }
 }

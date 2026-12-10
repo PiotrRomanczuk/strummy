@@ -226,7 +226,9 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await openNav(page);
     await page.locator('[data-nav-item="Import Logs"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/dashboard\/admin\/import-logs/, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Import Logs' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /import logs|dzienniki importu/i })
+    ).toBeVisible();
   });
 
   test('F11.7 a teacher does not see the admin logs in the sidebar', async ({ page, loginAs }) => {
