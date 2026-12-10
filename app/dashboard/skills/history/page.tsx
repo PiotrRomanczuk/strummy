@@ -11,10 +11,11 @@ import { getChordQuizHistory } from '@/lib/services/chord-quiz-history-queries';
 export default async function Page() {
   const { user, profileId } = await getUserWithRolesSSR();
   if (!user || !profileId) redirect('/sign-in?redirect=/dashboard/skills/history');
-  const history = await getChordQuizHistory(profileId, new Date());
+  const now = new Date();
+  const history = await getChordQuizHistory(profileId, now);
   return (
-    <div className={themeFontClass} style={{ minHeight: '100%' }}>
-      <QuizHistory history={history} />
+    <div className={`${themeFontClass} min-h-full`}>
+      <QuizHistory history={history} now={now} />
     </div>
   );
 }

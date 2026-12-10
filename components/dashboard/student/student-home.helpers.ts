@@ -61,7 +61,7 @@ export const weekStrip = (days: PracticeDay[], now: Date): WeekStripDay[] => {
   });
 };
 
-const STREAK_BADGES = [3, 7, 14, 30, 60, 100];
+export const STREAK_BADGES = [3, 7, 14, 30, 60, 100];
 
 /** The next streak milestone and how far away it is. */
 export const nextStreakBadge = (streak: number): { target: number; remaining: number } => {

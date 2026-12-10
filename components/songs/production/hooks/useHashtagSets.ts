@@ -21,6 +21,7 @@ export function useHashtagSets() {
 
 export function useCreateHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async (input: CreateHashtagSetInput) => {
@@ -34,7 +35,7 @@ export function useCreateHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set created');
+      toast.success(d('toastHashtagSetCreated'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
@@ -42,6 +43,7 @@ export function useCreateHashtagSet() {
 
 export function useUpdateHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateHashtagSetInput }) => {
@@ -55,7 +57,7 @@ export function useUpdateHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set updated');
+      toast.success(d('toastHashtagSetUpdated'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
@@ -63,6 +65,7 @@ export function useUpdateHashtagSet() {
 
 export function useDeleteHashtagSet() {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async (id: string) => {
@@ -71,7 +74,7 @@ export function useDeleteHashtagSet() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      toast.success('Hashtag set deleted');
+      toast.success(d('toastHashtagSetDeleted'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
