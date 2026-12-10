@@ -9,10 +9,10 @@ import { isApproved, type CardReview } from '@/lib/music-theory/song-card-review
 import type { CardStart } from './song-card-link.helpers';
 import { SongCardControls } from './SongCardView.Controls';
 import { SongCardNow } from './SongCardView.Now';
-import { SongCardPlayer } from './SongCardView.Player';
+import { SongCardPlayer } from './player/SongCardView.Player';
 import { SongCardStudy } from './SongCardView.Study';
-import { useCardPlayback } from './useCardPlayback';
-import { useCardReview } from './useCardReview';
+import { useCardPlayback } from './player/useCardPlayback';
+import { useCardReview } from './review/useCardReview';
 
 type Props = {
   songId: string;
@@ -52,7 +52,7 @@ export const SongCardView = ({
     if (loopPart !== null && next >= 0) setLoopPart(next);
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 max-md:pb-32">
       <SongCardControls
         songId={songId}
         songTitle={songTitle}
@@ -72,6 +72,9 @@ export const SongCardView = ({
           rate={youtube.rate}
           events={youtube.playerEvents}
           attach={youtube.attachPlayer}
+          onRetry={youtube.retry}
+          onPlayBacking={playback.toggle}
+          isBackingPlaying={playback.isPlaying}
         />
         <SongCardNow
           card={card}

@@ -9,7 +9,7 @@ import type { SongExercise } from '@/schemas/SongExerciseSchema';
 import { ExerciseList } from './ExerciseList';
 
 const refresh = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace: jest.fn() }) }));
 jest.mock('@/app/actions/song-exercises', () => ({ deleteSongExercise: jest.fn() }));
 
 const SONG = '62a9c235-aed2-4912-a78b-0f079079ac92';
@@ -52,39 +52,61 @@ describe('ExerciseList', () => {
   });
 
   it('lists an exercise with its song, part, tempo, note and a link into the card on that part', () => {
-    renderWithIntl(
+    const { container } = renderWithIntl(
       <ExerciseList {...listProps([exercise(), exercise({ id: 'e2', name: 'Chords' })])} />
     );
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    const first = screen.getAllByRole('listitem')[0];
+    const rows = container.querySelectorAll('.ui-row');
+    expect(rows).toHaveLength(2);
+    const first = rows[0];
     expect(first).toHaveTextContent('Main riff');
     expect(first).toHaveTextContent('Riff');
     expect(first).toHaveTextContent('Come Together · The Beatles');
     expect(first).toHaveTextContent('Part 3 · 60% · backing track');
     expect(first).toHaveTextContent('Keep the wrist loose');
-    expect(screen.getAllByRole('link', { name: 'Open in the card' })[0]).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: 'Open exercise Main riff in the card' })
+    ).toHaveAttribute(
       'href',
       `/dashboard/songs/${SONG}/card?part=3&loop=1&tempo=60&source=backing`
     );
-    expect(screen.getByText('2 exercises')).toBeInTheDocument();
+    expect(screen.getByText(/^2 exercises/)).toBeInTheDocument();
   });
 
-  it('deletes after a second click and refreshes the list', async () => {
+  it('confirms in the row, deletes, refreshes and says what was deleted', async () => {
     jest.mocked(deleteSongExercise).mockResolvedValue({ deleted: true });
     renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
+    expect(screen.getByText('Delete this exercise?')).toBeInTheDocument();
     expect(deleteSongExercise).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(deleteSongExercise).toHaveBeenCalledWith('e1');
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted “Main riff”.');
+  });
+
+  it('cancels the confirmation without deleting', () => {
+    renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(deleteSongExercise).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete exercise Main riff' })).toBeInTheDocument();
   });
 
   it('keeps the row and says so when the delete fails', async () => {
     jest.mocked(deleteSongExercise).mockResolvedValue({ error: 'failed' });
     renderWithIntl(<ExerciseList {...listProps([exercise()])} />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete exercise Main riff' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete.');
     expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('offers the way to the songs from the empty library', () => {
+    renderWithIntl(<ExerciseList {...listProps([])} />);
+    expect(screen.getByRole('link', { name: 'Go to songs' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs'
+    );
   });
 });

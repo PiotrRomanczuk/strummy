@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { AuthLayout } from '@/components/auth';
-import AcceptInvitationForm from '@/components/auth/AcceptInvitationForm';
-import { AcceptInvitationSessionGate } from '@/components/auth/AcceptInvitationSessionGate';
+import AcceptInvitationForm from '@/components/auth/accept-invitation/AcceptInvitationForm';
+import { AcceptInvitationSessionGate } from '@/components/auth/accept-invitation/AcceptInvitationSessionGate';
 
 export default async function AcceptInvitationPage() {
   const supabase = await createClient();

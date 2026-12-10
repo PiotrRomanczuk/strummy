@@ -1,4 +1,8 @@
 import type { AIGenerationType } from '@/types/ai-generation';
+import type { Tone } from '@/components/shared/ToneBadge';
+
+/** DataList grid of the history: type, content, date, actions. */
+export const AI_HISTORY_TEMPLATE = '170px 1fr 120px 210px';
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
 
@@ -43,6 +47,22 @@ export function getGenerationTypeColor(type: AIGenerationType): string {
     chat: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300',
   };
   return colors[type];
+}
+
+/** Badge tone from the v2 palette (neutral / gold / green / blue) per generation type. */
+export function getGenerationTone(type: AIGenerationType): Tone {
+  const tones: Record<AIGenerationType, Tone> = {
+    lesson_notes: 'neutral',
+    assignment: 'gold',
+    email_draft: 'success',
+    post_lesson_summary: 'gold',
+    student_progress: 'info',
+    admin_insights: 'info',
+    song_notes: 'neutral',
+    lesson_transcript_draft: 'neutral',
+    chat: 'neutral',
+  };
+  return tones[type];
 }
 
 // "just now" / "{n}m/h ago" stay terse (invariant units) in both locales;

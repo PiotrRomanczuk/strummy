@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import {
   attachedCardStyle,
   cardStyle,
@@ -48,11 +50,13 @@ export type DataListColumn = {
    *
    * `direction` is the direction currently applied *by this column*, or `null`
    * when some other column owns the sort. Build both with `resolveSortLink`.
+   *
+   * Lists sorted in the browser over rows already fetched (no URL state) pass
+   * `onSort` instead of `href`: the heading is then a button, not a link.
    */
   sort?: {
-    href: string;
     direction: 'asc' | 'desc' | null;
-  };
+  } & ({ href: string; onSort?: never } | { href?: never; onSort: () => void });
 };
 
 const DataListHeaderCell = ({ column }: { column: DataListColumn }) => {
@@ -60,13 +64,31 @@ const DataListHeaderCell = ({ column }: { column: DataListColumn }) => {
     column.align && column.align !== 'left' ? ({ textAlign: column.align } as const) : undefined;
   if (!column.sort) return <span style={align}>{column.label}</span>;
 
-  const { href, direction } = column.sort;
+  const { href, onSort, direction } = column.sort;
+  const content = (
+    <>
+      {column.label}
+      {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
+    </>
+  );
   return (
     <span style={align}>
-      <Link href={href} style={sortLinkStyle(direction !== null)}>
-        {column.label}
-        {direction && <span style={{ marginLeft: 4 }}>{direction === 'desc' ? '↓' : '↑'}</span>}
-      </Link>
+      {href === undefined ? (
+        <Button
+          type="button"
+          variant="link"
+          onClick={onSort}
+          className={`h-auto p-0 font-[inherit] text-[length:inherit] tracking-[inherit] uppercase no-underline hover:no-underline ${
+            direction ? 'text-[var(--gold-2)]' : 'text-inherit'
+          }`}
+        >
+          {content}
+        </Button>
+      ) : (
+        <Link href={href} style={sortLinkStyle(direction !== null)}>
+          {content}
+        </Link>
+      )}
     </span>
   );
 };
@@ -117,6 +139,27 @@ export const DataList = ({
   );
 };
 
+/** The row-wide link stretched behind the cells (one definition for both targets). */
+const StretchedLink = ({
+  href,
+  label,
+  isCurrent,
+  className,
+}: {
+  href: string;
+  label?: string;
+  isCurrent?: boolean;
+  className?: string;
+}) => (
+  <Link
+    href={href}
+    aria-label={label}
+    aria-current={isCurrent ? 'true' : undefined}
+    className={className}
+    style={stretchedLinkStyle}
+  />
+);
+
 type DataListRowProps = {
   template: string;
   children: ReactNode;
@@ -144,6 +187,11 @@ type DataListRowProps = {
    * test can select it either.
    */
   label?: string;
+  /**
+   * Phone-only target (below `md`) replacing `href` there, for lists whose
+   * desktop click opens a side pane that a phone does not have.
+   */
+  mobileHref?: string;
   /** Marks this row as the one currently open in the detail panel. */
   selected?: boolean;
   /**
@@ -157,6 +205,8 @@ type DataListRowProps = {
   mobileSplit?: boolean;
   /** Tighter vertical padding — see `DataList`'s `dense`. */
   dense?: boolean;
+  /** `data-testid` of the row (tests select rows by it). */
+  testId?: string;
 };
 
 export const DataListRow = ({
@@ -166,12 +216,14 @@ export const DataListRow = ({
   detail,
   href,
   label,
+  mobileHref,
   selected = false,
   mobileTrail,
   mobileSplit = false,
   dense = false,
+  testId,
 }: DataListRowProps) => (
-  <div style={selectedRowStyle(selected)}>
+  <div style={selectedRowStyle(selected)} data-testid={testId}>
     <div
       className={`ui-row ui-datalist-grid${href ? ' ui-datalist-linkrow' : ''}${
         mobileSplit ? ' ui-row-mobile-split' : ''
@@ -179,13 +231,14 @@ export const DataListRow = ({
       style={{ ...rowStyle, ...(dense ? denseStyle : null), ...cols(template) }}
     >
       {href && (
-        <Link
+        <StretchedLink
           href={href}
-          aria-label={label}
-          aria-current={selected ? 'true' : undefined}
-          style={stretchedLinkStyle}
+          label={label}
+          isCurrent={selected}
+          className={mobileHref ? 'max-md:hidden' : undefined}
         />
       )}
+      {mobileHref && <StretchedLink href={mobileHref} label={label} className="md:hidden" />}
       {children}
       {mobileTrail && <div className="ui-row-mobile-trail">{mobileTrail}</div>}
       {mobileMeta && (

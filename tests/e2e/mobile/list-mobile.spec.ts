@@ -44,81 +44,92 @@ const expectEveryDesktopCellHidden = async (page: Page): Promise<void> => {
   }
 };
 
-test.describe('Songs list — mobile', { tag: ['@student', '@songs', '@mobile', '@prod-safe'] }, () => {
-  test.beforeEach(async ({ page, loginAs }) => {
-    await page.setViewportSize(PHONE);
-    await loginAs('student');
-  });
+test.describe(
+  'Songs list — mobile',
+  { tag: ['@student', '@songs', '@mobile', '@prod-safe'] },
+  () => {
+    test.beforeEach(async ({ page, loginAs }) => {
+      await page.setViewportSize(PHONE);
+      await loginAs('student');
+    });
 
-  test('rows keep the mastery block beside the title', async ({ page }) => {
-    await page.goto('/dashboard/songs');
-    await waitForSongsList(page);
+    test('a student row keeps the meta line and the pick control, not the staff trail', async ({
+      page,
+    }) => {
+      await page.goto('/dashboard/songs');
+      await waitForSongsList(page);
 
-    const trail = page.locator('.ui-row-mobile-trail').first();
-    await expect(trail).toBeVisible({ timeout: 15_000 });
-    // A student sees no mastery (RLS scopes learner summaries to staff), but
-    // the learner count is always there — the block must not vanish per-role.
-    await expect(trail).toContainText(/learning/i);
-  });
+      // Design v2 1b: the "58% / 6 learning" trail is staff data. A student's row
+      // carries its "want to learn" control instead, and the level moves into the
+      // meta line under the title.
+      await expect(page.locator('.ui-datalist-mobile-meta').first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.getByTestId('song-row-action').first()).toBeVisible();
+      await expect(page.locator('.ui-row-mobile-trail')).toHaveCount(0);
+    });
 
-  test('the desktop column headers stay hidden', async ({ page }) => {
-    await page.goto('/dashboard/songs');
-    await waitForSongsList(page);
+    test('the desktop column headers stay hidden', async ({ page }) => {
+      await page.goto('/dashboard/songs');
+      await waitForSongsList(page);
 
-    // Column headings label columns that no longer exist at this width.
-    await expectEveryDesktopCellHidden(page);
-  });
+      // Column headings label columns that no longer exist at this width.
+      await expectEveryDesktopCellHidden(page);
+    });
 
-  test('tapping a row opens the detail as a bottom sheet, not a side column', async ({ page }) => {
-    await page.goto('/dashboard/songs');
-    await waitForSongsList(page);
+    test('tapping a row opens the detail as a bottom sheet, not a side column', async ({
+      page,
+    }) => {
+      await page.goto('/dashboard/songs');
+      await waitForSongsList(page);
 
-    const row = page.locator('a[href*="selected="]').first();
-    await expect(row).toBeVisible({ timeout: 15_000 });
-    await row.click();
-    await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
+      const row = page.locator('a[href*="selected="]').first();
+      await expect(row).toBeVisible({ timeout: 15_000 });
+      await row.click();
+      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
 
-    const panel = page.locator('.ui-list-panel');
-    await expect(panel).toBeVisible({ timeout: NAV_TIMEOUT });
+      const panel = page.locator('.ui-list-panel');
+      await expect(panel).toBeVisible({ timeout: NAV_TIMEOUT });
 
-    // A sheet spans the viewport and sits at the bottom; the desktop panel is a
-    // fixed 340px column. This is the assertion that would have caught the bug.
-    const box = await panel.boundingBox();
-    expect(box, 'panel should be laid out').not.toBeNull();
-    expect(box!.width).toBeGreaterThan(PHONE.width * 0.9);
-    expect(box!.y + box!.height).toBeGreaterThan(PHONE.height - 2);
-  });
+      // A sheet spans the viewport and sits at the bottom; the desktop panel is a
+      // fixed 340px column. This is the assertion that would have caught the bug.
+      const box = await panel.boundingBox();
+      expect(box, 'panel should be laid out').not.toBeNull();
+      expect(box!.width).toBeGreaterThan(PHONE.width * 0.9);
+      expect(box!.y + box!.height).toBeGreaterThan(PHONE.height - 2);
+    });
 
-  test('tapping the backdrop dismisses the sheet and keeps the rest of the URL', async ({
-    page,
-  }) => {
-    await page.goto('/dashboard/songs?sort=title');
-    await page.waitForLoadState('networkidle');
+    test('tapping the backdrop dismisses the sheet and keeps the rest of the URL', async ({
+      page,
+    }) => {
+      await page.goto('/dashboard/songs?sort=title');
+      await page.waitForLoadState('networkidle');
 
-    await page.locator('a[href*="selected="]').first().click();
-    await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
+      await page.locator('a[href*="selected="]').first().click();
+      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
 
-    // The backdrop is a real link, so dismissing works without JS.
-    await page.locator('.ui-list-panel-backdrop').click({ position: { x: 10, y: 10 } });
-    await page.waitForURL((url) => !url.search.includes('selected='), { timeout: NAV_TIMEOUT });
-    await expect(page).toHaveURL(/sort=title/);
-  });
+      // The backdrop is a real link, so dismissing works without JS.
+      await page.locator('.ui-list-panel-backdrop').click({ position: { x: 10, y: 10 } });
+      await page.waitForURL((url) => !url.search.includes('selected='), { timeout: NAV_TIMEOUT });
+      await expect(page).toHaveURL(/sort=title/);
+    });
 
-  test('the sheet still offers the full page and keeps the shareable URL', async ({ page }) => {
-    await page.goto('/dashboard/songs');
-    await waitForSongsList(page);
+    test('the sheet still offers the full page and keeps the shareable URL', async ({ page }) => {
+      await page.goto('/dashboard/songs');
+      await waitForSongsList(page);
 
-    const row = page.locator('a[href*="selected="]').first();
-    await row.click();
-    await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
+      const row = page.locator('a[href*="selected="]').first();
+      await row.click();
+      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
 
-    const id = new URL(page.url()).searchParams.get('selected');
-    expect(id).toBeTruthy();
+      const id = new URL(page.url()).searchParams.get('selected');
+      expect(id).toBeTruthy();
 
-    await page.locator('.ui-list-panel').getByRole('link', { name: 'Open full page' }).click();
-    await page.waitForURL(`**/dashboard/songs/${id}`, { timeout: NAV_TIMEOUT });
-  });
-});
+      await page.locator('.ui-list-panel').getByRole('link', { name: 'Open full page' }).click();
+      await page.waitForURL(`**/dashboard/songs/${id}`, { timeout: NAV_TIMEOUT });
+    });
+  }
+);
 
 // The lessons and assignments lists no longer share this shape: the Claude
 // Design phone layouts (2026-10-10) render day-grouped cards that open the
