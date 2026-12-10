@@ -393,6 +393,16 @@
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {
+    "productionErrors": {
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "forbidden": "Nie masz uprawnień do tej operacji.",
+      "demoAccount": "Konto demonstracyjne nie może zapisywać zmian.",
+      "invalidInput": "Sprawdź wpisane dane i spróbuj ponownie.",
+      "notFound": "Nie znaleziono tego elementu. Odśwież stronę.",
+      "conflict": "Taki element już istnieje.",
+      "invalidTransition": "Tej zmiany statusu nie można wykonać.",
+      "serverError": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+    },
     "submit": "Wyślij prośbę",
     "submitting": "Wysyłanie...",
     "pendingRequests": "Oczekujące prośby",
@@ -880,12 +890,14 @@
     "quickAssignAddStudent": "+ Dodaj",
     "formRequiredSuffix": "wymagane",
     "wizardNewSong": "Nowy utwór",
+    "wizardEditSong": "Edycja utworu",
     "wizardDraft": "Szkic",
     "wizardCanto": "Pieśń {numeral}",
     "wizardStep1": "Podstawy",
     "wizardStep2": "Zasoby",
     "wizardStep3": "Muzyka",
     "wizardStep4": "Treść",
+    "wizardStepOf": "Krok {n} z {total}",
     "wizardBack": "← Wstecz",
     "wizardNext": "Dalej",
     "wizardCreate": "Utwórz",
@@ -1683,6 +1695,111 @@
     "subtitle": "Link mógł wygasnąć albo został już użyty. Wróć do logowania i spróbuj ponownie.",
     "backToSignIn": "Wróć do logowania"
   },
+  "Unsubscribe": {
+    "logoLabel": "Strummy — strona główna",
+    "successTitle": "Wypisano z powiadomień",
+    "successTypeLead": "Nie będziesz już dostawać e-maili tego rodzaju:",
+    "successGenericLead": "Nie będziesz już dostawać tych e-maili.",
+    "resubscribeNote": "Zmiana zdania? Włączysz to powiadomienie z powrotem w ustawieniach.",
+    "emptyTitle": "Powiadomienia e-mail",
+    "emptyLead": "To, które e-maile dostajesz, ustawisz w swoim koncie.",
+    "signInCta": "Zaloguj się, żeby zmienić ustawienia",
+    "settingsCta": "Ustawienia powiadomień",
+    "dashboardCta": "Wróć do panelu",
+    "errorCode": "kod: {code}",
+    "errors": {
+      "missing_params": {
+        "title": "Nie udało się wypisać",
+        "lead": "Link z e-maila jest niepełny albo wygasł. Powiadomienia możesz wyłączyć w ustawieniach konta."
+      },
+      "invalid_type": {
+        "title": "Nieznany rodzaj powiadomienia",
+        "lead": "Ten link dotyczy powiadomienia, którego już nie wysyłamy. Sprawdź ustawienia konta."
+      },
+      "user_not_found": {
+        "title": "Nie znaleźliśmy konta",
+        "lead": "Zaloguj się i wyłącz powiadomienia w ustawieniach."
+      },
+      "generic": {
+        "title": "Coś poszło nie tak",
+        "lead": "Nie udało się zapisać zmiany. Spróbuj ponownie z linku w e-mailu albo zmień to w ustawieniach."
+      }
+    },
+    "types": {
+      "lesson_reminder_24h": {
+        "label": "Przypomnienia o lekcji (24 h wcześniej)",
+        "description": "Przypomnienie dzień przed zaplanowaną lekcją."
+      },
+      "lesson_recap": {
+        "label": "Podsumowania lekcji",
+        "description": "Podsumowanie po każdej odbytej lekcji."
+      },
+      "lesson_cancelled": {
+        "label": "Odwołane lekcje",
+        "description": "E-mail, gdy lekcja zostanie odwołana."
+      },
+      "lesson_rescheduled": {
+        "label": "Zmiany terminu lekcji",
+        "description": "E-mail, gdy zmieni się godzina lekcji."
+      },
+      "assignment_created": {
+        "label": "Nowe zadania",
+        "description": "E-mail, gdy nauczyciel doda zadanie."
+      },
+      "assignment_due_reminder": {
+        "label": "Przypomnienia o terminie zadania",
+        "description": "Przypomnienie dwa dni przed terminem zadania."
+      },
+      "assignment_overdue_alert": {
+        "label": "Zaległe zadania",
+        "description": "E-mail, gdy zadanie przekroczy termin."
+      },
+      "assignment_completed": {
+        "label": "Ukończone zadania",
+        "description": "Potwierdzenie po ukończeniu zadania."
+      },
+      "song_mastery_achievement": {
+        "label": "Opanowane utwory",
+        "description": "E-mail, gdy opanujesz nowy utwór."
+      },
+      "milestone_reached": {
+        "label": "Kamienie milowe",
+        "description": "E-mail przy kolejnych kamieniach milowych w nauce."
+      },
+      "student_welcome": {
+        "label": "E-mail powitalny",
+        "description": "Wiadomość powitalna dla nowego ucznia."
+      },
+      "trial_ending_reminder": {
+        "label": "Koniec okresu próbnego",
+        "description": "Przypomnienie, gdy kończy się okres próbny."
+      },
+      "student_joined": {
+        "label": "Dołączenie ucznia",
+        "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
+      },
+      "teacher_daily_summary": {
+        "label": "Dzienne podsumowanie",
+        "description": "Codzienne podsumowanie lekcji i aktywności uczniów."
+      },
+      "weekly_progress_digest": {
+        "label": "Tygodniowe podsumowanie postępów",
+        "description": "Cotygodniowe podsumowanie postępów w nauce."
+      },
+      "calendar_conflict_alert": {
+        "label": "Konflikty w kalendarzu",
+        "description": "Alert, gdy terminy lekcji się nakładają."
+      },
+      "webhook_expiration_notice": {
+        "label": "Wygasająca integracja",
+        "description": "Alert, gdy integracja z kalendarzem wymaga odnowienia."
+      },
+      "admin_error_alert": {
+        "label": "Alerty błędów (admin)",
+        "description": "Krytyczne błędy systemu (tylko administrator)."
+      }
+    }
+  },
   "Calendar": {
     "webhookTitle": "Synchronizacja w czasie rzeczywistym",
     "webhookDescription": "Automatycznie importuj nowe lekcje, gdy pojawią się w Twoim kalendarzu Google.",
@@ -1762,6 +1879,15 @@
     "tryAgain": "Spróbuj ponownie",
     "dashboardLink": "Panel",
     "agendaEmpty": "Brak lekcji w tym miesiącu.",
+    "newLesson": "+ Nowa lekcja",
+    "legendScheduled": "Zaplanowana",
+    "legendInProgress": "W trakcie",
+    "legendCompleted": "Zakończona",
+    "legendAwaiting": "Do potwierdzenia",
+    "legendCancelled": "Odwołana",
+    "awaitingBar": "{count, plural, one {# lekcja do potwierdzenia} few {# lekcje do potwierdzenia} many {# lekcji do potwierdzenia} other {# lekcji do potwierdzenia}}",
+    "awaitingBarAction": "Potwierdź →",
+    "agendaToday": "Dziś",
     "attendanceTitle": "Odbyte lekcje",
     "attendanceSubtitle": "Potwierdź minione lekcje. Na karnet liczą się tylko te, które się odbyły.",
     "attendanceNothingAwaiting": "Wszystkie minione lekcje z tego miesiąca są potwierdzone.",
@@ -2001,9 +2127,6 @@
   "Repertoire": {
     "pageTitle": "Repertuar",
     "chordMapLink": "Mapa akordów →",
-    "subtitleSingular": "{count} utwór w Twoim repertuarze",
-    "subtitlePlural": "{count} utworów w Twoim repertuarze",
-    "emptyState": "Twój repertuar jest pusty. Utwory pojawią się tutaj, gdy nauczyciel je przypisze.",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",
     "notesLabel": "Moje notatki",
@@ -2022,8 +2145,16 @@
     "sortRecent": "Ostatnio ćwiczone",
     "sortTitle": "Tytuł",
     "sortStage": "Etap",
-    "subtitleFiltered": "{shown} z {total} utworów",
-    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów."
+    "subtitleFiltered": "{shown} z {total} {total, plural, one {utworu} other {utworów}}",
+    "emptyFiltered": "Żaden utwór nie pasuje do tych filtrów.",
+    "subtitle": "{count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworów}} w Twoim repertuarze",
+    "emptyTitle": "Twój repertuar jest pusty",
+    "emptyBody": "Utwory pojawią się tutaj, gdy nauczyciel je przypisze albo gdy wybierzesz „Chcę się nauczyć” w bibliotece.",
+    "libraryButton": "Biblioteka utworów",
+    "clearFilters": "Wyczyść filtry",
+    "toggleNotes": "Notatki",
+    "sortAriaLabel": "Sortuj repertuar",
+    "saveError": "Nie udało się zapisać notatki. Spróbuj ponownie."
   },
   "Practice": {
     "pageTitle": "Ćwiczenia",
@@ -2051,7 +2182,11 @@
     "notesPlaceholder": "Co ćwiczyłeś?",
     "logButton": "Zarejestruj ćwiczenia",
     "durationErrorToast": "Podaj czas trwania od 1 do 480 minut",
-    "loggedToast": "Ćwiczenia zarejestrowane"
+    "loggedToast": "Ćwiczenia zarejestrowane",
+    "loadError": {
+      "message": "Nie udało się wczytać historii.",
+      "retry": "Ponów"
+    }
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# rozdział} few {# rozdziały} many {# rozdziałów} other {# rozdziału}}",
@@ -2114,7 +2249,24 @@
     "courseFormPublishLabel": "Opublikuj kurs",
     "courseFormSavingButton": "Zapisywanie...",
     "courseFormCreateButton": "Utwórz kurs",
-    "courseFormSaveButton": "Zapisz zmiany"
+    "courseFormSaveButton": "Zapisz zmiany",
+    "courseListDraftCount": "{count, plural, one {# szkic} few {# szkice} many {# szkiców} other {# szkicu}}",
+    "courseCardDraftHidden": "niewidoczny dla uczniów",
+    "courseDetailStartFirst": "Zacznij od rozdziału 1",
+    "courseDetailChaptersLabel": "Rozdziały",
+    "accessManagerHint": "Kurs widzą tylko uczniowie z tej listy.",
+    "accessManagerRevokeButton": "Odbierz",
+    "accessManagerRevokeLabel": "Odbierz dostęp: {name}",
+    "accessManagerRevokeConfirm": "Odebrać?",
+    "accessManagerRevokeYes": "Tak",
+    "accessManagerRevokeCancel": "Anuluj",
+    "accessManagerGrantLabel": "Nadaj dostęp",
+    "accessManagerSelectPlaceholder": "Wybierz ucznia",
+    "accessManagerGrantAction": "Nadaj",
+    "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
+    "accessManagerGranted": "Nadano dostęp: {name}.",
+    "accessManagerRevoked": "Odebrano dostęp: {name}.",
+    "accessManagerError": "Nie udało się zmienić dostępu."
   },
   "Skills": {
     "quizTitle": "Quiz akordów",
@@ -2183,6 +2335,8 @@
     "pickMode": "Wybierz tryb",
     "modeNameTitle": "Nazwij akord",
     "modeNameDesc": "Zobacz diagram. Wybierz nazwę.",
+    "modeNameTime": "{count} pytań · losowo",
+    "modeFirstRound": "Zagraj pierwszą rundę",
     "modeReviewTitle": "Powtórka akordów",
     "modeReviewDesc": "Powtórki z odstępami przywracają słabsze akordy.",
     "modeTime": "{minutes} min",
@@ -2208,6 +2362,11 @@
     "historyMasterySub": "Skuteczność we wszystkich próbach",
     "historyEmpty": "Zagraj rundę, aby zacząć historię.",
     "historyBack": "← Quiz akordów",
+    "historySessionsAccuracySub": "ostatnie 30 dni · skuteczność {pct}%",
+    "historyCellTip": "{date} · {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+    "historyModeWeakest": "Do poprawy",
+    "historyModeBest": "Najlepsze",
+    "historyPlay": "Zagraj",
     "statXp": "XP",
     "statXpSub": "{count} do poziomu {level}",
     "streakLabel": "Seria: {count, plural, one {# dzień} other {# dni}}",
@@ -2532,6 +2691,51 @@
     "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane."
   },
   "AI": {
+    "historySubtitle": "Każdy wynik AI razem z użytym modelem. Oznaczaj wpisy gwiazdką albo usuwaj je.",
+    "historyDeleteAction": "Usuń",
+    "historyDeleteConfirm": "Usunąć?",
+    "historyDeleteError": "Nie udało się usunąć wpisu.",
+    "historyStarError": "Nie udało się zmienić oznaczenia.",
+    "historyLoadError": "Nie udało się wczytać historii.",
+    "historyEmptyTitle": "Nie ma jeszcze wyników AI",
+    "historyEmptyHint": "Pojawią się tu po pierwszym użyciu narzędzi albo czatu.",
+    "historyEmptyAction": "Przejdź do narzędzi",
+    "historyClearFilters": "Wyczyść filtry",
+    "historyPrevPage": "← Poprzednia",
+    "historyNextPage": "Następna →",
+    "historyPaginationLabel": "Stronicowanie historii AI",
+    "historyDetailModel": "Model",
+    "historyDetailProvider": "Dostawca",
+    "historyDetailAgent": "Agent",
+    "conversationsTitle": "Rozmowy",
+    "conversationsSheetDescription": "Lista rozmów z asystentem AI",
+    "conversationDeleteConfirm": "Usunąć „{title}”?",
+    "conversationDeleteYes": "Usuń",
+    "conversationDeleteCancel": "Anuluj",
+    "chatBackAriaLabel": "Wróć do pulpitu",
+    "chatSend": "Wyślij",
+    "chatFeedbackHelpful": "Pomocne",
+    "chatFeedbackNotHelpful": "Niepomocne",
+    "tabsAriaLabel": "Sekcje asystenta AI",
+    "tabs": {
+      "tools": "Narzędzia",
+      "chat": "Czat",
+      "history": "Historia"
+    },
+    "pageAssistantSubtitle": "Analiza postępów i szkice wiadomości. Każdy wynik trafia do historii.",
+    "noStudents": "Nie masz jeszcze uczniów. <link>Zaproś ucznia</link>, aby korzystać z narzędzi.",
+    "resultHistoryLink": "Zobacz w historii →",
+    "insightsTitle": "Analiza szkoły",
+    "insightsDescription": "Wnioski AI z liczby uczniów, lekcji i nauczycieli.",
+    "insightsUpdated": "Zaktualizowano {time}",
+    "insightsStudents": "Uczniowie",
+    "insightsLessons": "Lekcje",
+    "insightsSongs": "Utwory",
+    "insightsTeachers": "Nauczyciele",
+    "insightsGenerate": "Wygeneruj analizę",
+    "insightsHint": "Wynik pojawi się tutaj i w historii.",
+    "emailSongsPlaceholder": "np. Wonderwall, Hotel California",
+    "emailOpenInMail": "Otwórz w poczcie",
     "suggestedPromptCreatePracticePlan": "Ułóż plan ćwiczeń",
     "suggestedPromptExplainMusicTheory": "Wyjaśnij teorię muzyki",
     "suggestedPromptSongRecommendations": "Poleć utwory",
@@ -3348,7 +3552,10 @@
     "countAll": "{count, plural, =0 {Na razie brak zgłoszeń} one {# zgłoszenie z formularza Dla nauczycieli} few {# zgłoszenia z formularza Dla nauczycieli} other {# zgłoszeń z formularza Dla nauczycieli}}",
     "countUnhandled": "{count, plural, =0 {Nic nie czeka na odpowiedź} one {# czeka na odpowiedź} few {# czekają na odpowiedź} other {# czeka na odpowiedź}}",
     "filterLabel": "Filtruj zgłoszenia",
-    "filter": { "all": "Wszystkie", "unhandled": "Nieobsłużone" },
+    "filter": {
+      "all": "Wszystkie",
+      "unhandled": "Nieobsłużone"
+    },
     "column": {
       "date": "Data",
       "name": "Imię i nazwisko",
@@ -3364,7 +3571,10 @@
       "converted": "Pozyskany",
       "declined": "Odrzucone"
     },
-    "locale": { "pl": "polski", "en": "angielski" },
+    "locale": {
+      "pl": "polski",
+      "en": "angielski"
+    },
     "action": {
       "mark": "Oznacz: odpowiedziano",
       "undo": "Cofnij",
@@ -3902,10 +4112,62 @@
       }
     }
   },
+  "TeacherFinance": {
+    "eyebrow": "Rozliczenia",
+    "title": "Finanse",
+    "subtitle": "Wpłaty, należności i salda lekcji wszystkich Twoich uczniów.",
+    "tabsLabel": "Zakładki Finanse",
+    "tabSummary": "Podsumowanie",
+    "tabDue": "Należności",
+    "inflowLabel": "Wpływy · {month}",
+    "inflowSub": "{count, plural, one {# wpłata} few {# wpłaty} many {# wpłat} other {# wpłat}} · {previousMonth}: {previous}",
+    "openLabel": "Należności",
+    "openSub": "{count, plural, one {# nieopłacona sprzedaż} few {# nieopłacone sprzedaże} many {# nieopłaconych sprzedaży} other {# nieopłaconych sprzedaży}}",
+    "overdueLabel": "W tym po terminie",
+    "overdueSub": "{count, plural, one {# sprzedaż} few {# sprzedaże} many {# sprzedaży} other {# sprzedaży}} · najstarsza {days, plural, one {# dzień} other {# dni}}",
+    "endingLabel": "Kończą się lekcje",
+    "endingValue": "{count, plural, one {# uczeń} few {# uczniów} many {# uczniów} other {# uczniów}}",
+    "endingSub": "{low} z saldem 0–1 · {negative} z saldem ujemnym",
+    "overdueEyebrow": "Po terminie",
+    "overdueTitle": "Do wyciągnięcia",
+    "overdueAll": "Wszystkie należności →",
+    "overdueNone": "Nic po terminie.",
+    "endingEyebrow": "Saldo lekcji",
+    "endingTitle": "Kończą się lekcje",
+    "endingNone": "Nikomu nie kończą się lekcje.",
+    "saleLine": "{description} · {amount} · termin {date}",
+    "saleLineNoDate": "{description} · {amount}",
+    "daysOverdue": "{days, plural, one {# dzień po terminie} other {# dni po terminie}}",
+    "balanceOwed": "Saldo {balance} · {count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}} ponad karnet",
+    "balanceLeft": "{count, plural, =0 {Brak lekcji} one {Została # lekcja} few {Zostały # lekcje} many {Zostało # lekcji} other {Zostało # lekcji}}",
+    "openStudent": "Otwórz ucznia",
+    "emptyTitle": "Tu pojawią się Twoje finanse",
+    "emptyText": "Ustaw cennik i wystaw pierwszy karnet albo lekcję pojedynczą. Wpłaty i należności zobaczysz tutaj.",
+    "emptyAction": "Ustaw cennik",
+    "errorTitle": "Nie udało się wczytać finansów",
+    "errorText": "Dane uczniów są bezpieczne. Spróbuj ponownie za chwilę.",
+    "errorRetry": "Spróbuj ponownie",
+    "filterLabel": "Filtr należności",
+    "filterAll": "Wszystkie · {count}",
+    "filterOverdue": "Po terminie · {count}",
+    "total": "Razem do zapłaty",
+    "colStudent": "Uczeń",
+    "colSale": "Sprzedaż",
+    "colAmount": "Kwota",
+    "colDue": "Termin",
+    "soldOn": "wystawiono {date}",
+    "noDeadline": "bez terminu",
+    "dueEmptyTitle": "Wszystko opłacone",
+    "dueEmptyText": "Nie ma żadnej nieopłaconej sprzedaży.",
+    "dueEmptyFilter": "Nic po terminie."
+  },
   "Billing": {
     "priceListEyebrow": "Cennik",
     "priceListTitle": "Karnety",
-    "priceListEmpty": "Nie masz jeszcze żadnego karnetu. Dodaj pierwszy poniżej.",
+    "emptyTitle": "Nie masz jeszcze żadnego karnetu",
+    "emptyDescription": "Dodaj pierwszy, żeby rozliczać lekcje uczniów.",
+    "newPackage": "+ Nowy karnet",
+    "editTitle": "Edytuj karnet",
     "packageLessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
     "packageInactive": "Wyłączony",
     "edit": "Edytuj",
@@ -3990,7 +4252,13 @@
     "familyPriceListTitle": "Karnety",
     "familyPriceListHint": "Ceny dla Ciebie. Karnet wystawia nauczyciel — pojawi się wtedy w „Do zapłaty”.",
     "familyEmpty": "Nauczyciel nie prowadzi jeszcze rozliczeń w Strummy. Gdy wystawi pierwszy karnet, zobaczysz go tutaj.",
-    "familySelf": "Ja"
+    "familySelf": "Ja",
+    "familyBalanceEyebrow": "Saldo · lekcje w karnecie",
+    "familyEmptyTitle": "Nauczyciel nie prowadzi rozliczeń",
+    "familyPayNewTab": "otwiera się w nowej karcie",
+    "familyColPackage": "Karnet",
+    "familyColAmount": "Kwota",
+    "familyColDue": "Termin"
   },
   "Lab": {
     "title": "Lab",
@@ -4271,15 +4539,15 @@
     "failed": "Nie udało się zapisać. Spróbuj jeszcze raz."
   },
   "SongCard": {
-    "backToSong": "← Wróć do piosenki",
+    "backToSong": "← Wróć do utworu",
     "source": "Analiza nagrania · {date}",
     "factKey": "Tonacja",
     "factTempo": "Tempo",
     "factMetre": "Metrum",
     "factLength": "Długość",
     "factParts": "Części",
-    "noAnalysisTitle": "Nagranie tej piosenki nie ma jeszcze analizy",
-    "noAnalysisBody": "Karta pokaże części, akordy w czasie i bicie, gdy analiza nagrania będzie gotowa.",
+    "noAnalysisTitle": "Nagranie tego utworu nie ma jeszcze analizy",
+    "noAnalysisBody": "Karta pokaże części, akordy w czasie i bicie, gdy analiza będzie gotowa.",
     "mapTitle": "Mapa utworu",
     "mapHint": "kliknij część albo miejsce na osi",
     "noPartsHint": "Analiza części jeszcze nie przeszła dla tego nagrania: akordy są z analizy całego utworu.",
@@ -4326,12 +4594,12 @@
     "exerciseHint": "Część {part} w tempie {tempo}%, tak jak gra teraz karta.",
     "exerciseName": "Nazwa",
     "exerciseKind": "Rodzaj",
-    "exerciseNote": "Notatka (opcjonalnie)",
-    "exerciseSave": "Zapisz",
+    "exerciseNote": "Notatka",
+    "exerciseSave": "Zapisz ćwiczenie",
     "exerciseSaving": "Zapisywanie…",
     "exerciseCancel": "Anuluj",
     "exerciseClose": "Zamknij",
-    "exerciseSaved": "Zapisano. Znajdziesz je w Ćwiczeniach.",
+    "exerciseSaved": "Zapisano w bibliotece ćwiczeń.",
     "exerciseDuplicate": "Ta część ma już ćwiczenie o tej nazwie. Wybierz inną nazwę.",
     "exerciseFailed": "Nie udało się zapisać ćwiczenia. Spróbuj ponownie.",
     "exerciseKinds": {
@@ -4372,8 +4640,13 @@
     "degreesToggle": "Stopnie akordów",
     "degreesHint": "Cyfry rzymskie pod taktami: funkcja akordu w tonacji.",
     "noCardTitle": "Ta karta nie jest jeszcze gotowa",
-    "noCardBody": "Karta pojawi się, gdy nagranie tej piosenki zostanie przeanalizowane, a piosenka będzie w Twoim repertuarze.",
-    "unsure": "Nauczyciel jeszcze nie sprawdził akordów tej części — mogą się różnić od nagrania."
+    "noCardBody": "Pojawi się, gdy nagranie zostanie przeanalizowane, a utwór będzie w Twoim repertuarze.",
+    "unsure": "Nauczyciel jeszcze nie sprawdził akordów tej części — mogą się różnić od nagrania.",
+    "loopShort": "Pętla",
+    "retryPlayer": "Spróbuj ponownie",
+    "playBacking": "Graj z podkładem",
+    "exerciseNotePlaceholder": "Na co zwrócić uwagę…",
+    "loadingCard": "Ładowanie karty utworu"
   },
   "Onboarding": {
     "railRoleTeacher": "Konfiguracja nauczyciela",
@@ -4382,9 +4655,13 @@
     "railTitle": "Ustawmy <em>wszystko</em>.",
     "railSubStudent": "Trzy minuty i możesz zaczynać ćwiczyć.",
     "railSubTeacher": "Trzy minuty i możesz zaczynać uczyć.",
-    "railProgress": "Krok {current} z {total} · zostało ok. {seconds} s",
+    "railProgress": "Krok {current} z {total} · zostało ok. {minutes} min",
     "stepEyebrow": "Krok {current} z {total}",
     "steps": {
+      "password": {
+        "title": "Hasło",
+        "sub": "Ustawione"
+      },
       "role": {
         "title": "Twoja rola",
         "sub": "Nauczyciel czy uczeń"
@@ -4468,7 +4745,23 @@
       "back": "Wstecz",
       "continue": "Dalej",
       "finish": "Zakończ",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "retry": "Spróbuj ponownie",
+      "laterHint": "Możesz to później zmienić w ustawieniach."
+    },
+    "errors": {
+      "alreadyComplete": "To konto ma już zakończoną konfigurację.",
+      "dashboardLink": "Przejdź do pulpitu",
+      "unauthorized": "Twoja sesja wygasła. Zaloguj się ponownie i dokończ konfigurację.",
+      "testAccount": "Ta czynność nie jest dostępna na koncie testowym.",
+      "invalid": "Nie udało się odczytać odpowiedzi. Odśwież stronę i spróbuj ponownie.",
+      "failed": "Nie udało się zapisać odpowiedzi. Spróbuj ponownie."
+    },
+    "boundary": {
+      "title": "Nie udało się wczytać konfiguracji",
+      "body": "Odśwież stronę. Twoje konto jest bezpieczne, nic nie zostało utracone.",
+      "retry": "Spróbuj ponownie",
+      "signOut": "Wyloguj się"
     },
     "done": {
       "eyebrow": "Gotowe",
@@ -4550,10 +4843,154 @@
       "rejected": "Odrzucona"
     }
   },
+  "AdminPrompts": {
+    "title": "Prompty AI",
+    "description": "Szablony poleceń systemowych dla generowania, czatu i informacji zwrotnej.",
+    "system": "Systemowy",
+    "inactive": "Nieaktywny",
+    "variables": "Zmienne",
+    "edit": "Edytuj",
+    "save": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "cancel": "Anuluj",
+    "showAll": "Pokaż całość",
+    "collapse": "Zwiń",
+    "editorLabel": "Treść szablonu „{name}”",
+    "saved": "Zapisano szablon „{name}”.",
+    "saveError": "Nie udało się zapisać szablonu. Treść została w polu — spróbuj ponownie.",
+    "testAccount": "Na koncie testowym zmiany nie są zapisywane.",
+    "forbidden": "Brak uprawnień do zapisu szablonów.",
+    "empty": "Nie ma jeszcze szablonów.",
+    "categories": {
+      "email": "E-maile",
+      "lesson_notes": "Notatki z lekcji",
+      "practice_plan": "Plany ćwiczeń",
+      "progress_report": "Raporty postępów",
+      "feedback": "Informacja zwrotna",
+      "reminder": "Przypomnienia",
+      "custom": "Własne"
+    }
+  },
   "AdminDriveVideos": {
     "title": "Wideo z Dysku",
     "emptyTitle": "Strona w przebudowie",
     "emptyDescription": "Dopasowywanie nagrań z Dysku do utworów wróci w nowej wersji.",
     "back": "Wróć do stanu systemu"
+  },
+  "AdminDebug": {
+    "title": "Stan systemu",
+    "subtitle": "Usługi zewnętrzne, zadania cykliczne i infrastruktura AI.",
+    "checkedAt": "Sprawdzono o {time}.",
+    "refresh": "Odśwież",
+    "refreshing": "Odświeżanie…",
+    "autoRefresh": "Odświeżaj co 30 s",
+    "autoCountdown": "({seconds} s)",
+    "loading": "Sprawdzanie usług…",
+    "status": {
+      "healthy": "Sprawna",
+      "degraded": "Spowolniona",
+      "error": "Błąd",
+      "unconfigured": "Nieskonfigurowana"
+    },
+    "summary": {
+      "allHealthy": "Wszystkie usługi sprawne",
+      "error": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}}",
+      "degraded": "{count, plural, one {# spowolniona} few {# spowolnione} many {# spowolnionych} other {# spowolnionej}}",
+      "unconfigured": "{count, plural, one {# nieskonfigurowana} few {# nieskonfigurowane} many {# nieskonfigurowanych} other {# nieskonfigurowanej}}",
+      "healthy": "{count, plural, one {# sprawna} few {# sprawne} many {# sprawnych} other {# sprawnej}}"
+    },
+    "services": {
+      "title": "Usługi",
+      "details": "Szczegóły"
+    },
+    "cron": {
+      "title": "Zadania cykliczne",
+      "task": "Zadanie",
+      "path": "Ścieżka",
+      "trigger": "Wyzwalanie",
+      "schedule": "Harmonogram",
+      "triggers": {
+        "vercelCron": "cron Vercel",
+        "viaDispatcher": "przez dyspozytor",
+        "manual": "tylko ręcznie"
+      }
+    },
+    "ai": {
+      "title": "Infrastruktura AI",
+      "provider": {
+        "title": "Dostawca",
+        "configured": "Skonfigurowany",
+        "fallback": "Kolejność zapasowa",
+        "agents": "Agenci"
+      },
+      "streaming": {
+        "title": "Strumieniowanie",
+        "active": "aktywne sesje",
+        "total": "sesje łącznie",
+        "ttft": "czas do 1. tokenu",
+        "errors": "błędy"
+      },
+      "queue": {
+        "title": "Kolejka i limity",
+        "active": "w toku",
+        "queued": "w kolejce",
+        "perUser": "naraz / osobę",
+        "buckets": "aktywne limity",
+        "role": "Rola",
+        "perMinute": "Żądań / min"
+      },
+      "generations": {
+        "title": "Ostatnie generowania AI",
+        "history": "Historia →",
+        "empty": "Nie zapisano jeszcze żadnego generowania.",
+        "time": "Czas",
+        "agent": "Agent",
+        "model": "Model",
+        "duration": "Czas trwania",
+        "result": "Wynik",
+        "ok": "OK",
+        "failed": "Błąd"
+      }
+    },
+    "errors": {
+      "health": "Nie udało się sprawdzić usług.",
+      "healthStale": "Nie udało się sprawdzić usług. Poprzedni wynik z {time}.",
+      "ai": "Nie udało się pobrać danych o AI.",
+      "aiStale": "Nie udało się pobrać danych o AI. Poprzedni wynik z {time}.",
+      "retry": "Ponów"
+    }
+  },
+  "ImportLogs": {
+    "title": "Dzienniki importu",
+    "subtitle": "Ostatnie próby dodania utworu skrótem z telefonu. 100 najnowszych.",
+    "columns": {
+      "date": "Data",
+      "song": "Utwór",
+      "status": "Status",
+      "source": "Źródło",
+      "message": "Komunikat"
+    },
+    "filter": {
+      "label": "Status importu",
+      "all": "Wszystkie",
+      "success": "Dodane",
+      "duplicate": "Duplikaty",
+      "error": "Błędy"
+    },
+    "status": {
+      "success": "Dodano",
+      "duplicate": "Duplikat",
+      "error": "Błąd"
+    },
+    "source": {
+      "shortcut": "skrót",
+      "api": "API",
+      "debug-page": "strona testowa"
+    },
+    "none": "—",
+    "empty": "Nie było jeszcze żadnego importu.",
+    "emptyFiltered": "Brak wpisów o tym statusie.",
+    "loadError": "Nie udało się wczytać dziennika importu.",
+    "retry": "Ponów"
   }
 }

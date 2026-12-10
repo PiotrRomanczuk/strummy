@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { SkillLevel, StudentJourneyData } from '@/types/onboarding';
-import { OnbField, OnbHeader } from '../onboarding.shared';
+import { OnbHeader, OnbQuestion } from '../onboarding.shared';
 import { Chip, LevelCard, SegmentTile } from '../Onboarding.Controls';
 import {
   GOAL_OPTIONS,
@@ -34,8 +34,9 @@ export const StepJourney = ({
     <div>
       <OnbHeader eyebrow={eyebrow} title={t('journey.title')} sub={t('journey.sub')} />
 
-      <OnbField label={t('journey.levelLabel')}>
-        <div className="ui-onb-level-grid">
+      <div>
+        <OnbQuestion label={t('journey.levelLabel')} />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5 lg:grid-cols-2 xl:grid-cols-4">
           {LEVEL_OPTIONS.map((option) => (
             <LevelCard
               key={option.key}
@@ -46,10 +47,9 @@ export const StepJourney = ({
             />
           ))}
         </div>
-      </OnbField>
 
-      <OnbField label={t('journey.goalsLabel')} hint={t('journey.goalsHint')}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <OnbQuestion label={t('journey.goalsLabel')} hint={t('journey.goalsHint')} />
+        <div className="flex flex-wrap gap-2">
           {GOAL_OPTIONS.map((goal) => (
             <Chip
               key={goal.key}
@@ -59,10 +59,9 @@ export const StepJourney = ({
             />
           ))}
         </div>
-      </OnbField>
 
-      <OnbField label={t('journey.guitarsLabel')} hint={t('journey.guitarsHint')}>
-        <div data-testid="student-guitars" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <OnbQuestion label={t('journey.guitarsLabel')} hint={t('journey.guitarsHint')} />
+        <div data-testid="student-guitars" className="flex flex-wrap gap-2">
           {GUITAR_OPTIONS.map((guitar) => (
             <Chip
               key={guitar.key}
@@ -72,10 +71,9 @@ export const StepJourney = ({
             />
           ))}
         </div>
-      </OnbField>
 
-      <OnbField label={t('journey.targetLabel')}>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <OnbQuestion label={t('journey.targetLabel')} />
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {PRACTICE_TARGETS.map((minutes) => (
             <SegmentTile
               key={minutes}
@@ -86,27 +84,14 @@ export const StepJourney = ({
             />
           ))}
         </div>
-      </OnbField>
+      </div>
 
-      {student.goals.length === 0 ? (
-        <div style={{ fontSize: 12, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}>
-          {t('journey.pickGoal')}
-        </div>
-      ) : (
+      {student.goals.length > 0 && (
         <div
           data-testid="journey-summary"
-          style={{
-            marginTop: 6,
-            padding: '12px 14px',
-            background: 'var(--paper)',
-            border: '1px solid var(--rule)',
-            borderRadius: 8,
-            fontSize: 13,
-            color: 'var(--ink-3)',
-            lineHeight: 1.55,
-          }}
+          className="mt-4 rounded-[9px] border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3.5 py-[11px] text-[13px] leading-normal text-[var(--ink-2)]"
         >
-          <span style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--gold-2)' }}>
+          <span className="font-[family-name:var(--serif)] italic text-gold-ink">
             {t('journey.summaryLead')}
           </span>{' '}
           — {t('journey.summaryBody')}
