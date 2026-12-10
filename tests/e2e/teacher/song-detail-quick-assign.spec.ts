@@ -52,7 +52,13 @@ test.describe('Song detail — Quick assign', { tag: ['@teacher', '@songs'] }, (
     const studentDb = adminClient();
     const studentId = await getStudentId(studentDb);
     // Claude Design quick-assign: students are added from a select, as chips.
-    await page.getByTestId('quick-assign-add-student').selectOption(studentId);
+    await page.getByTestId('quick-assign-add-student').click();
+    const { data: student } = await studentDb
+      .from('profiles')
+      .select('full_name, email')
+      .eq('id', studentId)
+      .single();
+    await page.getByRole('option', { name: student?.full_name ?? student?.email ?? '' }).click();
     await page.getByTestId('quick-assign-due-date').fill('2026-12-01');
     await page.getByTestId('quick-assign-goal').fill('Memorise intro');
     await page.getByTestId('quick-assign-submit').click();
