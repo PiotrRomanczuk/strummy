@@ -1,186 +1,174 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { getInAppNotifications, markNotificationAsRead } from '@/app/actions/in-app-notifications';
+import {
+  getInAppNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from '@/app/actions/in-app-notifications';
+import { DataList } from '@/components/shared/DataList';
 import type { InAppNotification } from '@/lib/services/in-app-notification-service';
-import { kindMeta, type NotificationCategory } from './Notifications.KindIcon';
-import { NotificationRowItem } from './Notifications.List.Row';
-
-const FILTERS = ['all', 'lessons', 'practice', 'system'] as const;
-type Filter = 'all' | NotificationCategory;
-const FILTER_LABEL: Record<Filter, string> = {
-  all: 'filterAll',
-  lessons: 'filterLessons',
-  practice: 'filterPractice',
-  system: 'filterSystem',
-};
+import { NotificationsDigest } from './feed/Notifications.Digest';
+import { NotificationsEmpty, NotificationsFilterEmpty } from './feed/Notifications.Empty';
+import {
+  NotificationsFilters,
+  toNotificationFilter,
+  type NotificationFilter,
+} from './feed/Notifications.Filters';
+import { NotificationsGroup } from './feed/Notifications.Group';
+import { NOTIFICATIONS_TEMPLATE } from './Notifications.List.Row';
+import { NotificationsHeader } from './feed/Notifications.Header';
+import { kindMeta } from './Notifications.KindIcon';
+import { NotificationsMore } from './feed/Notifications.More';
+import { countDigest, groupByDay } from './feed/notification-groups.helpers';
 
 type Props = {
   initialNotifications: InAppNotification[];
   userId: string;
   now: Date;
   pageSize: number;
-  /** Rendered between the filter chips and the rows (the daily digest). */
-  header?: ReactNode;
+  /**
+   * Every unread row the account has, not just the loaded ones: the number the
+   * topbar bell shows. Falls back to counting the loaded rows.
+   */
+  unreadTotal?: number;
 };
 
 /**
- * Renders the notification rows plus a "Load more" control that appends
- * additional pages fetched via `getInAppNotifications`. Re-syncs from
- * `initialNotifications` when it changes (e.g. after "mark all read"
- * revalidates the parent server component with fresh data).
+ * The whole activity screen: header, summary, chips, day groups and "Załaduj
+ * więcej". Marking read is optimistic and rolls back when the action fails.
+ * Re-syncs from `initialNotifications` when the server component re-renders.
  */
 export const NotificationsList = ({
   initialNotifications,
   userId,
   now,
   pageSize,
-  header,
+  unreadTotal,
 }: Props) => {
-  const t = useTranslations('Notifications');
   const [notifications, setNotifications] = useState(initialNotifications);
   const [offset, setOffset] = useState(initialNotifications.length);
   const [hasMore, setHasMore] = useState(initialNotifications.length === pageSize);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [hasLoadError, setHasLoadError] = useState(false);
+  const [readLocally, setReadLocally] = useState(0);
+  const { filter, hrefFor, showAll } = useFilterParam();
+  const t = useTranslations('Notifications');
 
   useEffect(() => {
     setNotifications(initialNotifications);
     setOffset(initialNotifications.length);
     setHasMore(initialNotifications.length === pageSize);
-  }, [initialNotifications, pageSize]);
+    setReadLocally(0);
+  }, [initialNotifications, unreadTotal, pageSize]);
+
+  const unread =
+    unreadTotal === undefined
+      ? notifications.filter((n) => !n.is_read).length
+      : Math.max(0, unreadTotal - readLocally);
+
+  const setRead = (ids: Set<string> | 'all', isRead: boolean) =>
+    setNotifications((prev) =>
+      prev.map((n) => (ids === 'all' || ids.has(n.id) ? { ...n, is_read: isRead } : n))
+    );
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
-    setError(null);
-
+    setHasLoadError(false);
     try {
       const nextPage = await getInAppNotifications(userId, { limit: pageSize, offset });
       setNotifications((prev) => [...prev, ...nextPage]);
       setOffset((prev) => prev + nextPage.length);
       setHasMore(nextPage.length === pageSize);
     } catch {
-      setError(t('listLoadError'));
+      setHasLoadError(true);
     } finally {
       setIsLoadingMore(false);
     }
   };
 
   const handleMarkRead = async (id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
-    await markNotificationAsRead(id);
+    const target = notifications.find((n) => n.id === id);
+    if (!target || target.is_read) return;
+    setRead(new Set([id]), true);
+    setReadLocally((count) => count + 1);
+    const isDone = await markNotificationAsRead(id).catch(() => false);
+    if (isDone) return;
+    setRead(new Set([id]), false);
+    setReadLocally((count) => Math.max(0, count - 1));
   };
 
-  if (notifications.length === 0) {
-    return (
-      <div
-        style={{
-          padding: '40px 24px',
-          textAlign: 'center',
-          color: 'var(--ink-4)',
-          fontStyle: 'italic',
-          fontFamily: 'var(--serif)',
-          fontSize: 15,
-        }}
-      >
-        {t('listEmptyState')}
-      </div>
-    );
-  }
+  const handleMarkAll = async () => {
+    const previous = notifications;
+    const previousLocal = readLocally;
+    setRead('all', true);
+    setReadLocally(unreadTotal ?? 0);
+    const isDone = await markAllNotificationsAsRead(userId).catch(() => false);
+    if (isDone) return;
+    setNotifications(previous);
+    setReadLocally(previousLocal);
+  };
 
-  const shown =
-    filter === 'all'
-      ? notifications
-      : notifications.filter((n) => kindMeta(n.notification_type, n.variant).category === filter);
+  const shown = useMemo(
+    () =>
+      filter === 'all'
+        ? notifications
+        : notifications.filter((n) => kindMeta(n.notification_type, n.variant).category === filter),
+    [notifications, filter]
+  );
+  const groups = useMemo(() => groupByDay(shown, now), [shown, now]);
+  const counts = hasMore ? null : countDigest(notifications, now);
 
   return (
-    <>
-      <div
-        style={{
-          display: 'flex',
-          gap: 6,
-          padding: '10px 16px',
-          overflowX: 'auto',
-          borderBottom: '1px solid var(--rule)',
-        }}
+    <div className="mx-auto flex max-w-[760px] flex-col gap-4">
+      <NotificationsHeader unread={unread} onMarkAll={handleMarkAll} />
+      {notifications.length > 0 && (
+        <>
+          <NotificationsDigest unread={unread} counts={counts} />
+          <NotificationsFilters value={filter} hrefFor={hrefFor} />
+        </>
+      )}
+      <DataList
+        columns={[{ label: t('listColActivity') }, { label: t('listColWhen'), align: 'right' }]}
+        template={NOTIFICATIONS_TEMPLATE}
+        empty={
+          notifications.length === 0 ? (
+            <NotificationsEmpty />
+          ) : (
+            <NotificationsFilterEmpty onShowAll={showAll} />
+          )
+        }
       >
-        {FILTERS.map((f) => {
-          const isActive = filter === f;
-          return (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => setFilter(f)}
-              className="ui-tap"
-              style={{
-                padding: '6px 12px',
-                borderRadius: 99,
-                border: `1px solid ${isActive ? 'var(--ink)' : 'var(--rule)'}`,
-                background: isActive ? 'var(--ink)' : 'var(--card)',
-                color: isActive ? 'var(--paper)' : 'var(--ink-3)',
-                fontSize: 12,
-                flex: '0 0 auto',
-                fontWeight: isActive ? 500 : 400,
-                cursor: 'pointer',
-              }}
-            >
-              {t(FILTER_LABEL[f])}
-            </button>
-          );
-        })}
-      </div>
-      {header && <div style={{ padding: '14px 16px 4px' }}>{header}</div>}
-      {shown.length === 0 && (
-        <div
-          style={{
-            padding: '28px 24px',
-            textAlign: 'center',
-            color: 'var(--ink-4)',
-            fontStyle: 'italic',
-            fontFamily: 'var(--serif)',
-          }}
-        >
-          {t('filterEmpty')}
-        </div>
-      )}
-      {shown.map((n, i) => (
-        <NotificationRowItem
-          key={n.id}
-          notification={n}
-          now={now}
-          isLast={i === shown.length - 1 && !hasMore}
-          onMarkRead={handleMarkRead}
-        />
-      ))}
-
+        {groups.map((group) => (
+          <NotificationsGroup key={group.key} group={group} now={now} onMarkRead={handleMarkRead} />
+        ))}
+      </DataList>
       {hasMore && (
-        <div style={{ padding: '16px 22px', textAlign: 'center' }}>
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            className="ui-tap"
-            disabled={isLoadingMore}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 8,
-              border: '1px solid var(--rule)',
-              background: 'var(--card)',
-              color: 'var(--ink-2)',
-              fontSize: 12,
-              cursor: isLoadingMore ? 'default' : 'pointer',
-              fontFamily: 'var(--sans)',
-              opacity: isLoadingMore ? 0.6 : 1,
-            }}
-          >
-            {isLoadingMore ? t('listLoadingMore') : t('listLoadMore')}
-          </button>
-          {error && <p style={{ marginTop: 8, fontSize: 12, color: 'var(--danger)' }}>{error}</p>}
-        </div>
+        <NotificationsMore
+          isLoading={isLoadingMore}
+          hasError={hasLoadError}
+          onLoad={handleLoadMore}
+        />
       )}
-    </>
+    </div>
   );
 };
+
+/** The category chip lives in the address (`?filter=lessons`), as on every list. */
+function useFilterParam() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const router = useRouter();
+  const filter = toNotificationFilter(params.get('filter'));
+  const hrefFor = (next: NotificationFilter) => {
+    const query = new URLSearchParams(params.toString());
+    if (next === 'all') query.delete('filter');
+    else query.set('filter', next);
+    const qs = query.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+  return { filter, hrefFor, showAll: () => router.push(hrefFor('all'), { scroll: false }) };
+}

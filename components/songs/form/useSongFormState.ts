@@ -3,9 +3,9 @@
 import { useState } from 'react';
 
 import type { SongLevel } from '@/components/shared/level-label.helpers';
-import type { SpotifyAutoFill } from './SongForm.SpotifyAccelerator';
+import type { SpotifyAutoFill } from './spotify/SongForm.SpotifyAccelerator';
 import { countSongFormSections } from './song-form-sections.helpers';
-import type { UltimateGuitarDraft } from './ultimate-guitar.types';
+import type { UltimateGuitarDraft } from './ultimate-guitar/ultimate-guitar.types';
 
 export type SongFormInitial = Partial<{
   title: string;

@@ -12,9 +12,11 @@
  * @see components/dashboard/admin/LockedAccountsCard.tsx
  */
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
+
+import { renderPolish, renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 
 import type { AdminPendingInvite, PlatformPulse } from '@/lib/services/admin-dashboard-queries';
 import type { AdminPlatform } from '@/lib/services/admin-platform-queries';
@@ -73,6 +75,10 @@ const AUDIT: AuditEntry[] = [
   {
     id: 'audit-1',
     at: new Date(2026, 6, 20, 9, 15, 0).toISOString(),
+    actorRole: 'teacher',
+    actorName: 'sarah@example.com',
+    eventKey: 'lesson.created',
+    params: { target: 'Lesson #12' },
     role: 'teacher',
     who: 'sarah@example.com',
     verb: 'created',
@@ -81,10 +87,26 @@ const AUDIT: AuditEntry[] = [
   {
     id: 'audit-2',
     at: new Date(2026, 6, 18, 10, 0, 0).toISOString(),
+    actorRole: 'admin',
+    actorName: 'admin@example.com',
+    eventKey: 'profile.role_changed',
+    params: { target: 'Noah Bell', roleChanges: [{ role: 'teacher', isGranted: true }] },
     role: 'admin',
     who: 'admin@example.com',
     verb: 'changed the role of',
     object: 'Noah Bell',
+  },
+  {
+    id: 'audit-3',
+    at: new Date(2026, 6, 19, 10, 0, 0).toISOString(),
+    actorRole: 'student',
+    actorName: 'Ola Student',
+    eventKey: 'assignment.status_changed',
+    params: { target: 'Barre drill', fromStatus: 'in_progress', toStatus: 'completed' },
+    role: 'teacher',
+    who: 'Ola Student',
+    verb: 'changed the status of',
+    object: 'assignment “Barre drill”',
   },
 ];
 
@@ -120,6 +142,32 @@ const baseProps = {
   now: NOW,
 };
 
+const HEALTH = {
+  services: {
+    db: {
+      id: 'supabase_remote',
+      name: 'Database',
+      status: 'healthy',
+      latencyMs: 12,
+      messageCode: 'ok',
+    },
+    ai: {
+      id: 'openrouter',
+      name: 'OpenRouter',
+      status: 'degraded',
+      latencyMs: 1800,
+      messageCode: 'timeout',
+      messageParams: { ms: 1800 },
+    },
+    mail: {
+      id: 'email_smtp',
+      name: 'Email',
+      status: 'unconfigured',
+      messageCode: 'not_configured',
+    },
+  },
+};
+
 const mockFetch = jest.fn();
 
 beforeAll(() => {
@@ -131,48 +179,53 @@ describe('AdminDashboard', () => {
     mockUnlockAccount.mockReset();
     mockUnlockAccount.mockResolvedValue({ success: true });
     mockFetch.mockReset();
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        services: {
-          db: { name: 'Database', status: 'healthy', latencyMs: 12 },
-          ai: { name: 'OpenRouter', status: 'degraded', latencyMs: 900, message: 'Slow' },
-          mail: { name: 'Email', status: 'unconfigured', latencyMs: null },
-        },
-      }),
-    });
+    mockFetch.mockResolvedValue({ ok: true, json: async () => HEALTH });
   });
 
-  it('opens with a one-line platform verdict and an invite action', () => {
+  it('counts the header from the service checks and keeps the invite action', async () => {
     render(<AdminDashboard {...baseProps} />);
 
+    // Phone top and desktop greeting carry the same verdict (CSS shows one of them).
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Checking services…' })).toHaveLength(
+      2
+    );
     expect(
-      screen.getByRole('heading', { level: 1, name: /Everything sounds\s*roughly in tune\s*\./ })
-    ).toBeInTheDocument();
-    expect(screen.getByText('7 students')).toBeInTheDocument();
+      await screen.findAllByRole('heading', { level: 1, name: '1 service needs attention' })
+    ).toHaveLength(2);
     expect(screen.getByRole('link', { name: /Invite user/ })).toHaveAttribute(
       'href',
       '/dashboard/users/new'
     );
   });
 
-  it('says "in tune" when nobody has gone quiet', () => {
+  it('names the failing service in the header and speaks Polish under pl', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ services: { db: { ...HEALTH.services.db, status: 'error' } } }),
+    });
+    renderPolish(<AdminDashboard {...baseProps} />);
+
+    expect(
+      await screen.findAllByRole('heading', { level: 1, name: 'Awaria: baza danych' })
+    ).toHaveLength(2);
+    expect(screen.getAllByText(/Platforma · /)).toHaveLength(2);
+    expect(screen.getByText('Kohorty · audyt · zaproszenia')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Zaproś użytkownika/ })).toBeInTheDocument();
+  });
+
+  it('says nobody has gone quiet when the at-risk list is empty', () => {
     render(
       <AdminDashboard {...baseProps} platform={{ ...PLATFORM, atRisk: [], atRiskCount: 0 }} />
     );
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /Everything sounds\s*in tune\s*\./ })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Every active student practised this month.')).toBeInTheDocument();
-    expect(screen.getByText('Nobody has gone quiet. Lovely.')).toBeInTheDocument();
+    expect(screen.getAllByText('Every active student practised this month.')).toHaveLength(2);
   });
 
   it('renders the platform pulse metrics with week-over-week deltas', () => {
     render(<AdminDashboard {...baseProps} />);
 
     expect(
-      screen.getByText('64 students practised or had a lesson in the last 30 days.')
+      screen.getByText('Students who practised or had a lesson in the last 30 days: 64.')
     ).toBeInTheDocument();
     expect(screen.getByText('+28%')).toBeInTheDocument(); // 50 → 64
     expect(screen.getByText('-25%')).toBeInTheDocument(); // 40 → 30
@@ -186,7 +239,7 @@ describe('AdminDashboard', () => {
   it('lists trending-churn students with a profile link and a draft email', () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(screen.getByText('7 students at risk')).toBeInTheDocument();
+    expect(screen.getAllByText('7 students at risk')).toHaveLength(2); // desktop + phone
     const link = screen
       .getAllByText('Liam Fox')
       .map((el) => el.closest('a'))
@@ -201,21 +254,34 @@ describe('AdminDashboard', () => {
   it('renders cohort health by tenure', () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(screen.getByText('100 students across the platform')).toBeInTheDocument();
+    expect(screen.getByText('Students: 100 · by last practice')).toBeInTheDocument();
     expect(screen.getByText('New (0–3 mo)')).toBeInTheDocument();
     expect(screen.getByText('Active (3–12 mo)')).toBeInTheDocument();
     expect(screen.getByText('Long-term (1y+)')).toBeInTheDocument();
-    expect(screen.getByText('Dormant 8')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /over 30: 8/ })).toBeInTheDocument();
   });
 
-  it('loads live service checks after paint and leaves unconfigured ones out', async () => {
+  it('fetches /api/health once and lists the checked services with their notes', async () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(mockFetch).toHaveBeenCalledWith('/api/health', { cache: 'no-store' });
     await waitFor(() => expect(screen.getAllByText('1/2 OK').length).toBeGreaterThan(0));
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith('/api/health', { cache: 'no-store' });
     expect(screen.getAllByText('Database').length).toBeGreaterThan(0);
     expect(screen.queryByText('Email')).not.toBeInTheDocument();
-    expect(screen.getByText('Slow')).toBeInTheDocument();
+    expect(screen.getByText('No response within 1800 ms')).toBeInTheDocument();
+    expect(screen.getAllByText('1.8 s').length).toBeGreaterThan(0);
+  });
+
+  it('shows a retry when the check fails and asks again on click', async () => {
+    const user = userEvent.setup();
+    mockFetch.mockRejectedValueOnce(new Error('offline'));
+    render(<AdminDashboard {...baseProps} />);
+
+    expect((await screen.findAllByText('Could not check the services.')).length).toBeGreaterThan(0);
+    await user.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    await waitFor(() => expect(screen.getAllByText('1/2 OK').length).toBeGreaterThan(0));
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it('renders the audit log and filters it by role', async () => {
@@ -223,16 +289,31 @@ describe('AdminDashboard', () => {
     render(<AdminDashboard {...baseProps} />);
 
     expect(screen.getByText('Lesson #12')).toBeInTheDocument();
-    expect(screen.getByText('45m ago')).toBeInTheDocument();
-    expect(screen.getByText('2d ago')).toBeInTheDocument();
+    expect(screen.getByText('45 min. ago')).toBeInTheDocument();
+    expect(screen.getByText('2 days ago')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'admin' }));
-    expect(screen.getByRole('button', { name: 'admin' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Admin' }));
+    expect(screen.getByRole('button', { name: 'Admin' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Lesson #12')).not.toBeInTheDocument();
     expect(screen.getByText('Noah Bell')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'system' }));
+    // A student's event carries the legacy label `teacher` but is not a teacher's.
+    await user.click(screen.getByRole('button', { name: 'Teacher' }));
+    expect(screen.getByText('Lesson #12')).toBeInTheDocument();
+    expect(screen.queryByText('assignment “Barre drill”')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'System' }));
     expect(screen.getByText('Nothing recorded.')).toBeInTheDocument();
+  });
+
+  it('builds the audit sentence from the event key in Polish', () => {
+    renderPolish(<AdminDashboard {...baseProps} />);
+
+    const row = screen.getByText('Noah Bell').closest('div') as HTMLElement;
+    expect(row).toHaveTextContent('admin@example.com zmienił rolę użytkownika Noah Bell');
+    expect(screen.getByText('Ola Student')).toBeInTheDocument();
+    expect(screen.getByText(/zmienił status zadania/)).toBeInTheDocument();
+    expect(screen.getByText('45 min temu')).toBeInTheDocument();
   });
 
   it('renders pending invites with relative timestamps', () => {
@@ -266,6 +347,19 @@ describe('AdminDashboard', () => {
     await user.click(screen.getByTestId('unlock-account-user-9'));
 
     expect(mockUnlockAccount).toHaveBeenCalledWith('user-9');
+    expect(await screen.findByText('Account unlocked: Marta Kowalska.')).toBeInTheDocument();
+    expect(screen.queryByTestId('unlock-account-user-9')).not.toBeInTheDocument();
+  });
+
+  it('says so when unlocking fails and keeps the account listed', async () => {
+    const user = userEvent.setup();
+    mockUnlockAccount.mockResolvedValue({ success: false, error: 'Failed to unlock account' });
+    render(<AdminDashboard {...baseProps} />);
+
+    await user.click(screen.getByTestId('unlock-account-user-9'));
+
+    expect(await screen.findByText('Could not unlock the account.')).toBeInTheDocument();
+    expect(screen.getByTestId('unlock-account-user-9')).toBeEnabled();
   });
 
   it('hides the locked accounts card when there are no locked accounts', () => {
@@ -280,7 +374,7 @@ describe('AdminDashboard', () => {
 
     const strip = screen.getByText('Strummy AI').closest('section') as HTMLElement;
     expect(
-      within(strip).getByText('“Liam Fox has been quiet longest. Want a re-engagement plan?”')
+      within(strip).getByText('Liam Fox has been quiet longest. Prepare a plan to bring them back?')
     ).toBeInTheDocument();
     expect(within(strip).getByRole('link', { name: 'Draft plan' })).toHaveAttribute(
       'href',

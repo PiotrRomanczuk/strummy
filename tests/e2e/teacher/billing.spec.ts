@@ -44,10 +44,11 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
   const saveTerms = async (page: Page, startOn: string, termDays: string) => {
     await page.goto('/dashboard/settings?tab=billing');
     const terms = page.getByTestId('billing-terms');
-    await expect(terms.getByRole('button')).toBeEnabled({ timeout: 15_000 });
+    const save = terms.getByRole('button', { name: /zapisz|save/i });
+    await expect(save).toBeEnabled({ timeout: 15_000 });
     await terms.locator('#billing-start-on').fill(startOn);
     await terms.locator('#billing-payment-term').fill(termDays);
-    await terms.getByRole('button').click();
+    await save.click();
     await expect(terms.getByRole('status')).toBeVisible({ timeout: 15_000 });
   };
 
@@ -109,26 +110,32 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     await loginAs('teacher');
     await page.goto('/dashboard/settings?tab=billing');
 
+    // The add form opens from "+ New package" (or the empty state's button).
+    await page
+      .getByRole('button', { name: /nowy karnet|new package/i })
+      .first()
+      .click({ timeout: 15_000 });
     const addForm = page.getByTestId('package-add-form');
-    await expect(addForm.getByRole('button')).toBeEnabled({ timeout: 15_000 });
+    const addButton = addForm.getByRole('button', { name: /dodaj karnet|add package/i });
+    await expect(addButton).toBeEnabled({ timeout: 15_000 });
     await addForm.getByLabel(/nazwa|name/i).fill(`${NAME} edit`);
     await addForm.getByLabel(/liczba lekcji|lessons/i).fill('4');
     await addForm.getByLabel(/cena|price/i).fill('480');
-    await addForm.getByRole('button').click();
+    await addButton.click();
 
     const row = page.getByTestId('billing-package-row').filter({ hasText: `${NAME} edit` });
     await expect(row).toBeVisible({ timeout: 15_000 });
     await expect(row).toContainText('480');
     await page.screenshot({ path: testInfo.outputPath('01-package-added.png'), fullPage: true });
 
-    await row.getByRole('button').first().click();
+    await row.getByRole('button', { name: /edytuj|edit/i }).click();
     // While editing, the name sits in an input, so the row no longer matches by text.
     const editForm = page.getByTestId('package-edit-form');
     await editForm.getByLabel(/cena|price/i).fill('500,50');
-    await editForm.getByRole('button').first().click();
+    await editForm.getByRole('button', { name: /zapisz|save/i }).click();
     await expect(row).toContainText(/500[.,]50/, { timeout: 15_000 });
 
-    await row.getByRole('button').nth(1).click();
+    await row.getByRole('button', { name: /wyłącz|switch off/i }).click();
     await expect(row.getByText(/wyłączony|^off$/i)).toBeVisible({ timeout: 15_000 });
 
     const { data } = await adminClient()
