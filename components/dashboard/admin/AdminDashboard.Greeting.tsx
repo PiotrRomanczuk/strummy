@@ -24,7 +24,7 @@ export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) =>
     <ListPageHeader
       eyebrow={t('eyebrow', { date })}
       title={headline}
-      tone={tone === 'danger' ? 'danger' : 'default'}
+      titleClassName={tone === 'danger' ? 'text-[var(--danger)]' : undefined}
       subtitle={
         atRisk > 0 ? (
           <>
