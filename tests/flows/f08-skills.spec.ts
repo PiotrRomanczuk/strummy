@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { openNav } from '../helpers/dashboard';
 import { adminClient, getStudentId } from '../helpers/seed-ids';
+import { pickSkillStatus, skillStatusControl } from '../helpers/skill-status';
 
 /**
  * F08 — Skills: chord quiz with SRS, checklist, roadmap.
@@ -114,9 +115,8 @@ test.describe('F08 skills', { tag: ['@flow'] }, () => {
     await page.getByRole('tab', { name: 'Skills' }).click();
     await page.getByRole('tab', { name: /Beginner/ }).click();
 
-    const select = page.getByLabel(`Skills: ${SKILL_NAME}`);
-    await expect(select).toBeVisible({ timeout: 15_000 });
-    await select.selectOption('mastered');
+    await expect(skillStatusControl(page, SKILL_NAME)).toBeVisible({ timeout: 15_000 });
+    await pickSkillStatus(page, SKILL_NAME, 'mastered');
     await expect
       .poll(
         async () =>
@@ -160,7 +160,7 @@ test.describe('F08 skills', { tag: ['@flow'] }, () => {
     await expect(page.getByText(ROADMAP_SKILL_A)).toBeVisible();
     await expect(page.getByText(ROADMAP_SKILL_B)).toBeVisible();
 
-    await page.getByLabel(`Skills: ${ROADMAP_SKILL_A}`).selectOption('mastered');
+    await pickSkillStatus(page, ROADMAP_SKILL_A, 'mastered');
 
     // Lesson-scoped progress: the header row of lesson 999, not the level tab.
     const lessonHeader = page
