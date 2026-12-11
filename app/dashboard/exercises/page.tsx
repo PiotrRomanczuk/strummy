@@ -7,7 +7,11 @@ import { ExerciseList } from '@/components/exercises/ExerciseList';
 import { ExerciseListLoadError } from '@/components/exercises/ExerciseList.LoadError';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { listExerciseSongs, listSongExercises } from '@/lib/services/song-exercises';
-import { parseExerciseListParams } from '@/schemas/ExerciseListParamsSchema';
+import {
+  exerciseListHref,
+  outOfRangeExercisesHref,
+  parseExerciseListParams,
+} from '@/schemas/ExerciseListParamsSchema';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 const geistMono = Geist_Mono({
@@ -38,6 +42,17 @@ export default async function ExercisesPage({ searchParams }: PageProps) {
 
   const params = parseExerciseListParams(await searchParams);
   const [page, songs] = await Promise.all([listSongExercises(params), listExerciseSongs()]);
+  if (page.ok) {
+    const lastPage = outOfRangeExercisesHref(params, page.total);
+    if (lastPage) redirect(lastPage);
+  } else if (params.page > 1) {
+    // A page past the end is a rejected range (416), which reads as a failure: ask for the first page to tell.
+    const first = await listSongExercises({ ...params, page: 1 });
+    if (first.ok)
+      redirect(
+        outOfRangeExercisesHref(params, first.total) ?? exerciseListHref({ ...params, page: 1 })
+      );
+  }
   return (
     <div
       className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}
