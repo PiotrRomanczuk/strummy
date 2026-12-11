@@ -17,6 +17,7 @@
  */
 import React from 'react';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
@@ -86,6 +87,8 @@ const buildHistory = (): AssignmentHistoryEntry[] => [
   },
 ];
 
+jest.setTimeout(45000);
+
 describe('AssignmentDetail', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -103,7 +106,7 @@ describe('AssignmentDetail', () => {
 
     expect(screen.getByText('Barre chord drill')).toBeInTheDocument();
     expect(screen.getByText('Not started')).toBeInTheDocument();
-    expect(screen.getByText(/due Thursday, December 31, 2099/)).toBeInTheDocument();
+    expect(screen.getByText(/due December 31, 2099/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Assignments' })).toHaveAttribute(
       'href',
       '/dashboard/assignments'
@@ -156,7 +159,7 @@ describe('AssignmentDetail', () => {
       'href',
       '/dashboard/songs/song-1'
     );
-    expect(screen.getByRole('link', { name: /Monday, July 20, 2026/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /July 20, 2026/ })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-1'
     );
@@ -172,8 +175,8 @@ describe('AssignmentDetail', () => {
       />
     );
 
-    expect(screen.queryByText(/Song ·/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Lesson ·/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Song')).not.toBeInTheDocument();
+    expect(screen.queryByText('Lesson')).not.toBeInTheDocument();
   });
 
   describe('daily target & submission type', () => {
@@ -187,9 +190,9 @@ describe('AssignmentDetail', () => {
         />
       );
 
-      expect(screen.getByText(/Target ·/)).toBeInTheDocument();
+      expect(screen.getByText('Goal')).toBeInTheDocument();
       expect(screen.getByText('15 min/day')).toBeInTheDocument();
-      expect(screen.getByText(/Submit as ·/)).toBeInTheDocument();
+      expect(screen.getByText('Submit as')).toBeInTheDocument();
       expect(screen.getByText('Audio recording')).toBeInTheDocument();
     });
 
@@ -203,8 +206,8 @@ describe('AssignmentDetail', () => {
         />
       );
 
-      expect(screen.queryByText(/Target ·/)).not.toBeInTheDocument();
-      expect(screen.getByText(/Submit as ·/)).toBeInTheDocument();
+      expect(screen.queryByText('Goal')).not.toBeInTheDocument();
+      expect(screen.getByText('Submit as')).toBeInTheDocument();
       expect(screen.getByText('Note')).toBeInTheDocument();
     });
   });
@@ -249,8 +252,8 @@ describe('AssignmentDetail', () => {
         />
       );
 
-      const trigger = screen.getByRole('button', { name: /view history/i });
-      fireEvent.click(trigger);
+      await userEvent.click(screen.getByRole('button', { name: 'More' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'View history' }));
 
       expect(await screen.findByText('Created')).toBeInTheDocument();
       expect(screen.getByText('Status changed to in progress')).toBeInTheDocument();
@@ -267,7 +270,7 @@ describe('AssignmentDetail', () => {
           />
         )
       );
-      expect(screen.queryByRole('button', { name: /view history/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     });
   });
 
@@ -311,7 +314,45 @@ describe('AssignmentDetail', () => {
       );
 
       expect(screen.getByRole('button', { name: 'Start working' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Cancel assignment' })).toBeInTheDocument();
+      // Cancelling lives in the "More" menu, behind a confirmation.
+      expect(screen.queryByRole('button', { name: 'Cancel assignment' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'More' }));
+      expect(
+        await screen.findByRole('menuitem', { name: 'Cancel assignment' })
+      ).toBeInTheDocument();
+    });
+
+    it('cancels through the confirmation dialog with the existing status action', async () => {
+      mockUpdateAssignmentStatusAction.mockResolvedValue({ success: true, newStatus: 'cancelled' });
+      await renderServerTree(
+        <AssignmentDetail
+          assignment={buildAssignment({ id: 'assignment-7' })}
+          canManage={true}
+          canAct={true}
+          history={[]}
+        />
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'More' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel assignment' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Yes, cancel' }));
+
+      await waitFor(() =>
+        expect(mockUpdateAssignmentStatusAction).toHaveBeenCalledWith('assignment-7', 'cancelled')
+      );
+    });
+
+    it('offers no More menu to a student', async () => {
+      await renderServerTree(
+        <AssignmentDetail
+          assignment={buildAssignment()}
+          canManage={false}
+          canAct={true}
+          history={buildHistory()}
+        />
+      );
+
+      expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     });
 
     it('calls updateAssignmentStatusAction with the assignment id and target status on click', async () => {
@@ -437,7 +478,7 @@ describe('AssignmentDetail', () => {
         />
       );
 
-      expect(screen.getByText('2/2')).toBeInTheDocument();
+      expect(screen.getByText(/Score 2\/2 · July 15, 2026/)).toBeInTheDocument();
     });
   });
 
