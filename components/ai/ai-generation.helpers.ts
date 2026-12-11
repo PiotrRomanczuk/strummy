@@ -1,6 +1,9 @@
 import type { AIGenerationType } from '@/types/ai-generation';
 import type { Tone } from '@/components/shared/ToneBadge';
 
+/** DataList grid of the history: type, content, date, actions. */
+export const AI_HISTORY_TEMPLATE = '170px 1fr 120px 210px';
+
 type Translator = (key: string, values?: Record<string, string | number>) => string;
 
 /** Convert literal \n sequences to real newlines */

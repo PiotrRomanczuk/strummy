@@ -26,31 +26,45 @@ beforeEach(() => {
 describe('CreateStudentForm', () => {
   it('renders the four intake sections and preview', () => {
     renderWithIntl(<CreateStudentForm />);
-    // FormPageHeader: "Add a *student*." under a Students › New student breadcrumb.
-    expect(screen.getByRole('heading', { name: /^Add a\s+student\s*\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Add a student' })).toBeInTheDocument();
     expect(
       within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', {
         name: 'Students',
       })
     ).toHaveAttribute('href', '/dashboard/users');
-    expect(screen.getByText('I · IDENTITY')).toBeInTheDocument();
-    expect(screen.getByText('II · CONTACT')).toBeInTheDocument();
-    expect(screen.getByText('III · SCHEDULE')).toBeInTheDocument();
-    expect(screen.getByText('IV · BILLING')).toBeInTheDocument();
+    // The four cards, each with its "N of M" counter.
+    const counters = {
+      'student-card-identity': '3 of 5',
+      'student-card-contact': '0 of 2',
+      'student-card-schedule': '2 of 3',
+      'student-card-billing': '0 of 2',
+    };
+    Object.entries(counters).forEach(([id, count]) =>
+      expect(within(screen.getByTestId(id)).getByText(count)).toBeInTheDocument()
+    );
     expect(screen.getByPlaceholderText('e.g. Emma Johnson')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^beginner$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add student' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Beginner' })).toBeInTheDocument();
+    expect(screen.getByTestId('create-student-submit')).toBeInTheDocument();
     // Breadcrumb "current" crumb + the preview card placeholder name.
     expect(screen.getAllByText('New student').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('folds the guardian fields under a toggle and counts them once opened', () => {
+    renderWithIntl(<CreateStudentForm />);
+    expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Guardian \(optional\)/ }));
+    const contact = within(screen.getByTestId('student-card-contact'));
+    expect(contact.getByText('0 of 4')).toBeInTheDocument();
+    expect(contact.getByPlaceholderText('e.g. anna@example.com')).toBeInTheDocument();
+  });
+
   it('blocks submission and highlights the name when it is missing', () => {
     const { container } = renderWithIntl(<CreateStudentForm />);
-    // Full name is HTML-required, so a real click is blocked by native
-    // validation; dispatch submit directly to exercise the guard.
     fireEvent.submit(container.querySelector('form')!);
 
-    expect(screen.getByText('Full name is required.')).toBeInTheDocument();
+    expect(screen.getByText('Enter the full name.')).toBeInTheDocument();
+    expect(screen.getByText('Fix the highlighted fields.')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -59,7 +73,7 @@ describe('CreateStudentForm', () => {
     renderWithIntl(<CreateStudentForm />);
 
     fillName('Emma Johnson');
-    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    fireEvent.click(screen.getByTestId('create-student-submit'));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const [, requestInit] = fetchMock.mock.calls[0];
@@ -82,11 +96,11 @@ describe('CreateStudentForm', () => {
     renderWithIntl(<CreateStudentForm />);
 
     fillName('Sam Lee');
-    fireEvent.change(screen.getByPlaceholderText('student@email.com'), {
+    fireEvent.change(screen.getByPlaceholderText('e.g. emilia@example.com'), {
       target: { value: 'sam@example.com' },
     });
-    fireEvent.change(screen.getByPlaceholderText('120'), { target: { value: '80' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 120'), { target: { value: '80' } });
+    fireEvent.click(screen.getByTestId('create-student-submit'));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
@@ -99,15 +113,15 @@ describe('CreateStudentForm', () => {
     renderWithIntl(<CreateStudentForm />);
 
     fillName('Ada Byron');
-    fireEvent.click(screen.getByRole('button', { name: /^advanced$/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+    fireEvent.click(screen.getByTestId('create-student-submit'));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.skillLevel).toBe('advanced');
   });
 
-  it('surfaces a server error without navigating', async () => {
+  it('shows the generic message for a server error, without navigating', async () => {
     fetchMock.mockResolvedValue({
       ok: false,
       json: async () => ({ error: 'Email already invited.' }),
@@ -115,9 +129,9 @@ describe('CreateStudentForm', () => {
     renderWithIntl(<CreateStudentForm />);
 
     fillName('Emma Johnson');
-    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    fireEvent.click(screen.getByTestId('create-student-submit'));
 
-    expect(await screen.findByText('Email already invited.')).toBeInTheDocument();
+    expect(await screen.findByText('Could not add the student. Try again.')).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -130,10 +144,10 @@ describe('CreateStudentForm', () => {
       });
       renderWithIntl(<CreateStudentForm />);
       fillName('Sam Lee');
-      fireEvent.change(screen.getByPlaceholderText('student@email.com'), {
+      fireEvent.change(screen.getByPlaceholderText('e.g. emilia@example.com'), {
         target: { value: 'sam@example.com' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+      fireEvent.click(screen.getByTestId('create-student-submit'));
     };
 
     it('says so, stays on the form and links to the saved profile', async () => {
@@ -170,7 +184,7 @@ describe('CreateStudentForm', () => {
       submitWithEmail();
       await screen.findByText('Student saved, but the invitation was not sent.');
       // The panel renders inside the transition; the button reads "Add student" again only once it ends.
-      fireEvent.click(await screen.findByRole('button', { name: 'Add student' }));
+      fireEvent.click(await screen.findByTestId('create-student-submit'));
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
