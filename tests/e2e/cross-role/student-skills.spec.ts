@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { pickSkillStatus, skillStatusControl, statusLabel } from '../../helpers/skill-status';
 
 /**
  * Cross-Role Tests: Student Skills Checklist
@@ -75,9 +76,8 @@ test.describe('Student Skills Checklist', { tag: ['@cross-role', '@skills'] }, (
     await expect(page.getByText(KNOWN_BEGINNER_SKILL)).toBeVisible();
     await expect(page.getByText(FIXTURE_SKILL_NAME)).toBeVisible();
 
-    const fixtureSelect = page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`);
-    await expect(fixtureSelect).toBeVisible();
-    await fixtureSelect.selectOption('mastered');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_NAME)).toBeVisible();
+    await pickSkillStatus(page, FIXTURE_SKILL_NAME, 'mastered');
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('tab', { name: /Beginner/ })).toContainText('mastered');
@@ -94,14 +94,15 @@ test.describe('Student Skills Checklist', { tag: ['@cross-role', '@skills'] }, (
     // Self-contained: set the starting state directly rather than relying on
     // another test's write. fullyParallel means test order/isolation across
     // files (or workers) is never guaranteed, so cross-test DB state is unsafe.
-    const fixtureSelect = page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`);
-    await fixtureSelect.selectOption('mastered');
+    await pickSkillStatus(page, FIXTURE_SKILL_NAME, 'mastered');
     await page.waitForLoadState('networkidle');
-    await expect(page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`)).toHaveValue('mastered');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_NAME)).toHaveText(statusLabel('mastered'));
 
-    await page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`).selectOption('progressing');
+    await pickSkillStatus(page, FIXTURE_SKILL_NAME, 'progressing');
     await page.waitForLoadState('networkidle');
-    await expect(page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`)).toHaveValue('progressing');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_NAME)).toHaveText(
+      statusLabel('progressing')
+    );
   });
 
   test('Student can view the checklist read-only but not edit it', async ({ page, loginAs }) => {
@@ -140,10 +141,12 @@ test.describe('Student Skills Checklist', { tag: ['@cross-role', '@skills'] }, (
     // The regression (SKL-3): `upsertStudentSkill` used to write `notes ?? null`
     // on update, so changing only the status wiped the note. Same skill, not a
     // neighbour — a note surviving another row's edit proves nothing.
-    await page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`).selectOption('proficient');
+    await pickSkillStatus(page, FIXTURE_SKILL_NAME, 'proficient');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`)).toHaveValue('proficient');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_NAME)).toHaveText(
+      statusLabel('proficient')
+    );
     await expect(page.getByText(NOTE)).toBeVisible();
   });
 

@@ -1,5 +1,31 @@
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
-import { SKILL_LEVELS, type SkillLevel } from '@/types/StudentSkills';
+import type { Tone } from '@/components/shared/ToneBadge';
+import { SKILL_LEVELS, type SkillLevel, type SkillStatus } from '@/types/StudentSkills';
+
+/** Badge tone per status: developing neutral, progressing blue, proficient gold, mastered green. */
+export const skillStatusTone = (status: SkillStatus | null): Tone => {
+  if (status === 'mastered') return 'success';
+  if (status === 'proficient') return 'gold';
+  if (status === 'progressing') return 'info';
+  return 'neutral';
+};
+
+export type ChecklistEmpty = 'student-all' | 'level-student' | 'level-catalog' | null;
+
+/**
+ * Which empty state (if any) replaces the lesson list, in the order it is
+ * checked. For a student the "assessed" test comes before the catalog test, so
+ * the catalog sentence (a claim about the catalog) can never reach them.
+ */
+export const resolveChecklistEmpty = (
+  assessedOnly: boolean,
+  studentSkills: StudentSkill[],
+  activeSkills: Skill[]
+): ChecklistEmpty => {
+  if (!assessedOnly) return activeSkills.length === 0 ? 'level-catalog' : null;
+  if (studentSkills.length === 0) return 'student-all';
+  return assessedSkills(activeSkills, studentSkills).length === 0 ? 'level-student' : null;
+};
 
 export type LessonGroup = { lessonNumber: number | null; skills: Skill[] };
 
