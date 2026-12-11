@@ -1,27 +1,24 @@
 import Link from 'next/link';
 import { Flame, Heart, X } from 'lucide-react';
 
+import { cn } from '@/lib/utils';
+import { ROUND_FOCUS } from './chord-quiz.styles';
+
 type Props = {
   closeHref: string;
   closeLabel: string;
   progress: number;
-  hearts: number;
-  heartsLabel: string;
+  /** Hearts left; omit in a teacher's drill (no hearts there). */
+  hearts?: number;
+  heartsLabel?: string;
   streak: number;
   streakLabel: string;
 };
 
-const counter = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  fontSize: 14,
-  fontWeight: 600,
-  color: 'var(--ink)',
-  fontVariantNumeric: 'tabular-nums',
-} as const;
+const COUNTER =
+  'inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums text-[var(--ink)]';
 
-/** Quiz top bar (Claude Design): close · session progress · hearts · day streak. */
+/** Quiz top bar (design v2 3a): close · session progress · hearts (free play) · day streak. */
 export const ChordQuizTopBar = ({
   closeHref,
   closeLabel,
@@ -31,51 +28,43 @@ export const ChordQuizTopBar = ({
   streak,
   streakLabel,
 }: Props) => (
-  <header className="ui-quiz-top">
+  <header className="flex items-center gap-3 border-b border-[var(--rule)] px-4 py-3 md:px-10 md:pt-6 md:pb-5">
     <Link
       href={closeHref}
       aria-label={closeLabel}
-      style={{
-        width: 36,
-        height: 36,
-        display: 'grid',
-        placeItems: 'center',
-        borderRadius: 8,
-        color: 'var(--ink-3)',
-        marginLeft: -8,
-      }}
+      className={cn(
+        '-ml-2 grid size-11 place-items-center rounded-lg text-[var(--ink-3)] hover:bg-[var(--rule-2)] md:size-9',
+        ROUND_FOCUS
+      )}
     >
       <X size={20} />
     </Link>
     <div
       role="progressbar"
+      aria-label={closeLabel}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress)}
-      style={{
-        flex: 1,
-        height: 10,
-        borderRadius: 999,
-        background: 'var(--rule-2)',
-        overflow: 'hidden',
-        margin: '0 8px',
-      }}
+      className="mx-2 h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--rule-2)]"
     >
       <div
-        style={{
-          width: `${progress}%`,
-          height: '100%',
-          background: 'var(--gold)',
-          borderRadius: 999,
-          transition: 'width .3s ease',
-        }}
+        className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-300"
+        style={{ width: `${progress}%` }}
       />
     </div>
-    <span style={counter} aria-label={heartsLabel} title={heartsLabel} data-testid="quiz-hearts">
-      <Heart size={20} fill="var(--danger)" color="var(--danger)" strokeWidth={0} /> {hearts}
-    </span>
-    <span style={{ ...counter, marginLeft: 8 }} aria-label={streakLabel} title={streakLabel}>
-      <Flame size={20} fill="var(--gold)" color="var(--gold)" strokeWidth={0} /> {streak}
+    {hearts !== undefined && (
+      <span
+        className={COUNTER}
+        aria-label={heartsLabel}
+        title={heartsLabel}
+        data-testid="quiz-hearts"
+      >
+        <Heart size={20} className="fill-[var(--danger)] text-[var(--danger)]" strokeWidth={0} />{' '}
+        {hearts}
+      </span>
+    )}
+    <span className={cn(COUNTER, 'ml-2')} aria-label={streakLabel} title={streakLabel}>
+      <Flame size={20} className="fill-[var(--gold)] text-[var(--gold)]" strokeWidth={0} /> {streak}
     </span>
   </header>
 );

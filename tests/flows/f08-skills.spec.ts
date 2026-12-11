@@ -87,7 +87,7 @@ test.describe('F08 skills', { tag: ['@flow'] }, () => {
     // Attempts are written once, when the session ends — so play it through.
     // A wrong answer costs a heart; either the last question or an empty heart
     // bar ends the session, and both paths submit.
-    const choice = page.locator('button.ui-quiz-choice').first();
+    const choice = page.getByTestId('quiz-choice').first();
     const playAgain = page.getByRole('button', { name: /play again/i });
     for (let i = 0; i < 10; i++) {
       await expect(choice.or(playAgain).first()).toBeVisible({ timeout: 10_000 });
