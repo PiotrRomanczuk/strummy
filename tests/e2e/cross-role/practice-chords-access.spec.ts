@@ -6,7 +6,9 @@ import { adminClient, getStudentId } from '../../helpers/seed-ids';
 /**
  * Who may reach the practice, exercise and chord-map surfaces (#1107, #1154, #1205) — @security.
  *
- * Real dev-stack accounts, no mocks, read-only: nothing is created, so nothing is cleaned up.
+ * Real dev-stack accounts, no mocks. The only row written is the student's opt-in to the
+ * chord map (`student_feature_access`, off by default): the chord-map test grants it and
+ * takes it back, also when it fails.
  *  - the repertoire statistics CSV is admin only (anonymous 401, student and teacher 403, admin gets a CSV);
  *  - the exercise library is staff only (a student gets "page not found", not the list);
  *  - a student asking for the teacher's view of a chord map lands on their own chord map;
@@ -57,10 +59,24 @@ test.describe('Practice and chord surfaces — access by role @security @cross-r
     page,
     loginAs,
   }) => {
-    const studentId = await getStudentId(adminClient());
-    await loginAs('student');
-    await page.goto(`/dashboard/users/${studentId}/chord-map`);
-    await expect(page).toHaveURL(/\/dashboard\/chord-map$/);
+    const db = adminClient();
+    const studentId = await getStudentId(db);
+    // Without the opt-in the chord map sends a student to their repertoire.
+    const { error } = await db
+      .from('student_feature_access')
+      .upsert({ student_id: studentId, feature_key: 'chord-map' });
+    expect(error).toBeNull();
+    try {
+      await loginAs('student');
+      await page.goto(`/dashboard/users/${studentId}/chord-map`);
+      await expect(page).toHaveURL(/\/dashboard\/chord-map$/);
+    } finally {
+      await db
+        .from('student_feature_access')
+        .delete()
+        .eq('student_id', studentId)
+        .eq('feature_key', 'chord-map');
+    }
   });
 
   test('a teacher opens a student chord map, and an unknown id is not found', async ({
