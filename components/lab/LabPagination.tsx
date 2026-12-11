@@ -11,15 +11,27 @@ type Props = {
   page: number;
   pageSize: number;
   total: number;
+  /** What is being counted; the tabs list passes 'tabs'. */
+  unit?: 'rows' | 'songs' | 'tabs';
 };
 
-export async function LabPagination({ basePath, params, page, pageSize, total }: Props) {
+export async function LabPagination({
+  basePath,
+  params,
+  page,
+  pageSize,
+  total,
+  unit = 'rows',
+}: Props) {
   const t = await getTranslations('Lab');
   const pages = Math.max(Math.ceil(total / pageSize), 1);
   return (
-    <nav className="flex items-center justify-between gap-4 text-sm" aria-label={t('pageOf', { page, pages })}>
+    <nav
+      className="flex items-center justify-between gap-4 text-sm"
+      aria-label={t('pageOf', { page, pages })}
+    >
       <span className="text-muted-foreground">
-        {t('results', { count: total })} · {t('pageOf', { page, pages })}
+        {t(`count.${unit}`, { count: total })} · {t('pageOf', { page, pages })}
       </span>
       <div className="flex gap-2">
         {page > 1 && (

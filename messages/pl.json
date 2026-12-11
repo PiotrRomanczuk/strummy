@@ -4430,7 +4430,6 @@
     "title": "Lab",
     "subtitle": "Prywatne dane zebrane na tym Macu. Widzisz je tylko Ty i tylko wtedy, gdy aplikacja działa lokalnie.",
     "built": "Hub zbudowany {date}",
-    "openSource": "Otwórz",
     "counts": {
       "entities": "Utwory",
       "tabs": "Taby",
@@ -4445,11 +4444,9 @@
       "dataset": "Zbiory porównawcze"
     },
     "columns": {
-      "source": "Źródło",
       "rows": "Wiersze",
       "size": "Rozmiar",
-      "modified": "Aktualizacja",
-      "license": "Licencja"
+      "modified": "Aktualizacja"
     },
     "allSources": "Wszystkie źródła",
     "file": "Plik",
@@ -4457,7 +4454,27 @@
     "searchPlaceholder": "Szukaj we wszystkich polach…",
     "searchButton": "Szukaj",
     "clear": "Wyczyść",
-    "results": "{count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "count": {
+      "rows": "{count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+      "songs": "{count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworu}}",
+      "tabs": "{count, plural, one {# tab} few {# taby} many {# tabów} other {# taba}}"
+    },
+    "meta": {
+      "sources": "Lab · źródła",
+      "songs": "Lab · utwory",
+      "song": "Lab · utwór",
+      "source": "Lab · źródło"
+    },
+    "localOnly": "Tylko lokalnie",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "close": "Zamknij",
+    "rowOf": "{source} · wiersz {number}",
+    "notFound": {
+      "title": "Nie ma takiej strony",
+      "body": "Lab działa tylko lokalnie, z podłączonym folderem danych.",
+      "cta": "Pulpit"
+    },
     "pageOf": "Strona {page} z {pages}",
     "previous": "Poprzednia",
     "next": "Następna",

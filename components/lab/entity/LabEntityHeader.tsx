@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 import type { SongEntity } from '@/lib/private-data/private-data.types';
 import { strummyIdsOf } from '@/lib/private-data/songs';
 
+import { LabLocalBadge } from '../LabHeader';
 import { LAB_PATH } from '../lab.helpers';
 
 type Props = { entity: SongEntity };
@@ -24,7 +26,7 @@ function numbered(ids: string[], label: string, href: (id: string) => string): H
 
 /** Title, artist and the song's homes elsewhere: Strummy, Spotify, YouTube. */
 export async function LabEntityHeader({ entity }: Props) {
-  const t = await getTranslations('Lab.entity');
+  const [t, tLab] = await Promise.all([getTranslations('Lab.entity'), getTranslations('Lab')]);
   const links = [
     ...numbered(strummyIdsOf(entity), t('strummySong'), (id) => `/dashboard/songs/${id}`),
     ...numbered(
@@ -46,8 +48,11 @@ export async function LabEntityHeader({ entity }: Props) {
       >
         ← {t('back')}
       </Link>
-      <h1 className="text-2xl font-bold tracking-tight">{entity.title || '—'}</h1>
-      <p className="text-muted-foreground">{entity.artist}</p>
+      <ListPageHeader
+        title={entity.title || '—'}
+        subtitle={entity.artist}
+        extraActions={<LabLocalBadge label={tLab('localOnly')} />}
+      />
       {links.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {links.map((link) => (

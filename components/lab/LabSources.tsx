@@ -19,11 +19,11 @@ export async function LabSources({ sources }: Props) {
         return (
           <section key={group} className="space-y-3">
             <h2 className="text-lg font-semibold tracking-tight">{t(`groups.${group}`)}</h2>
-            <ul className="divide-y rounded-md border">
+            <ul className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-xl md:border md:bg-card">
               {inGroup.map((source) => (
                 <li
                   key={source.id}
-                  className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-6"
+                  className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 max-md:shadow-xs md:rounded-none md:border-0 md:flex-row md:items-start md:gap-6"
                 >
                   <div className="min-w-0 flex-1">
                     <Link
@@ -34,9 +34,9 @@ export async function LabSources({ sources }: Props) {
                     </Link>
                     <p className="text-sm text-muted-foreground">{source.description}</p>
                   </div>
-                  <dl className="grid shrink-0 grid-cols-3 gap-x-4 text-xs text-muted-foreground sm:w-80">
+                  <dl className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground md:grid md:w-80 md:grid-cols-3">
                     <dt className="sr-only">{t('columns.rows')}</dt>
-                    <dd>{t('results', { count: source.rows })}</dd>
+                    <dd>{t('count.rows', { count: source.rows })}</dd>
                     <dt className="sr-only">{t('columns.size')}</dt>
                     <dd>{formatBytes(source.bytes)}</dd>
                     <dt className="sr-only">{t('columns.modified')}</dt>

@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+import { LabSortSelect } from './LabSortSelect';
 
 type Props = {
   action: string;
@@ -13,51 +17,51 @@ type Props = {
   sources: [string, string][];
 };
 
-/** GET form: free text, "must appear in" sources (AND) and the sort — all in the URL. */
+const CHIP =
+  'cursor-pointer gap-1.5 rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-normal text-[var(--ink-3)] transition-colors hover:border-[var(--ink-4)] has-[[data-state=checked]]:border-[var(--ink)] max-md:min-h-11';
+
+/** GET form: free text, "must appear in" chips (AND) and the sort — all in the URL. */
 export async function LabSongFilters({ action, q, has, sort, sources }: Props) {
   const t = await getTranslations('Lab.songs');
   return (
     <form action={action} method="get" role="search" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="lab-songs-q" className="sr-only">
+        <Label htmlFor="lab-songs-q" className="sr-only">
           {t('searchLabel')}
-        </label>
+        </Label>
         <Input
           id="lab-songs-q"
           name="q"
           defaultValue={q}
           placeholder={t('searchPlaceholder')}
-          className="max-w-md"
+          className="w-full sm:max-w-md sm:flex-1"
         />
-        <label htmlFor="lab-songs-sort" className="sr-only">
-          {t('sortLabel')}
-        </label>
-        <select
-          id="lab-songs-sort"
-          name="sort"
-          defaultValue={sort}
-          className="h-9 rounded-md border bg-background px-2 text-sm dark:bg-input/30"
-        >
-          <option value="sources">{t('sortSources')}</option>
-          <option value="name">{t('sortName')}</option>
-        </select>
+        <LabSortSelect defaultValue={sort} />
         <Button type="submit" size="sm">
           {t('apply')}
         </Button>
+      </div>
+      <fieldset className="flex flex-wrap items-center gap-2">
+        <legend className="sr-only">{t('hasLabel')}</legend>
+        <span aria-hidden="true" className="text-sm text-muted-foreground">
+          {t('hasLabel')}:
+        </span>
+        {sources.map(([id, label]) => (
+          <Label key={id} htmlFor={`lab-has-${id}`} className={CHIP}>
+            <Checkbox
+              name="has"
+              value={id}
+              id={`lab-has-${id}`}
+              defaultChecked={has.includes(id)}
+            />
+            {label}
+          </Label>
+        ))}
         {(q || has.length > 0) && (
           <Button asChild variant="ghost" size="sm">
             <Link href={action}>{t('clear')}</Link>
           </Button>
         )}
-      </div>
-      <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <legend className="mb-1 text-xs text-muted-foreground">{t('hasLabel')}</legend>
-        {sources.map(([id, label]) => (
-          <label key={id} className="flex items-center gap-1.5 max-md:min-h-11">
-            <input type="checkbox" name="has" value={id} defaultChecked={has.includes(id)} />
-            {label}
-          </label>
-        ))}
       </fieldset>
     </form>
   );

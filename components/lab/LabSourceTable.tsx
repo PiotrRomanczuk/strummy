@@ -1,57 +1,54 @@
 import { getTranslations } from 'next-intl/server';
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataList, DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
 import type { SourcePage } from '@/lib/private-data/private-data.types';
 
 import { formatCell } from './lab.helpers';
 import { LabRowDialog } from './LabRowDialog';
 
-type Props = { result: SourcePage };
+type Props = { result: SourcePage; sourceLabel?: string };
+
+/** Columns shown on the one meta line of a collapsed (phone) row. */
+const MOBILE_COLUMNS = 3;
 
 /** A page of raw source rows: every column, one line per cell, the full row behind the row number. */
-export async function LabSourceTable({ result }: Props) {
+export async function LabSourceTable({ result, sourceLabel }: Props) {
   const t = await getTranslations('Lab');
-  if (result.rows.length === 0) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">{t('empty')}</p>;
-  }
+  const template = `64px repeat(${result.columns.length}, minmax(0, 1fr))`;
+  const columns = [{ label: '#' }, ...result.columns.map((column) => ({ label: column }))];
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-16">#</TableHead>
+    <DataList
+      columns={columns}
+      template={template}
+      empty={<p className="text-center text-sm text-muted-foreground">{t('empty')}</p>}
+    >
+      {result.rows.map((row, index) => {
+        const number = result.rowNumbers[index] + 1;
+        const meta = result.columns
+          .slice(0, MOBILE_COLUMNS)
+          .map((column) => `${column}: ${formatCell(row[column])}`)
+          .join(' · ');
+        return (
+          <DataListRow key={number} template={template} mobileMeta={meta}>
+            <DataListTitle>
+              <LabRowDialog
+                title={
+                  sourceLabel
+                    ? t('rowOf', { source: sourceLabel, number })
+                    : t('rowDetails', { number })
+                }
+                trigger={String(number)}
+                value={row}
+              />
+            </DataListTitle>
             {result.columns.map((column) => (
-              <TableHead key={column} className="whitespace-nowrap">
-                {column}
-              </TableHead>
+              <DataListCell key={column} mono>
+                {formatCell(row[column])}
+              </DataListCell>
             ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {result.rows.map((row, index) => {
-            const number = result.rowNumbers[index] + 1;
-            return (
-              <TableRow key={number}>
-                <TableCell>
-                  <LabRowDialog title={t('rowDetails', { number })} value={row} />
-                </TableCell>
-                {result.columns.map((column) => (
-                  <TableCell key={column} className="max-w-xs truncate whitespace-nowrap text-xs">
-                    {formatCell(row[column])}
-                  </TableCell>
-                ))}
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+          </DataListRow>
+        );
+      })}
+    </DataList>
   );
 }
