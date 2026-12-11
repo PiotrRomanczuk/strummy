@@ -7,7 +7,8 @@ import { useTranslations } from 'next-intl';
 // presentation and `student-detail.shared` declares itself client-safe, but they
 // are misfiled — promoting them to `components/shared/` would touch eight
 // `StudentDetail.*` files, which is not this change. Known follow-up.
-import { Card, CardHeader, Empty } from '@/components/users/student-detail.shared';
+import { Empty } from '@/components/users/student-detail/student-detail.shared';
+import { TabCard } from '@/components/users/student-detail/StudentDetail.Section';
 import { SkillsChecklistLevel } from './SkillsChecklist.Level';
 import { ErrorNote, LevelTabs } from './SkillsChecklist.Tabs';
 import { assessedSkills, firstAssessedLevel, groupSkillsByLevel } from './skills-checklist.helpers';
@@ -50,6 +51,7 @@ export const SkillsChecklist = ({
     assessedOnly ? firstAssessedLevel(availableSkills, studentSkills) : 'beginner'
   );
 
+  const masteredCount = studentSkills.filter((ss) => ss.status === 'mastered').length;
   const skillsByLevel = useMemo(() => groupSkillsByLevel(availableSkills), [availableSkills]);
   const activeSkills = skillsByLevel.get(activeLevel) ?? [];
   const hasNothingAssessed = assessedOnly && studentSkills.length === 0;
@@ -62,11 +64,13 @@ export const SkillsChecklist = ({
     assessedOnly && assessedSkills(activeSkills, studentSkills).length === 0;
 
   return (
-    <Card>
-      <CardHeader
-        eyebrow={t(`detailSkillsEyebrow${suffix}`)}
-        title={t(`detailSkillsTitle${suffix}`)}
-      />
+    <TabCard
+      title={t('detailTabSkills')}
+      subtitle={t('detailSkillsMasteredCount', {
+        mastered: masteredCount,
+        total: availableSkills.length,
+      })}
+    >
       <div style={{ padding: '0 22px 4px', marginTop: 16 }}>
         <p
           style={{
@@ -111,6 +115,6 @@ export const SkillsChecklist = ({
       )}
 
       <ErrorNote message={error} />
-    </Card>
+    </TabCard>
   );
 };
