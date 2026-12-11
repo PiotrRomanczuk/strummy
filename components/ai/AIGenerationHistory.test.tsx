@@ -64,11 +64,13 @@ describe('AIGenerationHistory', () => {
     expect(screen.getByTestId('ai-history-skeleton')).toBeInTheDocument();
     expect(await screen.findAllByText('Wynik 1')).not.toHaveLength(0);
     expect(screen.queryByTestId('ai-history-skeleton')).not.toBeInTheDocument();
+    // With entries there is nothing for the state card to hold: no empty frame above the list.
+    expect(screen.queryByTestId('ai-history-state-card')).not.toBeInTheDocument();
   });
 
   it('asks for confirmation before deleting an entry', async () => {
     await renderHistory();
-    const card = screen.getAllByRole('listitem')[0];
+    const card = screen.getAllByTestId('ai-history-row')[0];
     fireEvent.click(within(card).getByRole('button', { name: 'Usuń generowanie' }));
     expect(mockDelete).not.toHaveBeenCalled();
     expect(within(card).getByText('Usunąć?')).toBeInTheDocument();
@@ -81,7 +83,7 @@ describe('AIGenerationHistory', () => {
   it('shows the Polish hint, not the server text, when deleting fails', async () => {
     mockDelete.mockResolvedValue({ success: false, error: 'Unauthorized' });
     await renderHistory();
-    const card = screen.getAllByRole('listitem')[0];
+    const card = screen.getAllByTestId('ai-history-row')[0];
     fireEvent.click(within(card).getByRole('button', { name: 'Usuń generowanie' }));
     await act(async () => {
       fireEvent.click(within(card).getByRole('button', { name: 'Usuń' }));
@@ -131,6 +133,26 @@ describe('AIGenerationHistory', () => {
     expect(screen.getByText('Strona 1 z 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '← Poprzednia' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Następna →' })).toBeEnabled();
+  });
+});
+
+describe('AIGenerationHistory list', () => {
+  it('renders one DataList row per entry and opens the detail from the content', async () => {
+    await renderHistory();
+    expect(screen.getAllByTestId('ai-history-row')).toHaveLength(2);
+    expect(screen.getByText('Typ')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /Wynik 2/ })[0]);
+    expect(await screen.findAllByText('Wynik 2')).not.toHaveLength(0);
+  });
+
+  it('sorts client-side from the heading button', async () => {
+    mockGet.mockResolvedValue({ data: [row('1'), row('2')], total: 2 });
+    await renderHistory();
+    const heading = screen.getByRole('button', { name: /^Typ/ });
+    fireEvent.click(heading);
+    expect(heading).toHaveTextContent('↑');
+    fireEvent.click(heading);
+    expect(heading).toHaveTextContent('↓');
   });
 });
 

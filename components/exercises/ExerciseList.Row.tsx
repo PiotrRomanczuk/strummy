@@ -1,14 +1,26 @@
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { DataListActionCell, DataListRow } from '@/components/shared/DataList';
 import { exerciseLink } from '@/components/songs/song-card/song-card-link.helpers';
 import { eyebrow } from '@/components/songs/song-card/song-card.styles';
 import type { SongExercise } from '@/schemas/SongExerciseSchema';
 
 import { ExerciseDeleteButton } from './ExerciseList.DeleteButton';
 
-/** One saved exercise: its name and kind, where it comes from, how to play it, and the way into the card. */
-export const ExerciseRow = ({ exercise }: { exercise: SongExercise }) => {
+/** The exercise's text, then its delete action. */
+export const EXERCISE_ROW_TEMPLATE = 'minmax(0, 1fr) auto';
+
+/**
+ * One saved exercise, design v2 1a/1b: kind as the eyebrow, the name, "song · author", a mono line with part, tempo
+ * and source, the note in italics, and the whole row as the way into the card on that part; Delete sits above the row link.
+ */
+export const ExerciseRow = ({
+  exercise,
+  onDeleted,
+}: {
+  exercise: SongExercise;
+  onDeleted: (name: string) => void;
+}) => {
   const t = useTranslations('Exercises');
   const href = exerciseLink(`/dashboard/songs/${exercise.songId}/card`, exercise);
   const song = [exercise.songTitle || t('untitledSong'), exercise.songAuthor]
@@ -16,12 +28,15 @@ export const ExerciseRow = ({ exercise }: { exercise: SongExercise }) => {
     .join(' · ');
 
   return (
-    <li className="flex flex-col gap-2 border-b border-[var(--rule)] px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[15px] font-medium text-[var(--ink)]">{exercise.name}</span>
-          <span className={eyebrow}>{t(`kinds.${exercise.kind}`)}</span>
-        </div>
+    <DataListRow
+      template={EXERCISE_ROW_TEMPLATE}
+      href={href}
+      label={t('openNamed', { name: exercise.name })}
+      mobileSplit
+    >
+      <div className="min-w-0">
+        <div className={eyebrow}>{t(`kinds.${exercise.kind}`)}</div>
+        <div className="text-[15px] font-medium text-[var(--ink)]">{exercise.name}</div>
         <div className="truncate text-[13px] text-[var(--ink-3)]">{song}</div>
         <div className="font-mono text-[11.5px] text-[var(--ink-4)]">
           {t('details', {
@@ -31,18 +46,14 @@ export const ExerciseRow = ({ exercise }: { exercise: SongExercise }) => {
           })}
         </div>
         {exercise.note && (
-          <p className="mt-1 text-[13px] leading-snug text-[var(--ink-2)]">{exercise.note}</p>
+          <p className="mt-1 text-[13px] italic leading-snug text-[var(--ink-2)]">
+            {exercise.note}
+          </p>
         )}
       </div>
-      <div className="flex items-center gap-2">
-        <Link
-          href={href}
-          className="inline-flex h-9 max-md:min-h-11 items-center rounded-lg bg-[var(--ink)] px-3.5 text-[13px] font-medium text-[var(--paper)] no-underline"
-        >
-          {t('open')}
-        </Link>
-        <ExerciseDeleteButton exerciseId={exercise.id} name={exercise.name} />
-      </div>
-    </li>
+      <DataListActionCell>
+        <ExerciseDeleteButton exerciseId={exercise.id} name={exercise.name} onDeleted={onDeleted} />
+      </DataListActionCell>
+    </DataListRow>
   );
 };

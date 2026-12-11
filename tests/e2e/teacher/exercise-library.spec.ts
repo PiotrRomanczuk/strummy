@@ -100,9 +100,12 @@ test.describe('Exercise library', { tag: ['@teacher'] }, () => {
     await expect(dialog.getByRole('status')).toBeVisible();
 
     await page.goto(`/dashboard/exercises?song=${songId}&kind=riff`);
-    const row = page.getByRole('listitem').filter({ hasText: NAME });
-    await expect(row).toHaveCount(1);
-    await row.getByRole('link', { name: /Open in the card|Otwórz w karcie/ }).click();
+    // The whole row is the link into the card on that part (DataListRow).
+    const rowLink = page.getByRole('link', {
+      name: new RegExp(`(Open exercise|Otwórz ćwiczenie) ${NAME}`),
+    });
+    await expect(rowLink).toHaveCount(1);
+    await rowLink.click();
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/songs/${songId}/card\\?part=2&loop=1`));
     await expect(parts.getByRole('button', { name: /verse/i })).toHaveAttribute(
