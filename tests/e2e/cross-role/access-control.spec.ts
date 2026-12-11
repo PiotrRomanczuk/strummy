@@ -82,7 +82,12 @@ test.describe('Data isolation (C2)', { tag: ['@cross-role', '@rls', '@prod-safe'
     await page.waitForLoadState('networkidle');
 
     const main = page.locator('main');
-    await expect(main.getByText('Your lessons', { exact: true })).toBeVisible({ timeout: 15_000 });
+    // The scope label renders twice (desktop and phone layout, one hidden by CSS).
+    await expect(
+      main.getByText('Your lessons', { exact: true }).filter({ visible: true })
+    ).toBeVisible({
+      timeout: 15_000,
+    });
     // The staff scopes would mean the server resolved a teacher/admin view.
     await expect(main.getByText(/^(Teaching|All lessons)$/)).toHaveCount(0);
     await expect(main.locator('a[href="/dashboard/lessons/new"]')).toHaveCount(0);

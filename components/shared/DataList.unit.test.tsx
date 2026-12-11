@@ -264,3 +264,25 @@ describe('DataListRow mobileHref', () => {
     expect(phone).toHaveClass('md:hidden');
   });
 });
+
+describe('DataList header with a client-side sort', () => {
+  it('renders a button, not a link, and calls onSort', () => {
+    const onSort = jest.fn();
+    render(
+      <DataList
+        columns={[{ label: 'Date', sort: { direction: 'desc', onSort } }, { label: 'Author' }]}
+        template={TEMPLATE}
+      >
+        <DataListRow template={TEMPLATE}>
+          <DataListTitle>Blackbird</DataListTitle>
+        </DataListRow>
+      </DataList>
+    );
+
+    const heading = screen.getByRole('button', { name: /Date/ });
+    expect(heading).toHaveTextContent('↓');
+    expect(screen.queryByRole('link', { name: /Date/ })).not.toBeInTheDocument();
+    heading.click();
+    expect(onSort).toHaveBeenCalledTimes(1);
+  });
+});
