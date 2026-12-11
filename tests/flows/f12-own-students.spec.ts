@@ -39,9 +39,9 @@ test.describe('F12 own students', { tag: ['@flow'] }, () => {
     await page.goto('/dashboard/users/new');
     const form = page.locator('form#create-student-form');
     await form.getByPlaceholder('e.g. Emma Johnson').fill(NAME);
-    const level = form.getByRole('button', { name: /^intermediate$/i });
+    const level = form.getByRole('radio', { name: /^intermediate$/i });
     await level.click();
-    await expect(level).toHaveAttribute('aria-pressed', 'true');
+    await expect(level).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Add student' }).first().click();
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 45_000 });
     studentId = page.url().split('/').pop() ?? null;

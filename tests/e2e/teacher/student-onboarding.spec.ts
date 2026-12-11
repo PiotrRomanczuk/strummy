@@ -104,7 +104,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     // nth(1) landed on typed inputs — hence "Malformed value" — and the bare
     // email locator matched twice.
     await page.getByPlaceholder('e.g. Emma Johnson').fill(`E2EFirst E2ELast${ts}`);
-    await page.getByPlaceholder('student@email.com').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
+    await page.getByTestId('student-email-input').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
 
     await page.locator('button[type="submit"]').click();
 

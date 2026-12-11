@@ -11,10 +11,12 @@ import { logger } from '@/lib/logger';
 interface Props {
   studentName: string;
   studentId?: string;
-  studentLevel: 'beginner' | 'intermediate' | 'advanced';
+  /** Lowest level of the picked students; omitted when none is on record. */
+  studentLevel?: string;
   recentSongs: string[];
   focusArea: string;
-  duration: string;
+  /** Time until the due date ("5 days"); omitted without a date. */
+  duration?: string;
   lessonTopic?: string;
   onAssignmentGenerated: (assignment: string) => void;
   disabled?: boolean;
@@ -57,15 +59,15 @@ export function AssignmentAI({
     await aiStream.start({
       studentName,
       studentId,
-      skillLevel: studentLevel,
       focusArea,
-      timeAvailable: duration,
       recentSongs,
       lessonTopic,
+      ...(studentLevel ? { skillLevel: studentLevel } : {}),
+      ...(duration ? { timeAvailable: duration } : {}),
     });
   };
 
-  const canGenerate = studentName && focusArea && duration && !disabled;
+  const canGenerate = studentName && focusArea && !disabled;
 
   return (
     <div className="space-y-3">

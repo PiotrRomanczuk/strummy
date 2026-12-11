@@ -1,10 +1,11 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import { LESSON_DAY_LABELS, type LessonDayNumber } from '@/schemas/StudentIntakeSchema';
+import type { LessonDayNumber } from '@/schemas/StudentIntakeSchema';
 
-import { formatLessonTime } from './student-fields.helpers';
+import { formatLessonTime, lessonDayName } from './student-fields.helpers';
+import { INSTRUMENT_KEYS, LEVEL_KEYS, labelFor } from './student-labels.helpers';
 
 const initialsFor = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -16,85 +17,73 @@ const initialsFor = (name: string): string => {
     .toUpperCase();
 };
 
-const labelStyle: React.CSSProperties = {
-  color: 'var(--ink-4)',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-};
-
 type Props = {
   name: string;
+  instrument: string;
   skillLevel: string;
   avatarColor: string;
   lessonDay: LessonDayNumber;
-  /** 24h HH:MM; '' when unset. */
+  /** 24 h HH:MM; '' when unset. */
   lessonTime: string;
+  lessonDuration: number;
   lessonRate: string;
 };
 
-/** Live-preview sidebar for the "Add student" form: avatar, name, level, slot, rate. */
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex items-baseline justify-between gap-3">
+    <span className="text-[var(--ink-4)]">{label}</span>
+    <span className="text-right font-[family-name:var(--mono)] font-medium">{value}</span>
+  </div>
+);
+
+/** Live preview of the "Dodaj ucznia" form: avatar, name, instrument · level, slot, rate, account. */
 export const CreateStudentFormPreview = ({
   name,
+  instrument,
   skillLevel,
   avatarColor,
   lessonDay,
   lessonTime,
+  lessonDuration,
   lessonRate,
 }: Props) => {
   const t = useTranslations('Users');
-  const lessonSlot =
-    [LESSON_DAY_LABELS[lessonDay], lessonTime ? formatLessonTime(lessonTime) : '']
+  const locale = useLocale();
+  const slot = [
+    [lessonDayName(lessonDay, locale), lessonTime ? formatLessonTime(lessonTime) : '']
       .filter(Boolean)
-      .join(' ') || '—';
+      .join(', '),
+    t('fieldsScheduleDurationMinSuffix', { minutes: lessonDuration }),
+  ].join(' · ');
   const rate = lessonRate.trim() ? `${lessonRate.trim()} zł` : '—';
+  const headline = [
+    labelFor(INSTRUMENT_KEYS, instrument, t),
+    labelFor(LEVEL_KEYS, skillLevel, t),
+  ].join(' · ');
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+    <div data-testid="create-student-preview">
+      <div className="mb-3.5 text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
+        {t('previewHeading')}
+      </div>
+      <div className="mb-4 flex items-center gap-3">
         <div
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: '50%',
-            background: avatarColor || 'var(--gold-dim)',
-            color: '#fff',
-            display: 'grid',
-            placeItems: 'center',
-            fontSize: 18,
-            fontWeight: 600,
-            flexShrink: 0,
-          }}
+          className="grid size-[52px] shrink-0 place-items-center rounded-full text-lg font-semibold text-white"
+          style={{ background: avatarColor || 'var(--gold-dim)' }}
         >
           {initialsFor(name)}
         </div>
-        <div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 19, fontWeight: 500 }}>
+        <div className="min-w-0">
+          <div className="break-words font-[family-name:var(--serif)] text-[19px] font-medium">
             {name || t('previewNameFallback')}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--ink-3)', textTransform: 'capitalize' }}>
-            {skillLevel}
-          </div>
+          <div className="text-xs text-[var(--ink-3)]">{headline}</div>
         </div>
       </div>
-      <div
-        style={{
-          paddingTop: 14,
-          borderTop: '1px solid var(--rule)',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 10,
-          fontSize: 12,
-        }}
-      >
-        <div>
-          <div style={labelStyle}>{t('previewLessonLabel')}</div>
-          <div style={{ fontWeight: 500 }}>{lessonSlot}</div>
-        </div>
-        <div>
-          <div style={labelStyle}>{t('previewRateLabel')}</div>
-          <div style={{ fontWeight: 500 }}>{rate}</div>
-        </div>
+      <div className="flex flex-col gap-2 border-t border-[var(--rule)] pt-3.5 text-xs">
+        <Row label={t('previewLessonLabel')} value={slot} />
+        <Row label={t('previewRateLabel')} value={rate} />
+        <Row label={t('previewAccountLabel')} value={t('previewAccountValue')} />
       </div>
     </div>
   );

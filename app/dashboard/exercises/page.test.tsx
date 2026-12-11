@@ -90,6 +90,33 @@ describe('ExercisesPage', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('sends a page past the end to the last page, whether the query answers or rejects the range', async () => {
+    signIn({ isTeacher: true });
+    const goTo = (page: string) =>
+      ExercisesPage({ searchParams: Promise.resolve({ kind: 'riff', page }) });
+    jest.mocked(listSongExercises).mockResolvedValueOnce({ ok: true, exercises: [], total: 61 });
+    await expect(goTo('9')).rejects.toThrow('NEXT_REDIRECT');
+    expect(jest.requireMock('next/navigation').redirect).toHaveBeenLastCalledWith(
+      '/dashboard/exercises?kind=riff&page=3'
+    );
+
+    jest
+      .mocked(listSongExercises)
+      .mockResolvedValueOnce({ ok: false })
+      .mockResolvedValueOnce({ ok: true, exercises: [exercise], total: 61 });
+    await expect(goTo('9')).rejects.toThrow('NEXT_REDIRECT');
+    expect(jest.requireMock('next/navigation').redirect).toHaveBeenLastCalledWith(
+      '/dashboard/exercises?kind=riff&page=3'
+    );
+  });
+
+  it('keeps the load error when even the first page fails', async () => {
+    signIn({ isTeacher: true });
+    jest.mocked(listSongExercises).mockResolvedValue({ ok: false });
+    renderPolish(await ExercisesPage({ searchParams: Promise.resolve({ page: '4' }) }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się wczytać ćwiczeń.');
+  });
+
   it('sends a visitor to sign in and hides the library from a student', async () => {
     signIn(null);
     await expect(renderPage()).rejects.toThrow('NEXT_REDIRECT');
