@@ -1,5 +1,5 @@
 {
-  "count": 179,
+  "count": 183,
   "items": [
     "action:app/actions/account.ts#cancelAccountDeletion",
     "action:app/actions/account.ts#requestAccountDeletion",
@@ -96,6 +96,10 @@
     "action:app/actions/songs.ts#updateLessonSongStatus",
     "action:app/actions/student-management.ts#createStudentProfile",
     "action:app/actions/student/dashboard.ts#getStudentDashboardData",
+    "action:app/actions/tasks.ts#createTask",
+    "action:app/actions/tasks.ts#deleteTask",
+    "action:app/actions/tasks.ts#getTasks",
+    "action:app/actions/tasks.ts#updateTask",
     "action:app/actions/teacher/dashboard.ts#getTeacherDashboardData",
     "action:app/actions/topbar-search.ts#searchTopbar",
     "action:app/auth/actions.ts#resendVerificationEmail",

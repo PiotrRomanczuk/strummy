@@ -1,6 +1,4 @@
 {
   "count": 1,
-  "items": [
-    "function:transfer_shadow_profile_references"
-  ]
+  "items": ["function:transfer_shadow_profile_references"]
 }

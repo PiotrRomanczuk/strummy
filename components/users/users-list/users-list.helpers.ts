@@ -71,9 +71,17 @@ export const hasAnyFilter = (f: UserListFilters): boolean =>
   Boolean(f.search || f.role || f.active || f.studentStatus);
 
 /**
- * Filters the list query runs with. The default "Aktywni" tab carries no URL
- * parameters, but it must still leave out deactivated and archived people, who
- * have their own tabs; the other tabs already set their parameter.
+ * Filters the list query runs with. "Aktywni" (no URL parameters) hides only
+ * deactivated people. "Zarchiwizowani" lists archived students only:
+ * `student_status` means something for students alone.
+ *
+ * Archived students still show on "Aktywni" too: `profiles.student_status`
+ * defaults to 'archived' for every new profile, so filtering on it would hide
+ * every newly added student. Revisit once that default is fixed.
  */
-export const queryFiltersFor = (f: UserListFilters): UserListFilters =>
-  activeTabFor(f) === 'active' ? { ...f, active: 'true', studentStatus: 'active' } : f;
+export const queryFiltersFor = (f: UserListFilters): UserListFilters => {
+  const tab = activeTabFor(f);
+  if (tab === 'active') return { ...f, active: 'true' };
+  if (tab === 'archived') return { ...f, role: f.role || 'student' };
+  return f;
+};

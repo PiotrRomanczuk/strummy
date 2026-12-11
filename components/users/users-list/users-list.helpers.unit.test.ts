@@ -90,19 +90,28 @@ describe('status tabs <-> URL parameters', () => {
 });
 
 describe('queryFiltersFor', () => {
-  it('limits the default tab to active, not archived people', () => {
-    expect(queryFiltersFor({})).toEqual({ active: 'true', studentStatus: 'active' });
-    expect(queryFiltersFor({ search: 'ola', role: 'student' })).toEqual({
+  it('hides only deactivated people on the default tab', () => {
+    expect(queryFiltersFor({})).toEqual({ active: 'true' });
+    expect(queryFiltersFor({ search: 'ola', role: 'teacher' })).toEqual({
       search: 'ola',
-      role: 'student',
+      role: 'teacher',
       active: 'true',
-      studentStatus: 'active',
     });
   });
 
-  it('leaves the other tabs as their URL sets them', () => {
+  it('limits the archived tab to students unless a role is chosen', () => {
+    expect(queryFiltersFor({ studentStatus: 'archived' })).toEqual({
+      studentStatus: 'archived',
+      role: 'student',
+    });
+    expect(queryFiltersFor({ studentStatus: 'archived', role: 'student' })).toEqual({
+      studentStatus: 'archived',
+      role: 'student',
+    });
+  });
+
+  it('leaves the inactive and unclaimed tabs as their URL sets them', () => {
     expect(queryFiltersFor({ active: 'false' })).toEqual({ active: 'false' });
-    expect(queryFiltersFor({ studentStatus: 'archived' })).toEqual({ studentStatus: 'archived' });
     expect(queryFiltersFor({ role: 'shadow' })).toEqual({ role: 'shadow' });
   });
 });

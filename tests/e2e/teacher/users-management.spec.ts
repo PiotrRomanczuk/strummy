@@ -27,10 +27,6 @@ test.describe.configure({ mode: 'serial' });
 // TEST_STUDENT_EMAIL points at.
 let STUDENT_ID = '';
 let STUDENT_NAME = '';
-// The search test looks on the default "Aktywni" tab, which hides archived
-// people. Another run can leave the shared student archived, so the spec sets
-// the status it needs and puts back whatever it found.
-let STUDENT_STATUS_BEFORE: string | null = null;
 
 test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
   test.beforeAll(async () => {
@@ -39,23 +35,6 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     const { data } = await db.from('profiles').select('full_name').eq('id', STUDENT_ID).single();
     STUDENT_NAME = (data?.full_name as string) ?? '';
     expect(STUDENT_NAME, 'the E2E student needs a display name to search for').toBeTruthy();
-    const { data: status } = await db
-      .from('profiles')
-      .select('student_status')
-      .eq('id', STUDENT_ID)
-      .single();
-    STUDENT_STATUS_BEFORE = (status?.student_status as string | null) ?? null;
-    if (STUDENT_STATUS_BEFORE !== 'active') {
-      await db.from('profiles').update({ student_status: 'active' }).eq('id', STUDENT_ID);
-    }
-  });
-
-  test.afterAll(async () => {
-    if (!STUDENT_ID || !STUDENT_STATUS_BEFORE || STUDENT_STATUS_BEFORE === 'active') return;
-    await adminClient()
-      .from('profiles')
-      .update({ student_status: STUDENT_STATUS_BEFORE })
-      .eq('id', STUDENT_ID);
   });
 
   test.beforeEach(async ({ loginAs }) => {

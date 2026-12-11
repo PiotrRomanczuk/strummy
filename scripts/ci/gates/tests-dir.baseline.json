@@ -1,5 +1,5 @@
 {
-  "count": 272,
+  "count": 273,
   "items": [
     "__tests__/api/lessons/handlers.integration.test.ts",
     "__tests__/api/notifications/unsubscribe.test.ts",
@@ -205,6 +205,7 @@
     "lib/services/__tests__/lessons-queries.test.ts",
     "lib/services/__tests__/notification-helpers.test.ts",
     "lib/services/__tests__/notification-monitoring.test.ts",
+    "lib/services/__tests__/notification-service.test.ts",
     "lib/services/__tests__/parent-dashboard-queries.test.ts",
     "lib/services/__tests__/parent-health.helpers.test.ts",
     "lib/services/__tests__/song-detail-queries.test.ts",
