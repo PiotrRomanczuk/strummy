@@ -25,7 +25,6 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { updateAssignmentStatusAction } from '../assignment-status';
 
 type Login = { email: string; password: string; id: string; userId: string };
@@ -116,7 +115,7 @@ describeIfRls('assignment status action on the real database', () => {
     it('cannot cancel it', async () => {
       const id = await assignment();
       await expect(updateAssignmentStatusAction(id, 'cancelled')).resolves.toEqual({
-        error: 'Students can only start or complete an assignment',
+        error: 'invalid_transition',
       });
       expect(await statusOf(id)).toBe('not_started');
     });
@@ -124,14 +123,14 @@ describeIfRls('assignment status action on the real database', () => {
     it('cannot reopen a completed one', async () => {
       const id = await assignment('completed');
       const result = await updateAssignmentStatusAction(id, 'in_progress');
-      expect(result).toEqual({ error: expect.stringContaining('Invalid status transition') });
+      expect(result).toEqual({ error: 'invalid_transition' });
       expect(await statusOf(id)).toBe('completed');
     });
 
     it('does not find a deleted one', async () => {
       const id = await assignment('not_started', { deleted_at: new Date().toISOString() });
       await expect(updateAssignmentStatusAction(id, 'in_progress')).resolves.toEqual({
-        error: 'Assignment not found',
+        error: 'not_found',
       });
     });
   });
@@ -143,7 +142,7 @@ describeIfRls('assignment status action on the real database', () => {
     const id = await assignment();
     await actAs(user());
     await expect(updateAssignmentStatusAction(id, 'in_progress')).resolves.toEqual({
-      error: 'Assignment not found',
+      error: 'not_found',
     });
     expect(await statusOf(id)).toBe('not_started');
   });
@@ -152,7 +151,7 @@ describeIfRls('assignment status action on the real database', () => {
     const id = await assignment();
     await actAs(parent);
     await expect(updateAssignmentStatusAction(id, 'in_progress')).resolves.toEqual({
-      error: 'You cannot change this assignment',
+      error: 'forbidden',
     });
     expect(await statusOf(id)).toBe('not_started');
   });
@@ -186,8 +185,8 @@ describeIfRls('assignment status action on the real database', () => {
   });
 
   it.each([
-    ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
-    ['a demo account', () => actAs(demoStudent), TEST_ACCOUNT_MUTATION_ERROR],
+    ['an anonymous visitor', async () => actAsAnonymous(), 'unauthorized'],
+    ['a demo account', () => actAs(demoStudent), 'demo_blocked'],
   ])('refuses %s', async (_who, signIn, error) => {
     const id = await assignment();
     await signIn();
