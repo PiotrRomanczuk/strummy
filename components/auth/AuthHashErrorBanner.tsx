@@ -1,13 +1,22 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { XCircle } from 'lucide-react';
 
+/** The invitation page reads the hash itself and has its own dead-link state. */
+const OWN_ERROR_SCREEN = '/accept-invitation';
+
 export function AuthHashErrorBanner() {
   const t = useTranslations('Auth');
+  const pathname = usePathname();
+  const hasOwnErrorScreen = pathname?.startsWith(OWN_ERROR_SCREEN) ?? false;
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // Not only hidden: the hash is left untouched too, because the page reads
+    // it (useAuthHashSession) and this banner would strip it first.
+    if (hasOwnErrorScreen) return;
     const hash = window.location.hash;
     if (!hash.includes('error=')) return;
 
@@ -28,9 +37,9 @@ export function AuthHashErrorBanner() {
 
     window.history.replaceState(null, '', window.location.pathname);
     if (msg) Promise.resolve().then(() => setMessage(msg));
-  }, [t]);
+  }, [t, hasOwnErrorScreen]);
 
-  if (!message) return null;
+  if (!message || hasOwnErrorScreen) return null;
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4">

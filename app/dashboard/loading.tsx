@@ -1,5 +1,5 @@
-import { CardGridSkeleton } from '@/components/ui/skeleton-screens';
+import { TeacherDashboardSkeleton } from '@/components/dashboard/teacher/TeacherDashboard.Skeleton';
 
 export default function DashboardLoading() {
-  return <CardGridSkeleton />;
+  return <TeacherDashboardSkeleton />;
 }

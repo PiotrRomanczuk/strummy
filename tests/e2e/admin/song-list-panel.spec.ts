@@ -45,7 +45,10 @@ test.describe('Songs List Panel (admin)', { tag: ['@admin', '@songs'] }, () => {
 
     await page.getByRole('link', { name: 'Open full page' }).click();
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 10_000 });
-    await expect(page.getByRole('link', { name: 'Edit song' })).toBeVisible({ timeout: 10_000 });
+    // The song page offers edit twice (header button and hero action): either one is the link.
+    await expect(page.getByRole('link', { name: 'Edit song' }).first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page.getByRole('button', { name: /want to learn/i })).toHaveCount(0);
   });
 });

@@ -8,6 +8,8 @@ import type { TeacherLeadStatus } from '@/schemas/TeacherLeadSchema';
 
 export const TEACHER_LEADS_PATH = '/dashboard/admin/teacher-leads';
 export const TEACHER_LEADS_PAGE_SIZE = 25;
+/** DataList grid: date, name, email, language, source, status, reply toggle. */
+export const TEACHER_LEADS_TEMPLATE = '150px 1fr 1.3fr 90px 110px 100px 150px';
 
 export const TEACHER_LEADS_FILTERS = ['all', 'unhandled'] as const;
 export type TeacherLeadsFilter = (typeof TEACHER_LEADS_FILTERS)[number];

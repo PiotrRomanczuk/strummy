@@ -1,13 +1,86 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import type { PlatformPulse } from '@/lib/services/admin-dashboard-queries';
 import type { AdminPlatform } from '@/lib/services/admin-platform-queries';
+import { cn } from '@/lib/utils';
 
 import { PulseDot, StringWaves } from '../DashboardPrimitives';
-import { eyebrow } from '../teacher/teacher-dashboard.styles';
-import { adminCard, rowRule } from './admin-dashboard.styles';
+import { adminCardClass, adminEyebrowClass } from './admin-card.styles';
 import { AdminServicesCard } from './AdminDashboard.Services';
+import { useHealthHeadline } from './useHealthHeadline';
 
-/** Phone top from the admin mobile mockup: verdict, compact pulse, at-risk, services grid. */
+type Metric = { v: string; l: string };
+
+/** Compact pulse: three numbers over the string waves. */
+const MobilePulse = ({ metrics }: { metrics: Metric[] }) => {
+  const t = useTranslations('AdminDashboard.pulse');
+  return (
+    <section className={cn(adminCardClass, 'relative overflow-hidden rounded-2xl px-[18px] py-4')}>
+      <StringWaves />
+      <div className="relative">
+        <div className="flex items-center gap-2">
+          <PulseDot color="var(--success)" size={6} />
+          <span className={cn(adminEyebrowClass, 'text-[var(--success)]')}>{t('title')}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2.5">
+          {metrics.map((m) => (
+            <div
+              key={m.l}
+              className="border-l border-[var(--rule)] pl-2.5 first:border-l-0 first:pl-0"
+            >
+              <div className="font-serif text-[22px] font-medium">{m.v}</div>
+              <div className={cn(adminEyebrowClass, 'mt-0.5')}>{m.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/** Up to four quiet students, the longest silence in red. */
+const MobileAtRisk = ({ platform }: { platform: AdminPlatform }) => {
+  const t = useTranslations('AdminDashboard.atRisk');
+  return (
+    <section className={cn(adminCardClass, 'px-4 py-3.5')}>
+      <div className={cn(adminEyebrowClass, 'mb-2 text-[var(--danger)]')}>
+        {t('count', { count: platform.atRiskCount })}
+      </div>
+      {platform.atRisk.slice(0, 4).map((s) => {
+        const days = s.daysQuiet ?? 0;
+        return (
+          <div
+            key={s.id}
+            className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-[var(--rule)] py-2 first:border-t"
+          >
+            <StudentInitials name={s.name} email={s.email} color={s.color} size={22} />
+            <div className="min-w-0">
+              <div className="truncate text-[12px] font-medium">{s.name ?? s.email}</div>
+              <div className="text-[11px] text-[var(--ink-3)]">{t('noPractice', { days })}</div>
+            </div>
+            <span
+              className={cn(
+                'font-mono text-[11px]',
+                days > 21 ? 'text-[var(--danger)]' : 'text-[var(--warn)]'
+              )}
+            >
+              {t('days', { days })}
+            </span>
+          </div>
+        );
+      })}
+    </section>
+  );
+};
+
+/**
+ * Phone top from the admin mobile mockup: the same verdict as the desktop greeting
+ * (from the service checks), compact pulse, at-risk, services grid.
+ */
 export const AdminMobileTop = ({
   platform,
   totals,
@@ -17,134 +90,31 @@ export const AdminMobileTop = ({
   totals: PlatformPulse;
   now: Date;
 }) => {
-  const { pulse, atRisk } = platform;
-  const date = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const t = useTranslations('AdminDashboard');
+  const format = useFormatter();
+  const { headline, tone } = useHealthHeadline();
+  const { pulse } = platform;
+  // Fixed zone: the server and the browser must print the same day.
+  const date = format.dateTime(now, { month: 'short', day: 'numeric', timeZone: 'Europe/Warsaw' });
   const metrics = [
-    { v: pulse.active30.toLocaleString(), l: 'Active 30d' },
-    { v: pulse.lessonsWeek.toLocaleString(), l: 'Lessons / wk' },
-    { v: totals.totalSongs.toLocaleString(), l: 'Songs' },
+    { v: format.number(pulse.active30), l: t('pulse.active30') },
+    { v: format.number(pulse.lessonsWeek), l: t('pulse.lessonsWeek') },
+    { v: format.number(totals.totalSongs), l: t('pulse.songs') },
   ];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
-      <div style={{ padding: '4px 4px 0' }}>
-        <div style={eyebrow}>Platform · {date}</div>
-        {/* The page heading on phones: the desktop greeting h1 is `hidden md:block`. */}
-        <h1
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 22,
-            fontWeight: 400,
-            margin: '2px 0 0',
-            letterSpacing: '-0.02em',
-          }}
-        >
-          <em style={{ color: 'var(--success)' }}>Healthy</em>
-          {platform.atRiskCount > 0 && ` · ${platform.atRiskCount} watch`}
-        </h1>
+    <div className="mb-3 flex flex-col gap-3">
+      <div className="px-1 pt-1">
+        <ListPageHeader
+          eyebrow={t('eyebrow', { date })}
+          title={headline}
+          titleClassName={tone === 'danger' ? 'text-[var(--danger)]' : undefined}
+        />
       </div>
-
-      <section
-        style={{
-          ...adminCard,
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: 16,
-          padding: '16px 18px',
-        }}
-      >
-        <StringWaves />
-        <div style={{ position: 'relative' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <PulseDot color="var(--success)" size={6} />
-            <span style={{ ...eyebrow, color: 'var(--success)' }}>Platform pulse</span>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: 10,
-              marginTop: 12,
-            }}
-          >
-            {metrics.map((m, i) => (
-              <div
-                key={m.l}
-                style={{
-                  borderLeft: i === 0 ? 'none' : '1px solid var(--rule)',
-                  paddingLeft: i === 0 ? 0 : 10,
-                }}
-              >
-                <div style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 500 }}>
-                  {m.v}
-                </div>
-                <div style={{ ...eyebrow, marginTop: 2 }}>{m.l}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {atRisk.length > 0 && (
-        <section style={{ ...adminCard, padding: '14px 16px' }}>
-          <div style={{ ...eyebrow, color: 'var(--danger)', marginBottom: 8 }}>
-            At risk · {platform.atRiskCount} students
-          </div>
-          {atRisk.slice(0, 4).map((s, i) => (
-            <div
-              key={s.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '24px minmax(0,1fr) auto',
-                gap: 10,
-                alignItems: 'center',
-                padding: '8px 0',
-                ...rowRule(i),
-              }}
-            >
-              <StudentInitials name={s.name} email={s.email} color={s.color} size={22} />
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {s.name ?? s.email}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>
-                  No practice · {s.daysQuiet} days
-                </div>
-              </div>
-              <span
-                style={{
-                  fontFamily: 'var(--mono)',
-                  fontSize: 11,
-                  color: (s.daysQuiet ?? 0) > 21 ? 'var(--danger)' : 'var(--warn)',
-                }}
-              >
-                {s.daysQuiet}d
-              </span>
-            </div>
-          ))}
-        </section>
-      )}
-
+      <MobilePulse metrics={metrics} />
+      {platform.atRisk.length > 0 && <MobileAtRisk platform={platform} />}
       <AdminServicesCard isCompact />
-
-      <div
-        style={{
-          textAlign: 'center',
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-          marginTop: 6,
-          letterSpacing: '.1em',
-        }}
-      >
-        COHORTS · AUDIT · INVITES
+      <div className="mt-1.5 text-center font-mono text-[11px] uppercase tracking-[.1em] text-[var(--ink-4)]">
+        {t('mobileSections')}
       </div>
     </div>
   );
