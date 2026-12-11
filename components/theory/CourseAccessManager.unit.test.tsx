@@ -30,20 +30,34 @@ const setup = () =>
 
 beforeEach(() => jest.clearAllMocks());
 
+// Radix Select needs these DOM APIs, which jsdom lacks.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+
+const chooseStudent = async (name: string) => {
+  await userEvent.click(screen.getByLabelText('Nadaj dostęp'));
+  await userEvent.click(await screen.findByRole('option', { name }));
+};
+
 describe('CourseAccessManager (pl)', () => {
   it('grants access to the chosen student and says so', async () => {
     mockGrant.mockResolvedValue({ success: true });
     setup();
-    await userEvent.selectOptions(screen.getByLabelText('Nadaj dostęp'), 'p-2');
+    await chooseStudent('Ola Zielińska');
     await userEvent.click(screen.getByRole('button', { name: 'Nadaj' }));
     expect(mockGrant).toHaveBeenCalledWith('c-1', ['p-2']);
     expect(await screen.findByText('Nadano dostęp: Ola Zielińska.')).toBeInTheDocument();
   });
 
-  it('offers only students without access and keeps "Nadaj" disabled until one is chosen', () => {
+  it('offers only students without access and keeps "Nadaj" disabled until one is chosen', async () => {
     setup();
-    expect(screen.queryByRole('option', { name: 'Anna Kowalska' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nadaj' })).toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Nadaj dostęp'));
+    expect(await screen.findByRole('option', { name: 'Ola Zielińska' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Anna Kowalska' })).not.toBeInTheDocument();
   });
 
   it('asks in the row before revoking, and can be cancelled', async () => {
@@ -68,7 +82,7 @@ describe('CourseAccessManager (pl)', () => {
   it('shows a fixed error message when the action fails or throws', async () => {
     mockGrant.mockResolvedValue({ success: false, error: 'db exploded' });
     setup();
-    await userEvent.selectOptions(screen.getByLabelText('Nadaj dostęp'), 'p-2');
+    await chooseStudent('Ola Zielińska');
     await userEvent.click(screen.getByRole('button', { name: 'Nadaj' }));
     expect(await screen.findByText('Nie udało się zmienić dostępu.')).toBeInTheDocument();
     expect(screen.queryByText('db exploded')).not.toBeInTheDocument();
