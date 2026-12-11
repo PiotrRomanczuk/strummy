@@ -6,6 +6,7 @@
  */
 import { updateProfileNameAction, updateLocaleAction } from './profile-settings';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { __setMockLocale } from '@/lib/testing/__mocks__/next-intl-server';
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
@@ -58,8 +59,40 @@ describe('updateProfileNameAction', () => {
   it('rejects an empty name before looking at the session', async () => {
     signedOut();
     const result = await updateProfileNameAction({}, form('   '));
-    expect(result).toEqual({ error: 'Name is required' });
+    expect(result).toEqual({
+      error: 'Name is required',
+      fieldErrors: { full_name: 'Name is required' },
+    });
     expect(mockRoles).not.toHaveBeenCalled();
+  });
+
+  it('names every field that failed, with a translated message', async () => {
+    signedOut();
+    const data = form('Ada Lovelace');
+    data.set('phone', 'not a phone');
+    data.set('avatar_url', 'not-a-url');
+    const result = await updateProfileNameAction({}, data);
+    expect(result.fieldErrors).toEqual({
+      phone: 'Valid phone number required',
+      avatar_url: 'Enter a valid URL',
+    });
+    expect(result.error).toBe('Valid phone number required');
+    expect(mockRoles).not.toHaveBeenCalled();
+  });
+
+  it('words the refusals in Polish when the language is Polish', async () => {
+    __setMockLocale('pl');
+    try {
+      signedOut();
+      expect(await updateProfileNameAction({}, form('Ada Lovelace'))).toEqual({
+        error: 'Nie jesteś zalogowany.',
+      });
+      expect(await updateProfileNameAction({}, form(' '))).toMatchObject({
+        error: 'Podaj imię i nazwisko',
+      });
+    } finally {
+      __setMockLocale('en');
+    }
   });
 });
 
