@@ -1,11 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import { requestAccountDeletion, cancelAccountDeletion } from '@/app/actions/account';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
-import { Card, CardHeader } from './Settings.Card';
+import { SettingsCard } from './Settings.Card';
 
 type Props = {
   deletionScheduledFor: string | null;
@@ -13,15 +26,12 @@ type Props = {
 
 export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
   const t = useTranslations('Settings');
+  const format = useFormatter();
   const [scheduledFor, setScheduledFor] = useState(deletionScheduledFor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleDelete = async () => {
-    if (!confirm(t('dangerZoneDeleteConfirm'))) {
-      return;
-    }
-
     setLoading(true);
     setError(null);
     const result = await requestAccountDeletion();
@@ -54,67 +64,59 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
   };
 
   return (
-    <Card>
-      <CardHeader eyebrow={t('dangerZoneCardEyebrow')} title={t('dangerZoneCardTitle')} />
-      <div style={{ padding: '18px 24px 24px' }}>
+    <SettingsCard
+      eyebrow={t('dangerZoneCardEyebrow')}
+      title={t('dangerZoneCardTitle')}
+      tone="danger"
+    >
+      <div className="space-y-3 px-[18px] py-4">
         {scheduledFor ? (
           <>
-            <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55, marginBottom: 14 }}>
-              {t('dangerZoneScheduledMessage', {
-                date: new Date(scheduledFor).toLocaleDateString('en-US'),
-              })}
-            </p>
-            <button
-              className="max-md:min-h-11"
-              type="button"
-              onClick={handleCancel}
-              disabled={loading}
-              style={{
-                padding: '9px 16px',
-                borderRadius: 6,
-                border: '1px solid var(--rule)',
-                background: 'var(--paper)',
-                color: 'var(--ink)',
-                fontSize: 13,
-                cursor: loading ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {loading ? t('dangerZoneCancellingButton') : t('dangerZoneCancelButton')}
-            </button>
+            <Alert variant="destructive">
+              <AlertDescription className="text-[var(--ink-2)]">
+                {t('dangerZoneScheduledMessage', {
+                  date: format.dateTime(new Date(scheduledFor), { dateStyle: 'long' }),
+                })}
+              </AlertDescription>
+            </Alert>
+            <div className="flex justify-end">
+              <Button type="button" variant="secondary" onClick={handleCancel} disabled={loading}>
+                {loading ? t('dangerZoneCancellingButton') : t('dangerZoneCancelButton')}
+              </Button>
+            </div>
           </>
         ) : (
-          <>
-            <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55, marginBottom: 14 }}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <p className="m-0 flex-1 text-[13px] leading-relaxed text-[var(--ink-3)]">
               {t('dangerZoneDescription')}
             </p>
-            <button
-              className="max-md:min-h-11"
-              type="button"
-              onClick={handleDelete}
-              disabled={loading}
-              style={{
-                padding: '9px 16px',
-                borderRadius: 6,
-                border: '1px solid var(--destructive, #c0392b)',
-                background: 'transparent',
-                color: 'var(--destructive, #c0392b)',
-                fontSize: 13,
-                cursor: loading ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {loading ? t('dangerZoneDeletingButton') : t('dangerZoneDeleteButton')}
-            </button>
-          </>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="destructive-outline" disabled={loading}>
+                  {loading ? t('dangerZoneDeletingButton') : t('dangerZoneDeleteButton')}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('dangerZoneDialogTitle')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('dangerZoneDeleteConfirm')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('dangerZoneDialogCancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>
+                    {t('dangerZoneDeleteButton')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         )}
         {error && (
-          <p
-            style={{ fontSize: 12, color: 'var(--destructive, #c0392b)', marginTop: 10 }}
-            role="alert"
-          >
+          <p role="alert" className="m-0 text-xs text-[var(--danger)]">
             {error}
           </p>
         )}
       </div>
-    </Card>
+    </SettingsCard>
   );
 };

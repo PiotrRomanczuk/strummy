@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { Settings } from '@/components/settings/Settings';
 import { IntegrationsSection } from '@/components/settings/IntegrationsSection';
 import { SettingsShell, type SettingsTab } from '@/components/settings/Settings.Shell';
+import { rolesOf } from '@/components/settings/settings.helpers';
 import { getTranslations } from 'next-intl/server';
 import { ApiKeyManager } from '@/components/settings/ApiKeyManager';
 import { BillingSettings } from '@/components/settings/billing/BillingSettings';
@@ -35,21 +36,13 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
-const roleLabelFrom = (isAdmin: boolean, isTeacher: boolean, isStudent: boolean): string => {
-  const roles: string[] = [];
-  if (isAdmin) roles.push('Admin');
-  if (isTeacher) roles.push('Teacher');
-  if (isStudent) roles.push('Student');
-  return roles.length > 0 ? roles.join(' · ') : 'No role assigned';
-};
-
 export default async function SettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab } = await searchParams;
-  const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/settings');
   }
@@ -111,7 +104,12 @@ export default async function SettingsPage({
             fullName={(data?.full_name as string) ?? null}
             phone={(data?.phone as string) ?? null}
             avatarUrl={(data?.avatar_url as string) ?? null}
-            roleLabel={roleLabelFrom(isAdmin, isTeacher, isStudent)}
+            roles={rolesOf({
+              teacher: isTeacher,
+              admin: isAdmin,
+              student: isStudent,
+              parent: isParent,
+            })}
             deletionScheduledFor={deletionScheduledFor}
           />
         )}
