@@ -8,7 +8,6 @@ import { StepAbout } from './steps/StepAbout';
 import { StepDone } from './steps/StepDone';
 import { StepJourney } from './steps/StepJourney';
 import { StepRole } from './steps/StepRole';
-import { StepSchedule } from './steps/StepSchedule';
 import { StepStudio } from './steps/StepStudio';
 
 type Props = {
@@ -61,10 +60,8 @@ export const OnboardingSteps = ({ wizard, stepKey, firstName, progress }: Props)
           onToggleTeaches={wizard.toggleTeaches}
         />
       );
-    case 'schedule':
-      return <StepSchedule eyebrow={eyebrow} />;
     case 'done':
-      return <StepDone role={wizard.role} firstName={firstName} />;
+      return <StepDone firstName={firstName} />;
     default:
       return null;
   }

@@ -4827,7 +4827,7 @@
     "railRoleNone": "Getting started",
     "railTitle": "Let's get you <em>set up</em>.",
     "railSubStudent": "Three minutes. We'll have you practising in no time.",
-    "railSubTeacher": "Three minutes. We'll have you teaching in no time.",
+    "railSubTeacher": "Three minutes and your teacher account request is sent.",
     "railProgress": "Step {current} of {total} · about {minutes} min left",
     "stepEyebrow": "Step {current} of {total}",
     "steps": {
@@ -4849,11 +4849,7 @@
       },
       "studio": {
         "title": "Your studio",
-        "sub": "Name, location, branding"
-      },
-      "schedule": {
-        "title": "Schedule first lesson",
-        "sub": "Pick a time"
+        "sub": "Name, place, what you teach"
       },
       "doneStudent": {
         "title": "Done",
@@ -4862,6 +4858,13 @@
       "doneTeacher": {
         "title": "Done",
         "sub": "Request sent for approval"
+      },
+      "questions": {
+        "title": "A few questions",
+        "sub": "They depend on your role"
+      },
+      "doneNeutral": {
+        "title": "Done"
       }
     },
     "journey": {
@@ -4941,23 +4944,85 @@
       "title": "You're all set, {name}.",
       "titleNoName": "You're all set, there.",
       "copyStudent": "Your profile is ready. Your first lesson plan is waiting on your dashboard.",
-      "copyTeacher": "Your request is in. An admin approves every teacher account and will get in touch with you.",
       "cta": "Go to dashboard"
     },
     "role": {
       "eyebrow": "One last thing",
       "title": "How will you use",
-      "sub": "Pick the role that best matches you. Parents are invited by their child's teacher.",
+      "sub": "Pick the role that best matches you.",
       "teacherTitle": "I teach guitar",
       "teacherSub": "Request a teacher account. An admin approves it before you can run lessons and see students.",
       "studentTitle": "I take lessons",
-      "studentSub": "Practice, track progress, receive assignments, see your repertoire."
+      "studentSub": "Practice, track progress, receive assignments, see your repertoire.",
+      "warning": "You cannot change your role on your own later. If you pick the wrong one, write to the administrator."
     },
     "pending": {
       "eyebrow": "Awaiting approval",
       "title": "Your teacher account is waiting for approval",
-      "body": "We saved your studio details. An admin reviews every teacher account before it can see students and will get in touch with you. If you came here to take lessons, ask your teacher to invite you instead.",
-      "signOut": "Sign out"
+      "body": "We saved your studio details. An admin reviews every teacher account before it can see students and will get in touch with you.",
+      "signOut": "Sign out",
+      "footer": "Want to take lessons? Ask your teacher to invite you."
+    },
+    "railSubNone": "This takes about three minutes.",
+    "about": {
+      "title": "About you.",
+      "sub": "Just the basics. Students will see you under this name.",
+      "nameLabel": "Your name",
+      "required": "required",
+      "namePlaceholder": "e.g. Anna Nowak",
+      "instrumentLabel": "Main instrument",
+      "instrumentDefault": "Guitar",
+      "yearsLabel": "Years teaching",
+      "optional": "optional",
+      "yearsPlaceholder": "e.g. 8",
+      "guitarsLabel": "What do you play?",
+      "guitarsHint": "optional"
+    },
+    "studio": {
+      "title": "Tell us about your studio.",
+      "sub": "This is how students will see you. You can change any of it later.",
+      "nameLabel": "Studio name",
+      "required": "required",
+      "namePlaceholder": "e.g. Warsaw Guitar",
+      "taglineLabel": "Tagline",
+      "optional": "optional",
+      "taglinePlaceholder": "e.g. Lessons for adults",
+      "cityLabel": "City",
+      "cityPlaceholder": "e.g. Warsaw",
+      "timezoneLabel": "Timezone",
+      "teachesLabel": "What do you teach?",
+      "teachesHint": "pick all that apply",
+      "lengthLabel": "Default lesson length",
+      "minutesUnit": "min",
+      "preview": "Live preview",
+      "previewName": "Your studio name",
+      "previewMeta": "Lesson {minutes} min"
+    },
+    "teaches": {
+      "acoustic": "Acoustic",
+      "electric": "Electric",
+      "classical": "Classical",
+      "bass": "Bass",
+      "ukulele": "Ukulele",
+      "theory": "Theory",
+      "songwriting": "Songwriting"
+    },
+    "timezones": {
+      "Europe_Warsaw": "Europe/Warsaw",
+      "Europe_London": "Europe/London",
+      "Europe_Dublin": "Europe/Dublin",
+      "Europe_Berlin": "Europe/Berlin",
+      "Europe_Paris": "Europe/Paris",
+      "Europe_Prague": "Europe/Prague",
+      "Europe_Vilnius": "Europe/Vilnius",
+      "Europe_Kyiv": "Europe/Kyiv",
+      "America_New_York": "America/New York",
+      "America_Chicago": "America/Chicago",
+      "America_Denver": "America/Denver",
+      "America_Los_Angeles": "America/Los Angeles",
+      "America_Toronto": "America/Toronto",
+      "Australia_Sydney": "Australia/Sydney",
+      "UTC": "UTC"
     }
   },
   "StatusBadge": {

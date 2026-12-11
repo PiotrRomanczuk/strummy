@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
 
 import { saveOnboarding } from '@/app/actions/onboarding';
 import type {
@@ -62,13 +63,17 @@ export function useOnboarding({
   lockedRole,
   initialSkillLevel,
 }: UseOnboardingOptions = {}): OnboardingWizard {
+  const t = useTranslations('Onboarding');
   const [role, setRole] = useState<OnboardingRole | null>(lockedRole ?? null);
   const [step, setStep] = useState(0);
   const [student, setStudentState] = useState<StudentJourneyData>(() => ({
     ...DEFAULT_STUDENT,
     skillLevel: initialSkillLevel ?? DEFAULT_STUDENT.skillLevel,
   }));
-  const [teacher, setTeacherState] = useState<TeacherStudioData>(DEFAULT_TEACHER);
+  const [teacher, setTeacherState] = useState<TeacherStudioData>(() => ({
+    ...DEFAULT_TEACHER,
+    instrument: t('about.instrumentDefault'),
+  }));
   const [error, setError] = useState<SaveErrorKey | null>(null);
   const [isSaving, startSaving] = useTransition();
 

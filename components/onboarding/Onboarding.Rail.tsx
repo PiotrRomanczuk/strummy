@@ -14,9 +14,18 @@ import { estimateMinutesLeft, type WizardProgress } from './onboarding.helpers';
 const roleLabelKey = (role: OnboardingRole | null) =>
   role === 'teacher' ? 'railRoleTeacher' : role === 'student' ? 'railRoleStudent' : 'railRoleNone';
 
-/** The last step reads differently per path, so `done` has two message keys. */
-const stepMessageKey = (key: string, role: OnboardingRole | null): string =>
-  key === 'done' ? (role === 'teacher' ? 'doneTeacher' : 'doneStudent') : key;
+/**
+ * The last step reads differently per path, so `done` has three message keys.
+ * Until a role is picked the rail stays neutral (design 2a): the questions
+ * after the role step depend on it, so they are one "a few questions" step.
+ */
+const stepMessageKey = (key: string, role: OnboardingRole | null): string => {
+  if (role === null) return key === 'role' ? key : key === 'done' ? 'doneNeutral' : 'questions';
+  return key === 'done' ? (role === 'teacher' ? 'doneTeacher' : 'doneStudent') : key;
+};
+
+const railSubKey = (role: OnboardingRole | null) =>
+  role === 'teacher' ? 'railSubTeacher' : role === 'student' ? 'railSubStudent' : 'railSubNone';
 
 const BrandLogo = () => (
   <span className="flex items-center gap-2.5">
@@ -81,9 +90,11 @@ const StepList = ({
               >
                 {t(`steps.${messageKey}.title`)}
               </span>
-              <span className="mt-0.5 block text-[11px] text-[var(--ink-4)]">
-                {t(`steps.${messageKey}.sub`)}
-              </span>
+              {t.has(`steps.${messageKey}.sub`) && (
+                <span className="mt-0.5 block text-[11px] text-[var(--ink-4)]">
+                  {t(`steps.${messageKey}.sub`)}
+                </span>
+              )}
             </span>
           </li>
         );
@@ -143,9 +154,7 @@ export const OnboardingRail = ({
             em: (chunks) => <em className="italic text-[var(--gold-2)]">{chunks}</em>,
           })}
         </h2>
-        <p className="m-0 text-[13px] leading-normal text-[var(--ink-3)]">
-          {t(role === 'student' ? 'railSubStudent' : 'railSubTeacher')}
-        </p>
+        <p className="m-0 text-[13px] leading-normal text-[var(--ink-3)]">{t(railSubKey(role))}</p>
         <div className="mt-[26px] flex flex-1 flex-col">
           <StepList progress={progress} role={role} />
         </div>
