@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { AVATAR_COLORS } from '@/schemas/StudentIntakeSchema';
 import type {
@@ -9,7 +10,11 @@ import type {
   StudentFieldErrors,
   StudentFormValues,
 } from './student-fields.shared';
-import { studentIntakePayload, trimmedOrUndefined } from './student-fields.helpers';
+import {
+  studentIntakePayload,
+  trimmedOrUndefined,
+  validateStudentIntake,
+} from './student-fields.helpers';
 
 const DEFAULT_VALUES: StudentFormValues = {
   fullName: '',
@@ -32,6 +37,7 @@ const DEFAULT_VALUES: StudentFormValues = {
 /** Owns the full "Add student" form state, validation, and submit. */
 export function useCreateStudentForm() {
   const router = useRouter();
+  const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(DEFAULT_VALUES);
   const [errors, setErrors] = useState<StudentFieldErrors>({});
   const [error, setError] = useState('');
@@ -62,12 +68,10 @@ export function useCreateStudentForm() {
       e.preventDefault();
       // Already saved: a second submit would create a duplicate student.
       if (inviteFailedFor) return;
-      const nextErrors: StudentFieldErrors = {};
-      if (!values.fullName.trim()) nextErrors.fullName = 'Full name is required.';
-      if (!values.skillLevel) nextErrors.skillLevel = 'Level is required.';
+      const nextErrors = validateStudentIntake(values, t);
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors);
-        setError('Please fix the highlighted fields.');
+        setError(t('createFormErrorFix'));
         return;
       }
       setError('');
@@ -84,7 +88,7 @@ export function useCreateStudentForm() {
             inviteSent?: boolean;
             linkError?: string;
           };
-          if (!res.ok) throw new Error(body.error ?? 'Failed to create student');
+          if (!res.ok) throw new Error(body.error ?? 'create failed');
           // Created but not linked: the teacher could not open the profile.
           if (body.linkError) throw new Error(body.linkError);
           // The student exists either way; a failed invite must not look like
@@ -94,12 +98,13 @@ export function useCreateStudentForm() {
             return;
           }
           router.push(`/dashboard/users/${body.id}`);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'Failed to create student');
+        } catch {
+          // The API's own text is English and not for display; show the Polish one.
+          setError(t('createFormErrorSaveFailed'));
         }
       });
     },
-    [values, buildPayload, router, inviteFailedFor]
+    [values, buildPayload, router, inviteFailedFor, t]
   );
 
   const previewName = useMemo(() => values.fullName.trim(), [values.fullName]);
