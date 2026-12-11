@@ -2228,7 +2228,7 @@
     "title": "What you play today, and what's next",
     "titleStaff": "Chord map: {name}",
     "lead": "Shapes come from {songs, plural, one {# song} other {# songs}} in lessons and repertoire. Click a shape to see what would change — nothing is saved.",
-    "leadNoSongs": "No song with written chords has come up in lessons yet. Mark the shapes you know and the map counts the rest.",
+    "leadNoSongs": "We have no songs from your lessons yet. Click the shapes you know to see what you could play.",
     "playableLabel": "{count, plural, one {song you can play today} other {songs you can play today}}",
     "summaryLine": "you know {known, plural, one {# shape} other {# shapes}} · {total} in the catalogue",
     "whatIf": "You're trying “what if” — these changes are not saved.",
@@ -2245,7 +2245,23 @@
     "songsPlayable": "Playable today",
     "songsUnlocked": "{shape} opens",
     "songsEmpty": "Nothing yet — start with a shape from the ranking.",
-    "showAll": "Show all ({count})"
+    "showAll": "Show all ({count})",
+    "backStudent": "← Repertoire",
+    "backStaff": "← {name}",
+    "shareLine": "{share} of the catalogue",
+    "staff": {
+      "lead": "Shapes come from {songs, plural, one {# song} other {# songs}} in the student's lessons and repertoire. Click a shape to see what would change — nothing is saved.",
+      "leadNoSongs": "The student has no lesson songs yet. Click the shapes they know to see what they could play.",
+      "playableLabel": "{count, plural, one {song they can play today} other {songs they can play today}}",
+      "summaryLine": "knows {known, plural, one {# shape} other {# shapes}} · {total} in the catalogue",
+      "whatIf": "This is a “what if” preview — these changes are not saved.",
+      "nextHint": "How many songs open up when the student learns one new shape.",
+      "tileKnown": "known",
+      "tileWhatIf": "known (what if)",
+      "songsPlayable": "Playable today",
+      "songsEmpty": "Nothing yet — start with a shape from the ranking."
+    },
+    "tileWhatIf": "known (what if)"
   },
   "Repertoire": {
     "pageTitle": "Repertoire",
