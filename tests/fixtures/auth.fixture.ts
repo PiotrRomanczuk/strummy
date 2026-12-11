@@ -14,13 +14,6 @@ import {
 import { isDeployedRun } from '../helpers/deployed-target';
 
 /**
- * Decode the expires_at timestamp from a Supabase SSR auth cookie.
- * Supports both split-cookie format (sb-*-auth-token.0) and single-cookie
- * format (sb-*-auth-token), which depends on the Supabase SSR version and
- * session payload size.
- * Returns null if the file is missing, malformed, or doesn't contain a token.
- */
-/**
  * Reuse a cached session only while its access token has this long left.
  *
  * It must cover the token-refresh margin of `@supabase/auth-js` (90 s:
@@ -35,6 +28,13 @@ import { isDeployedRun } from '../helpers/deployed-target';
  */
 const SESSION_REUSE_MARGIN_SEC = 10 * 60;
 
+/**
+ * Decode the expires_at timestamp from a Supabase SSR auth cookie.
+ * Supports both split-cookie format (sb-*-auth-token.0) and single-cookie
+ * format (sb-*-auth-token), which depends on the Supabase SSR version and
+ * session payload size.
+ * Returns null if the file is missing, malformed, or doesn't contain a token.
+ */
 function getSessionExpiresAt(storagePath: string): number | null {
   try {
     const data = JSON.parse(fs.readFileSync(storagePath, 'utf-8'));
