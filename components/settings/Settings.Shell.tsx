@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { cn } from '@/lib/utils';
+
 export type SettingsTab = 'profile' | 'notifications' | 'billing' | 'integrations' | 'apiKeys';
 
 const TAB_HREF: Record<SettingsTab, string> = {
@@ -19,56 +22,46 @@ const TAB_KEY: Record<SettingsTab, string> = {
   apiKeys: 'tabApiKeys',
 };
 
+/** Tabs every signed-in user sees; the rest are studio-operator tools (teachers/admins). */
+const MEMBER_TABS: SettingsTab[] = ['profile', 'notifications'];
+const OPERATOR_TABS: SettingsTab[] = ['billing', 'integrations', 'apiKeys'];
+
 type Props = {
   active: SettingsTab;
   /** Payments, integrations and API keys are studio-operator tools (teachers/admins). */
   showOperatorTabs: boolean;
+  /** Line under the page heading; each tab says what it is for. */
   sub?: string;
+  /** The tab's own content: one or more `SettingsCard`s (or anything else). */
   children: ReactNode;
 };
 
-/** Claude Design settings: "Account · Settings" rail on the left, the tab's page on the right. */
+/**
+ * Frame of every settings tab (design v2 "Ustawienia", 1a/1f): the tab rail on
+ * the left (a scrolling strip above the content below 860 px), then the page
+ * heading and whatever the tab hands in as `children`. A tab brings its own
+ * content; the shell only draws the rail and the heading.
+ */
 export async function SettingsShell({ active, showOperatorTabs, sub, children }: Props) {
   const t = await getTranslations('Settings');
-  const tabs: SettingsTab[] = showOperatorTabs
-    ? ['profile', 'notifications', 'billing', 'integrations', 'apiKeys']
-    : ['profile', 'notifications'];
+  const tabs = showOperatorTabs ? [...MEMBER_TABS, ...OPERATOR_TABS] : MEMBER_TABS;
   const title = t(TAB_KEY[active]);
 
   return (
-    <div
-      className="ui-settings"
-      style={{ background: 'var(--ivory)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.4 }}
-    >
-      <nav className="ui-settings-rail" aria-label={t('railTitle')}>
-        <div className="ui-settings-rail-head">
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-4)',
-              textTransform: 'uppercase',
-              letterSpacing: '.14em',
-              marginBottom: 4,
-              paddingLeft: 10,
-            }}
-          >
+    <div className="grid min-h-[calc(100dvh-56px)] grid-cols-1 content-start bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)] min-[860px]:grid-cols-[210px_minmax(0,1fr)] min-[860px]:items-start min-[860px]:gap-8 min-[860px]:px-10 min-[860px]:py-8">
+      <nav
+        aria-label={t('railTitle')}
+        className="border-b border-[var(--rule)] px-3 pt-3 pb-2 min-[860px]:border-b-0 min-[860px]:p-0"
+      >
+        <div className="hidden min-[860px]:block">
+          <div className="font-[family-name:var(--mono)] text-[11px] tracking-[0.14em] text-[var(--ink-4)] uppercase">
             {t('railEyebrow')}
           </div>
-          <h2
-            style={{
-              margin: '0 0 22px',
-              padding: '0 10px',
-              fontFamily: 'var(--serif)',
-              fontWeight: 400,
-              fontSize: 28,
-              letterSpacing: '-0.02em',
-            }}
-          >
+          <h2 className="m-0 mt-1 mb-4 font-[family-name:var(--serif)] text-[28px] font-normal tracking-[-0.02em]">
             {t('railTitle')}
           </h2>
         </div>
-        <div className="ui-settings-tabs">
+        <div className="flex gap-1.5 overflow-x-auto min-[860px]:grid min-[860px]:gap-0.5 min-[860px]:overflow-visible">
           {tabs.map((tab) => {
             const isActive = tab === active;
             return (
@@ -76,74 +69,28 @@ export async function SettingsShell({ active, showOperatorTabs, sub, children }:
                 key={tab}
                 href={TAB_HREF[tab]}
                 aria-current={isActive ? 'page' : undefined}
-                className="ui-settings-tab"
-                style={{
-                  background: isActive ? 'var(--card)' : 'transparent',
-                  border: `1px solid ${isActive ? 'var(--rule)' : 'transparent'}`,
-                }}
+                className={cn(
+                  'block shrink-0 rounded-lg px-3 py-2.5 whitespace-nowrap text-[var(--ink-2)] no-underline transition-colors hover:bg-[var(--gold-tint)]/60 max-md:min-h-11',
+                  isActive &&
+                    'bg-[var(--gold-tint)] text-[var(--ink)] shadow-[inset_0_-2px_0_var(--gold)] min-[860px]:shadow-[inset_2px_0_0_var(--gold)]'
+                )}
               >
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: isActive ? 500 : 400,
-                    color: isActive ? 'var(--ink)' : 'var(--ink-2)',
-                  }}
-                >
-                  {t(TAB_KEY[tab])}
-                </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--ink-4)',
-                    fontFamily: 'var(--mono)',
-                    marginTop: 2,
-                  }}
-                >
+                <span className="block text-sm font-medium">{t(TAB_KEY[tab])}</span>
+                <span className="mt-px hidden text-xs text-[var(--ink-4)] min-[860px]:block">
                   {t(`${TAB_KEY[tab]}Sub`)}
-                </div>
+                </span>
               </Link>
             );
           })}
         </div>
       </nav>
 
-      <div className="ui-settings-content">
-        <div style={{ marginBottom: 24 }}>
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-4)',
-              textTransform: 'uppercase',
-              letterSpacing: '.16em',
-            }}
-          >
+      <div className="min-w-0 px-4 pt-5 pb-12 min-[860px]:p-0">
+        <div className="mb-6">
+          <div className="font-[family-name:var(--mono)] text-[11px] tracking-[0.16em] text-[var(--ink-4)] uppercase">
             {t('headerEyebrow', { tab: title })}
           </div>
-          <h1
-            style={{
-              margin: '4px 0 8px',
-              fontFamily: 'var(--serif)',
-              fontWeight: 400,
-              fontSize: 38,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {title}
-          </h1>
-          {sub && (
-            <p
-              style={{
-                margin: 0,
-                fontSize: 14,
-                color: 'var(--ink-3)',
-                lineHeight: 1.55,
-                maxWidth: 680,
-              }}
-            >
-              {sub}
-            </p>
-          )}
+          <ListPageHeader title={title} subtitle={sub} />
         </div>
         {children}
       </div>

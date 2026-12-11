@@ -11,7 +11,10 @@ import { NotificationPreference, NotificationType } from '@/types/notifications'
 interface UseNotificationPreferencesReturn {
   preferences: NotificationPreference[];
   isLoading: boolean;
-  error: string | null;
+  /** The list could not be loaded (the view shows a retry, in its own language). */
+  loadFailed: boolean;
+  /** The last change was refused and has been reverted. */
+  saveFailed: boolean;
   togglePreference: (type: NotificationType, enabled: boolean) => Promise<void>;
   toggleAll: (enabled: boolean) => Promise<void>;
   refresh: () => Promise<void>;
@@ -30,14 +33,14 @@ interface UseNotificationPreferencesReturn {
 function usePreferencesLoad(profileId: string) {
   const [preferences, setPreferences] = useState<NotificationPreference[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const latestRequest = useRef(0);
 
   const fetchPreferences = useCallback(async () => {
     const request = ++latestRequest.current;
     const isCurrent = () => request === latestRequest.current;
     setIsLoading(true);
-    setError(null);
+    setLoadFailed(false);
 
     try {
       const result = await getUserNotificationPreferences(profileId);
@@ -46,11 +49,11 @@ function usePreferencesLoad(profileId: string) {
       if (result.success && result.data) {
         setPreferences(result.data);
       } else {
-        setError(result.error || 'Failed to load preferences');
+        setLoadFailed(true);
       }
-    } catch (err) {
+    } catch {
       if (!isCurrent()) return;
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setLoadFailed(true);
     } finally {
       if (isCurrent()) setIsLoading(false);
     }
@@ -74,26 +77,20 @@ function usePreferencesLoad(profileId: string) {
     preferences,
     setPreferences,
     isLoading,
-    error,
-    setError,
+    loadFailed,
     fetchPreferences,
     invalidateLoads,
   };
 }
 
 export function useNotificationPreferences(profileId: string): UseNotificationPreferencesReturn {
-  const {
-    preferences,
-    setPreferences,
-    isLoading,
-    error,
-    setError,
-    fetchPreferences,
-    invalidateLoads,
-  } = usePreferencesLoad(profileId);
+  const { preferences, setPreferences, isLoading, loadFailed, fetchPreferences, invalidateLoads } =
+    usePreferencesLoad(profileId);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const togglePreference = async (type: NotificationType, enabled: boolean) => {
     invalidateLoads();
+    setSaveFailed(false);
     // Optimistic update
     setPreferences((prev) =>
       prev.map((p) => (p.notification_type === type ? { ...p, enabled } : p))
@@ -107,19 +104,20 @@ export function useNotificationPreferences(profileId: string): UseNotificationPr
         setPreferences((prev) =>
           prev.map((p) => (p.notification_type === type ? { ...p, enabled: !enabled } : p))
         );
-        setError(result.error || 'Failed to update preference');
+        setSaveFailed(true);
       }
-    } catch (err) {
+    } catch {
       // Revert on error
       setPreferences((prev) =>
         prev.map((p) => (p.notification_type === type ? { ...p, enabled: !enabled } : p))
       );
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setSaveFailed(true);
     }
   };
 
   const toggleAll = async (enabled: boolean) => {
     invalidateLoads();
+    setSaveFailed(false);
     // Optimistic update
     const previousPreferences = [...preferences];
     setPreferences((prev) => prev.map((p) => ({ ...p, enabled })));
@@ -130,12 +128,12 @@ export function useNotificationPreferences(profileId: string): UseNotificationPr
       if (!result.success) {
         // Revert on error
         setPreferences(previousPreferences);
-        setError(result.error || 'Failed to update preferences');
+        setSaveFailed(true);
       }
-    } catch (err) {
+    } catch {
       // Revert on error
       setPreferences(previousPreferences);
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setSaveFailed(true);
     }
   };
 
@@ -146,7 +144,8 @@ export function useNotificationPreferences(profileId: string): UseNotificationPr
   return {
     preferences,
     isLoading,
-    error,
+    loadFailed,
+    saveFailed,
     togglePreference,
     toggleAll,
     refresh,
