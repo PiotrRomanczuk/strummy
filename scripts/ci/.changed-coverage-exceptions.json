@@ -11,6 +11,7 @@
     "lib/services/assignments-list-db.ts": "Covered 98% (lines) by lib/services/assignments-list-db.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
     "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters.",
     "app/actions/tasks.ts": "Covered 90% (lines) by app/actions/tasks.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
-    "lib/cron/cron-runs.ts": "Reads and writes cron_runs only; tested on the real dev database in lib/cron/cron-runs.rls.test.ts (98% lines, including the error paths) and locked at 95% in jest.config.rls.ts. No Supabase stub for a query module."
+    "lib/cron/cron-runs.ts": "Reads and writes cron_runs only; tested on the real dev database in lib/cron/cron-runs.rls.test.ts (98% lines, including the error paths) and locked at 95% in jest.config.rls.ts. No Supabase stub for a query module.",
+    "app/actions/assignment-status.ts": "Tested on the dev database in app/actions/__tests__/assignment-status.rls.test.ts (93% lines there), locked at 90% in jest.config.rls.ts; no Supabase mock for a server action that writes."
   }
 }
