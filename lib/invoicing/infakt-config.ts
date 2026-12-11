@@ -1,10 +1,17 @@
 import { z } from 'zod';
 
-export const INFAKT_PRODUCTION_URL = 'https://api.infakt.pl/api/v3';
-export const INFAKT_SANDBOX_URL = 'https://api.sandbox-infakt.pl/api/v3';
+/** Base addresses as docs.infakt.pl gives them (the older `/api/v3` form also answers). */
+export const INFAKT_PRODUCTION_URL = 'https://api.infakt.pl/v3';
+export const INFAKT_SANDBOX_URL = 'https://api.sandbox-infakt.pl/v3';
 
 /** inFakt tax symbols; `zw` is the exemption and needs a reason id. */
 const vatRateSchema = z.enum(['23', '8', '5', '0', 'zw', 'np']);
+
+/**
+ * `transfer` is the real setting: the quick-payment link needs it, and it needs
+ * a bank account on the inFakt account. `cash` exists for a sandbox without one.
+ */
+export const INFAKT_PAYMENT_METHODS = ['transfer', 'cash'] as const;
 
 export const infaktConfigSchema = z
   .object({
@@ -15,6 +22,7 @@ export const infaktConfigSchema = z
     /** Id from GET /vat_exemptions.json; required when vatRate is `zw`. */
     exemptionReasonId: z.number().int().positive().optional(),
     paymentTermDays: z.number().int().min(0).max(365).default(7),
+    paymentMethod: z.enum(INFAKT_PAYMENT_METHODS).default('transfer'),
   })
   .refine((config) => config.vatRate !== 'zw' || config.exemptionReasonId !== undefined, {
     message: 'exemptionReasonId is required when vatRate is "zw"',

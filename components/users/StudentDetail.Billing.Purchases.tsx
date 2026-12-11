@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { cancelPackagePurchase, markPackagePurchasePaid } from '@/app/actions/billing-purchases';
+import { StudentBillingInvoice } from '@/components/billing/invoice/StudentBillingInvoice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
@@ -52,6 +53,7 @@ export const StudentBillingPurchases = ({ purchases }: Props) => {
                   purchase.paidAt &&
                   ` · ${t('paidOn', { date: date(purchase.paidAt) })}`}
               </p>
+              <StudentBillingInvoice purchase={purchase} />
               {purchase.status === 'pending' && <PendingActions purchaseId={purchase.id} />}
             </li>
           ))}

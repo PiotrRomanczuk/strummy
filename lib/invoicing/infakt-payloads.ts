@@ -51,10 +51,10 @@ export function buildInvoicePayload(
     invoice: {
       kind: config.documentKind,
       client_id: input.clientId,
-      payment_method: 'transfer',
+      payment_method: config.paymentMethod,
       invoice_date: issuedOn,
       sale_date: issuedOn,
-      payment_date: addDays(issuedOn, config.paymentTermDays),
+      payment_date: input.paymentDueOn ?? addDays(issuedOn, config.paymentTermDays),
       ...(config.vatRate === 'zw' ? { vat_exemption_reason: config.exemptionReasonId } : {}),
       services: [
         {

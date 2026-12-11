@@ -19,6 +19,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
 import { getBillingSettings, getLessonPackages } from '../billing-queries';
 import { getStudentBilling } from '../student-billing-queries';
 import { getBillingSummary, getFamilyBilling } from '../family-billing-queries';
@@ -178,6 +179,64 @@ describeIfRls('billing queries on the real database', () => {
         { id: pkg.four, name: 'RLS karnet 4', lessonCount: 4, priceCents: 44000 },
         { id: pkg.eight, name: 'RLS karnet 8', lessonCount: 8, priceCents: 88000 },
       ]);
+    });
+
+    it('leaves out "Dane do faktury" where inFakt is not configured', async () => {
+      const { buyer } = await getStudentBilling(fx.studentA1.id, fx.teacherA.id);
+      expect(buyer).toEqual({
+        isInvoicingEnabled: false,
+        hasBuyer: false,
+        firstName: '',
+        lastName: '',
+      });
+    });
+
+    it('reads the invoice details state once inFakt is configured', async () => {
+      // Only the configuration is read: nothing is sent to inFakt.
+      const savedEnv = { ...process.env };
+      const { data: names } = await fx.service
+        .from('profiles')
+        .select('first_name, last_name')
+        .eq('id', fx.studentA1.id)
+        .single();
+      const infaktClientId = String(800_000 + Math.floor(Math.random() * 99_999));
+      Object.assign(process.env, {
+        INFAKT_API_KEY: 'fake-key-not-real',
+        INFAKT_API_URL: INFAKT_SANDBOX_URL,
+        INFAKT_DOCUMENT_KIND: 'vat',
+        INFAKT_VAT_RATE: '23',
+      });
+      try {
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, {
+          first_name: null,
+          last_name: null,
+        });
+        expect((await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).buyer).toEqual({
+          isInvoicingEnabled: true,
+          hasBuyer: false,
+          firstName: '',
+          lastName: '',
+        });
+
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, {
+          first_name: 'Jan',
+          last_name: 'Testowy',
+        });
+        const { error } = await fx.service
+          .from('billing_customers')
+          .insert({ profile_id: fx.studentA1.id, infakt_client_id: infaktClientId });
+        if (error) throw new Error(`seed billing_customers failed: ${error.message}`);
+        expect((await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).buyer).toEqual({
+          isInvoicingEnabled: true,
+          hasBuyer: true,
+          firstName: 'Jan',
+          lastName: 'Testowy',
+        });
+      } finally {
+        process.env = savedEnv;
+        await fx.service.from('billing_customers').delete().eq('profile_id', fx.studentA1.id);
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, names ?? {});
+      }
     });
   });
 

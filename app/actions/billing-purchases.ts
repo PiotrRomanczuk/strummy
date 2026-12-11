@@ -4,8 +4,11 @@ import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
 import { dueOnFor } from '@/lib/services/billing/billing-dates';
+import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
+import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { packagePriceCents } from '@/lib/services/billing/package-price';
 import { DEFAULT_PAYMENT_TERM_DAYS } from '@/lib/services/billing/billing-queries';
 import {
@@ -32,27 +35,6 @@ type Sale = {
   student: { id: string; lesson_rate: number | null };
   paymentTermDays: number;
 };
-
-/**
- * Whether the teacher has (had) a lesson with the student — the relation the
- * `lesson_packages_select` policy uses. The writes here bypass RLS, so a
- * non-admin teacher is held to it explicitly.
- */
-async function teachesStudent(
-  admin: AdminClient,
-  teacherId: string,
-  studentId: string
-): Promise<boolean> {
-  const { data } = await admin
-    .from('lessons')
-    .select('id')
-    .eq('teacher_id', teacherId)
-    .eq('student_id', studentId)
-    .is('deleted_at', null)
-    .limit(1)
-    .maybeSingle();
-  return Boolean(data);
-}
 
 /** The package (the caller's own, still on sale), the student and the payment term of a sale. */
 async function loadSale(
@@ -98,10 +80,10 @@ async function loadSale(
  * student's own `lesson_rate` overrides the list price — and copied into the
  * sale, so later price-list edits never change it.
  *
- * `invoice_status` starts as `skipped`: no invoice is issued yet. Once the
- * inFakt connection exists (BIL-11) new sales start as `pending` instead; old
- * sales are deliberately not swept into it, because a package already paid in
- * cash must not get an invoice by surprise.
+ * With inFakt configured the sale starts as `pending` and its invoice is
+ * issued right away; an inFakt failure never undoes the sale, it only leaves
+ * `invoice_status = failed` for "Ponów". Without a key the sale is `skipped`
+ * and stays so: a package sold that way is never invoiced by surprise.
  */
 export async function createPackagePurchase(
   input: PackagePurchaseCreateInput
@@ -115,6 +97,7 @@ export async function createPackagePurchase(
   const sale = await loadSale(admin, auth.teacherId, auth.isAdmin, parsed.data);
   if ('error' in sale) return sale;
   const { pkg, student, paymentTermDays } = sale;
+  const invoicing = invoicingFromEnv();
 
   const { data, error } = await admin
     .from('package_purchases')
@@ -131,7 +114,7 @@ export async function createPackagePurchase(
         priceCents: pkg.price_cents,
       }),
       due_on: dueOnFor(new Date(), paymentTermDays),
-      invoice_status: 'skipped',
+      invoice_status: initialInvoiceStatus(invoicing),
       created_by: auth.teacherId,
     })
     .select('id')
@@ -141,6 +124,7 @@ export async function createPackagePurchase(
     return { error: error?.message ?? 'Could not save' };
   }
 
+  await syncPurchaseInvoice({ admin, invoicing }, data.id);
   revalidateStudent(student.id);
   return { purchaseId: data.id };
 }

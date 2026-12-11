@@ -621,6 +621,7 @@ describe('StudentDetail', () => {
       },
     ],
     packages: [{ id: 'p1', name: 'Karnet 4', lessonCount: 4, priceCents: 48000 }],
+    buyer: { isInvoicingEnabled: false, hasBuyer: false, firstName: '', lastName: '' },
   });
 
   it('has no Billing tab without billing data (students, parents)', async () => {
