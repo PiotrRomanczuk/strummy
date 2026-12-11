@@ -5078,7 +5078,8 @@
         "http_error": "Error response ({status})",
         "unreachable": "Unreachable",
         "check_failed": "Check failed"
-      }
+      },
+      "showAll": "Show all ({count})"
     },
     "justNow": "just now",
     "atRisk": {

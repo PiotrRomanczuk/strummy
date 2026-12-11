@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 
 import { useHealthHeadline } from './useHealthHeadline';
 
@@ -20,34 +21,21 @@ export const AdminGreeting = ({ now, atRisk }: { now: Date; atRisk: number }) =>
     timeZone: 'Europe/Warsaw',
   });
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <div className="mb-1.5 font-mono text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
-          {t('eyebrow', { date })}
-        </div>
-        <h1
-          data-tone={tone}
-          className="m-0 font-serif text-[36px] font-normal tracking-[-0.02em] text-[var(--ink)] data-[tone=danger]:text-[var(--danger)]"
-        >
-          {headline}
-        </h1>
-        <div className="mt-2 max-w-[580px] text-[14px] text-[var(--ink-3)]">
-          {atRisk > 0 ? (
-            <>
-              {t('quietStudents')}{' '}
-              <span className="text-[var(--danger)]">{format.number(atRisk)}</span>.
-            </>
-          ) : (
-            t('nobodyQuiet')
-          )}
-        </div>
-      </div>
-      <Link
-        href="/dashboard/users/new"
-        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-[13px] font-medium text-[var(--paper)] no-underline focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
-      >
-        <Plus size={12} /> {t('inviteUser')}
-      </Link>
-    </div>
+    <ListPageHeader
+      eyebrow={t('eyebrow', { date })}
+      title={headline}
+      titleClassName={tone === 'danger' ? 'text-[var(--danger)]' : undefined}
+      subtitle={
+        atRisk > 0 ? (
+          <>
+            {t('quietStudents')}{' '}
+            <span className="text-[var(--danger)]">{format.number(atRisk)}</span>.
+          </>
+        ) : (
+          t('nobodyQuiet')
+        )
+      }
+      action={{ label: t('inviteUser'), href: '/dashboard/users/new', icon: Plus }}
+    />
   );
 };

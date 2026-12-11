@@ -49,7 +49,7 @@ export const AdminPendingCard = ({
           </div>
           <Link
             href={`/dashboard/users/${p.id}`}
-            className="ui-tap rounded-md border border-[var(--rule)] px-2.5 py-1 text-[11px] text-[var(--ink-3)] no-underline hover:bg-[var(--rule-2)]"
+            className="ui-tap max-md:inline-flex max-md:min-h-11 max-md:items-center rounded-md border border-[var(--rule)] px-2.5 py-1 text-[11px] text-[var(--ink-3)] no-underline hover:bg-[var(--rule-2)]"
           >
             {t('openInvite')}
           </Link>
@@ -72,7 +72,7 @@ export const AdminAssistantStrip = ({ topName }: { topName: string | null }) => 
       </div>
       <Link
         href="/dashboard/ai"
-        className="ui-tap mt-3 inline-flex rounded-lg bg-[var(--gold-2)] px-3.5 py-2 text-[12px] font-medium text-[var(--on-accent)] no-underline"
+        className="ui-tap mt-3 inline-flex max-md:min-h-11 max-md:items-center rounded-lg bg-[var(--gold-2)] px-3.5 py-2 text-[12px] font-medium text-[var(--on-accent)] no-underline"
       >
         {topName ? t('draftPlan') : t('ask')}
       </Link>

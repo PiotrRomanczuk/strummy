@@ -80,7 +80,7 @@ export const AdminPulseCard = ({ pulse, totals }: Props) => {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-2 border-y border-[var(--rule)] py-2 md:grid-cols-4">
+      <div className="hidden grid-cols-2 border-y border-[var(--rule)] py-2 md:grid md:grid-cols-4">
         {strip.map((s) => (
           <div key={s.label} className="px-2 py-1 text-center">
             <div className="font-serif text-[22px] font-medium tracking-[-0.02em]">{s.value}</div>
