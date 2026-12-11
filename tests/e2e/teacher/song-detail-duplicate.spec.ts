@@ -47,10 +47,14 @@ test.describe('Song detail — Duplicate', { tag: ['@teacher', '@songs'] }, () =
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     sourceSongId = new URL(page.url()).pathname.split('/').pop() ?? null;
 
-    await expect(page.getByRole('button', { name: /duplicate/i })).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.getByRole('button', { name: /duplicate/i }).click();
+    // Duplicate lives in the header's staff-only "More" menu.
+    await expect(page.getByTestId('song-more-menu')).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId('song-more-menu').click();
+    await page.getByRole('menuitem', { name: /duplicate/i }).click();
+
+    // The page stays on the source song and a toast offers the copy.
+    await expect(page.getByText('Duplicated.')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Open the copy' }).click();
 
     // waitForURL with a generic "/songs/<uuid>" pattern would resolve
     // immediately (we're already on such a URL) — wait for the actual
@@ -80,6 +84,9 @@ test.describe('Song detail — Duplicate', { tag: ['@teacher', '@songs'] }, () =
     await page.goto(`/dashboard/songs/${sourceSongId}`);
     await page.waitForLoadState('networkidle');
 
+    // The "More" menu holds Duplicate, so a student must not get the menu at all.
+    await expect(page.getByTestId('song-more-menu')).toHaveCount(0);
+    await expect(page.getByTestId('duplicate-song-button')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /duplicate/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /assign to student/i })).toHaveCount(0);
   });
