@@ -39,3 +39,12 @@ export const PackagePurchasePaidSchema = z.object({
 export type PackagePurchasePaidInput = z.input<typeof PackagePurchasePaidSchema>;
 
 export const PackagePurchaseIdSchema = z.object({ purchaseId: z.string().uuid() });
+
+/** The payer's invoice details, kept in inFakt only (a private person: name and city). */
+export const BillingCustomerSchema = z.object({
+  studentId: z.string().uuid(),
+  firstName: z.string().trim().min(1).max(80),
+  lastName: z.string().trim().min(1).max(80),
+  city: z.string().trim().min(1).max(80),
+});
+export type BillingCustomerInput = z.input<typeof BillingCustomerSchema>;

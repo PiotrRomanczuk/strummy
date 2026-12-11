@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { BillingBalance } from '@/components/billing/BillingBalance';
+import { StudentBillingBuyer } from '@/components/billing/invoice/StudentBillingBuyer';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 
 import { StudentBillingLedger } from './StudentDetail.Billing.Ledger';
@@ -40,6 +41,7 @@ export const StudentDetailBilling = ({ studentId, billing }: Props) => {
         </div>
       </Card>
 
+      <StudentBillingBuyer studentId={studentId} buyer={billing.buyer} />
       <StudentBillingSell studentId={studentId} packages={billing.packages} />
       <StudentBillingPurchases purchases={billing.purchases} />
       <StudentBillingLedger ledger={billing.ledger} />

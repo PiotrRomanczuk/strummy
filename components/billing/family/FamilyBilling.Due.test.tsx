@@ -15,6 +15,9 @@ const purchase = (overrides: Partial<StudentPurchase> = {}): StudentPurchase => 
   status: 'pending',
   paymentMethod: null,
   paymentUrl: null,
+  invoiceStatus: 'skipped',
+  invoiceNumber: null,
+  invoiceError: null,
   dueOn: '2026-12-15',
   paidAt: null,
   createdAt: '2026-12-01T10:00:00Z',
@@ -39,6 +42,22 @@ describe('FamilyBillingDue', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveAccessibleDescription('otwiera się w nowej karcie');
     expect(within(row).queryByText(/Płatność online pojawi się/)).not.toBeInTheDocument();
+  });
+
+  it('shows the inFakt invoice number, a dash while there is none', () => {
+    renderPolish(
+      <FamilyBillingDue
+        open={[
+          purchase({ invoiceStatus: 'issued', invoiceNumber: 'FV 7/12/2026' }),
+          purchase({ id: 'p2', invoiceStatus: 'pending' }),
+        ]}
+      />
+    );
+    expect(screen.getByText('Faktura')).toBeInTheDocument();
+    const [issued, pending] = screen.getAllByTestId('family-open-purchase');
+    expect(issued).toHaveTextContent('FV 7/12/2026');
+    expect(pending).not.toHaveTextContent('FV');
+    expect(pending).toHaveTextContent('—');
   });
 
   it('row without a link: transfer text instead of a button', () => {

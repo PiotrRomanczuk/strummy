@@ -33,6 +33,10 @@ export const ALLOW_LIST = [
     'Cal.com webhook; HMAC signature of the raw body checked before anything else',
   ],
   [
+    'app/api/webhooks/infakt/route.ts',
+    'inFakt webhook; HMAC (x-infakt-signature) of the raw body checked before any read, fails closed without a secret; the setup echo returns only the code it was sent',
+  ],
+  [
     'app/api/webhooks/google-calendar/route.ts',
     'Google push notification; x-goog-channel-token compared with the stored secret',
   ],
