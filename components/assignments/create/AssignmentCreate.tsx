@@ -3,20 +3,21 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
-import { FormSection } from '@/components/shared/FormSection';
-import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
-import { FormPreviewPanel } from '@/components/shared/FormPreviewPanel';
-import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { AssignmentAI } from '@/components/assignments/form/AssignmentAI';
+import FormAlert from '@/components/shared/FormAlert';
+import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
+import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
+import { SHOW_AI_FEATURES } from '@/lib/config/features';
+import type { ChecklistItem, SubmissionType } from '@/schemas/AssignmentSchema';
+
+import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
 import { AssignmentCreateExtras } from './AssignmentCreate.Extras';
 import { AssignmentCreateFields } from './AssignmentCreate.Fields';
+import { AssignmentCreateHeader } from './AssignmentCreate.Header';
 import { AssignmentCreatePreview } from './AssignmentCreate.Preview';
+import { AssignmentCreateSection } from './AssignmentCreate.Section';
 import { AssignmentSubmissionTypeToggle } from './AssignmentCreate.SubmissionType';
 import { useAssignmentFormSubmit } from './useAssignmentFormSubmit';
-import type { ChecklistItem, SubmissionType } from '@/schemas/AssignmentSchema';
-import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
-import { SHOW_AI_FEATURES } from '@/lib/config/features';
 
 const FORM_ID = 'assignment-form';
 const toDateInput = (iso: string | null): string => (iso ? iso.slice(0, 10) : '');
@@ -42,7 +43,7 @@ type Props = {
   };
 };
 
-/** Claude Design "New *assignment*." — four sections plus a collapsed extras one. */
+/** Design v2 "New *assignment*." — five sections beside a live preview; edit drops "Who". */
 export const AssignmentCreate = ({
   mode,
   students,
@@ -90,39 +91,54 @@ export const AssignmentCreate = ({
     if (fieldErrors.student) clearFieldError('student');
   };
   const firstName = students.find((stu) => stu.id === studentIds[0])?.name ?? '';
+  const invalidStepIds = fieldErrors.hasEmptyStep
+    ? checklist.filter((item) => !item.text.trim()).map((item) => item.id)
+    : [];
+  const changeChecklist = (items: ChecklistItem[]) => {
+    setChecklist(items);
+    if (fieldErrors.hasEmptyStep) clearFieldError('hasEmptyStep');
+  };
 
   return (
-    <div style={s.page}>
-      <FormPageHeader
-        crumbLabel={t('createFormCrumb')}
-        crumbHref="/dashboard/assignments"
-        current={mode === 'edit' ? t('createFormEyebrowEdit') : t('createFormEyebrowNew')}
-        title={
-          <>
-            {mode === 'edit' ? t('createFormTitleEditLead') : t('createFormTitleNewLead')}{' '}
-            <FormTitleAccent>{t('createFormTitleNoun')}</FormTitleAccent>.
-          </>
-        }
-        sub={t('createFormSubtitle')}
-        cancelHref={
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-44 md:px-8 md:pt-7 md:pb-16">
+      <AssignmentCreateHeader
+        mode={mode}
+        backHref={
           initial ? `/dashboard/assignments/${initial.assignmentId}` : '/dashboard/assignments'
         }
-        cancelLabel={t('createFormCancelLink')}
-        submitLabel={
-          isSaving
-            ? t('createFormSavingButton')
-            : mode === 'edit'
-              ? t('createFormSaveChangesButton')
-              : t('createFormSendButton')
+        backLabel={initial ? (selectedSong?.title ?? initial.title) : t('createFormCrumb')}
+        subtitle={
+          mode === 'edit'
+            ? t('createFormSubtitleEdit', { student: firstName })
+            : t('createFormSubtitle')
         }
         formId={FORM_ID}
         isSaving={isSaving}
       />
 
-      {error && <div style={s.error}>{error}</div>}
+      {mode === 'edit' && (
+        <div className="mb-4">
+          <FormAlert type="info" message={t('createFormEditNotice')} />
+        </div>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <b>{t('createFormSaveErrorTitle')}</b>
+          <div>{error}</div>
+          <div>{t('createFormSaveErrorKept')}</div>
+        </div>
+      )}
 
-      <form id={FORM_ID} onSubmit={handleSubmit} className="ui-grid-form">
-        <div>
+      <form
+        id={FORM_ID}
+        onSubmit={handleSubmit}
+        noValidate
+        className="grid items-start gap-6 lg:grid-cols-[1fr_320px]"
+      >
+        <div className="rounded-xl border border-border bg-card p-5 md:p-6">
           <AssignmentCreateFields
             mode={mode}
             students={students}
@@ -139,18 +155,23 @@ export const AssignmentCreate = ({
               setSongId(v);
               if (fieldErrors.title) clearFieldError('title');
             }}
-            onDescription={setDescription}
+            onDescription={(v) => {
+              setDescription(v);
+              if (fieldErrors.title) clearFieldError('title');
+            }}
             onDailyTargetMinutes={setDailyTargetMinutes}
             descriptionExtra={
               SHOW_AI_FEATURES ? (
-                <div data-testid="assignment-notes-ai" style={{ marginTop: 10 }}>
+                <div data-testid="assignment-notes-ai">
                   <AssignmentAI
                     studentName={firstName}
                     studentId={studentIds[0]}
-                    studentLevel="beginner"
+                    studentLevel={lowestLevel(
+                      studentIds.map((id) => students.find((stu) => stu.id === id)?.level)
+                    )}
                     recentSongs={selectedSong ? [selectedSong.title] : []}
                     focusArea={title || selectedSong?.title || ''}
-                    duration="1 week"
+                    duration={timeUntilDue(dueDate)}
                     onAssignmentGenerated={setDescription}
                     disabled={isSaving}
                   />
@@ -159,30 +180,29 @@ export const AssignmentCreate = ({
             }
           />
 
-          <FormSection
+          <AssignmentCreateSection
             numeral={t('createFormNumeralProof')}
             title={t('createFormSectionSubmissionTitle')}
-            count={1}
-            populated={1}
           >
             <AssignmentSubmissionTypeToggle
               value={submissionType}
               onChange={setSubmissionType}
               disabled={isSaving}
             />
-          </FormSection>
+          </AssignmentCreateSection>
 
           <AssignmentCreateExtras
             mode={mode}
             title={title}
             titlePlaceholder={selectedSong?.title ?? t('createFormTitlePlaceholder')}
             checklist={checklist}
+            invalidStepIds={invalidStepIds}
             chordIds={chordIds}
             templates={templates}
             alsoSaveAsTemplate={alsoSaveAsTemplate}
             disabled={isSaving}
             onTitle={setTitle}
-            onChecklist={setChecklist}
+            onChecklist={changeChecklist}
             onChordIds={setChordIds}
             onApplyTemplate={(tpl) => {
               setTitle(tpl.title);
@@ -193,15 +213,21 @@ export const AssignmentCreate = ({
           />
         </div>
 
-        <FormPreviewPanel>
+        <aside className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-4">
+          <div className="mb-3.5 font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+            {t('previewTitle')}
+          </div>
           <AssignmentCreatePreview
             students={students.filter((stu) => studentIds.includes(stu.id))}
             song={selectedSong}
             title={title}
             dueDate={dueDate}
             dailyTargetMinutes={dailyTargetMinutes}
+            stepCount={checklist.length}
+            chordCount={chordIds.length}
+            submissionType={submissionType}
           />
-        </FormPreviewPanel>
+        </aside>
       </form>
     </div>
   );
