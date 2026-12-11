@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createClient } from '@/lib/supabase/server';
-import { Sidebar } from '@/components/dashboard/sidebar';
+import { Sidebar, getRoleLabel } from '@/components/dashboard/sidebar';
+import { MobileNav } from '@/components/dashboard/mobile-nav';
 import { Topbar } from '@/components/dashboard/topbar';
 import { DemoTour } from '@/components/demo/DemoTour';
 import { FamilyPortalBar } from '@/components/dashboard/FamilyPortalBar';
@@ -54,6 +55,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations('Nav');
   // The Lab (owner's private data hub) exists only when the app runs on the owner's Mac.
   const hasPrivateData = isAdmin && isPrivateDataAvailable();
+  const roleFlags = { isAdmin, isTeacher, isStudent, isParent, hasPrivateData };
+  const roleLabel = getRoleLabel(roleFlags, await getTranslations('Roles'));
 
   return (
     <div
@@ -85,10 +88,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
           isParent={isParent}
           hasPrivateData={hasPrivateData}
         />
-        <main id="main-content" className="flex-1">
+        {/* Below md the fixed bottom bar (64px + safe area) must not cover content. */}
+        <main
+          id="main-content"
+          className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
+        >
           {children}
         </main>
       </div>
+      <MobileNav
+        roles={roleFlags}
+        email={user.email ?? ''}
+        fullName={profile?.full_name ?? null}
+        roleLabel={roleLabel}
+        canCreateLesson={isAdmin || isTeacher}
+      />
       {/* Demo-only guided tour: real accounts never render (or download) it. */}
       {isDevelopment && (isTeacher || isAdmin || isStudent) && (
         <DemoTour role={isStudent ? 'student' : 'teacher'} />
