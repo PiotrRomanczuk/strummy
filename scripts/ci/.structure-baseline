@@ -9,7 +9,6 @@ C13 components/onboarding/steps/StepStudio.Preview.tsx
 C13 components/songs/SongPrimitives.tsx
 C13 components/songs/SongSidebar.tsx
 C13 components/users/CreateStudentForm.Preview.tsx
-C13 components/users/DeleteShadowButton.tsx
 C13 components/users/SongImportForm.tsx
 C15 app/api/admin/logs/route.ts
 C15 app/api/auth/google/route.ts

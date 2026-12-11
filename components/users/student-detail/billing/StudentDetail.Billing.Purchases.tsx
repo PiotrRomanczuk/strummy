@@ -13,7 +13,7 @@ import { formatPln } from '@/lib/services/billing/package-price';
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import { MANUAL_PAYMENT_METHODS, type ManualPaymentMethod } from '@/schemas/BillingSchema';
 
-import { Card, CardHeader, Empty } from './student-detail.shared';
+import { Card, CardHeader, Empty } from '../student-detail.shared';
 
 type Props = { purchases: StudentPurchase[] };
 

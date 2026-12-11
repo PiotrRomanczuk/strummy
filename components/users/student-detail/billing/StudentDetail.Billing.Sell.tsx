@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { formatPln } from '@/lib/services/billing/package-price';
 import type { SellablePackage } from '@/lib/services/billing/student-billing-queries';
 
-import { Card, CardHeader } from './student-detail.shared';
+import { Card, CardHeader } from '../student-detail.shared';
 
 type Props = { studentId: string; packages: SellablePackage[] };
 

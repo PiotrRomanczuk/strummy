@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { BillingLedgerList } from '@/components/billing/BillingLedgerList';
 import type { LedgerEntry } from '@/lib/services/billing/student-billing.helpers';
 
-import { Card, CardHeader } from './student-detail.shared';
+import { Card, CardHeader } from '../student-detail.shared';
 
 type Props = { ledger: LedgerEntry[] };
 

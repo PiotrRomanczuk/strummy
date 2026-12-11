@@ -8,7 +8,7 @@ import type { StudentBilling } from '@/lib/services/billing/student-billing-quer
 import { StudentBillingLedger } from './StudentDetail.Billing.Ledger';
 import { StudentBillingPurchases } from './StudentDetail.Billing.Purchases';
 import { StudentBillingSell } from './StudentDetail.Billing.Sell';
-import { Card, CardHeader } from './student-detail.shared';
+import { Card, CardHeader } from '../student-detail.shared';
 
 type Props = { studentId: string; billing: StudentBilling };
 

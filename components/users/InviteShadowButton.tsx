@@ -4,6 +4,8 @@ import { useCallback, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { inviteShadowUser } from '@/app/dashboard/actions';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type Props = {
   userId: string;
@@ -35,13 +37,8 @@ export const InviteShadowButton = ({ userId, defaultEmail }: Props) => {
     return (
       <span
         data-testid="invite-shadow-sent"
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--success)',
-          textTransform: 'uppercase',
-          letterSpacing: '.12em',
-        }}
+        role="status"
+        className="inline-flex h-10 items-center px-2 text-sm font-semibold text-[var(--success)]"
       >
         {t('inviteShadowSentLabel')}
       </span>
@@ -50,74 +47,37 @@ export const InviteShadowButton = ({ userId, defaultEmail }: Props) => {
 
   if (!isOpen) {
     return (
-      <button
-        type="button"
-        data-testid="invite-shadow-open"
-        onClick={() => setIsOpen(true)}
-        style={{
-          padding: '8px 16px',
-          borderRadius: 8,
-          border: '1px solid var(--ink)',
-          background: 'transparent',
-          color: 'var(--ink)',
-          fontSize: 12,
-          fontWeight: 500,
-          cursor: 'pointer',
-          fontFamily: 'var(--sans)',
-        }}
-      >
+      <Button type="button" data-testid="invite-shadow-open" onClick={() => setIsOpen(true)}>
         {t('inviteShadowOpenButton')}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input
+    <div className="flex flex-col items-end gap-2">
+      <div className="flex gap-2">
+        <Input
           type="email"
           data-testid="invite-shadow-email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t('inviteShadowEmailPlaceholder')}
-          style={{
-            padding: '8px 10px',
-            border: '1px solid var(--rule)',
-            borderRadius: 6,
-            background: 'var(--paper)',
-            fontFamily: 'var(--sans)',
-            fontSize: 13,
-            color: 'var(--ink)',
-            minWidth: 200,
-          }}
+          aria-label={t('inviteShadowEmailPlaceholder')}
+          className="w-56"
         />
-        <button
+        <Button
           type="button"
           data-testid="invite-shadow-send"
           onClick={handleSend}
-          disabled={isPending}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 8,
-            border: 'none',
-            background: isPending ? 'var(--ink-4)' : 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: isPending ? 'wait' : 'pointer',
-            fontFamily: 'var(--sans)',
-          }}
+          loading={isPending}
         >
           {isPending ? t('sendingLabel') : t('inviteShadowSendButton')}
-        </button>
+        </Button>
       </div>
       {error && (
-        <div
-          data-testid="invite-shadow-error"
-          style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)' }}
-        >
+        <p data-testid="invite-shadow-error" role="alert" className="text-xs text-[var(--danger)]">
           {error}
-        </div>
+        </p>
       )}
     </div>
   );
