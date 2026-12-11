@@ -125,7 +125,9 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.goto(`/dashboard/users/${studentId}`);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('link', { name: /Import songs/i })).toBeVisible({
+    // "Import songs" lives in the header's "More" menu (design v2).
+    await page.getByTestId('header-more').click();
+    await expect(page.getByRole('menuitem', { name: /Import songs/i })).toBeVisible({
       timeout: 10_000,
     });
   });

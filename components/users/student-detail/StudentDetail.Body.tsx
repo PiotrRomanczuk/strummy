@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
@@ -22,12 +21,15 @@ import { StudentFeaturesCard } from './StudentDetail.Features';
 import { StudentParentCard } from './StudentDetail.Parent';
 import { StudentCollaborationCard } from './StudentDetail.Collaboration';
 import { StudentActivity } from './StudentDetail.Activity';
-import { StudentPracticeMinutes } from './StudentDetail.PracticeMinutes';
-import { PracticeLogCard } from './StudentDetail.PracticeLog';
+import { StudentPracticeMinutes } from './practice/StudentDetail.PracticeMinutes';
+import { PracticeLogCard } from './practice/StudentDetail.PracticeLog';
 import { StudentDetailRepertoire } from './StudentDetail.Repertoire';
-import { StudentDetailBilling } from './StudentDetail.Billing';
+import { StudentDetailBilling } from './billing/StudentDetail.Billing';
 import { SkillsChecklist } from '@/components/curriculum';
 import { Card, CardHeader } from './student-detail.shared';
+import { StudentDetailTabs } from './tabs/StudentDetail.Tabs';
+import { useStudentTab } from './tabs/useStudentTab';
+import type { StudentTabKey } from './tabs/student-detail-tab.helpers';
 
 const ALL_TAB_DEFS = [
   { key: 'overview', labelKey: 'detailTabOverview' },
@@ -36,16 +38,14 @@ const ALL_TAB_DEFS = [
   { key: 'skills', labelKey: 'detailTabSkills' },
   { key: 'practice', labelKey: 'detailTabPractice' },
   { key: 'billing', labelKey: 'detailTabBilling' },
-] as const;
-
-type TabKey = (typeof ALL_TAB_DEFS)[number]['key'];
+] as const satisfies readonly { key: StudentTabKey; labelKey: string }[];
 
 /**
  * Read at render, not at module load: a module-level constant would freeze the
  * flag at import time, which makes the tab list untestable in both states and
  * would silently ignore a flag flip under any kind of module reuse.
  */
-const visibleTabs = (hasBilling: boolean): readonly { key: TabKey; labelKey: string }[] =>
+const visibleTabs = (hasBilling: boolean): readonly { key: StudentTabKey; labelKey: string }[] =>
   ALL_TAB_DEFS.filter(
     (td) =>
       (SHOW_PRACTICE_FEATURES || td.key !== 'practice') && (hasBilling || td.key !== 'billing')
@@ -96,28 +96,23 @@ export const StudentDetailBody = ({
   parent = null,
   canEndCollaboration = false,
 }: Props) => {
-  const [tab, setTab] = useState<TabKey>('overview');
   const t = useTranslations('Users');
   const tSongs = useTranslations('Songs');
   const tabDefs = visibleTabs(Boolean(billing));
+  const [tab, selectTab] = useStudentTab(tabDefs.map((td) => td.key));
 
   return (
     <div>
-      <div className="ui-tabs" role="tablist" aria-label={t('detailTabsAriaLabel')}>
-        {tabDefs.map((td) => (
-          <button
-            key={td.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === td.key}
-            className={`ui-tab${tab === td.key ? ' is-active' : ''}`}
-            onClick={() => setTab(td.key)}
-          >
-            {t(td.labelKey)}
-            {td.key === 'repertoire' && <span className="ui-tab-count">{repertoire.length}</span>}
-          </button>
-        ))}
-      </div>
+      <StudentDetailTabs
+        tabs={tabDefs.map((td) => ({
+          key: td.key,
+          label: t(td.labelKey),
+          count: td.key === 'repertoire' ? repertoire.length : undefined,
+        }))}
+        active={tab}
+        onSelect={selectTab}
+        ariaLabel={t('detailTabsAriaLabel')}
+      />
 
       {tab === 'overview' && (
         <div className="ui-detail-grid">

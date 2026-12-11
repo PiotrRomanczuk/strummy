@@ -69,8 +69,8 @@
     "components/theory/ChapterReader.Desktop.tsx#1",
     "components/theory/CourseList.Desktop.tsx#1",
     "components/users/SongImportForm.tsx#1",
-    "components/users/StudentDetail.Header.tsx#1",
     "components/users/UserEditForm.tsx#1",
+    "components/users/student-detail/header/StudentDetail.Header.tsx#1",
     "components/users/users-list/UsersList.tsx#1"
   ]
 }

@@ -66,7 +66,7 @@ export const ArchiveStudentButton = ({ userId, isArchived }: Props) => {
 };
 
 /** PUT the student's status, close the dialog and refresh the card. */
-function useStudentStatusSave(userId: string, setIsOpen: (isOpen: boolean) => void) {
+export function useStudentStatusSave(userId: string, setIsOpen: (isOpen: boolean) => void) {
   const t = useTranslations('Users');
   const router = useRouter();
   const [error, setError] = useState('');
@@ -103,7 +103,13 @@ type DialogProps = {
   onConfirm: () => void;
 };
 
-const ArchiveDialog = ({ isOpen, onOpenChange, error, isPending, onConfirm }: DialogProps) => {
+export const ArchiveDialog = ({
+  isOpen,
+  onOpenChange,
+  error,
+  isPending,
+  onConfirm,
+}: DialogProps) => {
   const t = useTranslations('Users');
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>

@@ -16,7 +16,7 @@ import type { StatusTone } from '@/lib/utils/status-dictionary';
 
 import { InlineInviteButton } from '../InlineInviteButton';
 import { ShadowBadge } from '../ShadowBadge';
-import { formatDate } from '../student-detail.shared';
+import { formatDate } from '../student-detail/student-detail.shared';
 import {
   accountStateFor,
   initialsFor,
