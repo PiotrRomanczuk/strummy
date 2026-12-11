@@ -5333,5 +5333,38 @@
     "emptyFiltered": "Brak wpisów o tym statusie.",
     "loadError": "Nie udało się wczytać dziennika importu.",
     "retry": "Ponów"
+  },
+  "SystemLogs": {
+    "eyebrow": "Operator",
+    "title": "Dzienniki systemowe",
+    "count": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}, od najnowszych",
+    "levels": {
+      "all": "Wszystkie",
+      "allLevels": "Wszystkie poziomy",
+      "debug": "Debug",
+      "info": "Info",
+      "warn": "Ostrzeżenie",
+      "error": "Błąd"
+    },
+    "columns": {
+      "level": "Poziom",
+      "time": "Czas",
+      "prefix": "Prefiks",
+      "message": "Wiadomość"
+    },
+    "levelLabel": "Poziom wpisu",
+    "prefixLabel": "Prefiks wpisu",
+    "prefixPlaceholder": "Prefiks, np. cron:lesson-reminders",
+    "prefixHint": "Prefiks musi pasować dokładnie, np. cron:lesson-reminders.",
+    "clear": "Wyczyść",
+    "details": "Szczegóły",
+    "request": "Żądanie",
+    "profile": "Profil",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "context": "Kontekst",
+    "error": "Błąd",
+    "empty": "Brak wpisów w dziennikach.",
+    "emptyFiltered": "Żaden wpis nie pasuje do tych filtrów. Wyczyść filtry, aby zobaczyć wszystkie."
   }
 }

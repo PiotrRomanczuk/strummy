@@ -5333,5 +5333,38 @@
     "emptyFiltered": "No entries with this status.",
     "loadError": "Could not load the import log.",
     "retry": "Retry"
+  },
+  "SystemLogs": {
+    "eyebrow": "Operator",
+    "title": "System logs",
+    "count": "{count, plural, one {# entry} other {# entries}}, latest first",
+    "levels": {
+      "all": "All",
+      "allLevels": "All levels",
+      "debug": "Debug",
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error"
+    },
+    "columns": {
+      "level": "Level",
+      "time": "Time",
+      "prefix": "Prefix",
+      "message": "Message"
+    },
+    "levelLabel": "Log level",
+    "prefixLabel": "Log prefix",
+    "prefixPlaceholder": "Prefix, e.g. cron:lesson-reminders",
+    "prefixHint": "The prefix must match exactly, e.g. cron:lesson-reminders.",
+    "clear": "Clear",
+    "details": "Details",
+    "request": "Request",
+    "profile": "Profile",
+    "copy": "Copy",
+    "copied": "Copied",
+    "context": "Context",
+    "error": "Error",
+    "empty": "No log entries yet.",
+    "emptyFiltered": "No log entries match these filters. Clear the filters to see all."
   }
 }
