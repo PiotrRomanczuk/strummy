@@ -470,7 +470,10 @@
       "retry": "Ponów",
       "savedLink": "Zapisano link dla „{title}”.",
       "savedCategory": "„{title}” trafiła do kategorii {category}.",
-      "category": { "exercise": "Ćwiczenia", "other": "Inne" }
+      "category": {
+        "exercise": "Ćwiczenia",
+        "other": "Inne"
+      }
     },
     "approve": "Zatwierdź",
     "reject": "Odrzuć",
@@ -2258,7 +2261,12 @@
     "loadError": {
       "message": "Nie udało się wczytać historii.",
       "retry": "Ponów"
-    }
+    },
+    "summarySingular": "{count} sesja · {minutes} min zarejestrowanych",
+    "summaryPlural": "{count} sesji · {minutes} min zarejestrowanych",
+    "confirmRemoveDescription": "Tej operacji nie można cofnąć.",
+    "keepButton": "Zachowaj",
+    "durationErrorToast": "Podaj czas trwania od 1 do 480 minut"
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# rozdział} few {# rozdziały} many {# rozdziałów} other {# rozdziału}}",
@@ -3457,7 +3465,10 @@
     "addSong": "Dodaj utwór",
     "inProgress": "trwa",
     "nextNow": "Następna · teraz",
-    "todayCountMobile": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}"
+    "todayCountMobile": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}",
+    "todayCount": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}",
+    "lessonMeta": "{minutes} min · {count, plural, one {# utwór} few {# utwory} other {# utworów}}",
+    "sectionsFooter": "Tydzień · Studio · Biblioteka"
   },
   "Auth": {
     "backToHome": "Strona główna",
@@ -4364,7 +4375,8 @@
     "familyPayNewTab": "otwiera się w nowej karcie",
     "familyColPackage": "Karnet",
     "familyColAmount": "Kwota",
-    "familyColDue": "Termin"
+    "familyColDue": "Termin",
+    "priceListEmpty": "Nie masz jeszcze żadnego karnetu. Dodaj pierwszy poniżej."
   },
   "Lab": {
     "title": "Lab",
@@ -5273,5 +5285,32 @@
     "emptyFiltered": "Brak wpisów o tym statusie.",
     "loadError": "Nie udało się wczytać dziennika importu.",
     "retry": "Ponów"
+  },
+  "Tasks": {
+    "title": "Moje sprawy",
+    "eyebrow": "Tylko dla Ciebie",
+    "subtitle": "Własna lista rzeczy do zrobienia. Nikt inny jej nie widzi.",
+    "new": "Nowa sprawa",
+    "titleLabel": "Tytuł sprawy",
+    "titlePlaceholder": "Co trzeba zrobić?",
+    "add": "Dodaj",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "deleteLabel": "Usuń sprawę: {title}",
+    "statusLabel": "Status sprawy: {title}",
+    "tabsLabel": "Statusy spraw",
+    "emptyColumn": "Brak spraw",
+    "status": {
+      "open": "Do zrobienia",
+      "inProgress": "W toku",
+      "done": "Zrobione"
+    },
+    "errors": {
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "demo": "Konto demo nie może zmieniać spraw.",
+      "invalid": "Nieprawidłowe dane. Sprawdź tytuł i spróbuj jeszcze raz.",
+      "not_found": "Nie ma już tej sprawy. Odśwież stronę.",
+      "failed": "Nie udało się zapisać zmiany. Spróbuj ponownie."
+    }
   }
 }

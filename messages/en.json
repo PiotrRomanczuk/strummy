@@ -472,7 +472,10 @@
       "retry": "Try again",
       "savedLink": "Saved the link for “{title}”.",
       "savedCategory": "“{title}” went to the {category} category.",
-      "category": { "exercise": "Exercises", "other": "Other" }
+      "category": {
+        "exercise": "Exercises",
+        "other": "Other"
+      }
     },
     "approve": "Approve",
     "reject": "Reject",
@@ -2258,7 +2261,12 @@
     "loadError": {
       "message": "Could not load the practice history.",
       "retry": "Retry"
-    }
+    },
+    "summarySingular": "{count} session · {minutes} minutes logged",
+    "summaryPlural": "{count} sessions · {minutes} minutes logged",
+    "confirmRemoveDescription": "You won't be able to undo this.",
+    "keepButton": "Keep",
+    "durationErrorToast": "Enter a duration between 1 and 480 minutes"
   },
   "Theory": {
     "courseCardChapterCount": "{count, plural, one {# chapter} other {# chapters}}",
@@ -3457,7 +3465,10 @@
     "addSong": "Add song",
     "inProgress": "in progress",
     "nextNow": "Next · now",
-    "todayCountMobile": "Today · {count, plural, one {# lesson} other {# lessons}}"
+    "todayCountMobile": "Today · {count, plural, one {# lesson} other {# lessons}}",
+    "todayCount": "Today · {count, plural, one {# lesson} other {# lessons}}",
+    "lessonMeta": "{minutes}m · {count, plural, one {# piece} other {# pieces}}",
+    "sectionsFooter": "Week · Studio · Library"
   },
   "Auth": {
     "backToHome": "Back to home",
@@ -4364,7 +4375,8 @@
     "familyPayNewTab": "opens in a new tab",
     "familyColPackage": "Package",
     "familyColAmount": "Amount",
-    "familyColDue": "Due"
+    "familyColDue": "Due",
+    "priceListEmpty": "You have no packages yet. Add the first one below."
   },
   "Lab": {
     "title": "Lab",
@@ -5273,5 +5285,32 @@
     "emptyFiltered": "No entries with this status.",
     "loadError": "Could not load the import log.",
     "retry": "Retry"
+  },
+  "Tasks": {
+    "title": "My tasks",
+    "eyebrow": "Only for you",
+    "subtitle": "Your own to-do list. Nobody else can see it.",
+    "new": "New task",
+    "titleLabel": "Task title",
+    "titlePlaceholder": "What needs to be done?",
+    "add": "Add",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteLabel": "Delete task: {title}",
+    "statusLabel": "Task status: {title}",
+    "tabsLabel": "Task statuses",
+    "emptyColumn": "No tasks",
+    "status": {
+      "open": "To do",
+      "inProgress": "In progress",
+      "done": "Done"
+    },
+    "errors": {
+      "unauthorized": "Your session expired. Sign in again.",
+      "demo": "A demo account cannot change tasks.",
+      "invalid": "Invalid data. Check the title and try again.",
+      "not_found": "This task no longer exists. Refresh the page.",
+      "failed": "Could not save the change. Try again."
+    }
   }
 }

@@ -1,132 +1,62 @@
 'use client';
 
 import { useState } from 'react';
-import type { Database } from '@/types/database.types';
-import type { TaskRow } from '@/app/actions/tasks';
-import { updateTask, createTask, deleteTask } from '@/app/actions/tasks';
+import { useTranslations } from 'next-intl';
 
-type TaskStatus = Database['public']['Enums']['task_status'];
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { Button } from '@/components/ui/button';
+import type { TaskRow } from '@/app/actions/tasks';
+import { TaskBoardAddForm } from './TaskBoard.AddForm';
+import { TaskBoardColumn } from './TaskBoard.Column';
+import { STATUS_KEY, TASK_STATUSES } from './task-board.constants';
+import { useTaskBoard } from './useTaskBoard';
 
 type Props = {
   initialTasks: TaskRow[];
 };
 
-const STATUSES = ['OPEN', 'IN_PROGRESS', 'COMPLETED'] as const;
-
 export const TaskBoard = ({ initialTasks }: Props) => {
-  const [tasks, setTasks] = useState<TaskRow[]>(initialTasks);
+  const t = useTranslations('Tasks');
+  const { tasks, changeStatus, remove, add } = useTaskBoard(initialTasks);
   const [isAdding, setIsAdding] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-
-  const handleStatusChange = async (id: string, newStatus: TaskStatus) => {
-    const before = tasks;
-    // Optimistic update; the server row (or the previous list) wins afterwards.
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status: newStatus } : t)));
-    const result = await updateTask(id, { status: newStatus });
-    if ('error' in result) setTasks(before);
-    else setTasks((prev) => prev.map((t) => (t.id === id ? result.task : t)));
-  };
-
-  const handleDelete = async (id: string) => {
-    const before = tasks;
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-    const result = await deleteTask(id);
-    if ('error' in result) setTasks(before);
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-
-    const title = newTaskTitle.trim();
-    setNewTaskTitle('');
-    setIsAdding(false);
-
-    // The action returns the created row, so no reload is needed.
-    const result = await createTask({ title, status: 'OPEN', priority: 'MEDIUM' });
-    if (!('error' in result)) setTasks((prev) => [result.task, ...prev]);
-  };
+  const [activeStatus, setActiveStatus] = useState<(typeof TASK_STATUSES)[number]>('OPEN');
 
   return (
     <div>
-      <div className="mb-6">
-        {isAdding ? (
-          <form onSubmit={handleCreate} className="flex gap-2 max-w-md">
-            <input
-              type="text"
-              autoFocus
-              className="border p-2 rounded flex-grow text-sm"
-              placeholder="What needs to be done?"
-              value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="bg-primary text-primary-foreground px-4 rounded text-sm font-medium"
-            >
-              Add
-            </button>
-            <button type="button" onClick={() => setIsAdding(false)} className="px-4 text-sm">
-              Cancel
-            </button>
-          </form>
-        ) : (
-          <button
-            onClick={() => setIsAdding(true)}
-            className="bg-primary text-primary-foreground px-4 py-2 rounded text-sm font-medium"
+      <ListPageHeader
+        eyebrow={t('eyebrow')}
+        title={t('title')}
+        subtitle={t('subtitle')}
+        action={isAdding ? undefined : { label: t('new'), onClick: () => setIsAdding(true) }}
+      />
+      {isAdding && <TaskBoardAddForm onAdd={add} onClose={() => setIsAdding(false)} />}
+
+      <div role="tablist" aria-label={t('tabsLabel')} className="mt-4 flex gap-1 md:hidden">
+        {TASK_STATUSES.map((status) => (
+          <Button
+            key={status}
+            type="button"
+            role="tab"
+            aria-selected={status === activeStatus}
+            variant={status === activeStatus ? 'outline' : 'ghost'}
+            onClick={() => setActiveStatus(status)}
+            className="flex-1"
           >
-            + New Task
-          </button>
-        )}
+            {t(`status.${STATUS_KEY[status]}`)} · {tasks.filter((x) => x.status === status).length}
+          </Button>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {STATUSES.map((status) => (
-          <div key={status} className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg border">
-            <h3 className="font-semibold mb-4 capitalize flex justify-between items-center text-sm">
-              {status.replace('_', ' ')}
-              <span className="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full text-xs">
-                {tasks.filter((t) => t.status === status).length}
-              </span>
-            </h3>
-
-            <div className="flex flex-col gap-3">
-              {tasks
-                .filter((t) => t.status === status)
-                .map((task) => (
-                  <div
-                    key={task.id}
-                    className="bg-white dark:bg-slate-950 p-3 rounded shadow-sm border text-sm group"
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="font-medium">{task.title}</span>
-                      <button
-                        onClick={() => handleDelete(task.id)}
-                        className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        ×
-                      </button>
-                    </div>
-
-                    <select
-                      className="w-full text-xs border rounded p-1 bg-slate-50 dark:bg-slate-900"
-                      value={task.status}
-                      onChange={(e) => handleStatusChange(task.id, e.target.value as TaskStatus)}
-                    >
-                      <option value="OPEN">Open</option>
-                      <option value="IN_PROGRESS">In Progress</option>
-                      <option value="COMPLETED">Completed</option>
-                    </select>
-                  </div>
-                ))}
-
-              {tasks.filter((t) => t.status === status).length === 0 && (
-                <div className="text-sm text-slate-400 text-center py-4 border-2 border-dashed rounded">
-                  No tasks
-                </div>
-              )}
-            </div>
-          </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+        {TASK_STATUSES.map((status) => (
+          <TaskBoardColumn
+            key={status}
+            status={status}
+            isActive={status === activeStatus}
+            tasks={tasks.filter((x) => x.status === status)}
+            onStatusChange={changeStatus}
+            onDelete={remove}
+          />
         ))}
       </div>
     </div>

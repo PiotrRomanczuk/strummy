@@ -1,12 +1,15 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { getTasks } from '@/app/actions/tasks';
+import { themeFontClass } from '@/components/shared/fonts.constants';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { TaskBoard } from './TaskBoard';
 
-export const metadata = {
-  title: 'Tasks | Strummy',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('Tasks');
+  return { title: `${t('title')} | Strummy` };
+}
 
 export default async function TasksPage() {
   const { user } = await getUserWithRolesSSR();
@@ -15,14 +18,10 @@ export default async function TasksPage() {
   const tasks = await getTasks();
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your personal to-dos, studio tasks, and practice goals.
-        </p>
-      </header>
-      <TaskBoard initialTasks={tasks} />
+    <div className={themeFontClass}>
+      <div className="ui-dash-page mx-auto max-w-[1100px] text-[var(--ink)]">
+        <TaskBoard initialTasks={tasks} />
+      </div>
     </div>
   );
 }
