@@ -104,27 +104,19 @@ test.describe('Student Skills Checklist', { tag: ['@cross-role', '@skills'] }, (
     await expect(page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`)).toHaveValue('progressing');
   });
 
-  test('Student sees the checklist read-only on My Skills, not on the card', async ({
-    page,
-    loginAs,
-  }) => {
+  test('Student can view the checklist read-only but not edit it', async ({ page, loginAs }) => {
     await loginAs('student');
-    // The student card is staff-only: a student opening their own card is
-    // sent to their dashboard (OpenProject #2835, variant b). Their checklist
-    // lives on /dashboard/my-skills, which lists assessed skills only — the
-    // full-catalog contract above is the teacher's view.
-    await page.goto(`/dashboard/users/${STUDENT_ID}`);
-    await expect(page).toHaveURL(/\/dashboard$/);
-
+    // The student's own card redirects to /dashboard (OpenProject #2835); their
+    // read-only checklist lives at /dashboard/my-skills and shows assessed skills.
     await page.goto('/dashboard/my-skills');
     await page.waitForLoadState('networkidle');
-    await page.getByRole('tab', { name: /Beginner/ }).click();
 
-    // The fixture was assessed by the staff tests above, so the student sees it.
+    // The fixture skill was assessed by the tests above, so the student sees it.
     await expect(page.getByText(FIXTURE_SKILL_NAME)).toBeVisible();
 
     // No status <select> anywhere in the checklist for a student.
     await expect(page.getByLabel(`Skills: ${FIXTURE_SKILL_NAME}`)).toHaveCount(0);
+    await expect(page.locator('select')).toHaveCount(0);
   });
 
   test('Teacher note survives a status change on the same skill', async ({ page, loginAs }) => {

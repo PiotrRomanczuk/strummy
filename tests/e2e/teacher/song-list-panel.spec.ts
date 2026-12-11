@@ -46,7 +46,8 @@ test.describe('Songs List Panel', { tag: ['@teacher', '@songs'] }, () => {
     const songUrl = page.url();
     const songId = songUrl.split('/').pop();
 
-    await page.getByRole('link', { name: 'Edit song' }).click();
+    // The detail page offers the edit link twice (header and body).
+    await page.getByRole('link', { name: 'Edit song' }).first().click();
     await page.waitForURL(songUrl + '/edit', { timeout: 20_000 });
     await page.waitForLoadState('networkidle');
     // Capo is a stepper in the Claude Design form (2026-10-10), not a text box.
@@ -107,7 +108,8 @@ test.describe('Songs List Panel', { tag: ['@teacher', '@songs'] }, () => {
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     const songUrl = page.url();
 
-    await page.getByRole('link', { name: 'Edit song' }).click();
+    // The detail page offers the edit link twice (header and body).
+    await page.getByRole('link', { name: 'Edit song' }).first().click();
     await page.waitForURL(songUrl + '/edit', { timeout: 20_000 });
     await page.waitForLoadState('networkidle');
     await page.locator('input[name="category"]').fill(CATEGORY);

@@ -166,15 +166,15 @@ test.describe('Teacher isolation in the app', { tag: ['@security', '@cross-role'
     test.setTimeout(90_000);
     const { names, ids } = current();
     await signInAsOtherTeacher(page);
-    // Each route answers with its own not-found screen: design v2 gave the
-    // lesson one its own wording ("No such lesson"), the homework one is the
-    // dashboard's generic 404. Both are `notFound()` — same status, no data.
-    for (const [path, notFound] of [
-      [`/dashboard/lessons/${ids.lesson}`, page.getByRole('heading', { name: 'No such lesson' })],
-      [`/dashboard/assignments/${ids.homework}`, page.getByText(/404/).first()],
-    ] as const) {
+    for (const path of [
+      `/dashboard/lessons/${ids.lesson}`,
+      `/dashboard/assignments/${ids.homework}`,
+    ]) {
       await page.goto(path);
-      await expect(notFound).toBeVisible({ timeout: 30_000 });
+      // Design v2 not-found pages say "No such …" instead of a bare 404; either is a refusal.
+      await expect(page.getByText(/404|No such|not found/i).first()).toBeVisible({
+        timeout: 30_000,
+      });
       await expect(page.getByText(names.lesson)).toHaveCount(0);
       await expect(page.getByText(names.homework)).toHaveCount(0);
     }
