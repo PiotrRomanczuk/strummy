@@ -38,6 +38,7 @@ describeIfRls('teacher finance on the real database', () => {
       status: 'paid',
       paid_at: new Date().toISOString(),
       due_on: today,
+      payment_method: 'transfer',
     });
     await sale(teacherA.id, studentA1.id, {
       description: 'RLS finanse po terminie',
@@ -48,6 +49,13 @@ describeIfRls('teacher finance on the real database', () => {
       description: 'RLS finanse nauczyciela B',
       amount_cents: 99000,
       due_on: addDays(today, 5),
+    });
+    await sale(teacherB.id, studentB1.id, {
+      description: 'RLS finanse wpływ nauczyciela B',
+      amount_cents: 77000,
+      status: 'paid',
+      paid_at: new Date().toISOString(),
+      payment_method: 'cash',
     });
     await seedRow(service, 'lesson_credit_entries', {
       teacher_id: teacherA.id,
@@ -78,6 +86,13 @@ describeIfRls('teacher finance on the real database', () => {
     expect(finance.ending.map((row) => [row.studentId, row.balance])).toEqual([
       [fx.studentA1.id, 1],
     ]);
+    expect(finance.paid.map((sale) => [sale.description, sale.paymentMethod])).toEqual([
+      ['RLS finanse zapłacony', 'transfer'],
+    ]);
+    expect(finance.students.map((row) => [row.studentId, row.state])).toEqual([
+      [fx.studentA1.id, 'low'],
+    ]);
+    expect(finance.students[0].lastPayment?.amountCents).toBe(48000);
   });
 
   it("does not show teacher A's sales to teacher B, even when asked for A's scope", async () => {
@@ -85,11 +100,15 @@ describeIfRls('teacher finance on the real database', () => {
     const asA = await getTeacherFinance({ profileId: fx.teacherA.id, isAdmin: false });
     expect(asA.hasSales).toBe(false);
     expect(asA.due).toEqual([]);
+    expect(asA.paid).toEqual([]);
+    expect(asA.students).toEqual([]);
 
     const own = await getTeacherFinance({ profileId: fx.teacherB.id, isAdmin: false });
     expect(own.due.map((sale) => sale.description)).toEqual(['RLS finanse nauczyciela B']);
     expect(own.openCents).toBe(99000);
     expect(own.ending).toEqual([]);
+    expect(own.paid.map((sale) => sale.description)).toEqual(['RLS finanse wpływ nauczyciela B']);
+    expect(own.inflowCents).toBe(77000);
   });
 
   it('shows a student only their own rows, even with the admin scope', async () => {
