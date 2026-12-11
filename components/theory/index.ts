@@ -1,9 +1,11 @@
 // Course browsing + reading. The list and the course page are one responsive layout.
 export { CourseList } from './CourseList';
 export { CourseDetailHeader } from './CourseDetail.Header';
+export { CourseDetailMore } from './CourseDetail.More';
 export { CourseDetailChapters } from './CourseDetail.Chapters';
 export { TheoryLevelBadge } from './TheoryLevelBadge';
 export { ChapterReader } from './ChapterReader';
+export { ChapterContent } from './ChapterContent';
 export { CourseForm } from './CourseForm';
 export { CourseListSkeleton } from './CourseList.Skeleton';
 export type {

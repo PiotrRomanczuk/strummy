@@ -1,10 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
 import { ChapterReader } from '@/components/theory';
+import { ChapterNotFound } from '@/components/theory/ChapterReader.NotFound';
+import {
+  computeChapterPosition,
+  type ChapterListItem,
+} from '@/components/theory/chapter-reader.helpers';
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-
-type ChapterNav = { id: string; title: string };
-type LessonRow = { id: string; title: string; sort_order: number };
 
 export default async function LessonPage({
   params,
@@ -26,15 +28,19 @@ export default async function LessonPage({
     getTheoryCourse(courseId),
   ]);
 
-  if (!lesson || !course) notFound();
+  if (!course) notFound();
 
-  const lessons = (course.lessons ?? []) as LessonRow[];
-  const idx = lessons.findIndex((l) => l.id === lessonId);
+  // Staff read drafts; a student sees only published chapters, in the reader and in prev/next.
+  const canEdit = isAdmin || isTeacher;
+  const position = computeChapterPosition(
+    (course.lessons ?? []) as ChapterListItem[],
+    lessonId,
+    canEdit
+  );
 
-  const prevChapter: ChapterNav | null =
-    idx > 0 ? { id: lessons[idx - 1].id, title: lessons[idx - 1].title } : null;
-  const nextChapter: ChapterNav | null =
-    idx < lessons.length - 1 ? { id: lessons[idx + 1].id, title: lessons[idx + 1].title } : null;
+  if (!lesson || lesson.course_id !== courseId || !position.isFound) {
+    return <ChapterNotFound href={`/dashboard/theory/${courseId}`} isCourse />;
+  }
 
   return (
     <ChapterReader
@@ -43,11 +49,12 @@ export default async function LessonPage({
       lesson={{
         id: lesson.id,
         title: lesson.title,
+        excerpt: lesson.excerpt,
         content: lesson.content,
-        updated_at: lesson.updated_at,
+        is_published: lesson.is_published,
       }}
-      prevChapter={prevChapter}
-      nextChapter={nextChapter}
+      position={position}
+      canEdit={canEdit}
     />
   );
 }
