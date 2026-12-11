@@ -86,6 +86,7 @@ export const StudentCollaborationCard = ({ studentId }: Props) => {
         <Button
           variant="link"
           className={cn(OV_LINK_DANGER, 'h-auto p-0')}
+          aria-label={t('collaborationEndButton')}
           onClick={() => setIsOpen(true)}
         >
           {t('collaborationEndLink')}
