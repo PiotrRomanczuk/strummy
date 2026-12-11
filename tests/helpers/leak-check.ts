@@ -50,7 +50,7 @@ export const DERIVED_ROWS: Record<string, { column: string; value: string }> = {
   lesson_credit_entries: { column: 'reason', value: 'lesson' },
 };
 
-const LABEL_COLUMNS = ['title', 'name', 'email', 'full_name', 'label'];
+const LABEL_COLUMNS = ['title', 'name', 'email', 'full_name', 'label', 'notes'];
 const SAMPLE = 20;
 
 export type Leak = { table: string; count: number; rows: { id: string; label: string }[] };
