@@ -225,6 +225,7 @@
         "views_count"
       ]
     },
+    "cron_runs": { "truncate": true },
     "drive_files": {
       "keep": [
         "created_at",

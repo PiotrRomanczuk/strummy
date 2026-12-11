@@ -15,7 +15,7 @@ This document is the contract. `components/songs/SongsList*.tsx` +
 `components/songs/songs-list.helpers.ts` are the worked example — read them
 alongside this.
 
-> **Scope.** This governs *browsable collections*: a page whose job is to find
+> **Scope.** This governs _browsable collections_: a page whose job is to find
 > one record among many. It does **not** govern dashboard widgets, admin/debug
 > tables (those use the client-side `useSortableTable` hook — see
 > [Client-side tables](#client-side-tables-the-other-kind) at the end), or
@@ -33,7 +33,7 @@ decision is what makes every behaviour below fall out for free:
 
 - **Shareable** — a filtered, sorted, page-3 view with a record open is one
   copy-pasteable link.
-- **Back/forward work** — the browser history *is* the interaction history.
+- **Back/forward work** — the browser history _is_ the interaction history.
 - **No hydration mismatch** — the list is a React Server Component; there is no
   client store to desync.
 - **Reload-safe** — refreshing keeps the user exactly where they were.
@@ -48,13 +48,13 @@ what the user sees in the list, it is a URL parameter.
 
 ### Parameter vocabulary
 
-| Param      | Meaning                                | Omitted when          |
-| ---------- | -------------------------------------- | --------------------- |
-| `search`   | Free-text query across the row's identity fields | empty       |
-| `sort`     | Sort key + direction (see below)       | it is the default     |
-| `page`     | 1-based page number                    | `1`                   |
-| `selected` | Id of the record shown in the panel    | panel closed          |
-| *(domain)* | Domain-specific facets                 | unset                 |
+| Param      | Meaning                                          | Omitted when      |
+| ---------- | ------------------------------------------------ | ----------------- |
+| `search`   | Free-text query across the row's identity fields | empty             |
+| `sort`     | Sort key + direction (see below)                 | it is the default |
+| `page`     | 1-based page number                              | `1`               |
+| `selected` | Id of the record shown in the panel              | panel closed      |
+| _(domain)_ | Domain-specific facets                           | unset             |
 
 Domain-specific facets today: songs use `level`, `key`, `author`, `category`.
 Lessons and assignments will use their own (e.g. `status`, `student`) — the
@@ -72,10 +72,7 @@ tabs, row links, the panel's close button — goes through it. No component
 concatenates a query string itself.
 
 ```ts
-export const buildHref = (
-  next: Partial<ListFilters>,
-  current: ListFilters
-): string => {
+export const buildHref = (next: Partial<ListFilters>, current: ListFilters): string => {
   const merged = { ...current, ...next };
   // Any change other than `page` or `selected` resets pagination — but
   // opening/closing the panel shouldn't reset the page underneath it.
@@ -90,7 +87,7 @@ export const buildHref = (
 };
 ```
 
-**The pagination-reset rule earns its comment.** Changing a *filter* while on
+**The pagination-reset rule earns its comment.** Changing a _filter_ while on
 page 7 must return to page 1 — page 7 of the new result set is usually empty,
 which reads as "no results" and is the single most common list bug. But
 opening or closing the panel is not a filter change: the list underneath is
@@ -108,8 +105,7 @@ The route owns validation. Query strings are user input and arrive as
 - Take the first value of a repeated param (`?sort=a&sort=b` → `a`).
 
 ```ts
-const pickString = (v: string | string[] | undefined) =>
-  Array.isArray(v) ? v[0] : v;
+const pickString = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const parseSort = (v: string | string[] | undefined): ListSort => {
   const raw = pickString(v)?.toLowerCase();
@@ -134,7 +130,7 @@ URL into a 500.
 - Every filter change resets to page 1 (via `buildHref`).
 - Filter counts (level chips, category tabs) are computed **ignoring their own
   filter** but respecting the others — so a user sees how many rows each option
-  holds *before* switching to it. A count that reads `0` for every option except
+  holds _before_ switching to it. A count that reads `0` for every option except
   the active one is the bug this prevents.
 
 ### 3.2 Tabs (a facet with few, data-derived values)
@@ -157,15 +153,15 @@ URL into a 500.
 
 ```ts
 const SORT_PAIRS: Record<SortableCol, [ListSort, ListSort]> = {
-  title:  ['title', 'title_desc'],
+  title: ['title', 'title_desc'],
   author: ['author_asc', 'author_desc'],
-  added:  ['oldest', 'newest'],   // reuses the existing default pair
+  added: ['oldest', 'newest'], // reuses the existing default pair
 };
 ```
 
 **Keep legacy sort values working.** Songs' `newest`/`oldest`/`title` predate
 the sortable headers and are in people's bookmarks; the `_asc`/`_desc` pairs
-were added *alongside* them rather than replacing them. Do the same when
+were added _alongside_ them rather than replacing them. Do the same when
 retrofitting an existing list.
 
 > **Known divergence — one param or two?** Songs encode direction into the sort
@@ -277,7 +273,7 @@ below is a class the component opts into; the media queries live in
   - a **combined meta line** (`mobileMeta`) standing in for the hidden cells —
     the two or three fields that identify the record, e.g. `artist · key`;
   - a **trailing block** (`mobileTrail` + `mobileSplit`) carrying the one or two
-    *numbers* a user scans for. Without it a collapsed row is a title and a grey
+    _numbers_ a user scans for. Without it a collapsed row is a title and a grey
     line, which reads as a card rather than a list item.
 - The detail panel becomes a **bottom sheet**: full width, pinned to the bottom,
   `max-height: 88%`, drag handle, dismissing backdrop.
@@ -308,7 +304,7 @@ Both were shipped before being caught:
 
 - **A same-element class does not match a descendant selector.**
   `.ui-datalist-grid .ui-datalist-desktop` never hid the column-header strip,
-  because that element carries *both* classes. Every list rendered a stack of
+  because that element carries _both_ classes. Every list rendered a stack of
   column labels above its collapsed rows. Rules that hide "desktop-only" things
   need the element form as well as the descendant form.
 - **A layout bug is invisible to jsdom.** Unit tests assert classes; only a real
@@ -344,7 +340,7 @@ lib/services/<domain>-list-queries.ts   # Filters/Sort types, PAGE_SIZE, breakdo
 
 **What is shared vs. copied.** Shared primitives live in `components/shared/`
 (the URL/sort/pagination mechanics and the panel shell). The `Row` and the
-`Panel` *body* stay per-domain: their columns and their content have nothing in
+`Panel` _body_ stay per-domain: their columns and their content have nothing in
 common, and forcing them behind one generic `<DataList columns={…}>` would
 reintroduce exactly the over-abstraction `structure.md` was written to stop.
 Duplicating a 40-line row component across three domains is the cheaper mistake.
@@ -356,16 +352,16 @@ Duplicating a 40-line row component across three domains is the cheaper mistake.
 Every list ships Playwright coverage of these, **for each role that can reach
 it** (admin / teacher / student — see `.claude/rules/playwright-testing.md`):
 
-| # | Behaviour                                                             |
-| - | --------------------------------------------------------------------- |
-| 1 | Row click opens the panel and puts `selected=<id>` in the URL          |
-| 2 | Panel shows the values the record was created with                     |
-| 3 | "Open full page" reaches the real detail route                         |
-| 4 | Close clears `selected` and leaves the rest of the query string intact |
-| 5 | A filter/tab narrows the list and resets to page 1                     |
-| 6 | A sortable header reorders, and clicking again reverses                |
-| 7 | Role differences: student-only action present, edit link absent, etc.  |
-| 8 | At 390×844: headers hidden, trail visible, panel is a bottom sheet      |
+| #   | Behaviour                                                              |
+| --- | ---------------------------------------------------------------------- |
+| 1   | Row click opens the panel and puts `selected=<id>` in the URL          |
+| 2   | Panel shows the values the record was created with                     |
+| 3   | "Open full page" reaches the real detail route                         |
+| 4   | Close clears `selected` and leaves the rest of the query string intact |
+| 5   | A filter/tab narrows the list and resets to page 1                     |
+| 6   | A sortable header reorders, and clicking again reverses                |
+| 7   | Role differences: student-only action present, edit link absent, etc.  |
+| 8   | At 390×844: headers hidden, trail visible, panel is a bottom sheet     |
 
 Behaviour 8 needs a **real viewport** — the layout is CSS, so jsdom can only see
 the classes. Assert the panel's bounding box (spans the width, touches the bottom
@@ -377,7 +373,7 @@ edge); a class assertion passes just as happily against the broken 340px column.
   has no text), never `a[href*="/dashboard/<domain>/"]` (row links point at
   `?selected=`, not the detail route).
 - Panel contents: scope to the panel, `getByRole('complementary', { name: '<Domain> detail: <title>' })`.
-  Values shown in the panel usually *also* appear in a tab strip or the nav, so
+  Values shown in the panel usually _also_ appear in a tab strip or the nav, so
   an unscoped locator is ambiguous.
 
 Seed a record with known values inside the test and delete it in `finally` —
@@ -415,8 +411,8 @@ Seed a record with known values inside the test and delete it in `finally` —
 
 Admin and debug tables (`ImportLogsTable`, `AIGenerationHistory.Table`,
 `StudentHealthTable`, the debug panels) sort **in the client** via
-`hooks/useSortableTable.ts` + `components/ui/sortable-table-head.tsx`, shipped
-in #689. That is correct for them and must not be "upgraded":
+`hooks/useSortableTable.ts` feeding `DataList` column `sort: { direction, onSort }`
+(shipped in #689, rendered on `DataList` since 2026-12-10). That is correct for them and must not be "upgraded":
 
 - They hold tens of rows, already fully loaded — a round trip to re-sort would
   be strictly worse.

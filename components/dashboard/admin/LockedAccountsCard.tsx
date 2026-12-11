@@ -1,121 +1,112 @@
 'use client';
 
 import { useCallback, useState, useTransition } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import { unlockAccount, type LockedAccount } from '@/app/actions/admin/lockout';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-import { Card, CardHeader } from '../DashboardPrimitives';
+import {
+  adminCardClass,
+  adminEyebrowClass,
+  adminMonoClass,
+  adminRowClass,
+} from './admin-card.styles';
 
-type Props = {
-  accounts: LockedAccount[];
-};
+type Notice = { kind: 'done'; name: string } | { kind: 'failed' };
 
-const formatLockedUntil = (iso: string): string =>
-  new Date(iso).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
-export const LockedAccountsCard = ({ accounts }: Props) => {
+/**
+ * "Locked accounts": hidden when nobody is locked out; each row unlocks in
+ * place and the card says what happened (in progress, done, failed).
+ */
+export const LockedAccountsCard = ({ accounts }: { accounts: LockedAccount[] }) => {
+  const t = useTranslations('AdminDashboard.locked');
+  const format = useFormatter();
   const [rows, setRows] = useState(accounts);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [, startTransition] = useTransition();
 
-  const handleUnlock = useCallback((id: string) => {
-    setError('');
-    setPendingId(id);
+  const handleUnlock = useCallback((account: LockedAccount) => {
+    setNotice(null);
+    setPendingId(account.id);
     startTransition(async () => {
       try {
-        const result = await unlockAccount(id);
-        if (!result.success) {
-          setError(result.error ?? 'Failed to unlock account');
-          return;
-        }
-        setRows((prev) => prev.filter((row) => row.id !== id));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to unlock account');
+        const result = await unlockAccount(account.id);
+        if (!result.success) return setNotice({ kind: 'failed' });
+        setRows((prev) => prev.filter((row) => row.id !== account.id));
+        setNotice({ kind: 'done', name: account.fullName ?? account.email ?? '' });
+      } catch {
+        setNotice({ kind: 'failed' });
       } finally {
         setPendingId(null);
       }
     });
   }, []);
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !notice) return null;
+  const until = (iso: string) =>
+    format.dateTime(new Date(iso), {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Warsaw',
+    });
 
   return (
-    <Card>
-      <CardHeader
-        eyebrow="Security"
-        title="Locked accounts"
-        action={
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-            {rows.length}
-          </span>
-        }
-      />
+    <section className={cn(adminCardClass, 'p-0')}>
+      <div className="flex items-baseline justify-between border-b border-[var(--rule)] px-5 py-3.5">
+        <div>
+          <div className={adminEyebrowClass}>{t('eyebrow')}</div>
+          <div className="text-[14px] font-semibold">{t('title')}</div>
+        </div>
+        <span className={adminMonoClass}>{rows.length}</span>
+      </div>
       <div data-testid="locked-accounts-list">
-        {rows.map((account, i) => (
+        {rows.map((account) => (
           <div
             key={account.id}
             data-testid={`locked-account-${account.id}`}
-            style={{
-              padding: '12px 22px',
-              borderTop: i === 0 ? '1px solid var(--rule)' : 'none',
-              borderBottom: '1px solid var(--rule)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-            }}
+            className={adminRowClass}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[12px] font-medium">
                 {account.fullName ?? account.email}
-              </span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-                {account.failedLoginAttempts} failed attempts · locked until{' '}
-                {formatLockedUntil(account.lockedUntil)}
-              </span>
+              </div>
+              <div className="text-[11px] text-[var(--ink-4)]">
+                {t('detail', {
+                  count: account.failedLoginAttempts,
+                  until: until(account.lockedUntil),
+                })}
+              </div>
             </div>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               data-testid={`unlock-account-${account.id}`}
-              onClick={() => handleUnlock(account.id)}
               disabled={pendingId === account.id}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 8,
-                border: '1px solid var(--ink)',
-                background: 'transparent',
-                color: 'var(--ink)',
-                fontSize: 11,
-                fontWeight: 500,
-                cursor: pendingId === account.id ? 'wait' : 'pointer',
-                fontFamily: 'var(--sans)',
-                whiteSpace: 'nowrap',
-              }}
+              onClick={() => handleUnlock(account)}
             >
-              {pendingId === account.id ? 'Unlocking…' : 'Unlock'}
-            </button>
+              {pendingId === account.id ? t('unlocking') : t('unlock')}
+            </Button>
           </div>
         ))}
       </div>
-      {error && (
+      {notice && (
         <div
-          data-testid="locked-accounts-error"
-          style={{
-            padding: '10px 22px',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--danger)',
-          }}
+          role={notice.kind === 'done' ? 'status' : 'alert'}
+          data-testid={notice.kind === 'done' ? 'locked-accounts-done' : 'locked-accounts-error'}
+          className={cn(
+            'px-5 py-2.5 text-[12px]',
+            notice.kind === 'done' ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+          )}
         >
-          {error}
+          {notice.kind === 'done' ? t('done', { name: notice.name }) : t('failed')}
         </div>
       )}
-    </Card>
+    </section>
   );
 };
