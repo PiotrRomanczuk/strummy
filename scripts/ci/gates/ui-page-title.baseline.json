@@ -28,11 +28,11 @@
     "components/assignments/detail/AssignmentDetail.tsx#1",
     "components/assignments/templates/TemplateEdit.tsx#1",
     "components/assignments/templates/TemplatesList.tsx#1",
-    "components/auth/AcceptInvitationForm.tsx#1",
-    "components/auth/AcceptInvitationSessionGate.tsx#1",
     "components/auth/AuthLayout.tsx#1",
     "components/auth/AuthNotice.tsx#1",
     "components/auth/ForgotPasswordForm.Sent.tsx#1",
+    "components/auth/accept-invitation/AcceptInvitationForm.tsx#1",
+    "components/auth/accept-invitation/AcceptInvitationSessionGate.tsx#1",
     "components/chord-map/ChordMap.tsx#1",
     "components/dashboard/DashboardMobileHeader.tsx#1",
     "components/dashboard/admin/AdminDashboard.Greeting.tsx#1",
@@ -69,8 +69,8 @@
     "components/theory/ChapterReader.Desktop.tsx#1",
     "components/theory/CourseList.Desktop.tsx#1",
     "components/users/SongImportForm.tsx#1",
-    "components/users/StudentDetail.Header.tsx#1",
     "components/users/UserEditForm.tsx#1",
-    "components/users/UsersList.tsx#1"
+    "components/users/student-detail/header/StudentDetail.Header.tsx#1",
+    "components/users/users-list/UsersList.tsx#1"
   ]
 }

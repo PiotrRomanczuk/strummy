@@ -91,7 +91,7 @@ describe('SongDetail shell', () => {
 
     const withTabs = { ...SONG, tab_notation: '[Main Riff]\ne|---0---|\nB|---1---|' } as Song;
     await renderServerTree(<SongDetail song={withTabs} {...props} canSeeProduction={false} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Tabs' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tabs' }));
     expect(screen.getByText('Main Riff')).toBeInTheDocument();
     expect(screen.getByText('e|---0---|')).toBeInTheDocument();
   });
@@ -282,7 +282,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.queryByText('Today is gonna be the day')).not.toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.getByText('Today is gonna be the day')).toBeInTheDocument();
   });
 
@@ -361,7 +361,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.getByText('Notes')).toBeInTheDocument();
     expect(screen.getByText('Capo 4; 60 BPM')).toBeInTheDocument();
 

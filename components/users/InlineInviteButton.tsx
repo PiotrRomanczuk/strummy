@@ -41,13 +41,8 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
   if (sent) {
     return (
       <span
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--success)',
-          textTransform: 'uppercase',
-          letterSpacing: '.08em',
-        }}
+        role="status"
+        className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] text-[var(--success)]"
       >
         {sent === 'password-link' ? t('invitePasswordLinkSentLabel') : t('inviteInlineSentLabel')}
       </span>
@@ -55,23 +50,14 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
   }
 
   return (
-    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+    <span className="flex flex-col items-end gap-1">
       <button
         type="button"
         onClick={handleInvite}
         disabled={isPending}
-        className="max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-        style={{
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          cursor: isPending ? 'wait' : 'pointer',
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: isPending ? 'var(--ink-4)' : 'var(--gold-2)',
-          textTransform: 'uppercase',
-          letterSpacing: '.08em',
-        }}
+        className={`inline-flex items-center border-0 bg-transparent p-0 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] max-md:min-h-11 ${
+          isPending ? 'cursor-wait text-[var(--ink-4)]' : 'cursor-pointer text-[var(--gold-2)]'
+        }`}
       >
         {isPending
           ? t('sendingLabel')
@@ -80,7 +66,10 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
             : t('inviteInlineButtonLabel')}
       </button>
       {error && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)' }}>
+        <span
+          role="alert"
+          className="font-[family-name:var(--mono)] text-[11px] text-[var(--danger)]"
+        >
           {error}
         </span>
       )}

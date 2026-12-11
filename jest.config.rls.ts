@@ -59,12 +59,14 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/assignment-templates.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
   ],
   coverageReporters: ['text'],
@@ -77,6 +79,13 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    // Failure lines (a database error on write) are the uncovered rest.
+    './app/actions/assignment-templates.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './app/actions/billing-purchases.ts': {
       branches: 80,
       functions: 100,
@@ -84,6 +93,7 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
     './lib/services/assignments-list-db.ts': {
       branches: 65,

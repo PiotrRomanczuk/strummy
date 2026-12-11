@@ -3,7 +3,8 @@ import '@/app/design-tokens.css';
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
-import { UsersList } from '@/components/users/UsersList';
+import { UsersList } from '@/components/users/users-list/UsersList';
+import { queryFiltersFor } from '@/components/users/users-list/users-list.helpers';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getUsersList, type UserListFilters } from '@/lib/services/users-list-queries';
 
@@ -50,13 +51,16 @@ export default async function UsersListPage({ searchParams }: { searchParams: Se
     active: first(sp.active),
   };
 
-  const rows = await getUsersList({ profileId, isAdmin, isTeacher, isStudent }, filters);
+  const rows = await getUsersList(
+    { profileId, isAdmin, isTeacher, isStudent },
+    queryFiltersFor(filters)
+  );
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      {/* A teacher's list holds only students they teach, so they may edit
-          every row (#1178); people, roles and invites stay admin-only. */}
-      <UsersList rows={rows} filters={filters} canEdit={isAdmin || isTeacher} isAdmin={isAdmin} />
+      {/* A teacher's list holds only students they teach; they edit from the student card
+          (#1178). The roster's "Edytuj →", the roles column and the teacher invite are admin-only. */}
+      <UsersList rows={rows} filters={filters} isAdmin={isAdmin} />
     </div>
   );
 }
