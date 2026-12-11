@@ -121,6 +121,16 @@ jest.mock('@/lib/services/notification-monitoring', () => ({
   sendDailyAdminSummary: jest.fn(),
 }));
 
+// Once-per-window mail guard (lib/cron/once-per-window.ts) — pass-through here;
+// its database behaviour is covered in lib/cron/once-per-window.rls.test.ts.
+jest.mock('@/lib/cron/once-per-window', () => ({
+  ...jest.requireActual('@/lib/cron/once-per-window'),
+  runOncePerWindow: jest.fn(async ({ send }: { send: () => Promise<unknown> }) => ({
+    skipped: false,
+    result: await send(),
+  })),
+}));
+
 // cron_runs history and lock (lib/cron/cron-runs.ts) — its database behaviour is
 // covered on the real dev stack in lib/cron/cron-runs.rls.test.ts.
 jest.mock('@/lib/cron/cron-runs', () => ({

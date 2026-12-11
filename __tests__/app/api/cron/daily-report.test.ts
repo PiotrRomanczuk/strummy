@@ -48,6 +48,17 @@ function makeRequest(): Request {
   });
 }
 
+// Once-per-window mail guard — pass-through; database behaviour is covered in
+// lib/cron/once-per-window.rls.test.ts.
+jest.mock('@/lib/cron/once-per-window', () => ({
+  ...jest.requireActual('@/lib/cron/once-per-window'),
+  runOncePerWindow: jest.fn(async ({ send }: { send: () => Promise<unknown> }) => ({
+    skipped: false,
+    result: await send(),
+  })),
+}));
+import { runOncePerWindow } from '@/lib/cron/once-per-window';
+
 describe('GET /api/cron/daily-report', () => {
   const OLD_ENV = process.env;
 
@@ -98,5 +109,14 @@ describe('GET /api/cron/daily-report', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+  });
+  it('answers skipped without sending when this window was already sent', async () => {
+    (runOncePerWindow as jest.Mock).mockResolvedValueOnce({
+      skipped: true,
+      reason: 'already_sent',
+    });
+    const response = await GET(makeRequest());
+    expect(await response.json()).toEqual({ success: true, skipped: true, reason: 'already_sent' });
+    expect(sendAdminSongReport).not.toHaveBeenCalled();
   });
 });
