@@ -1,12 +1,6 @@
 {
-  "count": 10,
+  "count": 4,
   "items": [
-    "components/admin/import-logs/ImportLogsTable.tsx",
-    "components/admin/teacher-leads/TeacherLeads.Row.tsx",
-    "components/admin/teacher-leads/TeacherLeads.Table.tsx",
-    "components/ai/AIGenerationHistory.Table.tsx",
-    "components/debug/AIGenerationsPanel.tsx",
-    "components/debug/AIQueuePanel.tsx",
     "components/lab/LabSongList.tsx",
     "components/lab/LabSourceTable.tsx",
     "components/lab/tabs/LabTabList.tsx",

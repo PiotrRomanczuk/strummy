@@ -28,7 +28,7 @@
     "components/providers/PostHogProvider.tsx",
     "components/settings/Settings.AvatarUpload.tsx",
     "components/shared/RouteError.tsx",
-    "components/songs/form/SongForm.CoverUpload.tsx",
+    "components/songs/form/fields/SongForm.CoverUpload.tsx",
     "hooks/useDatabaseStatus.helpers.ts",
     "lib/ai/agents/lesson-transcript-draft.ts",
     "lib/ai/model-mappings.ts",
