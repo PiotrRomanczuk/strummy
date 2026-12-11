@@ -8,21 +8,7 @@ export const ShadowBadge = async () => {
   const t = await getTranslations('Users');
 
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '2px 8px',
-        borderRadius: 4,
-        background: 'var(--gold-tint)',
-        color: 'var(--ink-2)',
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        fontWeight: 500,
-        textTransform: 'uppercase',
-        letterSpacing: '.1em',
-      }}
-    >
+    <span className="inline-flex items-center rounded bg-[var(--gold-tint)] px-2 py-0.5 font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[.1em] whitespace-nowrap text-[var(--ink-2)]">
       {t('shadowBadgeLabel')}
     </span>
   );

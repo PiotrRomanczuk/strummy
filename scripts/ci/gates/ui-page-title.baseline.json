@@ -71,6 +71,6 @@
     "components/users/SongImportForm.tsx#1",
     "components/users/StudentDetail.Header.tsx#1",
     "components/users/UserEditForm.tsx#1",
-    "components/users/UsersList.tsx#1"
+    "components/users/users-list/UsersList.tsx#1"
   ]
 }

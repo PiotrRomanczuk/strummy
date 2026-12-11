@@ -97,7 +97,8 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.waitForLoadState('networkidle');
     const row = page.locator(`a[href="/dashboard/users/${profileId}"]`).first();
     await expect(row).toBeVisible({ timeout: 15_000 });
-    await expect(row).toContainText(FULL_NAME);
+    // The row is one stretched link over the whole row; its name is its aria-label.
+    await expect(row).toHaveAccessibleName(FULL_NAME);
     await row.click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/users/${profileId}$`), {
       timeout: 15_000,
