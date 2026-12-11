@@ -6,7 +6,7 @@
  * is the same code path `apply` enforces, and needs no database.
  */
 import { execFileSync } from 'child_process';
-import { mkdtempSync, readdirSync, writeFileSync } from 'fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -141,10 +141,22 @@ describe('migrate-db.sh classify', () => {
     fn_body_alias: `create or replace function public.h() returns void language plpgsql as $b$
       begin update public.t a set x = 1; delete from public.t as z where true; end $b$;`,
     set_config: "select set_config('x.y', 'z', true);",
+    // Narrows what NEW objects get; nothing that exists loses a grant.
+    // (`revoke all`, not a list: `truncate ` in a privilege list reads as the command.)
+    default_privileges_revoke: `alter default privileges for role postgres in schema public
+      revoke all on tables from anon, authenticated;`,
+    default_privileges_sequences:
+      'alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;',
   };
 
   it.each(Object.entries(ADDITIVE))('stays additive: %s', (name, sql) => {
     expect(classify({ [`1_${name}.sql`]: sql })[`1_${name}.sql`]).toBe('additive');
+  });
+
+  it('lets the default-privileges migration through as it is shipped', () => {
+    const name = '20261207120000_default_privileges_new_tables.sql';
+    const sql = readFileSync(join(__dirname, '../../supabase/migrations', name), 'utf8');
+    expect(classify({ [name]: sql })[name]).toBe('additive');
   });
 
   it('ignores the same words inside comments', () => {

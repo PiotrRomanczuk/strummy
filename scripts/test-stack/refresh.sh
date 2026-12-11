@@ -49,13 +49,16 @@ wipe() {
   # usage for the API roles, and default privileges for the tables migrations create.
   # The comment too: pg_restore -n public does not bring it back, and the schema checks
   # compare StrummyTest with production line by line.
+  # Default privileges: only what is left after every migration (service_role,
+  # 20261207120000). The restore below adds the source's own on top, and a GRANT
+  # never removes one, so anything more here would outlive production dropping it.
   sql -c "drop schema if exists public cascade;
           create schema public authorization postgres;
           comment on schema public is 'standard public schema';
           grant usage on schema public to anon, authenticated;
           grant usage, create on schema public to service_role;
           alter default privileges for role postgres in schema public
-            grant select, insert, update, delete on tables to anon, authenticated, service_role;
+            grant select, insert, update, delete on tables to service_role;
           drop schema if exists strummy_ops cascade;" >/dev/null || true
   sql -c "do \$\$ declare t text; begin
     for t in select tablename from pg_tables where schemaname = 'auth' and tablename <> 'schema_migrations' loop
