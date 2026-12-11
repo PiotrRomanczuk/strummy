@@ -1,0 +1,121 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  Archive,
+  Calendar,
+  ChevronDown,
+  Download,
+  Grid3x3,
+  Pencil,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+import { ArchiveDialog, useStudentStatusSave } from '../../ArchiveStudentButton';
+import { DeleteShadowDialog } from './DeleteShadowDialog';
+
+type Props = {
+  studentId: string;
+  /** Profile without an account: "Delete profile" shows, scheduling moves into the menu. */
+  isShadow: boolean;
+  /** Admin, or a teacher who teaches this student: edit, archive / restore (#1178). */
+  canEditProfile: boolean;
+  isArchived: boolean;
+};
+
+/** The "More" menu of the student card header (design v2 1b). */
+export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: Props) => {
+  const t = useTranslations('Users');
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const archive = useStudentStatusSave(studentId, setIsArchiveOpen);
+  const base = `/dashboard/users/${studentId}`;
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" data-testid="header-more">
+            {t('detailMoreLabel')}
+            <ChevronDown aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-52">
+          {isShadow && (
+            <DropdownMenuItem asChild>
+              <Link href={`/dashboard/lessons/new?studentId=${encodeURIComponent(studentId)}`}>
+                <Calendar aria-hidden="true" /> {t('detailScheduleLessonLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem asChild>
+            <Link href={`${base}/import`}>
+              <Download aria-hidden="true" /> {t('detailImportSongsLink')}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={`${base}/chord-map`}>
+              <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
+            </Link>
+          </DropdownMenuItem>
+          {canEditProfile && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/edit`}>
+                <Pencil aria-hidden="true" /> {t('detailEditLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {canEditProfile && (
+            <DropdownMenuItem
+              onSelect={() => (isArchived ? archive.save('active') : setIsArchiveOpen(true))}
+            >
+              {isArchived ? <RotateCcw aria-hidden="true" /> : <Archive aria-hidden="true" />}
+              {isArchived ? t('restoreStudentButton') : t('archiveStudentButton')}
+            </DropdownMenuItem>
+          )}
+          {isShadow && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
+                <Trash2 aria-hidden="true" /> {t('detailDeleteProfileLabel')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {archive.error && !isArchiveOpen && (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {archive.error}
+        </p>
+      )}
+      {canEditProfile && !isArchived && (
+        <ArchiveDialog
+          isOpen={isArchiveOpen}
+          onOpenChange={setIsArchiveOpen}
+          error={archive.error}
+          isPending={archive.isPending}
+          onConfirm={() => archive.save('archived')}
+        />
+      )}
+      {isShadow && (
+        <DeleteShadowDialog
+          userId={studentId}
+          isOpen={isDeleteOpen}
+          onOpenChange={setIsDeleteOpen}
+        />
+      )}
+    </div>
+  );
+};

@@ -6,7 +6,7 @@ import { InlineInviteButton } from './InlineInviteButton';
 import { InviteTeacherButton } from './InviteTeacherButton';
 import { ShadowBadge } from './ShadowBadge';
 import { UsersListFiltersForm } from './UsersList.FiltersForm';
-import { formatDate } from './student-detail.shared';
+import { formatDate } from './student-detail/student-detail.shared';
 
 const initialsFor = (name: string | null, email: string | null): string => {
   const src = (name && name.trim()) || (email && email.trim()) || '?';
