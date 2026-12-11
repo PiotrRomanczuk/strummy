@@ -46,7 +46,17 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
       .neq('id', STUDENT_ID)
       .limit(1)
       .single();
-    removeDerivedRows = await trackDerivedRows(db, other ? [STUDENT_ID, other.id] : [STUDENT_ID]);
+    const { data: song } = await db
+      .from('songs')
+      .select('id, title')
+      .is('deleted_at', null)
+      .limit(1)
+      .single();
+    removeDerivedRows = await trackDerivedRows(db, {
+      teacherId: TEACHER_ID,
+      studentIds: other ? [STUDENT_ID, other.id] : [STUDENT_ID],
+      songIds: song ? [song.id as string] : [],
+    });
 
     // Remove any leftover E2E lessons from previous runs
     await db
@@ -68,12 +78,6 @@ test.describe('Student Lessons (Read-Only)', { tag: ['@student', '@lessons'] }, 
       .single();
     seededLessonId = lesson?.id ?? null;
 
-    const { data: song } = await db
-      .from('songs')
-      .select('id, title')
-      .is('deleted_at', null)
-      .limit(1)
-      .single();
     if (seededLessonId && song) {
       const { data: link } = await db
         .from('lesson_songs')

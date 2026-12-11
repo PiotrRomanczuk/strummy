@@ -1,5 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+/** What a spec is about to seed: lessons of one teacher for these students, with these songs. */
+export type DerivedScope = { teacherId: string; studentIds: string[]; songIds?: string[] };
+
+type Key = {
+  table: 'teacher_student_links' | 'student_repertoire';
+  column: string;
+  values: string[];
+};
+
 /**
  * Rows the database writes on a spec's behalf when it seeds a lesson or a
  * lesson song: the teacher↔student link (trigger on `lessons`) and the
@@ -8,29 +17,39 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * rows that outlive the spec, so the leak check finds them.
  *
  * Call before seeding; call the returned function in `afterAll`, after the
- * lessons are deleted. It deletes only the pairs that did not exist before.
+ * lessons are deleted. It deletes only rows of exactly this scope — this
+ * teacher's links to these students, these students' entries for these
+ * songs — that did not exist before, so rows other specs write for other
+ * teachers or songs in the meantime are left alone.
  */
 export async function trackDerivedRows(
   db: SupabaseClient,
-  studentIds: string[]
+  scope: DerivedScope
 ): Promise<() => Promise<void>> {
-  const [links, repertoire] = await Promise.all([
-    db.from('teacher_student_links').select('id').in('student_id', studentIds),
-    db.from('student_repertoire').select('id').in('student_id', studentIds),
-  ]);
-  if (links.error) throw new Error(`track links: ${links.error.message}`);
-  if (repertoire.error) throw new Error(`track repertoire: ${repertoire.error.message}`);
-  const knownLinks = new Set((links.data ?? []).map((row) => row.id as string));
-  const knownRepertoire = new Set((repertoire.data ?? []).map((row) => row.id as string));
+  const keys: Key[] = [
+    { table: 'teacher_student_links', column: 'teacher_id', values: [scope.teacherId] },
+  ];
+  if (scope.songIds?.length) {
+    keys.push({ table: 'student_repertoire', column: 'song_id', values: scope.songIds });
+  }
+  const select = (key: Key) =>
+    db.from(key.table).select('id').in('student_id', scope.studentIds).in(key.column, key.values);
+
+  const known = await Promise.all(
+    keys.map(async (key) => {
+      const { data, error } = await select(key);
+      if (error) throw new Error(`track ${key.table}: ${error.message}`);
+      return new Set((data ?? []).map((row) => row.id as string));
+    })
+  );
 
   return async () => {
-    for (const [table, known] of [
-      ['teacher_student_links', knownLinks],
-      ['student_repertoire', knownRepertoire],
-    ] as const) {
-      const { data } = await db.from(table).select('id').in('student_id', studentIds);
-      const fresh = (data ?? []).map((row) => row.id as string).filter((id) => !known.has(id));
-      if (fresh.length) await db.from(table).delete().in('id', fresh);
+    for (const [index, key] of keys.entries()) {
+      const { data } = await select(key);
+      const fresh = (data ?? [])
+        .map((row) => row.id as string)
+        .filter((id) => !known[index].has(id));
+      if (fresh.length) await db.from(key.table).delete().in('id', fresh);
     }
   };
 }

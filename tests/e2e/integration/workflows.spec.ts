@@ -32,7 +32,7 @@ import { test, expect } from '../../fixtures';
 import { openAssignmentExtras, sendAssignmentButton } from '../../helpers/assignment-form';
 import { waitForSongsList } from '../../helpers/songs-list';
 import { pickLessonStudentById, setLessonWhen } from '../../helpers/lesson-form';
-import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { adminClient, getAdminId, getStudentId } from '../../helpers/seed-ids';
 import { pickSongLevel } from '../../helpers/song-form';
 import { trackDerivedRows } from '../../helpers/derived-rows';
 
@@ -67,7 +67,10 @@ test.describe(
         const studentId = await getStudentId(db);
         let lessonId: string | undefined;
         // The lesson trigger links admin and student; the link outlives the lesson.
-        const dropDerivedRows = await trackDerivedRows(db, [studentId]);
+        const dropDerivedRows = await trackDerivedRows(db, {
+          teacherId: await getAdminId(db),
+          studentIds: [studentId],
+        });
 
         try {
           await loginAs('admin');
