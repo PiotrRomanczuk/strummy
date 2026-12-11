@@ -1957,6 +1957,16 @@
     "calendarSyncError": "Wystąpił błąd"
   },
   "Assignments": {
+    "actionErrors": {
+      "unauthorized": "Zaloguj się ponownie, żeby zapisać zadanie.",
+      "forbidden": "Nie możesz zmienić tego zadania.",
+      "demo_blocked": "Ta akcja nie jest dostępna na kontach testowych.",
+      "invalid": "Sprawdź pola formularza.",
+      "not_found": "Nie znaleziono tego zadania.",
+      "not_your_student": "Możesz dawać zadania tylko swoim uczniom.",
+      "invalid_transition": "Tej zmiany statusu nie da się zrobić.",
+      "failed": "Nie udało się zapisać. Spróbuj ponownie."
+    },
     "templatePickerLabel": "Zacznij od szablonu (opcjonalnie)",
     "templatePickerBlankOption": "Puste zadanie",
     "submissionTypeQuestion": "Jak uczeń ma to zaliczyć?",
