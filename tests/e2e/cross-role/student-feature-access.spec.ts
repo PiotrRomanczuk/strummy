@@ -32,11 +32,19 @@ test.describe('Per-student feature access', { tag: ['@cross-role', '@access-cont
       .single();
     if (error || !data) throw new Error(`could not seed song: ${error?.message}`);
     songId = data.id;
-    await db.from('student_feature_access').delete().eq('student_id', studentId);
+    await db
+      .from('student_feature_access')
+      .delete()
+      .eq('student_id', studentId)
+      .eq('feature_key', 'song-harmony');
   });
 
   test.afterAll(async () => {
-    await db.from('student_feature_access').delete().eq('student_id', studentId);
+    await db
+      .from('student_feature_access')
+      .delete()
+      .eq('student_id', studentId)
+      .eq('feature_key', 'song-harmony');
     await db.from('songs').delete().eq('id', songId);
   });
 
