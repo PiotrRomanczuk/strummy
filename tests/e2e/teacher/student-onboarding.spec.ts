@@ -75,7 +75,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     // Required fields present
     // Two email inputs on this form (student and parent), so scope to one.
     await expect(page.locator('input[type="email"]').first()).toBeVisible();
-    await expect(page.locator('input[type="submit"], button[type="submit"]')).toBeVisible();
+    await expect(page.getByTestId('create-student-submit')).toBeVisible();
   });
 
   test('A7.2 create form requires first name, last name, and invite email', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.waitForLoadState('networkidle');
 
     // Try to submit empty form
-    const submitBtn = page.locator('button[type="submit"]');
+    const submitBtn = page.getByTestId('create-student-submit');
     await submitBtn.click();
 
     // Browser native validation prevents submission (required inputs)
@@ -106,7 +106,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.getByPlaceholder('e.g. Emma Johnson').fill(`E2EFirst E2ELast${ts}`);
     await page.getByTestId('student-email-input').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
 
-    await page.locator('button[type="submit"]').click();
+    await page.getByTestId('create-student-submit').click();
 
     // Should redirect to /dashboard/users/<uuid>
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 20_000 });
