@@ -203,7 +203,7 @@ daily reconciliation in the dispatcher, "Wpłata" marking the invoice paid in in
 real invoice by hand.
 
 **Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-purchase,invoice-error}.ts` ·
-`app/actions/billing-invoices.ts` · `components/users/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
+`app/actions/billing-invoices.ts` · `components/users/student-detail/billing/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
 `app/api/webhooks/infakt/route.ts` · `app/api/cron/dispatcher/route.ts`.
 
 **Accept**: against recorded inFakt responses — a purchase gets a number and a payment link; a
