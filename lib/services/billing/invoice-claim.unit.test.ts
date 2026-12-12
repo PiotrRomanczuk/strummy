@@ -56,7 +56,9 @@ const purchase = (): Row => ({
   payer_id: 's1',
   description: 'Karnet 4',
   amount_cents: 48000,
+  // Paid through inFakt: after issuing there is no payment step, only the document matters.
   status: 'paid',
+  payment_method: 'infakt',
   due_on: null,
   invoice_status: 'pending',
   infakt_invoice_id: null,

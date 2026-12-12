@@ -4,7 +4,7 @@
 import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
 
 import { decodeInvoiceError, encodeInvoiceError } from './invoice-error';
-import { infaktConfigFromEnv, invoicingFromEnv } from './invoicing';
+import { infaktConfigFromEnv, infaktWebhookSecret, invoicingFromEnv } from './invoicing';
 
 const sandboxEnv = {
   INFAKT_API_KEY: 'sandbox-key-not-real',
@@ -44,6 +44,14 @@ describe('invoicingFromEnv', () => {
     expect(invoicingFromEnv({ ...production, VERCEL_ENV: 'production' }).status).toBe('ready');
     const legacyPath = { ...sandboxEnv, INFAKT_API_URL: 'https://api.infakt.pl/api/v3' };
     expect(invoicingFromEnv(legacyPath).status).toBe('invalid');
+  });
+});
+
+describe('infaktWebhookSecret', () => {
+  it('reads the secret, trimmed, and treats a blank one as missing', () => {
+    expect(infaktWebhookSecret({ INFAKT_WEBHOOK_SECRET: ' s3cret\n' })).toBe('s3cret');
+    expect(infaktWebhookSecret({ INFAKT_WEBHOOK_SECRET: '  ' })).toBeUndefined();
+    expect(infaktWebhookSecret({})).toBeUndefined();
   });
 });
 
