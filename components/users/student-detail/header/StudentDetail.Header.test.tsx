@@ -183,11 +183,14 @@ describe('StudentDetailHeader — profile without an account (1e)', () => {
   it('offers "Delete profile" only here, behind a confirmation', async () => {
     mockDeleteShadowUser.mockResolvedValue(undefined);
     await renderHeader(shadow(), { canEdit: true });
-    const user = await openMenu();
-    await user.click(screen.getByRole('menuitem', { name: 'Delete profile' }));
+    await openMenu();
+    // Plain clicks, like openMenu: user-event's pointer sequence through the
+    // menu and then the dialog's focus trap is what ran past the timeout on
+    // loaded CI runners. A Radix menu item selects on click.
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete profile' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(mockDeleteShadowUser).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByTestId('delete-shadow-confirm'));
+    fireEvent.click(within(dialog).getByTestId('delete-shadow-confirm'));
     await waitFor(() => expect(mockDeleteShadowUser).toHaveBeenCalledWith('student-1'));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users'));
   });

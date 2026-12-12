@@ -59,6 +59,7 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/assignment-templates.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
@@ -74,6 +75,13 @@ const config: Config = {
     global: {},
     './app/actions/assignment-status.ts': {
       branches: 90,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    // Failure lines (a database error on write) are the uncovered rest.
+    './app/actions/assignment-templates.ts': {
+      branches: 80,
       functions: 100,
       lines: 90,
       statements: 90,
