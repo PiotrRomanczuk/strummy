@@ -14,6 +14,7 @@ import type { StudentPurchase } from '@/lib/services/billing/student-billing.hel
 import { MANUAL_PAYMENT_METHODS, type ManualPaymentMethod } from '@/schemas/BillingSchema';
 
 import { BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
+import { StudentBillingInvoice } from './StudentDetail.Billing.Invoice';
 
 type Props = { purchases: StudentPurchase[] };
 
@@ -54,6 +55,7 @@ export const StudentBillingPurchases = ({ purchases }: Props) => {
                     purchase.paidAt &&
                     ` · ${t('paidOn', { date: date(purchase.paidAt) })}`}
                 </p>
+                <StudentBillingInvoice purchase={purchase} />
               </div>
               <span className="font-[family-name:var(--mono)] text-sm tabular-nums text-[var(--ink-2)]">
                 {formatPln(purchase.amountCents, locale)}
