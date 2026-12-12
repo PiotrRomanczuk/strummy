@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import type { PracticeSessionRow } from '@/lib/services/student-health-queries';
 import { SdCard, SdRow } from './StudentDetail.Panel';
-import { relativeDaysLabel } from './student-labels.helpers';
+import { relativeDaysLabel } from '../student-labels.helpers';
 
 type Item = {
   at: string;

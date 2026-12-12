@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 // presentation and `student-detail.shared` declares itself client-safe, but they
 // are misfiled — promoting them to `components/shared/` would touch eight
 // `StudentDetail.*` files, which is not this change. Known follow-up.
-import { Card, CardHeader, Empty } from '@/components/users/student-detail.shared';
+import { Card, CardHeader, Empty } from '@/components/users/student-detail/student-detail.shared';
 import { SkillsChecklistLevel } from './SkillsChecklist.Level';
 import { ErrorNote, LevelTabs } from './SkillsChecklist.Tabs';
 import { assessedSkills, firstAssessedLevel, groupSkillsByLevel } from './skills-checklist.helpers';

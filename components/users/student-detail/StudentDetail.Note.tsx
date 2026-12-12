@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ToneBadge } from '@/components/shared/ToneBadge';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import { SdCard, SdRow } from './StudentDetail.Panel';
-import { relativeDaysLabel } from './student-labels.helpers';
+import { relativeDaysLabel } from '../student-labels.helpers';
 
 /**
  * "Teacher notes": the notes from the student's latest lessons (there is no

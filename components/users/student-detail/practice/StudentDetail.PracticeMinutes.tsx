@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { ToneBadge } from '@/components/shared/ToneBadge';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
 import { weekOverWeek } from './student-detail-stats.helpers';
-import { SdCard } from './StudentDetail.Panel';
+import { SdCard } from '../StudentDetail.Panel';
 
 const Spark = ({ data, color }: { data: number[]; color: string }) => {
   const w = 340;

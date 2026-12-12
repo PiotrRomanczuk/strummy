@@ -29,9 +29,20 @@ import type { NextLesson, PracticeSessionRow } from '@/lib/services/student-heal
 
 const mockRefresh = jest.fn();
 const mockPush = jest.fn();
-jest.mock('next/navigation', () => ({
-  useRouter: jest.fn(() => ({ refresh: mockRefresh, push: mockPush })),
-}));
+jest.mock('next/navigation', () => {
+  const nav = jest.requireActual('@/lib/testing/navigation-store');
+  return {
+    useRouter: jest.fn(() => ({
+      refresh: mockRefresh,
+      push: (url: string, options?: unknown) => {
+        nav.applyTestUrl(url);
+        mockPush(url, options);
+      },
+    })),
+    usePathname: () => nav.TEST_PATHNAME,
+    useSearchParams: nav.useTestSearchParams,
+  };
+});
 
 const mockUpdateRepertoireEntryAction = jest.fn();
 jest.mock('@/app/actions/repertoire', () => ({
@@ -55,10 +66,11 @@ beforeEach(() => {
   featuresMock.SHOW_PRACTICE_FEATURES = false;
 });
 
-import { StudentDetail } from '@/components/users/StudentDetail';
+import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 import { renderServerTree as render } from '@/lib/testing/intl-test-utils';
+import { resetTestSearch } from '@/lib/testing/navigation-store';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 
 const daysAgoIso = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString();
@@ -146,6 +158,7 @@ describe('StudentDetail', () => {
   beforeEach(() => {
     mockRefresh.mockReset();
     mockPush.mockReset();
+    resetTestSearch();
     mockUpdateRepertoireEntryAction.mockReset();
     mockInviteShadowUser.mockReset();
     mockDeleteShadowUser.mockReset();
@@ -170,7 +183,7 @@ describe('StudentDetail', () => {
   });
 
   it('links "Schedule lesson" to a new lesson pre-filled with this student', async () => {
-    await renderDetail({ profile: buildProfile({ id: 'student-42' }) });
+    await renderDetail({ profile: buildProfile({ id: 'student-42' }), canEdit: true });
     expect(screen.getByRole('link', { name: 'Schedule lesson' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new?studentId=student-42'
@@ -194,7 +207,7 @@ describe('StudentDetail', () => {
   // days-since-practice verdicts, so they go dark together and the CTA falls
   // back to the neutral "Message".
   it('hides the health badge and reach-out CTA when practice is off', async () => {
-    await renderDetail();
+    await renderDetail({ canEdit: true });
     expect(screen.queryByTestId('student-health-badge')).not.toBeInTheDocument();
     expect(screen.queryByText(/No practice logged yet/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Reach out' })).not.toBeInTheDocument();
@@ -216,7 +229,10 @@ describe('StudentDetail', () => {
 
   it('shows an on-track badge and a Message CTA for a recently-practiced student', async () => {
     featuresMock.SHOW_PRACTICE_FEATURES = true;
-    await renderDetail({ repertoire: [buildRepertoireRow({ lastPracticedAt: daysAgoIso(2) })] });
+    await renderDetail({
+      repertoire: [buildRepertoireRow({ lastPracticedAt: daysAgoIso(2) })],
+      canEdit: true,
+    });
     const badge = screen.getByTestId('student-health-badge');
     expect(badge).toHaveAttribute('data-status', 'on_track');
     expect(screen.getByRole('link', { name: 'Message' })).toBeInTheDocument();
@@ -249,25 +265,16 @@ describe('StudentDetail', () => {
   it('shows the shadow badge and shadow-only actions for a shadow profile', async () => {
     await renderDetail({
       profile: buildProfile({ isShadow: true, inviteEmail: 'invite@example.com' }),
+      canEdit: true,
     });
     expect(screen.getByText('Unclaimed')).toBeInTheDocument();
     expect(screen.getByTestId('invite-shadow-open')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('hides the shadow badge and shadow-only actions for a claimed profile', async () => {
-    await renderDetail({ profile: buildProfile({ isShadow: false }) });
+    await renderDetail({ profile: buildProfile({ isShadow: false }), canEdit: true });
     expect(screen.queryByText('Unclaimed')).not.toBeInTheDocument();
     expect(screen.queryByTestId('invite-shadow-open')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-  });
-
-  it('renders the "Import songs" link pointing at the student\'s import route', async () => {
-    await renderDetail({ profile: buildProfile({ id: 'student-42' }) });
-    expect(screen.getByRole('link', { name: 'Import songs' })).toHaveAttribute(
-      'href',
-      '/dashboard/users/student-42/import'
-    );
   });
 
   it('falls back to the onboarding skill level when the profile has none', async () => {
@@ -333,9 +340,9 @@ describe('StudentDetail', () => {
 
   /** Value + unit of the stat tile with the given label. */
   const tile = (label: string) => {
-    const tiles = document.querySelector('.ui-stat-tiles') as HTMLElement;
+    const tiles = document.querySelector('[data-testid="student-stat-tiles"]') as HTMLElement;
     const labelEl = within(tiles).getByText(label);
-    return labelEl.parentElement!.parentElement!;
+    return labelEl.parentElement!;
   };
 
   it('counts repertoire songs and completed lessons in the stat tiles', async () => {

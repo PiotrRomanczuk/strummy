@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import type { NextLesson } from '@/lib/services/student-health-queries';
 
-import { formatLessonWhen } from './student-labels.helpers';
+import { formatLessonWhen } from '../student-labels.helpers';
 
 /** Claude Design "Next lesson" card: gold wash when booked, red when nothing is. */
 export const NextLessonCard = ({

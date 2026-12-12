@@ -2,18 +2,12 @@ import { AlertTriangle } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { GOAL_LABELS, GUITAR_LABELS } from '@/components/onboarding/onboarding.constants';
+import { Button } from '@/components/ui/button';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
 
-const goalChip = {
-  fontFamily: 'var(--sans)',
-  fontSize: 11,
-  color: 'var(--ink-3)',
-  background: 'var(--paper)',
-  border: '1px solid var(--rule)',
-  borderRadius: 12,
-  padding: '2px 10px',
-} as const;
+const CHIP =
+  'rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-0.5 text-[11px] text-[var(--ink-3)]';
 
 /**
  * What the student told onboarding: the guitars they own and their goals. The
@@ -26,17 +20,14 @@ export const StudentAboutLine = ({ preferences }: { preferences: StudentPreferen
     return null;
   }
   return (
-    <div
-      data-testid="student-about-line"
-      style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
-    >
+    <div data-testid="student-about-line" className="mt-2.5 flex flex-wrap items-center gap-2">
       {preferences.guitars.map((guitar) => (
         <span key={guitar} className="ui-chip" data-testid="student-guitar-chip">
           {GUITAR_LABELS[guitar] ?? guitar}
         </span>
       ))}
       {preferences.goals.map((goal) => (
-        <span key={goal} style={goalChip} data-testid="student-goal-chip">
+        <span key={goal} className={CHIP} data-testid="student-goal-chip">
           {GOAL_LABELS[goal] ?? goal}
         </span>
       ))}
@@ -50,49 +41,25 @@ type BannerProps = { profile: StudentProfile; health: StudentHealth };
 export const StudentAttentionBanner = async ({ profile, health }: BannerProps) => {
   const t = await getTranslations('Users');
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        background: 'color-mix(in srgb, var(--danger) 10%, var(--card))',
-        border: '1px solid color-mix(in srgb, var(--danger) 25%, var(--card))',
-        borderRadius: 12,
-        padding: '14px 18px',
-      }}
-    >
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--danger)_25%,var(--card))] bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))] px-4 py-3.5">
       <AlertTriangle
         size={20}
         strokeWidth={2}
-        style={{ color: 'var(--danger)' }}
+        className="text-[var(--danger)]"
         aria-hidden="true"
       />
-      <div style={{ flex: 1, fontSize: 14 }}>
-        <span style={{ fontWeight: 600, color: 'var(--danger)' }}>
-          {t('detailNeedsAttention')} ·{' '}
-        </span>
-        <span style={{ color: 'var(--ink-2)' }}>
+      <div className="min-w-0 flex-1 text-sm">
+        <span className="font-semibold text-[var(--danger)]">{t('detailNeedsAttention')} · </span>
+        <span className="text-[var(--ink-2)]">
           {health.daysSincePractice == null
             ? t('detailHealthNeverPracticed')
             : t('detailBannerNoPractice', { days: health.daysSincePractice })}
         </span>
       </div>
       {profile.email && (
-        <a
-          href={`mailto:${profile.email}`}
-          style={{
-            padding: '7px 12px',
-            fontSize: 14,
-            fontWeight: 500,
-            borderRadius: 8,
-            background: 'var(--danger)',
-            color: 'var(--on-accent)',
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {t('detailReachOutLabel')}
-        </a>
+        <Button asChild variant="destructive" size="sm">
+          <a href={`mailto:${profile.email}`}>{t('detailReachOutLabel')}</a>
+        </Button>
       )}
     </div>
   );
