@@ -227,7 +227,7 @@ inFakt e-mailing the document (`deliver_via_email`). Withdrawing a package whose
 leaves the document in inFakt.
 
 **Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-payment,invoice-settle,invoice-reconcile,invoice-purchase,invoice-error,infakt-webhook-event}.ts` ·
-`app/actions/billing-invoices.ts` · `components/users/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
+`app/actions/billing-invoices.ts` · `components/users/student-detail/billing/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
 `app/api/webhooks/infakt/route.ts` · `app/api/cron/dispatcher/route.ts`.
 
 **Accept**: against recorded inFakt responses — a purchase gets a number and a payment link; a
