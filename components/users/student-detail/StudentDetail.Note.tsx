@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 
-import { OV_LINK, OvCard, OvCardHead, OvRow } from './StudentDetail.OverviewCard';
+import { OV_LINK, OvCard, OvCardHead, OvRow } from './overview/StudentDetail.OverviewCard';
 import { relativeDaysLabel } from '../student-labels.helpers';
 
 /**

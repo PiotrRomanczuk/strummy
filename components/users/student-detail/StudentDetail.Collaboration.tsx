@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { endCollaboration } from '@/app/actions/teacher-student-links';
 
-import { OV_LINK_DANGER, OvRow } from './StudentDetail.OverviewCard';
+import { OV_LINK_DANGER, OvRow } from './overview/StudentDetail.OverviewCard';
 
 type DialogProps = {
   isOpen: boolean;

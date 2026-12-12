@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
 
 import { weekOverWeek } from './student-detail-stats.helpers';
-import { OvCard } from '../StudentDetail.OverviewCard';
+import { OvCard } from '../overview/StudentDetail.OverviewCard';
 
 /** Fourteen bars, oldest first; the last seven (this week) are solid. Height is data, so it is the one inline style. */
 const Bars = ({ days, isAtRisk }: { days: PracticeDay[]; isAtRisk: boolean }) => {

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { NextLesson } from '@/lib/services/student-health-queries';
 
-import { OV_LINK, OvCard } from './StudentDetail.OverviewCard';
+import { OV_LINK, OvCard } from './overview/StudentDetail.OverviewCard';
 import { formatLessonWhen } from '../student-labels.helpers';
 
 const DANGER_CARD =

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { balanceState } from '@/lib/services/billing/student-billing.helpers';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 
+import { StudentBillingBuyer } from './StudentDetail.Billing.Buyer';
 import { BillingAlert, BillingCard, BillingEyebrow } from './StudentDetail.Billing.Card';
 import { StudentBillingLedger } from './StudentDetail.Billing.Ledger';
 import { StudentBillingPurchases } from './StudentDetail.Billing.Purchases';
@@ -57,6 +58,8 @@ export const StudentDetailBilling = ({ studentId, billing }: Props) => {
       </div>
 
       {!billing.isCounting && <BillingAlert tone="gold">{t('balanceNotCounting')}</BillingAlert>}
+
+      <StudentBillingBuyer studentId={studentId} buyer={billing.buyer} />
 
       <StudentBillingPurchases purchases={billing.purchases} />
       <StudentBillingLedger ledger={billing.ledger} />

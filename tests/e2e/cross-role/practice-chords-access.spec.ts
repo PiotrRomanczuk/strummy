@@ -18,6 +18,9 @@ import { adminClient, getStudentId } from '../../helpers/seed-ids';
 const CSV = '/api/admin/repertoire-stats/csv?view=songs';
 /** notFound() streams: the status can already be 200, the page says it is missing. */
 const NOT_FOUND = (page: Page) => page.getByRole('heading', { name: 'Page not found' });
+// Under /dashboard/users/[id] an unknown id gets the student-card not-found view (design v2 1e).
+const STUDENT_NOT_FOUND = (page: Page) =>
+  page.getByRole('heading', { name: /No such student|Nie ma takiego ucznia/ });
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 test.describe('Practice and chord surfaces — access by role @security @cross-role', () => {
@@ -88,8 +91,9 @@ test.describe('Practice and chord surfaces — access by role @security @cross-r
     await page.goto(`/dashboard/users/${studentId}/chord-map`);
     await expect(page).toHaveURL(new RegExp(`/dashboard/users/${studentId}/chord-map`));
     await expect(NOT_FOUND(page)).toHaveCount(0);
+    await expect(STUDENT_NOT_FOUND(page)).toHaveCount(0);
 
     await page.goto(`/dashboard/users/${UNKNOWN_ID}/chord-map`);
-    await expect(NOT_FOUND(page)).toBeVisible();
+    await expect(STUDENT_NOT_FOUND(page)).toBeVisible();
   });
 });

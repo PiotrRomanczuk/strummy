@@ -7,7 +7,7 @@ import { setStudentFeature } from '@/app/actions/student-features';
 import { Switch } from '@/components/ui/switch';
 import { STUDENT_FEATURES, type StudentFeature } from '@/lib/config/student-features';
 
-import { OvCard, OvCardHead, OvRow } from './StudentDetail.OverviewCard';
+import { OvCard, OvCardHead, OvRow } from './overview/StudentDetail.OverviewCard';
 
 type Props = { studentId: string; enabledFeatures: StudentFeature[] };
 

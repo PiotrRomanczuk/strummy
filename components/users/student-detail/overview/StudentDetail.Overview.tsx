@@ -7,14 +7,14 @@ import type { NextLesson, PracticeSessionRow } from '@/lib/services/student-heal
 import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
-import { StudentActivity } from './StudentDetail.Activity';
-import { StudentCollaborationCard } from './StudentDetail.Collaboration';
-import { StudentFeaturesCard } from './StudentDetail.Features';
-import { NextLessonCard } from './StudentDetail.NextLesson';
-import { TeacherNoteCard } from './StudentDetail.Note';
+import { StudentActivity } from '../StudentDetail.Activity';
+import { StudentCollaborationCard } from '../StudentDetail.Collaboration';
+import { StudentFeaturesCard } from '../StudentDetail.Features';
+import { NextLessonCard } from '../StudentDetail.NextLesson';
+import { TeacherNoteCard } from '../StudentDetail.Note';
 import { OvCard } from './StudentDetail.OverviewCard';
-import { StudentParentCard } from './parent/StudentDetail.Parent';
-import { StudentPracticeMinutes } from './practice/StudentDetail.PracticeMinutes';
+import { StudentParentCard } from '../parent/StudentDetail.Parent';
+import { StudentPracticeMinutes } from '../practice/StudentDetail.PracticeMinutes';
 
 type Props = {
   studentId: string;

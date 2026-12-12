@@ -329,5 +329,6 @@ C4 getStudentPracticeHistory
 C4 getUsersList
 C5 components/billing/family/FamilyBilling.Open.tsx
 C5 components/dashboard/admin/AIConversationHistory.tsx
+C5 components/users/student-detail/StudentDetail.Panel.tsx
 C5 lib/services/song-week-checklist-queries.ts
 C6 components/repertoire/repertoire-filters.unit.test.ts

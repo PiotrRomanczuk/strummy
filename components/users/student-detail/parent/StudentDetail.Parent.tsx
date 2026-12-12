@@ -14,7 +14,7 @@ import { ToneBadge } from '@/components/shared/ToneBadge';
 import { cn } from '@/lib/utils';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
-import { OV_LINK, OV_LINK_DANGER, OvRow } from '../StudentDetail.OverviewCard';
+import { OV_LINK, OV_LINK_DANGER, OvRow } from '../overview/StudentDetail.OverviewCard';
 import { ParentInviteForm } from './StudentDetail.Parent.Form';
 import { useParentLink } from '../../useParentLink';
 

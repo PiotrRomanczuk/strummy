@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import type { PracticeSessionRow } from '@/lib/services/student-health-queries';
 
-import { OvCard, OvCardHead, OvRow } from './StudentDetail.OverviewCard';
+import { OvCard, OvCardHead, OvRow } from './overview/StudentDetail.OverviewCard';
 import { relativeDaysLabel } from '../student-labels.helpers';
 
 type Tone = 'gold' | 'success' | 'danger';

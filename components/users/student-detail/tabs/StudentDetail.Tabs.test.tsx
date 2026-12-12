@@ -51,6 +51,7 @@ const renderBody = (billing: boolean) =>
           ? {
               balance: 0,
               packages: [],
+              buyer: { isInvoicingEnabled: false, hasBuyer: false, firstName: '', lastName: '' },
               purchases: [],
               ledger: [],
               hasLoadError: false,
