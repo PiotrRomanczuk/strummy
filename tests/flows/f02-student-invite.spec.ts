@@ -73,14 +73,14 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     createdAt = Date.now();
     await page.goto('/dashboard/users/new');
     const form = page.locator('form#create-student-form');
-    // The labels are <span>s, not <label for>, so the fields go by placeholder.
+    // The labels are <span>s, not <label for>, so the fields go by placeholder / test id.
     await form.getByPlaceholder('e.g. Emma Johnson').fill(NAME);
-    await form.getByPlaceholder('student@email.com').fill(EMAIL);
+    await form.getByTestId('student-email-input').fill(EMAIL);
     // A level toggle only flips once React owns the form: use it as the
     // hydration gate so the submit cannot land on a dead page.
-    const level = form.getByRole('button', { name: /^intermediate$/i });
+    const level = form.getByRole('radio', { name: /^intermediate$/i });
     await level.click();
-    await expect(level).toHaveAttribute('aria-pressed', 'true');
+    await expect(level).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Add student' }).first().click();
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 45_000 });
     profileId = page.url().split('/').pop() ?? null;

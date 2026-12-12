@@ -1,4 +1,11 @@
-import { sendNotification, queueNotification, checkUserPreference } from '../notification-service';
+import {
+  sendNotification,
+  queueNotification,
+  checkUserPreference,
+  cancelPendingQueueEntries,
+} from './notification-service';
+import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
+import { isSmtpConfigured } from '@/lib/email/smtp-client';
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter from '@/lib/email/smtp-client';
 
@@ -439,6 +446,127 @@ describe('notification-service', () => {
       const result = await checkUserPreference('user-123', 'lesson_reminder_24h');
 
       expect(result).toBe(true);
+    });
+  });
+
+  describe('sendNotification — e-mail path stops', () => {
+    /** Recipient, preference, channel `email`, then the pending log row. */
+    const reachEmailPath = (recipient: Record<string, unknown> = mockRecipient) => {
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: recipient, error: null })
+        .mockResolvedValueOnce({ data: { enabled: true }, error: null })
+        .mockResolvedValueOnce({ data: { delivery_channel: 'email' }, error: null })
+        .mockResolvedValueOnce({ data: { id: 'log-123' }, error: null });
+    };
+    const send = () =>
+      sendNotification({ type: 'lesson_recap', recipientUserId: 'user-123', templateData: {} });
+
+    it('fails when the pending log row cannot be written', async () => {
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: mockRecipient, error: null })
+        .mockResolvedValueOnce({ data: { enabled: true }, error: null })
+        .mockResolvedValueOnce({ data: { delivery_channel: 'email' }, error: null })
+        .mockResolvedValueOnce({ data: null, error: { message: 'insert failed' } });
+
+      const result = await send();
+
+      expect(result).toMatchObject({ success: false, error: 'Failed to create email log entry' });
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+    });
+
+    it('stops at the recipient rate limit', async () => {
+      reachEmailPath();
+      (checkRateLimit as jest.Mock).mockResolvedValueOnce({ allowed: false, retryAfter: 60 });
+
+      const result = await send();
+
+      expect(result.error).toBe('User rate limited. Retry after 60s');
+      expect(mockSupabase.update).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'failed' })
+      );
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+    });
+
+    it('stops at the system rate limit', async () => {
+      reachEmailPath();
+      (checkSystemRateLimit as jest.Mock).mockResolvedValueOnce({ allowed: false });
+
+      expect((await send()).error).toBe('System rate limit reached');
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+    });
+
+    it('stops when SMTP is not configured', async () => {
+      reachEmailPath();
+      (isSmtpConfigured as jest.Mock).mockReturnValueOnce(false);
+
+      expect((await send()).error).toBe('SMTP not configured');
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+    });
+
+    it('skips a demo account instead of mailing it', async () => {
+      reachEmailPath({ ...mockRecipient, is_development: true });
+
+      const result = await send();
+
+      expect(result).toMatchObject({ skipped: true, logId: 'log-123' });
+      expect(mockSupabase.update).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'skipped' })
+      );
+      expect(transporter.sendMail).not.toHaveBeenCalled();
+    });
+
+    it('writes the mail in the locale the sender pins', async () => {
+      reachEmailPath();
+      (transporter.sendMail as jest.Mock).mockResolvedValue({ messageId: 'msg-1' });
+
+      const result = await sendNotification({
+        type: 'lesson_recap',
+        recipientUserId: 'user-123',
+        templateData: { locale: 'pl' },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('returns the error when the client cannot be created', async () => {
+      (createAdminClient as jest.Mock).mockImplementationOnce(() => {
+        throw new Error('no client');
+      });
+
+      expect(await send()).toMatchObject({ success: false, error: 'no client' });
+    });
+  });
+
+  describe('cancelPendingQueueEntries', () => {
+    it('cancels the pending rows of an entity, optionally of one type', async () => {
+      await cancelPendingQueueEntries('lesson', 'lesson-1');
+      await cancelPendingQueueEntries('lesson', 'lesson-1', 'lesson_recap');
+
+      expect(mockSupabase.update).toHaveBeenCalledWith({ status: 'cancelled' });
+      expect(mockSupabase.eq).toHaveBeenCalledWith('notification_type', 'lesson_recap');
+    });
+
+    it('does not throw when the update fails or the client is missing', async () => {
+      mockSupabase.eq
+        .mockReturnValueOnce(mockSupabase)
+        .mockReturnValueOnce(mockSupabase)
+        .mockReturnValueOnce(Promise.resolve({ error: { message: 'update failed' } }));
+      await expect(cancelPendingQueueEntries('lesson', 'lesson-1')).resolves.toBeUndefined();
+
+      (createAdminClient as jest.Mock).mockImplementationOnce(() => {
+        throw new Error('no client');
+      });
+      await expect(cancelPendingQueueEntries('lesson', 'lesson-1')).resolves.toBeUndefined();
+    });
+  });
+
+  describe('checkUserPreference — failure', () => {
+    it('defaults to enabled when the lookup throws', async () => {
+      (createAdminClient as jest.Mock).mockImplementationOnce(() => {
+        throw new Error('no client');
+      });
+
+      expect(await checkUserPreference('user-123', 'lesson_recap')).toBe(true);
     });
   });
 });
