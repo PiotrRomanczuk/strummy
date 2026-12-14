@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import type { AuditActorRole, AuditEntry } from '@/lib/services/admin-audit-queries';
 import { cn } from '@/lib/utils';
 
@@ -35,20 +36,17 @@ export function AdminAuditCard({ entries, now }: { entries: AuditEntry[]; now: D
         </div>
         <div className="flex gap-1">
           {FILTERS.map((f) => (
-            <button
+            <Button
               key={f}
               type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={cn(
-                'ui-tap cursor-pointer rounded-full border px-2.5 py-1 text-[11px]',
-                filter === f
-                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                  : 'border-[var(--rule)] bg-transparent text-[var(--ink-3)]'
-              )}
+              variant={filter === f ? 'default' : 'outline'}
+              size="sm"
+              className="h-7 rounded-full px-2.5 text-[11px] max-md:min-h-11"
             >
               {t(`filter.${f}`)}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
