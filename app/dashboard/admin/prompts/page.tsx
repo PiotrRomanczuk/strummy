@@ -18,12 +18,11 @@ export default async function PromptsPage() {
 
   const [t, prompts] = await Promise.all([getTranslations('AdminPrompts'), getPromptTemplates()]);
 
+  const header = <ListPageHeader title={t('title')} subtitle={t('description')} />;
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-7">
-      <div className="mb-6">
-        <ListPageHeader title={t('title')} subtitle={t('description')} />
-      </div>
-      <PromptsClient initialPrompts={prompts} />
+      <PromptsClient initialPrompts={prompts} header={header} />
     </div>
   );
 }

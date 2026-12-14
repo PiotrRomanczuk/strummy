@@ -1,115 +1,81 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
-import type { AuditEntry, AuditRole } from '@/lib/services/admin-audit-queries';
+import type { AuditActorRole, AuditEntry } from '@/lib/services/admin-audit-queries';
+import { cn } from '@/lib/utils';
 
-import { eyebrow } from '../teacher/teacher-dashboard.styles';
-import { adminCard, rowRule } from './admin-dashboard.styles';
+import { adminCardClass, adminMonoClass, adminRowClass } from './admin-card.styles';
+import { useAgo } from './useAgo';
 
-const ROLE_COLOR: Record<AuditRole, string> = {
-  admin: 'var(--gold-2)',
-  teacher: 'var(--info)',
-  system: 'var(--ink-4)',
+const DOT: Record<AuditActorRole, string> = {
+  admin: 'bg-[var(--gold-2)]',
+  teacher: 'bg-[var(--info)]',
+  student: 'bg-[var(--ink-4)]',
+  parent: 'bg-[var(--ink-4)]',
+  other: 'bg-[var(--ink-4)]',
+  system: 'bg-[var(--ink-4)]',
 };
+/** Parents, students and others appear only under "all". */
 const FILTERS = ['all', 'admin', 'teacher', 'system'] as const;
 
-/** "Audit log · Recent activity", filterable by who acted. Times arrive preformatted. */
-export function AdminAuditCard({
-  entries,
-  agoById,
-}: {
-  entries: AuditEntry[];
-  agoById: Record<string, string>;
-}) {
+/** "Audit log · Recent activity", filterable by who acted; the sentence is built from the event key. */
+export function AdminAuditCard({ entries, now }: { entries: AuditEntry[]; now: Date }) {
+  const t = useTranslations('AdminDashboard.audit');
+  const ago = useAgo(now);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
-  const shown = filter === 'all' ? entries : entries.filter((e) => e.role === filter);
+  const shown = filter === 'all' ? entries : entries.filter((e) => e.actorRole === filter);
   return (
-    <section style={adminCard}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
+    <section className={cn(adminCardClass, 'p-0')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule)] px-5 py-3.5">
         <div>
-          <div style={eyebrow}>Audit log</div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 18, marginTop: 2 }}>
-            Recent activity
-          </div>
+          <div className="text-[14px] font-semibold">{t('title')}</div>
+          <div className="text-[12px] text-[var(--ink-4)]">{t('subtitle')}</div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {FILTERS.map((f) => {
-            const isActive = filter === f;
-            return (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setFilter(f)}
-                className="ui-tap"
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 11,
-                  cursor: 'pointer',
-                  textTransform: 'capitalize',
-                  border: isActive ? '1px solid var(--ink)' : '1px solid var(--rule)',
-                  background: isActive ? 'var(--ink)' : 'transparent',
-                  color: isActive ? 'var(--paper)' : 'var(--ink-3)',
-                }}
-              >
-                {f}
-              </button>
-            );
-          })}
+        <div className="flex gap-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={cn(
+                'ui-tap cursor-pointer rounded-full border px-2.5 py-1 text-[11px]',
+                filter === f
+                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                  : 'border-[var(--rule)] bg-transparent text-[var(--ink-3)]'
+              )}
+            >
+              {t(`filter.${f}`)}
+            </button>
+          ))}
         </div>
       </div>
       {shown.length === 0 && (
-        <div style={{ fontSize: 12, color: 'var(--ink-4)' }}>Nothing recorded.</div>
+        <div className="px-5 py-4 text-[12px] text-[var(--ink-4)]">{t('empty')}</div>
       )}
-      {shown.map((a, i) => (
-        <div
-          key={a.id}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '8px minmax(0,1fr) auto',
-            gap: 14,
-            alignItems: 'flex-start',
-            padding: '10px 0',
-            ...rowRule(i),
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: ROLE_COLOR[a.role],
-              marginTop: 6,
-            }}
-          />
-          <div style={{ fontSize: 12, lineHeight: 1.45, minWidth: 0, overflowWrap: 'anywhere' }}>
-            <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-3)' }}>{a.who}</span>{' '}
-            <span style={{ color: 'var(--ink-2)' }}>{a.verb}</span>{' '}
-            <span style={{ fontWeight: 500 }}>{a.object}</span>
+      {shown.map((a) => {
+        const [entity, action] = a.eventKey.split('.');
+        const form =
+          action === 'status_changed' || action === 'role_changed' ? 'entityOf' : 'entity';
+        return (
+          <div key={a.id} className={cn(adminRowClass, 'items-start')}>
+            <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', DOT[a.actorRole])} />
+            <div className="min-w-0 flex-1 text-[12px] leading-[1.45] [overflow-wrap:anywhere]">
+              <span className="font-mono text-[var(--ink-3)]">
+                {a.actorName ?? t('systemActor')}
+              </span>{' '}
+              {t.rich(`event.${action}`, {
+                entity: t(`${form}.${entity}`),
+                target: a.params.target ?? '',
+                b: (chunks) => <b className="font-medium">{chunks}</b>,
+              })}
+            </div>
+            <span className={cn(adminMonoClass, 'whitespace-nowrap')}>{ago(a.at)}</span>
           </div>
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-4)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {agoById[a.id]}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

@@ -381,7 +381,7 @@ describe('Onboarding for an invited student', () => {
     expect(
       await screen.findByRole('heading', { name: 'Wszystko gotowe, Ola.' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
       'href',
       '/dashboard'
     );
@@ -413,14 +413,17 @@ describe('Onboarding save errors in Polish', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(expected);
     expect(screen.getByRole('alert')).not.toHaveTextContent(error);
-    expect(screen.getByRole('button', { name: /Spróbuj ponownie/ })).toBeEnabled();
+    // The alert can render a tick before the retry button under a loaded runner: wait for it.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Spróbuj ponownie/ })).toBeEnabled()
+    );
   });
 
   it('points an already finished account to the dashboard', async () => {
     await failWith('Onboarding is already complete for this account');
 
     expect(await screen.findByText('To konto ma już zakończoną konfigurację.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Przejdź do pulpitu/ })).toHaveAttribute(
       'href',
       '/dashboard'
     );

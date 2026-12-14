@@ -42,12 +42,9 @@ export const SaveAsTemplateButton = ({ assignmentId }: { assignmentId: string })
     if (isPending) return;
     setHasError(false);
     startTransition(async () => {
-      try {
-        const { templateId: id } = await saveAssignmentAsTemplate(assignmentId);
-        setTemplateId(id);
-      } catch {
-        setHasError(true);
-      }
+      const result = await saveAssignmentAsTemplate(assignmentId).catch(() => null);
+      if (!result || 'error' in result) setHasError(true);
+      else setTemplateId(result.templateId);
     });
   };
 
