@@ -1131,6 +1131,45 @@
       "invalid": "Check the value of this field."
     }
   },
+  "SongImport": {
+    "title": "Import songs",
+    "intro": "One song per line: <b>Title, Author, Date</b>. Author and date are optional. Songs with a date create lessons; without one they go to the repertoire. Date: DD.MM.YYYY or YYYY-MM-DD.",
+    "listLabel": "Song list",
+    "placeholder": "Wonderwall, 22.01.2026\nHotel California, Eagles, 29.01.2026\nBlackbird",
+    "previewTitle": "Preview · {count, plural, one {# song} other {# songs}}",
+    "routes": "{lessons, plural, one {# lesson} other {# lessons}} · {repertoire} to the repertoire",
+    "noDate": "no date",
+    "badgeLesson": "Lesson",
+    "badgeRepertoire": "Repertoire",
+    "emptyHint": "Enter at least one song",
+    "importButton": "Import {count, plural, =0 {songs} one {# song} other {# songs}}",
+    "importing": "Importing…",
+    "check": "Check",
+    "cancel": "Cancel",
+    "importDone": "✓ Import finished",
+    "checkDone": "Checked: nothing was saved",
+    "importFailed": "The import failed: {error}. Nothing was saved.",
+    "checkFailed": "The check failed: {error}.",
+    "tiles": {
+      "lessons": "Lessons",
+      "matched": "Matched",
+      "created": "New songs",
+      "repertoire": "Repertoire",
+      "errors": "Errors"
+    },
+    "match": {
+      "matched": "In the library",
+      "low_confidence": "Similar title — check",
+      "new": "New song"
+    },
+    "rowAdded": "✓ added",
+    "rowChecked": "✓ ready",
+    "rowFailed": "✗ error",
+    "invalidDate": "Invalid date “{date}”.",
+    "viewProfile": "View student profile →",
+    "again": "Import more",
+    "fallbackName": "Student"
+  },
   "Users": {
     "listEyebrow": "Studio",
     "listTitle": "People",

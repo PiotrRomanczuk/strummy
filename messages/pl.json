@@ -1131,6 +1131,45 @@
       "invalid": "Sprawdź wartość tego pola."
     }
   },
+  "SongImport": {
+    "title": "Importuj utwory",
+    "intro": "Jeden utwór w wierszu: <b>Tytuł, Autor, Data</b>. Autor i data są opcjonalne. Utwory z datą tworzą lekcje; bez daty trafiają do repertuaru. Data: DD.MM.RRRR albo RRRR-MM-DD.",
+    "listLabel": "Lista utworów",
+    "placeholder": "Wonderwall, 22.01.2026\nHotel California, Eagles, 29.01.2026\nBlackbird",
+    "previewTitle": "Podgląd · {count, plural, one {# utwór} few {# utwory} many {# utworów} other {# utworu}}",
+    "routes": "{lessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}} · {repertoire} do repertuaru",
+    "noDate": "bez daty",
+    "badgeLesson": "Lekcja",
+    "badgeRepertoire": "Repertuar",
+    "emptyHint": "Wpisz co najmniej jeden utwór",
+    "importButton": "Importuj {count, plural, =0 {utwory} one {# utwór} few {# utwory} many {# utworów} other {# utworu}}",
+    "importing": "Importowanie…",
+    "check": "Sprawdź",
+    "cancel": "Anuluj",
+    "importDone": "✓ Import zakończony",
+    "checkDone": "Sprawdzone: nic nie zostało zapisane",
+    "importFailed": "Import się nie powiódł: {error}. Nic nie zostało zapisane.",
+    "checkFailed": "Sprawdzenie się nie powiodło: {error}.",
+    "tiles": {
+      "lessons": "Lekcje",
+      "matched": "Dopasowane",
+      "created": "Nowe utwory",
+      "repertoire": "Repertuar",
+      "errors": "Błędy"
+    },
+    "match": {
+      "matched": "Jest w bibliotece",
+      "low_confidence": "Podobny tytuł — sprawdź",
+      "new": "Nowy utwór"
+    },
+    "rowAdded": "✓ dodano",
+    "rowChecked": "✓ gotowe",
+    "rowFailed": "✗ błąd",
+    "invalidDate": "Nieprawidłowa data „{date}”.",
+    "viewProfile": "Zobacz profil ucznia →",
+    "again": "Importuj kolejne",
+    "fallbackName": "Uczeń"
+  },
   "Users": {
     "listEyebrow": "Studio",
     "listTitle": "Osoby",
