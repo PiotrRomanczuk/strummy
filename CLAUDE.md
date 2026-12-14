@@ -273,7 +273,7 @@ production deploy. Nothing automatic read those previews._
   timers dispatch it on `dev`, the branch whose migrations the dev stack holds. Each run
   prints its report on its summary page.
   `e2e-test.yml` runs the whole suite on the `test` branch against
-  **StrummyTest** (anonymised production copy) nightly at 02:47 UTC and on
+  **StrummyTest** (anonymised production copy) daily at 12:00 Europe/Warsaw (uwh timer) and on
   dispatch, and posts the commit status "E2E on StrummyTest" on the tested
   `test` commit — the E2E half of the test → main gate (`scripts/test-stack/README.md`).
   `review-gallery.yml` is the human half: every main screen of `test` beside
