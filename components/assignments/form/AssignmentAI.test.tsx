@@ -5,6 +5,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentAI } from '@/components/assignments/form/AssignmentAI';
+import { useAIStream } from '@/hooks/useAIStream';
 
 const mockStart = jest.fn();
 jest.mock('@/hooks/useAIStream', () => ({
@@ -64,6 +65,43 @@ describe('AssignmentAI', () => {
 
   it('disables the button when focusArea is missing', () => {
     renderWithIntl(<AssignmentAI {...baseProps} focusArea="" />);
-    expect(screen.getByRole('button')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Generate Assignment' })).toBeDisabled();
+  });
+
+  it('keeps a finished draft in a card and inserts it only on click', () => {
+    (useAIStream as jest.Mock).mockReturnValueOnce({
+      status: 'complete',
+      content: 'Practise Em7 to G slowly.',
+      tokenCount: 5,
+      error: null,
+      isStreaming: false,
+      isError: false,
+      start: mockStart,
+      cancel: jest.fn(),
+      reset: jest.fn(),
+    });
+    const onGenerated = jest.fn();
+    renderWithIntl(<AssignmentAI {...baseProps} onAssignmentGenerated={onGenerated} />);
+    expect(screen.getByText('Practise Em7 to G slowly.')).toBeInTheDocument();
+    expect(onGenerated).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Insert into description' }));
+    expect(onGenerated).toHaveBeenCalledWith('Practise Em7 to G slowly.');
+    expect(screen.queryByText('Practise Em7 to G slowly.')).not.toBeInTheDocument();
+  });
+
+  it('shows an error line when the draft fails', () => {
+    (useAIStream as jest.Mock).mockReturnValueOnce({
+      status: 'error',
+      content: '',
+      tokenCount: 0,
+      error: new Error('x'),
+      isStreaming: false,
+      isError: true,
+      start: mockStart,
+      cancel: jest.fn(),
+      reset: jest.fn(),
+    });
+    renderWithIntl(<AssignmentAI {...baseProps} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not generate a suggestion');
   });
 });

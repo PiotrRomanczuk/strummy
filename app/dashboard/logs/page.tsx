@@ -1,10 +1,17 @@
 import '@/app/design-tokens.css';
 
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { SystemLogsTable } from '@/components/admin/logs/SystemLogsTable';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getSystemLogs, type SystemLogFilters } from '@/lib/services/system-logs-queries';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('SystemLogs');
+  return { title: t('title') };
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
