@@ -2,34 +2,32 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
-import { SortableTableHead } from '@/components/ui/sortable-table-head';
-import { useSortableTable } from '@/hooks/useSortableTable';
+import { DataList, DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
+import type { DataListColumn } from '@/components/shared/DataList';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { AIDebugResponse } from '@/types/health';
-import { cn } from '@/lib/utils';
-import { formatClock, STATUS_BADGE_CLASS } from './service-status.helpers';
-import { PanelCard } from './DebugPanelPrimitives';
+import { formatClock } from './service-status.helpers';
 
 interface AIGenerationsPanelProps {
   ai: AIDebugResponse;
 }
 
+/** Agent, time, model, duration, result. */
+const TEMPLATE = 'minmax(0, 1.2fr) 90px minmax(0, 1fr) 90px 90px';
+
 export function AIGenerationsPanel({ ai }: AIGenerationsPanelProps) {
   const t = useTranslations('AdminDebug.ai.generations');
   const locale = useLocale();
-  const { recentGenerations } = ai;
-  const { sortedItems, sortKey, direction, toggleSort } = useSortableTable(recentGenerations, {
-    getSortValue: (gen, key) => gen[key as keyof typeof gen] as string | number,
-  });
-  const sortProps = {
-    activeSortKey: sortKey,
-    direction,
-    onSort: toggleSort,
-    className: 'text-xs h-8',
-  };
+  const columns: DataListColumn[] = [
+    { label: t('agent') },
+    { label: t('time') },
+    { label: t('model') },
+    { label: t('duration'), align: 'right' },
+    { label: t('result'), align: 'center' },
+  ];
 
   return (
-    <PanelCard>
+    <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{t('title')}</h3>
         <Link
@@ -39,62 +37,37 @@ export function AIGenerationsPanel({ ai }: AIGenerationsPanelProps) {
           {t('history')}
         </Link>
       </div>
-      {recentGenerations.length === 0 ? (
-        <p className="py-4 text-sm text-[var(--ink-3)]">{t('empty')}</p>
-      ) : (
-        <Table className="mt-2">
-          <TableHeader>
-            <TableRow>
-              <SortableTableHead sortKey="createdAt" {...sortProps}>
-                {t('time')}
-              </SortableTableHead>
-              <SortableTableHead sortKey="agentId" {...sortProps}>
-                {t('agent')}
-              </SortableTableHead>
-              <SortableTableHead sortKey="model" {...sortProps}>
-                {t('model')}
-              </SortableTableHead>
-              <SortableTableHead sortKey="executionTime" align="right" {...sortProps}>
-                {t('duration')}
-              </SortableTableHead>
-              <SortableTableHead sortKey="success" align="center" {...sortProps}>
-                {t('result')}
-              </SortableTableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedItems.map((gen) => (
-              <TableRow key={gen.id}>
-                <TableCell className="py-1.5 font-[family-name:var(--mono)] text-xs">
-                  {formatClock(gen.createdAt, locale)}
-                </TableCell>
-                <TableCell className="max-w-[120px] truncate py-1.5 text-xs">
-                  {gen.agentId}
-                </TableCell>
-                <TableCell
-                  title={gen.provider}
-                  className="max-w-[100px] truncate py-1.5 font-[family-name:var(--mono)] text-xs"
-                >
-                  {gen.model}
-                </TableCell>
-                <TableCell className="py-1.5 text-right font-[family-name:var(--mono)] text-xs">
-                  {gen.executionTime} ms
-                </TableCell>
-                <TableCell className="py-1.5 text-center">
-                  <span
-                    className={cn(
-                      'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium',
-                      STATUS_BADGE_CLASS[gen.success ? 'healthy' : 'error']
-                    )}
-                  >
-                    {gen.success ? t('ok') : t('failed')}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </PanelCard>
+      <DataList columns={columns} template={TEMPLATE} dense empty={t('empty')}>
+        {ai.recentGenerations.map((gen) => {
+          const time = formatClock(gen.createdAt, locale);
+          const result = (
+            <StatusBadge
+              status={gen.success ? t('ok') : t('failed')}
+              tone={gen.success ? 'ok' : 'danger'}
+            />
+          );
+          return (
+            <DataListRow
+              key={gen.id}
+              template={TEMPLATE}
+              dense
+              mobileSplit
+              mobileTrail={result}
+              mobileMeta={`${time} · ${gen.model} · ${gen.executionTime} ms`}
+            >
+              <DataListTitle>{gen.agentId}</DataListTitle>
+              <DataListCell mono>{time}</DataListCell>
+              <DataListCell mono>
+                <span title={gen.provider}>{gen.model}</span>
+              </DataListCell>
+              <DataListCell align="right" mono>
+                {gen.executionTime} ms
+              </DataListCell>
+              <DataListCell align="center">{result}</DataListCell>
+            </DataListRow>
+          );
+        })}
+      </DataList>
+    </div>
   );
 }

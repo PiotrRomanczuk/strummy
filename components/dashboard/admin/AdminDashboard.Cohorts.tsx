@@ -1,105 +1,59 @@
+import { useTranslations } from 'next-intl';
+
 import type { AdminCohort } from '@/lib/services/admin-platform-queries';
+import { cn } from '@/lib/utils';
 
-import { eyebrow } from '../teacher/teacher-dashboard.styles';
-import { adminCard } from './admin-dashboard.styles';
-
-const LABEL: Record<AdminCohort['key'], string> = {
-  new: 'New (0–3 mo)',
-  active: 'Active (3–12 mo)',
-  long: 'Long-term (1y+)',
-};
+import { adminCardClass, adminMonoClass } from './admin-card.styles';
 
 const SEGMENTS = [
-  { key: 'healthy', label: 'Healthy', color: 'var(--success)' },
-  { key: 'atRisk', label: 'At risk', color: 'var(--warn)' },
-  { key: 'dormant', label: 'Dormant', color: 'var(--ink-4)' },
+  { key: 'healthy', color: 'bg-[var(--success)]', dot: 'bg-[var(--success)]' },
+  { key: 'atRisk', color: 'bg-[var(--warn)]', dot: 'bg-[var(--warn)]' },
+  { key: 'dormant', color: 'bg-[var(--ink-4)]', dot: 'bg-[var(--ink-4)]' },
 ] as const;
 
-/** "Cohort health": students by tenure, split healthy / at risk / dormant by practice recency. */
-export const AdminCohortsCard = ({ cohorts, total }: { cohorts: AdminCohort[]; total: number }) => (
-  <section style={adminCard}>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        marginBottom: 14,
-      }}
-    >
-      <div>
-        <div style={eyebrow}>Cohort health</div>
-        <div style={{ fontFamily: 'var(--serif)', fontSize: 18, marginTop: 2 }}>
-          {total} students across the platform
+/** "Cohort health": students by tenure, split by how recently they practised. */
+export const AdminCohortsCard = ({ cohorts, total }: { cohorts: AdminCohort[]; total: number }) => {
+  const t = useTranslations('AdminDashboard.cohorts');
+  return (
+    <section className={cn(adminCardClass, 'p-5')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <div className="text-[14px] font-semibold">{t('title')}</div>
+          <div className="text-[12px] text-[var(--ink-4)]">{t('subtitle', { count: total })}</div>
+        </div>
+        <div className="flex gap-3 text-[11px] text-[var(--ink-3)]">
+          {SEGMENTS.map((s) => (
+            <span key={s.key} className="inline-flex items-center gap-1.5">
+              <span className={cn('size-1.5 rounded-full', s.dot)} />
+              {t(`segment.${s.key}`)}
+            </span>
+          ))}
         </div>
       </div>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-        by practice recency
-      </span>
-    </div>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {cohorts.map((c) => (
-        <div key={c.key}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-              marginBottom: 6,
-            }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 500 }}>{LABEL[c.key]}</span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-              {c.count}
+      {total === 0 && <div className="mt-3 text-[12px] text-[var(--ink-4)]">{t('empty')}</div>}
+      <div className="mt-3 flex flex-col gap-2.5">
+        {cohorts.map((c) => (
+          <div key={c.key} className="flex items-center gap-3">
+            <span className="w-[120px] shrink-0 text-[13px] sm:w-[170px]">
+              {t(`label.${c.key}`)}
             </span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              height: 8,
-              borderRadius: 4,
-              overflow: 'hidden',
-              background: 'var(--rule-2)',
-            }}
-          >
-            {SEGMENTS.map((s) => (
-              <div
-                key={s.key}
-                style={{
-                  width: `${c.count ? (c[s.key] / c.count) * 100 : 0}%`,
-                  background: s.color,
-                }}
-              />
-            ))}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              gap: 14,
-              marginTop: 6,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              color: 'var(--ink-3)',
-              flexWrap: 'wrap',
-            }}
-          >
-            {SEGMENTS.map((s) => (
-              <span key={s.key}>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: s.color,
-                    marginRight: 4,
-                  }}
+            <div
+              role="img"
+              aria-label={SEGMENTS.map((s) => `${t(`segment.${s.key}`)}: ${c[s.key]}`).join(', ')}
+              className="flex h-2.5 grow overflow-hidden rounded-[5px] bg-[var(--rule-2)]"
+            >
+              {SEGMENTS.map((s) => (
+                <i
+                  key={s.key}
+                  className={cn('block h-full', s.color)}
+                  style={{ width: `${c.count ? (c[s.key] / c.count) * 100 : 0}%` }}
                 />
-                {s.label} {c[s.key]}
-              </span>
-            ))}
+              ))}
+            </div>
+            <span className={cn(adminMonoClass, 'w-6 text-right')}>{c.count}</span>
           </div>
-        </div>
-      ))}
-    </div>
-  </section>
-);
+        ))}
+      </div>
+    </section>
+  );
+};

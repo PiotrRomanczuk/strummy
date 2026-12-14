@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Badge } from '@/components/ui/badge';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -25,13 +24,15 @@ import type { ContentPost, ContentPostStatus, ContentPlatform } from '@/types/Co
 import { useContentPosts, useDeleteContentPost } from './hooks/useContentPosts';
 import PostFormDialog from './PostFormDialog';
 import PostMetricsForm from './PostMetricsForm';
+import { ProductionStatusBadge, type ProductionTone } from './ProductionStatusBadge';
+import EmptyState from '@/components/shared/EmptyState';
 
-const STATUS_TONE: Record<ContentPostStatus, string> = {
-  planned: 'bg-muted text-muted-foreground',
-  scheduled: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
-  published: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
-  archived: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  failed: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200',
+const STATUS_TONE: Record<ContentPostStatus, ProductionTone> = {
+  planned: 'neutral',
+  scheduled: 'warn',
+  published: 'success',
+  archived: 'neutral',
+  failed: 'danger',
 };
 
 const PLATFORM_LABEL: Record<ContentPlatform, string> = {
@@ -61,6 +62,7 @@ interface Props {
 
 export default function PostList({ songId }: Props) {
   const t = useTranslations('Songs');
+  const locale = useLocale();
   const { data: posts = [], isLoading } = useContentPosts(songId);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<ContentPost | null>(null);
@@ -80,25 +82,34 @@ export default function PostList({ songId }: Props) {
         </Button>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">{t('productionLoadingLabel')}</p>}
+      {isLoading && <p className="text-sm text-[var(--ink-4)]">{t('productionLoadingLabel')}</p>}
 
       {!isLoading && posts.length === 0 && (
-        <div className="rounded-md border border-dashed border-border/60 bg-muted/20 p-4 text-center text-sm text-muted-foreground">
-          {t('productionPostListEmpty')}
-        </div>
+        <EmptyState
+          variant="card"
+          title={t('productionPostListEmpty')}
+          action={{ label: t('productionSchedulePostButton'), onClick: () => setShowForm(true) }}
+        />
       )}
 
       {posts.length > 0 && (
         <ul className="space-y-2">
           {posts.map((p) => (
-            <li key={p.id} className="rounded-md border border-border/60 bg-card p-3">
+            <li key={p.id} className="rounded-lg border border-[var(--rule)] bg-[var(--card)] p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <Badge variant="outline">{PLATFORM_LABEL[p.platform]}</Badge>
-                  <Badge className={STATUS_TONE[p.status]}>{t(STATUS_LABEL_KEYS[p.status])}</Badge>
+                  <span className="rounded-full border border-[var(--rule)] px-2 py-0.5 text-xs font-medium">
+                    {PLATFORM_LABEL[p.platform]}
+                  </span>
+                  <ProductionStatusBadge tone={STATUS_TONE[p.status]}>
+                    {t(STATUS_LABEL_KEYS[p.status])}
+                  </ProductionStatusBadge>
                   {p.scheduled_at && (
-                    <span className="text-muted-foreground">
-                      {new Date(p.scheduled_at).toLocaleString('en-US')}
+                    <span className="text-[var(--ink-4)]">
+                      {new Date(p.scheduled_at).toLocaleString(locale, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
                     </span>
                   )}
                 </div>
@@ -131,12 +142,12 @@ export default function PostList({ songId }: Props) {
               </div>
               {p.hook && <p className="mt-2 text-sm font-medium">{p.hook}</p>}
               {p.caption && (
-                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.caption}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-[var(--ink-4)]">{p.caption}</p>
               )}
               {(p.views_count > 0 || p.likes_count > 0) && (
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 text-xs text-[var(--ink-4)]">
                   {t('productionMetricsLine', {
-                    views: p.views_count.toLocaleString('en-US'),
+                    views: p.views_count.toLocaleString(locale),
                     likes: p.likes_count,
                     comments: p.comments_count,
                     shares: p.shares_count,

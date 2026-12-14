@@ -1,8 +1,13 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useState, type ReactNode } from 'react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 interface DebugSectionProps {
   title: string;
@@ -11,33 +16,20 @@ interface DebugSectionProps {
   children: ReactNode;
 }
 
+const ITEM = 'section';
+
 /**
  * Section that is always open from `md` up and collapsible on a phone
- * (design 1b). Closed by default on a phone; the body is hidden by CSS only,
- * so the desktop layout never depends on JavaScript state.
+ * (design 1b). Closed by default on a phone. The body stays mounted (so a
+ * closed section is still in the DOM) and Radix hides it with the `hidden`
+ * attribute.
  */
 export function DebugSection({ title, count, children }: DebugSectionProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const bodyId = useId();
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const [value, setValue] = useState('');
 
   return (
-    <section className="space-y-3">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={bodyId}
-        onClick={() => setIsOpen((v) => !v)}
-        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--rule)] bg-card px-4 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--gold)] md:hidden"
-      >
-        <span>
-          {title}
-          {count !== undefined && ` (${count})`}
-        </span>
-        <ChevronDown
-          className={cn('size-4 text-[var(--ink-3)] transition-transform', isOpen && 'rotate-180')}
-          aria-hidden="true"
-        />
-      </button>
+    <section>
       <h2 className="text-lg font-semibold max-md:hidden">
         {title}
         {count !== undefined && (
@@ -46,9 +38,22 @@ export function DebugSection({ title, count, children }: DebugSectionProps) {
           </span>
         )}
       </h2>
-      <div id={bodyId} className={cn(!isOpen && 'max-md:hidden')}>
-        {children}
-      </div>
+      <Accordion
+        type="single"
+        collapsible
+        value={isDesktop ? ITEM : value}
+        onValueChange={setValue}
+      >
+        <AccordionItem value={ITEM} className="border-b-0">
+          <AccordionTrigger className="min-h-11 items-center rounded-xl border border-[var(--rule)] bg-card px-4 py-0 hover:no-underline md:hidden">
+            {title}
+            {count !== undefined && ` (${count})`}
+          </AccordionTrigger>
+          <AccordionContent forceMount className="pt-3 pb-0">
+            {children}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </section>
   );
 }

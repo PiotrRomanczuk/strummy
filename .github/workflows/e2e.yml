@@ -14,11 +14,11 @@ name: E2E
 #     from an unrelated PR. Safe to add more read-only jobs here; never move
 #     anything that writes to the dev stack onto it.
 #
-# Since 2026-12-09 (#3424) detect, migrations-replay and "DB types drift" run
-# on GitHub-hosted runners (ubuntu-latest, free on a public repository), the
-# two schema checks against a throwaway stack built in the job
-# (scripts/ci/hosted-stack.sh). e2e-light keeps db-parity, test-data-report
-# and bruno — the jobs that read uwh's own databases or env.
+# Since 2026-12-09 (#3424) detect, migrations-replay, "DB types drift",
+# "E2E (Desktop Chrome)" and bruno run on GitHub-hosted runners (ubuntu-latest,
+# free on a public repository), each against a throwaway stack built in the job
+# (scripts/ci/hosted-stack.sh). uwh keeps db-parity and test-data-report (they
+# read uwh's own databases) and the two manual jobs (flows, rls).
 #
 # Cost & safety discipline (see ci.yml for the $200 backstory):
 #   - NEVER a broad trigger: manual dispatch, the `e2e` label, or the `detect`
@@ -163,9 +163,9 @@ jobs:
     needs: [guard, detect]
     # `always()` because detect is skipped on workflow_dispatch and push, and a
     # skipped dependency would otherwise skip this job before its own
-    # condition is read. `needs.guard.outputs.trusted` MUST sit outside the
-    # parenthesised OR below — inside it, a bare `push` event would satisfy
-    # the whole expression and bypass the guard entirely.
+    # condition is read. (Until 2026-12-09 it also required `guard`'s
+    # `trusted`: on uwh this job held dev and prod keys. On a hosted runner with
+    # no secret there is nothing to guard — never add a secret here.)
     #
     # `push` is listed explicitly. Without it this job could NEVER run on a push
     # to main despite the trigger above saying it does: `detect` only
@@ -175,10 +175,9 @@ jobs:
     # songs-crud and teacher-full-journey stayed red for days without anyone
     # seeing it (fixed in this PR).
     #
-    # Cost: zero billed minutes — this is the self-hosted EliteDesk runner. The
-    # real cost is ~6 min of that runner per merge to main, and PR suites queue
-    # behind it because the runner is serial. That is the trade being made: the
-    # branch that deploys to production is worth a queue slot.
+    # Cost: zero billed minutes — a standard GitHub-hosted runner on a public
+    # repository. Until 2026-12-09 it was the serial runner on uwh, and PR
+    # suites queued behind each merge to main.
     #
     # Until 2026-11-13 this arm almost never fired: auto-merge.yml merged with
     # GITHUB_TOKEN as app/github-actions, and Actions' recursion guard starts no
@@ -193,54 +192,125 @@ jobs:
     # result; this push arm is what tests the merged result. This arm stays because it costs
     # nothing and becomes live the moment a merge is made by a human, by
     # workflow_dispatch, or with a PAT/App token.
+    #
+    # GitHub-hosted since 2026-12-09 (#3424), against a throwaway stack built in
+    # the job (scripts/ci/hosted-stack.sh) — the same recipe as flows-hosted.yml.
+    # No secret and no machine of ours, so `guard` no longer gates it. Third-party
+    # credentials (OpenRouter, Spotify, Google, inFakt, Sentry, Resend, PostHog)
+    # stay unset: the specs that need one skip, as they do wherever it is unset.
     if: >
-      always() && needs.guard.outputs.trusted == 'true' && (
+      always() && (
         github.event_name == 'push' ||
         github.event_name == 'workflow_dispatch' ||
         contains(github.event.pull_request.labels.*.name, 'e2e') ||
         needs.detect.outputs.risky == 'true'
       )
-    runs-on: [self-hosted, e2e]
+    runs-on: ubuntu-latest
     timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash # -eo pipefail
+    env:
+      STACK_ID: StrummyCiE2e
+      STACK_EXCLUDE: storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      E2E_PORT: '3300'
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '55325'
+      SMTP_SECURE: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # The browser's clock as on uwh: the server renders in Europe/Warsaw
+      # (instrumentation.ts) — see flows-hosted.yml.
+      TZ: Europe/Warsaw
     steps:
-      # clean: false keeps node_modules/.next/tests/.auth between runs — the
-      # pipeline's own lockfile hash decides when npm ci re-runs.
-      - uses: actions/checkout@v7
-        with:
-          clean: false
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
 
-      # The self-hosted runner's system Node (v24) doesn't match .nvmrc (22)
-      # the way GitHub-hosted ci.yml jobs do via this same step — v24's
-      # Turbopack build deterministically fails resolving next/font/google
-      # (Module not found: '@vercel/turbopack-next/internal/font/google/font',
-      # reproduced identically across every run on this host) while v22
-      # doesn't hit it. This does not touch the runner's system-wide `node`
-      # (other projects on uwh depend on it) — setup-node only puts its own
-      # download first in PATH for this job.
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          cache: npm
 
-      - name: Provision env from runner host
-        run: cp "$HOME/.strummy-e2e/.env.local" .env.local
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
 
-      # db-parity and rls check out into subdirs of this SHARED workspace (a
-      # self-hosted runner reuses _work/<repo>/<repo> across every branch and
-      # PR), so a sibling job's copy can outlive its run and land inside this
-      # build's type-check. tsconfig now excludes both paths — belt — and this
-      # removes them anyway so the workspace doesn't accumulate — braces.
-      - name: Drop the sibling jobs' checkouts
-        run: rm -rf parity-check rls-check types-check replay-check bruno-check
+      - name: npm ci
+        run: |
+          npm ci --no-audit --no-fund
+          echo "PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_ENV"
 
-      - name: Run E2E pipeline
+      # restore/save, not actions/cache: a red suite still keeps the browser.
+      - name: Restore the Chromium build
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ env.PW_VERSION }}
+
+      - name: Install Chromium and its system packages
+        run: npx playwright install --with-deps chromium
+
+      - name: Save the Chromium build
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
+
+      - name: Start a throwaway Supabase stack, apply migrations, seed the role logins
+        run: |
+          echo "T_STACK=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/ci/hosted-stack.sh start
+          bash scripts/ci/hosted-stack.sh env
+          bash scripts/ci/hosted-stack.sh migrate
+          bash scripts/ci/hosted-stack.sh seed
+          echo "T_STACK_READY=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Build the app
+        run: |
+          echo "T_BUILD=$(date +%s)" >> "$GITHUB_ENV"
+          source scripts/e2e-remote/app-server.lib.sh
+          app_build
+
+      - name: Start the app and clear the auth rate limits
+        run: |
+          echo "T_SERVER=$(date +%s)" >> "$GITHUB_ENV"
+          source scripts/e2e-remote/app-server.lib.sh
+          mkdir -p .e2e-remote
+          rc=0
+          app_start "$E2E_PORT" .e2e-remote/server.log || rc=$?
+          if [ "$rc" != 0 ]; then
+            echo "::error::next start on :$E2E_PORT failed (app_start returned $rc)"
+            tail -50 .e2e-remote/server.log
+            exit 1
+          fi
+          app_clear_rate_limits "supabase_db_$STACK_ID"
+
+      # The command line of remote-runner.sh: Desktop Chrome, the remote config
+      # (no webServer, base URL on E2E_PORT), strict leak check.
+      - name: Run the E2E suite (fresh stack, Desktop Chrome)
         env:
-          E2E_PORT: '3300'
-          # Stop after the first test that fails all its retries. Set to '0'
-          # (e.g. in a manual dispatch) for a full failure report.
+          # Stop after the first test that fails all its retries. '0' (e.g. in a
+          # manual dispatch) for a full failure report.
           E2E_MAX_FAILURES: '1'
-          # A row a spec created and left behind fails the run (playwright-testing.md).
           E2E_LEAK_CHECK: strict
-        run: bash scripts/e2e-remote/remote-runner.sh
+        run: |
+          echo "T_TESTS=$(date +%s)" >> "$GITHUB_ENV"
+          rc=0
+          # @ai specs need a live AI provider; CI has no key (they run nightly on uwh).
+          npx playwright test --config=playwright.remote.config.ts --project="Desktop Chrome" \
+            --grep-invert @ai || rc=$?
+          echo "T_TESTS_END=$(date +%s)" >> "$GITHUB_ENV"
+          mkdir -p test-results
+          cp .e2e-remote/server.log test-results/server.log 2>/dev/null || true
+          if ! curl -sf -o /dev/null --max-time 5 "http://localhost:$E2E_PORT/"; then
+            echo "::error::the app on :$E2E_PORT was NOT answering after the suite (test-results/server.log)"
+          fi
+          exit "$rc"
 
       - name: Upload report
         if: always()
@@ -249,8 +319,30 @@ jobs:
           name: playwright-report
           path: |
             playwright-report
-            test-results/results.json
+            test-results
           retention-days: 14
+
+      - name: Job summary
+        if: always()
+        run: |
+          now=$(date +%s)
+          secs() { if [ -n "$1" ] && [ -n "$2" ]; then echo "$(($2 - $1)) s"; else echo "—"; fi; }
+          stats="—"
+          [ -f test-results/results.json ] && stats="$(node -p 'const s = require("./test-results/results.json").stats;
+            `${s.expected} passed, ${s.unexpected} failed, ${s.flaky} flaky, ${s.skipped} skipped`')"
+          {
+            echo "## E2E (Desktop Chrome) on a hosted runner"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tests | $stats |"
+            echo "| Checkout, npm ci, Chromium | $(secs "${T_JOB:-}" "${T_STACK:-}") |"
+            echo "| Stack: start + migrations + seed | $(secs "${T_STACK:-}" "${T_STACK_READY:-}") |"
+            echo "| next build + start | $(secs "${T_BUILD:-}" "${T_TESTS:-}") |"
+            echo "| Tests | $(secs "${T_TESTS:-}" "${T_TESTS_END:-}") |"
+            echo "| Total, first step → summary | $(secs "${T_JOB:-}" "$now") |"
+            echo "| Runner | \`ubuntu-latest\` → ${ImageOS:-?} ${ImageVersion:-?}, $(nproc) vCPU |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # The core-flow suite (tests/flows, F01–F11) is the definition of "basic full
   # functionality" — tests/flows/README.md. It runs on EVERY trusted PR, Desktop
@@ -550,110 +642,103 @@ jobs:
         if: always()
         run: bash scripts/ci/hosted-stack-summary.sh "DB types drift"
 
-  # API-contract smoke against the 178-request Bruno collection (bruno/strummy/),
-  # GET-only (see --get-only in run-bruno.sh) so it never mutates the shared dev
-  # stack that e2e/rls also depend on. This is the layer nothing else in the repo
-  # covers: unit tests mock @supabase/supabase-js entirely, so they can't catch a
-  # wrong response shape, a broken route, or a missing header — only a real HTTP
-  # round-trip against a real server does.
+  # API-contract smoke against the Bruno collection (bruno/strummy/), GET-only
+  # (--get-only in run-bruno.sh). The layer nothing else covers: unit tests mock
+  # @supabase/supabase-js, so they cannot catch a wrong response shape, a broken
+  # route or a missing header — only a real HTTP round-trip against a real
+  # server does.
   #
-  # Runs on e2e-light despite needing a full build+start (heavier than its
-  # sibling jobs there): GET-only means it never writes, so it doesn't need to
-  # serialize against the main e2e runner's shared, mutating dev-stack session.
-  # Own port (3400): 3000/3200/3300 already belong to another app / manual runs
-  # / the e2e job.
-  # Behind the `extended-ci` label since 2026-10-11: it cannot fail a PR
-  # (continue-on-error, no credentials on the runner), so it does not run on
-  # every PR either. Add the label to opt in.
+  # GitHub-hosted since 2026-12-09 (#3424), against a throwaway stack built in
+  # the job (scripts/ci/hosted-stack.sh) with the four role logins seeded, so
+  # run-bruno.sh signs in as admin and the auth-gated GETs get a real answer
+  # (on uwh they 401'd: the runner's env had no role passwords). Still
+  # continue-on-error until a few runs show which requests the fresh stack
+  # answers differently from dev, and behind the `extended-ci` label (add it,
+  # then push). No secret, so no `guard`.
   bruno:
-    needs: [guard]
     if: >
-      needs.guard.outputs.trusted == 'true' &&
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'extended-ci')
-    runs-on: [self-hosted, e2e-light]
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash # -eo pipefail
+    env:
+      STACK_ID: StrummyCiBruno
+      STACK_EXCLUDE: realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # App mail goes to the stack's Mailpit; lib/env.ts refuses a production
+      # build with no mail transport at all.
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '55325'
+      SMTP_SECURE: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      # Own subdirectory: a root checkout would git-clean the e2e job's shared
-      # workspace, wiping its npm and Next build caches.
-      - uses: actions/checkout@v7
+      - name: Start the clock
+        run: echo "T_JOB=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: bruno-check
-          clean: false
+          persist-credentials: false
 
-      # See the same step in the `e2e` job: the runner's system Node (v24)
-      # doesn't match .nvmrc (22), and v24's Turbopack build deterministically
-      # fails resolving next/font/google.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: bruno-check/.nvmrc
+          node-version-file: .nvmrc
+          cache: npm
 
-      # Credentials live on the runner, never in the repo — same pattern as rls.
-      - name: Provision env from runner host
-        working-directory: bruno-check
-        run: cp "$HOME/.strummy-e2e/.env.local" .env.local
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
 
-      - name: Install dependencies if the lockfile changed
-        working-directory: bruno-check
+      - run: npm ci --no-audit --no-fund
+
+      - name: Start a throwaway Supabase stack, apply migrations, seed the role logins
         run: |
-          # Node version is part of the cache key — see remote-runner.sh: a
-          # lockfile-only hash reuses a stale native-binary install after a
-          # Node upgrade.
-          HASH=$(cat package-lock.json <(node -v) | md5sum | cut -d' ' -f1)
-          if [ ! -f node_modules/.package-lock.json ] || [ "$(cat .bruno-lock-hash 2>/dev/null)" != "$HASH" ]; then
-            npm ci --no-audit --no-fund
-            echo "$HASH" > .bruno-lock-hash
-          fi
+          bash scripts/ci/hosted-stack.sh start
+          bash scripts/ci/hosted-stack.sh env
+          bash scripts/ci/hosted-stack.sh migrate
+          bash scripts/ci/hosted-stack.sh seed
 
       - name: Build and start
-        working-directory: bruno-check
         run: |
-          # Retried up to 3x — see the same retry in remote-runner.sh for why:
-          # Turbopack's next/font/google resolution has a known upstream flake
-          # that isn't fixed by Node version or a clean install.
-          for attempt in 1 2 3; do
-            npm run build && break
-            echo "next build attempt $attempt/3 failed" >&2
-            rm -rf .next
-            [ "$attempt" = 3 ] && exit 1
-          done
-          setsid nohup npx next start -p 3400 > .bruno-server.log 2>&1 < /dev/null &
-          disown
-          curl --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors \
-               -sf -o /dev/null http://localhost:3400/
+          echo "T_BUILD=$(date +%s)" >> "$GITHUB_ENV"
+          source scripts/e2e-remote/app-server.lib.sh
+          app_build
+          mkdir -p .e2e-remote
+          app_start 3400 .e2e-remote/server.log || { tail -50 .e2e-remote/server.log; exit 1; }
 
-      # --get-only guarantees no write ever reaches the shared dev stack.
-      #
-      # continue-on-error (2026-08-05): ~/.strummy-e2e/.env.local on this
-      # runner has no ADMIN_EMAIL/TEACHER_EMAIL/STUDENT_EMAIL (+ password)
-      # pairs — those live in CLAUDE.local.md, gitignored, and Playwright's
-      # E2E auth gets them a different way (hardcoded in playwright.config.ts,
-      # not sourced from this file). Without them run-bruno.sh's persona
-      # sign-in fails and every auth-gated GET correctly 401s, which fails
-      # that request's assertions — a runner-credential gap, not something
-      # this job or a PR's code can fix. Verified 2026-08-05: the collection
-      # itself runs fine (build+start succeeded, ~100 requests executed);
-      # only auth-gated assertions fail. Flip this to hard-fail once
-      # ADMIN_EMAIL/PASSWORD (+ teacher/student) are added to that file on
-      # uwh — bru's own JSON report (uploaded below) still shows the results,
-      # so this doesn't lose visibility, only merge-blocking.
       - name: Bruno GET-only smoke
-        working-directory: bruno-check
         continue-on-error: true
-        run: bash scripts/ci/run-bruno.sh local --get-only
         env:
           BRUNO_BASE_URL_OVERRIDE: 'http://localhost:3400'
-
-      - name: Stop server
-        if: always()
-        run: fuser -k 3400/tcp 2>/dev/null || true
+        run: |
+          echo "T_TESTS=$(date +%s)" >> "$GITHUB_ENV"
+          bash scripts/ci/run-bruno.sh local --get-only
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bruno-results
-          path: bruno-check/bruno-results-local.json
+          path: |
+            bruno-results-local.json
+            .e2e-remote/server.log
           retention-days: 14
+
+      - name: Job summary
+        if: always()
+        run: |
+          now=$(date +%s)
+          secs() { if [ -n "$1" ] && [ -n "$2" ]; then echo "$(($2 - $1)) s"; else echo "—"; fi; }
+          {
+            echo "## Bruno GET-only smoke on a hosted runner"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Setup (npm ci, stack, migrations) | $(secs "${T_JOB:-}" "${T_BUILD:-}") |"
+            echo "| next build + start | $(secs "${T_BUILD:-}" "${T_TESTS:-}") |"
+            echo "| Bruno | $(secs "${T_TESTS:-}" "$now") |"
+            echo "| Total | $(secs "${T_JOB:-}" "$now") |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # Manual since 2026-12-07 (#3059): the required "RLS policies" check runs in
   # rls-hosted.yml. This copy runs the same suites against the shared dev
