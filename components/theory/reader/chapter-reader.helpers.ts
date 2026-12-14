@@ -1,4 +1,4 @@
-import type { ChapterNav } from './theory.types';
+import type { ChapterNav } from '../theory.types';
 
 export interface ChapterListItem {
   id: string;

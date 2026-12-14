@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import type { ChapterNav } from './theory.types';
+import type { ChapterNav } from '../theory.types';
 
 interface ChapterReaderNavProps {
   courseId: string;
