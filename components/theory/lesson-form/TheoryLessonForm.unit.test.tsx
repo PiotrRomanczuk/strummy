@@ -19,7 +19,7 @@ jest.mock('@/app/dashboard/theory/actions', () => ({
   updateTheoryLesson: (...a: unknown[]) => mockUpdate(...a),
   deleteTheoryLesson: (...a: unknown[]) => mockDelete(...a),
 }));
-jest.mock('./ChapterContent', () => ({
+jest.mock('../reader/ChapterContent', () => ({
   ChapterContent: ({ content }: { content: string }) => <div data-testid="preview">{content}</div>,
 }));
 

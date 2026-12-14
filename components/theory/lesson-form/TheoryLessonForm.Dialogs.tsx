@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { CourseFormLeaveDialog } from './CourseForm.Leave';
+import { CourseFormLeaveDialog } from '../course-form/CourseForm.Leave';
 import { TheoryLessonDeleteDialog } from './TheoryLessonForm.Delete';
 
 interface DialogsProps {

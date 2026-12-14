@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ChapterContent } from './ChapterContent';
+import { ChapterContent } from '../reader/ChapterContent';
 import { TheoryLessonTabs, type LessonContentTab } from './TheoryLessonForm.Tabs';
 
 interface ContentProps {
