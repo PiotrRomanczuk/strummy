@@ -1,10 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import { ChapterReader } from '@/components/theory';
-import { ChapterNotFound } from '@/components/theory/ChapterReader.NotFound';
+import { ChapterNotFound } from '@/components/theory/reader/ChapterReader.NotFound';
 import {
   computeChapterPosition,
   type ChapterListItem,
-} from '@/components/theory/chapter-reader.helpers';
+} from '@/components/theory/reader/chapter-reader.helpers';
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
