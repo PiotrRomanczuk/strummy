@@ -91,7 +91,8 @@ test.describe('F12 own students', { tag: ['@flow'] }, () => {
     await page.goto(`/dashboard/users/${studentId}`);
     const card = page.getByTestId('student-collaboration');
     await card.getByRole('button', { name: 'End collaboration' }).click();
-    await card.getByRole('button', { name: 'Yes, end it' }).click();
+    // The confirmation is an alert dialog in a portal, outside the card.
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, end it' }).click();
     await page.waitForURL(/\/dashboard\/users$/, { timeout: 20_000 });
     await expect(page.getByText(NAME)).toHaveCount(0);
 
