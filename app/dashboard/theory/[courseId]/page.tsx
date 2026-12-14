@@ -7,6 +7,7 @@ import {
   CourseAccessManager,
   CourseDetailChapters,
   CourseDetailHeader,
+  CourseDetailMore,
   type TheoryChapterRow,
 } from '@/components/theory';
 import { getTheoryCourse, getCourseAccess, getStudentsList } from '@/app/dashboard/theory/actions';
@@ -44,6 +45,18 @@ export default async function CourseDetailPage({
         isPublished={course.is_published}
         chapterCount={lessons.length}
         isStaff={isStaff}
+        moreActions={
+          <CourseDetailMore
+            courseId={courseId}
+            title={course.title}
+            description={course.description}
+            coverImageUrl={course.cover_image_url}
+            level={course.level}
+            isPublished={course.is_published}
+            chapterCount={lessons.length}
+            studentCount={accessList.length}
+          />
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
