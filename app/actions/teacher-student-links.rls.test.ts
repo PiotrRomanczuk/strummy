@@ -99,7 +99,7 @@ describeIfRls('endCollaboration — a teacher ends only their own link, on the r
 
     await expect(
       createAssignmentAction({ studentId: fx.studentA1.id, title: 'RLS after the end' })
-    ).resolves.toEqual({ error: 'You can only create assignments for your own students' });
+    ).resolves.toEqual({ error: 'not_your_student' });
     const { count } = await fx.service
       .from('assignments')
       .select('id', { count: 'exact', head: true })

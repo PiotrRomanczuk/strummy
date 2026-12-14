@@ -38,14 +38,15 @@ test.describe('Student intake form', { tag: ['@admin', '@students'] }, () => {
     await expect(page.getByPlaceholder('e.g. Emma Johnson')).toBeVisible({ timeout: 15_000 });
 
     await page.getByPlaceholder('e.g. Emma Johnson').fill(NAME);
-    await page.getByRole('button', { name: /intermediate/i }).click();
-    await page.getByPlaceholder('student@email.com').fill(STUDENT_EMAIL);
-    await page.getByPlaceholder('e.g. Karen Johnson').fill('E2E Parent');
-    await page.getByPlaceholder('parent@email.com').fill(PARENT_EMAIL);
+    await page.getByRole('radio', { name: /intermediate/i }).click();
+    await page.getByTestId('student-email-input').fill(STUDENT_EMAIL);
+    await page.getByTestId('guardian-toggle').click();
+    await page.getByTestId('guardian-name-input').fill('E2E Parent');
+    await page.getByTestId('guardian-email-input').fill(PARENT_EMAIL);
     // The schedule field is <input type="time">: no placeholder, and it holds
     // 24h "HH:MM". It used to be free text, which is where '4:00 PM' came from.
     await page.locator('input[type="time"]').fill('17:30');
-    await page.getByPlaceholder('120').fill('80');
+    await page.getByTestId('lesson-rate-input').fill('80');
     await page.getByPlaceholder(/Wants to play/).fill(GOAL);
 
     await page.getByRole('button', { name: 'Add student' }).click();

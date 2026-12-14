@@ -1,4 +1,9 @@
-import { exerciseListHref, parseExerciseListParams } from '../ExerciseListParamsSchema';
+import {
+  exerciseListHref,
+  exercisePageCount,
+  outOfRangeExercisesHref,
+  parseExerciseListParams,
+} from '../ExerciseListParamsSchema';
 import { isPracticeTempo, PRACTICE_TEMPO_MAX, PRACTICE_TEMPO_MIN } from '../PracticeTempoSchema';
 
 const SONG = '62a9c235-aed2-4912-a78b-0f079079ac92';
@@ -62,5 +67,26 @@ describe('practice tempo', () => {
     expect(isPracticeTempo(101)).toBe(false);
     expect(isPracticeTempo(62.5)).toBe(false);
     expect(isPracticeTempo(Number.NaN)).toBe(false);
+  });
+});
+
+describe('outOfRangeExercisesHref', () => {
+  it('counts one page for an empty library and 25 per page otherwise', () => {
+    expect([0, 25, 26, 261].map(exercisePageCount)).toEqual([1, 1, 2, 11]);
+  });
+
+  it('sends a page past the end to the last page, keeping the filter', () => {
+    const params = parseExerciseListParams({ kind: 'riff', page: '9' });
+    expect(outOfRangeExercisesHref(params, 61)).toBe('/dashboard/exercises?kind=riff&page=3');
+  });
+
+  it('sends a page past an empty result to the first page', () => {
+    expect(outOfRangeExercisesHref(parseExerciseListParams({ page: '2' }), 0)).toBe(
+      '/dashboard/exercises'
+    );
+  });
+
+  it('leaves a page that exists alone', () => {
+    expect(outOfRangeExercisesHref(parseExerciseListParams({ page: '3' }), 61)).toBeNull();
   });
 });

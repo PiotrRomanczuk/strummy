@@ -41,6 +41,10 @@ const ANONYMOUS_EXCEPTIONS: Record<string, { why: string; anonymous: number[] }>
     why: 'Cal.com webhook; HMAC signature, fails closed (500) without the secret',
     anonymous: [401, 500],
   },
+  'POST webhooks/infakt': {
+    why: 'inFakt webhook; HMAC signature, fails closed (500) without the secret. Only the address check ({verification_code}) is answered unsigned, by echoing the code',
+    anonymous: [401, 500],
+  },
   'POST webhooks/google-calendar': {
     why: 'Google push notification; channel token checked',
     anonymous: [400, 401, 403],
