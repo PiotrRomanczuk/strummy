@@ -4,6 +4,13 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { CourseAccessRow } from './CourseAccessManager.Row';
 import { displayName, useCourseAccess } from './useCourseAccess';
@@ -53,19 +60,18 @@ export function CourseAccessManager({ courseId, accessList, students }: CourseAc
               {t('accessManagerGrantLabel')}
             </Label>
             <div className="flex gap-2">
-              <select
-                id={selectId}
-                value={a.selectedId}
-                onChange={(e) => a.setSelectedId(e.target.value)}
-                className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 max-md:h-11"
-              >
-                <option value="">{t('accessManagerSelectPlaceholder')}</option>
-                {a.available.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {displayName(s)}
-                  </option>
-                ))}
-              </select>
+              <Select value={a.selectedId} onValueChange={a.setSelectedId}>
+                <SelectTrigger id={selectId} className="min-w-0 flex-1">
+                  <SelectValue placeholder={t('accessManagerSelectPlaceholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {a.available.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {displayName(s)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button disabled={!a.selectedId} loading={a.isGranting} onClick={a.grant}>
                 {t('accessManagerGrantAction')}
               </Button>

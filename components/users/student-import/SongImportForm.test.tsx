@@ -82,7 +82,10 @@ describe('SongImportForm', () => {
     expect(screen.getByText('Invalid date “32.01.2026”.')).toBeInTheDocument();
     expect(screen.queryByText('low_confidence')).not.toBeInTheDocument();
     expect(screen.queryByText('Lessons')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Import 2 songs' })).toBeEnabled();
+    // The answer renders before the transition clears `runningMode`, so wait for the button.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Import 2 songs' })).toBeEnabled()
+    );
   });
 
   it('Import saves, shows the tiles and offers the profile and a fresh start', async () => {
