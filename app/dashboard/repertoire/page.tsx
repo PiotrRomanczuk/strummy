@@ -56,7 +56,7 @@ export default async function RepertoirePage({ searchParams }: { searchParams: S
   };
 
   const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
-  if (!user) redirect('/sign-in');
+  if (!user) redirect('/sign-in?redirect=/dashboard/repertoire');
 
   // student_repertoire.student_id is a PROFILE id. Passing `user.id` (the auth
   // id) returned an empty repertoire for every account created after S2 —

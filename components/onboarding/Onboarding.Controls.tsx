@@ -1,8 +1,16 @@
 /**
- * Selectable controls shared by the onboarding steps: toggle chip,
- * segmented tile (lesson length / practice target), and a level card.
- * Hover/focus styling is in the `ui-onb-*` classes (app/design-tokens.css).
+ * Selectable controls shared by the onboarding steps (design v2 1a): toggle
+ * chip, number tile (practice target / lesson length) and a level card.
+ * Selection is announced with `aria-pressed`; colours come from the
+ * `.theme-strummy` tokens, so the dark theme follows without extra classes.
  */
+import { cn } from '@/lib/utils';
+
+const FOCUS =
+  'outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-[var(--gold-tint)] focus-visible:border-[var(--gold)]';
+
+const TILE_BASE = `rounded-xl border bg-[var(--card)] text-left ${FOCUS} hover:border-[var(--gold)] active:scale-[0.99]`;
+const TILE_ON = 'border-[var(--gold)] bg-[var(--gold-tint)] shadow-[inset_0_0_0_1px_var(--gold)]';
 
 export const Chip = ({
   label,
@@ -17,20 +25,14 @@ export const Chip = ({
     type="button"
     onClick={onClick}
     aria-pressed={active}
-    className="ui-onb-chip"
-    style={{
-      padding: '9px 14px',
-      borderRadius: 99,
-      border: `1px solid ${active ? 'var(--gold-2)' : 'var(--rule)'}`,
-      background: active ? 'var(--gold-tint)' : 'var(--card)',
-      color: active ? 'var(--ink)' : 'var(--ink-3)',
-      fontSize: 13,
-      cursor: 'pointer',
-      fontWeight: active ? 500 : 400,
-      fontFamily: 'var(--sans)',
-    }}
+    className={cn(
+      'inline-flex min-h-[34px] items-center rounded-full border px-3.5 text-[12.5px] font-medium max-md:min-h-11',
+      FOCUS,
+      active
+        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+        : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:border-[var(--gold)] hover:text-[var(--ink)]'
+    )}
   >
-    {active ? '✓ ' : ''}
     {label}
   </button>
 );
@@ -50,32 +52,14 @@ export const SegmentTile = ({
     type="button"
     onClick={onClick}
     aria-pressed={active}
-    className="ui-onb-tile"
-    style={{
-      flex: 1,
-      padding: '12px 0',
-      borderRadius: 8,
-      textAlign: 'center',
-      border: `${active ? '1.5px' : '1px'} solid ${active ? 'var(--gold-2)' : 'var(--rule)'}`,
-      background: active ? 'var(--gold-tint)' : 'var(--card)',
-      cursor: 'pointer',
-    }}
+    className={cn(TILE_BASE, 'px-1 py-2.5 text-center', active && TILE_ON)}
   >
-    <div style={{ fontFamily: 'var(--serif)', fontSize: 20, fontWeight: 500, lineHeight: 1 }}>
+    <span className="block font-[family-name:var(--mono)] text-[18px] font-medium leading-none text-[var(--ink)]">
       {value}
-    </div>
-    <div
-      style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        color: 'var(--ink-4)',
-        textTransform: 'uppercase',
-        letterSpacing: '.12em',
-        marginTop: 4,
-      }}
-    >
+    </span>
+    <span className="mt-1 block font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.12em] text-[var(--ink-4)]">
       {unit}
-    </div>
+    </span>
   </button>
 );
 
@@ -94,48 +78,17 @@ export const LevelCard = ({
     type="button"
     onClick={onClick}
     aria-pressed={active}
-    className="ui-onb-tile"
-    style={{
-      textAlign: 'left',
-      padding: '14px',
-      borderRadius: 10,
-      cursor: 'pointer',
-      border: `${active ? '1.5px' : '1px'} solid ${active ? 'var(--gold-2)' : 'var(--rule)'}`,
-      background: active ? 'var(--gold-tint)' : 'var(--card)',
-      position: 'relative',
-    }}
+    className={cn(TILE_BASE, 'relative px-4 py-3.5', active && TILE_ON)}
   >
-    <div
-      style={{
-        fontFamily: 'var(--serif)',
-        fontSize: 16,
-        fontWeight: 500,
-        marginBottom: 4,
-        letterSpacing: '-0.01em',
-      }}
-    >
-      {title}
-    </div>
-    <div style={{ fontSize: 12, color: 'var(--ink-4)', lineHeight: 1.5 }}>{sub}</div>
+    <span className="mb-[3px] block pr-5 text-[14.5px] font-medium text-[var(--ink)]">{title}</span>
+    <span className="block text-[13px] leading-[1.45] text-[var(--ink-3)]">{sub}</span>
     {active && (
-      <div
-        style={{
-          position: 'absolute',
-          top: 10,
-          right: 10,
-          width: 16,
-          height: 16,
-          borderRadius: '50%',
-          background: 'var(--gold-2)',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center',
-          fontSize: 11,
-          fontWeight: 600,
-        }}
+      <span
+        aria-hidden="true"
+        className="absolute right-2.5 top-2.5 grid size-4 place-items-center rounded-full bg-[var(--gold)] text-[11px] font-semibold text-[var(--on-accent)]"
       >
         ✓
-      </div>
+      </span>
     )}
   </button>
 );

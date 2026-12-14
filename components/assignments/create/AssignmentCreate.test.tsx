@@ -26,7 +26,9 @@ jest.mock('@/app/actions/assignment-edit', () => ({
   updateAssignmentAction: jest.fn(),
 }));
 jest.mock('@/app/actions/ai', () => ({ generateAssignmentStream: jest.fn() }));
-jest.mock('@/app/actions/assignment-templates', () => ({ saveAssignmentAsTemplate: jest.fn() }));
+jest.mock('@/app/actions/assignment-templates', () => ({
+  saveAssignmentAsTemplate: jest.fn().mockResolvedValue({ templateId: 'tpl-1' }),
+}));
 
 // The song picker opens in a Radix popover. Its positioning work in jsdom made
 // each test that picks a song take ~8 s locally and time out (15 s) on CI.
@@ -216,7 +218,7 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
   });
 
   it('stops the batch at the first failure and reports it', async () => {
-    (createAssignmentAction as jest.Mock).mockResolvedValueOnce({ error: 'Emma is archived.' });
+    (createAssignmentAction as jest.Mock).mockResolvedValueOnce({ error: 'not_your_student' });
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
@@ -224,7 +226,9 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
     pickSong();
     fireEvent.click(sendButton());
 
-    expect(await screen.findByText('Emma is archived.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You can only assign work to your own students.')
+    ).toBeInTheDocument();
     expect(createAssignmentAction).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -246,14 +250,14 @@ describe('AssignmentCreate — form fields, validation, submit', () => {
   });
 
   it('surfaces a server error without navigating', async () => {
-    (createAssignmentAction as jest.Mock).mockResolvedValue({ error: 'Something went wrong.' });
+    (createAssignmentAction as jest.Mock).mockResolvedValue({ error: 'failed' });
     renderWithIntl(<AssignmentCreate mode="create" students={students} songs={songs} />);
 
     fireEvent.click(studentPill('Emma'));
     pickSong();
     fireEvent.click(sendButton());
 
-    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    expect(await screen.findByText('Saving failed. Please try again.')).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 

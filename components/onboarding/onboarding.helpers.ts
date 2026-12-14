@@ -23,6 +23,58 @@ export const studioInitials = (name: string): string => {
 export const estimateSecondsLeft = (total: number, current: number): number =>
   Math.max(1, (total - current) * 60);
 
+/** "Time left" for the rail footer: ≈1 min per step still ahead, never below 1. */
+export const estimateMinutesLeft = (total: number, current: number): number =>
+  Math.max(1, total - current - 1);
+
+export interface WizardProgress {
+  /** Keys shown in the rail, in order (a locked student gets the finished password step first). */
+  keys: string[];
+  /** Zero-based position of the active step within `keys`. */
+  current: number;
+  total: number;
+}
+
+/**
+ * What the rail and the "Krok n z m" counters show. An invited student already
+ * set a password on the invite screen, so the rail starts with that step
+ * marked done: they see the same three steps the invite promised, while the
+ * wizard itself walks two.
+ */
+export const wizardProgress = (
+  stepKeys: string[],
+  step: number,
+  lockedRole?: OnboardingRole
+): WizardProgress => {
+  const hasPasswordStep = lockedRole === 'student';
+  const keys = hasPasswordStep ? ['password', ...stepKeys] : stepKeys;
+  return { keys, current: step + (hasPasswordStep ? 1 : 0), total: keys.length };
+};
+
+export type SaveErrorKey =
+  'alreadyComplete' | 'unauthorized' | 'testAccount' | 'invalid' | 'failed';
+
+/**
+ * saveOnboarding answers in English (it is a server action shared with other
+ * callers); the student sees a Polish sentence picked by what the action said.
+ * Anything unrecognised falls back to the generic "try again".
+ */
+export const saveErrorKey = (error: string): SaveErrorKey => {
+  switch (error) {
+    case 'Onboarding is already complete for this account':
+      return 'alreadyComplete';
+    case 'Unauthorized':
+    case 'Forbidden':
+      return 'unauthorized';
+    case 'This action is not available on test accounts':
+      return 'testAccount';
+    case 'Invalid onboarding data':
+      return 'invalid';
+    default:
+      return 'failed';
+  }
+};
+
 /**
  * Whether the wizard may advance past the given step. Role must be chosen;
  * the student journey needs at least one goal; the teacher must name

@@ -7,6 +7,8 @@ import {
 } from '@/schemas/ContentPostSchema';
 import type { ContentPost, ContentPlatform, ContentPostStatus } from '@/types/ContentPost';
 import { canTransitionPostStatus } from '@/lib/content/post-status';
+import { databaseError } from '@/lib/api/production-error-response';
+import { productionError, type ProductionError } from '@/lib/content/production-errors';
 
 export interface ListPostsFilters {
   songId?: string;
@@ -24,12 +26,7 @@ export interface PostResponse {
   post: ContentPost;
 }
 
-export interface ApiError {
-  error: string;
-  status: number;
-}
-
-export type Result<T> = T | ApiError;
+export type Result<T> = T | ProductionError;
 
 const POST_COLUMNS = '*';
 
@@ -46,7 +43,7 @@ export async function listPosts(
   query = query.order('scheduled_at', { ascending: true, nullsFirst: false });
 
   const { data, error } = await query;
-  if (error) return { error: error.message, status: 500 };
+  if (error) return databaseError(error);
   return { posts: (data ?? []) as ContentPost[] };
 }
 
@@ -54,22 +51,16 @@ export async function createPost(
   supabase: SupabaseClient,
   input: unknown
 ): Promise<Result<PostResponse>> {
-  let parsed: CreateContentPostInput;
-  try {
-    parsed = CreateContentPostInputSchema.parse(input);
-  } catch (err) {
-    return { error: (err as Error).message, status: 400 };
-  }
+  const result = CreateContentPostInputSchema.safeParse(input);
+  if (!result.success) return productionError('invalidInput');
+  const parsed: CreateContentPostInput = result.data;
 
   const { data, error } = await supabase
     .from('content_posts')
     .insert(parsed)
     .select(POST_COLUMNS)
     .single();
-  if (error) {
-    const status = error.code === '23505' ? 409 : 500;
-    return { error: error.message, status };
-  }
+  if (error) return databaseError(error);
   return { post: data as ContentPost };
 }
 
@@ -79,7 +70,7 @@ export async function getPost(supabase: SupabaseClient, id: string): Promise<Res
     .select(POST_COLUMNS)
     .eq('id', id)
     .single();
-  if (error) return { error: error.message, status: 404 };
+  if (error) return databaseError(error);
   return { post: data as ContentPost };
 }
 
@@ -88,12 +79,9 @@ export async function updatePost(
   id: string,
   input: unknown
 ): Promise<Result<PostResponse>> {
-  let parsed: UpdateContentPostInput;
-  try {
-    parsed = UpdateContentPostInputSchema.parse(input);
-  } catch (err) {
-    return { error: (err as Error).message, status: 400 };
-  }
+  const result = UpdateContentPostInputSchema.safeParse(input);
+  if (!result.success) return productionError('invalidInput');
+  const parsed: UpdateContentPostInput = result.data;
 
   if (parsed.status) {
     const { data: current } = await supabase
@@ -102,10 +90,7 @@ export async function updatePost(
       .eq('id', id)
       .single();
     if (current && !canTransitionPostStatus(current.status as ContentPostStatus, parsed.status)) {
-      return {
-        error: `Invalid transition: ${current.status} → ${parsed.status}`,
-        status: 422,
-      };
+      return productionError('invalidTransition');
     }
   }
 
@@ -120,8 +105,7 @@ export async function updatePost(
     .eq('id', id)
     .select(POST_COLUMNS)
     .single();
-  if (error) return { error: error.message, status: 500 };
-  if (!data) return { error: 'Post not found', status: 404 };
+  if (error) return databaseError(error);
   return { post: data as ContentPost };
 }
 
@@ -130,6 +114,6 @@ export async function deletePost(
   id: string
 ): Promise<Result<{ success: true }>> {
   const { error } = await supabase.from('content_posts').delete().eq('id', id);
-  if (error) return { error: error.message, status: 500 };
+  if (error) return databaseError(error);
   return { success: true };
 }

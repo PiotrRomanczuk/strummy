@@ -7,7 +7,7 @@ import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
 import { formatClock, partNameKey } from './song-card.helpers';
 import { cardSection, eyebrow, hint, PART_STRIPE, sectionTitle } from './song-card.styles';
-import { SongCardTimeline } from './SongCardView.Timeline';
+import { SongCardTimeline } from './player/SongCardView.Timeline';
 
 type Props = {
   card: SongCard;

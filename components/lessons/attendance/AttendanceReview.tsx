@@ -49,25 +49,34 @@ export async function AttendanceReview({ lessons, month, now }: Props) {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card" data-testid="attendance-review">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-base font-semibold tracking-tight">{t('attendanceTitle')}</h2>
-        <p className="text-sm text-muted-foreground">{t('attendanceSubtitle')}</p>
+    <section
+      className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)]"
+      data-testid="attendance-review"
+    >
+      <div className="px-4 py-3.5">
+        <h2 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{t('attendanceTitle')}</h2>
+        <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-3)]">{t('attendanceSubtitle')}</p>
       </div>
 
       {awaiting.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-muted-foreground">{t('attendanceNothingAwaiting')}</p>
+        <p className="m-0 border-t border-[var(--rule-2)] px-4 py-3.5 text-[13px] text-[var(--ink-3)]">
+          <span aria-hidden="true">✓ </span>
+          {t('attendanceNothingAwaiting')}
+        </p>
       ) : (
-        <ul className="m-0 list-none divide-y divide-border p-0">
+        <ul className="m-0 list-none p-0">
           {awaiting.map((l) => (
             <li
               key={l.id}
               data-testid="attendance-awaiting-row"
-              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2.5 border-t border-[var(--rule-2)] px-4 py-3"
             >
-              <Link href={`/dashboard/lessons/${l.id}`} className="min-w-0 hover:underline">
-                <span className="block truncate text-sm font-medium">{who(l)}</span>
-                <span className="block text-xs tabular-nums text-muted-foreground">
+              <Link
+                href={`/dashboard/lessons/${l.id}`}
+                className="min-w-0 text-[var(--ink)] no-underline"
+              >
+                <b className="block truncate text-[13.5px] font-semibold">{who(l)}</b>
+                <span className="block font-[family-name:var(--mono)] text-xs text-[var(--ink-3)]">
                   {when(l.scheduledAt)}
                 </span>
               </Link>

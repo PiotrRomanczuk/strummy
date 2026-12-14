@@ -5,7 +5,7 @@
  */
 
 import { logPracticeSession, getStudentRepertoireSongs } from '../practice';
-import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { practiceFailure } from '@/lib/services/practice-errors';
 
 // Mock getUserWithRolesSSR. profileId is deliberately distinct from
 // mockUser.id below — profiles.id is an independent PK, never auth.uid()
@@ -55,7 +55,7 @@ describe('logPracticeSession', () => {
     getUserWithRolesSSR.mockResolvedValueOnce({ user: null, isDevelopment: false, profileId: '' });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
-    expect(result).toEqual({ error: 'Unauthorized' });
+    expect(result).toEqual(practiceFailure('unauthorized'));
   });
 
   it('should return error when the caller has no resolved profile', async () => {
@@ -71,7 +71,7 @@ describe('logPracticeSession', () => {
     });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
-    expect(result).toEqual({ error: 'Unauthorized' });
+    expect(result).toEqual(practiceFailure('unauthorized'));
     expect(mockFrom).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,9 @@ describe('logPracticeSession', () => {
       duration_minutes: 15,
       notes: 'x'.repeat(501),
     });
-    expect('error' in result).toBe(true);
+    expect(result).toEqual(
+      practiceFailure('invalid_input', 'Notatka może mieć najwyżej 500 znaków')
+    );
   });
 
   it('should insert a practice session successfully', async () => {
@@ -162,7 +164,7 @@ describe('logPracticeSession', () => {
     mockFrom.mockReturnValue({ insert: mockInsertChain });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
-    expect(result).toEqual({ error: 'DB error' });
+    expect(result).toEqual(practiceFailure('save_failed'));
   });
 
   it('should block test account mutations', async () => {
@@ -174,7 +176,7 @@ describe('logPracticeSession', () => {
     });
 
     const result = await logPracticeSession({ duration_minutes: 15 });
-    expect(result).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+    expect(result).toEqual(practiceFailure('demo_blocked'));
     expect(mockFrom).not.toHaveBeenCalled();
   });
 });
@@ -185,7 +187,7 @@ describe('getStudentRepertoireSongs', () => {
     getUserWithRolesSSR.mockResolvedValueOnce({ isDevelopment: false, profileId: '' });
 
     const result = await getStudentRepertoireSongs();
-    expect(result).toEqual({ error: 'Unauthorized' });
+    expect(result).toEqual(practiceFailure('unauthorized'));
   });
 
   it('should return repertoire songs for authenticated student', async () => {
@@ -231,6 +233,6 @@ describe('getStudentRepertoireSongs', () => {
     mockFrom.mockReturnValue({ select: mockSelectChain });
 
     const result = await getStudentRepertoireSongs();
-    expect(result).toEqual({ error: 'DB error' });
+    expect(result).toEqual(practiceFailure('load_failed'));
   });
 });

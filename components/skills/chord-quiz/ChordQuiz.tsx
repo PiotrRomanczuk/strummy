@@ -23,6 +23,8 @@ interface ChordQuizProps {
   /** Current day streak, and whether a session was already played today. */
   streak?: number;
   hasPlayedToday?: boolean;
+  /** Mode to start in (`?mode=review`). Without it: review when chords are due. */
+  initialMode?: QuizMode;
 }
 
 export function ChordQuiz({
@@ -30,9 +32,12 @@ export function ChordQuiz({
   drill,
   streak = 0,
   hasPlayedToday = false,
+  initialMode,
 }: ChordQuizProps) {
   const t = useTranslations('Skills');
-  const [mode, setMode] = useState<QuizMode>(dueChordIds.length > 0 ? 'review' : 'random');
+  const [mode, setMode] = useState<QuizMode>(
+    initialMode ?? (dueChordIds.length > 0 ? 'review' : 'random')
+  );
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submittedRef = useRef(false);

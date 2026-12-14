@@ -1,30 +1,28 @@
-import { getPromptTemplates } from '@/app/actions/admin/prompts';
-import { PromptsClient } from './PromptsClient';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { getPromptTemplates } from '@/app/actions/admin/prompts';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { PromptsClient } from './PromptsClient';
 
-export const metadata = {
-  title: 'AI Prompts Admin | Strummy',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('AdminPrompts');
+  return { title: t('title') };
+}
 
 export default async function PromptsPage() {
-  const { isAdmin } = await getUserWithRolesSSR();
-  
-  if (!isAdmin) {
-    redirect('/dashboard');
-  }
+  const { user, isAdmin } = await getUserWithRolesSSR();
 
-  const prompts = await getPromptTemplates();
+  if (!user) redirect('/sign-in?redirect=/dashboard/admin/prompts');
+  if (!isAdmin) redirect('/dashboard');
+
+  const [t, prompts] = await Promise.all([getTranslations('AdminPrompts'), getPromptTemplates()]);
+
+  const header = <ListPageHeader title={t('title')} subtitle={t('description')} />;
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">AI Prompt Templates</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage system prompts for AI generations, chatbots, and feedback.
-        </p>
-      </header>
-      <PromptsClient initialPrompts={prompts} />
+    <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-7">
+      <PromptsClient initialPrompts={prompts} header={header} />
     </div>
   );
 }

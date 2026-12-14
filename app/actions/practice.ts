@@ -1,53 +1,32 @@
 'use server';
 
+import * as z from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { runAction } from '@/lib/auth/action-auth';
+import { ACTION_FORBIDDEN, ACTION_UNAUTHORIZED, runAction } from '@/lib/auth/action-auth';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { PracticeSessionInputSchema } from '@/schemas/PracticeSessionSchema';
 import { createLogger } from '@/lib/logger';
+import {
+  practiceFailure,
+  type PracticeErrorCode,
+  type PracticeFailure,
+} from '@/lib/services/practice-errors';
+import { readPracticeHistory, type PracticeHistory } from '@/lib/services/practice-history';
+
+export type { PracticeSessionWithSong, PracticeTotals } from '@/lib/services/practice-history';
 
 const log = createLogger('practice-actions');
 
-interface RepertoireSong {
-  id: string;
-  song_id: string;
-  song: { id: string; title: string; author: string | null };
-}
+const DENIED: Record<string, PracticeErrorCode> = {
+  [ACTION_UNAUTHORIZED]: 'unauthorized',
+  [ACTION_FORBIDDEN]: 'forbidden',
+  [TEST_ACCOUNT_MUTATION_ERROR]: 'demo_blocked',
+};
+/** A refusal of the action gate, as a practice failure with its code. */
+const denied = (error: string) => practiceFailure(DENIED[error] ?? 'forbidden');
 
-export interface PracticeSessionWithSong {
-  id: string;
-  song_id: string | null;
-  song: { id: string; title: string; author: string | null } | null;
-  duration_minutes: number;
-  bpm_practiced: number | null;
-  notes: string | null;
-  created_at: string;
-  /** True only when the session was logged today (same-day undo eligible). */
-  canUndo: boolean;
-}
-
-interface PracticeSessionRow {
-  id: string;
-  song_id: string | null;
-  duration_minutes: number;
-  bpm_practiced: number | null;
-  notes: string | null;
-  created_at: string;
-  song:
-    | { id: string; title: string; author: string | null }
-    | { id: string; title: string; author: string | null }[]
-    | null;
-}
-
-function isLoggedToday(createdAt: string): boolean {
-  const created = new Date(createdAt);
-  const now = new Date();
-  return (
-    created.getFullYear() === now.getFullYear() &&
-    created.getMonth() === now.getMonth() &&
-    created.getDate() === now.getDate()
-  );
-}
+const UUID = z.string().uuid();
 
 /**
  * Log a practice session for the currently authenticated student.
@@ -55,23 +34,24 @@ function isLoggedToday(createdAt: string): boolean {
  */
 export async function logPracticeSession(
   input: unknown
-): Promise<{ success: true; sessionId: string } | { error: string }> {
+): Promise<{ success: true; sessionId: string } | PracticeFailure> {
   // 1–2. Session, profile and the demo-account block: the action gate.
-  return runAction({ write: true }, ({ profileId }) => insertPracticeSession(profileId, input));
+  return runAction(
+    { write: true },
+    ({ profileId }) => insertPracticeSession(profileId, input),
+    denied
+  );
 }
 
 async function insertPracticeSession(profileId: string, input: unknown) {
-  const supabase = await createClient();
-
-  // 3. Validate input
+  // 3. Validate input; the schema's messages are the Polish texts the form shows.
   const parsed = PracticeSessionInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
+  if (!parsed.success) return practiceFailure('invalid_input', parsed.error.issues[0].message);
 
   // 4. Insert practice session — student_id is a profiles.id FK (RLS
   // `practice_sessions_insert_own` checks it against current_profile_id(),
   // which is never the same as auth.uid() for a claimed shadow student).
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('practice_sessions')
     .insert({
@@ -85,16 +65,20 @@ async function insertPracticeSession(profileId: string, input: unknown) {
     .single();
 
   if (error) {
-    log.error('Failed to log practice session', { input: parsed.data, error });
-    return { error: error.message };
+    // The code only: the notes are the student's own words.
+    log.error('Failed to log practice session', { code: error.code });
+    return practiceFailure('save_failed');
   }
 
   // 5. Revalidate relevant paths
+  revalidatePractice();
+  return { success: true as const, sessionId: data.id };
+}
+
+function revalidatePractice() {
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/repertoire');
   revalidatePath('/dashboard/practice');
-
-  return { success: true as const, sessionId: data.id };
 }
 
 /**
@@ -102,10 +86,12 @@ async function insertPracticeSession(profileId: string, input: unknown) {
  * Returns a lightweight list of song_id + title + author.
  */
 export async function getStudentRepertoireSongs(): Promise<
-  { songs: Array<{ songId: string; title: string; author: string | null }> } | { error: string }
+  { songs: Array<{ songId: string; title: string; author: string | null }> } | PracticeFailure
 > {
-  return runAction({}, ({ profileId }) => readRepertoireSongs(profileId));
+  return runAction({}, ({ profileId }) => readRepertoireSongs(profileId), denied);
 }
+
+type RepertoireSong = { song: { id: string; title: string; author: string | null } };
 
 async function readRepertoireSongs(profileId: string) {
   const supabase = await createClient();
@@ -117,64 +103,35 @@ async function readRepertoireSongs(profileId: string) {
     .order('priority', { ascending: true });
 
   if (error) {
-    log.error('Failed to fetch repertoire songs', { profileId, error });
-    return { error: error.message };
+    log.error('Failed to fetch repertoire songs', { code: error.code });
+    return practiceFailure('load_failed');
   }
 
-  const songs = (data as unknown as RepertoireSong[]).map((entry) => ({
-    songId: entry.song.id,
-    title: entry.song.title,
-    author: entry.song.author,
+  const songs = (data as unknown as RepertoireSong[]).map(({ song }) => ({
+    songId: song.id,
+    title: song.title,
+    author: song.author,
   }));
-
   return { songs };
 }
 
 /**
- * Read practice-session history. Students see their own sessions (RLS
- * `practice_sessions_select_own`); staff may pass a `studentId` and read it via
- * `practice_sessions_select_staff`. Each row carries `canUndo` (logged today).
+ * Read practice-session history: the latest 50 sessions and the totals of all of them. Students see their own
+ * sessions (RLS `practice_sessions_select_own`); staff may pass a `studentId` and read it via
+ * `practice_sessions_select_staff`. A failed read is `load_failed`, never an empty history.
  */
 export async function getPracticeSessions(
   studentId?: string
-): Promise<{ sessions: PracticeSessionWithSong[] } | { error: string }> {
-  return runAction({}, ({ profileId }) => readPracticeSessions(studentId ?? profileId));
-}
-
-async function readPracticeSessions(targetId: string) {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from('practice_sessions')
-    .select(
-      'id, song_id, duration_minutes, bpm_practiced, notes, created_at, song:songs(id, title, author)'
-    )
-    .eq('student_id', targetId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error) {
-    log.error('Failed to fetch practice sessions', { targetId, error });
-    return { error: error.message };
+): Promise<PracticeHistory | PracticeFailure> {
+  if (studentId !== undefined && !UUID.safeParse(studentId).success) {
+    return practiceFailure('invalid_input');
   }
-
-  const sessions: PracticeSessionWithSong[] = (data as unknown as PracticeSessionRow[]).map(
-    (row) => {
-      const song = Array.isArray(row.song) ? (row.song[0] ?? null) : row.song;
-      return {
-        id: row.id,
-        song_id: row.song_id,
-        song: song ?? null,
-        duration_minutes: row.duration_minutes,
-        bpm_practiced: row.bpm_practiced,
-        notes: row.notes,
-        created_at: row.created_at,
-        canUndo: isLoggedToday(row.created_at),
-      };
-    }
+  return runAction(
+    {},
+    async ({ profileId }) =>
+      (await readPracticeHistory(studentId ?? profileId)) ?? practiceFailure('load_failed'),
+    denied
   );
-
-  return { sessions };
 }
 
 /**
@@ -184,8 +141,9 @@ async function readPracticeSessions(targetId: string) {
  */
 export async function deletePracticeSession(
   id: string
-): Promise<{ success: true } | { error: string }> {
-  return runAction({ write: true }, () => deleteSessionLoggedToday(id));
+): Promise<{ success: true } | PracticeFailure> {
+  if (!UUID.safeParse(id).success) return practiceFailure('invalid_input');
+  return runAction({ write: true }, () => deleteSessionLoggedToday(id), denied);
 }
 
 async function deleteSessionLoggedToday(id: string) {
@@ -197,18 +155,13 @@ async function deleteSessionLoggedToday(id: string) {
     .select('id');
 
   if (error) {
-    log.error('Failed to delete practice session', { id, error });
-    return { error: error.message };
+    log.error('Failed to delete practice session', { code: error.code });
+    return practiceFailure('delete_failed');
   }
 
-  // 0 rows ⇒ RLS rejected (not same-day / not owner). Surface a clear message.
-  if (!data || data.length === 0) {
-    return { error: 'Sessions can only be undone the same day they are logged.' };
-  }
+  // 0 rows ⇒ RLS rejected (not same-day / not owner).
+  if (!data || data.length === 0) return practiceFailure('not_same_day');
 
-  revalidatePath('/dashboard');
-  revalidatePath('/dashboard/repertoire');
-  revalidatePath('/dashboard/practice');
-
+  revalidatePractice();
   return { success: true as const };
 }

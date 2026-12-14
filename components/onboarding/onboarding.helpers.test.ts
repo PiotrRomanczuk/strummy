@@ -6,8 +6,11 @@
 import { DEFAULT_STUDENT, DEFAULT_TEACHER } from './onboarding.constants';
 import {
   canAdvanceFrom,
+  estimateMinutesLeft,
   estimateSecondsLeft,
+  saveErrorKey,
   studioInitials,
+  wizardProgress,
 } from './onboarding.helpers';
 
 describe('studioInitials', () => {
@@ -74,5 +77,47 @@ describe('canAdvanceFrom', () => {
 
   it('always allows advancing past the skippable schedule step', () => {
     expect(canAdvanceFrom('schedule', 'teacher', DEFAULT_STUDENT, DEFAULT_TEACHER)).toBe(true);
+  });
+});
+
+describe('estimateMinutesLeft', () => {
+  it('counts the steps still ahead, never below one minute', () => {
+    expect(estimateMinutesLeft(3, 1)).toBe(1);
+    expect(estimateMinutesLeft(4, 1)).toBe(2);
+    expect(estimateMinutesLeft(4, 2)).toBe(1);
+    expect(estimateMinutesLeft(3, 2)).toBe(1);
+  });
+});
+
+describe('wizardProgress', () => {
+  it('shows an invited student the finished password step first', () => {
+    const journey = wizardProgress(['journey', 'done'], 0, 'student');
+    expect(journey).toEqual({ keys: ['password', 'journey', 'done'], current: 1, total: 3 });
+
+    const done = wizardProgress(['journey', 'done'], 1, 'student');
+    expect(done.current).toBe(2);
+    expect(done.total).toBe(3);
+  });
+
+  it('leaves the path alone when the role is chosen in the wizard', () => {
+    const progress = wizardProgress(['role', 'about', 'studio', 'schedule', 'done'], 1);
+    expect(progress.keys).toEqual(['role', 'about', 'studio', 'schedule', 'done']);
+    expect(progress.current).toBe(1);
+    expect(progress.total).toBe(5);
+  });
+});
+
+describe('saveErrorKey', () => {
+  it.each([
+    ['Onboarding is already complete for this account', 'alreadyComplete'],
+    ['Unauthorized', 'unauthorized'],
+    ['Forbidden', 'unauthorized'],
+    ['This action is not available on test accounts', 'testAccount'],
+    ['Invalid onboarding data', 'invalid'],
+    ['Failed to update profile', 'failed'],
+    ['An unexpected error occurred', 'failed'],
+    ['something the action never said before', 'failed'],
+  ])('maps "%s" to %s', (error, key) => {
+    expect(saveErrorKey(error)).toBe(key);
   });
 });
