@@ -136,6 +136,33 @@ describeIfRls('billing purchase actions on the real database', () => {
       }
     });
 
+    it('refuses a sale the database cannot hold and saves nothing', async () => {
+      // 300 000 zł a lesson × 100 lessons = 3e9 grosze: past integer `amount_cents`.
+      const hundred = await seedRow(fx.service, 'lesson_packages', {
+        teacher_id: fx.teacherA.id,
+        name: 'RLS karnet 100',
+        lesson_count: 100,
+        price_cents: 1_200_000,
+      });
+      await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: 300_000 });
+      try {
+        await actAs(fx.teacherA);
+        const result = await createPackagePurchase({
+          studentId: fx.studentA1.id,
+          packageId: hundred,
+        });
+        expect(result).toEqual({ error: expect.stringMatching(/out of range/) });
+        const { data } = await fx.service
+          .from('package_purchases')
+          .select('id')
+          .eq('package_id', hundred);
+        expect(data).toEqual([]);
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: null });
+        await fx.service.from('lesson_packages').delete().eq('id', hundred);
+      }
+    });
+
     it.each([
       ['a package taken off sale', () => pkg.retired, () => fx.studentA1.id, 'Package not found'],
       ["another teacher's package", () => pkg.ten, () => fx.studentA1.id, 'Package not found'],

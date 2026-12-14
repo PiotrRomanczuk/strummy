@@ -7,12 +7,13 @@ import { NotificationPreferences } from '@/components/settings/notification-pref
 import { SettingsShell } from '@/components/settings/Settings.Shell';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
-export const metadata = {
-  title: 'Notification preferences',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('Settings');
+  return { title: t('notificationsLinkTitle') };
+}
 
 export default async function Page() {
-  const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/settings/notifications');
   }
@@ -25,9 +26,14 @@ export default async function Page() {
         showOperatorTabs={isAdmin || isTeacher}
         sub={t('notificationsSub')}
       >
-        <div style={{ maxWidth: 720 }}>
-          <NotificationPreferences profileId={profileId} />
-        </div>
+        <NotificationPreferences
+          profileId={profileId}
+          roles={[
+            ...(isAdmin ? (['admin'] as const) : []),
+            ...(isTeacher ? (['teacher'] as const) : []),
+            ...(isStudent ? (['student'] as const) : []),
+          ]}
+        />
       </SettingsShell>
     </div>
   );
