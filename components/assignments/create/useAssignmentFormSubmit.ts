@@ -123,11 +123,9 @@ export function useAssignmentFormSubmit({
       // A template-save failure must not block navigation — the assignment is
       // the primary artifact (mirrors the notification-on-create policy).
       if (mode === 'create' && alsoSaveAsTemplate) {
-        try {
-          await saveAssignmentAsTemplate(result.assignmentId);
-        } catch {
-          // swallow: assignment created; template copy is a bonus
-        }
+        // A refusal comes back as { error }, a network failure as a rejection;
+        // the assignment stands either way.
+        await saveAssignmentAsTemplate(result.assignmentId).catch(() => undefined);
       }
 
       router.push(

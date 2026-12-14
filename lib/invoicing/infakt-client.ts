@@ -87,8 +87,10 @@ export function buildInfaktClient(config: InfaktConfig, deps: InfaktDeps = {}): 
       return thenParse(result, parsePaymentLink);
     },
 
-    async markPaid(ref) {
-      const result = await http.request('POST', documentPath(ref, '/paid'));
+    async markPaid(ref, paidDate) {
+      // The body is required by the API even when empty.
+      const body = paidDate ? { paid_date: paidDate } : {};
+      const result = await http.request('POST', documentPath(ref, '/paid'), { body });
       return result.ok ? { ok: true, value: null } : result;
     },
   };

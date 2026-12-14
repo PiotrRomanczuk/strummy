@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
+import { ApiKeyManagerDeleteDialog } from './ApiKeyManager.DeleteDialog';
 import { ApiKeyManagerNewKeyBanner } from './ApiKeyManager.NewKeyBanner';
 import { ApiKeyManagerCreateForm } from './ApiKeyManager.CreateForm';
 import { ApiKeyManagerList } from './ApiKeyManager.List';
@@ -17,6 +20,8 @@ export function ApiKeyManager() {
   const [newKeyName, setNewKeyName] = useState('');
   const [showNewKey, setShowNewKey] = useState<NewKeyResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,9 +39,9 @@ export function ApiKeyManager() {
 
       const data = await response.json();
       setApiKeys(data);
-      setError(null);
+      setListError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('apiKeysGenericError'));
+      setListError(err instanceof Error ? err.message : t('apiKeysGenericError'));
       logger.error('Error fetching API keys:', err);
     } finally {
       setLoading(false);
@@ -79,13 +84,10 @@ export function ApiKeyManager() {
     }
   }
 
-  async function deleteApiKey(id: string) {
-    if (!confirm(t('apiKeysDeleteConfirm'))) {
-      return;
-    }
-
+  async function deleteApiKey(key: ApiKey) {
+    setDeleteTarget(null);
     try {
-      const response = await fetch(`/api/api-keys/${id}`, {
+      const response = await fetch(`/api/api-keys/${key.id}`, {
         method: 'DELETE',
       });
 
@@ -114,43 +116,28 @@ export function ApiKeyManager() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-[760px] space-y-4">
+      {listError && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex items-center justify-between gap-3">
+            <span>{listError}</span>
+            <Button type="button" variant="link" size="sm" onClick={fetchApiKeys}>
+              {t('apiKeysRetry')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {error && (
-        <div className="rounded-md bg-destructive/10 p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-destructive" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-destructive">{error}</p>
-            </div>
-          </div>
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {success && (
-        <div className="rounded-md bg-success/10 p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-success" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-success">{success}</p>
-            </div>
-          </div>
-        </div>
+        <Alert role="status">
+          <AlertDescription className="text-success">{success}</AlertDescription>
+        </Alert>
       )}
 
       {showNewKey && (
@@ -174,8 +161,14 @@ export function ApiKeyManager() {
       <ApiKeyManagerList
         apiKeys={apiKeys}
         isLoading={loading}
-        onDelete={deleteApiKey}
+        onDelete={setDeleteTarget}
         formatDate={formatDate}
+      />
+
+      <ApiKeyManagerDeleteDialog
+        target={deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={deleteApiKey}
       />
     </div>
   );

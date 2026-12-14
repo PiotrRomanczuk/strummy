@@ -26,7 +26,9 @@ jest.mock('@/app/actions/assignment-edit', () => ({
   updateAssignmentAction: jest.fn(),
 }));
 jest.mock('@/app/actions/ai', () => ({ generateAssignmentStream: jest.fn() }));
-jest.mock('@/app/actions/assignment-templates', () => ({ saveAssignmentAsTemplate: jest.fn() }));
+jest.mock('@/app/actions/assignment-templates', () => ({
+  saveAssignmentAsTemplate: jest.fn().mockResolvedValue({ templateId: 'tpl-1' }),
+}));
 
 // The song picker opens in a Radix popover. Its positioning work in jsdom made
 // each test that picks a song take ~8 s locally and time out (15 s) on CI.
