@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SubmissionTypeEnum, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 type Props = {
@@ -22,41 +22,27 @@ export const AssignmentSubmissionTypeToggle = ({ value, onChange, disabled }: Pr
   };
 
   return (
-    <div style={{ ...s.field, marginBottom: 0 }}>
-      <label style={s.label}>{t('submissionTypeQuestion')}</label>
-      <div
-        role="radiogroup"
-        aria-label={t('submissionTypeAriaLabel')}
-        style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+    <div className="flex flex-col gap-1.5">
+      <span
+        id="assignment-proof-label"
+        className="font-mono text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase"
       >
-        {SubmissionTypeEnum.options.map((option) => {
-          const isSelected = value === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={disabled}
-              onClick={() => onChange(option)}
-              className="ui-tap"
-              style={{
-                padding: '8px 12px',
-                borderRadius: 8,
-                fontSize: 12,
-                cursor: disabled ? 'default' : 'pointer',
-                background: isSelected ? 'var(--ink)' : 'var(--card)',
-                color: isSelected ? 'var(--paper)' : 'var(--ink-3)',
-                border: '1px solid',
-                borderColor: isSelected ? 'var(--ink)' : 'var(--rule)',
-                fontFamily: 'var(--sans, inherit)',
-              }}
-            >
-              {labels[option]}
-            </button>
-          );
-        })}
-      </div>
+        {t('submissionTypeQuestion')}
+      </span>
+      <ToggleGroup
+        type="single"
+        variant="segment"
+        aria-labelledby="assignment-proof-label"
+        value={value}
+        disabled={disabled}
+        onValueChange={(next) => next && onChange(next as SubmissionType)}
+      >
+        {SubmissionTypeEnum.options.map((option) => (
+          <ToggleGroupItem key={option} value={option}>
+            {labels[option]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
     </div>
   );
 };

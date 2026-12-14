@@ -18,11 +18,16 @@ jest.mock('@/app/dashboard/theory/actions', () => ({
   getStudentsList: jest.fn(async () => []),
   grantCourseAccess: jest.fn(),
   revokeCourseAccess: jest.fn(),
+  updateTheoryCourse: jest.fn(),
+  deleteTheoryCourse: jest.fn(),
 }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: () => mockRoles(),
 }));
-jest.mock('next/navigation', () => ({ notFound: jest.fn() }));
+jest.mock('next/navigation', () => ({
+  notFound: jest.fn(),
+  useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
+}));
 
 const course = (lessonCount: number, isPublished: boolean, level = 'beginner') => ({
   title: 'Podstawy harmonii',
@@ -59,6 +64,7 @@ describe('course detail page (pl)', () => {
     expect(screen.getByText('8 rozdziałów')).toBeInTheDocument();
     expect(screen.getByText('Opublikowany')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edytuj' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Więcej działań' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rozdział' })).toBeInTheDocument();
     expect(screen.getByText('Początkujący')).toBeInTheDocument();
     expect(screen.getByText('Dostęp uczniów')).toBeInTheDocument();
@@ -84,6 +90,7 @@ describe('course detail page (pl)', () => {
     mockGetCourse.mockResolvedValue(course(3, true));
     await renderPage();
     expect(screen.queryByRole('link', { name: 'Edytuj' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Więcej działań' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Rozdział' })).not.toBeInTheDocument();
     expect(screen.queryByText('Dostęp uczniów')).not.toBeInTheDocument();
     expect(screen.queryByText('Szkic')).not.toBeInTheDocument();

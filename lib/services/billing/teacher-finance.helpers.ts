@@ -3,6 +3,14 @@
  * clock of its own: `now` is passed in, and every calendar day is a Warsaw day.
  */
 import { warsawToday } from './billing-dates';
+import {
+  buildStudentRows,
+  ENDING_BALANCE,
+  paidSales,
+  type StudentRow,
+} from './teacher-finance-views.helpers';
+
+export { ENDING_BALANCE };
 
 export type FinanceSale = {
   id: string;
@@ -15,6 +23,8 @@ export type FinanceSale = {
   dueOn: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** `package_purchases.payment_method`: infakt, transfer, cash, other. */
+  paymentMethod?: string | null;
 };
 
 export type FinanceBalance = { studentId: string; studentName: string; balance: number };
@@ -44,6 +54,10 @@ export type TeacherFinance = {
   due: DueSale[];
   /** Students with 0–1 lessons left or in debt, the lowest balance first. */
   ending: FinanceBalance[];
+  /** Every student with a balance or a sale (Uczniowie tab). */
+  students: StudentRow[];
+  /** Every paid sale, the latest payment first (Wpływy tab). */
+  paid: FinanceSale[];
 };
 
 /** `YYYY-MM` of a `YYYY-MM-DD` day. */
@@ -60,9 +74,6 @@ export function daysBetween(fromDay: string, toDay: string): number {
   const ms = Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`);
   return Math.round(ms / 86_400_000);
 }
-
-/** Balance at which "lessons are running out" starts. */
-export const ENDING_BALANCE = 1;
 
 function sumPaidIn(sales: FinanceSale[], month: string) {
   const paid = sales.filter(
@@ -114,5 +125,7 @@ export function computeTeacherFinance(
     ending: balances
       .filter((row) => row.balance <= ENDING_BALANCE)
       .sort((a, b) => a.balance - b.balance || a.studentName.localeCompare(b.studentName)),
+    students: buildStudentRows(sales, balances),
+    paid: paidSales(sales),
   };
 }

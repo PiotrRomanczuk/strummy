@@ -8,7 +8,10 @@ import { requireLabAdmin } from '@/lib/private-data/access';
 import { loadManifest, sourceLabels } from '@/lib/private-data/manifest';
 import { getEntity } from '@/lib/private-data/songs';
 
-export const metadata = { title: 'Lab · song' };
+export async function generateMetadata() {
+  const t = await getTranslations('Lab.meta');
+  return { title: t('song') };
+}
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -23,7 +26,8 @@ export default async function LabSongPage({ params }: PageProps) {
   const labels = sourceLabels(manifest);
   const order = [...labels.keys()];
   const sections = Object.entries(doc.sections).sort(
-    ([a], [b]) => (order.indexOf(a) + 1 || order.length + 1) - (order.indexOf(b) + 1 || order.length + 1)
+    ([a], [b]) =>
+      (order.indexOf(a) + 1 || order.length + 1) - (order.indexOf(b) + 1 || order.length + 1)
   );
 
   return (

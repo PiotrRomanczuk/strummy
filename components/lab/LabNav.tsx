@@ -16,17 +16,17 @@ type Props = { active: (typeof SECTIONS)[number]['id'] };
 export async function LabNav({ active }: Props) {
   const t = await getTranslations('Lab.nav');
   return (
-    <nav className="flex gap-2 text-sm" aria-label={t('label')}>
+    <nav className="flex flex-wrap gap-2 text-sm" aria-label={t('label')}>
       {SECTIONS.map((section) => (
         <Link
           key={section.id}
           href={section.href}
           aria-current={section.id === active ? 'page' : undefined}
           className={cn(
-            'rounded-full px-3 py-1 max-md:inline-flex max-md:min-h-11 max-md:items-center',
+            'rounded-full border px-3.5 py-1 transition-colors max-md:inline-flex max-md:min-h-11 max-md:items-center',
             section.id === active
-              ? 'bg-foreground text-background'
-              : 'border text-muted-foreground hover:text-foreground'
+              ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+              : 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink-3)] hover:text-[var(--ink)]'
           )}
         >
           {t(section.id)}
