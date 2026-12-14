@@ -9,15 +9,16 @@
  *
  * @see components/settings/Settings.tsx
  * @see components/settings/Settings.Shell.tsx
- * @see components/settings/Settings.AvatarUpload.tsx
+ * @see components/settings/profile/Settings.AvatarUpload.tsx
  */
 
 import React from 'react';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { renderWithIntl, renderServerTree } from '@/lib/testing/intl-test-utils';
+import { renderWithIntl, renderPolish, renderServerTree } from '@/lib/testing/intl-test-utils';
 import { Settings } from './Settings';
+import type { SettingsRole } from './settings.helpers';
 import { SettingsShell } from './Settings.Shell';
 import { updateLocaleAction, updateProfileNameAction } from '@/app/actions/profile-settings';
 import { requestAccountDeletion, cancelAccountDeletion } from '@/app/actions/account';
@@ -58,15 +59,26 @@ const baseProps = {
   fullName: 'Sarah Chen',
   phone: '+1 555 123 4567',
   avatarUrl: 'https://cdn.example.com/avatars/sarah.png',
-  roleLabel: 'Teacher',
+  roles: ['teacher', 'admin'] as SettingsRole[],
   deletionScheduledFor: null,
 };
+
+// The language field is the shadcn (Radix) Select: open it, then pick the option.
+// jsdom has no pointer capture or scrollIntoView, which Radix calls on open.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+async function pickLanguage(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('combobox', { name: 'Language' }));
+  await user.click(await screen.findByRole('option', { name }));
+}
 
 describe('Settings', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUpdateProfileNameAction.mockResolvedValue({ saved: true });
-    window.confirm = jest.fn(() => true);
     mockCreateClient.mockReturnValue({
       storage: {
         from: jest.fn(() => ({
@@ -83,19 +95,23 @@ describe('Settings', () => {
     // The page heading belongs to SettingsShell, not to the Profile tab.
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByDisplayValue(baseProps.email)).toBeDisabled();
-    expect(screen.getByDisplayValue(baseProps.roleLabel)).toBeDisabled();
+    expect(screen.getByText('Teacher')).toBeInTheDocument();
+    expect(screen.getByText('Admin')).toBeInTheDocument();
     expect(screen.getByDisplayValue(baseProps.fullName)).toBeEnabled();
     expect(screen.getByDisplayValue(baseProps.phone)).toBeEnabled();
   });
 
-  it('mounts the avatar upload widget with the initial avatar URL', () => {
+  it('mounts the avatar upload widget with the initial avatar URL', async () => {
     const { container } = renderWithIntl(<Settings {...baseProps} />);
 
-    // The value is mirrored into both the visible URL field and the hidden
-    // `avatar_url` field the profile form submits — expect both.
-    expect(screen.getAllByDisplayValue(baseProps.avatarUrl)).toHaveLength(2);
-    expect(container.querySelector('input[type="url"]')).toHaveValue(baseProps.avatarUrl);
+    // The address sits in the hidden `avatar_url` field the profile form submits;
+    // the visible address field opens on "or paste an address".
+    expect(container.querySelector('input[name="avatar_url"]')).toHaveValue(baseProps.avatarUrl);
+    expect(container.querySelector('input[type="url"]')).not.toBeInTheDocument();
     expect(screen.getByText('Upload image')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'or paste an address' }));
+    expect(container.querySelector('input[type="url"]')).toHaveValue(baseProps.avatarUrl);
   });
 
   it('submits the profile form with edited fields plus the current avatar URL', async () => {
@@ -150,13 +166,11 @@ describe('Settings', () => {
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await waitFor(() =>
-      expect(container.querySelector('input[type="url"]')).toHaveValue(
+      expect(container.querySelector('input[name="avatar_url"]')).toHaveValue(
         'https://cdn.example.com/avatars/new.png'
       )
     );
-    expect(container.querySelector('input[name="avatar_url"]')).toHaveValue(
-      'https://cdn.example.com/avatars/new.png'
-    );
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     expect(mockUploadAvatar).toHaveBeenCalledWith(expect.anything(), baseProps.userId, file);
   });
 
@@ -184,14 +198,73 @@ describe('Settings', () => {
     renderWithIntl(<Settings {...baseProps} />);
 
     const language = screen.getByRole('combobox', { name: 'Language' });
-    expect(language).toHaveValue('en');
+    expect(language).toHaveTextContent('English');
 
-    await user.selectOptions(language, 'pl');
+    await pickLanguage(user, 'Polski');
 
     await waitFor(() => expect(updateLocaleAction).toHaveBeenCalledWith('pl'));
+    // It confirms itself beside the field and is not an unsaved edit of the form.
+    expect(await screen.findByText(/Saved/)).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+  });
+
+  it('says so when the language could not be saved', async () => {
+    jest.mocked(updateLocaleAction).mockResolvedValue({ error: 'Could not save. Try again.' });
+    renderWithIntl(<Settings {...baseProps} />);
+
+    await pickLanguage(userEvent.setup(), 'Polski');
+
+    expect(
+      await screen.findByText('Could not change the language. Try again.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows "Unsaved changes" after an edit and "Saved" once the save went through', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<Settings {...baseProps} />);
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+
+    await user.type(screen.getByDisplayValue(baseProps.fullName), '!');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText(/✓ Saved/)).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+  });
+
+  it('marks the field the server refused and keeps the edits', async () => {
+    mockUpdateProfileNameAction.mockResolvedValue({
+      error: 'Valid phone number required',
+      fieldErrors: { phone: 'Valid phone number required' },
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<Settings {...baseProps} />);
+
+    const phone = screen.getByLabelText('Phone');
+    await user.clear(phone);
+    await user.type(phone, 'abc');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByText('Valid phone number required')).toBeInTheDocument();
+    expect(phone).toHaveValue('abc');
+    // Typing again takes the stale message away.
+    await user.type(phone, 'd');
+    expect(phone).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('shows "No role" for a profile without a role', () => {
+    renderWithIntl(<Settings {...baseProps} roles={[]} />);
+    expect(screen.getByText('No role')).toBeInTheDocument();
   });
 
   describe('Danger zone', () => {
+    const openDialog = async () => {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: /delete account/i }));
+      return { user, dialog: await screen.findByRole('alertdialog') };
+    };
+
     it('renders a delete account button when no deletion is scheduled', () => {
       renderWithIntl(<Settings {...baseProps} />);
 
@@ -199,42 +272,59 @@ describe('Settings', () => {
       expect(screen.getByRole('button', { name: /delete account/i })).toBeInTheDocument();
     });
 
-    it('requests account deletion after the user confirms the prompt', async () => {
+    it('asks in a dialog and does nothing until the user confirms', async () => {
+      renderWithIntl(<Settings {...baseProps} />);
+      const { dialog } = await openDialog();
+
+      expect(within(dialog).getByText('Delete account?')).toBeInTheDocument();
+      expect(mockRequestAccountDeletion).not.toHaveBeenCalled();
+    });
+
+    it('does not request deletion when the user cancels the dialog', async () => {
+      renderWithIntl(<Settings {...baseProps} />);
+      const { user, dialog } = await openDialog();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(mockRequestAccountDeletion).not.toHaveBeenCalled();
+    });
+
+    it('requests account deletion after the user confirms in the dialog', async () => {
       mockRequestAccountDeletion.mockResolvedValue({
         success: true,
         scheduledFor: '2026-09-01T00:00:00.000Z',
         message: 'Scheduled',
       });
-      const user = userEvent.setup();
       renderWithIntl(<Settings {...baseProps} />);
+      const { user, dialog } = await openDialog();
 
-      await user.click(screen.getByRole('button', { name: /delete account/i }));
+      await user.click(within(dialog).getByRole('button', { name: /delete account/i }));
 
       await waitFor(() => expect(mockRequestAccountDeletion).toHaveBeenCalledTimes(1));
-      expect(screen.getByRole('button', { name: /cancel deletion/i })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /cancel deletion/i })).toBeInTheDocument();
     });
 
-    it('renders the scheduled deletion date and lets the user cancel it', async () => {
+    it('renders the scheduled deletion date in the user locale and lets the user cancel it', async () => {
       mockCancelAccountDeletion.mockResolvedValue({ success: true });
       const user = userEvent.setup();
-      renderWithIntl(<Settings {...baseProps} deletionScheduledFor="2026-09-01T00:00:00.000Z" />);
+      renderPolish(<Settings {...baseProps} deletionScheduledFor="2027-01-05T10:00:00.000Z" />);
 
-      expect(screen.getByRole('button', { name: /cancel deletion/i })).toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: /cancel deletion/i }));
+      expect(screen.getByText(/5 stycznia 2027/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Anuluj usunięcie' }));
 
       await waitFor(() => expect(mockCancelAccountDeletion).toHaveBeenCalledTimes(1));
-      expect(screen.getByRole('button', { name: /delete account/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Usuń konto' })).toBeInTheDocument();
     });
 
     it('surfaces an error returned by the deletion request', async () => {
       mockRequestAccountDeletion.mockResolvedValue({
         error: 'Failed to schedule account deletion.',
       });
-      const user = userEvent.setup();
       renderWithIntl(<Settings {...baseProps} />);
+      const { user, dialog } = await openDialog();
 
-      await user.click(screen.getByRole('button', { name: /delete account/i }));
+      await user.click(within(dialog).getByRole('button', { name: /delete account/i }));
 
       await waitFor(() =>
         expect(screen.getByText('Failed to schedule account deletion.')).toBeInTheDocument()

@@ -49,6 +49,8 @@ const config: Config = {
     '^@/(.*)$': '<rootDir>/$1',
     '^next/headers$': '<rootDir>/lib/testing/rls/next-request.ts',
     '^next/cache$': '<rootDir>/lib/testing/rls/next-cache.ts',
+    // Server actions translate their messages; without a request there is no locale.
+    '^next-intl/server$': '<rootDir>/lib/testing/__mocks__/next-intl-server.ts',
   },
 
   // Coverage locks for code tested here, on the real database, instead of in
