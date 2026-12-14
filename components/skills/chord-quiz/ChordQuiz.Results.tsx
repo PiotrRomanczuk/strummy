@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight, Clock, Flame, RotateCcw, Zap } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import { buttonVariants, Button } from '@/components/ui/button';
 import { xpFor } from '@/lib/services/chord-quiz-progress.helpers';
@@ -45,6 +45,7 @@ export function ChordQuizResults({
   isOutOfHearts = false,
 }: ChordQuizResultsProps) {
   const t = useTranslations('Skills');
+  const format = useFormatter();
   const answered = questions.slice(0, attempts.length);
   const total = answered.length;
   const pct = total ? Math.round((score / total) * 100) : 0;
@@ -55,7 +56,7 @@ export function ChordQuizResults({
     .map((a) => a.response_time_ms)
     .filter((ms): ms is number => typeof ms === 'number');
   const avg = times.length
-    ? `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(times.reduce((s, ms) => s + ms, 0) / times.length / 1000)} s`
+    ? `${format.number(times.reduce((s, ms) => s + ms, 0) / times.length / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
     : '—';
   const verdict = t(verdictKey(score, total, isOutOfHearts));
 
