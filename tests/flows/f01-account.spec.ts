@@ -52,8 +52,10 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
     await page.getByLabel('Email').fill(teacherEmail());
     await page.getByRole('button', { name: 'Send reset link' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Check your inbox.', { timeout: 15_000 });
-    await expect(page.getByRole('status')).toContainText(teacherEmail());
+    // Next's dev indicator is also role=status; pick the app's own message.
+    const inbox = page.getByRole('status').filter({ hasText: 'Check your inbox.' });
+    await expect(inbox).toBeVisible({ timeout: 15_000 });
+    await expect(inbox).toContainText(teacherEmail());
 
     // Subject "Ustaw hasło do Strummy" since 2026-12-06 (#2712); the old English
     // one stays accepted until each stack is rebuilt from config.toml.
@@ -98,7 +100,7 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await page.goto('/forgot-password');
       await page.getByLabel('Email').fill(RESET_EMAIL);
       await page.getByRole('button', { name: 'Send reset link' }).click();
-      await expect(page.getByRole('status')).toContainText('Check your inbox.', {
+      await expect(page.getByRole('status').filter({ hasText: 'Check your inbox.' })).toBeVisible({
         timeout: 15_000,
       });
 
@@ -198,8 +200,8 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await next.click();
       await page.getByLabel('Your name').fill(`Flow Teacher ${RUN}`);
       await next.click();
+      // Studio is the last question step: its button is "Finish setup".
       await page.getByLabel('Studio name').fill(`Flow Studio ${RUN}`);
-      await next.click();
       await expect(page.getByLabel('Student emails')).toHaveCount(0);
       await page.getByRole('button', { name: /Finish setup/ }).click();
       const db = adminClient();
