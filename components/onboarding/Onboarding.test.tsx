@@ -275,7 +275,8 @@ describe('Onboarding', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'We could not save your answers. Try again.'
     );
-    expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled();
+    // The alert can render a tick before the retry button under a loaded runner: wait for it.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled());
     expect(screen.getByRole('heading', { name: /Where are you with guitar/ })).toBeInTheDocument();
   });
 });
