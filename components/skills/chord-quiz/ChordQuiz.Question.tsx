@@ -4,8 +4,18 @@ import { useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { ChordDiagram } from './ChordDiagram';
 import { type QuizQuestion } from './chord-quiz.helpers';
+import {
+  CHOICE_TONE,
+  choiceTone,
+  ROUND_CARD,
+  ROUND_EYEBROW,
+  ROUND_SERIF,
+} from './chord-quiz.styles';
 
 interface ChordQuizQuestionProps {
   question: QuizQuestion;
@@ -18,20 +28,10 @@ interface ChordQuizQuestionProps {
   onNext: () => void;
 }
 
-const eyebrow = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '.14em',
-  color: 'var(--ink-4)',
-} as const;
-
-const choiceTone = (revealed: boolean, isCorrect: boolean, isSelected: boolean) =>
-  !revealed ? null : isCorrect ? 'var(--success)' : isSelected ? 'var(--danger)' : null;
-
 /**
- * Claude Design in-quiz screen: the question and chord card on the left, four
- * keyed answers on the right (stacked on phones). Keys 1–4 pick, Enter moves on.
+ * Design v2 3a/3b in-quiz screen: the question and chord card on the left, four
+ * keyed answers on the right (2×2 on phones, "next" pinned to the screen bottom).
+ * Keys 1–4 pick, Enter moves on.
  */
 export function ChordQuizQuestion({
   question,
@@ -44,6 +44,7 @@ export function ChordQuizQuestion({
 }: ChordQuizQuestionProps) {
   const t = useTranslations('Skills');
   const correct = question.voicing.name;
+  const isRight = selected === correct;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,125 +58,93 @@ export function ChordQuizQuestion({
   }, [revealed, question.options, onSelect, onNext]);
 
   return (
-    <div className="ui-quiz-grid">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div className="grid gap-5 md:grid-cols-2 md:items-center md:gap-16">
+      <div className="flex flex-col gap-6">
         <div>
-          <p style={{ ...eyebrow, margin: 0 }}>
+          <p className={ROUND_EYEBROW}>
             {t('quizEyebrow', { current: questionNumber, total: totalQuestions })}
           </p>
-          <h1 className="ui-quiz-heading">{t('quizHeading')}</h1>
+          <ListPageHeader title={t('quizHeading')} />
         </div>
-        <div
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            borderRadius: 16,
-            border: '1px solid var(--rule)',
-            background: 'var(--card)',
-            padding: 28,
-            display: 'grid',
-            placeItems: 'center',
-          }}
-        >
+        <div className={cn(ROUND_CARD, 'relative grid place-items-center overflow-hidden p-7')}>
           <div
             aria-hidden="true"
-            style={{
-              position: 'absolute',
-              top: -48,
-              right: -48,
-              width: 160,
-              height: 160,
-              borderRadius: '50%',
-              background: 'var(--gold-tint)',
-              filter: 'blur(24px)',
-            }}
+            className="absolute -top-12 -right-12 size-40 rounded-full bg-[var(--gold-tint)] blur-2xl"
           />
-          <div style={{ position: 'relative' }}>
-            <ChordDiagram voicing={question.voicing} size="lg" hideName />
+          <div className="relative">
+            <ChordDiagram voicing={question.voicing} size="lg" hideName tokens="strummy" />
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <p className="hidden md:block" style={{ ...eyebrow, margin: 0 }}>
-          {t('quizChooseOne')}
-        </p>
-        <div className="ui-quiz-choices">
+      <div className="flex flex-col gap-3">
+        <p className={cn(ROUND_EYEBROW, 'hidden md:block')}>{t('quizChooseOne')}</p>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
           {question.options.map((option, i) => {
-            const isSelected = selected === option;
-            const tone = choiceTone(revealed, option === correct, isSelected);
+            const tone = choiceTone(revealed, option === correct, selected === option);
             return (
-              <button
+              <Button
                 key={option}
                 type="button"
-                className="ui-quiz-choice"
+                variant="outline"
+                data-testid="quiz-choice"
                 disabled={revealed}
                 onClick={() => onSelect(option)}
-                aria-pressed={isSelected}
-                style={{
-                  borderColor: tone ?? 'var(--rule)',
-                  background: tone
-                    ? `color-mix(in oklab, ${tone} 10%, var(--card))`
-                    : 'var(--card)',
-                  boxShadow: tone ? `0 0 0 1px ${tone}` : 'none',
-                }}
+                aria-pressed={selected === option}
+                className={cn(
+                  'relative h-auto aspect-[1.6] w-full justify-center gap-4 rounded-xl p-2 text-left md:aspect-auto md:justify-start md:px-5 md:py-4',
+                  CHOICE_TONE[tone],
+                  !revealed && 'cursor-pointer'
+                )}
               >
-                <span className="ui-quiz-key" aria-hidden="true">
+                <span
+                  data-testid="quiz-key"
+                  aria-hidden="true"
+                  className="absolute top-2 left-2 font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)] md:static md:grid md:size-8 md:flex-none md:place-items-center md:rounded-md md:border md:border-[var(--rule)] md:bg-[var(--rule-2)] md:text-xs"
+                >
                   {i + 1}
                 </span>
                 <span
-                  style={{
-                    fontFamily: 'var(--serif)',
-                    fontSize: 22,
-                    fontWeight: 500,
-                    letterSpacing: '-0.01em',
-                    color: tone ?? 'var(--ink)',
-                  }}
+                  className={cn(
+                    ROUND_SERIF,
+                    'text-[22px] font-medium tracking-[-0.01em]',
+                    tone === 'good' && 'text-[var(--success)]',
+                    tone === 'bad' && 'text-[var(--danger)]',
+                    (tone === 'idle' || tone === 'dim') && 'text-[var(--ink)]'
+                  )}
                 >
                   {option}
                 </span>
                 <ChevronRight
-                  className="hidden md:block"
+                  className="ml-auto hidden text-[var(--ink-4)] md:block"
                   size={16}
-                  style={{ marginLeft: 'auto', color: 'var(--ink-4)' }}
+                  aria-hidden="true"
                 />
-              </button>
+              </Button>
             );
           })}
         </div>
 
         {revealed && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
+          <div className="mt-1.5 flex flex-col gap-2.5">
             <p
-              style={{
-                margin: 0,
-                fontSize: 15,
-                fontWeight: 500,
-                color: selected === correct ? 'var(--success)' : 'var(--danger)',
-              }}
+              role="status"
+              className={cn(
+                'text-[15px] font-medium',
+                isRight ? 'text-[var(--success)]' : 'text-[var(--danger)]'
+              )}
             >
-              {selected === correct
+              {isRight
                 ? t('questionCorrectFeedback')
                 : t('questionIncorrectFeedback', { answer: correct })}
             </p>
-            <button
-              type="button"
-              onClick={onNext}
-              style={{
-                padding: '13px 16px',
-                borderRadius: 10,
-                border: 'none',
-                background: 'var(--ink)',
-                color: 'var(--paper)',
-                fontSize: 14,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              {questionNumber === totalQuestions
-                ? t('questionSeeResultsButton')
-                : t('questionNextButton')}
-            </button>
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--rule)] bg-[var(--ivory)] p-4 md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+              <Button type="button" size="lg" className="w-full" onClick={onNext}>
+                {questionNumber === totalQuestions
+                  ? t('questionSeeResultsButton')
+                  : t('questionNextButton')}
+              </Button>
+            </div>
           </div>
         )}
       </div>

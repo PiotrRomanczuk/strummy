@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { type ChordVoicing } from '@/lib/music-theory/chord-voicings';
+import { DIAGRAM_TOKENS, type DiagramTokens } from './chord-diagram.styles';
 
 type Size = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -10,6 +11,8 @@ interface ChordDiagramProps {
   size?: Size;
   /** When true, hides the chord name above the diagram (used during quiz). */
   hideName?: boolean;
+  /** `strummy`: only Strummy design tokens (quiz round). Default: shadcn tokens. */
+  tokens?: DiagramTokens;
 }
 
 const SIZE_PX: Record<Size, number> = { xs: 64, sm: 110, md: 160, lg: 220 };
@@ -20,7 +23,13 @@ const STRINGS = 6;
  * Pure SVG chord-box diagram. No client state, no interactivity.
  * Strings are drawn left (low E, index 0) to right (high e, index 5).
  */
-export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDiagramProps) {
+export function ChordDiagram({
+  voicing,
+  size = 'md',
+  hideName = false,
+  tokens = 'default',
+}: ChordDiagramProps) {
+  const c = DIAGRAM_TOKENS[tokens];
   const t = useTranslations('Skills');
   const width = SIZE_PX[size];
   const height = Math.round(width * 1.25);
@@ -43,7 +52,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
   return (
     <div className="flex flex-col items-center gap-1" data-chord-name={voicing.name}>
       {!hideName && (
-        <div className="text-base font-semibold tracking-tight text-foreground">{voicing.name}</div>
+        <div className={`text-base font-semibold tracking-tight ${c.name}`}>{voicing.name}</div>
       )}
       <svg
         width={width}
@@ -62,7 +71,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
             y={fretY(0) - 3}
             width={stringGap * (STRINGS - 1) + 2}
             height={4}
-            className="fill-foreground"
+            className={c.solid}
           />
         )}
 
@@ -74,7 +83,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
             y1={fretY(n)}
             x2={stringX(STRINGS - 1)}
             y2={fretY(n)}
-            className="stroke-muted-foreground/60"
+            className={c.fretLine}
             strokeWidth={1}
           />
         ))}
@@ -87,7 +96,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
             y1={fretY(0)}
             x2={stringX(i)}
             y2={fretY(FRETS_VISIBLE)}
-            className="stroke-muted-foreground/70"
+            className={c.stringLine}
             strokeWidth={1}
           />
         ))}
@@ -97,7 +106,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
           <text
             x={stringX(STRINGS - 1) + 6}
             y={fretY(0) + fretGap * 0.6}
-            className="fill-muted-foreground"
+            className={c.muted}
             fontSize={Math.round(width * 0.09)}
           >
             {baseFret}fr
@@ -117,7 +126,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
                   y1={cy - r}
                   x2={cx + r}
                   y2={cy + r}
-                  className="stroke-muted-foreground"
+                  className={c.mutedStroke}
                   strokeWidth={1.5}
                 />
                 <line
@@ -125,7 +134,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
                   y1={cy - r}
                   x2={cx - r}
                   y2={cy + r}
-                  className="stroke-muted-foreground"
+                  className={c.mutedStroke}
                   strokeWidth={1.5}
                 />
               </g>
@@ -138,7 +147,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
                 cx={cx}
                 cy={cy}
                 r={dotR * 0.65}
-                className="fill-none stroke-foreground"
+                className={c.ring}
                 strokeWidth={1.5}
               />
             );
@@ -162,7 +171,7 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
                 width={Math.abs(x2 - x1) + dotR * 2}
                 height={dotR * 2}
                 rx={dotR}
-                className="fill-foreground"
+                className={c.solid}
               />
             );
           })()}
@@ -177,13 +186,13 @@ export function ChordDiagram({ voicing, size = 'md', hideName = false }: ChordDi
           const finger = voicing.fingers[i];
           return (
             <g key={`dot-${i}`}>
-              <circle cx={cx} cy={cy} r={dotR} className="fill-foreground" />
+              <circle cx={cx} cy={cy} r={dotR} className={c.solid} />
               {finger != null && finger > 0 && (
                 <text
                   x={cx}
                   y={cy + dotR * 0.4}
                   textAnchor="middle"
-                  className="fill-background"
+                  className={c.onSolid}
                   fontSize={dotR * 1.3}
                   fontWeight={600}
                 >
