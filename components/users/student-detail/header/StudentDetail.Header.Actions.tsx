@@ -14,7 +14,6 @@ type Props = {
   isAtRisk: boolean;
   /** Staff viewer (admin or teacher). Without it the header shows no actions at all. */
   canEdit?: boolean;
-  isAdmin?: boolean;
   /** Admin, or a teacher who teaches this student (#1178). */
   canEditProfile?: boolean;
 };

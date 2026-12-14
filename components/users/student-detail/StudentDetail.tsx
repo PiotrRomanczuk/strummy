@@ -32,8 +32,6 @@ type Props = {
   canEdit?: boolean;
   /** Admin, or a teacher who teaches this student: Archive on the card (#1178). */
   canEditProfile?: boolean;
-  /** Admin only: the "Edit" item of the header menu. */
-  isAdmin?: boolean;
   /** All-time completed lessons — the fourth stat tile. */
   lessonsCompleted?: number;
   studentSkills?: StudentSkill[];
@@ -57,7 +55,6 @@ export const StudentDetail = ({
   nextLesson,
   canEdit = false,
   canEditProfile = false,
-  isAdmin = false,
   lessonsCompleted = 0,
   studentSkills = [],
   availableSkills = [],
@@ -81,7 +78,6 @@ export const StudentDetail = ({
         preferences={preferences}
         health={health}
         canEdit={canEdit}
-        isAdmin={isAdmin}
         canEditProfile={canEditProfile}
         stats={{
           streak: practiceStreak(practiceHistory, now),

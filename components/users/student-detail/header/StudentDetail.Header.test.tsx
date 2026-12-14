@@ -61,7 +61,7 @@ const STATS: StudentHeaderStats = {
   lessonsCompleted: 23,
 };
 
-type Role = { canEdit?: boolean; isAdmin?: boolean; canEditProfile?: boolean };
+type Role = { canEdit?: boolean; canEditProfile?: boolean };
 
 const renderHeader = (p: StudentProfile, role: Role = {}) =>
   render(
@@ -71,7 +71,6 @@ const renderHeader = (p: StudentProfile, role: Role = {}) =>
       health={HEALTH}
       stats={STATS}
       canEdit={role.canEdit}
-      isAdmin={role.isAdmin}
       canEditProfile={role.canEditProfile}
     />
   );
@@ -95,7 +94,7 @@ beforeEach(() => {
 
 describe('StudentDetailHeader actions', () => {
   it('gives an admin the primary action, Message and the full menu, Edit included', async () => {
-    await renderHeader(profile(), { canEdit: true, isAdmin: true, canEditProfile: true });
+    await renderHeader(profile(), { canEdit: true, canEditProfile: true });
     expect(screen.getByRole('link', { name: 'Schedule lesson' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new?studentId=student-1'
@@ -122,7 +121,7 @@ describe('StudentDetailHeader actions', () => {
   });
 
   it('gives a teacher who teaches the student Edit too (#1178)', async () => {
-    await renderHeader(profile(), { canEdit: true, isAdmin: false, canEditProfile: true });
+    await renderHeader(profile(), { canEdit: true, canEditProfile: true });
     await openMenu();
     expect(screen.getByRole('menuitem', { name: 'Import songs' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Chord map' })).toBeInTheDocument();
@@ -140,7 +139,7 @@ describe('StudentDetailHeader actions', () => {
   });
 
   it('shows a viewer without staff rights no action at all', async () => {
-    await renderHeader(profile(), { canEdit: false, isAdmin: true, canEditProfile: true });
+    await renderHeader(profile(), { canEdit: false, canEditProfile: true });
     expect(screen.getByRole('heading', { level: 1, name: /Jamie Fret/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Schedule lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument();
@@ -159,7 +158,7 @@ describe('StudentDetailHeader — profile without an account (1e)', () => {
   const shadow = () => profile({ isShadow: true, email: null, inviteEmail: 'invite@example.com' });
 
   it('makes the invite the primary action and explains it in a strip', async () => {
-    await renderHeader(shadow(), { canEdit: true, isAdmin: true, canEditProfile: true });
+    await renderHeader(shadow(), { canEdit: true, canEditProfile: true });
     expect(screen.getByTestId('invite-shadow-open')).toHaveTextContent('Invite to Strummy');
     expect(screen.queryByRole('link', { name: 'Schedule lesson' })).not.toBeInTheDocument();
     expect(screen.getByTestId('student-shadow-info')).toHaveTextContent(

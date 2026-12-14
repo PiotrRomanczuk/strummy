@@ -112,7 +112,6 @@ export default async function StudentDetailPage({ params }: PageProps) {
         nextLesson={nextLesson}
         canEdit={isAdmin || isTeacher}
         canEditProfile={canEditProfile}
-        isAdmin={isAdmin}
         lessonsCompleted={lessonsCompleted}
         studentSkills={studentSkills}
         availableSkills={availableSkills}
