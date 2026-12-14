@@ -1,4 +1,4 @@
-import { practiceStreak } from '@/components/users/student-detail-stats.helpers';
+import { practiceStreak } from '@/components/users/student-detail/practice/student-detail-stats.helpers';
 import { getStudentPracticeHistory } from '@/lib/services/student-health-queries';
 import {
   getLessonHomework,

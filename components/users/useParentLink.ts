@@ -5,7 +5,12 @@ import { useTranslations } from 'next-intl';
 import { inviteParent, resendParentInvite, unlinkParent } from '@/app/actions/parent-link';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 
-export type ParentLinkFeedback = { kind: 'ok' | 'error'; text: string } | null;
+/** `field` says which input the message belongs under; without it, it is for the whole card. */
+export type ParentLinkFeedback = {
+  kind: 'ok' | 'error';
+  text: string;
+  field?: 'name' | 'email';
+} | null;
 
 /** Action errors a teacher can act on get their own sentence; the rest a generic one. */
 const ERROR_KEYS: Record<string, string> = {
@@ -13,6 +18,8 @@ const ERROR_KEYS: Record<string, string> = {
   "This is the student's own email": 'parentErrorOwnEmail',
   'Invalid name or email': 'parentErrorInvalid',
 };
+
+const EMAIL_FIELD_KEYS = ['parentErrorTaken', 'parentErrorOwnEmail'];
 
 /** Invite, re-send and unlink for the student page's parent card. */
 export function useParentLink(studentId: string) {
@@ -22,12 +29,20 @@ export function useParentLink(studentId: string) {
   const [feedback, setFeedback] = useState<ParentLinkFeedback>(null);
   const [isPending, startTransition] = useTransition();
 
-  const run = (action: () => ReturnType<typeof inviteParent>, okText: string) => {
+  /** The action does not say which of the two fields is wrong: a blank name is the name's. */
+  const fieldFor = (key: string, fullName: string): 'name' | 'email' | undefined => {
+    if (EMAIL_FIELD_KEYS.includes(key)) return 'email';
+    if (key === 'parentErrorInvalid') return fullName.trim() ? 'email' : 'name';
+    return undefined;
+  };
+
+  const run = (action: () => ReturnType<typeof inviteParent>, okText: string, fullName = '') => {
     setFeedback(null);
     startTransition(async () => {
       const result = await action();
       if ('error' in result) {
-        setFeedback({ kind: 'error', text: t(ERROR_KEYS[result.error] ?? 'parentErrorGeneric') });
+        const key = ERROR_KEYS[result.error] ?? 'parentErrorGeneric';
+        setFeedback({ kind: 'error', text: t(key), field: fieldFor(key, fullName) });
         return;
       }
       setFeedback(
@@ -45,7 +60,7 @@ export function useParentLink(studentId: string) {
     const fields = new FormData(event.currentTarget);
     const fullName = String(fields.get('fullName') ?? '');
     const email = String(fields.get('email') ?? '');
-    run(() => inviteParent({ studentId, fullName, email }), t('parentInvited'));
+    run(() => inviteParent({ studentId, fullName, email }), t('parentInvited'), fullName);
   };
 
   return {
