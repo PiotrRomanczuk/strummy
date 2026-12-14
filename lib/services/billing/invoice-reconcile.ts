@@ -1,0 +1,75 @@
+import 'server-only';
+
+import { createLogger } from '@/lib/logger';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+import { syncPurchaseInvoice, type SyncOutcome } from './invoice-sync';
+import { invoicingFromEnv, type InvoiceDeps } from './invoicing';
+
+const log = createLogger('invoice-reconcile');
+
+/** One dispatcher run stays well inside its 60 s budget. */
+const BATCH_SIZE = 50;
+
+export type ReconcileReport = {
+  success: boolean;
+  skipped?: boolean;
+  error?: string;
+  counts: Record<SyncOutcome, number>;
+};
+
+const emptyCounts = (): Record<SyncOutcome, number> => ({
+  idle: 0,
+  synced: 0,
+  failed: 0,
+  unavailable: 0,
+  busy: 0,
+  not_found: 0,
+});
+
+/**
+ * The daily catch-up behind the webhook (inFakt switches a webhook off after
+ * 11 failed deliveries): every sale whose invoice still needs a step — not
+ * issued yet, failed, or issued and unpaid — gets one sync, oldest first.
+ * A failure is recorded on its sale and does not fail the job.
+ */
+export async function syncOpenPurchaseInvoices(
+  deps: InvoiceDeps,
+  /** One teacher's sales only (tests on the shared dev stack); the job takes all. */
+  scope: { teacherId?: string } = {}
+): Promise<ReconcileReport> {
+  const counts = emptyCounts();
+  if (deps.invoicing.status === 'skipped') return { success: true, skipped: true, counts };
+  if (deps.invoicing.status === 'invalid') {
+    return {
+      success: false,
+      error: `inFakt configuration is invalid: ${deps.invoicing.issues.join('; ')}`,
+      counts,
+    };
+  }
+
+  let query = deps.admin
+    .from('package_purchases')
+    .select('id')
+    .neq('status', 'cancelled')
+    .neq('invoice_status', 'skipped')
+    .or('invoice_status.in.(pending,failed),status.eq.pending');
+  if (scope.teacherId) query = query.eq('teacher_id', scope.teacherId);
+  const { data, error } = await query.order('created_at', { ascending: true }).limit(BATCH_SIZE);
+  if (error) {
+    log.error('Failed to list sales waiting for inFakt', { error });
+    return { success: false, error: error.message, counts };
+  }
+
+  for (const { id } of data ?? []) {
+    counts[await syncPurchaseInvoice(deps, id)] += 1;
+  }
+  if (counts.failed + counts.unavailable + counts.busy > 0)
+    log.warn('Some invoices still need a step', counts);
+  return { success: true, counts };
+}
+
+/** The dispatcher's daily job: this deployment's inFakt, the service-role database. */
+export function runBillingInvoicesJob(): Promise<ReconcileReport> {
+  return syncOpenPurchaseInvoices({ admin: createAdminClient(), invoicing: invoicingFromEnv() });
+}
