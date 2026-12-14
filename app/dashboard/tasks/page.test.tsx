@@ -13,6 +13,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('@/app/actions/tasks', () => ({ getTasks: jest.fn() }));
+jest.mock('@/components/shared/fonts.constants', () => ({ themeFontClass: 'theme-strummy' }));
 jest.mock('./TaskBoard', () => ({
   TaskBoard: ({ initialTasks }: { initialTasks: unknown[] }) => (
     <div data-testid="board">{initialTasks.length}</div>

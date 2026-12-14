@@ -6,17 +6,28 @@ import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 import type { TeacherFinance as TeacherFinanceData } from '@/lib/services/billing/teacher-finance.helpers';
 
-import { TeacherFinanceDue } from './TeacherFinance.Due';
-import { TeacherFinanceLists } from './TeacherFinance.Lists';
-import { TeacherFinanceStats } from './TeacherFinance.Stats';
+import { TeacherFinanceTab } from './TeacherFinance.Tab';
 import { TeacherFinanceTabs } from './TeacherFinance.Tabs';
-import { tabHref, type DueFilter, type FinanceTab } from './teacher-finance.helpers';
+import {
+  tabHref,
+  type DueFilter,
+  type FinanceTab,
+  type StudentFilter,
+} from './teacher-finance.helpers';
 import { CARD } from './teacher-finance.styles';
 
-type Props = { finance: TeacherFinanceData; tab: FinanceTab; filter: DueFilter };
+type Props = {
+  finance: TeacherFinanceData;
+  tab: FinanceTab;
+  filter: DueFilter;
+  /** Filter of the Uczniowie tab; all students while unset. */
+  studentFilter?: StudentFilter;
+  /** `YYYY-MM` of the Wpływy tab; the current month while unset. */
+  month?: string;
+};
 
 /** The Finanse page of a teacher or admin: money of all their students in one place. */
-export const TeacherFinance = ({ finance, tab, filter }: Props) => {
+export const TeacherFinance = ({ finance, tab, filter, studentFilter = 'all', month }: Props) => {
   const t = useTranslations('TeacherFinance');
 
   return (
@@ -52,14 +63,7 @@ export const TeacherFinance = ({ finance, tab, filter }: Props) => {
       ) : (
         <>
           <TeacherFinanceTabs active={tab} dueCount={finance.openCount} />
-          {tab === 'due' ? (
-            <TeacherFinanceDue finance={finance} filter={filter} />
-          ) : (
-            <>
-              <TeacherFinanceStats finance={finance} />
-              <TeacherFinanceLists finance={finance} />
-            </>
-          )}
+          <TeacherFinanceTab {...{ finance, tab, filter, studentFilter, month }} />
         </>
       )}
     </div>
