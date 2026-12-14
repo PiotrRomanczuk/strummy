@@ -16,7 +16,7 @@ export default async function EditLessonPage({
     getTheoryLesson(lessonId),
     getTheoryCourse(courseId),
   ]);
-  if (!lesson || !course) notFound();
+  if (!lesson || !course || lesson.course_id !== courseId) notFound();
 
   return (
     <TheoryLessonForm

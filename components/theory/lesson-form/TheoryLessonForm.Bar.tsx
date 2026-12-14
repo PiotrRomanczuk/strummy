@@ -4,6 +4,13 @@ import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+/**
+ * Deleting a chapter fails on the database side today, like deleting a course
+ * (OpenProject #3432), so the form hides the option until that is fixed.
+ * Flip to true with the fix.
+ */
+const IS_LESSON_DELETE_ENABLED = false;
+
 interface BarProps {
   isEdit: boolean;
   isSubmitting: boolean;
@@ -46,14 +53,15 @@ export function TheoryLessonBar({ isEdit, isSubmitting, onCancel, onDelete }: Ba
     : isEdit
       ? t('lessonFormSaveButton')
       : t('lessonFormCreateButton');
+  const canDelete = isEdit && IS_LESSON_DELETE_ENABLED;
 
   return (
     <>
-      {isEdit && (
+      {canDelete && (
         <LessonDeleteButton className="md:hidden" disabled={isSubmitting} onClick={onDelete} />
       )}
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 flex gap-3 border-t border-border bg-background/95 p-3 backdrop-blur max-md:[&>button]:flex-1 md:static md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        {isEdit && (
+        {canDelete && (
           <LessonDeleteButton
             className="max-md:hidden md:mr-auto"
             disabled={isSubmitting}

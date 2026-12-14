@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { TheoryLessonForm } from './TheoryLessonForm';
+import { TheoryLessonDeleteDialog } from './TheoryLessonForm.Delete';
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -99,10 +100,24 @@ describe('TheoryLessonForm (pl)', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('deletes only after confirmation and returns to the course', async () => {
-    mockDelete.mockResolvedValue({ success: true });
+  it('hides "Delete chapter…" while deleting is switched off (#3432)', () => {
     renderPolish(<TheoryLessonForm {...editProps} />);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Usuń rozdział…' })[0]);
+    expect(screen.queryByRole('button', { name: 'Usuń rozdział…' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TheoryLessonDeleteDialog (pl)', () => {
+  const dialogProps = {
+    open: true,
+    onOpenChange: jest.fn(),
+    courseId: 'c-1',
+    lessonId: 'l-1',
+    title: 'Interwały',
+  };
+
+  it('deletes on confirmation and returns to the course', async () => {
+    mockDelete.mockResolvedValue({ success: true });
+    renderPolish(<TheoryLessonDeleteDialog {...dialogProps} />);
     expect(mockDelete).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Usuń rozdział' }));
     expect(mockDelete).toHaveBeenCalledWith('l-1', 'c-1');
@@ -111,8 +126,7 @@ describe('TheoryLessonForm (pl)', () => {
 
   it('keeps the dialog open with an alert when deleting fails', async () => {
     mockDelete.mockResolvedValue({ success: false, error: 'rls' });
-    renderPolish(<TheoryLessonForm {...editProps} />);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Usuń rozdział…' })[0]);
+    renderPolish(<TheoryLessonDeleteDialog {...dialogProps} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Usuń rozdział' }));
     expect(
       await screen.findByText('Nie udało się usunąć rozdziału. Spróbuj ponownie.')
