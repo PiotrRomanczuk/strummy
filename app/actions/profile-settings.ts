@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
 import { createClient } from '@/lib/supabase/server';
@@ -10,28 +11,58 @@ import { ACTION_UNAUTHORIZED, authorizeAction, runAction } from '@/lib/auth/acti
 import { logger } from '@/lib/logger';
 import { LOCALES, LOCALE_COOKIE, type AppLocale } from '@/i18n/locales';
 
+/** Messages are not here: the action maps each failed field to a translated text. */
 const ProfileUpdateSchema = z.object({
-  full_name: z.string().min(1, 'Name is required').max(120),
+  full_name: z.string().min(1).max(120),
   first_name: z.string().max(100).optional(),
   last_name: z.string().max(100).optional(),
   phone: PhoneSchema,
-  avatar_url: z.union([z.string().url('Enter a valid URL'), z.literal('')]).optional(),
+  avatar_url: z.union([z.string().url(), z.literal('')]).optional(),
 });
+
+export type ProfileSettingsField = 'full_name' | 'phone' | 'avatar_url';
 
 export type ProfileSettingsState = {
   saved?: boolean;
   error?: string;
+  /** Per-field messages, so the form can mark the field that failed. */
+  fieldErrors?: Partial<Record<ProfileSettingsField, string>>;
 };
+
+type SettingsT = Awaited<ReturnType<typeof getTranslations<'Settings'>>>;
+type SettingsKey = Parameters<SettingsT>[0];
+
+const FIELD_MESSAGE: Record<ProfileSettingsField, SettingsKey> = {
+  full_name: 'errNameRequired',
+  phone: 'errPhone',
+  avatar_url: 'errAvatarUrl',
+};
+
+const isSettingsField = (key: unknown): key is ProfileSettingsField =>
+  typeof key === 'string' && key in FIELD_MESSAGE;
+
+/** First failed field wins as the general `error`; every failed field is also reported by name. */
+function validationState(t: SettingsT, issues: z.ZodIssue[]): ProfileSettingsState {
+  const fieldErrors: NonNullable<ProfileSettingsState['fieldErrors']> = {};
+  for (const issue of issues) {
+    const field = issue.path[0];
+    if (isSettingsField(field) && !fieldErrors[field]) fieldErrors[field] = t(FIELD_MESSAGE[field]);
+  }
+  const first = Object.values(fieldErrors)[0];
+  return { error: first ?? t('errInvalidInput'), fieldErrors };
+}
 
 const opt = (v: FormDataEntryValue | null): string | undefined => {
   const s = String(v ?? '').trim();
   return s === '' ? undefined : s;
 };
 
-/** Callers read `error` as text: keep the wording this form always showed. */
-const notSignedIn = (error: string): ProfileSettingsState => ({
-  error: error === ACTION_UNAUTHORIZED ? 'Not signed in.' : error,
-});
+/** Callers read `error` as text; only the refusal for a missing session is ours to word. */
+const notSignedIn =
+  (t: SettingsT) =>
+  (error: string): ProfileSettingsState => ({
+    error: error === ACTION_UNAUTHORIZED ? t('errNotSignedIn') : error,
+  });
 
 /**
  * Self-edit of the caller's own Profile (RLS-scoped to auth.uid()). Covers
@@ -42,6 +73,7 @@ export async function updateProfileNameAction(
   _prev: ProfileSettingsState,
   formData: FormData
 ): Promise<ProfileSettingsState> {
+  const t = await getTranslations('Settings');
   const parsed = ProfileUpdateSchema.safeParse({
     full_name: String(formData.get('full_name') ?? '').trim(),
     first_name: opt(formData.get('first_name')),
@@ -51,14 +83,15 @@ export async function updateProfileNameAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return validationState(t, parsed.error.issues);
   }
 
   const { data } = parsed;
-  return runAction({ write: true }, ({ user }) => saveProfile(user.id, data), notSignedIn);
+  return runAction({ write: true }, ({ user }) => saveProfile(t, user.id, data), notSignedIn(t));
 }
 
 async function saveProfile(
+  t: SettingsT,
   userId: string,
   parsedData: z.infer<typeof ProfileUpdateSchema>
 ): Promise<ProfileSettingsState> {
@@ -84,11 +117,11 @@ async function saveProfile(
 
   if (error) {
     logger.warn('[profile-settings] update error', { error: error.message, code: error.code });
-    return { error: 'Could not save. Try again.' };
+    return { error: t('errSaveFailed') };
   }
   if (!updatedRows || updatedRows.length === 0) {
     logger.warn('[profile-settings] update matched no rows', { userId });
-    return { error: 'Could not save. Try again.' };
+    return { error: t('errSaveFailed') };
   }
 
   revalidatePath('/dashboard/settings');
@@ -104,9 +137,10 @@ const LocaleSchema = z.enum(LOCALES);
  * devices/browsers.
  */
 export async function updateLocaleAction(locale: AppLocale): Promise<{ error?: string }> {
+  const t = await getTranslations('Settings');
   const parsed = LocaleSchema.safeParse(locale);
   if (!parsed.success) {
-    return { error: 'Invalid language.' };
+    return { error: t('errInvalidLanguage') };
   }
 
   // A logged-out visitor only gets the cookie, so a refusal here is not an error.
@@ -126,7 +160,7 @@ export async function updateLocaleAction(locale: AppLocale): Promise<{ error?: s
         error: error?.message,
         userId,
       });
-      return { error: 'Could not save. Try again.' };
+      return { error: t('errSaveFailed') };
     }
   }
 

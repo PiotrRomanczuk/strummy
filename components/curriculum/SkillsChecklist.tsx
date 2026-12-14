@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Card } from '@/components/ui/card';
+import { TabCard } from '@/components/users/student-detail/StudentDetail.Section';
 import { SkillsChecklistEmpty } from './SkillsChecklist.Empty';
 import { SkillsChecklistHeader } from './SkillsChecklist.Header';
 import { SkillsChecklistLevel } from './SkillsChecklist.Level';
@@ -57,8 +58,9 @@ export const SkillsChecklist = ({
   const empty = resolveChecklistEmpty(assessedOnly, studentSkills, activeSkills);
   const isStudentView = variant === 'student';
 
-  return (
-    <Card className={isStudentView ? 'gap-0 border-0 bg-transparent py-0' : 'gap-0 py-0'}>
+  const masteredCount = studentSkills.filter((ss) => ss.status === 'mastered').length;
+  const content = (
+    <>
       <SkillsChecklistHeader
         isStudentView={isStudentView}
         eyebrow={t(`detailSkillsEyebrow${suffix}`)}
@@ -95,6 +97,21 @@ export const SkillsChecklist = ({
       )}
 
       <ErrorNote message={error} />
-    </Card>
+    </>
+  );
+
+  if (isStudentView) {
+    return <Card className="gap-0 border-0 bg-transparent py-0">{content}</Card>;
+  }
+  return (
+    <TabCard
+      title={t('detailTabSkills')}
+      subtitle={t('detailSkillsMasteredCount', {
+        mastered: masteredCount,
+        total: availableSkills.length,
+      })}
+    >
+      {content}
+    </TabCard>
   );
 };

@@ -19,21 +19,22 @@ export const SkillsChecklistHeader = ({
   intro: string;
   children: ReactNode;
 }) => {
-  const Title = isStudentView ? 'h1' : 'h2';
+  const Title = 'h1';
   return (
     <div className={cn(isStudentView ? 'pb-1' : 'px-4 pt-5 sm:px-6')}>
-      <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--gold-2)]">
-        {eyebrow}
-      </div>
-      <Title
-        className={cn(
-          'm-0 mt-1 font-[family-name:var(--serif)] font-normal tracking-[-0.02em] text-[var(--ink)]',
-          isStudentView ? 'text-[28px] leading-[1.1] sm:text-[32px]' : 'text-[22px] leading-tight'
-        )}
-      >
-        {title}
-      </Title>
-      <p className="m-0 mt-2 mb-4 text-[13px] text-[var(--ink-3)]">{intro}</p>
+      {isStudentView && (
+        <>
+          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--gold-2)]">
+            {eyebrow}
+          </div>
+          <Title className="m-0 mt-1 font-[family-name:var(--serif)] text-[28px] font-normal leading-[1.1] tracking-[-0.02em] text-[var(--ink)] sm:text-[32px]">
+            {title}
+          </Title>
+        </>
+      )}
+      <p className={cn('m-0 mb-4 text-[13px] text-[var(--ink-3)]', isStudentView && 'mt-2')}>
+        {intro}
+      </p>
       {children}
     </div>
   );
