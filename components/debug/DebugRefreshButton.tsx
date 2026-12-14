@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +46,7 @@ export function DebugRefreshButton({ onRefresh, isLoading }: DebugRefreshButtonP
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <label htmlFor={switchId} className="flex items-center gap-2 text-sm">
+      <Label htmlFor={switchId} className="text-sm">
         <Switch id={switchId} checked={isAuto} onCheckedChange={handleToggle} />
         {t('autoRefresh')}
         {isAuto && (
@@ -53,7 +54,7 @@ export function DebugRefreshButton({ onRefresh, isLoading }: DebugRefreshButtonP
             {t('autoCountdown', { seconds: countdown })}
           </span>
         )}
-      </label>
+      </Label>
       <Button
         variant="outline"
         size="sm"

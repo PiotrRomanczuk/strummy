@@ -6,10 +6,10 @@ import type { SongCard } from '@/lib/music-theory/song-card';
 import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
 import { cardLink } from './song-card-link.helpers';
-import { SongCardSaveExercise } from './SongCardView.SaveExercise';
+import { SongCardSaveExercise } from './save-exercise/SongCardView.SaveExercise';
 import { SongCardTempo } from './SongCardView.Tempo';
-import { SongCardTransport } from './SongCardView.Transport';
-import type { useCardPlayback } from './useCardPlayback';
+import { SongCardTransport } from './player/SongCardView.Transport';
+import type { useCardPlayback } from './player/useCardPlayback';
 import { usePartName } from './usePartName';
 
 type Props = {

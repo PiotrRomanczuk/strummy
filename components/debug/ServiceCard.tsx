@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ServiceStatusBadge } from './ServiceStatusBadge';
 import { STATUS_FRAME_CLASS, formatClock, formatLatency } from './service-status.helpers';
@@ -49,15 +50,17 @@ export function ServiceCard({ check }: ServiceCardProps) {
       </p>
       {check.message && <p className="text-xs text-[var(--ink-3)]">{check.message}</p>}
       {hasDetails && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gold-2)] focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
+          className="h-auto gap-1 p-0 text-xs"
         >
           <Chevron className="size-3" aria-hidden="true" />
           {t('details')}
-        </button>
+        </Button>
       )}
       {expanded && hasDetails && (
         <pre className="max-h-32 overflow-auto rounded-md bg-muted p-2 font-[family-name:var(--mono)] text-xs">

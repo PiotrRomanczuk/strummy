@@ -4,6 +4,8 @@ import {
   NotificationType,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_TYPE_INFO,
+  NOTIFICATION_TYPE_AUDIENCE,
+  type NotificationAudience,
 } from '@/types/notifications';
 
 /**
@@ -71,4 +73,21 @@ export function sortPreferences(preferences: NotificationPreference[]): Notifica
     const indexB = typeOrder.indexOf(b.notification_type);
     return indexA - indexB;
   });
+}
+
+/** Does a user with these roles get to see (and switch) this notification type? */
+export function isTypeVisibleTo(
+  type: NotificationType,
+  roles: readonly NotificationAudience[]
+): boolean {
+  const audience = NOTIFICATION_TYPE_AUDIENCE[type];
+  return !audience || audience.some((role) => roles.includes(role));
+}
+
+/** Preferences of the types this user's roles can see. */
+export function filterPreferencesByRole(
+  preferences: NotificationPreference[],
+  roles: readonly NotificationAudience[]
+): NotificationPreference[] {
+  return preferences.filter((p) => isTypeVisibleTo(p.notification_type, roles));
 }

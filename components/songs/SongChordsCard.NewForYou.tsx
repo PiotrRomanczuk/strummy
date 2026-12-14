@@ -13,7 +13,7 @@ export const SongChordsCardNewForYou = async ({ shapes }: Props) => {
   const t = await getTranslations('Songs');
 
   return (
-    <div className="mx-6 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3 py-2 text-sm text-[var(--ink-2)]">
+    <div className="mx-5 mb-4 md:mx-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3 py-2 text-sm text-[var(--ink-2)]">
       <span>
         {shapes.length > 0
           ? t('chordsNewForYou', { shapes: shapes.join(', ') })

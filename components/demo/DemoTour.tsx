@@ -97,11 +97,16 @@ export function DemoTour({ role }: DemoTourProps) {
 
   useEffect(() => {
     if (hasAutoStarted.current || isSuppressed) return;
-    hasAutoStarted.current = true;
     if (localStorage.getItem(tourStorageKey(role)) === 'seen') return;
 
-    // Let the dashboard paint before dimming it.
-    const timer = setTimeout(() => void startTour(), 800);
+    // Let the dashboard paint before dimming it. The flag is set when the
+    // timer fires, not when it is scheduled: a cleanup (React StrictMode runs
+    // every effect twice in dev, a dependency change in prod) cancels the
+    // timer, and a flag set up front would stop the next run rescheduling it.
+    const timer = setTimeout(() => {
+      hasAutoStarted.current = true;
+      void startTour();
+    }, 800);
     return () => clearTimeout(timer);
   }, [role, startTour, isSuppressed]);
 

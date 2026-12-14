@@ -164,16 +164,18 @@ test.describe('Fretboard Explorer — wide layout', { tag: ['@fretboard'] }, () 
     await openFretboard(page);
   });
 
-  test('keeps the three rails side by side and hides the rotate hint', async ({ page }) => {
+  test('keeps the control rail beside the board and hides the rotate hint', async ({ page }) => {
     await expect(page.locator('[data-testid="fb-rotate-hint"]')).toBeHidden();
 
     const controls = await page.locator('[data-testid="fb-controls"]').boundingBox();
     const board = await page.locator('[data-testid="fb-board"]').boundingBox();
     const info = await page.locator('[data-testid="fb-info"]').boundingBox();
 
-    // Left rail, board, right rail — in that order across the page.
+    // Design v2: two columns. The control rail sits left of the board, and the
+    // info cards run in a row beneath the board, in the board's column.
     expect(controls!.x).toBeLessThan(board!.x);
-    expect(board!.x).toBeLessThan(info!.x);
+    expect(info!.y).toBeGreaterThanOrEqual(board!.y + board!.height - 1);
+    expect(info!.x).toBeGreaterThan(controls!.x + controls!.width - 1);
     // And the whole neck fits without a scroller.
     const metrics = await page.locator('[data-testid="fb-scroll"]').evaluate((el) => ({
       scrollWidth: el.scrollWidth,
