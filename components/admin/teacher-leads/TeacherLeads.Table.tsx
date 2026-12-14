@@ -1,40 +1,25 @@
 import { getTranslations } from 'next-intl/server';
 
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataList, type DataListColumn } from '@/components/shared/DataList';
 import type { TeacherLeadListItem } from '@/lib/services/teacher-leads-queries';
 
 import { TeacherLeadsRow } from './TeacherLeads.Row';
+import { TEACHER_LEADS_TEMPLATE } from './teacher-leads.helpers';
 
-const COLUMNS = ['date', 'name', 'email', 'language', 'source', 'status'] as const;
+const COLUMNS = ['date', 'name', 'email', 'language', 'source', 'status', 'action'] as const;
 
 /** The leads of one page: column headers and a row per lead. */
 export async function TeacherLeadsTable({ leads }: { leads: TeacherLeadListItem[] }) {
   const t = await getTranslations('TeacherLeads');
+  const columns: DataListColumn[] = COLUMNS.map((column) => ({
+    label: column === 'action' ? '' : t(`column.${column}`),
+  }));
 
   return (
-    <div className="overflow-x-auto rounded-[10px] border border-[var(--rule)] bg-[var(--card)]">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {COLUMNS.map((column) => (
-              <TableHead
-                key={column}
-                className="font-mono text-[10px] uppercase tracking-[.14em] text-[var(--ink-4)]"
-              >
-                {t(`column.${column}`)}
-              </TableHead>
-            ))}
-            <TableHead>
-              <span className="sr-only">{t('column.action')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {leads.map((lead) => (
-            <TeacherLeadsRow key={lead.id} lead={lead} />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataList columns={columns} template={TEACHER_LEADS_TEMPLATE} dense>
+      {leads.map((lead) => (
+        <TeacherLeadsRow key={lead.id} lead={lead} />
+      ))}
+    </DataList>
   );
 }

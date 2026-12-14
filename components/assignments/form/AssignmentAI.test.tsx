@@ -27,7 +27,7 @@ beforeEach(() => jest.clearAllMocks());
 
 const baseProps = {
   studentName: 'Emma',
-  studentLevel: 'beginner' as const,
+  studentLevel: 'beginner',
   recentSongs: ['Wonderwall'],
   focusArea: 'Strumming',
   duration: '1 week',
@@ -52,6 +52,14 @@ describe('AssignmentAI', () => {
         recentSongs: ['Wonderwall'],
       })
     );
+  });
+
+  it('leaves level and time out when the form has none, instead of guessing', () => {
+    renderWithIntl(<AssignmentAI {...baseProps} studentLevel={undefined} duration={undefined} />);
+    fireEvent.click(screen.getByText('Generate Assignment'));
+    const params = mockStart.mock.calls[0][0];
+    expect(params).not.toHaveProperty('skillLevel');
+    expect(params).not.toHaveProperty('timeAvailable');
   });
 
   it('disables the button when focusArea is missing', () => {
