@@ -12,7 +12,7 @@ import enMessages from '@/messages/en.json';
 import plMessages from '@/messages/pl.json';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { StudentPracticeSet } from './StudentDashboard.PracticeSet';
-import { StudentStreakCard } from './StudentDashboard.Progress';
+import { StudentProgressCard } from './StudentDashboard.Progress';
 import { StudentWeekStrip } from './StudentDashboard.WeekStrip';
 import { weekStrip } from './student-home.helpers';
 
@@ -25,12 +25,12 @@ const format = (messages: typeof enMessages, locale: string, key: string, values
 
 describe('streak pluralisation', () => {
   it('writes "1 day" in the singular in English', async () => {
-    await renderServerTree(<StudentStreakCard streak={1} />);
+    await renderServerTree(<StudentProgressCard streak={1} featured={[]} unlocked={0} total={8} />);
     expect(screen.getByText('day')).toBeInTheDocument();
   });
 
   it('uses the plural for zero and many', async () => {
-    await renderServerTree(<StudentStreakCard streak={3} />);
+    await renderServerTree(<StudentProgressCard streak={3} featured={[]} unlocked={0} total={8} />);
     expect(screen.getByText('days')).toBeInTheDocument();
   });
 

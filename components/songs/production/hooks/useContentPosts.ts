@@ -31,6 +31,7 @@ export function useContentPosts(songId?: string) {
 
 export function useCreateContentPost(songId?: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async (input: CreateContentPostInput) => {
@@ -46,7 +47,7 @@ export function useCreateContentPost(songId?: string) {
       qc.invalidateQueries({ queryKey: ['content-posts'] });
       qc.invalidateQueries({ queryKey: ['content-calendar'] });
       if (songId) qc.invalidateQueries({ queryKey: contentPostsKey(songId) });
-      toast.success('Post scheduled');
+      toast.success(d('toastPostScheduled'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
@@ -54,6 +55,7 @@ export function useCreateContentPost(songId?: string) {
 
 export function useUpdateContentPost(songId?: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateContentPostInput }) => {
@@ -69,7 +71,7 @@ export function useUpdateContentPost(songId?: string) {
       qc.invalidateQueries({ queryKey: ['content-posts'] });
       qc.invalidateQueries({ queryKey: ['content-calendar'] });
       if (songId) qc.invalidateQueries({ queryKey: contentPostsKey(songId) });
-      toast.success('Post updated');
+      toast.success(d('toastPostUpdated'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
@@ -77,6 +79,7 @@ export function useUpdateContentPost(songId?: string) {
 
 export function useDeleteContentPost(songId?: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async (id: string) => {
@@ -87,7 +90,7 @@ export function useDeleteContentPost(songId?: string) {
       qc.invalidateQueries({ queryKey: ['content-posts'] });
       qc.invalidateQueries({ queryKey: ['content-calendar'] });
       if (songId) qc.invalidateQueries({ queryKey: contentPostsKey(songId) });
-      toast.success('Post deleted');
+      toast.success(d('toastPostDeleted'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });
@@ -95,6 +98,7 @@ export function useDeleteContentPost(songId?: string) {
 
 export function useUpdatePostMetrics(songId?: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: CreateContentPostMetricInput }) => {
@@ -110,7 +114,7 @@ export function useUpdatePostMetrics(songId?: string) {
       qc.invalidateQueries({ queryKey: ['content-posts'] });
       qc.invalidateQueries({ queryKey: ['content-calendar'] });
       if (songId) qc.invalidateQueries({ queryKey: contentPostsKey(songId) });
-      toast.success('Metrics saved');
+      toast.success(d('toastMetricsSaved'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });

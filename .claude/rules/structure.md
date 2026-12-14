@@ -305,3 +305,19 @@ The warning is counted per rule in `scripts/ci/.lint-baseline.json` (5 today),
 so a new import fails the lint ratchet (S9); fixing one lowers it.
 
 ---
+
+## S11 — A directory past 15 modules is several features
+
+`components/songs/song-card/` reached 39 modules side by side (2026-12-09
+review): player clocks, grid, capo, student progress, save-as-exercise and
+review, each with its own hook and helpers, in one flat list. Colocation was
+right; flat colocation stopped being readable.
+
+**Do:** give each sub-feature a kebab-case sub-directory with its component,
+hook, helpers and tests together.
+
+**Never:** move hooks into a separate folder away from their component, or let
+a directory keep growing past the limit.
+
+**Enforced:** `C26` (one finding per module over 15, tests excluded), baselined
+on 2026-12-09.

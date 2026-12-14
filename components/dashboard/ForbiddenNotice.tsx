@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 /**
@@ -37,10 +36,9 @@ export const ForbiddenNotice = () => {
       <button
         type="button"
         onClick={dismiss}
-        aria-label={t('forbiddenNoticeDismiss')}
-        className="rounded p-1 text-[var(--ink-3)] hover:text-[var(--ink)]"
+        className="whitespace-nowrap rounded px-1 text-[13px] font-medium text-[var(--gold-ink)] hover:underline max-md:min-h-11"
       >
-        <X size={16} aria-hidden="true" />
+        {t('forbiddenNoticeDismiss')}
       </button>
     </div>
   );

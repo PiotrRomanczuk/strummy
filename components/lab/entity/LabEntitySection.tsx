@@ -2,6 +2,12 @@ import { getTranslations } from 'next-intl/server';
 
 import type { SourceRow } from '@/lib/private-data/private-data.types';
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { LabRowDialog } from '../LabRowDialog';
 import { LabChordSheet } from './LabChordSheet';
 import { LabChordTimeline } from './LabChordTimeline';
@@ -22,6 +28,24 @@ type BodyProps = {
 
 function versionsOf(row: SourceRow): SourceRow[] {
   return Array.isArray(row.versions) ? (row.versions as SourceRow[]) : [];
+}
+
+/** The McGill annotation: long, so it stays folded until asked for. */
+function AnnotationAccordion({ label, text }: { label: string; text: string }) {
+  return (
+    <Accordion type="single" collapsible>
+      <AccordionItem value="annotation" className="border-b-0">
+        <AccordionTrigger className="py-0 text-xs font-normal text-muted-foreground max-md:min-h-11 max-md:items-center">
+          {label}
+        </AccordionTrigger>
+        <AccordionContent className="pb-0">
+          <pre className="mt-2 max-h-80 overflow-auto rounded bg-muted p-2 text-[11px] dark:bg-muted/50">
+            {text}
+          </pre>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
 }
 
 /** The readable part of a row; the rest is one click away in the JSON dialog. */
@@ -59,14 +83,7 @@ function SectionBody({ sourceId, row, labels }: BodyProps) {
         <div className="space-y-2">
           <LabRecordFields row={row} />
           {typeof row.salami_chords === 'string' && (
-            <details>
-              <summary className="cursor-pointer text-xs text-muted-foreground max-md:py-[14px]">
-                {labels.annotation}
-              </summary>
-              <pre className="mt-2 max-h-80 overflow-auto rounded bg-muted p-2 text-[11px] dark:bg-muted/50">
-                {row.salami_chords}
-              </pre>
-            </details>
+            <AnnotationAccordion label={labels.annotation} text={row.salami_chords} />
           )}
         </div>
       );
@@ -81,7 +98,10 @@ export async function LabEntitySection({ sourceId, label, value }: Props) {
   const rows = Array.isArray(value) ? value : [value];
   const labels = { chords: t('chords'), annotation: t('annotation'), bestTab: t('bestTab') };
   return (
-    <section className="space-y-3 rounded-md border p-4 dark:border-input" aria-label={label}>
+    <section
+      className="space-y-3 rounded-xl border bg-card p-4 dark:border-input"
+      aria-label={label}
+    >
       <h2 className="text-base font-semibold">
         {label}
         {rows.length > 1 && (

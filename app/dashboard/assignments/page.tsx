@@ -50,7 +50,7 @@ export default async function AssignmentsPage({
   // assignments.teacher_id / student_id and teacher_students.teacher_id are all
   // profile-id columns. Passing `user.id` matched zero rows, so the list was
   // empty for every account and no student was ever selectable.
-  const [{ rows, counts }, students, songs] = await Promise.all([
+  const [{ rows, counts, total, totalPages, page }, students, songs] = await Promise.all([
     getAssignmentsList(profileId, scope, params),
     canManage ? getStudentOptions(profileId, isAdmin) : Promise.resolve(undefined),
     canManage ? getSongOptions() : Promise.resolve(undefined),
@@ -67,6 +67,11 @@ export default async function AssignmentsPage({
         selected={params.selected}
         tab={params.tab}
         songs={songs}
+        q={params.search}
+        studentId={params.studentId}
+        page={page}
+        total={total}
+        totalPages={totalPages}
       />
     </div>
   );

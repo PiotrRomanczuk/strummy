@@ -7,6 +7,8 @@ export type StudentOption = {
   email: string | null;
   /** `profiles.avatar_color`, for the pill picker's avatar. */
   color?: string | null;
+  /** `profiles.skill_level`; null when the student has none on record. */
+  level?: string | null;
 };
 
 export type SongOption = {
@@ -46,7 +48,7 @@ export async function getStudentOptions(
   if (isAdmin) {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, email, avatar_color')
+      .select('id, full_name, email, avatar_color, skill_level')
       .eq('is_student', true)
       .order('full_name', { ascending: true });
     if (error) {
@@ -65,7 +67,7 @@ export async function getStudentOptions(
   const ids = Array.from(new Set(pairs.map((p) => p.student_id))).filter(Boolean);
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, email, avatar_color')
+    .select('id, full_name, email, avatar_color, skill_level')
     .in('id', ids)
     .order('full_name', { ascending: true });
   if (error) {
@@ -80,11 +82,13 @@ const toStudentOption = (row: {
   full_name: string | null;
   email: string | null;
   avatar_color?: string | null;
+  skill_level?: string | null;
 }): StudentOption => ({
   id: row.id,
   name: row.full_name ?? null,
   email: row.email ?? null,
   color: row.avatar_color ?? null,
+  level: row.skill_level ?? null,
 });
 
 /** All active songs (teachers/admins may read the full library via RLS). */
