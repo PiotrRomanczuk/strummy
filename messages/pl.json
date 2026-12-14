@@ -2269,6 +2269,20 @@
     "studentSubmitTitle": "Zaznacz postęp",
     "studentPickOne": "Wybierz zadanie z listy.",
     "detailViewHistory": "Historia zmian",
+    "detailMoreMenu": "Więcej",
+    "detailRowSong": "Utwór",
+    "detailRowLesson": "Lekcja",
+    "detailRowTarget": "Cel",
+    "detailRowSubmitAs": "Sposób zaliczenia",
+    "detailNotFoundTitle": "Nie ma takiego zadania.",
+    "detailNotFoundDescription": "Mogło zostać usunięte albo link jest nieaktualny.",
+    "detailTemplateSaved": "Zapisano jako szablon.",
+    "detailTemplateView": "Zobacz szablon",
+    "detailTemplateFailed": "Nie udało się zapisać szablonu.",
+    "detailRetryButton": "Spróbuj ponownie",
+    "detailCancelDialogDescription": "Uczeń przestanie widzieć je wśród aktywnych. Zadanie zostanie w zakładce „Anulowane”.",
+    "checklistRollbackError": "Nie zapisano zmiany — zaznaczenie cofnięte. Spróbuj ponownie.",
+    "chordDrillScoreLine": "Wynik {score}/{total} · {date}",
     "listNoDue": "Bez terminu",
     "quickAssignRemove": "Usuń: {name}",
     "quickAssignErrorStudent": "Wybierz ucznia.",
@@ -5213,7 +5227,8 @@
         "http_error": "Błąd odpowiedzi ({status})",
         "unreachable": "Brak połączenia",
         "check_failed": "Nie udało się sprawdzić"
-      }
+      },
+      "showAll": "Pokaż wszystkie ({count})"
     },
     "justNow": "przed chwilą",
     "atRisk": {
@@ -5495,5 +5510,38 @@
       "not_found": "Nie ma już tej sprawy. Odśwież stronę.",
       "failed": "Nie udało się zapisać zmiany. Spróbuj ponownie."
     }
+  },
+  "SystemLogs": {
+    "eyebrow": "Operator",
+    "title": "Dzienniki systemowe",
+    "count": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}, od najnowszych",
+    "levels": {
+      "all": "Wszystkie",
+      "allLevels": "Wszystkie poziomy",
+      "debug": "Debug",
+      "info": "Info",
+      "warn": "Ostrzeżenie",
+      "error": "Błąd"
+    },
+    "columns": {
+      "level": "Poziom",
+      "time": "Czas",
+      "prefix": "Prefiks",
+      "message": "Wiadomość"
+    },
+    "levelLabel": "Poziom wpisu",
+    "prefixLabel": "Prefiks wpisu",
+    "prefixPlaceholder": "Prefiks, np. cron:lesson-reminders",
+    "prefixHint": "Prefiks musi pasować dokładnie, np. cron:lesson-reminders.",
+    "clear": "Wyczyść",
+    "details": "Szczegóły",
+    "request": "Żądanie",
+    "profile": "Profil",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "context": "Kontekst",
+    "error": "Błąd",
+    "empty": "Brak wpisów w dziennikach.",
+    "emptyFiltered": "Żaden wpis nie pasuje do tych filtrów. Wyczyść filtry, aby zobaczyć wszystkie."
   }
 }
