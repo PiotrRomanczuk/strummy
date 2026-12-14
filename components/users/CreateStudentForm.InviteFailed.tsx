@@ -37,7 +37,7 @@ export const CreateStudentFormInviteFailed = ({ studentId }: { studentId: string
     <div
       role="alert"
       data-testid="create-student-invite-failed"
-      className="mt-4 flex flex-col gap-3 rounded-lg border border-[var(--danger)] bg-[var(--card)] p-4 text-sm text-[var(--ink)] dark:bg-[var(--card)]"
+      className="flex flex-col gap-3 rounded-lg border border-[var(--gold-dim)] bg-[var(--gold-tint)] p-4 text-sm text-[var(--ink)]"
     >
       <p className="m-0 font-medium">{t('createInviteFailedTitle')}</p>
       <p className="m-0 text-[var(--ink-3)]">{t('createInviteFailedBody')}</p>
@@ -47,12 +47,12 @@ export const CreateStudentFormInviteFailed = ({ studentId }: { studentId: string
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={retry} disabled={isRetrying}>
+        <Button type="button" size="sm" onClick={retry} disabled={isRetrying}>
           {isRetrying ? t('createInviteRetrying') : t('createInviteRetry')}
         </Button>
         <Link
           href={profileHref}
-          className="text-[var(--gold-2)] underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-[var(--gold-2)] underline-offset-2 hover:underline md:min-h-0"
         >
           {t('createInviteOpenProfile')}
         </Link>

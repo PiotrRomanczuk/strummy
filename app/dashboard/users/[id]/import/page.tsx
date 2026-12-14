@@ -2,8 +2,9 @@ import '@/app/design-tokens.css';
 
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
-import { SongImportForm } from '@/components/users/SongImportForm';
+import { SongImportForm } from '@/components/users/student-import/SongImportForm';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentProfile } from '@/lib/services/student-detail-queries';
 
@@ -38,7 +39,8 @@ export default async function SongImportPage({ params }: PageProps) {
   const profile = await getStudentProfile(id);
   if (!profile) notFound();
 
-  const studentName = profile.fullName ?? profile.email ?? 'Student';
+  const studentName =
+    profile.fullName ?? profile.email ?? (await getTranslations('SongImport'))('fallbackName');
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>

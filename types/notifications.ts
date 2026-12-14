@@ -465,3 +465,20 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     category: 'system',
   },
 };
+
+/** Roles a notification type can be meant for (a user may hold several). */
+export type NotificationAudience = 'admin' | 'teacher' | 'student';
+
+/**
+ * Types shown only to some roles on the preferences page (design v2, 4a/4b).
+ * A type missing here is for everybody. Display only: the database still holds
+ * a row for every type, and sending is unchanged.
+ */
+export const NOTIFICATION_TYPE_AUDIENCE: Partial<
+  Record<NotificationType, readonly NotificationAudience[]>
+> = {
+  teacher_daily_summary: ['teacher', 'admin'],
+  calendar_conflict_alert: ['teacher', 'admin'],
+  webhook_expiration_notice: ['teacher', 'admin'],
+  admin_error_alert: ['admin'],
+};

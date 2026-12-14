@@ -13,7 +13,7 @@ type Props = { lesson: StudentHomeLesson | null; week: WeekStripDay[]; now: Date
 const EYEBROW = 'font-[family-name:var(--mono)] text-[11px] tracking-[.16em] uppercase opacity-70';
 // Design v2: a dark card in light mode, a gold-edged card in dark mode.
 const HERO =
-  'rounded-2xl bg-[var(--ink)] p-6 text-[var(--paper)] dark:border dark:border-[var(--gold)] dark:bg-card dark:text-[var(--ink)]';
+  'rounded-2xl bg-[var(--ink)] p-4 md:p-6 text-[var(--paper)] dark:border dark:border-[var(--gold)] dark:bg-card dark:text-[var(--ink)]';
 
 /** "Next lesson" card: countdown, when and with whom, this week's practice, the CTA. */
 export async function StudentCountdown({ lesson, week, now }: Props) {
@@ -60,7 +60,7 @@ export async function StudentCountdown({ lesson, week, now }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className={EYEBROW}>{t('nextLesson')}</div>
-          <div className="mt-1 font-[family-name:var(--serif)] text-[44px] leading-none tracking-[-0.02em]">
+          <div className="mt-1 font-[family-name:var(--serif)] text-[32px] leading-none md:text-[44px] tracking-[-0.02em]">
             {t('countdownIn')} {countdown}
           </div>
           <div className="mt-2 text-[14px] opacity-80">
@@ -78,7 +78,7 @@ export async function StudentCountdown({ lesson, week, now }: Props) {
         </div>
         <Button
           asChild
-          className="bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-2)] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+          className="max-md:w-full bg-[var(--gold)] text-[var(--ink)] hover:bg-[var(--gold-2)] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
         >
           <Link href="/dashboard/practice">{t('startPractice')}</Link>
         </Button>

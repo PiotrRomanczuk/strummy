@@ -87,13 +87,13 @@ describe('MonthCalendar', () => {
   it('shows the empty state with a CTA for staff, without it for a student', async () => {
     await render([]);
     expect(screen.getByText('No lessons this month.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'New lesson' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new'
     );
     document.body.innerHTML = '';
     await render([], false);
-    expect(screen.queryByRole('link', { name: '+ New lesson' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New lesson' })).not.toBeInTheDocument();
   });
 
   it('groups the phone agenda by day and labels today', async () => {

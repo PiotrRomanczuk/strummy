@@ -7,6 +7,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { practiceFailure } from '@/lib/services/practice-errors';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
+import { __setMockLocale } from '@/lib/testing/__mocks__/next-intl-server';
 
 const features = { SHOW_PRACTICE_FEATURES: true };
 jest.mock('@/lib/config/features', () => ({
@@ -50,9 +51,12 @@ const renderPage = async () => renderPolish(await resolveServerTree(await Practi
 
 beforeEach(() => {
   jest.clearAllMocks();
+  __setMockLocale('pl');
   features.SHOW_PRACTICE_FEATURES = true;
   jest.mocked(getStudentRepertoireSongs).mockResolvedValue({ songs: [] });
 });
+
+afterEach(() => __setMockLocale('en'));
 
 describe('PracticePage', () => {
   it('heads the log with the totals of every session, not only the listed ones', async () => {
@@ -62,7 +66,8 @@ describe('PracticePage', () => {
       totals: { sessionCount: 73, totalMinutes: 1460 },
     });
     await renderPage();
-    expect(screen.getByText(/73/)).toHaveTextContent('1460');
+    expect(screen.getByText(/73/)).toHaveTextContent('73 sesje · 24 h 20 min zarejestrowanych');
+    expect(screen.getByText('ostatnie 1 sesja')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -73,6 +78,8 @@ describe('PracticePage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się wczytać historii.');
     fireEvent.click(screen.getByRole('button', { name: 'Ponów' }));
     expect(refresh).toHaveBeenCalledTimes(1);
+    // The log form stays usable beside the error.
+    expect(screen.getByRole('button', { name: 'Zarejestruj ćwiczenia' })).toBeInTheDocument();
   });
 
   it('sends a visitor to sign in, and everyone to the dashboard while practice is switched off', async () => {
