@@ -19,7 +19,6 @@ type Props = {
   stats: StudentHeaderStats;
   /** Staff viewer: only then the header renders any action. */
   canEdit?: boolean;
-  isAdmin?: boolean;
   canEditProfile?: boolean;
 };
 
@@ -30,7 +29,6 @@ export const StudentDetailHeader = async ({
   health,
   stats,
   canEdit = false,
-  isAdmin = false,
   canEditProfile = false,
 }: Props) => {
   const t = await getTranslations('Users');
@@ -51,7 +49,6 @@ export const StudentDetailHeader = async ({
           profile={profile}
           isAtRisk={isAtRisk}
           canEdit={canEdit}
-          isAdmin={isAdmin}
           canEditProfile={canEditProfile}
         />
       </div>

@@ -23,8 +23,8 @@ type Props = {
 };
 
 /**
- * Confirmation for removing a profile that has no account (shadow). Same
- * server action as `DeleteShadowButton`; opened from the card's "More" menu.
+ * Confirmation for removing a profile that has no account (shadow), via the
+ * `deleteShadowUser` server action. Opened from the card's "More" menu.
  */
 export const DeleteShadowDialog = ({ userId, isOpen, onOpenChange }: Props) => {
   const t = useTranslations('Users');

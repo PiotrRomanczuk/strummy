@@ -17,7 +17,15 @@ describe('StudentCollaborationCard', () => {
   it('asks for confirmation before ending', () => {
     render(<StudentCollaborationCard studentId="s1" />);
     fireEvent.click(screen.getByRole('button', { name: 'collaborationEndButton' }));
-    expect(screen.getByText('collaborationConfirmPrompt')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('collaborationConfirmPrompt');
+    expect(mockEnd).not.toHaveBeenCalled();
+  });
+
+  it('closes the dialog without ending on cancel', () => {
+    render(<StudentCollaborationCard studentId="s1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'collaborationEndButton' }));
+    fireEvent.click(screen.getByRole('button', { name: 'cancelButton' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(mockEnd).not.toHaveBeenCalled();
   });
 
@@ -35,7 +43,8 @@ describe('StudentCollaborationCard', () => {
     render(<StudentCollaborationCard studentId="s1" />);
     fireEvent.click(screen.getByRole('button', { name: 'collaborationEndButton' }));
     fireEvent.click(screen.getByRole('button', { name: 'collaborationConfirmButton' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('collaborationErrorFallback');
+    expect(await screen.findByText('collaborationErrorFallback')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
