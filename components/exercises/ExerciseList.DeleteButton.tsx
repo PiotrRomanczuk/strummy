@@ -5,17 +5,21 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { deleteSongExercise } from '@/app/actions/song-exercises';
+import { Button } from '@/components/ui/button';
 
-const button =
-  'rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 max-md:min-h-11 max-md:min-w-11 text-[12.5px] text-[var(--ink-3)] hover:bg-[var(--rule-2)] disabled:opacity-40';
-
-/** Removes an exercise after a second click ("Delete" → "Sure?"). */
+/**
+ * Removes an exercise after a confirmation in the row: "Delete this exercise?" with a red "Delete" and "Cancel".
+ * A failure is said next to the row and keeps it; a success is reported through `onDeleted`, because this row is
+ * gone once the list refreshes.
+ */
 export const ExerciseDeleteButton = ({
   exerciseId,
   name,
+  onDeleted,
 }: {
   exerciseId: string;
   name: string;
+  onDeleted: (name: string) => void;
 }) => {
   const t = useTranslations('Exercises');
   const router = useRouter();
@@ -25,38 +29,48 @@ export const ExerciseDeleteButton = ({
     setStep('busy');
     const result = await deleteSongExercise(exerciseId).catch(() => ({ error: 'failed' as const }));
     if ('error' in result) return setStep('failed');
+    onDeleted(name);
     router.refresh();
   };
 
   if (step === 'idle')
     return (
-      <button
+      <Button
         type="button"
-        className={button}
+        variant="ghost"
+        size="sm"
         onClick={() => setStep('confirm')}
         aria-label={t('deleteNamed', { name })}
       >
         {t('delete')}
-      </button>
+      </Button>
     );
   return (
-    <span className="flex items-center gap-2">
-      {step === 'failed' && (
-        <span role="alert" className="text-[12px] text-[var(--danger)]">
-          {t('deleteFailed')}
-        </span>
-      )}
-      <button type="button" className={button} disabled={step === 'busy'} onClick={remove}>
-        {t('confirmDelete')}
-      </button>
-      <button
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[13px] text-[var(--ink-2)]">{t('confirmPrompt')}</span>
+      <Button
         type="button"
-        className={button}
+        variant="destructive"
+        size="sm"
+        loading={step === 'busy'}
+        onClick={remove}
+      >
+        {t('confirmDelete')}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
         disabled={step === 'busy'}
         onClick={() => setStep('idle')}
       >
         {t('cancel')}
-      </button>
-    </span>
+      </Button>
+      {step === 'failed' && (
+        <span role="alert" className="w-full text-[12.5px] text-[var(--danger)]">
+          {t('deleteFailed')}
+        </span>
+      )}
+    </div>
   );
 };

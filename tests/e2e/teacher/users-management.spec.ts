@@ -5,7 +5,7 @@ import { adminClient, getStudentId, studentEmail } from '../../helpers/seed-ids'
  * Users Management E2E Tests (A6.1 / A6.2 / A6.4)
  *
  * Journeys tested:
- *  A6.1 — Users list: loads, search filters roster, role filter works
+ *  A6.1 — Users list: loads, search filters roster, status tabs (teachers have no role filter)
  *  A6.2 — Student detail: renders profile/stats/lessons/assignments
  *  A6.4 — Edit student profile: admin edits anyone (name change persists), a
  *         teacher only a student they teach (#1178)
@@ -73,17 +73,23 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     });
   });
 
-  test('A6.1 role filter shows only students', async ({ page }) => {
+  test('A6.1 teacher filters by status tab, not by role', async ({ page }) => {
     await page.goto('/dashboard/users');
     await page.waitForLoadState('networkidle');
 
-    const roleFilter = page.locator('select[name="role"]');
-    await expect(roleFilter).toBeVisible({ timeout: 10_000 });
-    // Selects apply immediately (live filters) — no submit button.
-    await roleFilter.selectOption('student');
-    await page.waitForLoadState('networkidle');
+    // A teacher's list holds only their students, so the role filter is admin-only.
+    await expect(page.locator('input[name="search"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('select[name="role"]')).toHaveCount(0);
 
-    // List renders without error
+    const activeTab = page.getByRole('button', { name: /^(Aktywni|Active)\b/ });
+    const archivedTab = page.getByRole('button', { name: /^(Zarchiwizowani|Archived)\b/ });
+    await expect(activeTab).toHaveAttribute('aria-pressed', 'true');
+    // Deactivating people is admin-only, so a teacher has no "inactive" tab.
+    await expect(page.getByRole('button', { name: /^(Nieaktywni|Inactive)\b/ })).toHaveCount(0);
+
+    await archivedTab.click();
+    await expect(page).toHaveURL(/studentStatus=archived/);
+    await expect(archivedTab).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('text=/something went wrong|error/i')).not.toBeVisible();
   });
 

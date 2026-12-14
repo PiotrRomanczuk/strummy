@@ -289,13 +289,15 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     await page.screenshot({ path: testInfo.outputPath('08-parent-billing.png'), fullPage: true });
   });
 
-  test('a teacher opening the family billing page lands on the student list', async ({
+  test('a teacher opening the billing page gets the Finanse page, not the family view', async ({
     page,
     loginAs,
   }) => {
     await loginAs('teacher');
     await page.goto('/dashboard/billing');
-    await expect(page).toHaveURL(/\/dashboard\/users$/, { timeout: 15_000 });
+    await expect(page.getByTestId('teacher-finance')).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/dashboard\/billing$/);
+    await expect(page.getByTestId('family-billing')).toHaveCount(0);
   });
 
   test('a student has no payments tab', async ({ page, loginAs }) => {
