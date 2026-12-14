@@ -6,9 +6,14 @@ import { getTranslations } from 'next-intl/server';
 
 import { FamilyBillingPage } from '@/components/billing/family/FamilyBilling.Page';
 import { TeacherFinance } from '@/components/billing/finance/TeacherFinance';
-import { parseFilter, parseTab } from '@/components/billing/finance/teacher-finance.helpers';
+import {
+  parseFilter,
+  parseStudentFilter,
+  parseTab,
+} from '@/components/billing/finance/teacher-finance.helpers';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getFamilyBilling } from '@/lib/services/billing/family-billing-queries';
+import { parseMonth } from '@/lib/services/billing/teacher-finance-views.helpers';
 import { getTeacherFinance } from '@/lib/services/billing/teacher-finance-queries';
 import { getParentChildren, resolveActiveChildId } from '@/lib/services/parent-dashboard-queries';
 
@@ -31,7 +36,7 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
-type SearchParams = Promise<{ child?: string; tab?: string; filter?: string }>;
+type SearchParams = Promise<{ child?: string; tab?: string; filter?: string; month?: string }>;
 
 /**
  * A student's own billing, or a parent's view of one child's (`?child=`) —
@@ -41,12 +46,18 @@ type SearchParams = Promise<{ child?: string; tab?: string; filter?: string }>;
 export default async function BillingPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/billing');
-  const { child: childParam, tab, filter } = await searchParams;
+  const { child: childParam, tab, filter, month } = await searchParams;
   if (isTeacher || isAdmin) {
     const finance = await getTeacherFinance({ profileId, isAdmin });
     return (
       <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-        <TeacherFinance finance={finance} tab={parseTab(tab)} filter={parseFilter(filter)} />
+        <TeacherFinance
+          finance={finance}
+          tab={parseTab(tab)}
+          filter={parseFilter(filter)}
+          studentFilter={parseStudentFilter(filter)}
+          month={parseMonth(month, finance.inflowMonth)}
+        />
       </div>
     );
   }
