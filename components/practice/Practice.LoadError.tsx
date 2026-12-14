@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 
 /**
- * The practice history could not be read (#2897): say so and offer a retry, instead of the "no sessions yet" state
- * an empty log shows. "Retry" re-renders the route on the server.
+ * The practice history could not be read (#2897; design v2 3b): a red bar with
+ * "Ponów" instead of the "no sessions yet" state an empty log shows. It sits in
+ * the history slot, so the log form stays usable beside it. "Retry" re-renders
+ * the route on the server.
  */
 export function PracticeLoadError() {
   const t = useTranslations('Practice.loadError');
@@ -16,10 +18,10 @@ export function PracticeLoadError() {
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-card p-4 text-card-foreground sm:flex-row sm:items-center sm:justify-between dark:border-destructive/60"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-4 py-3 text-sm text-[var(--danger)]"
     >
-      <p className="m-0 text-sm">{t('message')}</p>
-      <Button variant="outline" size="sm" onClick={() => router.refresh()}>
+      <p className="m-0 grow">{t('message')}</p>
+      <Button variant="secondary" size="sm" onClick={() => router.refresh()}>
         {t('retry')}
       </Button>
     </div>

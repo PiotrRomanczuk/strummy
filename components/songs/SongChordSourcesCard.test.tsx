@@ -65,9 +65,13 @@ describe('SongChordSourcesCard', () => {
     expect(details).toHaveTextContent('chordSourcesConfirmed');
     expect(details).toHaveTextContent('chordSourcesVote.analyze chordSourcesSide.sheet');
     expect(details).toHaveTextContent('chordSourcesVote.chordonomicon chordSourcesSide.audio');
-    expect(screen.getByRole('link', { name: 'chordSourcesEdit' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'chordSourcesEditChords' })).toHaveAttribute(
       'href',
       '/dashboard/songs/song-1/edit'
+    );
+    expect(screen.getByRole('link', { name: 'chordSourcesOpenCard' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/song-1/card'
     );
   });
 

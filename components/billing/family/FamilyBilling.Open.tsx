@@ -31,6 +31,8 @@ export const FamilyBillingOpen = ({ open }: Props) => {
                 {formatPln(purchase.amountCents, locale)}
                 {purchase.dueOn &&
                   ` · ${t('dueOn', { date: formatBillingDay(purchase.dueOn, locale) })}`}
+                {purchase.invoiceNumber &&
+                  ` · ${t('invoiceNumber', { number: purchase.invoiceNumber })}`}
               </p>
             </div>
             {purchase.paymentUrl ? (

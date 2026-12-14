@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
+import EmptyState from '@/components/shared/EmptyState';
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
 import type { StudioHealth, StudioStudent } from '@/lib/services/teacher-dashboard-studio-queries';
 import { cn } from '@/lib/utils';
@@ -98,6 +99,14 @@ export const StudioRosterCard = ({
           ))}
         </div>
       </div>
+      {shown.length === 0 && (
+        <EmptyState
+          variant="table-cell"
+          title={t('emptyStudioTitle')}
+          description={t('emptyStudioHint')}
+          action={{ label: `+ ${t('addStudent')}`, href: '/dashboard/users/new' }}
+        />
+      )}
       {shown.map((s) => {
         const next = nextLabel(s.nextLessonAt, now, locale);
         const practice =
@@ -143,15 +152,17 @@ export const StudioRosterCard = ({
           </Link>
         );
       })}
-      <div className="border-t border-[var(--rule-2)] px-[18px] py-2.5 text-center">
-        <Link
-          prefetch={false}
-          href="/dashboard/users"
-          className="text-[13px] font-medium text-[var(--gold-ink)] no-underline hover:underline"
-        >
-          {t('allStudents', { count: total })}
-        </Link>
-      </div>
+      {shown.length > 0 && (
+        <div className="border-t border-[var(--rule-2)] px-[18px] py-2.5 text-center">
+          <Link
+            prefetch={false}
+            href="/dashboard/users"
+            className="text-[13px] font-medium text-[var(--gold-ink)] no-underline hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+          >
+            {t('allStudents', { count: total })}
+          </Link>
+        </div>
+      )}
     </section>
   );
 };

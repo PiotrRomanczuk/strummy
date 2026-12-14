@@ -54,12 +54,12 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
       const result = await updateAssignmentStatusAction(assignmentId, next);
       setBusy(null);
       if ('error' in result) {
-        setError(result.error);
+        setError(t(`actionErrors.${result.error}`));
         return;
       }
       router.refresh();
     },
-    [assignmentId, busy, router]
+    [assignmentId, busy, router, t]
   );
 
   if (targets.length === 0) {
