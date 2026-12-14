@@ -4,9 +4,8 @@
  * trending churn, cohort health, live services, audit log, pending invites,
  * locked accounts and the Strummy AI strip.
  *
- * jsdom applies no media queries, so the phone composition (AdminMobileTop)
- * renders alongside the desktop one; desktop assertions are scoped where a
- * label legitimately appears in both.
+ * jsdom applies no media queries; the phone and desktop layouts are the same
+ * cards, so each section renders once.
  *
  * @see components/dashboard/admin/AdminDashboard.tsx
  * @see components/dashboard/admin/LockedAccountsCard.tsx
@@ -185,13 +184,12 @@ describe('AdminDashboard', () => {
   it('counts the header from the service checks and keeps the invite action', async () => {
     render(<AdminDashboard {...baseProps} />);
 
-    // Phone top and desktop greeting carry the same verdict (CSS shows one of them).
-    expect(screen.getAllByRole('heading', { level: 1, name: 'Checking services…' })).toHaveLength(
-      2
-    );
     expect(
-      await screen.findAllByRole('heading', { level: 1, name: '1 service needs attention' })
-    ).toHaveLength(2);
+      screen.getByRole('heading', { level: 1, name: 'Checking services…' })
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '1 service needs attention' })
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Invite user/ })).toHaveAttribute(
       'href',
       '/dashboard/users/new'
@@ -206,10 +204,9 @@ describe('AdminDashboard', () => {
     renderPolish(<AdminDashboard {...baseProps} />);
 
     expect(
-      await screen.findAllByRole('heading', { level: 1, name: 'Awaria: baza danych' })
-    ).toHaveLength(2);
-    expect(screen.getAllByText(/Platforma · /)).toHaveLength(2);
-    expect(screen.getByText('Kohorty · audyt · zaproszenia')).toBeInTheDocument();
+      await screen.findByRole('heading', { level: 1, name: 'Awaria: baza danych' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Platforma · /)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Zaproś użytkownika/ })).toBeInTheDocument();
   });
 
@@ -239,7 +236,7 @@ describe('AdminDashboard', () => {
   it('lists trending-churn students with a profile link and a draft email', () => {
     render(<AdminDashboard {...baseProps} />);
 
-    expect(screen.getAllByText('7 students at risk')).toHaveLength(2); // desktop + phone
+    expect(screen.getByText('7 students at risk')).toBeInTheDocument();
     const link = screen
       .getAllByText('Liam Fox')
       .map((el) => el.closest('a'))
@@ -271,6 +268,32 @@ describe('AdminDashboard', () => {
     expect(screen.queryByText('Email')).not.toBeInTheDocument();
     expect(screen.getByText('No response within 1800 ms')).toBeInTheDocument();
     expect(screen.getAllByText('1.8 s').length).toBeGreaterThan(0);
+  });
+
+  it('on a phone lists only problem services until "Show all" is pressed', async () => {
+    const user = userEvent.setup();
+    render(<AdminDashboard {...baseProps} />);
+
+    const db = (await screen.findAllByText('Database'))[0].closest('div[class*="border-b"]');
+    expect(db).toHaveClass('max-md:hidden');
+    await user.click(screen.getByRole('button', { name: 'Show all (2)' }));
+    expect(db).not.toHaveClass('max-md:hidden');
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+  });
+
+  it('renders every section once, in one column', () => {
+    render(<AdminDashboard {...baseProps} />);
+
+    for (const name of [
+      'Services',
+      'Churn risk · 90 days',
+      'Locked accounts',
+      'Pending invites',
+      'Cohort health',
+      'Audit log',
+    ]) {
+      expect(screen.getAllByText(name)).toHaveLength(1);
+    }
   });
 
   it('shows a retry when the check fails and asks again on click', async () => {
