@@ -61,6 +61,8 @@ export interface IssueDocumentInput {
   grossPriceCents: number;
   /** Issue / sale date, YYYY-MM-DD. Defaults to today in Europe/Warsaw. */
   issuedOn?: string;
+  /** Payment due date, YYYY-MM-DD. Defaults to the issue date + `paymentTermDays`. */
+  paymentDueOn?: string;
 }
 
 /** A document as inFakt returns it. `id` is null while only `uuid` is known. */
@@ -93,5 +95,6 @@ export interface InfaktClient {
   getDocument(ref: DocumentRef): Promise<InfaktResult<InfaktDocument>>;
   listDocuments(filter?: DocumentFilter): Promise<InfaktResult<InfaktDocument[]>>;
   createPaymentLink(ref: DocumentRef): Promise<InfaktResult<PaymentLink>>;
-  markPaid(ref: DocumentRef): Promise<InfaktResult<null>>;
+  /** `paidDate` is YYYY-MM-DD; inFakt defaults it to today. */
+  markPaid(ref: DocumentRef, paidDate?: string): Promise<InfaktResult<null>>;
 }

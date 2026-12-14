@@ -1778,6 +1778,59 @@ export type Database = {
           },
         ]
       }
+      cron_runs: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          finished_at: string | null
+          id: string
+          job: string
+          parent_run_id: string | null
+          result: Json | null
+          started_at: string
+          status: string
+          updated_at: string
+          window_key: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job?: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cron_runs_parent_run_id_fkey"
+            columns: ["parent_run_id"]
+            isOneToOne: false
+            referencedRelation: "cron_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drive_files: {
         Row: {
           created_at: string
@@ -2678,7 +2731,9 @@ export type Database = {
       }
       notification_queue: {
         Row: {
+          claimed_at: string | null
           created_at: string
+          dedup_pending: boolean
           entity_id: string | null
           entity_type: string | null
           id: string
@@ -2692,7 +2747,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          claimed_at?: string | null
           created_at?: string
+          dedup_pending?: boolean
           entity_id?: string | null
           entity_type?: string | null
           id?: string
@@ -2706,7 +2763,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          claimed_at?: string | null
           created_at?: string
+          dedup_pending?: boolean
           entity_id?: string | null
           entity_type?: string | null
           id?: string
@@ -6375,6 +6434,20 @@ export type Database = {
         Returns: {
           full_name: string
           id: string
+        }[]
+      }
+      claim_pending_notifications: {
+        Args: { p_batch_size?: number; p_claim_ttl_seconds?: number }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          id: string
+          notification_type: Database["public"]["Enums"]["notification_type"]
+          priority: number
+          recipient_email: string
+          recipient_profile_id: string
+          scheduled_for: string
+          template_data: Json
         }[]
       }
       cleanup_auth_rate_limits: { Args: never; Returns: undefined }
