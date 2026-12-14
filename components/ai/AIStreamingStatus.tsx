@@ -118,19 +118,18 @@ export function AIStreamingStatus({
           </span>
         )}
         {reasoning && (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
             onClick={() => setIsReasoningOpen(!isReasoningOpen)}
-            className={cn(
-              'inline-flex items-center gap-1 text-[var(--gold-2)] underline-offset-2 hover:underline',
-              tokenCount === 0 && 'ml-auto'
-            )}
+            className={cn('h-auto gap-1 p-0 text-[12.5px]', tokenCount === 0 && 'ml-auto')}
           >
             {isReasoningOpen ? t('streamingHideReasoning') : t('streamingShowReasoning')}
             <ChevronDown
               className={cn('size-3 transition-transform', isReasoningOpen && 'rotate-180')}
             />
-          </button>
+          </Button>
         )}
         {isRunning && onCancel && (
           <Button

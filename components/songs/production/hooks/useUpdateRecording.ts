@@ -12,6 +12,7 @@ export type UpdateRecordingInput = z.infer<typeof UpdateSongVideoInputSchema>;
 
 export function useUpdateRecording(songId: string) {
   const qc = useQueryClient();
+  const d = useTranslations('Songs.detailPage');
   const tError = useTranslations('Songs.productionErrors');
   return useMutation({
     mutationFn: async ({ videoId, input }: { videoId: string; input: UpdateRecordingInput }) => {
@@ -25,7 +26,7 @@ export function useUpdateRecording(songId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['song-videos', songId] });
-      toast.success('Recording updated');
+      toast.success(d('toastRecordingSaved'));
     },
     onError: (err: Error) => toast.error(tError(productionErrorKey(err))),
   });

@@ -378,12 +378,86 @@ describe('TeacherDashboard', () => {
   it('shows the next lesson as a hero in the phone composition', async () => {
     await renderDashboard();
 
-    expect(screen.getByText('Next · in 55m')).toBeInTheDocument();
+    expect(screen.getByText('Next · in 55 min')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open lesson prep →' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/lesson-1'
     );
-    expect(screen.getByText('Today · 1 lesson · 45m')).toBeInTheDocument();
+    expect(screen.getByText('Today · 1 lesson')).toBeInTheDocument();
+  });
+
+  it('keeps a lesson under way as the phone hero ahead of the later one', async () => {
+    const running = {
+      id: 'lesson-run',
+      scheduledAt: new Date(2026, 6, 20, 13, 45, 0).toISOString(),
+      durationMinutes: 45,
+      status: 'SCHEDULED',
+      studentId: 'student-run',
+      studentName: 'Rita Running',
+      songs: [],
+    };
+    await renderDashboard({ lessons: [running, ...LESSONS] });
+
+    expect(screen.getByText('Next · now')).toBeInTheDocument();
+    expect(screen.queryByText('Next · in 55 min')).not.toBeInTheDocument();
+  });
+
+  it('shows three cards with one action each for a brand-new studio', async () => {
+    await renderDashboard({
+      lessons: [],
+      roster: { total: 0, rows: [] },
+      library: { total: 0, songs: [] },
+      awaitingConfirmation: 0,
+    });
+    const cards = within(screen.getByTestId('new-studio'));
+
+    expect(cards.getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new'
+    );
+    expect(cards.getByRole('link', { name: '+ Add student' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/new'
+    );
+    expect(cards.getByRole('link', { name: '+ Add song' })).toHaveAttribute(
+      'href',
+      '/dashboard/songs/new'
+    );
+    expect(document.querySelector('.ui-grid-hero')).toBeNull();
+    expect(screen.queryByText('This week vs last')).not.toBeInTheDocument();
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
+
+  it('gives each empty card one message and one action', async () => {
+    await renderDashboard({
+      lessons: [],
+      roster: { total: 0, rows: [] },
+      library: { total: 12, songs: [] },
+    });
+
+    expect(screen.queryByTestId('new-studio')).not.toBeInTheDocument();
+    expect(within(heroGrid()).getByText('No lessons today')).toBeInTheDocument();
+    expect(screen.getByText('The studio is still empty')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+ Add student' })).toBeInTheDocument();
+    expect(screen.getByText('The library is empty')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /All students/ })).not.toBeInTheDocument();
+  });
+
+  it('puts the confirmation bar and the day list on the phone, cancelled lessons greyed', async () => {
+    const cancelled: DayLesson = {
+      ...LESSONS[0],
+      id: 'lesson-cx',
+      scheduledAt: new Date(2026, 6, 20, 16, 0, 0).toISOString(),
+      status: 'CANCELLED',
+      studentName: 'Cara Cancelled',
+    };
+    await renderDashboard({ lessons: [LESSONS[0], cancelled], awaitingConfirmation: 2 });
+
+    // Once in the phone stack, once in the desktop side column (jsdom renders both).
+    expect(screen.getAllByTestId('awaiting-confirmation-card')).toHaveLength(2);
+    expect(screen.getByText('Today · 1 lesson')).toBeInTheDocument();
+    const row = screen.getAllByText(/Cara Cancelled/).map((el) => el.closest('a'));
+    expect(row.some((a) => a?.className.includes('opacity-55'))).toBe(true);
   });
 
   it('shows the health of each studio student as visible text, not only a dot', async () => {

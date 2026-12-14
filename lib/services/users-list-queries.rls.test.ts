@@ -1,7 +1,7 @@
 /**
  * The users list on the real dev stack, under real sessions (`actAs`):
  * role isolation, the new `skillLevel` / `nextLessonAt` fields, `total` and
- * paging, the `parent` filter, and a constant number of requests per page
+ * paging, the `parent` filter, the status tabs, and a constant number of requests per page
  * (OpenProject #2827).
  *
  * Student A1 is shared: teacher A teaches them on day +3, teacher B on day +1.
@@ -21,6 +21,7 @@ import {
   seedTwoTeachers,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { queryFiltersFor } from '@/components/users/users-list/users-list.helpers';
 import { getUsersPage, type UserListScope } from './users-list-queries';
 
 type Login = { email: string; password: string; id: string; userId: string };
@@ -135,6 +136,27 @@ describeIfRls('users list — scope, next lesson, paging, on the real database',
 
     expect(parent.users.map((u) => u.id)).toEqual([fx.studentB1.id]);
     expect(notParent.users).toEqual([]);
+  });
+
+  it('status tabs: the archived tab lists archived students only', async () => {
+    // `student_status` defaults to 'archived' for every new profile, the
+    // teacher's included; only a student's value means anything.
+    const set = await fx.service
+      .from('profiles')
+      .update({ student_status: 'archived' })
+      .in('id', [fx.studentB1.id, fx.teacherA.id]);
+    expect(set.error).toBeNull();
+    await actAs(admin);
+    const ids = async (url: { studentStatus?: string }, search: string) =>
+      (await getUsersPage(adminScope(), queryFiltersFor({ ...url, search }))).users.map(
+        (u) => u.id
+      );
+
+    // The default tab hides nobody by status: new students (archived by default) stay visible.
+    expect(await ids({}, fx.teacherA.email)).toEqual([fx.teacherA.id]);
+    expect(await ids({}, fx.studentB1.email)).toEqual([fx.studentB1.id]);
+    expect(await ids({ studentStatus: 'archived' }, fx.studentB1.email)).toEqual([fx.studentB1.id]);
+    expect(await ids({ studentStatus: 'archived' }, fx.teacherA.email)).toEqual([]);
   });
 
   it('makes the same number of requests for one student and for several', async () => {

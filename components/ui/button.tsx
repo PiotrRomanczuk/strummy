@@ -23,6 +23,10 @@ const buttonVariants = cva(
           'border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground',
         ghost: 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
         link: 'text-gold-ink underline-offset-4 hover:underline',
+        // One option of a segmented group (tempo, sound source, part loop): sits in a
+        // bordered `divide-x` wrapper; pressed/active = gold tint with a gold underline.
+        segment:
+          'rounded-none border-0 font-normal text-[var(--ink-3)] transition-colors first:rounded-l-md last:rounded-r-md hover:bg-[var(--rule-2)] disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-[var(--gold-tint)] aria-pressed:text-[var(--ink)] aria-pressed:shadow-[inset_0_-2px_0_var(--gold)] data-[active=true]:bg-[var(--gold-tint)] data-[active=true]:text-[var(--ink)] data-[active=true]:shadow-[inset_0_-2px_0_var(--gold)]',
       },
       size: {
         default: 'h-10 px-4 has-[>svg]:px-3',
@@ -31,6 +35,8 @@ const buttonVariants = cva(
         icon: 'size-10',
         'icon-sm': 'size-8',
         'icon-lg': 'size-12',
+        'icon-round': 'size-11 rounded-full',
+        segment: 'h-auto px-2.5 py-1.5 text-[12.5px]',
       },
     },
     defaultVariants: {

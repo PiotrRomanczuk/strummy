@@ -66,11 +66,12 @@ export function ConversationItem({
         isActive ? 'bg-[var(--rule-2)]' : 'hover:bg-[var(--rule-2)]'
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={onSelect}
         aria-current={isActive ? 'true' : undefined}
-        className="min-w-0 grow text-left max-md:min-h-11"
+        className="h-auto min-w-0 grow flex-col items-start justify-start gap-0 border-0 bg-transparent p-0 text-left text-[13px] font-normal hover:bg-transparent"
       >
         <span
           className={cn(
@@ -81,20 +82,22 @@ export function ConversationItem({
           {title}
         </span>
         <span className="block font-mono text-[12px] text-[var(--ink-4)]">{dateLabel}</span>
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon-sm"
         onClick={() => setIsConfirming(true)}
         aria-label={t('conversationItemDeleteAriaLabel', { title })}
         className={cn(
-          'shrink-0 rounded p-1.5 text-[var(--ink-3)] hover:text-[var(--danger)] focus-visible:opacity-100 max-md:size-11 max-md:p-0',
+          'text-[var(--ink-3)] hover:bg-transparent hover:text-[var(--danger)] focus-visible:opacity-100',
           isActive
             ? 'opacity-100'
             : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
         )}
       >
-        <X className="mx-auto size-4" />
-      </button>
+        <X className="size-4" />
+      </Button>
     </div>
   );
 }

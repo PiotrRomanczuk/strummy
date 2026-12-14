@@ -114,11 +114,22 @@ jest.mock('@/lib/notifications/queue-drain', () => {
 jest.mock('@/lib/auth/rate-limiter', () => ({
   cleanupExpiredAuthEntries: jest.fn(),
 }));
+jest.mock('@/lib/services/billing/invoice-reconcile', () => ({
+  runBillingInvoicesJob: jest.fn(),
+}));
 jest.mock('@/lib/services/notification-monitoring', () => ({
   checkFailureRate: jest.fn(),
   checkBounceRate: jest.fn(),
   checkQueueBacklog: jest.fn(),
   sendDailyAdminSummary: jest.fn(),
+}));
+
+// cron_runs history and lock (lib/cron/cron-runs.ts) — its database behaviour is
+// covered on the real dev stack in lib/cron/cron-runs.rls.test.ts.
+jest.mock('@/lib/cron/cron-runs', () => ({
+  ...jest.requireActual('@/lib/cron/cron-runs'),
+  beginCronRun: jest.fn(),
+  finishCronRun: jest.fn(),
 }));
 
 import { GET as runDriveVideoScan } from '@/app/api/cron/drive-video-scan/route';
@@ -138,6 +149,7 @@ import {
   retryFailedNotifications,
 } from '@/lib/services/notification-queue-processor';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
+import { beginCronRun, finishCronRun } from '@/lib/cron/cron-runs';
 import {
   checkFailureRate,
   checkBounceRate,
@@ -187,6 +199,13 @@ function resolveAllJobsSuccessfully() {
   (checkBounceRate as jest.Mock).mockResolvedValue(undefined);
   (checkQueueBacklog as jest.Mock).mockResolvedValue(undefined);
   (sendDailyAdminSummary as jest.Mock).mockResolvedValue(undefined);
+  let n = 0;
+  (beginCronRun as jest.Mock).mockImplementation(async () => ({
+    acquired: true,
+    runId: `run-${++n}`,
+    startedAt: Date.now(),
+  }));
+  (finishCronRun as jest.Mock).mockResolvedValue(undefined);
 }
 
 describe('GET /api/cron/dispatcher', () => {
@@ -220,8 +239,8 @@ describe('GET /api/cron/dispatcher', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
-    expect(body.summary.total).toBe(11);
-    expect(body.summary.succeeded).toBe(11);
+    expect(body.summary.total).toBe(12);
+    expect(body.summary.succeeded).toBe(12);
     expect(body.summary.failed).toBe(0);
 
     const jobNames = body.jobs.map((j: { name: string }) => j.name);
@@ -237,6 +256,7 @@ describe('GET /api/cron/dispatcher', () => {
         'process-notification-queue',
         'cleanup-auth-events',
         'prune-system-logs',
+        'billing-invoices',
         'admin-monitoring',
       ])
     );
@@ -302,7 +322,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(12);
+    expect(body.summary.total).toBe(13);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-digest');
     expect(runWeeklyDigest).toHaveBeenCalledTimes(1);
     expect(sendWeeklyInsights).not.toHaveBeenCalled();
@@ -316,7 +336,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(12);
+    expect(body.summary.total).toBe(13);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-insights');
     expect(sendWeeklyInsights).toHaveBeenCalledTimes(1);
     expect(runWeeklyDigest).not.toHaveBeenCalled();
@@ -336,7 +356,7 @@ describe('GET /api/cron/dispatcher', () => {
     expect(res.status).toBe(500);
     expect(body.success).toBe(false);
     expect(body.summary.failed).toBe(1);
-    expect(body.summary.succeeded).toBe(10);
+    expect(body.summary.succeeded).toBe(11);
 
     const failedJob = body.jobs.find(
       (j: { name: string }) => j.name === 'sync-calendars-and-update-status'
@@ -429,6 +449,60 @@ describe('GET /api/cron/dispatcher', () => {
       await GET(new NextRequest('http://localhost/api/cron/dispatcher'));
 
       expect(Sentry.captureCheckIn).not.toHaveBeenCalled();
+    });
+  });
+  describe('cron_runs lock and history', () => {
+    it('skips the whole run while another dispatcher run holds the lock', async () => {
+      (beginCronRun as jest.Mock).mockResolvedValueOnce({
+        acquired: false,
+        runId: null,
+        startedAt: Date.now(),
+      });
+
+      const res = await GET(makeRequest());
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body).toMatchObject({ success: true, skipped: true });
+      expect(sendAdminSongReport).not.toHaveBeenCalled();
+      expect(processQueuedNotifications).not.toHaveBeenCalled();
+      expect(Sentry.captureCheckIn).not.toHaveBeenCalled();
+    });
+
+    it('records every job under the dispatcher run and closes the run with counts', async () => {
+      (sendAdminSongReport as jest.Mock).mockRejectedValueOnce(new Error('smtp down'));
+
+      await GET(makeRequest());
+
+      const calls = (beginCronRun as jest.Mock).mock.calls.map((c) => c[0]);
+      expect(calls[0]).toMatchObject({ job: 'dispatcher' });
+      expect(calls[0].windowKey).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const children = calls.slice(1);
+      expect(children.map((c) => c.job)).toEqual(
+        expect.arrayContaining(['daily-report', 'process-notification-queue'])
+      );
+      expect(children.every((c) => c.parentRunId === 'run-1')).toBe(true);
+
+      const finishes = (finishCronRun as jest.Mock).mock.calls.map((c) => c[0]);
+      const dispatcherFinish = finishes.find((f) => f.runId === 'run-1');
+      expect(dispatcherFinish).toMatchObject({
+        status: 'error',
+        result: expect.objectContaining({ failed: 1 }),
+        error: 'daily-report',
+      });
+      expect(finishes.filter((f) => f.status === 'error')).toHaveLength(2);
+    });
+
+    it('still runs every job, unrecorded, when the history table is unreachable', async () => {
+      (beginCronRun as jest.Mock).mockRejectedValue(new Error('db down'));
+
+      const res = await GET(makeRequest());
+      const body = await res.json();
+
+      expect(body.success).toBe(true);
+      expect(sendAdminSongReport).toHaveBeenCalled();
+      expect(processQueuedNotifications).toHaveBeenCalled();
+      expect(finishCronRun).not.toHaveBeenCalled();
     });
   });
 });

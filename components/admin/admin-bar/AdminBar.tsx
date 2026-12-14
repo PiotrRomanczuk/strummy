@@ -5,6 +5,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   ADMIN_BAR_ITEMS,
   activeAdminBarKey,
   isAdminBarHidden,
@@ -12,7 +19,7 @@ import {
 
 /**
  * Shared "Administracja" bar (design v2, "Narzędzia admina"): pills from md up,
- * a select below. The active page carries `aria-current="page"`.
+ * a shadcn Select below. The active page carries `aria-current="page"`.
  */
 export function AdminBar() {
   const t = useTranslations('AdminBar');
@@ -45,19 +52,20 @@ export function AdminBar() {
           </li>
         ))}
       </ul>
-      <select
-        aria-label={t('label')}
-        value={activeHref}
-        onChange={(e) => router.push(e.target.value)}
-        className="h-11 w-full rounded-[9px] border border-[var(--rule)] bg-[var(--card)] px-3 text-sm text-[var(--ink)] md:hidden"
-      >
-        {!active && <option value="">{t('choose')}</option>}
-        {ADMIN_BAR_ITEMS.map((item) => (
-          <option key={item.key} value={item.href}>
-            {t(`items.${item.key}`)}
-          </option>
-        ))}
-      </select>
+      <div className="md:hidden">
+        <Select value={activeHref || undefined} onValueChange={(href) => router.push(href)}>
+          <SelectTrigger aria-label={t('label')} className="w-full">
+            <SelectValue placeholder={t('choose')} />
+          </SelectTrigger>
+          <SelectContent>
+            {ADMIN_BAR_ITEMS.map((item) => (
+              <SelectItem key={item.key} value={item.href}>
+                {t(`items.${item.key}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </nav>
   );
 }
