@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import FormAlert from '@/components/shared/FormAlert';
 import { MobilePageShell } from '@/components/shared/MobilePageShell';
 import { createTheoryCourse, updateTheoryCourse } from '@/app/dashboard/theory/actions';
-import { CourseFormFields, type CourseFormValues } from './CourseForm.Fields';
-import { CourseFormLeaveDialog } from './CourseForm.Leave';
+import { CourseFormFields, type CourseFormValues } from './course-form/CourseForm.Fields';
+import { CourseFormLeaveDialog } from './course-form/CourseForm.Leave';
 
 interface CourseFormProps {
   mode: 'create' | 'edit';
