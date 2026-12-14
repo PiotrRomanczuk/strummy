@@ -56,8 +56,8 @@ const PayCell = ({ purchase, t }: CellContext) => {
 };
 
 /**
- * The columns of the due list, left to right. To add one (an invoice number),
- * add an entry here: header, grid template and cells all follow.
+ * The columns of the due list, left to right. To add one, add an entry here:
+ * header, grid template and cells all follow.
  */
 const DUE_COLUMNS: DueColumn[] = [
   {
@@ -88,6 +88,12 @@ const DUE_COLUMNS: DueColumn[] = [
     ),
   },
   {
+    id: 'invoice',
+    labelKey: 'familyColInvoice',
+    width: '140px',
+    cell: ({ purchase }) => <DataListCell>{purchase.invoiceNumber ?? '—'}</DataListCell>,
+  },
+  {
     id: 'pay',
     labelKey: '',
     width: '190px',
@@ -109,6 +115,7 @@ const DueRow = ({ purchase }: { purchase: StudentPurchase }) => {
   const mobileMeta = [
     formatPln(purchase.amountCents, locale),
     purchase.dueOn && t('dueOn', { date: formatBillingDay(purchase.dueOn, locale) }),
+    purchase.invoiceNumber && t('invoiceNumber', { number: purchase.invoiceNumber }),
   ]
     .filter(Boolean)
     .join(' · ');

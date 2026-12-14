@@ -12,6 +12,7 @@ export const ROUTE_ERROR_PLACES = [
   'ai',
   'assignments',
   'calendar',
+  'dashboard',
   'fretboard',
   'lessons',
   'logs',

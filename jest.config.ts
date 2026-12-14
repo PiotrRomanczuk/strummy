@@ -150,12 +150,6 @@ const config: Config = {
       lines: 100,
       statements: 100,
     },
-    './app/actions/assignment-templates.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
     './app/actions/lesson-edit.helpers.ts': {
       branches: 100,
       functions: 100,

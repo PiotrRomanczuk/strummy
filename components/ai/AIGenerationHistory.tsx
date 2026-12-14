@@ -49,54 +49,59 @@ export function AIGenerationHistory() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)]">
-        {isLoading && (
-          <div className="space-y-2 p-3" data-testid="ai-history-skeleton" aria-busy="true">
-            {[0, 1, 2, 3].map((row) => (
-              <Skeleton key={row} className="h-11 w-full" />
-            ))}
-          </div>
-        )}
+      {(isLoading || isEmpty) && (
+        <div
+          data-testid="ai-history-state-card"
+          className="overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)]"
+        >
+          {isLoading && (
+            <div className="space-y-2 p-3" data-testid="ai-history-skeleton" aria-busy="true">
+              {[0, 1, 2, 3].map((row) => (
+                <Skeleton key={row} className="h-11 w-full" />
+              ))}
+            </div>
+          )}
 
-        {isEmpty && !history.hasActiveFilters && (
-          <div className="space-y-1 px-4 py-10 text-center">
-            <h2 className="font-serif text-[18px] text-[var(--ink)]">{t('historyEmptyTitle')}</h2>
-            <p className="text-[13px] text-[var(--ink-3)]">{t('historyEmptyHint')}</p>
-            <Button variant="outline" size="sm" asChild className="mt-3">
-              <Link href="/dashboard/ai">{t('historyEmptyAction')}</Link>
-            </Button>
-          </div>
-        )}
+          {isEmpty && !history.hasActiveFilters && (
+            <div className="space-y-1 px-4 py-10 text-center">
+              <h2 className="font-serif text-[18px] text-[var(--ink)]">{t('historyEmptyTitle')}</h2>
+              <p className="text-[13px] text-[var(--ink-3)]">{t('historyEmptyHint')}</p>
+              <Button variant="outline" size="sm" asChild className="mt-3">
+                <Link href="/dashboard/ai">{t('historyEmptyAction')}</Link>
+              </Button>
+            </div>
+          )}
 
-        {isEmpty && history.hasActiveFilters && (
-          <p className="px-4 py-10 text-center text-[13.5px] text-[var(--ink-3)]">
-            {t('historyTableEmpty')}{' '}
-            <button
-              type="button"
-              onClick={history.clearFilters}
-              className="text-[var(--gold-2)] underline underline-offset-2"
-            >
-              {t('historyClearFilters')}
-            </button>
-          </p>
-        )}
+          {isEmpty && history.hasActiveFilters && (
+            <p className="px-4 py-10 text-center text-[13.5px] text-[var(--ink-3)]">
+              {t('historyTableEmpty')}{' '}
+              <button
+                type="button"
+                onClick={history.clearFilters}
+                className="text-[var(--gold-2)] underline underline-offset-2"
+              >
+                {t('historyClearFilters')}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
 
-        {!isLoading && generations.length > 0 && (
-          <>
-            <AIGenerationHistoryTable
-              generations={generations}
-              onSelect={setSelected}
-              onToggleStar={history.handleToggleStar}
-              onDelete={history.handleDelete}
-            />
-            <AIGenerationPagination
-              page={filters.page ?? 0}
-              totalPages={history.totalPages}
-              onPageChange={history.setPage}
-            />
-          </>
-        )}
-      </div>
+      {!isLoading && generations.length > 0 && (
+        <>
+          <AIGenerationHistoryTable
+            generations={generations}
+            onSelect={setSelected}
+            onToggleStar={history.handleToggleStar}
+            onDelete={history.handleDelete}
+          />
+          <AIGenerationPagination
+            page={filters.page ?? 0}
+            totalPages={history.totalPages}
+            onPageChange={history.setPage}
+          />
+        </>
+      )}
 
       <AIGenerationHistoryDetail
         generation={selected}

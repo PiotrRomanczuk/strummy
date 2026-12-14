@@ -44,3 +44,14 @@ export function exerciseListHref(params: Partial<ExerciseListParams>): string {
   const search = query.toString();
   return search ? `/dashboard/exercises?${search}` : '/dashboard/exercises';
 }
+
+/** How many pages `total` exercises make; an empty library still has the one (empty) first page. */
+export function exercisePageCount(total: number): number {
+  return Math.max(1, Math.ceil(total / EXERCISES_PAGE_SIZE));
+}
+
+/** Where to send a request for a page past the end (a stale link, a deleted last row); null when the page exists. */
+export function outOfRangeExercisesHref(params: ExerciseListParams, total: number): string | null {
+  const pages = exercisePageCount(total);
+  return params.page > pages ? exerciseListHref({ ...params, page: pages }) : null;
+}
