@@ -73,11 +73,14 @@ test.describe('Parent invite', { tag: ['@parent'] }, () => {
     await loginAs('teacher');
     await page.goto(`/dashboard/users/${childId}`);
     const card = page.getByTestId('student-parent');
-    await expect(card.getByRole('button')).toBeEnabled({ timeout: 30_000 });
+    // The invite form sits in a collapsed accordion: open it first.
+    const toggle = card.getByRole('button', { name: /Dodaj|Add/ });
+    await expect(toggle).toBeEnabled({ timeout: 30_000 });
+    await toggle.click();
     await card.getByLabel(/imię i nazwisko rodzica|parent's full name/i).fill(PARENT_NAME);
     await card.getByLabel(/e-mail rodzica|parent's email/i).fill(PARENT_EMAIL);
     invitedAt = Date.now();
-    await card.getByRole('button').click();
+    await card.getByRole('button', { name: /Zaproś|Invite/ }).click();
 
     await expect(card.getByText(PARENT_NAME)).toBeVisible({ timeout: 20_000 });
     await expect(card.getByText(/zaproszony|invited/i)).toBeVisible();

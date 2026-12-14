@@ -35,7 +35,7 @@ describe('AdminBar', () => {
     renderBar('/dashboard/logs');
     expect(screen.getAllByRole('link')).toHaveLength(6);
     expect(screen.getByRole('link', { name: 'Dzienniki' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('combobox')).toHaveValue('/dashboard/logs');
+    expect(screen.getByRole('combobox')).toHaveTextContent('Dzienniki');
   });
 
   it('is hidden on pages with their own navigation', () => {

@@ -61,10 +61,10 @@ export async function processQueuedNotifications(
   try {
     const supabase = createAdminClient();
 
-    // Get pending notifications
+    // Claim due pending notifications: a parallel drain skips claimed rows.
     const { data: rpcData, error: fetchError } = await supabase.rpc(
-      'get_pending_notifications' as never,
-      { batch_size: batchSize } as never
+      'claim_pending_notifications' as never,
+      { p_batch_size: batchSize } as never
     );
     const queuedNotifications = rpcData as QueuedNotification[] | null;
 

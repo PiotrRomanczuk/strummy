@@ -1,139 +1,75 @@
-import { Award, Flame, Sparkles } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { nextStreakBadge, type Achievement } from './student-home.helpers';
-import { eyebrow, HomeCard } from './StudentHomePrimitives';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
-/** "Streak": consecutive practice days and the distance to the next badge. */
-export async function StudentStreakCard({ streak }: { streak: number }) {
+import { nextStreakBadge, STREAK_BADGES, type Achievement } from './student-home.helpers';
+
+type Props = { streak: number; featured: Achievement[]; unlocked: number; total: number };
+
+const EYEBROW =
+  'font-[family-name:var(--mono)] text-[11px] tracking-[.16em] text-[var(--ink-4)] uppercase';
+
+/** One card: the practice streak with its badges, then the achievements closest to done. */
+export async function StudentProgressCard({ streak, featured, unlocked, total }: Props) {
   const t = await getTranslations('StudentHome');
   const { target, remaining } = nextStreakBadge(streak);
-  return (
-    <HomeCard style={{ position: 'relative', overflow: 'hidden' }}>
-      <Flame
-        size={80}
-        strokeWidth={1}
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: -10,
-          right: -10,
-          opacity: 0.5,
-          color: 'var(--gold-dim)',
-          fill: 'var(--gold-tint)',
-        }}
-      />
-      <div style={{ ...eyebrow, color: 'var(--gold-2)' }}>{t('streak')}</div>
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 64,
-          letterSpacing: '-0.03em',
-          lineHeight: 1,
-          marginTop: 6,
-        }}
-      >
-        {streak}
-        <span style={{ fontSize: 22, color: 'var(--ink-4)', marginLeft: 8, fontStyle: 'italic' }}>
-          {t('days', { count: streak })}
-        </span>
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4 }}>
-        {t('nextBadge', { remaining })}{' '}
-        <span style={{ color: 'var(--gold-2)', fontWeight: 500 }}>
-          {t('badgeName', { target })}
-        </span>
-      </div>
-      <div
-        style={{
-          marginTop: 14,
-          height: 4,
-          background: 'var(--rule-2)',
-          borderRadius: 4,
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            width: `${Math.min(100, (streak / target) * 100)}%`,
-            height: '100%',
-            background: 'var(--gold-2)',
-            borderRadius: 4,
-          }}
-        />
-      </div>
-    </HomeCard>
-  );
-}
 
-/** "Achievements": milestones derived from practice, streak and repertoire. */
-export async function StudentAchievementsCard({
-  featured,
-  unlocked,
-  total,
-}: {
-  featured: Achievement[];
-  unlocked: number;
-  total: number;
-}) {
-  const t = await getTranslations('StudentHome');
   return (
-    <HomeCard>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}
-      >
-        <div style={eyebrow}>{t('achievements')}</div>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
+    <Card className="gap-0 p-4">
+      <div className="flex items-center justify-between">
+        <div className={EYEBROW}>{t('streak')}</div>
+        <span className="font-[family-name:var(--mono)] text-[12px] text-[var(--ink-4)]">
+          {t('streakGoal', { target })}
+        </span>
+      </div>
+      <div className="mt-1 font-[family-name:var(--serif)] text-[28px]">
+        {streak}{' '}
+        <span className="text-[16px] text-[var(--ink-4)]">{t('days', { count: streak })}</span>
+      </div>
+      <div className="text-[12.5px] text-[var(--ink-3)]">
+        {t('nextBadge', { remaining })} {t('badgeName', { target })}
+      </div>
+      <ul className="mt-3 flex list-none gap-2 p-0">
+        {STREAK_BADGES.map((b) => (
+          <li
+            key={b}
+            aria-label={t('badgeName', { target: b })}
+            className={cn(
+              'grid size-10 place-items-center rounded-full border-[1.5px] font-[family-name:var(--mono)] text-[11px] font-medium',
+              streak >= b
+                ? 'border-[var(--gold)] bg-[var(--gold-tint)] text-[var(--gold-2)]'
+                : 'border-[var(--rule)] text-[var(--ink-4)]'
+            )}
+          >
+            {b}
+          </li>
+        ))}
+      </ul>
+
+      <hr className="my-4 border-[var(--rule)]" />
+      <div className="flex items-center justify-between">
+        <div className={EYEBROW}>{t('achievements')}</div>
+        <span className="font-[family-name:var(--mono)] text-[12px] text-[var(--ink-4)]">
           {unlocked}/{total}
         </span>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="mt-2 flex flex-col gap-1.5">
         {featured.map((a) => (
-          <div
-            key={a.key}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '32px minmax(0,1fr) auto',
-              gap: 12,
-              alignItems: 'center',
-              opacity: a.isUnlocked ? 1 : 0.65,
-            }}
-          >
-            <div
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
-                background: a.isUnlocked ? 'var(--gold-tint)' : 'var(--rule-2)',
-                display: 'grid',
-                placeItems: 'center',
-                border: a.isUnlocked ? '1px solid var(--gold-dim)' : '1px dashed var(--rule)',
-                color: a.isUnlocked ? 'var(--gold-2)' : 'var(--ink-4)',
-              }}
-            >
-              {a.isUnlocked ? <Award size={14} /> : <Sparkles size={14} />}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>{t(`ach.${a.key}`)}</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-4)' }}>{t(`ach.${a.key}Sub`)}</div>
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: a.isUnlocked ? 'var(--success)' : 'var(--ink-4)',
-              }}
-            >
-              {a.isUnlocked ? t('unlocked') : `${a.progress}/${a.max}`}
-            </div>
+          <div key={a.key} className="flex items-baseline justify-between gap-3 text-[13px]">
+            <span className="min-w-0">{t(`ach.${a.key}`)}</span>
+            {a.isUnlocked ? (
+              <span className="text-[12px] whitespace-nowrap text-[var(--success)]">
+                {t('unlocked')}
+              </span>
+            ) : (
+              <span className="font-[family-name:var(--mono)] text-[12px] whitespace-nowrap text-[var(--ink-4)]">
+                {a.progress}/{a.max}
+              </span>
+            )}
           </div>
         ))}
       </div>
-    </HomeCard>
+    </Card>
   );
 }

@@ -26,7 +26,7 @@ test('Link test student to test teacher', async ({ page }) => {
 
   // Fill in the new student form
   await page.getByPlaceholder('e.g. Emma Johnson').fill('Test Student');
-  await page.getByPlaceholder('student@email.com').fill(process.env.TEST_STUDENT_EMAIL!);
+  await page.getByTestId('student-email-input').fill(process.env.TEST_STUDENT_EMAIL!);
 
   // Submit
   await page.locator('button[type="submit"]').click();

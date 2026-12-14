@@ -27,7 +27,7 @@ export const SongFormSection = ({ id, populated, children }: Props) => {
       className={`ui-form-section ${index > 0 ? 'md:mt-5 md:border-t md:border-border md:pt-5' : ''}`}
       aria-labelledby={`song-section-${id}`}
     >
-      <div className="ui-form-section-head mb-3.5 flex items-center justify-between gap-3">
+      <div className="ui-form-section-head mb-3.5 flex max-md:hidden items-center justify-between gap-3">
         <h2
           id={`song-section-${id}`}
           className="flex items-baseline gap-2 text-[15px] font-semibold"

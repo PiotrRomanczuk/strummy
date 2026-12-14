@@ -99,7 +99,8 @@ import { SongDetail } from '@/components/songs';
 > `SongList/`, `SongForm/`, and `SongDetail/` subdirectories it describes were
 > deleted in the 2026-06-10 v1/v2 cleanup and never rebuilt at these paths.
 > The live song-detail page is `SongDetail.tsx` + `SongHero.tsx` (hero
-> actions: `SongHero.EditLink.tsx`, `SongHero.DeleteButton.tsx`). This doc
+> actions: `SongHero.HeaderActions.tsx` — the "More" menu — and
+> `SongHero.DeleteDialog.tsx`). This doc
 > needs a full pass, not a patch — flagging rather than rewriting it here to
 > stay in scope.
 
