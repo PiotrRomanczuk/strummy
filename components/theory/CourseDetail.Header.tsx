@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { ToneBadge } from '@/components/shared/ToneBadge';
 import { TheoryLevelBadge } from './TheoryLevelBadge';
 
@@ -50,12 +51,10 @@ export function CourseDetailHeader({
               </ToneBadge>
             )}
           </div>
-          <h1 className="font-serif text-[28px] font-normal leading-tight tracking-[-0.02em] sm:text-[34px]">
-            {title}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {description ? `${description} · ${chapters}` : chapters}
-          </p>
+          <ListPageHeader
+            title={title}
+            subtitle={description ? `${description} · ${chapters}` : chapters}
+          />
         </div>
         {isStaff && (
           <div className="flex shrink-0 items-center gap-2">
