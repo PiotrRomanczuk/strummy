@@ -9,6 +9,7 @@ import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHea
 import { FormPreviewPanel } from '@/components/shared/FormPreviewPanel';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { AssignmentAI } from '@/components/assignments/form/AssignmentAI';
+import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
 import { AssignmentCreateExtras } from './AssignmentCreate.Extras';
 import { AssignmentCreateFields } from './AssignmentCreate.Fields';
 import { AssignmentCreatePreview } from './AssignmentCreate.Preview';
@@ -147,10 +148,12 @@ export const AssignmentCreate = ({
                   <AssignmentAI
                     studentName={firstName}
                     studentId={studentIds[0]}
-                    studentLevel="beginner"
+                    studentLevel={lowestLevel(
+                      studentIds.map((id) => students.find((stu) => stu.id === id)?.level)
+                    )}
                     recentSongs={selectedSong ? [selectedSong.title] : []}
                     focusArea={title || selectedSong?.title || ''}
-                    duration="1 week"
+                    duration={timeUntilDue(dueDate)}
                     onAssignmentGenerated={setDescription}
                     disabled={isSaving}
                   />

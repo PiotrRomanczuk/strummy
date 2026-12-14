@@ -50,17 +50,24 @@ describe('lesson-form-data', () => {
             full_name: 'Student Bob',
             email: 'bob@example.com',
             avatar_color: '#c08a3e',
+            skill_level: 'novice',
           },
         ],
         error: null,
       });
 
       const result = await getStudentOptions('admin1', true);
-      expect(mockSelect).toHaveBeenCalledWith('id, full_name, email, avatar_color');
+      expect(mockSelect).toHaveBeenCalledWith('id, full_name, email, avatar_color, skill_level');
       expect(mockEq).toHaveBeenCalledWith('is_student', true);
       expect(mockOrder).toHaveBeenCalledWith('full_name', { ascending: true });
       expect(result).toEqual([
-        { id: 's1', name: 'Student Bob', email: 'bob@example.com', color: '#c08a3e' },
+        {
+          id: 's1',
+          name: 'Student Bob',
+          email: 'bob@example.com',
+          color: '#c08a3e',
+          level: 'novice',
+        },
       ]);
     });
 
@@ -83,8 +90,8 @@ describe('lesson-form-data', () => {
       expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
       expect(mockIn).toHaveBeenCalledWith('id', ['s1', 's2']);
       expect(result).toEqual([
-        { id: 's1', name: 'Student Bob', email: null, color: null },
-        { id: 's2', name: 'Student Alice', email: 'alice@example.com', color: null },
+        { id: 's1', name: 'Student Bob', email: null, color: null, level: null },
+        { id: 's2', name: 'Student Alice', email: 'alice@example.com', color: null, level: null },
       ]);
     });
 
@@ -109,7 +116,7 @@ describe('lesson-form-data', () => {
       });
 
       expect(await getStudentOptions('t1', false)).toEqual([
-        { id: 's1', name: null, email: 'bob@example.com', color: null },
+        { id: 's1', name: null, email: 'bob@example.com', color: null, level: null },
       ]);
     });
 

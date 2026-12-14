@@ -35,7 +35,10 @@ test.describe('Deleted stub routes render not-found', { tag: ['@teacher', '@prod
 
   test('/dashboard/users/invite renders not-found', async ({ page }) => {
     await page.goto('/dashboard/users/invite');
-    await expect(page.getByText('Page not found')).toBeVisible({ timeout: 15_000 });
+    // "invite" is read as a student id, so the student-card not-found view answers (design v2 1e).
+    await expect(page.getByRole('heading', { name: 'No such student' })).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test('/dashboard/lessons/<id>/live renders not-found', async ({ page }) => {
