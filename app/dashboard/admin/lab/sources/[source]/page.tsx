@@ -33,10 +33,9 @@ export default async function LabSourcePage({ params, searchParams }: PageProps)
   if (!source) notFound();
 
   const q = firstParam(query.q);
-  const [t, result] = await Promise.all([
-    getTranslations('Lab'),
-    readSourcePage(source, { q, page: pageParam(query.page) }),
-  ]);
+  // Declared on its own line so the locale-usage check reads its namespace.
+  const t = await getTranslations('Lab');
+  const result = await readSourcePage(source, { q, page: pageParam(query.page) });
 
   return (
     <div className="container mx-auto space-y-6 px-4 py-8">
