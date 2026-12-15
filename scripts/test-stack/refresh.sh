@@ -50,7 +50,7 @@ wipe() {
   # The comment too: pg_restore -n public does not bring it back, and the schema checks
   # compare StrummyTest with production line by line.
   # Default privileges: only what is left after every migration (service_role,
-  # 20261207120000). The restore below adds the source's own on top, and a GRANT
+  # 20261215090000). The restore below adds the source's own on top, and a GRANT
   # never removes one, so anything more here would outlive production dropping it.
   sql -c "drop schema if exists public cascade;
           create schema public authorization postgres;

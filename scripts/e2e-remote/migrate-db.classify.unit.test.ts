@@ -154,7 +154,7 @@ describe('migrate-db.sh classify', () => {
   });
 
   it('lets the default-privileges migration through as it is shipped', () => {
-    const name = '20261207120000_default_privileges_new_tables.sql';
+    const name = '20261215090000_default_privileges_new_tables.sql';
     const sql = readFileSync(join(__dirname, '../../supabase/migrations', name), 'utf8');
     expect(classify({ [name]: sql })[name]).toBe('additive');
   });

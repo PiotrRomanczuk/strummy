@@ -50,7 +50,7 @@
     </p>
 
     <h2>Co zmienia migracja</h2>
-    <p><code>supabase/migrations/20261207120000_default_privileges_new_tables.sql</code>:</p>
+    <p><code>supabase/migrations/20261215090000_default_privileges_new_tables.sql</code>:</p>
     <pre>
 alter default privileges for role postgres in schema public
   revoke all on tables from anon, authenticated;
@@ -164,11 +164,11 @@ grant all on public.t to service_role;</pre>
       </tr>
       <tr>
         <td>
-          Baza osiągalna, brak wpisu <code>20261207120000</code> w
+          Baza osiągalna, brak wpisu <code>20261215090000</code> w
           <code>strummy_ops.applied_migrations</code>
         </td>
         <td>
-          7 pominiętych, tytuł „skipped: migration 20261207120000 is not applied to this database” i
+          7 pominiętych, tytuł „skipped: migration 20261215090000 is not applied to this database” i
           ostrzeżenie w logu
         </td>
       </tr>
@@ -211,7 +211,7 @@ rollback;</pre>
       <li>
         Zastosuj migrację (<code
           >… psql -U postgres -d postgres --single-transaction &lt;
-          supabase/migrations/20261207120000_default_privileges_new_tables.sql</code
+          supabase/migrations/20261215090000_default_privileges_new_tables.sql</code
         >) i powtórz 1–2: wpis <code>public | r</code> = <code>{service_role=arwd/postgres}</code>;
         w próbie anon i authenticated <code>f</code>, service_role <code>t</code>.
       </li>
@@ -227,7 +227,7 @@ rollback;</pre>
       <li>
         <code
           >bash scripts/e2e-remote/migrate-db.sh classify
-          supabase/migrations/20261207120000_default_privileges_new_tables.sql</code
+          supabase/migrations/20261215090000_default_privileges_new_tables.sql</code
         >
         → <code>additive</code>.
       </li>

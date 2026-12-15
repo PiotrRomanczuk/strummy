@@ -1,6 +1,6 @@
 /**
  * Default privileges for new objects in `public` (migration
- * `20261207120000_default_privileges_new_tables.sql`).
+ * `20261215090000_default_privileges_new_tables.sql`).
  *
  * A table, view or sequence that `postgres` — the role migrate-db.sh applies
  * migrations as — creates in `public` gets nothing for anon or authenticated
@@ -20,7 +20,7 @@
 
 import { isMigrationApplied, querySync, readRlsDbUrl } from '../catalog';
 
-const MIGRATION = '20261207120000';
+const MIGRATION = '20261215090000';
 
 type DefaultAclRow = { scope: string; objtype: string; grantee: string; privilege: string };
 

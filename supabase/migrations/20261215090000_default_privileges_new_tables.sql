@@ -1,5 +1,6 @@
--- 2026-12-07 — New tables and sequences in `public` start with no privileges
--- for anon and authenticated.
+-- 2026-12-07 (renamed 2026-12-15 so it runs after dev's later migrations)
+-- New tables and sequences in `public` start with no privileges for anon
+-- and authenticated.
 --
 -- Why: the baseline (00000000000000_baseline.sql, last statements) carries the
 -- platform's default privileges: every table or view that `postgres` (the role
