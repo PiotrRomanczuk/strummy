@@ -65,6 +65,11 @@ describe('getPageTitleId', () => {
   it('titles pages that are not menu items', () => {
     expect(getPageTitleId('/dashboard/notifications', STUDENT)).toBe('notifications');
     expect(getPageTitleId('/dashboard/settings', STUDENT)).toBe('settings');
+    // #3755: these read just "Strummy" before.
+    expect(getPageTitleId('/dashboard/billing', TEACHER)).toBe('billing');
+    expect(getPageTitleId('/dashboard/tasks', TEACHER)).toBe('tasks');
+    expect(getPageTitleId('/dashboard/calendar', STUDENT)).toBe('calendar');
+    expect(getPageTitleId('/dashboard/practice', TEACHER)).toBe('practice');
   });
 
   it('returns null for unknown paths', () => {

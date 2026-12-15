@@ -26,10 +26,20 @@ export function getMobileNav(roles: RoleFlags): MobileNavModel {
   return { primary, more, allPaths: items.map((item) => item.path) };
 }
 
-/** Pages that are not menu items but still deserve a title in the phone top bar. */
+/**
+ * Pages that are not a menu item for every role but still deserve a title in
+ * the phone top bar; before #3755 these read just "Strummy".
+ */
 const EXTRA_TITLES: ReadonlyArray<{ path: string; id: string }> = [
   { path: '/dashboard/notifications', id: 'notifications' },
   { path: '/dashboard/settings', id: 'settings' },
+  { path: '/dashboard/billing', id: 'billing' },
+  { path: '/dashboard/tasks', id: 'tasks' },
+  { path: '/dashboard/theory', id: 'theory' },
+  { path: '/dashboard/practice', id: 'practice' },
+  { path: '/dashboard/calendar', id: 'calendar' },
+  { path: '/dashboard/admin/debug', id: 'debug' },
+  { path: '/dashboard/admin/prompts', id: 'prompts' },
 ];
 
 /** Nav-namespace key for the current page, or null when nothing matches. */

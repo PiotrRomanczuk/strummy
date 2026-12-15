@@ -121,7 +121,7 @@ export const LessonForm = ({
         : t('scheduleLesson');
 
   return (
-    <div className="min-h-full bg-[var(--ivory)] pb-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-10 md:pt-7 md:pb-[120px]">
+    <div className="min-h-full bg-[var(--ivory)] px-4 pt-4 pb-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-10 md:pt-7 md:pb-[120px]">
       <FormPageHeader
         crumbLabel={t('title')}
         crumbHref="/dashboard/lessons"

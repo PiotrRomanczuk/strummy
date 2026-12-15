@@ -8,11 +8,26 @@
     "english": "English",
     "polish": "Polski"
   },
+  "NavShort": {
+    "home": "Home",
+    "my-lessons": "Lessons",
+    "my-assignments": "Homework",
+    "repertoire": "Repertoire",
+    "my-skills": "Skills",
+    "my-songs": "Songs",
+    "my-stats": "Stats",
+    "practice": "Practice",
+    "students": "Students"
+  },
   "Nav": {
     "skipToContent": "Skip to content",
     "home": "Dashboard",
     "notifications": "Notifications",
     "settings": "Settings",
+    "billing": "Billing",
+    "tasks": "Tasks",
+    "debug": "Debug",
+    "prompts": "AI prompts",
     "lessons": "Lessons",
     "songs": "Songs",
     "exercises": "Exercises",
