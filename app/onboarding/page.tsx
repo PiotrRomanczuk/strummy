@@ -8,6 +8,7 @@ import { OnboardingBoundary } from '@/components/onboarding/OnboardingBoundary';
 import { OnboardingPending } from '@/components/onboarding/OnboardingPending';
 import { isSkillLevel } from '@/components/onboarding/onboarding.helpers';
 import { createClient } from '@/lib/supabase/server';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 import type { OnboardingRole, SkillLevel } from '@/types/onboarding';
 
 const geist = Geist({
@@ -77,6 +78,11 @@ export default async function OnboardingPage() {
 
   if (!user) {
     redirect('/sign-in');
+  }
+  // An invitee who left before choosing a password sets it first, so the
+  // rail's "Password ✓" is true and the account survives the session (#3732).
+  if (isPasswordPending(user)) {
+    redirect('/accept-invitation');
   }
 
   // `profiles.id` is an independent PK from `auth.uid()` since the July 27

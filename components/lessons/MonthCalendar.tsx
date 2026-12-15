@@ -57,6 +57,7 @@ export async function MonthCalendar({
           weekdays={t.raw('weekdays') as string[]}
           showStudent={showStudent}
           lessonFallback={t('lessonFallback')}
+          locale={locale}
           moreLabel={(count) => t('moreCount', { count })}
         />
         <MonthCalendarLegend showAwaiting={showStudent} />

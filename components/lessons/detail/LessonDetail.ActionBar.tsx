@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { ArrowLeft, History, Pencil } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { RevisionHistoryModal } from '@/components/history/RevisionHistoryModal';
 import type { LessonDetail, LessonHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { LessonDeleteButton } from './LessonDetail.DeleteButton';
+import { LessonHistoryButton } from './history/LessonDetail.HistoryButton';
 import { lessonGhostButtonClass } from './lesson-detail.styles';
 
 /** Claude Design action row above the lesson hero: back link left, actions right. */
@@ -25,16 +25,7 @@ export const LessonActionBar = async ({
       </Link>
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
-          {history.length > 0 && (
-            <RevisionHistoryModal
-              history={history}
-              triggerButton={
-                <button type="button" className={lessonGhostButtonClass}>
-                  <History size={12} strokeWidth={1.6} aria-hidden="true" /> {t('historyButton')}
-                </button>
-              }
-            />
-          )}
+          {history.length > 0 && <LessonHistoryButton history={history} />}
           <Link href={`/dashboard/lessons/${lesson.id}/edit`} className={lessonGhostButtonClass}>
             <Pencil size={12} strokeWidth={1.6} aria-hidden="true" /> {t('editShort')}
           </Link>

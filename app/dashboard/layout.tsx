@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createClient } from '@/lib/supabase/server';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 import { Sidebar, getRoleLabel } from '@/components/dashboard/sidebar';
 import { MobileNav } from '@/components/dashboard/mobile-nav';
 import { Topbar } from '@/components/dashboard/topbar';
@@ -17,6 +18,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard');
+  }
+  // An invitee who never chose a password could not sign in again once this
+  // session ends (#3732).
+  if (isPasswordPending(user)) {
+    redirect('/accept-invitation');
   }
 
   // Onboarding gate: a user with no role hasn't finished onboarding. The

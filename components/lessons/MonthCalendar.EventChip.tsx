@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { format } from 'date-fns';
-
 import type { LessonRow } from '@/lib/services/lessons-queries';
 import { cn } from '@/lib/utils';
+import { formatLessonClockShort } from './lesson-format.helpers';
 
 // Design v2 dots, the same tones as the lessons list (design tokens, no Tailwind palette).
 export const STATUS_DOT: Record<string, string> = {
@@ -25,16 +24,19 @@ export const EventChip = ({
   showStudent,
   lessonFallback,
   isAwaiting = false,
+  locale = 'en',
 }: {
   lesson: LessonRow;
   showStudent: boolean;
   lessonFallback: string;
   isAwaiting?: boolean;
+  /** Same clock as the lessons list: "4:34p" in English, "16:34" elsewhere (#3749). */
+  locale?: string;
 }) => {
   const label = showStudent
     ? (lesson.studentName ?? lesson.studentEmail ?? lessonFallback)
     : (lesson.title ?? lessonFallback);
-  const time = format(new Date(lesson.scheduledAt), 'HH:mm');
+  const time = formatLessonClockShort(lesson.scheduledAt, locale);
   const isCancelled = lesson.status.toLowerCase() === 'cancelled';
   return (
     <Link

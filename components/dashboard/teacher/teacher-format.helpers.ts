@@ -81,8 +81,17 @@ export const summariseActiveLessons = (
   };
 };
 
-/** Index of the nearest lesson that has not started and is not cancelled; -1 if none. */
+const isCompletedStatus = (status: string): boolean => /^completed$/i.test(status.trim());
+
+/**
+ * Index of the nearest lesson that has not started and is neither cancelled
+ * nor already marked completed (#3749: a lesson completed early still got
+ * "Prep"); -1 if none.
+ */
 export const nextLessonIndex = (lessons: Timed[], now: Date): number =>
   lessons.findIndex(
-    (l) => !isCancelledStatus(l.status) && new Date(l.scheduledAt).getTime() >= now.getTime()
+    (l) =>
+      !isCancelledStatus(l.status) &&
+      !isCompletedStatus(l.status) &&
+      new Date(l.scheduledAt).getTime() >= now.getTime()
   );

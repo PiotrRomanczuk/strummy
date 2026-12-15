@@ -7,6 +7,7 @@ import { getSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { ResetPasswordSchema } from '@/schemas/AuthSchema';
 import { translateAuthError, translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { authLogger } from '@/lib/logger';
+import { PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
 
 type Field = 'password' | 'confirmPassword';
 
@@ -68,7 +69,10 @@ export function useResetPassword(onSuccess?: () => void) {
     if (!ResetPasswordSchema.safeParse({ password, confirmPassword }).success) return;
     setIsSaving(true);
     setError(null);
-    const { error: updateError } = await getSupabaseBrowserClient().auth.updateUser({ password });
+    const { error: updateError } = await getSupabaseBrowserClient().auth.updateUser({
+      password,
+      data: PASSWORD_PENDING_CLEARED,
+    });
     setIsSaving(false);
     if (updateError) {
       setError(translateAuthError(t, updateError.message, logUnknown, 'resetSaveFailed'));

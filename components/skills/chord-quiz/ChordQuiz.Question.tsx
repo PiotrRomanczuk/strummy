@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -43,6 +43,10 @@ export function ChordQuizQuestion({
   onNext,
 }: ChordQuizQuestionProps) {
   const t = useTranslations('Skills');
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (revealed) feedbackRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [revealed]);
   const correct = question.voicing.name;
   const isRight = selected === correct;
 
@@ -128,9 +132,12 @@ export function ChordQuizQuestion({
         {revealed && (
           <div className="mt-1.5 flex flex-col gap-2.5">
             <p
+              ref={feedbackRef}
               role="status"
               className={cn(
-                'text-[15px] font-medium',
+                // On a phone "next" is pinned above the bottom nav and covered
+                // the last answers (#3740): scroll the verdict clear of it.
+                'scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] text-[15px] font-medium',
                 isRight ? 'text-[var(--success)]' : 'text-[var(--danger)]'
               )}
             >
@@ -145,6 +152,8 @@ export function ChordQuizQuestion({
                   : t('questionNextButton')}
               </Button>
             </div>
+            {/* Room under the content for the pinned bar, so nothing stays under it. */}
+            <div aria-hidden="true" data-testid="quiz-bar-spacer" className="h-20 md:hidden" />
           </div>
         )}
       </div>
