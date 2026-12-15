@@ -51,6 +51,14 @@ describe('MobileNav', () => {
     expect(labels).toEqual(['Dashboard', 'My Lessons', 'My Assignments', 'My Repertoire']);
   });
 
+  it('shows short labels that fit a phone slot (#3755)', () => {
+    renderNav(STUDENT);
+    const text = within(screen.getByTestId('mobile-nav'))
+      .getAllByRole('link')
+      .map((a) => a.textContent);
+    expect(text).toEqual(['Home', 'Lessons', 'Homework', 'Repertoire']);
+  });
+
   it('marks the active item from the path', () => {
     mockUsePathname.mockReturnValue('/dashboard/songs/9');
     renderNav(TEACHER);

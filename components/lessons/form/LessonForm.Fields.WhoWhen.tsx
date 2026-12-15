@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
-import { StudentPillPicker } from '@/components/shared/StudentPillPicker';
+import { StudentPillPicker } from '@/components/shared/student-pill-picker';
 import { FormAvatar } from '@/components/shared/FormAvatar';
 import type { StudentOption } from '@/lib/services/lesson-form-data';
 import { LessonFormSegmented } from './LessonForm.Segmented';

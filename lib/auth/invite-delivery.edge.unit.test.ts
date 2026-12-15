@@ -88,7 +88,10 @@ describe('dispatchInvite', () => {
   it('a password link goes through the reset mail only and carries no metadata', async () => {
     const admin = adminClient();
 
-    await dispatchInvite(admin.client, ADDRESS, 'password-link', BASE_URL, { inviter_name: 'A' });
+    await dispatchInvite(admin.client, ADDRESS, 'password-link', BASE_URL, {
+      inviter_name: 'A',
+      password_pending: true,
+    });
 
     expect(admin.resetPasswordForEmail).toHaveBeenCalledWith(ADDRESS, {
       redirectTo: `${BASE_URL}/accept-invitation`,

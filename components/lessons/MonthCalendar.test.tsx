@@ -37,13 +37,14 @@ const render = (lessons: LessonRow[], showStudent = true) =>
   );
 
 describe('MonthCalendar', () => {
+  // English uses the lessons list's clock, "3:00p" (#3749).
   it('shows time and student name to staff, the title to a student', async () => {
     const l = lesson('a', '2026-12-09T15:00:00');
     await render([l]);
-    expect(screen.getByTestId('calendar-chip')).toHaveTextContent('15:00 Anna Kowalska');
+    expect(screen.getByTestId('calendar-chip')).toHaveTextContent('3:00p Anna Kowalska');
     document.body.innerHTML = '';
     await render([l], false);
-    expect(screen.getByTestId('calendar-chip')).toHaveTextContent('15:00 Nothing Else Matters');
+    expect(screen.getByTestId('calendar-chip')).toHaveTextContent('3:00p Nothing Else Matters');
   });
 
   it('shows three chips a day and "+N more"', async () => {

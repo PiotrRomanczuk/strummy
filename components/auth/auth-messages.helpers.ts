@@ -27,7 +27,8 @@ const EXACT: Record<string, string> = {
 };
 
 const WITH_MINUTES: [RegExp, string][] = [
-  [/^Too many \w+ attempts\. Please try again in (\d+) minutes?\.$/, 'errorRateLimited'],
+  // Operation names have spaces and hyphens: "password reset", "sign-up" (#3733).
+  [/^Too many [\w -]+ attempts\. Please try again in (\d+) minutes?\.$/, 'errorRateLimited'],
   [/^Account temporarily locked .* Try again in (\d+) minutes?\.$/, 'errorLocked'],
 ];
 

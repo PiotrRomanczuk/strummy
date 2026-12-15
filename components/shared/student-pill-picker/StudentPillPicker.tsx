@@ -3,7 +3,8 @@
 import { useState, type CSSProperties } from 'react';
 
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
-import { formStyles } from './form.styles';
+import { formStyles } from '../form.styles';
+import { pillLabel } from './student-pill.helpers';
 
 export type PillStudent = {
   id: string;
@@ -41,9 +42,6 @@ const pillStyle = (isActive: boolean): CSSProperties => ({
   color: 'var(--ink)',
   fontFamily: 'var(--sans)',
 });
-
-const firstName = (s: PillStudent): string =>
-  (s.name?.trim().split(/\s+/)[0] || s.email || '?').toString();
 
 /**
  * Claude Design student picker: avatar pills, gold when chosen. Works for one
@@ -98,7 +96,7 @@ export const StudentPillPicker = ({
               style={pillStyle(isActive)}
             >
               <StudentInitials name={s.name} email={s.email} color={s.color} size={22} />
-              <span>{firstName(s)}</span>
+              <span>{pillLabel(s, students)}</span>
             </button>
           );
         })}

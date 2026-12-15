@@ -54,7 +54,7 @@ export const StudentFieldsSchedule = ({ values, onChange }: StudentSectionProps)
             className={monoInputClass}
           />
         </StudentField>
-        <StudentField label={t('fieldsScheduleDurationLabel')}>
+        <StudentField label={t('fieldsScheduleDurationLabel')} isGroup>
           <StudentSegmented
             columnsClass="grid-cols-3"
             value={values.lessonDuration}

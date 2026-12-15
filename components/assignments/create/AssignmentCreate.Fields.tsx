@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { StudentPillPicker } from '@/components/shared/StudentPillPicker';
+import { StudentPillPicker } from '@/components/shared/student-pill-picker';
 import { SongSelect } from '@/components/songs/song-picker';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { cn } from '@/lib/utils';

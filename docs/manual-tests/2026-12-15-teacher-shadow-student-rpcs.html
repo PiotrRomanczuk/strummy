@@ -1,0 +1,18 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>2026-12-15 — nauczyciel usuwa i zaprasza swojego ucznia-cienia</title>
+<body style="font-family:system-ui;max-width:760px;margin:2rem auto;line-height:1.5">
+<h1>Nauczyciel usuwa i zaprasza swojego ucznia-cienia (#3730, #3731)</h1>
+<p><strong>Data</strong>: 2026-12-15 · gałąź <code>fix/shadow-delete-teacher</code> · baza StrummyDevelopment</p>
+<h2>Co było</h2>
+<ul><li>„Delete profile” na karcie ucznia bez konta pokazywał sukces, a profil zostawał (RLS pozwala usuwać profile tylko adminowi, akcja nie sprawdzała liczby wierszy).</li>
+<li>„Invite” ucznia dodanego bez e-maila: zapis adresu był cichym no-opem, potem błąd „Set an invite email…”.</li></ul>
+<h2>Co jest</h2>
+<p>Dwie funkcje SECURITY DEFINER: <code>teacher_set_shadow_invite_email</code> i <code>teacher_delete_shadow_student</code>. Sprawdzają „mój uczeń” (aktywny link), że profil jest niezajęty (cień), a usunięcie dodatkowo, że ucznia nie uczy inny nauczyciel. Gdy nic się nie zmieniło — błąd zamiast sukcesu.</p>
+<h2>Jak sprawdzić ręcznie</h2>
+<ol><li>Jako <code>teacher@dev.local</code>: Students → Add student bez e-maila.</li>
+<li>Karta ucznia → Invite → wpisz adres → zaproszenie wysłane (Mailpit dev :55324), adres zapisany.</li>
+<li>Dodaj drugiego ucznia bez e-maila → More → Delete profile → uczeń znika z listy i po odświeżeniu nie wraca.</li>
+<li>Jako inny nauczyciel otwórz URL tego ucznia i spróbuj usunąć → błąd, profil zostaje.</li></ol>
+<h2>Testy automatyczne</h2>
+<ul><li><code>npm run test:rls -- app/dashboard/shadow-and-invite.rls.test.ts</code> — 9/9 (3 nowe: zapis adresu, usunięcie własnego/odmowa obcemu, odmowa dla ucznia wspólnego).</li>
+<li><code>npx jest app/actions/__tests__/dashboard-actions.test.ts</code> i testy karty ucznia — 187/187.</li></ul>
+</body></html>

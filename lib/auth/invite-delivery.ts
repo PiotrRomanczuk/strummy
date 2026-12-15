@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
+import type { InviteMetadata } from '@/lib/auth/invite-metadata';
 import type { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 
@@ -58,7 +59,7 @@ export async function dispatchInvite(
   address: string,
   delivery: InviteDelivery,
   baseUrl: string,
-  metadata?: Record<string, string>
+  metadata?: InviteMetadata
 ): Promise<{ message: string } | null> {
   const redirectTo = `${baseUrl}/accept-invitation`;
   const { error } =

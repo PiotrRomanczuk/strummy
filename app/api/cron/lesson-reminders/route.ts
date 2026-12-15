@@ -22,6 +22,7 @@ import { reminderWindow } from '@/lib/notifications/reminder-window';
 // succeeded,failed} to the home-ops console. Init happens once in
 // instrumentation.ts; no-op when INGEST_URL/INGEST_TOKEN aren't set.
 import * as hops from '@/lib/observability/home-ops-log.mjs';
+import { formatLongDate, formatTime, recipientLocale } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
         notes,
         student_id,
         teacher_id,
-        student_profile:profiles!lessons_student_id_fkey(id, email, full_name),
+        student_profile:profiles!lessons_student_id_fkey(id, email, full_name, locale),
         teacher_profile:profiles!lessons_teacher_id_fkey(id, email, full_name)
       `
       )
@@ -91,17 +92,10 @@ export async function GET(request: Request) {
     for (const lesson of lessons) {
       try {
         const lessonDate = new Date(lesson.scheduled_at);
-        const lessonDateFormatted = lessonDate.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
-        const lessonTime = lessonDate.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        });
+        // The reader's language, Warsaw time (#3739).
+        const locale = recipientLocale(lesson.student_profile?.locale);
+        const lessonDateFormatted = formatLongDate(lessonDate, locale);
+        const lessonTime = formatTime(lessonDate, locale);
 
         await queueNotification({
           type: 'lesson_reminder_24h',

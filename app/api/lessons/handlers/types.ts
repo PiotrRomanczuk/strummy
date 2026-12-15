@@ -6,6 +6,8 @@ export interface LessonQueryParams {
   sortOrder?: 'asc' | 'desc';
   page?: number;
   limit?: number;
+  /** API-key callers: only lessons this profile teaches or takes (apiReadClient). */
+  ownerScope?: string | null;
 }
 
 export interface LessonError {

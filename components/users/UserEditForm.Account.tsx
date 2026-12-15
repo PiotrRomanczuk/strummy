@@ -98,7 +98,7 @@ export const UserEditFormAccount = ({
       </div>
       <div className="flex flex-col gap-4">
         {canManageAccount && (
-          <StudentField label={t('accountRolesLabel')} hint={t('accountRolesHint')}>
+          <StudentField label={t('accountRolesLabel')} hint={t('accountRolesHint')} isGroup>
             <div className="flex flex-wrap gap-x-6 gap-y-1">
               <RoleCheckbox label={tRoles('admin')} checked={isAdmin} onChange={onIsAdmin} />
               <RoleCheckbox label={tRoles('teacher')} checked={isTeacher} onChange={onIsTeacher} />
@@ -124,8 +124,9 @@ export const UserEditFormAccount = ({
               </Select>
             </StudentField>
           )}
+          {/* A group, not a <label>: the switch has its own label inside (#1574 review). */}
           {canManageAccount && (
-            <StudentField label={t('accountLabel')}>
+            <StudentField label={t('accountLabel')} isGroup>
               <Label className="min-h-11 cursor-pointer gap-2.5 font-normal leading-normal md:min-h-[38px]">
                 <Switch
                   checked={isActive}

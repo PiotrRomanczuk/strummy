@@ -73,10 +73,35 @@ export async function recordOrphanDocument(
   document: { id: number; number: string | null }
 ): Promise<void> {
   const message = `inFakt id ${document.id}, number ${document.number ?? '?'}`;
+  await holdWithError(admin, purchaseId, 'orphan_document', message);
+}
+
+/**
+ * The create request got no clear answer: it timed out, the connection broke,
+ * or inFakt answered 5xx or an unreadable body. inFakt may have issued the
+ * document anyway (OpenProject #3741: a "Ponów" after a 15 s timeout made a
+ * second invoice). The sale stays `issuing`, without "Ponów", until someone
+ * checks inFakt.
+ */
+export async function recordUnknownDocument(
+  admin: Admin,
+  purchaseId: string,
+  reason: string
+): Promise<void> {
+  await holdWithError(admin, purchaseId, 'unknown_document', reason);
+}
+
+async function holdWithError(
+  admin: Admin,
+  purchaseId: string,
+  code: 'orphan_document' | 'unknown_document',
+  message: string
+): Promise<void> {
   const { error } = await admin
     .from('package_purchases')
-    .update({ invoice_error: encodeInvoiceError('orphan_document', message) })
+    .update({ invoice_error: encodeInvoiceError(code, message) })
     .eq('id', purchaseId)
     .in('invoice_status', [...HELD]);
-  if (error) log.error('Failed to record an orphan inFakt document', { error, purchaseId });
+  if (error)
+    log.error('Failed to hold a sale for a manual inFakt check', { error, purchaseId, code });
 }

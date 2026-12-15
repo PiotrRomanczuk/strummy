@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { maskShadowEmail } from '@/lib/auth/shadow-email';
 
 export type StudentProfile = {
   id: string;
@@ -82,7 +83,8 @@ export async function getStudentProfile(studentId: string): Promise<StudentProfi
   return {
     id: data.id as string,
     fullName: (data.full_name as string) ?? null,
-    email: (data.email as string) ?? null,
+    // An internal shadow_…@placeholder.com address is not the student's (#3754).
+    email: maskShadowEmail(data.email as string | null),
     createdAt: (data.created_at as string) ?? null,
     isShadow: (data.is_shadow as boolean) ?? false,
     inviteEmail: (data.invite_email as string) ?? null,

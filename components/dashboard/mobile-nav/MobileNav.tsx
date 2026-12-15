@@ -16,6 +16,7 @@ import {
   showsPrimaryAction,
   type MobileNavModel,
 } from './mobile-nav.helpers';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 interface MobileNavProps {
   roles: RoleFlags;
@@ -26,7 +27,7 @@ interface MobileNavProps {
 }
 
 const slotClass =
-  'relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] focus-visible:ring-2 focus-visible:ring-[var(--gold)] focus-visible:outline-none';
+  'relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] min-[360px]:text-[11px] focus-visible:ring-2 focus-visible:ring-[var(--gold)] focus-visible:outline-none';
 
 function GoldMark() {
   return (
@@ -45,6 +46,9 @@ function MobileNavItem({
   isActive: boolean;
 }) {
   const tNav = useTranslations('Nav');
+  // A slot is ~59 px at 320: "My Lessons" was cut to "My Less…" (#3755).
+  const tShort = useTranslations('NavShort');
+  const label = tShort.has(item.id) ? tShort(item.id) : tNav(item.id);
   return (
     <Link
       prefetch={false}
@@ -56,7 +60,7 @@ function MobileNavItem({
     >
       {active && <GoldMark />}
       <item.icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
-      <span className="max-w-full truncate px-1">{tNav(item.id)}</span>
+      <span className="max-w-full truncate px-0.5">{label}</span>
     </Link>
   );
 }
@@ -113,7 +117,11 @@ function MobileNavMoreButton({
 export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }: MobileNavProps) {
   const t = useTranslations('Sidebar');
   const pathname = usePathname();
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isMoreOpenState, setIsMoreOpen] = useState(false);
+  // The bar is md:hidden; a sheet left open while the window grows would
+  // cover the desktop page with nothing to close it from (#3755).
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const isMoreOpen = isMoreOpenState && !isDesktop;
   const { primary, more, allPaths } = useMemo(() => getMobileNav(roles), [roles]);
   const isMoreActive =
     isMoreOpen ||
