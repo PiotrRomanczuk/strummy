@@ -3,32 +3,19 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-const noteTextStyle: React.CSSProperties = {
-  fontFamily: 'var(--sans)',
-  fontSize: 12,
-  color: 'var(--ink-4)',
-  marginTop: 4,
-  whiteSpace: 'pre-wrap',
-};
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
-const smallActionStyle: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  letterSpacing: '.08em',
-  color: 'var(--gold-2)',
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  marginTop: 4,
-  cursor: 'pointer',
-};
+const SMALL_ACTION = 'mt-1 h-auto p-0 max-md:min-h-0 max-md:min-w-0';
 
 /** The read path — what a student sees. Renders nothing when there is no note. */
 export const SkillNoteText = ({ note }: { note: string | null | undefined }) => {
   if (!note) return null;
   return (
-    <div style={noteTextStyle} data-testid="skill-note-text">
+    <div
+      className="mt-1 text-xs whitespace-pre-wrap text-[var(--ink-3)]"
+      data-testid="skill-note-text"
+    >
       {note}
     </div>
   );
@@ -58,13 +45,15 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
     return (
       <>
         <SkillNoteText note={note} />
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           // Qualified with the skill name for the same reason the status select
           // is: a level renders 20+ rows, and twenty identical "Add note"
           // buttons tell a screen-reader user nothing about which skill.
           aria-label={`${note ? t('skillNoteEdit') : t('skillNoteAdd')}: ${skillName}`}
-          style={smallActionStyle}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => {
             setDraft(note ?? '');
@@ -72,14 +61,14 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           }}
         >
           {note ? t('skillNoteEdit') : t('skillNoteAdd')}
-        </button>
+        </Button>
       </>
     );
   }
 
   return (
-    <div style={{ marginTop: 6 }} data-testid="skill-note-editor">
-      <textarea
+    <div className="mt-1.5" data-testid="skill-note-editor">
+      <Textarea
         aria-label={`${t('skillNoteLabel')}: ${skillName}`}
         value={draft}
         maxLength={1000}
@@ -87,23 +76,15 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
         disabled={isSaving}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={t('skillNotePlaceholder')}
-        style={{
-          width: '100%',
-          fontFamily: 'var(--sans)',
-          fontSize: 12,
-          color: 'var(--ink-2)',
-          background: 'var(--card)',
-          border: '1px solid var(--rule)',
-          borderRadius: 6,
-          padding: '6px 8px',
-          resize: 'vertical',
-        }}
+        className="min-h-0 resize-y"
       />
-      <div style={{ display: 'flex', gap: 12 }}>
-        <button
+      <div className="flex gap-3">
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           aria-label={`${t('skillNoteSave')}: ${skillName}`}
-          style={smallActionStyle}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => {
             onSave(draft);
@@ -111,16 +92,18 @@ export const SkillNoteEditor = ({ skillName, note, isSaving, onSave }: EditorPro
           }}
         >
           {t('skillNoteSave')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           aria-label={`${t('skillNoteCancel')}: ${skillName}`}
-          style={{ ...smallActionStyle, color: 'var(--ink-4)' }}
+          className={SMALL_ACTION}
           disabled={isSaving}
           onClick={() => setIsOpen(false)}
         >
           {t('skillNoteCancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );

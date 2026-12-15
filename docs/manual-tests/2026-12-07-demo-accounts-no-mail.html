@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Konta demo bez poczty — test ręczny</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem}code,pre{background:#f2f2f4;border-radius:4px;padding:.1rem .3rem}pre{padding:.7rem}</style></head>
+<body>
+<h1>Konta demo i deweloperskie nie dostają maili z potoku powiadomień</h1>
+<p><em>2026-12-07 · reguła 29 standardów backendu · bez przeglądarki</em></p>
+<h2>Co zrobiono</h2>
+<ul>
+<li><code>lib/email/recipient.ts</code> — jedyne miejsce, które decyduje, czy profil dostaje mail: oprócz cieni bez zaproszenia odrzuca teraz konta z <code>is_development = true</code> (kohorta demo <code>*@strummy.app</code>). Nowa funkcja <code>undeliverableReason</code> podaje powód do logu.</li>
+<li>Obie ścieżki wysyłki (<code>sendNotification</code> i ponowienia w <code>notification-queue-processor</code>) pobierają <code>is_development</code> i zapisują w <code>notification_log</code> status <code>skipped</code> z powodem <code>skipped_demo…</code>. Powiadomienie w aplikacji nadal powstaje.</li>
+</ul>
+<h2>Jak przetestować (dev, poczta testowa)</h2>
+<ol>
+<li>Zakolejkuj przypomnienie dla konta demo (np. lekcja jutro dla <code>zosia@strummy.app</code> na stosie dev) i wywołaj <code>/api/cron/lesson-reminders</code>, potem <code>/api/cron/process-notification-queue</code>.</li>
+<li><pre>select status, error_message from notification_log order by created_at desc limit 5;</pre>Oczekiwane: <code>skipped</code>, <code>skipped_demo: development/demo account</code>; w skrzynce testowej brak maila.</li>
+<li>To samo dla konta roli dev (<code>*@dev.local</code>, <code>is_development=false</code>) — mail idzie jak dotąd.</li>
+</ol>
+<h2>Testy automatyczne</h2>
+<p><code>lib/email/recipient.test.ts</code> (5 przypadków: konto zwykłe, cień zaproszony/niezaproszony, adres zastępczy, konto demo) + pełne <code>npm test</code>.</p>
+</body></html>

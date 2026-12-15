@@ -92,20 +92,15 @@ export const LessonDetail = async ({
           isStudentView={viewerIsStudent}
           library={library}
           transcript={showTranscript ? transcript : null}
-        />
-        {showSummary && (
-          <div className="mt-4 px-4">
-            <LessonSummaryCard {...summaryProps} />
-          </div>
-        )}
+          history={history}
+          continuity={continuity}
+          counterpartFirstName={counterpartFirstName}
+        >
+          {showSummary && <LessonSummaryCard {...summaryProps} />}
+        </LessonDetailMobile>
       </div>
       <div className="hidden md:block">
-        <LessonActionBar
-          lesson={lesson}
-          canEdit={canEdit}
-          history={history}
-          counterpartDisplay={counterpartDisplay}
-        />
+        <LessonActionBar lesson={lesson} canEdit={canEdit} history={history} />
         <LessonHero
           lesson={lesson}
           counterpartDisplay={counterpartDisplay}
@@ -133,6 +128,7 @@ export const LessonDetail = async ({
               lesson={lesson}
               studentDisplay={studentDisplay}
               counterpartFirstName={counterpartFirstName}
+              canLinkStudent={canEdit}
             />
             <LessonAssignmentsCard
               assignments={assignments}

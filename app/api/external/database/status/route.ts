@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbRouter } from '@/lib/api/database-router';
 import { db, unifiedDB } from '@/lib/api/unified-db';
-import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { withApiAuth, type WithApiAuthOptions } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 /**
@@ -10,11 +10,14 @@ import { logger } from '@/lib/logger';
  * Provides information about the current database connection
  * and tests connectivity to both local and remote endpoints.
  *
- * Requires bearer token authentication via API key.
+ * Admin only (API key or cookie session): it reports connection details and
+ * table counts across the whole database.
  */
 
+const ADMIN_ONLY: WithApiAuthOptions = { allowApiKey: true, requiredRole: 'admin' };
+
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, { allowApiKey: true }, async () => {
+  return withApiAuth(request, ADMIN_ONLY, async () => {
     try {
       const dbInfo = unifiedDB.getDatabaseInfo();
 
@@ -73,7 +76,7 @@ export async function GET(request: NextRequest) {
 
 // Demo accounts may call it: both actions only reconnect and read, no data is written.
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, { allowApiKey: true, blockDemo: false }, async () => {
+  return withApiAuth(request, { ...ADMIN_ONLY, blockDemo: false }, async () => {
     try {
       const body = await request.json();
 

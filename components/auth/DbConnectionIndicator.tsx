@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useDbConnection, type DbKind } from '@/lib/supabase/useDbConnection';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -27,20 +28,21 @@ const dotStyles: Record<DbKind, string> = {
  * tunnel hostname on the public sign-in page.
  */
 export function DbConnectionIndicator() {
+  const t = useTranslations('Auth');
   const info = useDbConnection();
   if (!info || info.kind === 'prod') return null;
 
   return (
-    <div className="flex justify-center mb-4">
+    <div className="flex min-w-0 justify-center">
       <Badge
         variant="outline"
         className={cn('gap-1.5 px-3 py-1', badgeStyles[info.kind])}
-        title={`App is connected to ${info.host}`}
+        title={t('dbConnectedTo', { host: info.host })}
         data-testid="db-connection-indicator"
       >
         <span className={cn('h-1.5 w-1.5 rounded-full', dotStyles[info.kind])} aria-hidden />
         {info.label}
-        <span className="font-mono text-[0.7rem] opacity-70">{info.host}</span>
+        <span className="font-mono text-[0.7rem] opacity-70 max-sm:hidden">{info.host}</span>
       </Badge>
     </div>
   );

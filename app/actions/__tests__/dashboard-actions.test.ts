@@ -75,6 +75,29 @@ jest.mock('@/lib/supabase/server', () => ({
   ),
 }));
 
+// The action gate (lib/auth/action-auth.ts) reads the caller through
+// getUserWithRolesSSR. Here the caller's session and profile row come from the
+// same mockGetUser / mockSingle the tests set, so each case states one caller.
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: async () => {
+    const empty = { user: null, profileId: '', isAdmin: false, isTeacher: false };
+    const flags = { isStudent: false, isParent: false, isDevelopment: false };
+    const {
+      data: { user },
+    } = await mockGetUser();
+    if (!user) return { ...empty, ...flags };
+    const { data: row } = await mockSingle();
+    if (!row) return { ...empty, ...flags, user };
+    return {
+      ...flags,
+      user,
+      profileId: row.id ?? `profile-of-${user.id}`,
+      isAdmin: Boolean(row.is_admin),
+      isTeacher: Boolean(row.is_teacher),
+    };
+  },
+}));
+
 // Mock createAdminClient
 const mockAdminListUsers = jest.fn();
 const mockAdminInviteUserByEmail = jest.fn();
@@ -222,9 +245,8 @@ describe('inviteUser - Authorization Tests', () => {
 
     expect(result.success).toBe(true);
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com');
-    // Caller's own admin check must resolve profiles by `user_id` (auth id
-    // space), never by `id` (profile id space) — see 20260727 identity rebuild.
-    expect(mockEq).toHaveBeenCalledWith('user_id', adminId);
+    // The caller's own profile is resolved by the action gate (loadAuthedProfile,
+    // by `user_id`), covered in lib/auth/action-auth.unit.test.ts.
     // The role/profile update must target the resolved PROFILE id, not the
     // freshly-minted auth id — otherwise it silently matches 0 rows.
     expect(mockAdminSelectEq).toHaveBeenCalledWith('user_id', 'new-student-id');
@@ -342,9 +364,11 @@ describe('inviteUser - Authorization Tests', () => {
       data: null,
     });
 
+    // A session without a profile row is no caller at all for the action gate.
     await expect(inviteUser('student@example.com', 'New Student', 'student')).rejects.toThrow(
-      'Unauthorized: Only admins can invite users'
+      'Unauthorized: Authentication required'
     );
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('should surface an error and NOT persist role/details when the invited profile cannot be located', async () => {
@@ -421,8 +445,6 @@ describe('createShadowUser - Authorization Tests', () => {
     expect(row.user_id ?? null).toBeNull();
     expect(mockAdminRpc).not.toHaveBeenCalled();
     expectNoExistingProfileTouched();
-    // Caller's own admin/teacher check must resolve profiles by `user_id`.
-    expect(mockEq).toHaveBeenCalledWith('user_id', adminId);
   });
 
   it('teacher: creates the shadow profile and links it to the teacher', async () => {
@@ -519,9 +541,9 @@ describe('createShadowUser - Authorization Tests', () => {
       data: null,
     });
 
-    await expect(createShadowUser('shadow@example.com')).rejects.toThrow(
-      'Unauthorized: Only teachers and admins can create shadow users'
-    );
+    // A session without a profile row is no caller at all for the action gate.
+    await expect(createShadowUser('shadow@example.com')).rejects.toThrow('Unauthorized');
+    expect(mockAdminInsert).not.toHaveBeenCalled();
   });
 });
 
@@ -561,7 +583,7 @@ describe('Authorization Edge Cases', () => {
 
 describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () => {
   const teacherId = '723e4567-e89b-12d3-a456-426614174006';
-  const shadowProfileId = 'shadow-profile-id-c20ae208';
+  const shadowProfileId = 'c20ae208-1111-4111-8111-000000000001';
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -809,13 +831,13 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it("refuses a teacher inviting another teacher's student, before any admin read", async () => {
     mockCanActOnStudent.mockResolvedValue(false);
 
-    await expect(sendUserInvite('other-teachers-student')).rejects.toThrow(
+    await expect(sendUserInvite('0b1e7a11-2222-4222-8222-000000000002')).rejects.toThrow(
       'You can only invite your own students'
     );
     expect(mockCanActOnStudent).toHaveBeenCalledWith(
       expect.anything(),
       { profileId: 'teacher-profile', isAdmin: false },
-      'other-teachers-student'
+      '0b1e7a11-2222-4222-8222-000000000002'
     );
     expect(mockAdminSelect).not.toHaveBeenCalled();
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
@@ -824,9 +846,9 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it("refuses inviteShadowUser for another teacher's student without writing invite_email", async () => {
     mockCanActOnStudent.mockResolvedValue(false);
 
-    await expect(inviteShadowUser('other-teachers-student', 'x@example.com')).rejects.toThrow(
-      'You can only invite your own students'
-    );
+    await expect(
+      inviteShadowUser('0b1e7a11-2222-4222-8222-000000000002', 'x@example.com')
+    ).rejects.toThrow('You can only invite your own students');
     expect(mockRlsUpdate).not.toHaveBeenCalled();
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
@@ -834,7 +856,7 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
   it('lets a teacher invite their own student', async () => {
     mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
 
-    await expect(sendUserInvite('own-student')).resolves.toEqual(
+    await expect(sendUserInvite('0b1e7a11-3333-4333-8333-000000000003')).resolves.toEqual(
       expect.objectContaining({ success: true })
     );
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
@@ -850,7 +872,7 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
     mockCanActOnStudent.mockResolvedValue(false);
     mockAdminProfileSingle.mockResolvedValueOnce({ data: shadowRow, error: null });
 
-    await expect(sendUserInvite('any-student')).resolves.toEqual(
+    await expect(sendUserInvite('0b1e7a11-4444-4444-8444-000000000004')).resolves.toEqual(
       expect.objectContaining({ success: true })
     );
     expect(mockCanActOnStudent).not.toHaveBeenCalled();

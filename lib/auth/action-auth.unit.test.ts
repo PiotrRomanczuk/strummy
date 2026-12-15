@@ -12,6 +12,7 @@ import {
   ACTION_FORBIDDEN,
   ACTION_UNAUTHORIZED,
   authorizeAction,
+  requireActionCaller,
   runAction,
   type ActionAuthOptions,
   type ActionRole,
@@ -129,5 +130,27 @@ describe('runAction', () => {
     signIn();
     const boom = new Error('NEXT_REDIRECT');
     await expect(runAction({}, async () => Promise.reject(boom))).rejects.toBe(boom);
+  });
+});
+
+describe('requireActionCaller', () => {
+  const texts = { unauthorized: 'Sign in first', forbidden: 'Teachers only' };
+
+  it('returns the caller when allowed', async () => {
+    signIn(['teacher']);
+    await expect(requireActionCaller({ roles: ['teacher'] }, texts)).resolves.toEqual(
+      expect.objectContaining({ profileId: 'profile-id-1', isTeacher: true })
+    );
+  });
+
+  it.each<[string, ActionRole[], Partial<Session>, string]>([
+    ['no session', [], { user: null, profileId: '' }, texts.unauthorized],
+    ['a missing role', ['student'], {}, texts.forbidden],
+    ['a demo write', ['teacher'], { isDevelopment: true }, DEMO_ERROR],
+  ])('throws the action text for %s', async (_case, held, extra, message) => {
+    signIn(held, extra);
+    await expect(requireActionCaller({ roles: ['teacher'], write: true }, texts)).rejects.toThrow(
+      message
+    );
   });
 });

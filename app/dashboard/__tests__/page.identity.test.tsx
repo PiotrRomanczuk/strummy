@@ -39,7 +39,6 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 }));
 jest.mock('@/lib/services/teacher-dashboard-queries', () => ({
   getTeacherDayLessons: (...a: unknown[]) => teacherDayLessons(...a),
-  summariseDayLessons: () => ({ total: 0, completed: 0, remaining: 0 }),
 }));
 jest.mock('@/lib/services/teacher-dashboard-backfill-queries', () => ({
   getAtRiskStudents: (...a: unknown[]) => atRiskStudents(...a),

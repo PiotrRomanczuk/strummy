@@ -2,10 +2,36 @@
  * @jest-environment node
  *
  * Edge cases of the Google OAuth `state` helpers. The state carries no
- * timestamp or user: expiry is the cookie's Max-Age and single use is the
- * callback clearing the cookie, so neither is decided here.
+ * timestamp (the cookie holds it next to the owner's auth id): expiry is the
+ * cookie's Max-Age and single use is the callback clearing the cookie, so
+ * neither is decided here.
  */
-import { isOAuthStateValid, newOAuthState, oauthStateCookieOptions } from './google-oauth-state';
+import {
+  isOAuthStateValid,
+  newOAuthState,
+  oauthStateCookieOptions,
+  oauthStateCookieValue,
+  parseOAuthStateCookie,
+} from './google-oauth-state';
+
+describe('oauthStateCookieValue / parseOAuthStateCookie', () => {
+  const owner = '45085573-07bc-475b-b8f2-baeae18ffb4e';
+
+  it('round-trips the owner and the state', () => {
+    const state = newOAuthState();
+    expect(parseOAuthStateCookie(oauthStateCookieValue(owner, state))).toEqual({ owner, state });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['a bare state with no owner (the old cookie shape)', newOAuthState()],
+    ['an owner with no state', `${owner}.`],
+    ['a state with no owner', `.${newOAuthState()}`],
+  ])('rejects a cookie that is %s', (_label, value) => {
+    expect(parseOAuthStateCookie(value)).toBeNull();
+  });
+});
 
 describe('newOAuthState', () => {
   it('is 32 random bytes as unpadded base64url, fresh on every call', () => {

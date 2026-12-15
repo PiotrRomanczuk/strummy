@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { runWithRequestContext, generateRequestId, logger } from '@/lib/logger';
 import type { ActionCaller } from '@/lib/auth/action-auth';
 import type { OnboardingSavePayload, OnboardingSaveResult } from '@/types/onboarding';
+import { OnboardingSavePayloadSchema } from '@/schemas/OnboardingSchema';
 import { resolveOnboardingCaller } from './onboarding.caller';
 import {
   fileTeacherRequest,
@@ -64,9 +65,12 @@ const roleUpdate = (journeyOnly: boolean, wantsToTeach: boolean) => {
  * Persists the onboarding wizard's answers. Returns a result rather than
  * redirecting, so the wizard can show its "Done" step before navigating.
  */
-export async function saveOnboarding(
-  payload: OnboardingSavePayload
-): Promise<OnboardingSaveResult> {
+export async function saveOnboarding(input: OnboardingSavePayload): Promise<OnboardingSaveResult> {
+  // The client is untrusted: check the shape before anything reads the database.
+  const parsed = OnboardingSavePayloadSchema.safeParse(input);
+  if (!parsed.success) return { error: 'Invalid onboarding data' };
+  const payload: OnboardingSavePayload = parsed.data;
+
   const auth = await resolveOnboardingCaller();
   if ('error' in auth) return { error: auth.error };
 

@@ -1,7 +1,8 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
@@ -47,14 +48,15 @@ const PatchUserSchema = z.object({
   inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
 });
 
+// Every signed-in role may list: the handler narrows a teacher to their own
+// students and a student to their own profile.
 export async function GET(request: Request) {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher', 'student'] }, listUsers);
+}
+
+async function listUsers({ user, profileId, roles }: AuthedProfile, request: Request) {
   try {
-    const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher && !isStudent)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    const { isAdmin, isTeacher, isStudent } = roles;
     const supabase = await createTypedClient();
     const url = new URL(request.url);
 
@@ -201,13 +203,15 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'], blockDemo: true }, createUser);
+}
+
+async function createUser(
+  { user, profileId: callerProfileId, roles }: AuthedProfile,
+  request: Request
+) {
   try {
-    const { user, profileId: callerProfileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    const { isAdmin, isTeacher } = roles;
     let rawBody;
     try {
       const text = await request.text();
@@ -238,7 +242,8 @@ export async function POST(request: Request) {
       inviteEmail,
     } = parsed.data;
 
-    // Permission Check
+    // Scope check — stays here, the gate only knows the caller's role: a
+    // teacher may create students, never staff.
     if (!isAdmin && isTeacher) {
       // Teachers can ONLY create Students
       if (reqIsAdmin || reqIsTeacher) {
@@ -247,6 +252,10 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createTypedClient();
+    // The admin client is needed for an account with an e-mail: only the
+    // service role creates auth users, and the profile the trigger mints for
+    // it is not visible to the caller until it is linked. Its writes touch
+    // only the account and profile this request creates.
     const supabaseAdmin = createAdminClient();
 
     // Construct full_name
@@ -430,13 +439,15 @@ export async function POST(request: Request) {
  * trigger will auto-link them to this shadow profile.
  */
 export async function PATCH(request: Request) {
+  return withApiAuth(
+    request,
+    { requiredRole: ['admin', 'teacher'], blockDemo: true },
+    setShadowInviteEmail
+  );
+}
+
+async function setShadowInviteEmail({ user }: AuthedProfile, request: Request) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
-
-    if (!user || (!isAdmin && !isTeacher)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const rawBody = await request.json();
     const parsed = PatchUserSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -509,6 +520,10 @@ export async function PATCH(request: Request) {
       process.env.NEXT_PUBLIC_SITE_URL ||
       'http://localhost:3000';
 
+    // Scope: the read and the update above ran on the caller's client, so RLS
+    // already limited them to a profile the caller may edit (404 / 500 return
+    // before this line otherwise). The admin client is needed only because
+    // the session client cannot send an auth invite.
     const supabaseAdmin = createAdminClient();
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,

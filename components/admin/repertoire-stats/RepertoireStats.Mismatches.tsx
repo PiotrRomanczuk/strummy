@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import { MISMATCH_FIELDS, MISMATCH_REASONS } from '@/lib/repertoire-stats/mismatches';
 import { mismatchListOf, type MismatchRow } from '@/lib/repertoire-stats/mismatch-list';
 import type { RepertoireSong } from '@/lib/repertoire-stats/repertoire-song';
@@ -143,8 +144,8 @@ function SongTotal({ count, label, isMuted }: { count: number; label: string; is
 
 function Empty({ text }: { text: string }) {
   return (
-    <p className="border-t border-[var(--rule-2)] px-5 py-6 text-center text-[var(--ink-3)]">
-      {text}
-    </p>
+    <div className="border-t border-[var(--rule-2)]">
+      <EmptyState variant="filtered" title={text} />
+    </div>
   );
 }

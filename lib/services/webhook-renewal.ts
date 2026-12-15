@@ -6,6 +6,7 @@
  * webhooks don't expire and cause sync interruptions.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { watchCalendar } from '@/lib/google';
 import { logger } from '@/lib/logger';

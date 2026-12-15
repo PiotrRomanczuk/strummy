@@ -19,10 +19,13 @@ export const SongRowCells = async ({
   song,
   learnerSummary,
   compact,
+  isStudentView = false,
 }: {
   song: Song;
   learnerSummary?: SongLearnerSummary;
   compact: boolean;
+  /** Student: no learner columns (their data is staff-only). */
+  isStudentView?: boolean;
 }) => {
   const [t, locale] = await Promise.all([getTranslations('Songs'), getLocale()]);
 
@@ -35,15 +38,17 @@ export const SongRowCells = async ({
       <DataListCell mono align="center">
         {song.key ? <span className="font-medium text-[var(--ink)]">{song.key}</span> : '—'}
       </DataListCell>
-      <DataListCell mono align="right">
-        {learnerSummary?.count ?? 0}
-      </DataListCell>
-      {!compact && (
+      {!isStudentView && (
+        <DataListCell mono align="right">
+          {learnerSummary?.count ?? 0}
+        </DataListCell>
+      )}
+      {!compact && !isStudentView && (
         <DataListCell align="right">
           {learnerSummary ? <MasteryBar percent={learnerSummary.avgMastery} /> : '—'}
         </DataListCell>
       )}
-      {!compact && (
+      {!compact && !isStudentView && (
         <DataListCell mono align="right">
           <span className="text-[11.5px] text-[var(--ink-4)]">
             {formatAdded(song.created_at, locale)}

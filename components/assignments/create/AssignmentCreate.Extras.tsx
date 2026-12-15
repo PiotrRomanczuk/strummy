@@ -2,19 +2,24 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
-import { FormSection } from '@/components/shared/FormSection';
 import { ChecklistEditor } from '@/components/assignments/checklist/ChecklistEditor';
 import { ChordDrillEditor } from '@/components/assignments/chord-drill/ChordDrillEditor';
-import { TemplatePicker } from '@/components/assignments/create/TemplatePicker';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
+
+import { AssignmentCreateSection } from './AssignmentCreate.Section';
+import { TemplatePicker } from './TemplatePicker';
 
 type Props = {
   mode: 'create' | 'edit';
   title: string;
   titlePlaceholder: string;
   checklist: ChecklistItem[];
+  /** Ids of steps left empty after a failed submit. */
+  invalidStepIds: string[];
   chordIds: string[];
   templates?: AssignmentTemplateRow[];
   alsoSaveAsTemplate: boolean;
@@ -27,68 +32,55 @@ type Props = {
 };
 
 /**
- * Everything beyond the four Claude Design sections — custom title, checklist,
- * chord drill, templates — collected in one section that starts collapsed so
- * the form reads like the mockup.
+ * Section V: custom title, checklist, chord drill, templates. Starts folded on
+ * create, and open on edit when it already holds something.
  */
-export const AssignmentCreateExtras = ({
-  mode,
-  title,
-  titlePlaceholder,
-  checklist,
-  chordIds,
-  templates,
-  alsoSaveAsTemplate,
-  disabled,
-  onTitle,
-  onChecklist,
-  onChordIds,
-  onApplyTemplate,
-  onAlsoSaveAsTemplate,
-}: Props) => {
+export const AssignmentCreateExtras = (props: Props) => {
+  const { mode, title, checklist, chordIds, templates, disabled } = props;
   const t = useTranslations('Assignments');
-  const populated = [title, checklist.length > 0, chordIds.length > 0].filter(Boolean).length;
+  const hasContent = Boolean(title) || checklist.length > 0 || chordIds.length > 0;
 
   return (
-    <FormSection
+    <AssignmentCreateSection
       numeral={t('createFormNumeralExtras')}
       title={t('createFormSectionExtrasTitle')}
-      count={3}
-      populated={populated}
-      defaultOpen={mode === 'edit' && populated > 0}
+      isCollapsible
+      defaultOpen={mode === 'edit' ? hasContent : false}
     >
       {mode === 'create' && templates && (
-        <TemplatePicker templates={templates} disabled={disabled} onApply={onApplyTemplate} />
+        <TemplatePicker templates={templates} disabled={disabled} onApply={props.onApplyTemplate} />
       )}
-      <div style={s.field}>
-        <label style={s.label} htmlFor="assignment-title">
+      <div className="flex flex-col gap-1.5">
+        <Label variant="field" htmlFor="assignment-title">
           {t('createFormTitleLabel')}
-        </label>
-        <input
+        </Label>
+        <Input
           id="assignment-title"
-          style={s.input}
           value={title}
-          placeholder={titlePlaceholder}
-          onChange={(e) => onTitle(e.target.value)}
+          placeholder={props.titlePlaceholder}
+          onChange={(e) => props.onTitle(e.target.value)}
         />
       </div>
-      <ChecklistEditor items={checklist} onChange={onChecklist} disabled={disabled} />
-      <ChordDrillEditor selected={chordIds} onChange={onChordIds} disabled={disabled} />
+      <ChecklistEditor
+        items={checklist}
+        onChange={props.onChecklist}
+        disabled={disabled}
+        invalidIds={props.invalidStepIds}
+      />
+      <ChordDrillEditor selected={chordIds} onChange={props.onChordIds} disabled={disabled} />
       {mode === 'create' && (
-        <label
-          htmlFor="assignment-save-template"
-          style={{ ...s.label, display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}
-        >
-          <input
+        <div className="mt-5 flex items-center gap-2">
+          <Checkbox
             id="assignment-save-template"
-            type="checkbox"
-            checked={alsoSaveAsTemplate}
-            onChange={(e) => onAlsoSaveAsTemplate(e.target.checked)}
+            checked={props.alsoSaveAsTemplate}
+            onCheckedChange={(v) => props.onAlsoSaveAsTemplate(v === true)}
             disabled={disabled}
           />
-          {t('createFormSaveTemplateCheckbox')}
-        </label>
+          <Label htmlFor="assignment-save-template" className="font-normal">
+            {t('createFormSaveTemplateCheckbox')}
+          </Label>
+        </div>
       )}
-    </FormSection>
+    </AssignmentCreateSection>
   );
 };

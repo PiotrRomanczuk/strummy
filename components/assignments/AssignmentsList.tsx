@@ -1,10 +1,10 @@
-import { getTranslations } from 'next-intl/server';
-
 import { AssignmentsBoard } from '@/components/assignments/AssignmentsList.Board';
 import { AssignmentsListHeader } from '@/components/assignments/AssignmentsList.Header';
 import { QuickAssign } from '@/components/assignments/list/QuickAssign';
+import { QuickAssignCollapse } from '@/components/assignments/list/QuickAssign.Collapse';
 import { StudentAssignmentsList } from '@/components/assignments/student/StudentAssignments.List';
 import { StudentAssignmentPane } from '@/components/assignments/student/StudentAssignments.Pane';
+import { StudentAssignmentPickOne } from '@/components/assignments/student/StudentAssignments.PickOne';
 import type {
   AssignmentListCounts,
   AssignmentRow,
@@ -24,11 +24,19 @@ type Props = {
   tab?: AssignmentTab;
   /** Song library for the Quick assign card (teachers/admins). */
   songs?: SongOption[];
+  /** Teacher board filters, echoed back into the links and the controls. */
+  q?: string;
+  studentId?: string;
+  /** Pager: current page, matching rows across all pages, page count. */
+  page?: number;
+  total?: number;
+  totalPages?: number;
 };
 
 /**
- * Claude Design assignments: teachers get the Open / Completed / Cancelled board
- * beside Quick assign; students get an inbox with the open assignment beside it.
+ * Design v2 assignments (1a-1d): teachers get the Open / Completed / Cancelled
+ * board with search, student filter and pager beside Quick assign; students get
+ * an inbox with the open assignment beside it (a phone shows the inbox only).
  */
 export const AssignmentsList = async ({
   rows,
@@ -39,47 +47,46 @@ export const AssignmentsList = async ({
   selected,
   tab,
   songs,
+  q,
+  studentId,
+  page = 1,
+  total = rows.length,
+  totalPages = 1,
 }: Props) => {
-  const t = await getTranslations('Assignments');
   if (asStudent) {
-    // Claude Design student view: inbox on the left, the open assignment on the right.
     const openId =
       selected ??
       rows.find((r) => r.effectiveStatus !== 'completed' && r.effectiveStatus !== 'cancelled')
         ?.id ??
       rows[0]?.id;
     return (
-      <div
-        className="ui-student-asg"
-        style={{ background: 'var(--ivory)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.4 }}
-      >
+      <div className="flex min-h-full flex-col gap-6 bg-[var(--ivory)] px-0 pt-1 pb-16 text-[13px] leading-snug text-[var(--ink)] md:flex-row md:items-start md:px-8 md:pt-7">
         <StudentAssignmentsList rows={rows} selectedId={openId} />
-        {openId ? (
-          <StudentAssignmentPane assignmentId={openId} />
-        ) : (
-          <div
-            style={{
-              padding: 40,
-              fontStyle: 'italic',
-              fontFamily: 'var(--serif)',
-              color: 'var(--ink-4)',
-            }}
-          >
-            {t('studentPickOne')}
-          </div>
-        )}
+        <div className="hidden min-w-0 flex-1 md:block">
+          {openId ? <StudentAssignmentPane assignmentId={openId} /> : <StudentAssignmentPickOne />}
+        </div>
       </div>
     );
   }
+  const current = { page, tab: tab ?? 'open', q, studentId } as const;
   return (
-    <div
-      className="ui-dash-page"
-      style={{ background: 'var(--ivory)', color: 'var(--ink)', fontSize: 13, lineHeight: 1.4, minHeight: '100%' }}
-    >
-      <AssignmentsListHeader asStudent={false} counts={counts} canCreate={canCreate} />
-      <div className="ui-asg-split">
-        <AssignmentsBoard rows={rows} counts={counts} tab={tab ?? 'open'} />
-        {canCreate && students && songs && <QuickAssign students={students} songs={songs} />}
+    <div className="min-h-full bg-[var(--ivory)] px-4 pt-5 pb-16 text-[13px] leading-snug text-[var(--ink)] md:px-8 md:pt-7">
+      <AssignmentsListHeader counts={counts} canCreate={canCreate} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <AssignmentsBoard
+          rows={rows}
+          counts={counts}
+          current={current}
+          total={total}
+          totalPages={totalPages}
+          canCreate={canCreate}
+          students={students}
+        />
+        {canCreate && students && songs && (
+          <QuickAssignCollapse>
+            <QuickAssign students={students} songs={songs} />
+          </QuickAssignCollapse>
+        )}
       </div>
     </div>
   );

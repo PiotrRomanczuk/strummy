@@ -115,7 +115,11 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     await loginAs('teacher');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/dashboard/lessons/${lessonId}`);
-    const notes = page.getByPlaceholder(/lesson plan|goals|observations/i).first();
+    // The phone composition renders its own notes field (hidden by CSS at this width).
+    const notes = page
+      .getByPlaceholder(/lesson plan|goals|observations/i)
+      .filter({ visible: true })
+      .first();
     await notes.fill(`Work on the G chord ${RUN}`);
     await notes.blur();
     await expect
@@ -153,7 +157,10 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     // that the track_lesson_changes trigger used to reject with an enum error).
     await loginAs('teacher');
     await page.goto(`/dashboard/lessons/${lessonId}/edit`);
-    await page.locator('#lesson-status').selectOption('COMPLETED');
+    await page
+      .getByRole('group', { name: 'Status' })
+      .getByRole('button', { name: 'Completed' })
+      .click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.waitForURL(new RegExp(`/dashboard/lessons/${lessonId}$`), { timeout: 20_000 });
     await expect
@@ -170,11 +177,14 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     // teacher sends a summary, so completing alone sends no mail.
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await expect(page.getByRole('button', { name: 'Recap email' })).toHaveCount(0);
-    // Card title (messages/*.json, Lessons.summaryTitle); locale follows the cookie.
+    // The card renders in both the phone and the desktop layout (one hidden by
+    // CSS); its title is Lessons.summaryTitle, locale follows the cookie.
     await expect(
       page
-        .getByText(/Podsumowanie lekcji|Lesson summary/)
+        .getByTestId('lesson-summary-card')
         .filter({ visible: true })
+        .first()
+        .getByText(/Podsumowanie lekcji|Lesson summary/)
         .first()
     ).toBeVisible({ timeout: 15_000 });
   });

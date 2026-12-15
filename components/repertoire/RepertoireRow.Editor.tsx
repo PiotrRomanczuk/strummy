@@ -1,51 +1,12 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-const DIFFICULTIES = [1, 2, 3, 4, 5] as const;
+import { Button } from '@/components/ui/button';
+import { FieldMessage, Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
-const fieldStyle: CSSProperties = { display: 'grid', gap: 6 };
-const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--ink-3)' };
-
-const textareaStyle: CSSProperties = {
-  width: '100%',
-  padding: '8px 10px',
-  border: '1px solid var(--rule)',
-  borderRadius: 8,
-  background: 'var(--card)',
-  color: 'var(--ink)',
-  fontFamily: 'inherit',
-  fontSize: 13,
-  resize: 'vertical',
-};
-
-const pipStyle = (isOn: boolean): CSSProperties => ({
-  width: 30,
-  height: 30,
-  borderRadius: 999,
-  fontSize: 13,
-  cursor: 'pointer',
-  border: `1px solid ${isOn ? 'var(--gold-2)' : 'var(--rule)'}`,
-  background: isOn ? 'var(--gold-2)' : 'transparent',
-  color: isOn ? 'var(--ivory)' : 'var(--ink-2)',
-});
-
-const saveStyle = (isPending: boolean): CSSProperties => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '7px 16px',
-  borderRadius: 8,
-  border: 'none',
-  background: 'var(--gold-2)',
-  color: 'var(--ivory)',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: isPending ? 'default' : 'pointer',
-  opacity: isPending ? 0.6 : 1,
-});
+import { RepertoireRowDifficulty } from './RepertoireRow.Difficulty';
 
 type Props = {
   entryId: string;
@@ -55,13 +16,13 @@ type Props = {
   onDifficultyChange: (value: number) => void;
   onSave: () => void;
   isPending: boolean;
+  /** True after a failed save: a fixed Polish sentence, never the server text. */
+  hasError: boolean;
 };
 
 /**
- * The notes + difficulty panel behind a repertoire row's toggle.
- *
- * Split out of `RepertoireRow` so neither file carries a 160-line render: the
- * row owns the state and the save call, this owns the form.
+ * The notes + difficulty panel behind a repertoire row's toggle (design v2
+ * 1a/1b). The row owns the state and the save call; this owns the form.
  */
 export const RepertoireRowEditor = ({
   entryId,
@@ -71,49 +32,43 @@ export const RepertoireRowEditor = ({
   onDifficultyChange,
   onSave,
   isPending,
+  hasError,
 }: Props) => {
   const t = useTranslations('Repertoire');
+  const notesId = `notes-${entryId}`;
 
   return (
-    <div style={{ padding: '4px 20px 18px', display: 'grid', gap: 14 }}>
-      <div style={fieldStyle}>
-        <label htmlFor={`notes-${entryId}`} style={labelStyle}>
-          {t('notesLabel')}
-        </label>
-        <textarea
-          id={`notes-${entryId}`}
+    <div className="grid gap-4 bg-[var(--paper)] px-5 pb-[18px] pt-1 md:grid-cols-[1fr_auto_auto] md:items-end md:gap-6 md:pt-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor={notesId}>{t('notesLabel')}</Label>
+        <Textarea
+          id={notesId}
           value={notes}
           onChange={(e) => onNotesChange(e.target.value)}
           rows={2}
           placeholder={t('notesPlaceholder')}
-          style={textareaStyle}
+          aria-invalid={hasError || undefined}
+          className="min-h-14 resize-y"
         />
       </div>
 
-      <div style={fieldStyle}>
-        <span style={labelStyle}>{t('difficultyLabel')}</span>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {DIFFICULTIES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => onDifficultyChange(n)}
-              aria-label={t('setDifficultyAriaLabel', { level: n })}
-              aria-pressed={difficulty === n}
-              style={pipStyle(difficulty === n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
+      <RepertoireRowDifficulty
+        labelId={`${notesId}-difficulty`}
+        value={difficulty}
+        onChange={onDifficultyChange}
+      />
+
+      <div className="grid gap-1.5">
+        <Button type="button" loading={isPending} onClick={onSave}>
+          {t('saveButton')}
+        </Button>
       </div>
 
-      <div>
-        <button type="button" disabled={isPending} onClick={onSave} style={saveStyle(isPending)}>
-          {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {t('saveButton')}
-        </button>
-      </div>
+      {hasError && (
+        <FieldMessage tone="error" role="alert" className="m-0 md:col-span-3">
+          {t('saveError')}
+        </FieldMessage>
+      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireTeacher } from '@/app/api/content/_lib/require-teacher';
+import { productionErrorResponse } from '@/lib/api/production-error-response';
 import { listPosts, createPost } from './handlers';
 import type { ContentPlatform, ContentPostStatus } from '@/types/ContentPost';
 
@@ -14,8 +15,7 @@ export async function GET(request: NextRequest) {
     from: url.searchParams.get('from') ?? undefined,
     to: url.searchParams.get('to') ?? undefined,
   });
-  if ('error' in result)
-    return NextResponse.json({ error: result.error }, { status: result.status });
+  if ('error' in result) return productionErrorResponse(result);
   return NextResponse.json(result);
 }
 
@@ -24,7 +24,6 @@ export async function POST(request: NextRequest) {
   if (!gate.ok) return gate.response;
   const body = await request.json();
   const result = await createPost(gate.ctx.supabase, body);
-  if ('error' in result)
-    return NextResponse.json({ error: result.error }, { status: result.status });
+  if ('error' in result) return productionErrorResponse(result);
   return NextResponse.json(result, { status: 201 });
 }

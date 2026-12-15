@@ -2,97 +2,112 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import { setLessonPackageActive } from '@/app/actions/billing-settings';
-import { Badge } from '@/components/ui/badge';
+import EmptyState from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
-import { formatPln } from '@/lib/services/billing/package-price';
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { LessonPackage } from '@/lib/services/billing/billing-queries';
 
 import { BillingSettingsPackageForm } from './BillingSettings.PackageForm';
+import { BillingSettingsPackageRow } from './BillingSettings.PackageRow';
 
 type Props = { packages: LessonPackage[] };
 
-/** The price list: every package with edit and on/off, then the form for a new one. */
+const ROW = 'px-5 py-3.5';
+const HIGHLIGHT = 'bg-[var(--gold-tint)]';
+
+/** The price list: every package with edit and on/off; the form opens in the row. */
 export const BillingSettingsPackages = ({ packages }: Props) => {
   const t = useTranslations('Billing');
-  const locale = useLocale();
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [failedId, setFailedId] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [hasToggleFailed, setHasToggleFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const toggle = (pkg: LessonPackage) => {
-    setFailedId(null);
+    setHasToggleFailed(false);
     startTransition(async () => {
       const result = await setLessonPackageActive(pkg.id, !pkg.isActive);
       if ('error' in result) {
-        setFailedId(pkg.id);
+        setHasToggleFailed(true);
         return;
       }
       router.refresh();
     });
   };
 
-  return (
-    <section className="rounded-xl border border-border bg-card" data-testid="billing-packages">
-      <div className="border-b border-border px-5 py-4">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">
-          {t('priceListEyebrow')}
-        </p>
-        <h2 className="text-lg font-semibold tracking-tight">{t('priceListTitle')}</h2>
-      </div>
+  const openAdd = () => {
+    setEditingId(null);
+    setIsAdding(true);
+  };
 
-      {packages.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-muted-foreground">{t('priceListEmpty')}</p>
-      ) : (
+  return (
+    <section data-testid="billing-packages" className="grid gap-4">
+      {hasToggleFailed && (
+        <p
+          role="alert"
+          className="m-0 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          {t('saveFailed')}
+        </p>
+      )}
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardHeader className="border-b border-border px-5 py-4">
+          <CardDescription className="font-mono text-[11px] font-medium uppercase tracking-[.14em] text-[var(--gold-2)]">
+            {t('priceListEyebrow')}
+          </CardDescription>
+          <CardTitle className="font-[family-name:var(--serif)] text-[22px] font-normal tracking-[-0.02em]">
+            {t('priceListTitle')}
+          </CardTitle>
+          {!isAdding && (
+            <CardAction>
+              <Button size="sm" variant="secondary" onClick={openAdd}>
+                {t('newPackage')}
+              </Button>
+            </CardAction>
+          )}
+        </CardHeader>
+
+        {packages.length === 0 && !isAdding && (
+          <EmptyState
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
+            action={{ label: t('newPackage'), onClick: openAdd }}
+          />
+        )}
+
         <ul className="m-0 list-none divide-y divide-border p-0">
           {packages.map((pkg) => (
-            <li key={pkg.id} className="px-5 py-3" data-testid="billing-package-row">
+            <li
+              key={pkg.id}
+              className={`${ROW} ${editingId === pkg.id ? HIGHLIGHT : ''}`}
+              data-testid="billing-package-row"
+            >
               {editingId === pkg.id ? (
                 <BillingSettingsPackageForm pkg={pkg} onDone={() => setEditingId(null)} />
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 truncate text-sm font-medium">
-                      {pkg.name}
-                      {!pkg.isActive && <Badge variant="secondary">{t('packageInactive')}</Badge>}
-                    </p>
-                    <p className="text-sm tabular-nums text-muted-foreground">
-                      {t('packageLessons', { count: pkg.lessonCount })} ·{' '}
-                      {formatPln(pkg.priceCents, locale)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setEditingId(pkg.id)}>
-                      {t('edit')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={isPending}
-                      onClick={() => toggle(pkg)}
-                    >
-                      {pkg.isActive ? t('switchOff') : t('switchOn')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {failedId === pkg.id && (
-                <p role="alert" className="mt-1 text-sm text-destructive">
-                  {t('saveFailed')}
-                </p>
+                <BillingSettingsPackageRow
+                  pkg={pkg}
+                  isPending={isPending}
+                  onEdit={() => {
+                    setIsAdding(false);
+                    setEditingId(pkg.id);
+                  }}
+                  onToggle={() => toggle(pkg)}
+                />
               )}
             </li>
           ))}
+          {isAdding && (
+            <li className={`${ROW} ${HIGHLIGHT}`}>
+              <BillingSettingsPackageForm onDone={() => setIsAdding(false)} />
+            </li>
+          )}
         </ul>
-      )}
-
-      <div className="border-t border-border px-5 py-4">
-        <h3 className="mb-3 text-sm font-medium">{t('addTitle')}</h3>
-        <BillingSettingsPackageForm />
-      </div>
+      </Card>
     </section>
   );
 };

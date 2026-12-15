@@ -2,22 +2,32 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { AIGeneration, AIGenerationType, AIGenerationFilters } from '@/types/ai-generation';
-import { getAIGenerations, toggleAIGenerationStar, deleteAIGeneration } from '@/app/actions/ai-history';
+import {
+  getAIGenerations,
+  toggleAIGenerationStar,
+  deleteAIGeneration,
+} from '@/app/actions/ai-history';
 
 const PAGE_SIZE = 20;
+const INITIAL_FILTERS: AIGenerationFilters = { page: 0, pageSize: PAGE_SIZE };
+
+/** Which row action failed last (shown as a Polish hint, never the server text). */
+export type HistoryActionError = 'star' | 'delete' | null;
 
 export function useAIGenerationHistory() {
   const [generations, setGenerations] = useState<AIGeneration[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<AIGenerationFilters>({
-    page: 0,
-    pageSize: PAGE_SIZE,
-  });
+  const [actionError, setActionError] = useState<HistoryActionError>(null);
+  const [filters, setFilters] = useState<AIGenerationFilters>(INITIAL_FILTERS);
+  const [reloadKey, setReloadKey] = useState(0);
   const fetchIdRef = useRef(0);
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const hasActiveFilters = Boolean(
+    filters.generationType || filters.isStarred !== undefined || filters.search
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -31,44 +41,63 @@ export function useAIGenerationHistory() {
       setIsLoading(false);
     });
 
-    return () => { cancelled = true; };
-  }, [filters]);
+    return () => {
+      cancelled = true;
+    };
+  }, [filters, reloadKey]);
 
-  const setTypeFilter = useCallback((type: AIGenerationType | undefined) => {
+  const patchFilters = useCallback((patch: Partial<AIGenerationFilters>) => {
     setIsLoading(true);
-    setFilters((prev) => ({ ...prev, generationType: type, page: 0 }));
+    setActionError(null);
+    setFilters((prev) => ({ ...prev, ...patch, page: patch.page ?? 0 }));
   }, []);
 
-  const setStarredFilter = useCallback((starred: boolean | undefined) => {
+  const setTypeFilter = useCallback(
+    (type: AIGenerationType | undefined) => patchFilters({ generationType: type }),
+    [patchFilters]
+  );
+  const setStarredFilter = useCallback(
+    (starred: boolean | undefined) => patchFilters({ isStarred: starred }),
+    [patchFilters]
+  );
+  const setSearchFilter = useCallback(
+    (search: string) => patchFilters({ search: search || undefined }),
+    [patchFilters]
+  );
+  const setPage = useCallback((page: number) => patchFilters({ page }), [patchFilters]);
+
+  const clearFilters = useCallback(() => {
     setIsLoading(true);
-    setFilters((prev) => ({ ...prev, isStarred: starred, page: 0 }));
+    setActionError(null);
+    setFilters(INITIAL_FILTERS);
   }, []);
 
-  const setSearchFilter = useCallback((search: string) => {
+  const reload = useCallback(() => {
     setIsLoading(true);
-    setFilters((prev) => ({ ...prev, search: search || undefined, page: 0 }));
-  }, []);
-
-  const setPage = useCallback((page: number) => {
-    setIsLoading(true);
-    setFilters((prev) => ({ ...prev, page }));
+    setReloadKey((key) => key + 1);
   }, []);
 
   const handleToggleStar = useCallback(async (id: string) => {
     const result = await toggleAIGenerationStar(id);
-    if (result.success) {
-      setGenerations((prev) =>
-        prev.map((g) => (g.id === id ? { ...g, is_starred: !g.is_starred } : g))
-      );
+    if (!result.success) {
+      setActionError('star');
+      return;
     }
+    setActionError(null);
+    setGenerations((prev) =>
+      prev.map((g) => (g.id === id ? { ...g, is_starred: !g.is_starred } : g))
+    );
   }, []);
 
   const handleDelete = useCallback(async (id: string) => {
     const result = await deleteAIGeneration(id);
-    if (result.success) {
-      setGenerations((prev) => prev.filter((g) => g.id !== id));
-      setTotal((prev) => prev - 1);
+    if (!result.success) {
+      setActionError('delete');
+      return;
     }
+    setActionError(null);
+    setGenerations((prev) => prev.filter((g) => g.id !== id));
+    setTotal((prev) => prev - 1);
   }, []);
 
   return {
@@ -77,11 +106,15 @@ export function useAIGenerationHistory() {
     totalPages,
     isLoading,
     error,
+    actionError,
+    hasActiveFilters,
     filters,
     setTypeFilter,
     setStarredFilter,
     setSearchFilter,
     setPage,
+    clearFilters,
+    reload,
     handleToggleStar,
     handleDelete,
   };

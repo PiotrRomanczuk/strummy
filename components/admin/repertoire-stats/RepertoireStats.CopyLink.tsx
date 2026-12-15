@@ -1,13 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+
+/** How long the button says it copied before it offers the link again. */
+const COPIED_MS = 2000;
 
 /** Copies the current page's address, which holds the whole state of the view. */
 export function RepertoireStatsCopyLink() {
   const t = useTranslations('RepertoireStats.compare');
   const [isCopied, setIsCopied] = useState(false);
+  useEffect(() => {
+    if (!isCopied) return;
+    const timer = setTimeout(() => setIsCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [isCopied]);
   return (
     <button
       type="button"

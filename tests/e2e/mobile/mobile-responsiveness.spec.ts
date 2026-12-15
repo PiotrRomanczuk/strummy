@@ -209,7 +209,7 @@ test.describe('Mobile Responsiveness @mobile', { tag: '@mobile' }, () => {
     // duration, so it cannot grow to fit — content that does not fit spills
     // across the timeline. At 360px the clock line used to wrap to four lines
     // and do exactly that; page-level overflow never caught it.
-    const blocks = page.locator('.ui-dayspine-lesson');
+    const blocks = page.locator('[data-testid^="spine-lesson"]');
     await expect(blocks.first()).toBeVisible({ timeout: 15_000 });
 
     for (const block of await blocks.all()) {

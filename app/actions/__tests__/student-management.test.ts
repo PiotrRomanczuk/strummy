@@ -29,6 +29,7 @@ describe('student-management actions', () => {
   describe('createStudentProfile', () => {
     it('should create student profile when user is teacher', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'teacher-123' },
         isTeacher: true,
         isAdmin: false,
@@ -59,6 +60,7 @@ describe('student-management actions', () => {
 
     it('should create student profile when user is admin', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'admin-123' },
         isTeacher: true, // Admin is also a teacher in terms of permissions
         isAdmin: true,
@@ -95,6 +97,7 @@ describe('student-management actions', () => {
 
     it('should return unauthorized when user is not a teacher', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'student-123' },
         isTeacher: false,
         isAdmin: false,
@@ -112,6 +115,7 @@ describe('student-management actions', () => {
 
     it('should return unauthorized when user exists but is not teacher', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'regular-user-123' },
         isTeacher: false,
         isAdmin: false,
@@ -128,6 +132,7 @@ describe('student-management actions', () => {
 
     it('should handle createShadowStudent error', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'teacher-123' },
         isTeacher: true,
         isAdmin: false,
@@ -149,6 +154,7 @@ describe('student-management actions', () => {
 
     it('should block demo/test accounts before reaching the role check', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'demo-teacher-123' },
         isTeacher: true,
         isAdmin: false,
@@ -166,6 +172,7 @@ describe('student-management actions', () => {
 
     it('should handle empty email (shadow user)', async () => {
       mockGetUserWithRolesSSR.mockResolvedValueOnce({
+        profileId: 'profile-1',
         user: { id: 'teacher-123' },
         isTeacher: true,
         isAdmin: false,

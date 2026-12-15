@@ -80,12 +80,15 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
     await expect(page.getByText('E2E Test Artist').first()).toBeVisible();
 
     // ── EDIT ─────────────────────────────────────────────────────
-    await page.getByRole('link', { name: 'Edit song' }).click();
+    // The detail page offers the edit link twice (header and body).
+    await page.getByRole('link', { name: 'Edit song' }).first().click();
     await page.waitForURL(songUrl + '/edit', { timeout: 10_000 });
     await page.waitForLoadState('networkidle');
     await expect(page.locator('input[name="title"]')).toBeVisible({ timeout: 10_000 });
     await page.locator('input[name="title"]').fill(TEST_SONG_EDITED);
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    // At phone width the edit form is the design v2 step wizard: save sits on
+    // the last step, same as on create.
+    await submitSongForm(page);
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     await expect(page).not.toHaveURL(/\/edit/);
     await expect(page.getByRole('heading', { name: TEST_SONG_EDITED }).first()).toBeVisible({
@@ -117,11 +120,11 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
       timeout: 10_000,
     });
 
-    await page.getByRole('button', { name: 'Delete song' }).click();
+    // Delete sits in the header's "More" menu; the confirm action is in the dialog.
+    await page.getByTestId('song-more-menu').click();
+    await page.getByRole('menuitem', { name: 'Delete song' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
-    // Two "Delete song" buttons exist once the dialog is open (the page's
-    // trigger button plus the dialog's confirm action) — scope to the dialog.
     await dialog.getByRole('button', { name: 'Delete song' }).click();
 
     // Server action redirects to the songs list on success.

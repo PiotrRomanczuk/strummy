@@ -1,86 +1,79 @@
-import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
-import { LessonStatusPill, StudentInitials } from '@/components/lessons/LessonPrimitives';
+import { StudentInitials } from '@/components/lessons/LessonPrimitives';
+import { DataListCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { AssignmentRow } from '@/lib/services/assignment-list-params';
-import { assignmentStatusColour, assignmentStatusLabel } from '@/lib/services/assignments-queries';
+import { assignmentStatusLabel } from '@/lib/services/assignments-queries';
+import { cn } from '@/lib/utils';
+import { getStatusEntry } from '@/lib/utils/status-dictionary';
 
+import { AssignmentProgressBar } from './AssignmentProgressBar';
 import { DUE_SHORT_FORMAT, wholeDaysSince } from './assignment-dates.helpers';
 import { assignmentProgressPct } from './assignment-row.helpers';
+import { TEACHER_TEMPLATE } from './assignments-list.constants';
 
-const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
-
-/** One Claude Design assignment row: who · what, brief, progress, due, status. */
+/** One design v2 row (1a): who · what, progress, due, status; two lines on a phone. */
 export const AssignmentTeacherRow = async ({ row }: { row: AssignmentRow }) => {
   const [t, format] = await Promise.all([getTranslations('Assignments'), getFormatter()]);
   const pct = assignmentProgressPct(row);
-  const due = row.dueDate ? format.dateTime(new Date(row.dueDate), DUE_SHORT_FORMAT) : null;
-  const isOverdue = row.effectiveStatus === 'overdue';
+  const status = row.effectiveStatus;
+  const due = row.dueDate
+    ? `${t('previewDueLabel')} ${format.dateTime(new Date(row.dueDate), DUE_SHORT_FORMAT)}`
+    : t('listNoDue');
   const firstName = (row.studentName ?? row.studentEmail ?? '').split(/\s+/)[0];
+  const song = row.songTitle ?? row.title;
+  const badge = (
+    <StatusBadge
+      status={status}
+      entry={getStatusEntry('assignment', status)}
+      labelMap={{ [status]: assignmentStatusLabel(status, t) }}
+    />
+  );
 
   return (
-    <Link
+    <DataListRow
+      template={TEACHER_TEMPLATE}
       href={`/dashboard/assignments/${row.id}`}
-      className="ui-row ui-asg-row"
-      aria-label={`${firstName} · ${row.songTitle ?? row.title}`}
-      style={{ borderBottom: '1px solid var(--rule)', color: 'inherit', textDecoration: 'none' }}
+      label={`${firstName} · ${song}`}
+      mobileSplit
+      mobileMeta={
+        <span className={cn(status === 'overdue' && 'text-destructive')}>{`${due} · ${pct}%`}</span>
+      }
+      mobileTrail={badge}
     >
-      <StudentInitials
-        name={row.studentName}
-        email={row.studentEmail}
-        color={row.studentColor}
-        size={32}
-      />
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 2, minWidth: 0 }}
-        >
-          <span style={{ fontSize: 13, fontWeight: 500, flexShrink: 0 }}>{firstName}</span>
-          <span style={{ fontSize: 12, color: 'var(--ink-4)' }}>·</span>
-          <span
-            style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 14, ...ellipsis }}
-          >
-            {row.songTitle ?? row.title}
-          </span>
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--ink-3)', ...ellipsis }}>
-          {row.description?.split('\n')[0] || (row.songTitle ? row.title : '')}
-        </div>
-      </div>
-      <div className="ui-asg-desktop">
-        <div style={{ height: 4, background: 'var(--rule)', borderRadius: 2, overflow: 'hidden' }}>
-          <div
-            style={{
-              width: `${pct}%`,
-              height: '100%',
-              background: pct >= 100 ? 'var(--success)' : 'var(--gold-2)',
-            }}
+      <DataListTitle>
+        <span className="flex min-w-0 items-center gap-3">
+          <StudentInitials
+            name={row.studentName}
+            email={row.studentEmail}
+            color={row.studentColor}
+            size={32}
           />
-        </div>
-        <div
-          style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)', marginTop: 3 }}
-        >
+          <span className="min-w-0">
+            <span className="block truncate">
+              <span className="font-sans text-[13px] font-medium not-italic">{firstName}</span>
+              <span className="text-[var(--ink-4)]"> · </span>
+              {song}
+            </span>
+            <span className="block truncate font-sans text-xs text-[var(--ink-3)] not-italic max-md:hidden">
+              {row.description?.split('\n')[0] || (row.songTitle ? row.title : '')}
+            </span>
+          </span>
+        </span>
+      </DataListTitle>
+      <DataListCell>
+        <AssignmentProgressBar pct={pct} />
+        <span className="mt-1 block font-mono text-[11px] text-[var(--ink-4)]">
           {`${pct}% · ${t('listRowUpdated', {
             when: t('listRowUpdatedAgo', { days: wholeDaysSince(row.updatedAt) }),
           })}`}
-        </div>
-      </div>
-      <div
-        className="ui-asg-desktop"
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 12,
-          color: isOverdue ? 'var(--danger)' : 'var(--ink-3)',
-        }}
-      >
-        {due ? `${t('previewDueLabel')} ${due}` : '—'}
-      </div>
-      <div>
-        <LessonStatusPill
-          label={assignmentStatusLabel(row.effectiveStatus, t)}
-          colour={assignmentStatusColour(row.effectiveStatus)}
-        />
-      </div>
-    </Link>
+        </span>
+      </DataListCell>
+      <DataListCell mono>
+        <span className={cn(status === 'overdue' && 'text-destructive')}>{due}</span>
+      </DataListCell>
+      <DataListCell>{badge}</DataListCell>
+    </DataListRow>
   );
 };

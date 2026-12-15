@@ -36,7 +36,7 @@ test.describe('Lesson duration + format', { tag: ['@teacher', '@lessons'] }, () 
     await pickLessonStudent(page);
     await page.locator('#lesson-title').fill(TITLE);
     await setLessonWhen(page, '2026-05-20T14:00');
-    await page.locator('#lesson-duration').selectOption('30');
+    await page.getByRole('button', { name: '30 min' }).click();
     await page.getByRole('button', { name: 'Video call' }).click();
 
     await page.getByRole('button', { name: 'Schedule lesson' }).click();
