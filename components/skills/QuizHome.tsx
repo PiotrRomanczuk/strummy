@@ -5,12 +5,12 @@ import { getTranslations } from 'next-intl/server';
 import type { ChordQuizStats } from '@/lib/services/chord-quiz-stats-queries';
 import { DAILY_XP_GOAL, levelFor } from '@/lib/services/chord-quiz-progress.helpers';
 import { QUIZ_SESSION_LENGTH } from '@/schemas/ChordQuizAttemptSchema';
-import { cn } from '@/lib/utils';
+import { ListPageHeader } from '@/components/shared/ListPageHeader';
 
 import { QuizModeCard, QuizStatTile, QuizStreakBadge } from './QuizHome.Parts';
 import { QuizHomeGoal, QuizHomeWeakest } from './QuizHome.Sections';
 import { formatSeconds, formatXp, goalShare } from './quiz-home.helpers';
-import { QUIZ_EYEBROW, QUIZ_SERIF } from './quiz-home.styles';
+import { QUIZ_EYEBROW } from './quiz-home.styles';
 
 type Props = { stats: ChordQuizStats; dueCount: number };
 
@@ -26,25 +26,23 @@ export async function QuizHome({ stats, dueCount }: Props) {
 
   return (
     <div className="ui-quiz-home">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className={QUIZ_EYEBROW}>{t('hubTitle')}</p>
-          <h1
-            className={cn(QUIZ_SERIF, 'mt-1 text-[26px] font-semibold tracking-tight md:text-3xl')}
-          >
-            {t('quizTitle')}
-          </h1>
-        </div>
-        <div className="flex flex-col items-end gap-2 md:flex-row md:items-center md:gap-3">
-          <QuizStreakBadge label={t('streakLabel', { count: stats.streak })} />
-          <Link
-            href="/dashboard/skills/history"
-            className="text-xs whitespace-nowrap text-[var(--ink-3)] hover:text-[var(--ink)]"
-          >
-            {t('historyLink')}
-          </Link>
-        </div>
-      </header>
+      <div>
+        <p className={QUIZ_EYEBROW}>{t('hubTitle')}</p>
+        <ListPageHeader
+          title={t('quizTitle')}
+          extraActions={
+            <>
+              <QuizStreakBadge label={t('streakLabel', { count: stats.streak })} />
+              <Link
+                href="/dashboard/skills/history"
+                className="text-xs whitespace-nowrap text-[var(--ink-3)] hover:text-[var(--ink)]"
+              >
+                {t('historyLink')}
+              </Link>
+            </>
+          }
+        />
+      </div>
 
       <div className="ui-quiz-stats">
         <QuizStatTile

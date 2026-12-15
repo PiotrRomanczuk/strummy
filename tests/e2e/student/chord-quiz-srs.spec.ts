@@ -55,7 +55,7 @@ test.describe('Chord Quiz — SRS', { tag: ['@student', '@skills', '@srs'] }, ()
       await expect(page.locator('text=/Question 1 of/')).toBeVisible({ timeout: 10_000 });
 
       // Click the first answer button
-      const answerButtons = page.locator('button.ui-quiz-choice');
+      const answerButtons = page.getByTestId('quiz-choice');
       await expect(answerButtons.first()).toBeVisible({ timeout: 10_000 });
       await answerButtons.first().click();
 

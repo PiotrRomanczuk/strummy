@@ -5,14 +5,17 @@ import { tabHref, type FinanceTab } from './teacher-finance.helpers';
 
 type Props = { active: FinanceTab; dueCount: number };
 
-const BASE = 'inline-flex items-center gap-1.5 border-b-2 px-1 pb-2.5 text-sm no-underline';
+const BASE =
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm no-underline';
 
-/** Only the tabs that exist: the rest of the design's five arrive in later changes. */
+/** Only the tabs that exist: "Do wyjaśnienia" arrives in a later change. */
 export const TeacherFinanceTabs = ({ active, dueCount }: Props) => {
   const t = useTranslations('TeacherFinance');
   const items: { tab: FinanceTab; label: string; count?: number }[] = [
     { tab: 'summary', label: t('tabSummary') },
     { tab: 'due', label: t('tabDue'), count: dueCount },
+    { tab: 'students', label: t('tabStudents') },
+    { tab: 'income', label: t('tabIncome') },
   ];
 
   return (
