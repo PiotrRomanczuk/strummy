@@ -196,7 +196,8 @@ npm run setup:db       # start a local Supabase stack and reset it; the reset
 # Optional integrations (Spotify, Google, OpenRouter, Gmail) are configured
 # the same way; see lib/supabase/config.ts and the integration's own module.
 
-npm run seed           # optional: re-apply the sample data to the running local stack
+npm run seed           # optional: wipe the local stack and reload migrations + sample data
+                       # (asks first; `npm run seed -- --yes` skips the question)
 npm run dev            # http://localhost:3000
 ```
 
