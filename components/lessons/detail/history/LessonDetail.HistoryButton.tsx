@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { RevisionHistoryModal } from '@/components/history/RevisionHistoryModal';
 import type { LessonHistoryEntry } from '@/lib/services/lesson-detail-queries';
-import { lessonGhostButtonClass } from './lesson-detail.styles';
+import { lessonGhostButtonClass } from '../lesson-detail.styles';
 
 /**
  * "Historia zmian" button of the lesson action bar. The trigger is built here,

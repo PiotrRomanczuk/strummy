@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import type { LessonDetail, LessonHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { LessonDeleteButton } from './LessonDetail.DeleteButton';
-import { LessonHistoryButton } from './LessonDetail.HistoryButton';
+import { LessonHistoryButton } from './history/LessonDetail.HistoryButton';
 import { lessonGhostButtonClass } from './lesson-detail.styles';
 
 /** Claude Design action row above the lesson hero: back link left, actions right. */
