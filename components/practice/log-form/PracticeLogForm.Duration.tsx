@@ -15,6 +15,9 @@ type Props = {
   hasError: boolean;
 };
 
+const isPreset = (v: number | ''): boolean =>
+  (DURATION_PRESETS as readonly number[]).includes(v as number);
+
 /** Duration chips (10-60) plus a custom minutes field; the error sits under the field. */
 export const PracticeLogFormDuration = ({ value, onChange, hasError }: Props) => {
   const t = useTranslations('Practice');
@@ -47,10 +50,10 @@ export const PracticeLogFormDuration = ({ value, onChange, hasError }: Props) =>
           aria-label={t('customDurationAriaLabel')}
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? 'practice-duration-error' : undefined}
-          value={value}
+          value={isPreset(value) ? '' : value}
           onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
           placeholder={t('customDurationPlaceholder')}
-          className="h-9 w-20 max-md:h-11"
+          className="h-9 w-24 max-md:h-11"
         />
       </div>
       {hasError && (

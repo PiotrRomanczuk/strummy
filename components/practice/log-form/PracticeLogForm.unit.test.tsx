@@ -32,8 +32,14 @@ const pickSong = (name: string) => {
 };
 
 describe('PracticeLogForm', () => {
+  it('starts at 30 minutes (#3752)', () => {
+    renderPolish(<PracticeLogForm songs={songs} />);
+    expect(screen.getByRole('button', { name: '30' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('shows the duration error under the field and does not save', () => {
     renderPolish(<PracticeLogForm songs={songs} />);
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Zarejestruj ćwiczenia' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Podaj czas trwania od 1 do 480 minut');
     expect(logPracticeSession).not.toHaveBeenCalled();
