@@ -8,7 +8,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getLessonsInRange } from '@/lib/services/lessons-queries';
 import { countPendingConflicts } from '@/lib/services/sync-conflict-queries';
 import { CalendarPageAside } from '@/components/lessons/CalendarPage.Aside';
-import { isGoogleConnectOffered } from '@/lib/google-connect-offer';
+import { isGoogleConnectOffered } from '@/lib/config/google-connect';
 import { CalendarPageHeader } from '@/components/lessons/CalendarPage.Header';
 import { MonthCalendar } from '@/components/lessons/MonthCalendar';
 

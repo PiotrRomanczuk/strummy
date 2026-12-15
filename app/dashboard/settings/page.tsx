@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { Settings } from '@/components/settings/Settings';
 import { IntegrationsSection } from '@/components/settings/IntegrationsSection';
-import { isGoogleConnectOffered } from '@/lib/google-connect-offer';
+import { isGoogleConnectOffered } from '@/lib/config/google-connect';
 import { SettingsShell, type SettingsTab } from '@/components/settings/Settings.Shell';
 import { rolesOf } from '@/components/settings/settings.helpers';
 import { getTranslations } from 'next-intl/server';
