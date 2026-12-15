@@ -91,7 +91,12 @@ export const StudentFieldsIdentity = ({ values, onChange, errors }: StudentSecti
         </StudentField>
       </div>
 
-      <StudentField label={t('fieldsIdentityLevelLabel')} required error={errors?.skillLevel}>
+      <StudentField
+        label={t('fieldsIdentityLevelLabel')}
+        isGroup
+        required
+        error={errors?.skillLevel}
+      >
         <StudentSegmented
           columnsClass="grid-cols-2 sm:grid-cols-4"
           value={values.skillLevel}
@@ -109,7 +114,7 @@ export const StudentFieldsIdentity = ({ values, onChange, errors }: StudentSecti
             className={inputClass}
           />
         </StudentField>
-        <StudentField label={t('fieldsIdentityAvatarColorLabel')}>
+        <StudentField label={t('fieldsIdentityAvatarColorLabel')} isGroup>
           <AvatarColorSelector values={values} onChange={onChange} t={t} />
         </StudentField>
       </div>

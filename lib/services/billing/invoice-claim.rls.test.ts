@@ -112,4 +112,51 @@ describeIfRls('syncPurchaseInvoice claims the sale before calling inFakt', () =>
     expect(await syncPurchaseInvoice(invalid, id)).toBe('failed');
     expect(await purchaseRow(id)).toMatchObject({ invoice_status: 'issuing', invoice_error: null });
   });
+
+  // #3741: a "Ponów" after a 15 s timeout issued a second invoice.
+  it('holds a sale whose create got no answer, so no run issues a second document', async () => {
+    const id = await seedPurchase();
+    const run = fakeInfakt([new Error('The operation was aborted due to timeout')]);
+
+    expect(await syncPurchaseInvoice(run.deps, id)).toBe('failed');
+    const row = await purchaseRow(id);
+    expect(row).toMatchObject({ invoice_status: 'issuing', infakt_invoice_id: null });
+    expect(String(row.invoice_error)).toBe('unknown_document: network');
+
+    const again = fakeInfakt([]);
+    expect(await syncPurchaseInvoice(again.deps, id)).toBe('busy');
+    expect(again.calls).toHaveLength(0);
+  });
+
+  it('holds a sale whose create succeeded without a document id', async () => {
+    const id = await seedPurchase();
+    const run = fakeInfakt([{ status: 201, body: { ...documentFixture, id: null } }]);
+
+    expect(await syncPurchaseInvoice(run.deps, id)).toBe('failed');
+    expect(await purchaseRow(id)).toMatchObject({
+      invoice_status: 'issuing',
+      infakt_invoice_id: null,
+      invoice_error: 'unknown_document: invalid_response: document without an id',
+    });
+    const again = fakeInfakt([]);
+    expect(await syncPurchaseInvoice(again.deps, id)).toBe('busy');
+    expect(again.calls).toHaveLength(0);
+  });
+
+  it('holds a sale after a 5xx, but releases it after a refusal (4xx)', async () => {
+    const held = await seedPurchase();
+    const gateway = fakeInfakt([{ status: 502, body: { error: 'bad gateway' } }]);
+    expect(await syncPurchaseInvoice(gateway.deps, held)).toBe('failed');
+    expect(await purchaseRow(held)).toMatchObject({
+      invoice_status: 'issuing',
+      invoice_error: 'unknown_document: HTTP 502',
+    });
+
+    const refused = await seedPurchase();
+    const validation = fakeInfakt([{ status: 422, body: { error: 'invalid', errors: {} } }]);
+    expect(await syncPurchaseInvoice(validation.deps, refused)).toBe('failed');
+    const row = await purchaseRow(refused);
+    expect(row.invoice_status).toBe('failed');
+    expect(String(row.invoice_error)).toMatch(/^validation: /);
+  });
 });

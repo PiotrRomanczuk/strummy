@@ -140,6 +140,44 @@ describe('GET /api/cron/lesson-reminders', () => {
     );
   });
 
+  it("writes the date and time in the student's language, Warsaw time (#3739)", async () => {
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockLessonsClient({
+        data: [
+          {
+            id: 'l-pl',
+            // 15:50 UTC in winter = 16:50 in Warsaw.
+            scheduled_at: '2026-12-16T15:50:00Z',
+            title: 'Barre chords',
+            notes: null,
+            student_id: 'student-pl',
+            teacher_id: 'teacher-1',
+            student_profile: {
+              id: 'student-pl',
+              email: 'pl@test.com',
+              full_name: 'Uczeń',
+              locale: 'pl',
+            },
+            teacher_profile: { id: 'teacher-1', email: 't1@test.com', full_name: 'Teacher One' },
+          },
+        ],
+        error: null,
+      })
+    );
+    (queueNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await GET(makeRequest());
+
+    expect(queueNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateData: expect.objectContaining({
+          lessonDate: 'środa, 16 grudnia 2026',
+          lessonTime: '16:50',
+        }),
+      })
+    );
+  });
+
   it('counts a failed queueNotification without failing the whole batch', async () => {
     (createAdminClient as jest.Mock).mockReturnValue(
       mockLessonsClient({

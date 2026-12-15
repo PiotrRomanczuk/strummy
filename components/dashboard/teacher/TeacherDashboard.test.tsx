@@ -439,7 +439,9 @@ describe('TeacherDashboard', () => {
     expect(within(heroGrid()).getByText('No lessons today')).toBeInTheDocument();
     expect(screen.getByText('The studio is still empty')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+ Add student' })).toBeInTheDocument();
-    expect(screen.getByText('The library is empty')).toBeInTheDocument();
+    // 12 songs exist, none in learning: not "The library is empty" (#3754).
+    expect(screen.getByText('No student is learning a song yet')).toBeInTheDocument();
+    expect(screen.queryByText('The library is empty')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /All students/ })).not.toBeInTheDocument();
   });
 

@@ -49,12 +49,21 @@ export const SongLibraryCard = async ({
           {t('openLibrary')}
         </Link>
       </div>
-      {songs.length === 0 && (
+      {/* No songs in learning ≠ empty library (#3754: "477 songs" beside "The library is empty"). */}
+      {songs.length === 0 && total === 0 && (
         <EmptyState
           variant="table-cell"
           title={t('emptyLibraryTitle')}
           description={t('emptyLibraryHint')}
           action={{ label: `+ ${t('addSong')}`, href: '/dashboard/songs/new' }}
+        />
+      )}
+      {songs.length === 0 && total > 0 && (
+        <EmptyState
+          variant="table-cell"
+          title={t('noSongsInLearningTitle')}
+          description={t('noSongsInLearningHint')}
+          action={{ label: t('openLibrary'), href: '/dashboard/songs' }}
         />
       )}
       {songs.map((s, i) => (

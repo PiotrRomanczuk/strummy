@@ -320,11 +320,12 @@ describe('getLessonContinuity', () => {
       error: null,
     });
 
-    const rows = await getLessonContinuity('s1', 'l1');
+    const rows = await getLessonContinuity('s1', 'l1', '2026-07-20T10:00:00Z');
 
     expect(mockFrom).toHaveBeenCalledWith('lessons');
     expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
     expect(mockNeq).toHaveBeenCalledWith('id', 'l1');
+    expect(mockLt).toHaveBeenCalledWith('scheduled_at', '2026-07-20T10:00:00Z');
     expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
     expect(mockOrder).toHaveBeenCalledWith('scheduled_at', { ascending: false });
     expect(mockLimit).toHaveBeenCalledWith(3);
@@ -350,14 +351,14 @@ describe('getLessonContinuity', () => {
 
   it('honours an explicit limit', async () => {
     mockChainResults.push({ data: [], error: null });
-    await getLessonContinuity('s1', 'l1', 10);
+    await getLessonContinuity('s1', 'l1', '2026-07-20T10:00:00Z', 10);
     expect(mockLimit).toHaveBeenCalledWith(10);
   });
 
   it('returns [] and warns on a query error', async () => {
     mockChainResults.push({ data: null, error: { message: 'nope', code: '500' } });
 
-    expect(await getLessonContinuity('s1', 'l1')).toEqual([]);
+    expect(await getLessonContinuity('s1', 'l1', '2026-07-20T10:00:00Z')).toEqual([]);
     expect(mockWarn).toHaveBeenCalledWith('[lesson-detail-queries] continuity error', {
       error: 'nope',
       code: '500',
@@ -367,7 +368,7 @@ describe('getLessonContinuity', () => {
   it('returns [] without warning when the payload is null', async () => {
     mockChainResults.push({ data: null, error: null });
 
-    expect(await getLessonContinuity('s1', 'l1')).toEqual([]);
+    expect(await getLessonContinuity('s1', 'l1', '2026-07-20T10:00:00Z')).toEqual([]);
     expect(mockWarn).not.toHaveBeenCalled();
   });
 });

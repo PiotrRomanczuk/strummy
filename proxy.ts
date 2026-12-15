@@ -10,6 +10,7 @@ import {
   resolveLocaleFromAcceptLanguage,
   type AppLocale,
 } from '@/i18n/locales';
+import { cspScriptSrc } from '@/lib/config/csp-script-src';
 
 /**
  * `?lang=pl` on any matched route. Campaign links are pasted into places that
@@ -45,15 +46,11 @@ const supabaseOrigins = [
 
 // Content Security Policy directives
 // 'unsafe-inline' for style-src is required by Tailwind CSS v4
-// 'unsafe-eval' is intentionally omitted — no eval usage in production
+// 'unsafe-eval' only outside production (cspScriptSrc)
 const CSP_HEADER = [
   "default-src 'self'",
-  // Scripts: self + Next.js inline bootstrap
-  // us-assets.i.posthog.com serves the analytics bundle (config.js, surveys.js).
-  // connect-src already allowed it, so without this every page logged a CSP
-  // violation to the console and analytics silently failed to initialise.
-  // www.youtube.com serves the IFrame Player API the song card embeds its recording with (SNG-17).
-  "script-src 'self' 'unsafe-inline' https://us-assets.i.posthog.com https://www.youtube.com",
+  // Scripts: see lib/config/csp-script-src.ts (eval only in dev, #3747).
+  cspScriptSrc(process.env.NODE_ENV),
   // Styles: self + Tailwind requires unsafe-inline for runtime styles;
   // Google Fonts stylesheet for Material Symbols Outlined (loaded in app/layout.tsx)
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
