@@ -23,6 +23,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { formatLongDate } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,12 +97,9 @@ export async function GET(request: Request) {
     for (const assignment of assignments) {
       try {
         const dueDate = new Date(assignment.due_date!);
-        const dueDateFormatted = dueDate.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
+        // The overdue alert is English only (not in PILOT_TEMPLATES), so its
+        // date is too; only the studio time zone applies here.
+        const dueDateFormatted = formatLongDate(dueDate, 'en');
 
         // Calculate days overdue
         const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
