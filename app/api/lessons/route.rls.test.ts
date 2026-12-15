@@ -32,6 +32,7 @@ import {
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
 import { GET, POST } from './route';
+import { GET as GET_ONE } from './[id]/route';
 
 type LessonList = { lessons: { id: string }[] };
 
@@ -99,6 +100,32 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       await actAs(fx.teacherB);
       const injected = encodeURIComponent(`${fx.studentA1.id},teacher_id.neq.${fx.teacherB.id}`);
       expect((await listAs(`?userId=${injected}`)).status).toBe(400);
+    });
+
+    // #3735: a key carries no session; the cookie client read as anon and the
+    // list was always empty. The key now sees exactly what the session sees.
+    it("teacher B's API key lists their own lesson, never teacher A's, with the real page size", async () => {
+      actAsAnonymous();
+      const { status, json } = await readResponse<LessonList & { pagination: { limit: number } }>(
+        await GET(apiRequest('/api/lessons', { bearer: keyB.key }))
+      );
+      expect(status).toBe(200);
+      expect(json.lessons.map((l) => l.id)).toEqual([fx.lessonB.id]);
+      expect(json.pagination.limit).toBe(50);
+      const asked = await readResponse<LessonList>(
+        await GET(apiRequest(`/api/lessons?studentId=${fx.studentA1.id}`, { bearer: keyB.key }))
+      );
+      expect(asked.json.lessons).toEqual([]);
+    });
+
+    it("an API key opens its owner's lesson and 404s on another teacher's", async () => {
+      actAsAnonymous();
+      const get = (id: string) =>
+        GET_ONE(apiRequest(`/api/lessons/${id}`, { bearer: keyB.key }), {
+          params: Promise.resolve({ id }),
+        });
+      expect((await get(fx.lessonB.id)).status).toBe(200);
+      expect((await get(fx.lessonA.id)).status).toBe(404);
     });
 
     it("student A1 lists only their own lesson, never student B1's", async () => {
