@@ -12,8 +12,8 @@ export type EditScope = {
 
 /**
  * Whether the caller may open the edit form for this profile (#1178).
- * Admin: anyone. Teacher: a student they teach (a non-deleted lesson together,
- * the `teacher_students` view) who is a student and nothing else.
+ * Admin: anyone. Teacher: a student they teach (an active teacher_student_links
+ * row, the `teacher_students` view) who is a student and nothing else.
  *
  * A UI / pre-write gate only — `teacher_update_student` enforces the same rule
  * in the database (ADR-0001).
