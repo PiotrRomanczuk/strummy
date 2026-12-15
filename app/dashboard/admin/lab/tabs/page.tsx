@@ -10,7 +10,10 @@ import { LabTabList } from '@/components/lab/tabs/LabTabList';
 import { requireLabAdmin } from '@/lib/private-data/access';
 import { facet, loadTabIndex, searchTabs } from '@/lib/private-data/tabs';
 
-export const metadata = { title: 'Lab · tabs' };
+export async function generateMetadata() {
+  const t = await getTranslations('Lab.tabs');
+  return { title: t('title') };
+}
 
 const BASE_PATH = `${LAB_PATH}/tabs`;
 
@@ -26,9 +29,15 @@ export default async function LabTabsPage({ searchParams }: PageProps) {
   const q = firstParam(query.q);
   const kind = tabKind(firstParam(query.kind));
   const filters = {
-    tuning: { value: firstParam(query.tuning), options: facet(index.tabs, (tab) => tab.tunings).slice(0, 30) },
+    tuning: {
+      value: firstParam(query.tuning),
+      options: facet(index.tabs, (tab) => tab.tunings).slice(0, 30),
+    },
     role: { value: firstParam(query.role), options: facet(index.tabs, (tab) => tab.roles) },
-    topic: { value: firstParam(query.topic), options: facet(index.tabs, (tab) => [tab.exercise?.topic]) },
+    topic: {
+      value: firstParam(query.topic),
+      options: facet(index.tabs, (tab) => [tab.exercise?.topic]),
+    },
   };
   const result = searchTabs(index.tabs, {
     q,

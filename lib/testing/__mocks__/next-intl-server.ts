@@ -68,6 +68,14 @@ function makeT(namespace: string) {
       return false;
     }
   };
+  /** Like next-intl's `t.raw`: the stored value (array, object, string) without formatting. */
+  t.raw = (key: string): unknown => {
+    let value: unknown = MESSAGES[mockLocale];
+    for (const segment of `${namespace}.${key}`.split('.')) {
+      value = (value as Record<string, unknown> | undefined)?.[segment];
+    }
+    return value;
+  };
   return t;
 }
 

@@ -4,6 +4,7 @@
  * Helper functions for delivery channel logic, subject/HTML generation.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';

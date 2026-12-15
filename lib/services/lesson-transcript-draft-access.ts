@@ -1,3 +1,4 @@
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
@@ -13,7 +14,10 @@ export type ManagedLessonAccess =
   | { ok: true; supabase: ReturnType<typeof createAdminClient> }
   | { ok: false; status: 403 | 404; error: string };
 
-export async function managedLessonClient(lessonId: string, actor: Actor): Promise<ManagedLessonAccess> {
+export async function managedLessonClient(
+  lessonId: string,
+  actor: Actor
+): Promise<ManagedLessonAccess> {
   if (!actor.roles.isAdmin && !actor.roles.isTeacher) {
     return { ok: false, status: 403, error: 'Forbidden' };
   }

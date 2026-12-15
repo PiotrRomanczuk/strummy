@@ -123,5 +123,11 @@ export async function finishCronRun(
       error: input.error ?? null,
     })
     .eq('id', input.runId);
-  if (error) log.error('cron run could not be closed', undefined, { runId: input.runId });
+  if (error) {
+    log.error('cron run could not be closed', undefined, {
+      runId: input.runId,
+      code: error.code,
+      message: error.message,
+    });
+  }
 }

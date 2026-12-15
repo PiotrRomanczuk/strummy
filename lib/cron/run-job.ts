@@ -32,6 +32,11 @@ export interface RunContext {
   windowKey: string;
 }
 
+/**
+ * Many cron routes return 200-with-an-error-payload rather than 500, so the
+ * dispatcher reads `{ success: false }` from the JSON body, not the status.
+ * `skipped: true` is a deliberate no-op, not a failure.
+ */
 export function reportedFailure(result: unknown): string | null {
   if (typeof result !== 'object' || result === null) return null;
   const body = result as { success?: unknown; error?: unknown; skipped?: unknown };

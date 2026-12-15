@@ -35,11 +35,9 @@ import {
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
-import {
-  processQueuedNotifications,
-  retryFailedNotifications,
-} from '@/lib/services/notification-queue-processor';
+import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
+import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
 import {
   checkFailureRate,
   checkBounceRate,
@@ -116,6 +114,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'prune-system-logs',
       fn: () => runPruneSystemLogs(authRequest).then((r) => r.json()),
     },
+    // inFakt: issue what is missing, record payments the webhook missed.
+    { name: 'billing-invoices', fn: runBillingInvoicesJob },
     {
       name: 'admin-monitoring',
       fn: async () => {
@@ -134,10 +134,10 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
 const queueJob: Job = {
   name: 'process-notification-queue',
   fn: async () => {
-    const queue = await processQueuedNotifications(100);
-    const retry = await retryFailedNotifications();
+    // Holds the drain lease: the uwh timer may be draining at the same minute.
+    const { skipped, queue, retry } = await drainNotificationQueue(100);
     await cleanupExpiredAuthEntries();
-    return { queue, retry };
+    return { skipped, queue, retry };
   },
 };
 
@@ -152,12 +152,7 @@ function buildWeeklyJobs(authRequest: NextRequest, dayOfWeek: number): Job[] {
     ];
   }
   if (dayOfWeek === 1) {
-    return [
-      {
-        name: 'weekly-insights',
-        fn: () => sendWeeklyInsightsOnce(),
-      },
-    ];
+    return [{ name: 'weekly-insights', fn: () => sendWeeklyInsightsOnce() }];
   }
   return [];
 }

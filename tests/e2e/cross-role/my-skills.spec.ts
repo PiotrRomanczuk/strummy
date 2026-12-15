@@ -157,7 +157,7 @@ test.describe('My Skills (student self-view)', { tag: ['@cross-role', '@skills']
 
     await page.getByRole('tab', { name: /Intermediate/i }).click();
 
-    await expect(page.getByText(/Nothing assessed at this level yet/i)).toBeVisible();
+    await expect(page.getByText(/^Nothing at this level yet\.?$/i)).toBeVisible();
     // And emphatically NOT the catalog-flavoured copy, which would be a false
     // statement to show a student: those skills exist, they just aren't theirs yet.
     await expect(page.getByText(/No skills catalogued at this level/i)).toHaveCount(0);

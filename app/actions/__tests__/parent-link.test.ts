@@ -8,22 +8,26 @@
 
 import { inviteParent, resendParentInvite, unlinkParent } from '../parent-link';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { sendUserInvite } from '@/app/dashboard/actions';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+// The action gate (lib/auth/action-auth.ts) reads the session from here too.
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
-jest.mock('@/lib/auth/test-account-guard', () => ({ guardTestAccountMutation: jest.fn() }));
 jest.mock('@/app/dashboard/actions', () => ({ sendUserInvite: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }),
+  generateRequestId: () => 'request-1',
+  runWithRequestContext: (_context: unknown, run: () => unknown) => run(),
 }));
 
 type Call = { op: string; values?: unknown; filters: Array<[string, unknown]> };
 const calls: Call[] = [];
 /** Answers to reads, in order: first the student lookup, then parent lookups. */
-let reads: Array<{ data: unknown }>;
+let reads: Array<{ data: unknown; error?: unknown }>;
 let insertResult: { data: unknown; error: unknown };
+/** Errors of updates, in order; none left means the update succeeds. */
+let updateErrors: unknown[];
 /** The answer of `teacher_teaches_student`, and the arguments it was asked with. */
 let teaches: boolean;
 const teachesCalls: unknown[] = [];
@@ -42,7 +46,7 @@ jest.mock('@/lib/supabase/admin', () => ({
           call.op === 'insert'
             ? insertResult
             : call.op === 'update'
-              ? { error: null }
+              ? { error: updateErrors.shift() ?? null }
               : (reads.shift() ?? { data: null })
         );
       const chain: Record<string, unknown> = {
@@ -65,7 +69,7 @@ jest.mock('@/lib/supabase/admin', () => ({
 
 const STUDENT = '9a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const PARENT = 'parent-1';
-const asRole = (role: Partial<{ isAdmin: boolean; isTeacher: boolean }>) =>
+const asRole = (role: Partial<{ isAdmin: boolean; isTeacher: boolean; isDevelopment: boolean }>) =>
   (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
     user: { id: 'auth-1' },
     profileId: 'teacher-a',
@@ -84,8 +88,8 @@ beforeEach(() => {
   teachesCalls.length = 0;
   teaches = true;
   reads = [];
+  updateErrors = [];
   insertResult = { data: { id: PARENT }, error: null };
-  (guardTestAccountMutation as jest.Mock).mockReturnValue(null);
   (sendUserInvite as jest.Mock).mockResolvedValue({ success: true });
   asRole({ isTeacher: true });
 });
@@ -169,9 +173,16 @@ describe('inviteParent', () => {
   });
 
   it('refuses a demo account', async () => {
-    (guardTestAccountMutation as jest.Mock).mockReturnValue({ error: 'blocked' });
-    await expect(inviteParent(input)).resolves.toEqual({ error: 'blocked' });
+    asRole({ isTeacher: true, isDevelopment: true });
+    await expect(inviteParent(input)).resolves.toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
     expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a signed-out caller before touching the database', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null, profileId: null });
+    await expect(inviteParent(input)).resolves.toEqual({ error: 'Unauthorized' });
+    expect(calls).toHaveLength(0);
+    expect(teachesCalls).toHaveLength(0);
   });
 });
 
@@ -209,6 +220,62 @@ describe('unlinkParent', () => {
     asRole({});
     await expect(unlinkParent({ studentId: STUDENT })).resolves.toEqual({
       error: 'Only teachers and admins can link parents',
+    });
+  });
+});
+
+describe('a failed query is reported with fixed text and stops the action', () => {
+  const dbError = { code: '57014', message: 'canceling statement due to statement timeout' };
+  const readFailed = { error: 'Could not read the student or parent' };
+  const linkFailed = { error: 'Could not link the parent' };
+
+  it('inviteParent: reading the student', async () => {
+    reads = [{ data: null, error: dbError }];
+    await expect(inviteParent(input)).resolves.toEqual(readFailed);
+    expect(writes('update')).toHaveLength(0);
+    expect(sendUserInvite).not.toHaveBeenCalled();
+  });
+
+  it('inviteParent: looking up the parent by address', async () => {
+    reads = [studentRow, { data: null, error: dbError }];
+    await expect(inviteParent(input)).resolves.toEqual(readFailed);
+    expect(writes('insert')).toHaveLength(0);
+    expect(writes('update')).toHaveLength(0);
+  });
+
+  it('inviteParent: marking an existing profile as a parent', async () => {
+    reads = [studentRow, { data: { id: 'existing', is_parent: false } }];
+    updateErrors = [dbError];
+    await expect(inviteParent(input)).resolves.toEqual(linkFailed);
+    expect(writes('update')).toHaveLength(1);
+    expect(sendUserInvite).not.toHaveBeenCalled();
+  });
+
+  it('inviteParent: linking the parent', async () => {
+    reads = [studentRow, { data: null }, { data: null }];
+    updateErrors = [dbError];
+    await expect(inviteParent(input)).resolves.toEqual(linkFailed);
+    expect(sendUserInvite).not.toHaveBeenCalled();
+  });
+
+  it('inviteParent: creating the parent profile', async () => {
+    reads = [studentRow, { data: null }, { data: null }];
+    insertResult = { data: null, error: dbError };
+    await expect(inviteParent(input)).resolves.toEqual({
+      error: 'Could not create the parent profile',
+    });
+  });
+
+  it('resendParentInvite: reading the linked parent', async () => {
+    reads = [{ data: null, error: dbError }];
+    await expect(resendParentInvite({ studentId: STUDENT })).resolves.toEqual(readFailed);
+    expect(sendUserInvite).not.toHaveBeenCalled();
+  });
+
+  it('unlinkParent: clearing the link', async () => {
+    updateErrors = [dbError];
+    await expect(unlinkParent({ studentId: STUDENT })).resolves.toEqual({
+      error: 'Could not unlink the parent',
     });
   });
 });

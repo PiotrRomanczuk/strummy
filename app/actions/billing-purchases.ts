@@ -4,8 +4,12 @@ import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
 import { dueOnFor } from '@/lib/services/billing/billing-dates';
+import { settlePurchase } from '@/lib/services/billing/invoice-settle';
+import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
+import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { packagePriceCents } from '@/lib/services/billing/package-price';
 import { DEFAULT_PAYMENT_TERM_DAYS } from '@/lib/services/billing/billing-queries';
 import {
@@ -20,9 +24,6 @@ const log = createLogger('billing-purchases');
 
 type PurchaseResult = { purchaseId: string } | { error: string };
 
-/** Postgres unique_violation: the ledger already holds this purchase's credit. */
-const UNIQUE_VIOLATION = '23505';
-
 const revalidateStudent = (studentId: string) => revalidatePath(`/dashboard/users/${studentId}`);
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -32,27 +33,6 @@ type Sale = {
   student: { id: string; lesson_rate: number | null };
   paymentTermDays: number;
 };
-
-/**
- * Whether the teacher has (had) a lesson with the student — the relation the
- * `lesson_packages_select` policy uses. The writes here bypass RLS, so a
- * non-admin teacher is held to it explicitly.
- */
-async function teachesStudent(
-  admin: AdminClient,
-  teacherId: string,
-  studentId: string
-): Promise<boolean> {
-  const { data } = await admin
-    .from('lessons')
-    .select('id')
-    .eq('teacher_id', teacherId)
-    .eq('student_id', studentId)
-    .is('deleted_at', null)
-    .limit(1)
-    .maybeSingle();
-  return Boolean(data);
-}
 
 /** The package (the caller's own, still on sale), the student and the payment term of a sale. */
 async function loadSale(
@@ -98,10 +78,10 @@ async function loadSale(
  * student's own `lesson_rate` overrides the list price — and copied into the
  * sale, so later price-list edits never change it.
  *
- * `invoice_status` starts as `skipped`: no invoice is issued yet. Once the
- * inFakt connection exists (BIL-11) new sales start as `pending` instead; old
- * sales are deliberately not swept into it, because a package already paid in
- * cash must not get an invoice by surprise.
+ * With inFakt configured the sale starts as `pending` and its invoice is
+ * issued right away; an inFakt failure never undoes the sale, it only leaves
+ * `invoice_status = failed` for "Ponów". Without a key the sale is `skipped`
+ * and stays so: a package sold that way is never invoiced by surprise.
  */
 export async function createPackagePurchase(
   input: PackagePurchaseCreateInput
@@ -115,6 +95,7 @@ export async function createPackagePurchase(
   const sale = await loadSale(admin, auth.teacherId, auth.isAdmin, parsed.data);
   if ('error' in sale) return sale;
   const { pkg, student, paymentTermDays } = sale;
+  const invoicing = invoicingFromEnv();
 
   const { data, error } = await admin
     .from('package_purchases')
@@ -131,7 +112,7 @@ export async function createPackagePurchase(
         priceCents: pkg.price_cents,
       }),
       due_on: dueOnFor(new Date(), paymentTermDays),
-      invoice_status: 'skipped',
+      invoice_status: initialInvoiceStatus(invoicing),
       created_by: auth.teacherId,
     })
     .select('id')
@@ -141,17 +122,17 @@ export async function createPackagePurchase(
     return { error: error?.message ?? 'Could not save' };
   }
 
+  await syncPurchaseInvoice({ admin, invoicing }, data.id);
   revalidateStudent(student.id);
   return { purchaseId: data.id };
 }
 
 /**
  * Record that a package was paid (transfer, cash, other) and credit its
- * lessons. The status change and the credit are two writes, ordered so that a
- * retry always converges: the purchase becomes `paid` first, then the credit
- * is ensured — and the ledger's unique index turns a second credit for the
- * same purchase into a no-op. Clicking twice, or retrying after a failed
- * credit, leaves exactly one `+N`.
+ * lessons — exactly once, however often it is clicked (`settlePurchase`).
+ * With an invoice issued, the invoice is then marked paid in inFakt too, so
+ * the two never disagree; if inFakt refuses, the invoice shows "Ponów" and
+ * the daily sync tries again.
  */
 export async function markPackagePurchasePaid(
   input: PackagePurchasePaidInput
@@ -162,45 +143,18 @@ export async function markPackagePurchasePaid(
   if (!parsed.success) return { error: 'Invalid request' };
 
   const admin = createAdminClient();
-  const { error: updateError } = await admin
-    .from('package_purchases')
-    .update({
-      status: 'paid',
-      paid_at: new Date().toISOString(),
-      payment_method: parsed.data.method,
-    })
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .eq('status', 'pending');
-  if (updateError) {
-    log.error('Failed to mark package purchase paid', { error: updateError });
-    return { error: updateError.message };
-  }
-
-  const { data: purchase } = await admin
-    .from('package_purchases')
-    .select('id, teacher_id, student_id, lesson_count, status')
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .maybeSingle();
-  if (!purchase) return { error: 'Purchase not found' };
-  if (purchase.status !== 'paid') return { error: 'Purchase is not awaiting payment' };
-
-  const { error: creditError } = await admin.from('lesson_credit_entries').insert({
-    teacher_id: purchase.teacher_id,
-    student_id: purchase.student_id,
-    delta: purchase.lesson_count,
-    reason: 'purchase',
-    purchase_id: purchase.id,
-    created_by: auth.teacherId,
+  const settled = await settlePurchase(admin, {
+    purchaseId: parsed.data.purchaseId,
+    method: parsed.data.method,
+    paidAt: new Date().toISOString(),
+    actorId: auth.teacherId,
+    teacherId: auth.teacherId,
   });
-  if (creditError && creditError.code !== UNIQUE_VIOLATION) {
-    log.error('Failed to credit package purchase', { error: creditError });
-    return { error: creditError.message };
-  }
+  if ('error' in settled) return settled;
 
-  revalidateStudent(purchase.student_id);
-  return { purchaseId: purchase.id };
+  await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, settled.purchaseId);
+  revalidateStudent(settled.studentId);
+  return { purchaseId: settled.purchaseId };
 }
 
 /** Withdraw a package that was never paid. A paid one stays: it is in the ledger. */

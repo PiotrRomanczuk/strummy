@@ -28,15 +28,14 @@ export const StudentChordChart = async ({
         eyebrow={t('studentReferenceEyebrow')}
         title={t('studentChordChartTitle')}
       />
-      <DesignCardBody style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-        {voicings.map((v) => (
-          <div
-            key={v!.id}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
-          >
-            <ChordDiagram voicing={v!} size="xs" />
-          </div>
-        ))}
+      <DesignCardBody>
+        <div className="grid grid-cols-3 gap-3">
+          {voicings.map((v) => (
+            <div key={v!.id} className="flex flex-col items-center gap-1">
+              <ChordDiagram voicing={v!} size="xs" />
+            </div>
+          ))}
+        </div>
       </DesignCardBody>
     </DesignCard>
   );

@@ -1,6 +1,8 @@
 /**
  * Test the actual sync function with the new logic
- * Run with: npx tsx scripts/drive/test-sync-direct.ts
+ * Run with: npx tsx --conditions=react-server scripts/drive/test-sync-direct.ts
+ * (lib/supabase/admin is server-only; the react-server condition resolves
+ * the `server-only` package to its empty server entry outside Next.)
  */
 
 import { config } from 'dotenv';

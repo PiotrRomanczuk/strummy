@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import type { TeacherDayStats } from '@/lib/services/teacher-dashboard-queries';
+import { Button } from '@/components/ui/button';
 import { getIsoWeek } from '@/components/dashboard/topbar/topbar.helpers';
 
 import { greetingName } from '../greeting.helpers';
@@ -13,12 +12,13 @@ type Props = {
   fullName: string | null;
   email: string;
   now: Date;
-  stats: TeacherDayStats;
+  /** Today's lessons without the cancelled ones. */
+  stats: { count: number; totalMinutes: number };
   /** The most pressing practice gap (or null); phrased here, in the viewer's language. */
   insight?: { name: string; daysSincePractice: number | null } | null;
 };
 
-/** Claude Design greeting: dated eyebrow, "Good afternoon, *Sarah*.", one insight, two actions. */
+/** Design v2 greeting: dated eyebrow, "Dzień dobry, Piotrze.", one line of state, two actions. */
 export const TeacherGreeting = async ({ fullName, email, now, stats, insight }: Props) => {
   const [t, locale] = await Promise.all([getTranslations('TeacherHome'), getLocale()]);
   const dateLocale = locale.startsWith('en') ? 'en-US' : locale;
@@ -27,47 +27,27 @@ export const TeacherGreeting = async ({ fullName, email, now, stats, insight }: 
   const first = greetingName(fullName, email);
 
   return (
-    <div className="ui-page-head" style={{ alignItems: 'flex-end', marginBottom: 20 }}>
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            color: 'var(--ink-4)',
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '.16em',
-            marginBottom: 6,
-          }}
-        >
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <div className="mb-1.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.16em] text-[var(--ink-4)]">
           {t('eyebrowDate', { day, date, year: now.getFullYear(), week: getIsoWeek(now) })}
         </div>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: 'var(--serif)',
-            fontWeight: 400,
-            fontSize: 38,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.05,
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {t(greetingKeyFor(now))},{' '}
-          <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>{first}</em>.
+        <h1 className="m-0 break-words font-[family-name:var(--serif)] text-[38px] font-normal leading-[1.05] tracking-[-0.02em]">
+          {t(greetingKeyFor(now))}, <em className="italic text-[var(--gold-ink)]">{first}</em>.
         </h1>
-        <div style={{ color: 'var(--ink-3)', fontSize: 14, marginTop: 8, maxWidth: 560 }}>
+        <div className="mt-2 max-w-[560px] text-sm text-[var(--ink-3)]">
           {insight ? (
             <>
-              <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{insight.name}</span>{' '}
+              <span className="font-medium text-[var(--ink)]">{insight.name}</span>{' '}
               {insight.daysSincePractice == null
                 ? t('insightNoPracticeYet')
                 : t('insightNoPracticeDays', { days: insight.daysSincePractice })}
             </>
           ) : stats.count === 0 ? (
-            <>{t('noLessonsToday')}</>
+            t('noLessonsToday')
           ) : (
             <>
-              <span style={{ color: 'var(--ink)', fontWeight: 500 }}>
+              <span className="font-medium text-[var(--ink)]">
                 {t('lessonCount', { count: stats.count })}
               </span>{' '}
               {t('todayTeaching', { total: totalMinutesLabel(stats.totalMinutes) })}
@@ -75,40 +55,17 @@ export const TeacherGreeting = async ({ fullName, email, now, stats, insight }: 
           )}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Link
-          prefetch={false}
-          href="/dashboard/assignments"
-          style={{
-            padding: '9px 14px',
-            borderRadius: 8,
-            border: '1px solid var(--rule)',
-            background: 'var(--card)',
-            color: 'var(--ink-2)',
-            fontSize: 13,
-            textDecoration: 'none',
-          }}
-        >
-          {t('assignments')}
-        </Link>
-        <Link
-          prefetch={false}
-          href="/dashboard/lessons/new"
-          style={{
-            padding: '9px 14px',
-            borderRadius: 8,
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-            fontSize: 13,
-            fontWeight: 500,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            textDecoration: 'none',
-          }}
-        >
-          <Plus size={12} strokeWidth={1.8} aria-hidden="true" /> {t('newLesson')}
-        </Link>
+      <div className="flex gap-2">
+        <Button asChild variant="secondary">
+          <Link prefetch={false} href="/dashboard/assignments">
+            {t('assignments')}
+          </Link>
+        </Button>
+        <Button asChild>
+          <Link prefetch={false} href="/dashboard/lessons/new">
+            + {t('newLesson')}
+          </Link>
+        </Button>
       </div>
     </div>
   );

@@ -1,173 +1,57 @@
 import { getTranslations } from 'next-intl/server';
 
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { getStatusEntry } from '@/lib/utils/status-dictionary';
 import { HERO_AGENDA } from './landing.data';
 import { HeroSidebar, HeroStatsRow, HeroTopbar } from './Landing.HeroDashboard.Chrome';
-import { HealthDot, SampleAvatar } from './Landing.primitives';
+import { SampleAvatar } from './Landing.primitives';
 
-const CARD: React.CSSProperties = {
-  background: 'var(--card)',
-  border: '1px solid var(--rule)',
-  borderRadius: 8,
-};
-
-/** Static mock of the teacher dashboard, sized for the hero's browser frame. */
-export const HeroDashboard = async () => {
+const HeroAgenda = async () => {
   const t = await getTranslations('Landing.heroDashboard');
+  const health = await getTranslations('StatusBadge.health');
 
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 12,
-        lineHeight: 1.4,
-        overflow: 'hidden',
-        textAlign: 'left',
-      }}
-    >
-      <HeroSidebar />
-
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <HeroTopbar />
-        <div
-          style={{ flex: 1, padding: '22px 24px', background: 'var(--ivory)', overflow: 'hidden' }}
-        >
-          <div style={{ marginBottom: 18 }}>
-            <div
-              style={{
-                color: 'var(--ink-4)',
-                fontSize: 11,
-                textTransform: 'uppercase',
-                letterSpacing: '.18em',
-                fontFamily: 'var(--mono)',
-                marginBottom: 4,
-              }}
-            >
-              {t('date')}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: 26,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.05,
-              }}
-            >
-              {t('greetingPrefix')}
-              <em style={{ color: 'var(--gold-2)' }}>Sarah</em>
-              {t('greetingSuffix')}
-            </div>
+    <div className="mt-3 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-3">
+      <div className="flex items-end justify-between gap-2 border-b border-[var(--rule)] pb-2">
+        <div>
+          <div className="text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
+            {t('agendaLabel')}
           </div>
-
-          <HeroStatsRow />
-
-          <div style={{ ...CARD, padding: '14px 18px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'baseline',
-                justifyContent: 'space-between',
-                paddingBottom: 8,
-                borderBottom: '1px solid var(--rule)',
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    color: 'var(--ink-4)',
-                    fontSize: 11,
-                    textTransform: 'uppercase',
-                    letterSpacing: '.14em',
-                    fontWeight: 500,
-                  }}
-                >
-                  {t('agendaLabel')}
-                </div>
-                <div
-                  style={{
-                    fontFamily: 'var(--serif)',
-                    fontSize: 16,
-                    letterSpacing: '-0.01em',
-                    marginTop: 2,
-                  }}
-                >
-                  {t('agendaSummary')}
-                </div>
-              </div>
-              <span style={{ color: 'var(--ink-4)', fontSize: 11 }}>{t('openCalendar')}</span>
-            </div>
-
-            {HERO_AGENDA.map((l, idx) => (
-              <div
-                key={l.time}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '54px 1fr auto',
-                  gap: 12,
-                  padding: '10px 0',
-                  borderBottom: idx === HERO_AGENDA.length - 1 ? 'none' : '1px solid var(--rule)',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 500 }}>
-                    {l.time}
-                  </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-                    {l.dur}
-                  </div>
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                    <SampleAvatar s={l.student} size={22} />
-                    <div style={{ fontSize: 12.5, fontWeight: 500 }}>{l.student.name}</div>
-                    <HealthDot health={l.student.health} size={6} />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 30 }}>
-                    <span
-                      style={{
-                        fontFamily: 'var(--mono)',
-                        fontSize: 11,
-                        color: 'var(--gold-2)',
-                        padding: '1px 5px',
-                        border: '1px solid var(--gold-dim)',
-                        borderRadius: 3,
-                      }}
-                    >
-                      {l.key}
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: 'var(--serif)',
-                        fontStyle: 'italic',
-                        fontSize: 12,
-                        color: 'var(--ink-2)',
-                      }}
-                    >
-                      {l.song}
-                    </span>
-                  </div>
-                </div>
-                <span
-                  style={{
-                    padding: '5px 12px',
-                    border: '1px solid var(--rule)',
-                    background: 'var(--card)',
-                    borderRadius: 6,
-                    fontSize: 11,
-                    color: 'var(--ink-2)',
-                  }}
-                >
-                  {t('startButton')}
-                </span>
-              </div>
-            ))}
-          </div>
+          <div className="font-[family-name:var(--serif)] text-base">{t('agendaSummary')}</div>
         </div>
+        <span className="text-[11px] text-[var(--ink-4)]">{t('openCalendar')}</span>
       </div>
+      {HERO_AGENDA.map((lesson) => (
+        <div
+          key={lesson.time}
+          className="flex items-center gap-2.5 border-b border-[var(--rule)] py-2.5 last:border-0"
+        >
+          <span className="font-[family-name:var(--mono)] font-medium">{lesson.time}</span>
+          <SampleAvatar s={lesson.student} size={24} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[12.5px] font-medium">{lesson.student.name}</div>
+            <div className="truncate text-[11px] text-[var(--ink-4)]">
+              {lesson.song} · {lesson.key} · {lesson.minutes} min
+            </div>
+          </div>
+          <StatusBadge
+            status={health(lesson.health)}
+            entry={getStatusEntry('health', lesson.health)}
+          />
+        </div>
+      ))}
     </div>
   );
 };
+
+/** Static mock of the teacher dashboard, sized for the hero's browser frame. */
+export const HeroDashboard = () => (
+  <div className="flex w-full overflow-hidden bg-[var(--ivory)] text-left text-xs leading-snug text-[var(--ink)]">
+    <HeroSidebar />
+    <div className="min-w-0 flex-1 p-4 sm:px-5">
+      <HeroTopbar />
+      <HeroStatsRow />
+      <HeroAgenda />
+    </div>
+  </div>
+);

@@ -1,10 +1,11 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { DataList, type DataListColumn } from '@/components/shared/DataList';
 import type { StudentRepertoireWithSong } from '@/types/StudentRepertoire';
 
+import { RepertoireEmpty } from './Repertoire.Empty';
 import { RepertoireFiltersBar } from './Repertoire.Filters';
+import { RepertoireHeader } from './Repertoire.Header';
 import { filterEntries, stageCounts, type RepertoireFilters } from './repertoire-filters.helpers';
 import { RepertoireRow } from './RepertoireRow';
 
@@ -18,15 +19,12 @@ interface RepertoireProps {
 }
 
 /** Title · Author · Stage · Last practised · notes toggle. */
-const TEMPLATE = '1fr 200px 120px 130px 110px';
+const TEMPLATE = '1fr 190px 150px 140px 110px';
 
 /**
- * Repertoire surface (spec 05) — a scannable table on the shared DataList
- * primitive, so it reads like the Song Library rather than its own thing.
- *
- * It previously rendered a full editor card per entry, so 31 songs meant 31
- * open textareas and 31 hydrated client components stacked down the page.
- * Notes and difficulty now sit behind a per-row toggle; nothing was removed.
+ * Repertoire surface (design v2 1a/1b): a scannable table on the shared
+ * DataList primitive. Notes and difficulty sit behind a per-row toggle, shown
+ * only to the student who owns the repertoire.
  */
 export async function Repertoire({ entries, canEdit, filters, chordMapHref }: RepertoireProps) {
   const t = await getTranslations('Repertoire');
@@ -37,6 +35,9 @@ export async function Repertoire({ entries, canEdit, filters, chordMapHref }: Re
   const counts = stageCounts(entries, filters.search);
   const visible = filterEntries(entries, filters);
   const isFiltered = Boolean(filters.search || filters.stage);
+  const subtitle = isFiltered
+    ? t('subtitleFiltered', { shown: visible.length, total: entries.length })
+    : t('subtitle', { count: entries.length });
 
   const columns: DataListColumn[] = [
     { label: tSongs('colTitle') },
@@ -47,54 +48,20 @@ export async function Repertoire({ entries, canEdit, filters, chordMapHref }: Re
   ];
 
   return (
-    // Page shell mirrors SongsList so the two surfaces sit at the same width,
-    // padding and background — the point of the exercise.
-    <div
-      style={{
-        background: 'var(--ivory)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        lineHeight: 1.4,
-        minHeight: '100%',
-        padding: '28px 32px 64px',
-      }}
-    >
-      <div style={{ marginBottom: 20 }}>
-        <h1
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 30,
-            fontWeight: 500,
-            fontStyle: 'italic',
-            letterSpacing: '-0.02em',
-            margin: 0,
-          }}
-        >
-          {t('pageTitle')}
-        </h1>
-        <p style={{ fontSize: 14, color: 'var(--ink-3)', marginTop: 4 }}>
-          {isFiltered
-            ? t('subtitleFiltered', { shown: visible.length, total: entries.length })
-            : t(entries.length === 1 ? 'subtitleSingular' : 'subtitlePlural', {
-                count: entries.length,
-              })}
-        </p>
-        {chordMapHref && (
-          <Link
-            href={chordMapHref}
-            className="mt-2 inline-block text-sm font-medium text-[var(--gold-2)] no-underline hover:underline"
-          >
-            {t('chordMapLink')}
-          </Link>
-        )}
-      </div>
+    <div className="ui-dash-page min-h-full bg-[var(--ivory)] text-[13px] leading-[1.4] text-[var(--ink)]">
+      <RepertoireHeader
+        title={t('pageTitle')}
+        subtitle={subtitle}
+        chordMapHref={chordMapHref}
+        chordMapLabel={t('chordMapLink')}
+      />
 
       <RepertoireFiltersBar filters={filters} counts={counts} />
 
       <DataList
         columns={columns}
         template={TEMPLATE}
-        empty={isFiltered ? t('emptyFiltered') : t('emptyState')}
+        empty={<RepertoireEmpty isFiltered={isFiltered} />}
       >
         {visible.map((entry) => (
           <RepertoireRow key={entry.id} entry={entry} canEdit={canEdit} template={TEMPLATE} />

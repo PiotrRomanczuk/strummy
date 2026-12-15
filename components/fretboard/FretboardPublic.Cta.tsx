@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { sectionLabel } from './fretboard.styles';
+const PRIMARY =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--ink)] px-5 text-[14.5px] font-medium text-[var(--paper)] no-underline hover:bg-[var(--ink-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]';
 
 /**
  * The one conversion band on the page, under the board rather than over it.
@@ -14,41 +15,40 @@ export const FretboardPublicCta = ({ isSignedIn }: { isSignedIn: boolean }) => {
   const t = useTranslations('FretboardPublic');
 
   return (
-    <section className="ui-fbp-cta-band" data-testid="fbp-cta">
-      <div style={{ maxWidth: 620 }}>
-        <div style={sectionLabel}>{t('cta.eyebrow')}</div>
-        <h2
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 26,
-            fontWeight: 500,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.15,
-            margin: '6px 0 8px',
-          }}
-        >
-          {t('cta.heading')}
-        </h2>
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)', lineHeight: 1.6 }}>
-          {t('cta.body')}
-        </p>
-      </div>
+    <section
+      data-testid="fbp-cta"
+      className="border-y border-[var(--rule)] bg-[var(--paper)] py-10"
+    >
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 md:flex-row md:items-center md:gap-8 md:px-8">
+        <div className="flex-1">
+          <p className="mb-3 font-[family-name:var(--mono)] text-[11px] font-medium tracking-[.14em] text-[var(--gold-2)] uppercase">
+            {t('cta.eyebrow')}
+          </p>
+          <h2 className="m-0 font-[family-name:var(--serif)] text-[28px] leading-[1.12] font-normal tracking-[-0.025em]">
+            {t('cta.heading')}
+          </h2>
+          <p className="mt-3.5 max-w-[720px] text-[15.5px] leading-relaxed text-[var(--ink-3)]">
+            {t('cta.body')}
+          </p>
+        </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        {isSignedIn ? (
-          <Link href="/dashboard" data-testid="fbp-cta-studio" className="ui-fbp-cta">
-            {t('nav.studio')}
+        <div className="flex flex-col items-stretch gap-2 md:items-center">
+          <Link
+            href={isSignedIn ? '/dashboard' : '/sign-in?demo=true'}
+            data-testid={isSignedIn ? 'fbp-cta-studio' : 'fbp-cta-demo'}
+            className={PRIMARY}
+          >
+            {isSignedIn ? t('nav.studio') : t('cta.primary')}
             <ArrowRight size={14} aria-hidden />
           </Link>
-        ) : (
-          <Link href="/sign-in?demo=true" data-testid="fbp-cta-demo" className="ui-fbp-cta">
-            {t('cta.primary')}
-            <ArrowRight size={14} aria-hidden />
+          <Link
+            href="/for-teachers"
+            data-testid="fbp-cta-secondary"
+            className="inline-flex min-h-11 items-center justify-center text-[13px] font-medium text-[var(--gold-2)]"
+          >
+            {t('cta.secondary')}
           </Link>
-        )}
-        <Link href="/for-teachers" data-testid="fbp-cta-secondary" className="ui-fbp-link">
-          {t('cta.secondary')}
-        </Link>
+        </div>
       </div>
     </section>
   );

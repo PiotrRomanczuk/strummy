@@ -3,20 +3,17 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import type { SongSection } from '@/components/songs/types';
 import { Card, CardHeader } from './SongPrimitives';
 import { EditSongSectionModal } from './EditSongSectionModal';
+import { SongSectionAddButton } from './SongSections.AddButton';
 
 type Props = {
   songId: string;
   sections: SongSection[];
   canEdit: boolean;
-  /** Only the "Add section" button, without the card: the song map already shows the parts. */
-  isCompact?: boolean;
 };
-
-const addButton =
-  'cursor-pointer rounded bg-[var(--ink)] px-3 py-1.5 font-mono text-xs text-[var(--ivory)]';
 
 const SectionItem = ({
   section,
@@ -26,21 +23,23 @@ const SectionItem = ({
   onEdit: (() => void) | null;
 }) => {
   const t = useTranslations('Songs');
+  const d = useTranslations('Songs.detailPage');
   return (
     <div data-testid={`song-section-${section.id}`}>
       <div className="mb-2 flex items-center justify-between">
         <strong className="font-mono text-xs uppercase text-[var(--ink-3)]">
-          {section.section_type} {section.section_number}
+          {d(`sectionType.${section.section_type}`)} {section.section_number}
         </strong>
         {onEdit && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             data-testid="edit-section-button"
             onClick={onEdit}
-            className="cursor-pointer text-xs underline"
           >
             {t('editSectionLink')}
-          </button>
+          </Button>
         )}
       </div>
       {section.chords && section.chords.length > 0 && (
@@ -64,50 +63,39 @@ const SectionItem = ({
   );
 };
 
-export const SongSectionsCard = ({ songId, sections, canEdit, isCompact = false }: Props) => {
+export const SongSectionsCard = ({ songId, sections, canEdit }: Props) => {
   const t = useTranslations('Songs');
-  const [editingSection, setEditingSection] = useState<SongSection | null | undefined>(undefined);
-  const add = canEdit ? (
-    <button
-      type="button"
-      data-testid="add-section-button"
-      onClick={() => setEditingSection(null)}
-      className={addButton}
-    >
-      {t('addSection')}
-    </button>
-  ) : undefined;
+  const [editingSection, setEditingSection] = useState<SongSection | null>(null);
 
   return (
     <div data-testid="song-sections">
-      {isCompact ? (
-        <div className="flex justify-end">{add}</div>
-      ) : (
-        <Card>
-          <CardHeader eyebrow={t('formEyebrow')} title={t('sectionsTitle')} action={add} />
-          <div className="px-6 pb-[22px]">
-            {sections.length === 0 ? (
-              <p className="m-0 text-[var(--ink-4)]">{t('noSectionsFound')}</p>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {sections.map((section) => (
-                  <SectionItem
-                    key={section.id}
-                    section={section}
-                    onEdit={canEdit ? () => setEditingSection(section) : null}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
-
-      {editingSection !== undefined && (
+      <Card>
+        <CardHeader
+          eyebrow={t('formEyebrow')}
+          title={t('sectionsTitle')}
+          action={canEdit ? <SongSectionAddButton songId={songId} /> : undefined}
+        />
+        <div className="px-5 pb-[22px] md:px-6">
+          {sections.length === 0 ? (
+            <p className="m-0 text-[var(--ink-4)]">{t('noSectionsFound')}</p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {sections.map((section) => (
+                <SectionItem
+                  key={section.id}
+                  section={section}
+                  onEdit={canEdit ? () => setEditingSection(section) : null}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
+      {editingSection && (
         <EditSongSectionModal
           songId={songId}
           section={editingSection}
-          onClose={() => setEditingSection(undefined)}
+          onClose={() => setEditingSection(null)}
         />
       )}
     </div>

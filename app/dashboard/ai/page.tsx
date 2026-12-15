@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
+import { AINoStudents } from '@/components/ai/AINoStudents';
+import { AIPageHeader } from '@/components/ai/AIPageHeader';
 import { AdminDashboardInsights } from '@/components/dashboard/admin/AdminDashboardInsights';
 import { EmailDraftGenerator } from '@/components/dashboard/admin/EmailDraftGenerator';
 import { StudentProgressInsights } from '@/components/dashboard/admin/StudentProgressInsights';
@@ -38,23 +40,18 @@ export default async function AIAssistantPage() {
   const adminStats = pulse ? { ...pulse, recentUsers } : null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('pageAssistantTitle')}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t.rich('pageAssistantIntro', {
-            link: (chunks) => (
-              <a href="/dashboard/ai/history" className="underline underline-offset-2">
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-7">
+      <AIPageHeader title={t('pageAssistantTitle')} subtitle={t('pageAssistantSubtitle')} />
 
       {adminStats && <AdminDashboardInsights adminStats={adminStats} />}
-      <StudentProgressInsights students={students} />
-      <EmailDraftGenerator students={students} />
+      {students.length === 0 ? (
+        <AINoStudents />
+      ) : (
+        <>
+          <StudentProgressInsights students={students} />
+          <EmailDraftGenerator students={students} />
+        </>
+      )}
     </div>
   );
 }

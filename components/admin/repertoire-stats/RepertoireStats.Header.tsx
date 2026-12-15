@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 
 import { NOTE_NAMINGS } from '@/lib/music-theory/note-naming';
 
+import { RepertoireStatsViewSelect } from './RepertoireStats.ViewSelect';
 import { StatsLabel } from './RepertoireStatsPrimitives';
 import {
   VIEWS,
@@ -59,10 +60,18 @@ export async function RepertoireStatsHeader({ params, counts }: Props) {
           </a>
         </div>
       </div>
-      <nav
-        aria-label={t('views')}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
-      >
+      <RepertoireStatsViewSelect
+        params={params}
+        label={t('views')}
+        options={VIEWS.map((view) => ({
+          value: view,
+          label:
+            counts[view] === undefined
+              ? t(`view.${view}`)
+              : `${t(`view.${view}`)} (${counts[view]})`,
+        }))}
+      />
+      <nav aria-label={t('views')} className="hidden gap-2 md:flex md:flex-wrap">
         {VIEWS.map((view) => (
           <Link
             key={view}

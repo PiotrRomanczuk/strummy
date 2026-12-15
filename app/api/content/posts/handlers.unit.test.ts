@@ -58,12 +58,12 @@ describe('content posts handlers', () => {
       expect(q.lte).toHaveBeenCalled();
     });
 
-    it('returns API error on DB failure', async () => {
+    it('returns a coded error on DB failure, without the database text', async () => {
       const q = buildQuery({
         order: jest.fn().mockResolvedValue({ data: null, error: { message: 'boom' } }),
       });
       const result = await listPosts(buildSupabase(q), {});
-      expect(result).toEqual({ error: 'boom', status: 500 });
+      expect(result).toEqual({ error: 'Internal server error', code: 'serverError', status: 500 });
     });
   });
 

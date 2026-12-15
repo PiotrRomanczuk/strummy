@@ -100,8 +100,22 @@ jest.mock('@/lib/services/notification-queue-processor', () => ({
   processQueuedNotifications: jest.fn(),
   retryFailedNotifications: jest.fn(),
 }));
+// The queue job drains under a database lease (lib/notifications/queue-drain.ts);
+// here the lease is always free.
+jest.mock('@/lib/notifications/queue-drain', () => {
+  const actual = jest.requireActual('@/lib/notifications/queue-drain');
+  const freeLease = { rpc: async () => ({ data: true, error: null }) };
+  return {
+    ...actual,
+    drainNotificationQueue: (batchSize?: number) =>
+      actual.drainNotificationQueue(batchSize, freeLease),
+  };
+});
 jest.mock('@/lib/auth/rate-limiter', () => ({
   cleanupExpiredAuthEntries: jest.fn(),
+}));
+jest.mock('@/lib/services/billing/invoice-reconcile', () => ({
+  runBillingInvoicesJob: jest.fn(),
 }));
 jest.mock('@/lib/services/notification-monitoring', () => ({
   checkFailureRate: jest.fn(),
@@ -235,8 +249,8 @@ describe('GET /api/cron/dispatcher', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
-    expect(body.summary.total).toBe(11);
-    expect(body.summary.succeeded).toBe(11);
+    expect(body.summary.total).toBe(12);
+    expect(body.summary.succeeded).toBe(12);
     expect(body.summary.failed).toBe(0);
 
     const jobNames = body.jobs.map((j: { name: string }) => j.name);
@@ -252,6 +266,7 @@ describe('GET /api/cron/dispatcher', () => {
         'process-notification-queue',
         'cleanup-auth-events',
         'prune-system-logs',
+        'billing-invoices',
         'admin-monitoring',
       ])
     );
@@ -317,7 +332,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(12);
+    expect(body.summary.total).toBe(13);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-digest');
     expect(runWeeklyDigest).toHaveBeenCalledTimes(1);
     expect(sendWeeklyInsights).not.toHaveBeenCalled();
@@ -331,7 +346,7 @@ describe('GET /api/cron/dispatcher', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.summary.total).toBe(12);
+    expect(body.summary.total).toBe(13);
     expect(body.jobs.map((j: { name: string }) => j.name)).toContain('weekly-insights');
     expect(sendWeeklyInsights).toHaveBeenCalledTimes(1);
     expect(runWeeklyDigest).not.toHaveBeenCalled();
@@ -351,7 +366,7 @@ describe('GET /api/cron/dispatcher', () => {
     expect(res.status).toBe(500);
     expect(body.success).toBe(false);
     expect(body.summary.failed).toBe(1);
-    expect(body.summary.succeeded).toBe(10);
+    expect(body.summary.succeeded).toBe(11);
 
     const failedJob = body.jobs.find(
       (j: { name: string }) => j.name === 'sync-calendars-and-update-status'

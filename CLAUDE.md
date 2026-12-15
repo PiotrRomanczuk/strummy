@@ -218,7 +218,7 @@ reviewed findings with `--update-baseline`.
 - **Unit tests**: `npm test` — full unit suite (~290 suites / ~3.8k tests as of 2026-07; treat counts as approximate, they grow)
 - **Integration tests**: `npm run test:integration` — uses `jest.config.integration.ts`
 - **E2E tests**: `npx playwright test` — journey specs + per-domain suites under `tests/e2e/`
-- **RLS tests**: `npm run test:rls` — the ONLY suites hitting a real database (dev stack; CI runs them on the self-hosted runner)
+- **RLS tests**: `npm run test:rls` — the ONLY suites hitting a real database (dev stack locally; CI runs them on a GitHub-hosted runner against a fresh stack, `rls-hosted.yml`)
 - **All Jest tests**: `npm run test:all`
 
 Integration test helpers live in `lib/testing/integration-helpers.ts`.

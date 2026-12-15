@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { Constants } from '@/types/database.types';
 import { ExternalSongCreateSchema } from '@/schemas/ExternalSongSchema';
+import { EXTERNAL_SONG_READ, EXTERNAL_SONG_WRITE } from './external-songs.constants';
 
 type SongLevel = (typeof Constants.public.Enums.difficulty_level)[number];
 type SongKey = (typeof Constants.public.Enums.music_key)[number];
@@ -29,7 +30,7 @@ const isSongKey = (value: string): value is SongKey =>
  */
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, { allowApiKey: true }, async () => {
+  return withApiAuth(request, EXTERNAL_SONG_READ, async () => {
     try {
       const { searchParams } = new URL(request.url);
 
@@ -40,10 +41,10 @@ export async function GET(request: NextRequest) {
       const level = searchParams.get('level') || undefined;
       const key = searchParams.get('key') || undefined;
 
-      // Use the admin client — the caller is already authenticated via API key
-      // or cookie session above, and there is no end-user RLS context to route
-      // a raw PostgREST request through (see the anon-key routing this used to
-      // go through, which silently returned zero rows under RLS).
+      // Admin client: an API-key caller has no session, so a user client would
+      // run as anon and see nothing. The gate admits only a profile with a role;
+      // every role reads the shared library (songs_select_active), so the scope
+      // repeated by hand is "live rows only" — the `deleted_at` filter below.
       const supabase = createAdminClient();
       let query = supabase.from('songs').select('*', { count: 'exact' }).is('deleted_at', null);
 
@@ -94,17 +95,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
+  // The admin client below skips RLS, so the rule songs_insert_staff enforces
+  // for in-app writes is the gate's role check: staff only.
+  return withApiAuth(request, EXTERNAL_SONG_WRITE, async () => {
     try {
-      // The admin client below skips RLS, so the rule songs_update_staff
-      // enforces for in-app writes is checked here: staff only.
-      if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json(
-          { error: 'Only a teacher or an admin can add songs' },
-          { status: 403 }
-        );
-      }
-
       const parsed = ExternalSongCreateSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success) {
         return NextResponse.json(

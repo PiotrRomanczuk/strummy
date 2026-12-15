@@ -89,6 +89,34 @@ describeIfRls('cron_runs — lock, history and access', () => {
     expect((data ?? []).map((r) => r.status).sort()).toEqual(['abandoned', 'running']);
   });
 
+  describe('database errors', () => {
+    it('throws when stale runs cannot be released (no grant)', async () => {
+      const job = `${token}-no-grant`;
+      await expect(
+        beginCronRun({ job, windowKey: '2026-12-07' }, anon as unknown as ServiceClient)
+      ).rejects.toThrow(`stale runs of ${job} could not be released`);
+    });
+
+    it('throws when the run row cannot be inserted', async () => {
+      const job = `${token}-bad-parent`;
+      await expect(
+        beginCronRun({ job, windowKey: '2026-12-07', parentRunId: 'not-a-uuid' }, service)
+      ).rejects.toThrow(`run of ${job} could not start`);
+
+      const { data } = await fx.service.from('cron_runs').select('id').eq('job', job);
+      expect(data ?? []).toHaveLength(0);
+    });
+
+    it('does not throw when a run cannot be closed', async () => {
+      await expect(
+        finishCronRun(
+          { runId: 'not-a-uuid', status: 'error', startedAt: Date.now(), error: 'x' },
+          service
+        )
+      ).resolves.toBeUndefined();
+    });
+  });
+
   describe('access', () => {
     let rowId: string;
 

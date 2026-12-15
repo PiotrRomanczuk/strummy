@@ -1,53 +1,26 @@
-import type { CSSProperties } from 'react';
+/**
+ * Tailwind class strings shared by the song form controls (design v2, 2a).
+ * They mirror the `Input` primitive so a native control (select, chip strip)
+ * looks the same as the shadcn ones.
+ */
 
-/** Claude Design Song Form A `FIELD_STYLE`, plus the gold "filled" variant. */
-export const songInput: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  padding: '9px 12px',
-  background: 'var(--card)',
-  border: '1px solid var(--rule)',
-  borderRadius: 8,
-  fontSize: 13,
-  color: 'var(--ink)',
-  fontFamily: 'var(--sans)',
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const focusRing =
+  'outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25';
 
-export const songMonoInput: CSSProperties = { ...songInput, fontFamily: 'var(--mono)' };
-
-/** A field holding a value turns gold, as every filled field does in the mockup. */
-export const filled = (style: CSSProperties, isFilled: boolean): CSSProperties =>
-  isFilled ? { ...style, background: 'var(--gold-tint)', borderColor: 'var(--gold-dim)' } : style;
-
-export const songSegmentBtn = (active: boolean): CSSProperties => ({
-  flex: 1,
-  minWidth: 0,
-  padding: '8px 4px',
-  fontSize: 11,
-  borderRadius: 8,
-  cursor: 'pointer',
-  border: '1px solid var(--rule)',
-  background: active ? 'var(--ink)' : 'var(--card)',
-  color: active ? 'var(--paper)' : 'var(--ink-3)',
-  textTransform: 'capitalize',
-  fontWeight: active ? 500 : 400,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+/** Native `<select>`: same box as `Input`. */
+export const songSelectClass = `h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3.5 text-base md:text-sm aria-invalid:border-destructive ${focusRing}`;
 
 /** The bordered strip that holds chips (chords) or beats (strumming). */
-export const songChipBox: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  flexWrap: 'wrap',
-  padding: '8px 12px',
-  border: '1px solid var(--rule)',
-  borderRadius: 8,
-  background: 'var(--card)',
-  minHeight: 42,
-  boxSizing: 'border-box',
-};
+export const songChipBoxClass = `flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-3 py-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25`;
+
+/** One level in the four-way segmented control. */
+export const songSegmentClass = (isActive: boolean): string =>
+  `min-h-11 min-w-0 cursor-pointer truncate rounded-lg border px-2 text-xs transition-colors ${focusRing} ${
+    isActive
+      ? 'border-foreground bg-foreground font-medium text-background dark:border-primary dark:bg-primary dark:text-primary-foreground'
+      : 'border-input bg-background text-muted-foreground hover:bg-accent'
+  }`;
+
+/** Dashed tile and bare text button used by the cover and import widgets. */
+export const songDashedTileClass =
+  'flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-[1.5px] border-dashed border-input text-[11px] text-muted-foreground hover:bg-accent';

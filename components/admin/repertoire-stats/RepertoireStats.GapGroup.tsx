@@ -65,7 +65,7 @@ export async function RepertoireStatsGapGroup({ kind, songs, csv }: Props) {
           className="inline-flex shrink-0 items-center gap-1.5 self-start py-2 text-[var(--ink-3)] max-md:min-h-11"
         >
           <Download aria-hidden className="size-3.5" />
-          CSV
+          {t('downloadCsv')}
         </a>
       </div>
     </StatsCard>

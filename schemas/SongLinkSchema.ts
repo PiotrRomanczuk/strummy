@@ -39,3 +39,37 @@ export const SongNoRecordingSchema = z.object({
   songId: z.string().uuid(),
   kind: z.enum(['exercise', 'other']),
 });
+
+/** Paging for the missing-links queue. Without arguments: the first page of the largest size. */
+export const SONG_LINK_PAGE_MAX = 200;
+export const SongLinkPageSchema = z
+  .object({
+    limit: z.number().int().min(1).max(SONG_LINK_PAGE_MAX).default(SONG_LINK_PAGE_MAX),
+    offset: z.number().int().min(0).default(0),
+  })
+  .default({ limit: SONG_LINK_PAGE_MAX, offset: 0 });
+export type SongLinkPage = z.input<typeof SongLinkPageSchema>;
+
+/**
+ * Undo of one queue action: put `restore` back into `field`, but only while the
+ * field still holds `expected` (what the action wrote), so a later edit is kept.
+ */
+export const SongLinkUndoSchema = z.discriminatedUnion('field', [
+  z.object({
+    songId: z.string().uuid(),
+    field: z.literal('youtube_url'),
+    expected: z.string().max(300),
+    restore: z
+      .string()
+      .max(300)
+      .refine((value) => value === '' || isYoutubeVideoUrl(value))
+      .nullable(),
+  }),
+  z.object({
+    songId: z.string().uuid(),
+    field: z.literal('category'),
+    expected: z.enum([NO_RECORDING_CATEGORIES.exercise, NO_RECORDING_CATEGORIES.other]),
+    restore: z.string().max(100).nullable(),
+  }),
+]);
+export type SongLinkUndo = z.infer<typeof SongLinkUndoSchema>;

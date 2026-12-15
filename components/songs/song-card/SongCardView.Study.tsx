@@ -3,18 +3,20 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import FormAlert from '@/components/shared/FormAlert';
+
 import type { SongCard } from '@/lib/music-theory/song-card';
 import type { CardPosition } from '@/lib/music-theory/song-card-clock';
 
 import { hint } from './song-card.styles';
-import { SongCardBars } from './SongCardView.Bars';
+import { SongCardBars } from './grid/SongCardView.Bars';
 import { SongCardDegreesToggle } from './SongCardView.Degrees';
 import { SongCardMap } from './SongCardView.Map';
-import { SongCardReview } from './SongCardView.Review';
-import { SongCardRhythm } from './SongCardView.Rhythm';
-import type { CardReviewState } from './useCardReview';
+import { SongCardReview } from './review/SongCardView.Review';
+import { SongCardRhythm } from './rhythm/SongCardView.Rhythm';
+import type { CardReviewState } from './review/useCardReview';
 import { usePartName } from './usePartName';
-import { useReviewControls } from './useReviewControls';
+import { useReviewControls } from './review/useReviewControls';
 
 type Props = {
   card: SongCard;
@@ -69,11 +71,7 @@ export const SongCardStudy = ({
 
   return (
     <>
-      {reviewState.hasFailed && (
-        <p role="alert" className={`${hint} text-[var(--danger)]`}>
-          {t('reviewFailed')}
-        </p>
-      )}
+      {reviewState.hasFailed && <FormAlert type="error" message={t('reviewFailed')} />}
       <SongCardMap
         card={card}
         time={time}

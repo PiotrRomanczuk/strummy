@@ -25,14 +25,16 @@ const initialsFor = (title: string): string =>
     .join('')
     .toUpperCase() || '—';
 
-const Meta = ({ label, value, isGold }: { label: string; value: string; isGold?: boolean }) => (
-  <div>
-    <span style={{ color: 'var(--ink-4)' }}>{label}</span>{' '}
-    <span style={{ color: isGold ? 'var(--gold-2)' : 'var(--ink)', fontWeight: 500 }}>{value}</span>
+const Stat = ({ label, value }: { label: string; value: string }) => (
+  <div className="min-w-0 rounded-lg bg-[var(--rule-2)] px-2.5 py-2">
+    <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="truncate text-[13px] font-semibold" title={value}>
+      {value}
+    </div>
   </div>
 );
 
-/** Claude Design song preview: cover square, italic title, "— artist", mono meta, chord chips. */
+/** Design v2 preview: cover, italic title, "— artist", four facts and the chord chips. */
 export const SongFormPreview = ({
   title,
   author,
@@ -45,79 +47,39 @@ export const SongFormPreview = ({
 }: Props) => {
   const t = useTranslations('Songs');
   const heading = title || t('formPreviewNewSongFallback');
-  const coverBase: React.CSSProperties = {
-    width: '100%',
-    aspectRatio: '1',
-    borderRadius: 10,
-    marginBottom: 14,
-  };
+  const cover = 'mb-3 h-[130px] w-full rounded-[10px]';
 
   return (
     <>
       {coverImageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- 3rd-party Spotify cover art preview
-        <img src={coverImageUrl} alt="" style={{ ...coverBase, objectFit: 'cover' }} />
+        <img src={coverImageUrl} alt="" className={`${cover} object-cover`} />
       ) : (
         <div
-          style={{
-            ...coverBase,
-            background: 'linear-gradient(135deg, #b84a3a, #c89523)',
-            display: 'grid',
-            placeItems: 'center',
-            color: 'var(--on-accent)',
-            fontFamily: 'var(--serif)',
-            fontSize: 36,
-            boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.25)',
-          }}
+          className={`${cover} grid place-items-center bg-gradient-to-br from-[var(--danger)] to-[var(--gold)] font-serif text-4xl text-white`}
         >
           {initialsFor(heading)}
         </div>
       )}
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 20,
-          fontStyle: 'italic',
-          fontWeight: 500,
-          letterSpacing: '-0.01em',
-          lineHeight: 1.15,
-        }}
-      >
+      <div className="font-serif text-xl leading-tight font-medium tracking-[-0.01em] italic">
         {heading}
       </div>
-      <div style={{ color: 'var(--ink-3)', fontSize: 13, marginTop: 4 }}>— {author || '…'}</div>
-      <div
-        style={{
-          marginTop: 12,
-          paddingTop: 12,
-          borderTop: '1px solid var(--rule)',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 8,
-          fontSize: 11,
-          fontFamily: 'var(--mono)',
-          textTransform: 'uppercase',
-        }}
-      >
-        <Meta label={t('metaKey')} value={keyName || '—'} />
-        <Meta label={t('metaCapo')} value={capoFret ? `${capoFret}fr` : '—'} />
-        <Meta label={t('metaTempo')} value={tempo ? `♩${tempo}` : '—'} />
-        <Meta label={t('colLevel')} value={levelLabel(level, t).slice(0, 3) || '—'} isGold />
+      <div className="mt-1 text-[13px] text-muted-foreground">— {author || '…'}</div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Stat label={t('metaKey')} value={keyName || '—'} />
+        <Stat
+          label={t('metaCapo')}
+          value={capoFret ? t('formPreviewCapoFret', { fret: capoFret }) : '—'}
+        />
+        <Stat label={t('metaTempo')} value={tempo ? String(tempo) : '—'} />
+        <Stat label={t('colLevel')} value={levelLabel(level, t) || '—'} />
       </div>
       {chords.length > 0 && (
-        <div style={{ display: 'flex', gap: 4, marginTop: 12, flexWrap: 'wrap' }}>
+        <div className="mt-3 flex flex-wrap gap-1">
           {chords.map((c) => (
             <span
               key={c}
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                fontWeight: 500,
-                padding: '2px 6px',
-                borderRadius: 4,
-                background: 'var(--rule-2)',
-                color: 'var(--ink-2)',
-              }}
+              className="rounded bg-[var(--rule-2)] px-1.5 py-0.5 font-mono text-[11px] font-medium"
             >
               {c}
             </span>
