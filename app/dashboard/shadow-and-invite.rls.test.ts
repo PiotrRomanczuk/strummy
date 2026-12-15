@@ -196,7 +196,7 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       address,
       'invite',
       expect.any(String),
-      { inviter_name: expect.stringContaining('RLS teacher') }
+      { inviter_name: expect.stringContaining('RLS teacher'), password_pending: true }
     );
   });
 });

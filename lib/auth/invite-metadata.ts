@@ -3,20 +3,22 @@ import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
 
 /**
- * User metadata passed with `auth.admin.inviteUserByEmail` so the invite
- * template (`public/email/invite.html`) can name the person who invited:
- * GoTrue exposes it there as `{{ .Data.inviter_name }}`. Without a name the
- * template falls back to a neutral "your guitar teacher".
+ * User metadata passed with `auth.admin.inviteUserByEmail`.
  *
- * The key is deliberately not first_name/last_name/full_name: handle_new_user
- * reads those from the same metadata to name the NEW profile.
+ * - `inviter_name` lets the invite template (`public/email/invite.html`) name
+ *   the person who invited: GoTrue exposes it as `{{ .Data.inviter_name }}`.
+ *   Without a name the template falls back to a neutral "your guitar teacher".
+ *   The key is deliberately not first_name/last_name/full_name:
+ *   handle_new_user reads those from the same metadata to name the NEW profile.
+ * - `password_pending` (`password-pending.ts`): the invitee has not chosen a
+ *   password yet (#3732).
  */
-export type InviteMetadata = { inviter_name: string };
+export type InviteMetadata = { inviter_name?: string; password_pending: true };
 
 export async function inviteMetadataFor(
   admin: SupabaseClient<Database>,
   inviterAuthUserId: string
-): Promise<InviteMetadata | undefined> {
+): Promise<InviteMetadata> {
   try {
     const { data, error } = await admin
       .from('profiles')
@@ -25,10 +27,10 @@ export async function inviteMetadataFor(
       .maybeSingle();
     if (error) throw new Error(error.message);
     const name = data?.full_name?.trim();
-    return name ? { inviter_name: name } : undefined;
+    return name ? { inviter_name: name, password_pending: true } : { password_pending: true };
   } catch (error) {
     // The invite still goes out, only without the name.
     logger.warn('[invite] could not read the inviter name', { error: String(error) });
-    return undefined;
+    return { password_pending: true };
   }
 }

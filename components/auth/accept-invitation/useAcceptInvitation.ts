@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
+import { PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
 import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import {
@@ -101,7 +102,10 @@ export function useAcceptInvitation() {
 
     setSubmitError(null);
     setIsSubmitting(true);
-    const { error } = await createClient().auth.updateUser({ password: fields.password });
+    const { error } = await createClient().auth.updateUser({
+      password: fields.password,
+      data: PASSWORD_PENDING_CLEARED,
+    });
     if (error) {
       // GoTrue's own text is English; only messages we can translate are shown.
       const translated = translateAuthMessage(t, error.message);
