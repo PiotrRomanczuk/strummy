@@ -11,8 +11,8 @@ export const NotificationsEmpty = () => {
   );
 };
 
-/** A category with no rows: one line and a way back to everything. */
 /**
+ * A category with no rows: one line and a way back to everything.
  * The filter runs over the pages loaded so far. While older pages exist the
  * category may still have entries there, so say so instead of "nothing"
  * next to a "Load more" button (#3757).
