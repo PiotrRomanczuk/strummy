@@ -30,6 +30,12 @@ describe('CalendarIntegrationsGoogle', () => {
     expect(screen.queryByTestId('webhook')).not.toBeInTheDocument();
   });
 
+  it('offers no Connect button while the integration is dormant (#3738)', () => {
+    renderWithIntl(<CalendarIntegrationsGoogle isConnected={false} canConnect={false} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText(/not available for new connections/i)).toBeInTheDocument();
+  });
+
   it('passes the active channel state to the sync switch', () => {
     renderWithIntl(<CalendarIntegrationsGoogle isConnected isWebhookEnabled />);
     expect(screen.getByTestId('webhook')).toHaveAttribute('data-enabled', 'true');

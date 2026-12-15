@@ -118,6 +118,20 @@ describe('ChordQuiz', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
   });
 
+  // #3740: on a phone the pinned "next" bar covered the last answers.
+  it('scrolls the verdict clear of the pinned bar and leaves room under it', async () => {
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const user = userEvent.setup();
+    renderWithIntl(<ChordQuiz drill={drill} />);
+
+    expect(screen.queryByTestId('quiz-bar-spacer')).not.toBeInTheDocument();
+    await answerCurrentQuestion(user, 'correct');
+
+    expect(await screen.findByTestId('quiz-bar-spacer')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+  });
+
   it('keeps every heart after a right answer in free play', async () => {
     const user = userEvent.setup();
     renderWithIntl(<ChordQuiz />);

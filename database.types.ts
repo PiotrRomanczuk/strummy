@@ -6716,6 +6716,14 @@ export type Database = {
         }
         Returns: string
       }
+      teacher_delete_shadow_student: {
+        Args: { p_student_id: string }
+        Returns: undefined
+      }
+      teacher_set_shadow_invite_email: {
+        Args: { p_email: string; p_student_id: string }
+        Returns: undefined
+      }
       teacher_teaches_student: {
         Args: { _student_id: string; _teacher_id: string }
         Returns: boolean

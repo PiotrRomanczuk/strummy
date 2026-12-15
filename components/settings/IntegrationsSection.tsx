@@ -15,6 +15,8 @@ interface IntegrationsSectionProps {
   isGoogleConnected: boolean;
   /** Pending Google sync conflicts; omitted or null shows no link. */
   pendingConflictsCount?: number | null;
+  /** "Connect" is offered for Google (dormant integration, #3738). Default on. */
+  canConnectGoogle?: boolean;
 }
 
 type CardProps = {
@@ -76,6 +78,7 @@ const IntegrationCard = ({
 export function IntegrationsSection({
   isGoogleConnected,
   pendingConflictsCount,
+  canConnectGoogle = true,
 }: IntegrationsSectionProps) {
   const t = useTranslations('Settings');
   const tc = useTranslations('Calendar');
@@ -108,7 +111,7 @@ export function IntegrationsSection({
     >
       {isDisconnecting ? tc('disconnecting') : t('disconnect')}
     </Button>
-  ) : (
+  ) : !canConnectGoogle ? undefined : (
     <Button
       type="button"
       size="sm"

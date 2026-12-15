@@ -82,8 +82,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { user, isAdmin } = await getUserWithRolesSSR();
 
-    if (!user || !isAdmin) {
+    if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Admin only: teachers may read every profile under RLS, so opening this
+    // to them would expose other teachers' students. Signed in but not admin
+    // is 403, not 401 (#3754).
+    if (!isAdmin) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { id } = await params;

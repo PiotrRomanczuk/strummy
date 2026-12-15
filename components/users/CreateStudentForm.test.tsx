@@ -49,6 +49,16 @@ describe('CreateStudentForm', () => {
     expect(screen.getAllByText('New student').length).toBeGreaterThanOrEqual(1);
   });
 
+  // #3743: every field is reachable by its label (axe: label, select-name).
+  it('names every field and groups the multi-button controls', () => {
+    renderWithIntl(<CreateStudentForm />);
+    for (const name of [/^start date/i, /^instrument/i, /^day/i, /^time/i, /^rate/i]) {
+      expect(screen.getByLabelText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('group', { name: /level/i })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /length|duration/i })).toBeInTheDocument();
+  });
+
   it('folds the guardian fields under a toggle and counts them once opened', () => {
     renderWithIntl(<CreateStudentForm />);
     expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();

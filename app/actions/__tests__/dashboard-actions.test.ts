@@ -244,7 +244,10 @@ describe('inviteUser - Authorization Tests', () => {
     const result = await inviteUser('student@example.com', 'New Student', 'student');
 
     expect(result.success).toBe(true);
-    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com');
+    // The invitee chooses a password on first sign-in (#3732).
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com', {
+      data: expect.objectContaining({ password_pending: true }),
+    });
     // The caller's own profile is resolved by the action gate (loadAuthedProfile,
     // by `user_id`), covered in lib/auth/action-auth.unit.test.ts.
     // The role/profile update must target the resolved PROFILE id, not the
@@ -767,7 +770,7 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     expect(mockAdminUpdateUserById).toHaveBeenCalledWith(authUserId, { email_confirm: false });
   });
 
-  it('inviteShadowUser persists invite_email via the RLS client, then sends through the admin-read path', async () => {
+  it('inviteShadowUser persists invite_email through the scoped RPC, then sends through the admin-read path', async () => {
     mockAdminProfileSingle.mockResolvedValueOnce({
       data: {
         email: 'placeholder@shadow.internal',
@@ -782,9 +785,12 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     const result = await inviteShadowUser(shadowProfileId, 'real.student@example.com');
 
     expect(result.success).toBe(true);
-    expect(mockRlsUpdate).toHaveBeenCalledWith({ invite_email: 'real.student@example.com' });
-    expect(mockRlsUpdateEq).toHaveBeenCalledWith('id', shadowProfileId);
-    expect(mockRlsUpdateEq).toHaveBeenCalledWith('is_shadow', true);
+    // A plain UPDATE matched 0 rows for a teacher (RLS) and reported nothing (#3730).
+    expect(mockRpc).toHaveBeenCalledWith('teacher_set_shadow_invite_email', {
+      p_student_id: shadowProfileId,
+      p_email: 'real.student@example.com',
+    });
+    expect(mockRlsUpdate).not.toHaveBeenCalled();
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
       'real.student@example.com',
       expect.anything()
@@ -792,10 +798,22 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
   });
 
   it('surfaces a clear error when persisting invite_email fails, without attempting to send', async () => {
-    mockRlsUpdateResult.mockResolvedValueOnce({ error: { message: 'permission denied' } });
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'permission denied' } });
 
     await expect(inviteShadowUser(shadowProfileId, 'real.student@example.com')).rejects.toThrow(
       'Could not save the invite email'
+    );
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it('says so when the profile is no longer an unclaimed student', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'teacher_set_shadow_invite_email: not an unclaimed student' },
+    });
+
+    await expect(inviteShadowUser(shadowProfileId, 'real.student@example.com')).rejects.toThrow(
+      'Only unclaimed (shadow) profiles can be changed here'
     );
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
@@ -849,7 +867,7 @@ describe('sendUserInvite / inviteShadowUser - only the teacher’s own students'
     await expect(
       inviteShadowUser('0b1e7a11-2222-4222-8222-000000000002', 'x@example.com')
     ).rejects.toThrow('You can only invite your own students');
-    expect(mockRlsUpdate).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalledWith('teacher_set_shadow_invite_email', expect.anything());
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 

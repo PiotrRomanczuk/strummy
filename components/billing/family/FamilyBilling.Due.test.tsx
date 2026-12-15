@@ -66,6 +66,8 @@ describe('FamilyBillingDue', () => {
     );
     const row = screen.getByTestId('family-open-purchase');
     expect(within(row).queryByRole('link')).not.toBeInTheDocument();
-    expect(row).toHaveTextContent('Płatność online pojawi się tutaj wkrótce');
+    expect(row).toHaveTextContent('Zapłać nauczycielowi przelewem albo gotówką');
+    // No promise of a feature that does not exist yet (#3742).
+    expect(row).not.toHaveTextContent(/wkrótce/);
   });
 });

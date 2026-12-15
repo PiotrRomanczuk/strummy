@@ -1,7 +1,11 @@
 #!/bin/bash
 
 # Database Seed Script
-# Populates the database with sample data for development
+# Rebuilds the LOCAL Supabase stack from the migrations and supabase/seed.sql.
+# The CLI has no `supabase db seed` (#3746), and seed.sql cannot be applied
+# twice (its song COPY collides on primary keys), so the only way to
+# "re-apply the sample data" is a reset: everything else in the local
+# database is wiped.
 
 set -e
 
@@ -22,9 +26,13 @@ fi
 
 echo "✅ Supabase is running"
 
-# Run the seed script
-echo "🌱 Seeding database with sample data..."
-supabase db seed
+if [ "${1:-}" != "--yes" ]; then
+    read -r -p "This wipes the local database and reloads the sample data. Continue? [y/N] " answer
+    [[ "$answer" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+fi
+
+echo "🌱 Resetting the local database (migrations + supabase/seed.sql)..."
+supabase db reset --local
 
 echo ""
 echo "📊 Seeded data summary:"

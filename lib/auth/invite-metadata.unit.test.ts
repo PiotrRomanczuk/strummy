@@ -23,6 +23,7 @@ describe('inviteMetadataFor', () => {
     });
     await expect(inviteMetadataFor(admin, 'auth-1')).resolves.toEqual({
       inviter_name: 'Piotr Nowak',
+      password_pending: true,
     });
     expect(from).toHaveBeenCalledWith('profiles');
     expect(eq).toHaveBeenCalledWith('user_id', 'auth-1');
@@ -30,13 +31,17 @@ describe('inviteMetadataFor', () => {
 
   it('returns nothing for a blank name, so the template stays neutral', async () => {
     const { admin } = adminReturning({ data: { full_name: ' ' }, error: null });
-    await expect(inviteMetadataFor(admin, 'auth-1')).resolves.toBeUndefined();
+    await expect(inviteMetadataFor(admin, 'auth-1')).resolves.toEqual({ password_pending: true });
   });
 
   it('never blocks the invite when the lookup fails', async () => {
     const failed = adminReturning({ data: null, error: { message: 'boom' } });
-    await expect(inviteMetadataFor(failed.admin, 'auth-1')).resolves.toBeUndefined();
+    await expect(inviteMetadataFor(failed.admin, 'auth-1')).resolves.toEqual({
+      password_pending: true,
+    });
     const threw = adminReturning(new Error('network'));
-    await expect(inviteMetadataFor(threw.admin, 'auth-1')).resolves.toBeUndefined();
+    await expect(inviteMetadataFor(threw.admin, 'auth-1')).resolves.toEqual({
+      password_pending: true,
+    });
   });
 });

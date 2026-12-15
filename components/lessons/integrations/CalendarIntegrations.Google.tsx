@@ -11,7 +11,7 @@ import { CalendarWebhookControl } from './CalendarWebhookControl';
 
 const PILL = 'rounded-full px-2 py-0.5 text-[11px]';
 
-function NotConnected() {
+function NotConnected({ canConnect }: { canConnect: boolean }) {
   const t = useTranslations('Calendar');
   const router = useRouter();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -23,18 +23,22 @@ function NotConnected() {
           {t('notConnectedStatus')}
         </span>
       </div>
-      <p className="m-0 mt-1 text-[13px] text-[var(--ink-3)]">{t('googleNotConnectedHint')}</p>
-      <Button
-        size="sm"
-        className="mt-3"
-        disabled={isConnecting}
-        onClick={() => {
-          setIsConnecting(true);
-          router.push('/api/auth/google');
-        }}
-      >
-        {isConnecting ? t('connecting') : t('connectButton')}
-      </Button>
+      <p className="m-0 mt-1 text-[13px] text-[var(--ink-3)]">
+        {t(canConnect ? 'googleNotConnectedHint' : 'googleConnectUnavailable')}
+      </p>
+      {canConnect && (
+        <Button
+          size="sm"
+          className="mt-3"
+          disabled={isConnecting}
+          onClick={() => {
+            setIsConnecting(true);
+            router.push('/api/auth/google');
+          }}
+        >
+          {isConnecting ? t('connecting') : t('connectButton')}
+        </Button>
+      )}
     </div>
   );
 }
@@ -82,11 +86,21 @@ function Connected({ isWebhookEnabled }: { isWebhookEnabled: boolean }) {
   );
 }
 
-/** The Google Calendar row: not connected → connect; connected → sync switch and disconnect. */
+/**
+ * The Google Calendar row: not connected → connect (when offered, #3738);
+ * connected → sync switch and disconnect.
+ */
 export const CalendarIntegrationsGoogle = ({
   isConnected,
   isWebhookEnabled = false,
+  canConnect = true,
 }: {
   isConnected: boolean;
   isWebhookEnabled?: boolean;
-}) => (isConnected ? <Connected isWebhookEnabled={isWebhookEnabled} /> : <NotConnected />);
+  canConnect?: boolean;
+}) =>
+  isConnected ? (
+    <Connected isWebhookEnabled={isWebhookEnabled} />
+  ) : (
+    <NotConnected canConnect={canConnect} />
+  );

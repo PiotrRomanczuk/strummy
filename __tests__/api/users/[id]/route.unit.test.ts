@@ -176,6 +176,18 @@ describe('GET /api/users/[id] - teacher notes (#1096)', () => {
     });
   });
 
+  it('answers 401 without a session and 403 to a signed-in teacher (#3754)', async () => {
+    const req = () => new Request('http://localhost/api/users/' + targetUserId);
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null, isAdmin: false });
+    expect((await GET(req(), { params: paramsPromise })).status).toBe(401);
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-id' },
+      isAdmin: false,
+      isTeacher: true,
+    });
+    expect((await GET(req(), { params: paramsPromise })).status).toBe(403);
+  });
+
   it('reads the notes from student_private_notes, not the profile row', async () => {
     const { client, tables } = readMock({ notes: 'Wants to play Wonderwall' });
     (createClient as jest.Mock).mockResolvedValue(client);
