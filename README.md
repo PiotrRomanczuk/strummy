@@ -186,16 +186,17 @@ _Taken in July 2026, before the current design pass._
 git clone https://github.com/PiotrRomanczuk/strummy.git
 cd strummy && npm install
 
-npm run setup:db       # start a local Supabase stack (needs Docker + Supabase CLI)
+npm run setup:db       # start a local Supabase stack and reset it; the reset
+                       # applies the migrations and supabase/seed.sql (needs Docker + Supabase CLI)
 
 # Create .env.local with the URL and keys that `supabase status` prints:
 #   NEXT_PUBLIC_SUPABASE_URL=...
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-#   SUPABASE_SERVICE_ROLE_KEY=...      # used only by the seed script
+#   SUPABASE_SERVICE_ROLE_KEY=...      # server-only: admin client and seed scripts
 # Optional integrations (Spotify, Google, OpenRouter, Gmail) are configured
 # the same way; see lib/supabase/config.ts and the integration's own module.
 
-npm run seed:demo      # seed the demo studio (accounts above)
+npm run seed           # optional: re-apply the sample data to the running local stack
 npm run dev            # http://localhost:3000
 ```
 
