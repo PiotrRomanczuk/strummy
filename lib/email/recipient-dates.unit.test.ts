@@ -1,4 +1,4 @@
-import { formatLongDate, formatShortDate, formatTime, recipientLocale } from './recipient-dates';
+import { formatLongDate, formatTime, recipientLocale } from './recipient-dates';
 
 // 15:50 UTC on a winter day = 16:50 in Warsaw (UTC+1).
 const LESSON = new Date('2026-12-16T15:50:00Z');
@@ -13,11 +13,6 @@ describe('recipient dates (#3739)', () => {
     const late = new Date('2026-07-01T22:30:00Z'); // 00:30 on 2 July in Warsaw (UTC+2)
     expect(formatLongDate(late, 'pl')).toBe('czwartek, 2 lipca 2026');
     expect(formatLongDate(late, 'en')).toBe('Thursday, July 2, 2026');
-  });
-
-  it('writes short dates in the recipient language', () => {
-    expect(formatShortDate(LESSON, 'en')).toBe('Dec 16');
-    expect(formatShortDate(LESSON, 'pl')).toBe('16 gru');
   });
 
   it('falls back to English for a missing or unknown locale', () => {

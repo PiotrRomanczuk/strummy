@@ -13,7 +13,7 @@ import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { isMissingTableError } from '@/lib/services/db-error-helpers';
 import { logger } from '@/lib/logger';
-import { formatDayLabel, formatMediumDate, recipientLocale } from '@/lib/email/recipient-dates';
+import { formatDayLabel, formatMediumDate } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +34,6 @@ export async function GET(request: Request) {
           id,
           email,
           full_name,
-          locale,
           is_student
         )
       `
@@ -122,7 +121,9 @@ export async function GET(request: Request) {
           .lte('scheduled_at', nextWeekEnd.toISOString())
           .order('scheduled_at', { ascending: true });
 
-        const locale = recipientLocale(pref.profiles?.locale);
+        // The digest template is English only (not in PILOT_TEMPLATES): its
+        // dates stay English too, in studio time, until the text is translated.
+        const locale = 'en' as const;
         const weekStartFormatted = formatMediumDate(weekStart, locale);
         const weekEndFormatted = formatMediumDate(now, locale);
 

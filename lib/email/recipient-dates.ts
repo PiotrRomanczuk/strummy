@@ -26,11 +26,6 @@ export function formatLongDate(date: Date, locale: AppLocale): string {
   return format(date, locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-/** "Dec 16" / "16 gru". */
-export function formatShortDate(date: Date, locale: AppLocale): string {
-  return format(date, locale, { month: 'short', day: 'numeric' });
-}
-
 /** "Wed, Dec 16" / "śr., 16 gru". */
 export function formatDayLabel(date: Date, locale: AppLocale): string {
   return format(date, locale, { weekday: 'short', month: 'short', day: 'numeric' });
