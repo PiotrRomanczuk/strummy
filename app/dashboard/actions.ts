@@ -21,6 +21,7 @@ import {
 } from '@/schemas/DashboardUserActionSchema';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
+import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import type { TablesUpdate } from '@/types/database.types';
 
@@ -155,15 +156,16 @@ export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
   const supabase = await createClient();
   await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
 
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ invite_email: trimmed })
-    .eq('id', userId)
-    .eq('is_shadow', true);
+  // A teacher may not UPDATE a student's profile row (RLS): the RPC checks
+  // "own student" and raises when nothing changed, instead of a silent no-op.
+  const { error: updateError } = await supabase.rpc('teacher_set_shadow_invite_email', {
+    p_student_id: userId,
+    p_email: trimmed,
+  });
 
   if (updateError) {
     logger.error('Error setting invite_email on shadow profile:', updateError);
-    throw new Error('Could not save the invite email — try again');
+    throw new Error(shadowRpcMessage(updateError, 'Could not save the invite email — try again'));
   }
 
   return sendUserInvite(userId);
@@ -400,7 +402,13 @@ export async function deleteShadowUser(rawUserId: string) {
   if (!target) throw new Error('Profile not found');
   if (!target.is_shadow) throw new Error('Only unclaimed (shadow) profiles can be deleted here');
 
-  const { error } = await supabase.from('profiles').delete().eq('id', userId).eq('is_shadow', true);
+  // The DELETE policy admits only admins, so a teacher's plain delete matched
+  // 0 rows and reported success. The RPC checks "own student" and raises when
+  // nothing was deleted.
+  const { error } = await supabase.rpc('teacher_delete_shadow_student', { p_student_id: userId });
 
-  if (error) throw new Error(`Failed to delete profile: ${error.message}`);
+  if (error) {
+    logger.error('Error deleting shadow profile:', error);
+    throw new Error(shadowRpcMessage(error, 'Failed to delete profile — try again'));
+  }
 }
