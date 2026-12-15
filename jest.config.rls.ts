@@ -67,6 +67,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/infakt-webhook-event.ts',
@@ -100,6 +101,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // #1563: the wrappers around teacher_update_student, on the real RPC.
+    './lib/services/teacher-student-edit.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 80,
+      statements: 80,
     },
     './app/actions/billing-purchases.ts': {
       branches: 80,

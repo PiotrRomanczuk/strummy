@@ -11,6 +11,7 @@ import {
   seedTwoTeachers,
   type TwoTeacherFixture,
 } from '../index';
+import { canEditStudent, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 
 describeIfRls('teacher_update_student RLS', () => {
   let fx: TwoTeacherFixture;
@@ -43,6 +44,20 @@ describeIfRls('teacher_update_student RLS', () => {
       skill_level: 'advanced',
       student_status: 'archived',
     });
+  });
+
+  it("the service wrappers: own student passes, another teacher's is forbidden", async () => {
+    const scope = { profileId: fx.teacherA.id, isAdmin: false, isTeacher: true };
+    await expect(canEditStudent(scope, fx.studentA1.id, fx.teacherA.client)).resolves.toBe(true);
+    await expect(canEditStudent(scope, fx.studentB1.id, fx.teacherA.client)).resolves.toBe(false);
+    await expect(
+      updateOwnStudent(fx.teacherA.client, fx.studentA1.id, { full_name: 'RLS Renamed' })
+    ).resolves.toEqual({ error: null, isForbidden: false });
+    const refused = await updateOwnStudent(fx.teacherA.client, fx.studentB1.id, {
+      full_name: 'Hijacked',
+    });
+    expect(refused.isForbidden).toBe(true);
+    expect(refused.error).toEqual(expect.any(String));
   });
 
   it("refuses another teacher's student and leaves the row as it was", async () => {
@@ -128,11 +143,20 @@ describeIfRls('teacher_update_student RLS', () => {
     });
 
     it('ending the collaboration ends the right to edit', async () => {
-      await fx.service
+      // ended_at must not precede created_at (a check constraint); take the
+      // database's own timestamp, not this machine's clock, and fail loudly.
+      const { data: link } = await fx.service
         .from('teacher_student_links')
-        .update({ ended_at: new Date().toISOString() })
+        .select('id, created_at')
         .eq('teacher_id', fx.teacherA.id)
-        .eq('student_id', newStudent.id);
+        .eq('student_id', newStudent.id)
+        .single();
+      const endedAt = new Date(Date.parse(link!.created_at as string) + 1000).toISOString();
+      const ended = await fx.service
+        .from('teacher_student_links')
+        .update({ ended_at: endedAt })
+        .eq('id', link!.id);
+      expect(ended.error).toBeNull();
 
       const { error } = await fx.teacherA.client.rpc('teacher_update_student', {
         p_student_id: newStudent.id,
