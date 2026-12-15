@@ -93,4 +93,17 @@ describe('UserEditFormAccount (#1178)', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'filterArchivedOption' }));
     expect(onStudentStatus).toHaveBeenCalledWith('archived');
   });
+
+  it('names the role group, the status field and the account group (#1574)', () => {
+    render(<UserEditFormAccount {...baseProps} onStudentStatus={noop} />);
+    expect(screen.getByRole('group', { name: 'accountRolesLabel' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'accountStudentStatusLabel' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'accountLabel' })).toBeInTheDocument();
+  });
+
+  it('clicking the "Account" caption does not open the deactivation dialog', () => {
+    render(<UserEditFormAccount {...baseProps} onStudentStatus={noop} />);
+    fireEvent.click(screen.getByText('accountLabel'));
+    expect(screen.queryByText('accountDeactivateDialogTitle')).not.toBeInTheDocument();
+  });
 });
