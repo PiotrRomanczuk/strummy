@@ -111,7 +111,11 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
       await expect(page.getByText('Not connected', { exact: true })).toBeVisible({
         timeout: 10_000,
       });
-      await expect(page.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
+      // Dormant integration: the button exists only with the flag on (#3738).
+      const connect = page.getByRole('button', { name: 'Connect Google Calendar' });
+      if (process.env.GOOGLE_CALENDAR_CONNECT_ENABLED === 'true')
+        await expect(connect).toBeVisible();
+      else await expect(connect).toHaveCount(0);
     }
 
     // Calendar nav item is un-hidden (CAL-2). On mobile the sidebar sits in a

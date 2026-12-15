@@ -2037,6 +2037,7 @@
     "agendaToday": "Today",
     "settingsLink": "Settings →",
     "googleNotConnectedHint": "Connect so lessons from Strummy show up in your calendar and changes come back here.",
+    "googleConnectUnavailable": "Google Calendar sync is not available for new connections yet.",
     "conflictsLink": "Sync conflicts",
     "conflictsOpen": "Open →",
     "importRowTitle": "Import lessons from history",
