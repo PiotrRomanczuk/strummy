@@ -123,8 +123,44 @@ describe('LessonForm', () => {
     fireEvent.click(studentPill('Kuba'));
 
     expect(screen.getByLabelText(/^Time/)).toHaveValue('17:30');
+    expect(
+      within(screen.getByRole('group', { name: 'Duration' })).getByRole('button', {
+        name: '45 min',
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
     const date = new Date(`${(screen.getByLabelText(/^Date/) as HTMLInputElement).value}T12:00`);
     expect(date.getDay()).toBe(3); // Wednesday
+  });
+
+  it('follows a change of student until the teacher edits the time (#1575 review)', () => {
+    const withSlots = [
+      { ...students[0], slot: { day: 1, time: '10:00', minutes: 60 } },
+      { ...students[1], slot: { day: 3, time: '17:30', minutes: 30 } },
+      { id: 's3', name: 'Ola Zielińska', email: null },
+    ];
+    renderWithIntl(<LessonForm mode="create" students={withSlots} songs={songs} />);
+    const time = () => screen.getByLabelText(/^Time/);
+    const pressedDuration = () =>
+      within(screen.getByRole('group', { name: 'Duration' }))
+        .getAllByRole('button')
+        .find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent;
+
+    fireEvent.click(studentPill('Emma'));
+    expect(time()).toHaveValue('10:00');
+    expect(pressedDuration()).toBe('60 min');
+
+    fireEvent.click(studentPill('Kuba'));
+    expect(time()).toHaveValue('17:30');
+    expect(pressedDuration()).toBe('30 min');
+
+    fireEvent.click(studentPill('Ola'));
+    expect(time()).toHaveValue('');
+    expect(pressedDuration()).toBe('45 min');
+
+    fireEvent.click(studentPill('Kuba'));
+    fireEvent.change(time(), { target: { value: '09:15' } });
+    fireEvent.click(studentPill('Emma'));
+    expect(time()).toHaveValue('09:15');
   });
 
   it('shows the invite-by-email field once the new-student pill is picked', () => {
