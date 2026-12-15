@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { screen, act, waitFor } from '@testing-library/react';
+// Shared pieces now translate their aria-labels (#3756).
+import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import userEvent from '@testing-library/user-event';
 import { DemoTour } from './DemoTour';
 import { tourStorageKey } from './demo-tour.constants';

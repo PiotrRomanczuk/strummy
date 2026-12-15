@@ -63,7 +63,7 @@ export const AssignmentTeacherRow = async ({ row }: { row: AssignmentRow }) => {
         </span>
       </DataListTitle>
       <DataListCell>
-        <AssignmentProgressBar pct={pct} />
+        <AssignmentProgressBar pct={pct} label={t('listColProgress')} />
         <span className="mt-1 block font-mono text-[11px] text-[var(--ink-4)]">
           {`${pct}% · ${t('listRowUpdated', {
             when: t('listRowUpdatedAgo', { days: wholeDaysSince(row.updatedAt) }),

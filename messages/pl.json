@@ -8,6 +8,17 @@
     "english": "English",
     "polish": "Polski"
   },
+  "A11y": {
+    "goBack": "Wróć",
+    "mobileNavigation": "Nawigacja mobilna",
+    "openMoreMenu": "Otwórz menu „Więcej”",
+    "breadcrumb": "Ścieżka nawigacji",
+    "closeSearch": "Zamknij wyszukiwanie",
+    "dismissAlert": "Zamknij komunikat",
+    "notifications": "Powiadomienia",
+    "signOut": "Wyloguj się",
+    "replayDemoTour": "Odtwórz ponownie przewodnik demo"
+  },
   "Nav": {
     "skipToContent": "Przejdź do treści",
     "home": "Panel",

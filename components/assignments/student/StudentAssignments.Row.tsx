@@ -69,7 +69,11 @@ export const StudentAssignmentRow = async ({
               <span className="block truncate font-sans text-[13px] text-[var(--ink-3)] not-italic">
                 {row.description?.split('\n')[0] ?? ''}
               </span>
-              <AssignmentProgressBar pct={assignmentProgressPct(row)} className="mt-2" />
+              <AssignmentProgressBar
+                pct={assignmentProgressPct(row)}
+                label={t('listColProgress')}
+                className="mt-2"
+              />
             </>
           )}
         </span>

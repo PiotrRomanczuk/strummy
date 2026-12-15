@@ -23,6 +23,7 @@ import { useAIChat } from './useAIChat';
  */
 export function AIAssistant() {
   const t = useTranslations('AI');
+  const tNav = useTranslations('Nav');
   const chat = useAIChat();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { refreshConversations } = chat;
@@ -52,6 +53,8 @@ export function AIAssistant() {
 
   return (
     <div className="flex h-full flex-col gap-3">
+      {/* The visible header is phone-only and an h2; the page still needs an h1 (#3756). */}
+      <h1 className="sr-only">{tNav('ai-chat')}</h1>
       <AITabs className="mb-0 shrink-0" />
       <div
         data-testid="ai-assistant-card"

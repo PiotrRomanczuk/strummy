@@ -8,6 +8,17 @@
     "english": "English",
     "polish": "Polski"
   },
+  "A11y": {
+    "goBack": "Go back",
+    "mobileNavigation": "Mobile navigation",
+    "openMoreMenu": "Open more menu",
+    "breadcrumb": "Breadcrumb",
+    "closeSearch": "Close search",
+    "dismissAlert": "Dismiss alert",
+    "notifications": "Notifications",
+    "signOut": "Sign out",
+    "replayDemoTour": "Replay the demo tour"
+  },
   "Nav": {
     "skipToContent": "Skip to content",
     "home": "Dashboard",
