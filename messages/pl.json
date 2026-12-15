@@ -3724,6 +3724,8 @@
     "addStudent": "Dodaj ucznia",
     "emptyLibraryTitle": "Biblioteka jest pusta",
     "emptyLibraryHint": "Dodaj pierwszy utwór, żeby przypisywać go uczniom.",
+    "noSongsInLearningTitle": "Żaden uczeń nie uczy się jeszcze utworu",
+    "noSongsInLearningHint": "Przypisz utwór z biblioteki, a najczęściej ćwiczone pojawią się tutaj.",
     "addSong": "Dodaj utwór",
     "inProgress": "trwa",
     "nextNow": "Następna · teraz",

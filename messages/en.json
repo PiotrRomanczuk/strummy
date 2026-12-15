@@ -3724,6 +3724,8 @@
     "addStudent": "Add student",
     "emptyLibraryTitle": "The library is empty",
     "emptyLibraryHint": "Add the first song so you can assign it to students.",
+    "noSongsInLearningTitle": "No student is learning a song yet",
+    "noSongsInLearningHint": "Assign one from the library and the most-learned songs will show up here.",
     "addSong": "Add song",
     "inProgress": "in progress",
     "nextNow": "Next · now",
