@@ -46,5 +46,5 @@ comment on function public.profiles_signed_in(uuid[]) is
   'opened the link but never set a password is not returned, so the teacher '
   'can send them a password link.';
 
-revoke all on function public.profiles_signed_in(uuid[]) from public;
+revoke all on function public.profiles_signed_in(uuid[]) from public, anon;
 grant execute on function public.profiles_signed_in(uuid[]) to authenticated;
