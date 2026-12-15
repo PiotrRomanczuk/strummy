@@ -3,7 +3,12 @@
  *
  * @see components/onboarding/onboarding.helpers.ts
  */
-import { DEFAULT_STUDENT, DEFAULT_TEACHER } from './onboarding.constants';
+import {
+  DEFAULT_STUDENT,
+  DEFAULT_TEACHER,
+  TEACHER_STEPS,
+  TIMEZONE_OPTIONS,
+} from './onboarding.constants';
 import {
   canAdvanceFrom,
   estimateMinutesLeft,
@@ -15,7 +20,7 @@ import {
 
 describe('studioInitials', () => {
   it('takes the first + last initial of a multi-word name', () => {
-    expect(studioInitials('Sarah Chen Guitar Studio')).toBe('SS');
+    expect(studioInitials('Gitara Warszawa Studio')).toBe('GS');
   });
 
   it('takes the first two letters of a single word', () => {
@@ -60,7 +65,7 @@ describe('canAdvanceFrom', () => {
     expect(
       canAdvanceFrom('about', 'teacher', DEFAULT_STUDENT, {
         ...DEFAULT_TEACHER,
-        displayName: 'Sarah',
+        displayName: 'Anna',
       })
     ).toBe(true);
   });
@@ -70,13 +75,18 @@ describe('canAdvanceFrom', () => {
     expect(
       canAdvanceFrom('studio', 'teacher', DEFAULT_STUDENT, {
         ...DEFAULT_TEACHER,
-        studioName: 'Sarah Chen Studio',
+        studioName: 'Warsaw Guitar',
       })
     ).toBe(true);
   });
 
-  it('always allows advancing past the skippable schedule step', () => {
-    expect(canAdvanceFrom('schedule', 'teacher', DEFAULT_STUDENT, DEFAULT_TEACHER)).toBe(true);
+  it('starts a teacher in the Warsaw timezone', () => {
+    expect(DEFAULT_TEACHER.timezone).toBe('Europe/Warsaw');
+    expect(TIMEZONE_OPTIONS[0]).toBe('Europe/Warsaw');
+  });
+
+  it('walks a teacher through four steps, without a "first lesson" step', () => {
+    expect(TEACHER_STEPS.map((step) => step.key)).toEqual(['role', 'about', 'studio', 'done']);
   });
 });
 

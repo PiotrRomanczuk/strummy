@@ -15,6 +15,8 @@ interface AuthLayoutProps {
   backHref?: string;
   /** Label of that link (default: "Strona główna"). */
   backLabel?: string;
+  /** Set to false when the back link is a sign-out route: a prefetch would run it. */
+  backPrefetch?: boolean;
   /** Small status in the middle of the top bar (the database badge on sign-in). */
   headerSlot?: React.ReactNode;
 }
@@ -54,6 +56,7 @@ function AuthLayout({
   className,
   backHref = '/',
   backLabel,
+  backPrefetch,
   headerSlot,
 }: AuthLayoutProps) {
   const t = useTranslations('Auth');
@@ -76,6 +79,7 @@ function AuthLayout({
         {headerSlot}
         <Link
           href={backHref}
+          prefetch={backPrefetch}
           className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"
           data-testid="auth-back-link"
         >

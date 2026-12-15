@@ -201,8 +201,8 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await next.click();
       await page.getByLabel('Your name').fill(`Flow Teacher ${RUN}`);
       await next.click();
+      // Studio is the last question step: its button is "Finish setup".
       await page.getByLabel('Studio name').fill(`Flow Studio ${RUN}`);
-      await next.click();
       await expect(page.getByLabel('Student emails')).toHaveCount(0);
       await page.getByRole('button', { name: /Finish setup/ }).click();
       const db = adminClient();
