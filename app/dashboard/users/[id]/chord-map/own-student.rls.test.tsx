@@ -66,4 +66,15 @@ describeIfRls('teacher pages of one student: own students only', () => {
     const { data } = await fx.service.from('songs').select('id').eq('title', title);
     expect(data).toEqual([]);
   });
+
+  it("importCsvSongs still lets the student's own teacher through (validate only)", async () => {
+    await actAs(fx.teacherA);
+    const result = await importCsvSongs({
+      studentId: fx.studentA1.id,
+      rows: [{ date: '', title: `RLS import 2085 ok ${Date.now()}`, author: 'RLS' }],
+      repertoireOnly: true,
+      validateOnly: true,
+    });
+    expect(result.success).toBe(true);
+  });
 });
