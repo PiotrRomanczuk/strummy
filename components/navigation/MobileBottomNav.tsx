@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -39,6 +40,7 @@ function isTabActive(pathname: string | null, href: string): boolean {
 }
 
 export function MobileBottomNav({ isStudent, onOpenMore }: MobileBottomNavProps) {
+  const tA11y = useTranslations('A11y');
   const pathname = usePathname();
 
   const tabs: TabDef[] = [
@@ -55,7 +57,7 @@ export function MobileBottomNav({ isStudent, onOpenMore }: MobileBottomNavProps)
         'bg-[rgba(32,31,31,0.7)] backdrop-blur-[20px]',
         'pb-[env(safe-area-inset-bottom)]'
       )}
-      aria-label="Mobile navigation"
+      aria-label={tA11y('mobileNavigation')}
     >
       <div className="flex items-center justify-around h-16">
         {tabs.map((tab) => {
@@ -98,7 +100,7 @@ export function MobileBottomNav({ isStudent, onOpenMore }: MobileBottomNavProps)
             'flex flex-col items-center justify-center gap-0.5',
             'flex-1 h-full min-h-[44px] text-[#d5c4ad] opacity-60'
           )}
-          aria-label="Open more menu"
+          aria-label={tA11y('openMoreMenu')}
         >
           <MoreHorizontal className="h-5 w-5" strokeWidth={1.75} />
           <span className="text-[11px] font-medium">More</span>
