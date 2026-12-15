@@ -25,6 +25,7 @@
     "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters.",
     "lib/services/practice-history.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (100% lines there, #2897); no Supabase mock for a query module.",
     "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
+    "lib/services/student-home-queries.ts": "Read queries for the student dashboard, tested on the real database in lib/services/student-home-queries.rls.test.ts (100% lines on the dev stack, 2026-12-15), locked in jest.config.rls.ts; no Supabase stub for a query module.",
     "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module.",
     "lib/services/teacher-student-edit.ts": "canEditStudent and updateOwnStudent run against the real RPC in lib/testing/rls/__tests__/teacher-update-student.rls.test.ts (84% lines on the dev stack, 2026-12-15), locked in jest.config.rls.ts; the mapping and refusals are unit-tested in teacher-student-edit.unit.test.ts"
   }

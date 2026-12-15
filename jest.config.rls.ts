@@ -68,6 +68,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
@@ -102,6 +103,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // #3737: the student dashboard's reads; the open branches are null fallbacks.
+    './lib/services/student-home-queries.ts': {
+      branches: 35,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     // #1563: the wrappers around teacher_update_student, on the real RPC.
     './lib/services/teacher-student-edit.ts': {

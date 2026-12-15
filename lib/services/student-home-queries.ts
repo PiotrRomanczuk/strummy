@@ -83,7 +83,9 @@ export async function getStudentLastLesson(
     .select('id, scheduled_at, notes')
     .eq('student_id', studentId)
     .is('deleted_at', null)
-    .neq('status', 'CANCELLED')
+    // A recap only from a lesson that took place: a past lesson nobody
+    // confirmed is still "awaiting confirmation" (#3737).
+    .eq('status', 'COMPLETED')
     .lt('scheduled_at', now.toISOString())
     .order('scheduled_at', { ascending: false })
     .limit(1)
