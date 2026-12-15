@@ -33,15 +33,15 @@ These credentials are public on purpose. Writes are enabled: schedule a lesson, 
 
 ## Project at a glance
 
-_Counted from the `dev` branch on 2026-12-08._
+_Counted from the `dev` branch on 2026-12-15._
 
 | Metric                    | Value                                                                                                                         |
 | :------------------------ | :---------------------------------------------------------------------------------------------------------------------------- |
 | **Status**                | Live in production at [strummy.online](https://strummy.online), used in my own teaching studio                                |
 | **Codebase**              | ~175,000 lines of TypeScript across ~1,750 source files (tests excluded)                                                      |
-| **API surface**           | 130 route handlers + 72 server-action modules                                                                                 |
-| **Database**              | July 2026 baseline: 62 tables, 199 RLS policies; 114 migrations since; 173 older migrations archived                          |
-| **Testing**               | ~740 Jest test files (unit + integration) and 122 Playwright specs, 7,000+ test cases                                         |
+| **API surface**           | 132 route handlers + 72 server-action modules                                                                                 |
+| **Database**              | July 2026 baseline: 62 tables, 199 RLS policies; 130 migrations since; 173 older migrations archived                          |
+| **Testing**               | ~960 Jest test files (unit + integration) and 123 Playwright specs, 7,000+ test cases                                         |
 | **CI/CD**                 | Quality gates on every PR; RLS and core-flow suites on a self-hosted runner; one database per branch, migrated before deploys |
 | **External integrations** | Supabase, Spotify, Google Calendar, Google Drive, Gmail, OpenRouter, Ollama, Sentry                                           |
 | **Background jobs**       | 14 jobs behind one daily Vercel Cron dispatcher                                                                               |
@@ -99,7 +99,7 @@ The full write-up — problem, solution, the tricky part and key files for each 
                     |                          |                           |
             +-------+-------+         +-------+---------+        +--------+--------+
             |  App Router   |         |   API Routes    |        | Server Actions  |
-            |  (RSC + SSR)  |         | (130 handlers)  |        |  (72 modules)   |
+            |  (RSC + SSR)  |         | (132 handlers)  |        |  (72 modules)   |
             +-------+-------+         +-------+---------+        +--------+--------+
                     |                          |                           |
                     +--------------------------+---------------------------+
