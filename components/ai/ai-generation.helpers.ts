@@ -27,9 +27,36 @@ export function stripMarkdown(content: string): string {
     .trim();
 }
 
+/** String leaves of a JSON value, in document order. */
+function textLeaves(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') {
+    if (value.trim()) out.push(value.trim());
+  } else if (Array.isArray(value)) {
+    value.forEach((v) => textLeaves(v, out));
+  } else if (value && typeof value === 'object') {
+    Object.values(value).forEach((v) => textLeaves(v, out));
+  }
+  return out;
+}
+
+/**
+ * Structured outputs (the lesson draft from a recording) are stored as JSON;
+ * the history showed the braces and keys (#3757). Show their text instead.
+ */
+function readableText(content: string): string {
+  const trimmed = content.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return content;
+  try {
+    const leaves = textLeaves(JSON.parse(trimmed));
+    return leaves.length > 0 ? leaves.join(' · ') : content;
+  } catch {
+    return content;
+  }
+}
+
 export function truncateContent(content: string, maxLength = 120): string {
   if (!content) return '';
-  const clean = stripMarkdown(content);
+  const clean = stripMarkdown(readableText(content));
   if (clean.length <= maxLength) return clean;
   return clean.slice(0, maxLength).trimEnd() + '...';
 }
