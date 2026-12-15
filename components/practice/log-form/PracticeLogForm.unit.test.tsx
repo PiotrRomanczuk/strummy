@@ -37,6 +37,23 @@ describe('PracticeLogForm', () => {
     expect(screen.getByRole('button', { name: '30' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('keeps typed minutes that pass through a preset, and a chip clears the field (#1581 review)', () => {
+    renderPolish(<PracticeLogForm songs={songs} />);
+    const field = screen.getByRole('spinbutton');
+    for (const typed of ['1', '10', '100']) fireEvent.change(field, { target: { value: typed } });
+    expect(field).toHaveValue(100);
+    for (const preset of ['10', '15', '20', '30', '45', '60']) {
+      expect(screen.getByRole('button', { name: preset })).toHaveAttribute('aria-pressed', 'false');
+    }
+
+    fireEvent.change(field, { target: { value: '25' } });
+    expect(field).toHaveValue(25);
+
+    fireEvent.click(screen.getByRole('button', { name: '45' }));
+    expect(field).toHaveValue(null);
+    expect(screen.getByRole('button', { name: '45' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('shows the duration error under the field and does not save', () => {
     renderPolish(<PracticeLogForm songs={songs} />);
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0' } });
