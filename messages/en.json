@@ -546,7 +546,7 @@
     "wantToLearnRemove": "Remove",
     "wantToLearnPending": "Saving…",
     "wantToLearnInRepertoire": "In your repertoire",
-    "wantToLearnLockedHint": "Open the song to remove it from your repertoire",
+    "wantToLearnLockedHint": "Open the song. Only a song you added yourself and have not started can be removed",
     "wantToLearnEyebrow": "Your pick",
     "similarLevelEyebrow": "Similar level",
     "relatedTitle": "Related",

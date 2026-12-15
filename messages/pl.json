@@ -546,7 +546,7 @@
     "wantToLearnRemove": "Usuń",
     "wantToLearnPending": "Zapisywanie…",
     "wantToLearnInRepertoire": "W Twoim repertuarze",
-    "wantToLearnLockedHint": "Otwórz utwór, żeby usunąć go z repertuaru",
+    "wantToLearnLockedHint": "Otwórz utwór. Usunąć można tylko utwór dodany przez Ciebie i jeszcze niezaczęty",
     "wantToLearnEyebrow": "Twój wybór",
     "similarLevelEyebrow": "Podobny poziom",
     "relatedTitle": "Podobne",
