@@ -9,6 +9,12 @@
 # From the migrations, not from a live stack: dev may carry another PR's
 # migration and production may lag, and the blueprint describes this branch.
 # Writes only its own scratch database (CATALOG_DB), never `postgres`.
+#
+# Read-only alternative when the dev stack already carries this branch's
+# migrations (no scratch database): run catalog-db.sql against dev and add
+# `migrationsUpTo` (latest file name in supabase/migrations) to the JSON:
+#   ssh elite 'docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At' \
+#     < scripts/docs/catalog-db.sql > <out.json>
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"

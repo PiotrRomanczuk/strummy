@@ -14,6 +14,15 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const TITLE_LINE = /^(GET \/api\/|cron job:)/i;
 const TIME_CLAIM = /\b\d{1,2}(:\d\d)?\s?(AM|PM)\b|\bevery \d+ minutes\b|\bevery hour\b|^Schedule:/i;
 
+// "Runs daily at 9 AM to find X" -> "Find X": the schedule is the dispatcher's.
+function dropSchedule(sentence) {
+  const rest = sentence.replace(
+    /^Runs\s+(daily|every\s+\w+)(\s+at\s+\d{1,2}(:\d\d)?\s?(AM|PM)(\s+UTC)?)?\s*(to\s+)?/i,
+    ''
+  );
+  return rest === sentence ? sentence : rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** The header's description (two sentences) and its scheduling claims. */
 export function headerComment(source) {
   const block = /\/\*\*([\s\S]*?)\*\//.exec(source)?.[1] ?? '';
@@ -37,6 +46,7 @@ export function headerComment(source) {
     what: sentences
       .filter((x) => !/^schedule:/i.test(x))
       .slice(0, 2)
+      .map(dropSchedule)
       .join(' '),
     claims: sentences.filter((x) => TIME_CLAIM.test(x)).join(' '),
   };
@@ -47,21 +57,28 @@ function envGates(source) {
   return [...new Set(names)].filter((n) => n !== 'CRON_SECRET').sort();
 }
 
-/** `{ name: '…', fn: … }` entries of a block of the dispatcher, with their comments. */
+/** Each `name: '…'` entry of a block of the dispatcher, with the `//` comment above it. */
 function jobsIn(block) {
-  const jobs = [];
-  const re = /\{\s*((?:\/\/[^\n]*\n\s*)*)name:\s*'([^']+)',\s*fn:([\s\S]*?)\n\s{0,6}\}/g;
-  for (const m of block.matchAll(re)) {
-    const comment = m[1]
-      .replace(/\/\/\s?/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const calls = [...m[3].matchAll(/\b([a-z][A-Za-z]+)\(/g)]
+  const heads = [...block.matchAll(/name:\s*'([^']+)'/g)];
+  return heads.map((m, i) => {
+    const before = block.slice(0, m.index).split('\n');
+    before.pop(); // the line holding `{ name:` itself
+    const lines = [];
+    while (before.length && /^\s*\/\//.test(before[before.length - 1])) {
+      lines.unshift(before.pop().replace(/^\s*\/\/\s?/, ''));
+    }
+    const body = block
+      .slice(m.index + m[0].length, heads[i + 1]?.index ?? block.length)
+      .replace(/\/\/[^\n]*/g, '');
+    const calls = [...body.matchAll(/\b([a-z][A-Za-z]+)\(/g)]
       .map((c) => c[1])
       .filter((c) => !['then', 'json', 'async', 'fn'].includes(c));
-    jobs.push({ name: m[2], comment, calls: [...new Set(calls)] });
-  }
-  return jobs;
+    return {
+      name: m[1],
+      comment: lines.join(' ').replace(/\s+/g, ' ').trim(),
+      calls: [...new Set(calls)],
+    };
+  });
 }
 
 function describe(root, job, when) {

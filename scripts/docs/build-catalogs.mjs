@@ -74,7 +74,7 @@ const body = serialize({ db, ...code }).replace(/<\//g, '<\\/');
 const block = `${OPEN}\n${body}\n${CLOSE}`;
 const next =
   start < 0
-    ? html.replace('    <script>\n', `    ${block}\n    <script>\n`)
+    ? html.replace('    <script>\n', `    <!-- prettier-ignore -->\n    ${block}\n    <script>\n`)
     : html.slice(0, start) + block + html.slice(end + CLOSE.length);
 fs.writeFileSync(HTML, next);
 console.log(

@@ -33,7 +33,7 @@ policy_rows as (
          qual as using, with_check as "check"
   from pg_policies
   where schemaname = 'public'
-)
+),
 -- Database functions that name a notification type: the triggers and RPCs
 -- that queue it, which the code half of the catalog cannot see.
 notification_sources as (
