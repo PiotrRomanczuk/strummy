@@ -55,8 +55,8 @@ function categories(root) {
 /** `${data.lessonTitle || '…'}` → `{lessonTitle}`, quotes dropped. */
 const literal = (s) => s.slice(1, -1).replace(/\$\{data\.(\w+)[^}]*\}/g, '{$1}');
 
-function subjects(root) {
-  const src = fs.readFileSync(path.join(root, HELPERS), 'utf8');
+/** type → { pl, en } subjects, from the source of notification-helpers.ts. */
+export function parseSubjects(src) {
   const map = /const subjectMap[\s\S]*?> = \{([\s\S]*?)\n {2}\};/.exec(src)?.[1] ?? '';
   const out = {};
   const entries = map.split(/\n(?= {4}[a-z0-9_]+:)/);
@@ -89,7 +89,7 @@ function senders(root, type) {
 }
 
 export function notificationCatalog(root, dbSources = {}) {
-  const subjectOf = subjects(root);
+  const subjectOf = parseSubjects(fs.readFileSync(path.join(root, HELPERS), 'utf8'));
   const categoryOf = categories(root);
   const templateOf = templates(root);
   return enumValues(root).map((type) => {
