@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
+import { PASSWORD_PENDING_SET } from './password-pending';
 
 /**
  * User metadata passed with `auth.admin.inviteUserByEmail`.
@@ -27,10 +28,10 @@ export async function inviteMetadataFor(
       .maybeSingle();
     if (error) throw new Error(error.message);
     const name = data?.full_name?.trim();
-    return name ? { inviter_name: name, password_pending: true } : { password_pending: true };
+    return name ? { inviter_name: name, ...PASSWORD_PENDING_SET } : { ...PASSWORD_PENDING_SET };
   } catch (error) {
     // The invite still goes out, only without the name.
     logger.warn('[invite] could not read the inviter name', { error: String(error) });
-    return { password_pending: true };
+    return { ...PASSWORD_PENDING_SET };
   }
 }
