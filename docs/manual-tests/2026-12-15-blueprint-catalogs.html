@@ -1,22 +1,63 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Manual test: blueprint catalogs</title>
-<style>body{font:15px/1.5 system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}code,pre{background:#f3f0e8;padding:2px 5px;border-radius:4px}pre{padding:10px;overflow-x:auto}</style></head>
-<body>
-<h1>Blueprint catalogs</h1>
-<p><em>2026-12-15</em></p>
-<h2>What changed</h2>
-<ul>
-<li><code>scripts/docs/catalog-db.sql</code>: missing comma after the <code>policy_rows</code> CTE fixed.</li>
-<li><code>catalog-crons.mjs</code>: job parser rewritten. Single-line jobs (<code>billing-invoices</code>) and the Monday <code>weekly-insights</code> were mis-read or dropped; schedule phrases ("Runs daily at 9 AM") no longer leak into descriptions.</li>
-<li><code>dashboard.html</code>: new <b>Catalogs</b> tab rendering the <code>catalog-data</code> block (cron jobs, notification types, triggers, RLS matrix), with a filter box. The block carries <code>prettier-ignore</code>.</li>
-</ul>
-<h2>Result (dev database, migrations up to 20261209120500)</h2>
-<p>92 triggers, 251 policies on 73 tables, 14 cron jobs (11 daily + queue drain + Sunday digest + Monday insights = the dispatcher's lists), 18 notification types.</p>
-<h2>How to regenerate and check</h2>
-<pre>ssh elite 'docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At' &lt; scripts/docs/catalog-db.sql &gt; db.json
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test: blueprint catalogs</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      code,
+      pre {
+        background: #f3f0e8;
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        padding: 10px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Blueprint catalogs</h1>
+    <p><em>2026-12-15</em></p>
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        <code>scripts/docs/catalog-db.sql</code>: missing comma after the
+        <code>policy_rows</code> CTE fixed.
+      </li>
+      <li>
+        <code>catalog-crons.mjs</code>: job parser rewritten. Single-line jobs
+        (<code>billing-invoices</code>) and the Monday <code>weekly-insights</code> were mis-read or
+        dropped; schedule phrases ("Runs daily at 9 AM") no longer leak into descriptions.
+      </li>
+      <li>
+        <code>dashboard.html</code>: new <b>Catalogs</b> tab rendering the
+        <code>catalog-data</code> block (cron jobs, notification types, triggers, RLS matrix), with
+        a filter box. The block carries <code>prettier-ignore</code>.
+      </li>
+    </ul>
+    <h2>Result (dev database, migrations up to 20261209120500)</h2>
+    <p>
+      92 triggers, 251 policies on 73 tables, 14 cron jobs (11 daily + queue drain + Sunday digest +
+      Monday insights = the dispatcher's lists), 18 notification types.
+    </p>
+    <h2>How to regenerate and check</h2>
+    <pre>
+ssh elite 'docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At' &lt; scripts/docs/catalog-db.sql &gt; db.json
 # add "migrationsUpTo" (see refresh-catalog-db.sh), then:
 node scripts/docs/build-catalogs.mjs --db db.json
 node scripts/docs/build-catalogs.mjs --check</pre>
-<h2>Manual check</h2>
-<p>Opened <code>docs/app-blueprint/dashboard.html</code> in a browser, clicked the Catalogs tab: KPIs 14 / 18 / 92 / 251 / 73, table rows 14 / 18 / 92 / 73, filter box present, no console errors. Gates: eslint scripts/docs, prettier, check:structure, check:lint-baseline pass.</p>
-</body></html>
+    <h2>Manual check</h2>
+    <p>
+      Opened <code>docs/app-blueprint/dashboard.html</code> in a browser, clicked the Catalogs tab:
+      KPIs 14 / 18 / 92 / 251 / 73, table rows 14 / 18 / 92 / 73, filter box present, no console
+      errors. Gates: eslint scripts/docs, prettier, check:structure, check:lint-baseline pass.
+    </p>
+  </body>
+</html>
