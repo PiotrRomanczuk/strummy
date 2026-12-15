@@ -63,6 +63,7 @@ const config: Config = {
     'app/actions/assignment-status.ts',
     'app/actions/billing-invoices.ts',
     'app/actions/assignment-templates.ts',
+    'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
@@ -105,6 +106,14 @@ const config: Config = {
     // #1563: the wrappers around teacher_update_student, on the real RPC.
     './lib/services/teacher-student-edit.ts': {
       branches: 50,
+      functions: 100,
+      lines: 80,
+      statements: 80,
+    },
+    // #2085: what stays uncovered is a failed song or lesson insert, which a
+    // valid row (title capped at 500 characters) cannot cause.
+    './app/actions/import-csv-songs.ts': {
+      branches: 70,
       functions: 100,
       lines: 80,
       statements: 80,

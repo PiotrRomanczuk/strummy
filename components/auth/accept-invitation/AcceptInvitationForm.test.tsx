@@ -285,6 +285,18 @@ describe('AcceptInvitationForm', () => {
       await user.click(screen.getByRole('button', { name: /set password/i }));
     };
 
+    // The invite marked the account password_pending; saving the password
+    // clears it, or the dashboard would send the student back here (#3732).
+    it('clears the pending-password flag together with the password', async () => {
+      await submit();
+
+      await waitFor(() =>
+        expect(mockUpdateUser).toHaveBeenCalledWith(
+          expect.objectContaining({ data: { password_pending: false } })
+        )
+      );
+    });
+
     // profiles.locale defaults to 'en' and outranks the browser language, so
     // without this write an invited student got the app in English whatever
     // language the invitation page was shown in (#1176).

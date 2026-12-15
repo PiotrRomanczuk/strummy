@@ -100,6 +100,21 @@ describe('student-detail-queries', () => {
       expect(mockEq).toHaveBeenCalledWith('id', 's1');
     });
 
+    it('hides the internal shadow placeholder address (#3754)', async () => {
+      mockSingle.mockResolvedValueOnce({
+        data: {
+          id: 's2',
+          full_name: 'Shadow Kid',
+          email: 'shadow_eb908d53-0000-4000-8000-000000000000@placeholder.com',
+          created_at: '2026-07-20T10:00:00Z',
+          is_shadow: true,
+          invite_email: null,
+        },
+        error: null,
+      });
+      expect((await getStudentProfile('s2'))?.email).toBeNull();
+    });
+
     it('returns null and logs on error (except PGRST116)', async () => {
       mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'db err', code: 'ERR' } });
       expect(await getStudentProfile('s1')).toBeNull();

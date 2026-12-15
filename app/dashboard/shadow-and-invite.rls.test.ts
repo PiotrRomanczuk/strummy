@@ -26,7 +26,8 @@ import {
   SHADOW_LINK_FAILED,
 } from '@/lib/services/shadow-profile';
 import type { Database } from '@/types/database.types';
-import { createShadowUser, sendUserInvite } from './actions';
+import { SHADOW_NOT_YOURS } from '@/lib/auth/shadow-rpc-errors';
+import { createShadowUser, deleteShadowUser, inviteShadowUser, sendUserInvite } from './actions';
 
 const mockDispatchInvite = jest.fn();
 jest.mock('@/lib/auth/invite-delivery', () => ({
@@ -196,7 +197,82 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       address,
       'invite',
       expect.any(String),
-      { inviter_name: expect.stringContaining('RLS teacher') }
+      { inviter_name: expect.stringContaining('RLS teacher'), password_pending: true }
     );
+  });
+
+  // #3730: the invite e-mail used to be saved by a plain UPDATE that RLS
+  // turned into a 0-row no-op for a teacher.
+  it('inviteShadowUser: teacher A saves a new invite e-mail on own shadow; teacher B cannot', async () => {
+    const { result } = await shadowOfTeacherA('reinvite');
+    const newAddress = `${RUN}-reinvite-new@${RLS_EMAIL_DOMAIN}`;
+
+    await actAs(fx.teacherB);
+    await expect(inviteShadowUser(result.userId, newAddress)).rejects.toThrow(INVITE_OUT_OF_SCOPE);
+
+    await actAs(fx.teacherA);
+    await expect(inviteShadowUser(result.userId, newAddress)).resolves.toEqual(
+      expect.objectContaining({ success: true })
+    );
+    const { data } = await fx.service
+      .from('profiles')
+      .select('invite_email')
+      .eq('id', result.userId)
+      .single();
+    expect(data?.invite_email).toBe(newAddress);
+  });
+
+  // #3731: "Delete profile" used to report success while RLS kept the row.
+  it('deleteShadowUser: teacher B is refused and the row stays; teacher A deletes it', async () => {
+    const { result } = await shadowOfTeacherA('delete');
+    const exists = async () => {
+      const { data } = await fx.service.from('profiles').select('id').eq('id', result.userId);
+      return (data ?? []).length === 1;
+    };
+
+    await actAs(fx.teacherB);
+    await expect(deleteShadowUser(result.userId)).rejects.toThrow();
+    expect(await exists()).toBe(true);
+
+    await actAs(fx.teacherA);
+    await expect(deleteShadowUser(result.userId)).resolves.toBeUndefined();
+    expect(await exists()).toBe(false);
+  });
+
+  it('deleteShadowUser: teacher A cannot delete a shadow student teacher B also teaches', async () => {
+    const { result } = await shadowOfTeacherA('shared');
+    await fx.service
+      .from('teacher_student_links')
+      .insert({ teacher_id: fx.teacherB.id, student_id: result.userId, source: 'manual' });
+
+    await actAs(fx.teacherA);
+    await expect(deleteShadowUser(result.userId)).rejects.toThrow(SHADOW_NOT_YOURS);
+    const { data } = await fx.service.from('profiles').select('id').eq('id', result.userId);
+    expect(data).toHaveLength(1);
+  });
+
+  it('the RPCs refuse a student and a teacher who does not teach the student', async () => {
+    const { result } = await shadowOfTeacherA('rpc');
+    const calls = [
+      (c: typeof fx.studentA1.client) =>
+        c.rpc('teacher_set_shadow_invite_email', {
+          p_student_id: result.userId,
+          p_email: `${RUN}-rpc-x@${RLS_EMAIL_DOMAIN}`,
+        }),
+      (c: typeof fx.studentA1.client) =>
+        c.rpc('teacher_delete_shadow_student', { p_student_id: result.userId }),
+    ];
+    for (const call of calls) {
+      for (const caller of [fx.studentA1, fx.teacherB]) {
+        const { error } = await call(caller.client);
+        expect(error?.message).toMatch(/not your student/);
+      }
+    }
+    const { data } = await fx.service
+      .from('profiles')
+      .select('id, invite_email')
+      .eq('id', result.userId);
+    expect(data).toEqual([expect.objectContaining({ id: result.userId })]);
+    expect(data?.[0]?.invite_email).not.toContain('rpc-x');
   });
 });

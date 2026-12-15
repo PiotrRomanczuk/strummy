@@ -60,6 +60,7 @@ export const AssignmentDetailToolbar = ({ assignmentId, canManage, canCancel, hi
           {hasHistory && (
             <RevisionHistoryModal
               history={history}
+              title={t('detailStatusHistoryTitle')}
               triggerButton={
                 <Button ref={historyTrigger} type="button" className="sr-only" tabIndex={-1}>
                   {t('detailViewHistory')}

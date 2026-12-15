@@ -4,6 +4,9 @@ import { applySortAndPagination as applySortAndPaginationBase } from '@/lib/data
 import { logger } from '@/lib/logger';
 import type { LessonQueryParams, UserProfile, SupabaseClient } from './types';
 
+/** Page size when the request names none; the response reports this, not the row count. */
+export const DEFAULT_LESSON_PAGE_LIMIT = 50;
+
 function validateSortField(sort?: string): 'created_at' | 'date' | 'lesson_number' {
   const allowed = ['created_at', 'date', 'lesson_number'] as const;
   return (allowed as readonly string[]).includes(sort || '')
@@ -18,6 +21,10 @@ function applyLessonFilters(query: any, params: LessonQueryParams) {
     // The route refuses a userId that is not a UUID; a null here never widens the query.
     const participant = participantFilter(params.userId);
     q = participant ? q.or(participant) : q.eq('id', '00000000-0000-0000-0000-000000000000');
+  }
+  if (params.ownerScope) {
+    const own = participantFilter(params.ownerScope);
+    q = own ? q.or(own) : q.eq('id', '00000000-0000-0000-0000-000000000000');
   }
   if (params.studentId) q = q.eq('student_id', params.studentId);
   if (params.filter && params.filter !== 'all') q = q.eq('status', params.filter.toUpperCase());
@@ -56,7 +63,8 @@ export async function getLessonsHandler(
     sort = 'created_at',
     sortOrder = 'desc',
     page = 1,
-    limit = 50,
+    limit = DEFAULT_LESSON_PAGE_LIMIT,
+    ownerScope,
   } = query;
 
   const sortField = validateSortField(sort);
@@ -70,8 +78,9 @@ export async function getLessonsHandler(
     )
     .is('deleted_at', null);
 
-  // Visibility (admin/teacher/student) enforced by RLS — see ADR-0001.
-  const filteredQuery = applyLessonFilters(baseQuery, { userId, studentId, filter });
+  // Visibility (admin/teacher/student) enforced by RLS — see ADR-0001 — or,
+  // for an API key on the service client, by ownerScope.
+  const filteredQuery = applyLessonFilters(baseQuery, { userId, studentId, filter, ownerScope });
   const finalQuery = applySortAndPaginationWithGuards(
     filteredQuery,
     sortField,

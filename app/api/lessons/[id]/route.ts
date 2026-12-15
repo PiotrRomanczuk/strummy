@@ -3,6 +3,10 @@ import { createClient } from '@/lib/supabase/server';
 import { parseId } from '@/lib/api/validate-id';
 import { mapSupabaseError } from '@/lib/api/errors';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { apiReadClient } from '@/lib/auth/api-read-client';
+import { participantFilter } from '@/lib/supabase/filter-pattern';
+
+const NO_ROW = '00000000-0000-0000-0000-000000000000';
 import { updateLessonHandler, deleteLessonHandler } from '../handlers';
 import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
@@ -16,21 +20,24 @@ import { logger } from '@/lib/logger';
  * returns null and we respond 404, indistinguishable from a real not-found.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, { allowApiKey: true }, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     try {
       const { id } = await params;
 
       const parsed = parseId(id, 'Lesson');
       if (!parsed.ok) return parsed.response;
-      const supabase = await createClient();
+      // API key: service client limited to the caller's own lessons (#3735).
+      const { supabase, ownerScope } = await apiReadClient(authed);
 
-      const { data: lesson, error } = await supabase
+      let query = supabase
         .from('lessons')
         .select(
           'id, teacher_id, student_id, status, lesson_teacher_number, scheduled_at, notes, created_at, updated_at'
         )
-        .eq('id', parsed.id)
-        .maybeSingle();
+        .eq('id', parsed.id);
+      const own = ownerScope ? participantFilter(ownerScope) : null;
+      if (ownerScope) query = own ? query.or(own) : query.eq('id', NO_ROW);
+      const { data: lesson, error } = await query.maybeSingle();
 
       if (error) {
         logger.error('Error fetching lesson:', error);

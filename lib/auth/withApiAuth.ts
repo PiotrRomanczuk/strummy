@@ -21,12 +21,15 @@ export type WithApiAuthOptions = {
   allowApiKey?: boolean;
 };
 
+/** The caller, plus how they proved it: a cookie/JWT session or an API key. */
+export type ApiAuthed = AuthedProfile & { via: 'api-key' | 'session' };
+
 export type ApiAuthedHandler = (
-  authed: AuthedProfile,
+  authed: ApiAuthed,
   request: Request
 ) => Promise<Response | NextResponse>;
 
-type GateResult = { authed: AuthedProfile } | { refusal: NextResponse };
+type GateResult = { authed: ApiAuthed } | { refusal: NextResponse };
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -114,7 +117,7 @@ async function admit(request: Request, options: WithApiAuthOptions): Promise<Gat
   if (blocksDemo && isDemoMutationBlocked(authed.flags.isDevelopment)) {
     return refuse(TEST_ACCOUNT_MUTATION_ERROR, 403);
   }
-  return { authed };
+  return { authed: { ...authed, via: auth.via ?? 'session' } };
 }
 
 function splitArgs(
