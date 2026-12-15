@@ -53,16 +53,17 @@ export function dashboardGreeting(page: Page) {
 /**
  * Opens the navigation so its links are clickable, on any viewport.
  *
- * Below `md` the persistent aside is hidden and the same NavItems render
- * inside the topbar's Sheet — so a spec that clicks a sidebar link without
+ * Below `md` the persistent aside is hidden; the phone bottom bar shows four
+ * items and "More" opens a sheet with the rest of the menu and the account
+ * footer (design v2, MobileNav). So a spec that clicks a sidebar link without
  * this passes on Desktop Chrome and times out on every phone project. Use it
  * before clicking any nav link.
  */
 export async function openNav(page: Page): Promise<void> {
   if (!isPhoneViewport(page)) return;
 
-  const trigger = page.getByTestId('sidebar-mobile-trigger');
-  const sheet = page.getByTestId('sidebar-mobile');
+  const trigger = page.getByTestId('mobile-nav-more');
+  const sheet = page.getByTestId('mobile-nav-more-sheet');
   // A click before hydration opens nothing; retry until the sheet shows.
   await expect(async () => {
     if (!(await sheet.isVisible())) await trigger.click();
@@ -74,26 +75,22 @@ export async function openNav(page: Page): Promise<void> {
  * Asserts that a nav item with the given label is visible somewhere on
  * the page. The Sidebar tags each link with `data-nav-item="<name>"`.
  *
- * On desktop the link is in the persistent aside; on mobile we open the
- * Sheet drawer first.
+ * On desktop the link is in the persistent aside; on a phone it is in the
+ * bottom bar or the "More" sheet, which we open first.
  */
 export async function expectNavItemVisible(page: Page, name: string): Promise<void> {
-  if (isPhoneViewport(page)) {
-    await page.getByTestId('sidebar-mobile-trigger').click();
-  }
-  const item = page.locator(`[data-nav-item="${name}"]`).first();
+  await openNav(page);
+  const item = page.locator(`[data-nav-item="${name}"]`).filter({ visible: true }).first();
   await expect(item).toBeVisible();
 }
 
 /**
  * Asserts that no nav item with the given label exists on the page.
- * Opens the mobile drawer first on small viewports so we check the full
+ * Opens the phone "More" sheet first on small viewports so we check the full
  * rendered nav, not just the desktop aside.
  */
 export async function expectNavItemHidden(page: Page, name: string): Promise<void> {
-  if (isPhoneViewport(page)) {
-    await page.getByTestId('sidebar-mobile-trigger').click();
-  }
+  await openNav(page);
   const item = page.locator(`[data-nav-item="${name}"]`);
   await expect(item).toHaveCount(0);
 }

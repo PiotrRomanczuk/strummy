@@ -105,22 +105,22 @@ function navLabelPairs(flags: RoleFlags): { id: string; label: string; message: 
 }
 
 /**
- * The desktop `<aside>` is hidden below `md`; the same NavItems render inside
- * the topbar's sheet. Returns the container whose items should be VISIBLE,
- * opening the sheet when on mobile.
+ * The desktop `<aside>` is hidden below `md`; on a phone the items are split
+ * between the bottom bar and the "More" sheet. Returns the container whose
+ * items should be VISIBLE, opening the sheet on a phone.
  */
 async function openNav(page: import('@playwright/test').Page) {
-  const trigger = page.getByTestId('sidebar-mobile-trigger');
-  // Decide by width, not by `isVisible()`: right after sign-in the trigger may
+  // Decide by width, not by `isVisible()`: right after sign-in the bar may
   // not be painted yet, which sent phones to the hidden desktop <aside>.
   if ((page.viewportSize()?.width ?? 1280) < 768) {
-    const sheet = page.getByTestId('sidebar-mobile');
+    const trigger = page.getByTestId('mobile-nav-more');
+    const sheet = page.getByTestId('mobile-nav-more-sheet');
     // A click before hydration opens nothing; retry until the sheet shows.
     await expect(async () => {
       if (!(await sheet.isVisible())) await trigger.click();
       await expect(sheet).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
-    return sheet;
+    return page.locator('[data-testid="mobile-nav"], [data-testid="mobile-nav-more-sheet"]');
   }
   return page.locator('aside[aria-label="Dashboard navigation"]');
 }

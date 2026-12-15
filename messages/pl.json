@@ -64,7 +64,10 @@
     "theme": "Motyw",
     "themeLight": "Jasny",
     "themeDark": "Ciemny",
-    "themeSystem": "Systemowy"
+    "themeSystem": "Systemowy",
+    "moreLabel": "Więcej",
+    "moreTitle": "Więcej",
+    "mobileNavAriaLabel": "Dolna nawigacja panelu"
   },
   "Topbar": {
     "account": "Konto",

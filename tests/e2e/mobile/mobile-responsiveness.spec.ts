@@ -90,29 +90,33 @@ test.describe('Mobile Responsiveness @mobile', { tag: '@mobile' }, () => {
     });
   }
 
-  // The dashboard's mobile nav affordance is the topbar sheet, not a bottom
-  // bar — MobileBottomNav renders only inside NavigationShell, and
-  // components/layout/AppShell deliberately bypasses it for /dashboard/*,
-  // which ships its own Sidebar + Topbar.
+  // The dashboard's phone nav is components/dashboard/mobile-nav (design v2):
+  // a bottom bar with four items and "More", which opens a sheet with the
+  // rest. (The older MobileBottomNav renders only inside NavigationShell,
+  // which /dashboard/* does not use.)
   //
-  // Guarded on the viewport width, not on Playwright's `isMobile`: the trigger
+  // Guarded on the viewport width, not on Playwright's `isMobile`: the bar
   // is `md:hidden`, and `iPad Pro` is `isMobile: true` at 834px — wide enough
-  // that the persistent sidebar is showing and the hamburger is correctly gone.
+  // that the persistent sidebar is showing and the bottom bar is correctly gone.
   // The tablet coverage for this lives in "iPad shows sidebar or tablet
   // navigation" below.
-  test('hamburger opens the nav drawer with dashboard links on mobile', async ({ page }) => {
+  test('bottom bar and its More sheet carry the dashboard links on mobile', async ({ page }) => {
     test.skip(!isPhoneViewport(page), 'Below-md layout only — a tablet renders the sidebar');
 
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
 
-    const trigger = page.getByTestId('sidebar-mobile-trigger');
-    await expect(trigger).toBeVisible({ timeout: 10_000 });
-    await trigger.click();
+    const bar = page.getByTestId('mobile-nav');
+    await expect(bar).toBeVisible({ timeout: 10_000 });
+    // Four role items plus "More" (mobile-nav.helpers: getMobileNav).
+    await expect(bar.locator('[data-nav-item]')).toHaveCount(4);
 
-    const drawer = page.getByTestId('sidebar-mobile');
-    await expect(drawer).toBeVisible({ timeout: 5_000 });
-    await expect(drawer.locator('[data-nav-item="Dashboard"]')).toBeVisible();
+    const sheet = page.getByTestId('mobile-nav-more-sheet');
+    await expect(async () => {
+      if (!(await sheet.isVisible())) await page.getByTestId('mobile-nav-more').click();
+      await expect(sheet).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(sheet.locator('[data-nav-item]').first()).toBeVisible();
   });
 
   test('touch targets meet 44px minimum on mobile', async ({ page, isMobile }) => {
