@@ -26,6 +26,13 @@ describe('translateAuthMessage', () => {
     expect(
       translateAuthMessage(t, 'Too many login attempts. Please try again in 15 minutes.')
     ).toBe('errorRateLimited:{"minutes":15}');
+    // Multi-word and hyphenated operations fell back to "unexpected error" (#3733).
+    expect(
+      translateAuthMessage(t, 'Too many password reset attempts. Please try again in 60 minutes.')
+    ).toBe('errorRateLimited:{"minutes":60}');
+    expect(
+      translateAuthMessage(t, 'Too many sign-up attempts. Please try again in 1 minute.')
+    ).toBe('errorRateLimited:{"minutes":1}');
     expect(
       translateAuthMessage(
         t,
