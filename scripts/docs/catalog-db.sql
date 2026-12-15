@@ -19,12 +19,15 @@ trigger_rows as (
          case when t.tgtype & 1 = 1 then 'row' else 'statement' end as "level",
          -- tables the trigger function writes, read from its source
          (select coalesce(json_agg(distinct m[3] order by m[3]), '[]'::json)
-            from regexp_matches(p.prosrc,
+            from regexp_matches(src.code,
               '(insert\s+into|update|delete\s+from)\s+(public\.)?([a-z_][a-z0-9_]*)', 'gi') as m
            where lower(m[3]) not in ('of', 'set', 'skip', 'nowait', 'only')) as writes
   from pg_trigger t
   join rels r on r.oid = t.tgrelid
   join pg_proc p on p.oid = t.tgfoid
+  -- source without comments: "-- same UPDATE that sets it." is not a write
+  cross join lateral (select regexp_replace(regexp_replace(p.prosrc, '/\*.*?\*/', '', 'g'),
+                                            '--[^\n]*', '', 'g') as code) src
   where not t.tgisinternal
 ),
 policy_rows as (
@@ -34,14 +37,18 @@ policy_rows as (
   from pg_policies
   where schemaname = 'public'
 ),
--- Database functions that name a notification type: the triggers and RPCs
--- that queue it, which the code half of the catalog cannot see.
+-- Database functions that name a notification type AND insert into the queue
+-- or the in-app table: the triggers and RPCs that queue it, which the code half
+-- of the catalog cannot see. Naming alone is not queuing (a function that sets
+-- every type's preferences names them all).
 notification_sources as (
   select e.enumlabel::text as type, json_agg(distinct p.proname::text order by p.proname::text) as functions
   from pg_enum e
   join pg_type ty on ty.oid = e.enumtypid and ty.typname = 'notification_type'
-  join pg_proc p on p.prosrc like '%''' || e.enumlabel || '''%'
-  join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
+  join pg_namespace n on n.nspname = 'public'
+  join pg_proc p on p.pronamespace = n.oid
+    and p.prosrc like '%''' || e.enumlabel || '''%'
+    and p.prosrc ~* 'insert\s+into\s+(public\.)?(notification_queue|in_app_notifications)\y'
   group by e.enumlabel
 )
 select json_build_object(
