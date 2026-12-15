@@ -244,7 +244,10 @@ describe('inviteUser - Authorization Tests', () => {
     const result = await inviteUser('student@example.com', 'New Student', 'student');
 
     expect(result.success).toBe(true);
-    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com');
+    // The invitee chooses a password on first sign-in (#3732).
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com', {
+      data: expect.objectContaining({ password_pending: true }),
+    });
     // The caller's own profile is resolved by the action gate (loadAuthedProfile,
     // by `user_id`), covered in lib/auth/action-auth.unit.test.ts.
     // The role/profile update must target the resolved PROFILE id, not the

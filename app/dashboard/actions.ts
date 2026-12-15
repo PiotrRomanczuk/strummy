@@ -191,8 +191,13 @@ export async function inviteUser(
   let authUserId = existingUser?.id;
 
   if (!authUserId) {
-    const { data: authData, error: inviteError } =
-      await supabaseAdmin.auth.admin.inviteUserByEmail(email);
+    const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+      email,
+      {
+        // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
+        data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
+      }
+    );
 
     if (inviteError) {
       logInviteFailed(email, currentUser.id, inviteError.message);
