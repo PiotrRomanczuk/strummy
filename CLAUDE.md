@@ -63,12 +63,12 @@ Two points worth their weight in every session:
 - **Remote sessions** (Claude Code on the web) cannot reach the Obsidian vault or
   the `uwh` LAN. Skip those steps, say so in the PR body, and leave a vault
   follow-up note — do not fail the task over an unreachable Mac path.
-- **Tasks are GitHub Issues** (pilot since 2026-11-14). Planned work carries
-  `plan/now|next|later` + `klasa/*` + `size-*` labels; the planner vault mirrors
-  them automatically. A PR that finishes one says `Closes #n`; new work found
-  on the way is a new issue with the same labels. **This repo is public:**
-  security gaps, production/infra details, secrets and students' names never
-  go into an issue — they stay in the vault note.
+- **Tasks live in the owner's external tracker** (OpenProject, outside this
+  repo; GitHub Issues are not used for tasks). A PR that does a tracked task
+  names it in the body as `OpenProject #N`; new work found on the way is
+  reported to the owner for the tracker. **This repo is public:** security
+  gaps, production/infra details, secrets and students' names never go into a
+  PR, commit message or issue.
 
 ## Architecture
 
@@ -82,7 +82,7 @@ Two points worth their weight in every session:
 
 ### Directory Structure
 
-Four root-level docs describe the whole system — read them before the per-domain blueprint: `docs/PRD.md` (scope, journeys, feature specs), `docs/ARCHITECTURE.md` (stack, data flow, security boundary), `docs/DESIGN_SYSTEM.md` (tokens, shells, components), `AGENTS.md` (tool-agnostic ground rules; this file wins where they differ).
+Four root-level docs describe the whole system — read them before the per-domain blueprint: `docs/PRD.md` (scope, journeys, feature specs), `docs/ARCHITECTURE.md` (stack, data flow, security boundary), `docs/DESIGN_SYSTEM.md` (tokens, shells, components), `AGENTS.md` (tool-agnostic ground rules; this file wins where they differ). Backend work (routes, actions, migrations, data tests) follows `docs/BACKEND_STANDARDS.md`; its short form for agents auto-loads from `.claude/rules/backend.md`.
 
 - `/app` -- Next.js App Router pages, API routes, Server Actions
 - `/components` -- React components organized by domain (lessons, songs, users, etc.)
@@ -218,11 +218,11 @@ reviewed findings with `--update-baseline`.
 - **Unit tests**: `npm test` — full unit suite (~290 suites / ~3.8k tests as of 2026-07; treat counts as approximate, they grow)
 - **Integration tests**: `npm run test:integration` — uses `jest.config.integration.ts`
 - **E2E tests**: `npx playwright test` — journey specs + per-domain suites under `tests/e2e/`
-- **RLS tests**: `npm run test:rls` — the ONLY suites hitting a real database (dev stack; CI runs them on the self-hosted runner)
+- **RLS tests**: `npm run test:rls` — the ONLY suites hitting a real database (dev stack locally; CI runs them on a GitHub-hosted runner against a fresh stack, `rls-hosted.yml`)
 - **All Jest tests**: `npm run test:all`
 
 Integration test helpers live in `lib/testing/integration-helpers.ts`.
-Tests are colocated beside their subject (`X.test.tsx`, `X.unit.test.ts`); the few remaining `lib/*/__tests__/` directories are legacy, not the convention.
+Tests are colocated beside their subject (`X.test.tsx`, `X.unit.test.ts`); about half of the Jest test files (329 of 669 on 2026-12-07) still live in `__tests__/` directories — legacy, not the convention. New tests go beside their subject; a test moves out of `__tests__/` when its subject is touched.
 
 ## Deployment
 

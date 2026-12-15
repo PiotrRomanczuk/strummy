@@ -43,6 +43,7 @@ describe('Shadow Users', () => {
 
   const mockAdminSupabase = {
     from: jest.fn(),
+    rpc: jest.fn().mockResolvedValue({ error: null }),
     auth: {
       admin: {
         createUser: jest.fn(),
@@ -69,6 +70,16 @@ describe('Shadow Users', () => {
     (createAdminClient as jest.Mock).mockReturnValue(mockAdminSupabase);
     (getGoogleOAuth2Client as jest.Mock).mockReturnValue(mockOAuth2Client);
     (google.calendar as unknown as jest.Mock).mockReturnValue(mockCalendar);
+    // createShadowUser reads its caller through the action gate.
+    jest.mocked(getUserWithRolesSSR).mockResolvedValue({
+      user: { id: 'teacher-123' },
+      profileId: 'teacher-profile',
+      isAdmin: false,
+      isTeacher: true,
+      isStudent: false,
+      isParent: false,
+      isDevelopment: false,
+    } as Awaited<ReturnType<typeof getUserWithRolesSSR>>);
   });
 
   it('should create a shadow user if student does not exist', async () => {
@@ -92,7 +103,7 @@ describe('Shadow Users', () => {
     const mockProfileSelect = jest.fn().mockReturnThis();
     const mockProfileEq = jest.fn().mockReturnThis();
     const mockProfileSingle = jest.fn().mockResolvedValue({
-      data: { is_admin: false, is_teacher: true },
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
       error: null,
     });
 
@@ -116,37 +127,15 @@ describe('Shadow Users', () => {
       };
     });
 
-    // Mock admin upsert for profile
-    const mockAdminUpsert = jest.fn().mockResolvedValue({ error: null });
-    mockAdminSupabase.from.mockReturnValue({
-      upsert: mockAdminUpsert,
-    });
-
-    // Mock auth admin list users (empty initially)
-    mockAdminSupabase.auth.admin.listUsers = jest.fn().mockResolvedValue({
-      data: { users: [] },
-      error: null,
-    });
-
-    // Mock auth admin generateLink
-    mockAdminSupabase.auth.admin.generateLink = jest.fn().mockResolvedValue({
-      data: {
-        user: { id: 'new-shadow-id', email: 'newstudent@example.com', email_confirmed_at: null },
-      },
-      error: null,
-    });
-
-    // Mock updateUserById
-    mockAdminSupabase.auth.admin.updateUserById = jest.fn().mockResolvedValue({
-      data: { user: { id: 'new-shadow-id' } },
-      error: null,
-    });
-
-    // Mock auth admin create user (fallback, shouldn't be called if generateLink works)
-    mockAdminSupabase.auth.admin.createUser.mockResolvedValue({
-      data: { user: { id: 'new-shadow-id', email: 'newstudent@example.com' } },
-      error: null,
-    });
+    // A shadow profile is inserted (is_shadow, no user_id); no sign-in account
+    // is created and no existing profile is upserted.
+    const mockAdminInsert = jest.fn(() => ({
+      select: () => ({
+        single: () => Promise.resolve({ data: { id: 'new-shadow-id' }, error: null }),
+      }),
+    }));
+    const mockAdminUpsert = jest.fn();
+    mockAdminSupabase.from.mockReturnValue({ insert: mockAdminInsert, upsert: mockAdminUpsert });
 
     const email = 'newstudent@example.com';
 
@@ -154,26 +143,17 @@ describe('Shadow Users', () => {
     const result = await createShadowUser(email);
 
     // Assert
-    expect(mockAdminSupabase.auth.admin.generateLink).toHaveBeenCalledWith({
-      type: 'magiclink',
-      email: email,
-      options: {
-        data: { is_student: true },
-      },
-    });
-
-    expect(mockAdminSupabase.auth.admin.updateUserById).toHaveBeenCalledWith('new-shadow-id', {
-      email_confirm: true,
-    });
-
-    expect(mockAdminUpsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'new-shadow-id',
-        email: email,
-        is_student: true,
-      }),
-      { onConflict: 'id' }
+    expect(mockAdminInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ email, is_student: true, is_shadow: true, user_id: null })
     );
+    expect(mockAdminUpsert).not.toHaveBeenCalled();
+    expect(mockAdminSupabase.auth.admin.generateLink).not.toHaveBeenCalled();
+    expect(mockAdminSupabase.auth.admin.createUser).not.toHaveBeenCalled();
+    expect(mockAdminSupabase.rpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
+      p_teacher_id: 'teacher-profile',
+      p_student_id: 'new-shadow-id',
+      p_source: 'created',
+    });
 
     expect(result).toEqual({ success: true, userId: 'new-shadow-id' });
   });
@@ -189,6 +169,7 @@ describe('Shadow Users', () => {
 
   const mockAdminSupabase = {
     from: jest.fn(),
+    rpc: jest.fn().mockResolvedValue({ error: null }),
     auth: {
       admin: {
         createUser: jest.fn(),
@@ -245,7 +226,7 @@ describe('Shadow Users', () => {
     const mockProfileSelect = jest.fn().mockReturnThis();
     const mockProfileEq = jest.fn().mockReturnThis();
     const mockProfileSingle = jest.fn().mockResolvedValue({
-      data: { is_admin: false, is_teacher: true },
+      data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
       error: null,
     });
 
@@ -287,12 +268,12 @@ describe('Shadow Users', () => {
     });
 
     // Mock admin client for creating user/profile and lessons
-    const mockAdminInsert = jest
-      .fn()
-      .mockResolvedValue({ data: { id: 'new-shadow-id' }, error: null });
-    const mockAdminUpsert = jest
-      .fn()
-      .mockResolvedValue({ data: { id: 'new-shadow-id' }, error: null });
+    const mockAdminInsert = jest.fn(() => ({
+      select: () => ({
+        single: () => Promise.resolve({ data: { id: 'new-shadow-id' }, error: null }),
+      }),
+    }));
+    const mockAdminUpsert = jest.fn();
     const mockAdminSelect = jest.fn().mockReturnThis();
     const mockAdminEq = jest.fn().mockReturnThis();
     const mockAdminSingle = jest.fn().mockResolvedValue({ data: null }); // Lesson not found
@@ -322,58 +303,18 @@ describe('Shadow Users', () => {
       };
     });
 
-    // Mock auth admin list users (empty initially)
-    mockAdminSupabase.auth.admin.listUsers = jest.fn().mockResolvedValue({
-      data: { users: [] },
-      error: null,
-    });
-
-    // Mock auth admin generateLink
-    mockAdminSupabase.auth.admin.generateLink = jest.fn().mockResolvedValue({
-      data: {
-        user: { id: 'new-shadow-id', email: 'newstudent@example.com', email_confirmed_at: null },
-      },
-      error: null,
-    });
-
-    // Mock updateUserById
-    mockAdminSupabase.auth.admin.updateUserById = jest.fn().mockResolvedValue({
-      data: { user: { id: 'new-shadow-id' } },
-      error: null,
-    });
-
-    // Mock auth admin create user (fallback, shouldn't be called if generateLink works)
-    mockAdminSupabase.auth.admin.createUser.mockResolvedValue({
-      data: { user: { id: 'new-shadow-id', email: 'newstudent@example.com' } },
-      error: null,
-    });
-
     const email = 'newstudent@example.com';
 
     // Act
     const result = await syncLessonsFromCalendar(email);
 
-    // Assert
-    expect(mockAdminSupabase.auth.admin.generateLink).toHaveBeenCalledWith({
-      type: 'magiclink',
-      email: email,
-      options: {
-        data: { is_student: true },
-      },
-    });
-
-    expect(mockAdminSupabase.auth.admin.updateUserById).toHaveBeenCalledWith('new-shadow-id', {
-      email_confirm: true,
-    });
-
-    expect(mockAdminUpsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'new-shadow-id',
-        email: email,
-        is_student: true,
-      }),
-      { onConflict: 'id' }
+    // Assert: a shadow profile, no sign-in account, no existing profile upserted
+    expect(mockAdminInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ email, is_student: true, is_shadow: true, user_id: null })
     );
+    expect(mockAdminUpsert).not.toHaveBeenCalled();
+    expect(mockAdminSupabase.auth.admin.generateLink).not.toHaveBeenCalled();
+    expect(mockAdminSupabase.auth.admin.createUser).not.toHaveBeenCalled();
 
     expect(result).toEqual({ success: true, count: 1 });
   });

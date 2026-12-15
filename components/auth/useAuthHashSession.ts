@@ -3,6 +3,20 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
+/** supabase-js can hang on navigator.locks contention; stop waiting after this (ms). */
+export const HASH_SESSION_TIMEOUT_MS = 5000;
+const TIMED_OUT = Symbol('timed-out');
+
+/** Resolves to TIMED_OUT instead of waiting forever for `promise`. */
+function withTimeout<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
+  return Promise.race([
+    promise,
+    new Promise<typeof TIMED_OUT>((resolve) =>
+      setTimeout(() => resolve(TIMED_OUT), HASH_SESSION_TIMEOUT_MS)
+    ),
+  ]);
+}
+
 export type AuthHashPhase = 'loading' | 'ready' | 'error';
 
 type Options = {
@@ -80,10 +94,16 @@ export function useAuthHashSession({
     const hashType = params.get('type');
 
     if (accessToken && refreshToken && hashType && expectedTypes.includes(hashType)) {
-      supabase.auth
-        .setSession({ access_token: accessToken, refresh_token: refreshToken })
-        .then(({ error: sessionError }) => {
-          if (sessionError) {
+      withTimeout(
+        supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+      )
+        .then((result) => {
+          // On a timeout show the form: updateUser reports a missing session itself.
+          if (result === TIMED_OUT) {
+            succeed();
+            return;
+          }
+          if (result.error) {
             fail(expiredMessage);
             return;
           }
@@ -98,22 +118,23 @@ export function useAuthHashSession({
 
     if (params.has('error') || params.has('error_code')) {
       const code = params.get('error_code') ?? params.get('error') ?? '';
+      // GoTrue's description is English and only checked for "expired"; it is never shown.
       const description = params.get('error_description')?.replace(/\+/g, ' ') ?? '';
       const isExpired = code === 'otp_expired' || description.toLowerCase().includes('expired');
       stripHash();
       // Defer so the message cannot be swallowed by the same commit that
       // replaced the URL.
-      Promise.resolve().then(() =>
-        fail(isExpired ? expiredMessage : description || invalidMessage)
-      );
+      Promise.resolve().then(() => fail(isExpired ? expiredMessage : invalidMessage));
       return;
     }
 
     // No usable hash. Either the PKCE flow already set a cookie session
     // (the normal in-app path), or the link is spent.
-    supabase.auth
-      .getUser()
-      .then(({ data: { user } }) => (user ? succeed() : fail(invalidMessage)))
+    withTimeout(supabase.auth.getUser())
+      .then((result) => {
+        if (result === TIMED_OUT || result.data.user) succeed();
+        else fail(invalidMessage);
+      })
       .catch(() => fail(invalidMessage));
 
     return () => {

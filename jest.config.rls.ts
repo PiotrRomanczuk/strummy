@@ -6,9 +6,9 @@ const createJestConfig = nextJest({ dir: './' });
 /**
  * Jest config for RLS-real integration tests against a live Supabase instance.
  *
- * Crucially, this config DOES NOT mock `@supabase/supabase-js` — every other
- * test setup in this repo aliases it to a mock, which would defeat the
- * purpose of testing RLS policies.
+ * Crucially, this config DOES NOT mock `@supabase/supabase-js` — the unit and
+ * integration configs alias it to a stub, which would defeat the purpose of
+ * testing RLS policies. This is the config for any test of code that touches data.
  *
  * Run via: `npm run test:rls`. Suites auto-skip via `describeIfRls` if no
  * service-role key is available (e.g. on contributor machines without local
@@ -49,6 +49,8 @@ const config: Config = {
     '^@/(.*)$': '<rootDir>/$1',
     '^next/headers$': '<rootDir>/lib/testing/rls/next-request.ts',
     '^next/cache$': '<rootDir>/lib/testing/rls/next-cache.ts',
+    // Server actions translate their messages; without a request there is no locale.
+    '^next-intl/server$': '<rootDir>/lib/testing/__mocks__/next-intl-server.ts',
   },
 
   // Coverage locks for code tested here, on the real database, instead of in
@@ -59,9 +61,22 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/billing-invoices.ts',
+    'app/actions/assignment-templates.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
+    'app/actions/song-links.ts',
+    'lib/services/assignments-list-db.ts',
+    'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/services/billing/infakt-webhook-event.ts',
+    'lib/services/billing/invoice-issue.ts',
+    'lib/services/billing/invoice-payment.ts',
+    'lib/services/billing/invoice-reconcile.ts',
+    'lib/services/billing/invoice-settle.ts',
+    'lib/services/billing/invoice-sync.ts',
+    'lib/cron/cron-runs.ts',
+    'lib/services/song-request-review.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -73,6 +88,19 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    './app/actions/billing-invoices.ts': {
+      branches: 55,
+      functions: 100,
+      lines: 94,
+      statements: 94,
+    },
+    // Failure lines (a database error on write) are the uncovered rest.
+    './app/actions/assignment-templates.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './app/actions/billing-purchases.ts': {
       branches: 80,
       functions: 100,
@@ -80,6 +108,21 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
+    './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/assignments-list-db.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/services/song-request-review.ts': {
+      branches: 75,
+      functions: 80,
+      lines: 95,
+      statements: 95,
+    },
+    './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,
@@ -97,6 +140,42 @@ const config: Config = {
       functions: 100,
       lines: 100,
       statements: 100,
+    },
+    './lib/services/billing/infakt-webhook-event.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/services/billing/invoice-issue.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
+    './lib/services/billing/invoice-payment.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 91,
+      statements: 91,
+    },
+    './lib/services/billing/invoice-reconcile.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/billing/invoice-settle.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/billing/invoice-sync.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 98,
+      statements: 98,
     },
     './lib/services/billing/student-billing-queries.ts': {
       branches: 100,

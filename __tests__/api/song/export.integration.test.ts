@@ -21,6 +21,7 @@ jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
     async (
       req: unknown,
+      _options: unknown,
       handler: (authed: { roles: MockRoles }, req: unknown) => Promise<unknown>
     ) => {
       if (!mockAuthed) {

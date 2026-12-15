@@ -1,9 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import { FormAvatar } from '@/components/shared/FormAvatar';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
+import type { SubmissionType } from '@/schemas/AssignmentSchema';
 
 type Props = {
   students: StudentOption[];
@@ -11,58 +12,51 @@ type Props = {
   title: string;
   dueDate: string;
   dailyTargetMinutes: number | null;
+  stepCount: number;
+  chordCount: number;
+  submissionType: SubmissionType;
 };
 
-const formatDue = (iso: string, noDueDateLabel: string): string => {
-  if (!iso) return noDueDateLabel;
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return noDueDateLabel;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
+const SUBMISSION_KEYS = {
+  self_report: 'submissionTypeSelfReport',
+  audio: 'submissionTypeAudioRecording',
+  video: 'submissionTypeVideo',
+  note: 'submissionTypeNote',
+} as const;
 
-/** Claude Design preview: song in italic, student chips, "Due Apr 30 · 10 min/day". */
+/** Design v2 preview: song in italic, student chips, due date in the locale, a one-line summary. */
 export const AssignmentCreatePreview = ({
   students,
   song,
   title,
   dueDate,
   dailyTargetMinutes,
+  stepCount,
+  chordCount,
+  submissionType,
 }: Props) => {
   const t = useTranslations('Assignments');
-  const heading = title || song?.title || '—';
+  const format = useFormatter();
+  const due = dueDate ? new Date(`${dueDate}T00:00:00`) : null;
+  const dueLabel =
+    due && !Number.isNaN(due.getTime())
+      ? format.dateTime(due, { day: 'numeric', month: 'long', year: 'numeric' })
+      : t('previewNoDueDate');
+  const form = t(SUBMISSION_KEYS[submissionType]).toLocaleLowerCase();
 
   return (
     <>
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontStyle: 'italic',
-          fontSize: 20,
-          fontWeight: 500,
-          marginBottom: 6,
-        }}
-      >
-        {heading}
+      <div className="mb-1.5 font-serif text-xl leading-tight font-medium italic">
+        {title || song?.title || '—'}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 14 }}>
-        {song?.author ?? ''}
-      </div>
+      <div className="mb-3.5 min-h-4 text-xs text-muted-foreground">{song?.author ?? ''}</div>
 
       {students.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+        <div className="mb-3.5 flex flex-wrap gap-1.5">
           {students.map((stu) => (
             <span
               key={stu.id}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '3px 10px 3px 4px',
-                background: 'var(--paper)',
-                border: '1px solid var(--rule)',
-                borderRadius: 999,
-                fontSize: 11,
-              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-2.5 pl-1 text-[11px]"
             >
               <FormAvatar name={stu.name} email={stu.email} color={stu.color} size={16} />
               {(stu.name ?? stu.email ?? '').split(' ')[0]}
@@ -71,21 +65,14 @@ export const AssignmentCreatePreview = ({
         </div>
       )}
 
-      <div
-        style={{
-          paddingTop: 12,
-          borderTop: '1px solid var(--rule)',
-          fontSize: 12,
-          color: 'var(--ink-3)',
-        }}
-      >
-        {t('previewDueLabel')}{' '}
-        <strong style={{ color: 'var(--ink-2)' }}>
-          {formatDue(dueDate, t('previewNoDueDate'))}
-        </strong>
+      <div className="border-t border-border pt-3 text-xs text-muted-foreground">
+        {t('previewDueLabel')} <strong className="text-foreground">{dueLabel}</strong>
         {dailyTargetMinutes
           ? ` · ${t('createFormMinPerDay', { minutes: dailyTargetMinutes })}`
           : ''}
+      </div>
+      <div className="mt-2 text-sm">
+        {t('previewSummary', { steps: stepCount, chords: chordCount, form })}
       </div>
     </>
   );

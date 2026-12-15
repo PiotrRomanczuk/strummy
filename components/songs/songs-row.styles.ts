@@ -10,11 +10,16 @@ import type { CSSProperties } from 'react';
  * silently does not apply. See `.ui-datalist-grid` in design-tokens.css.
  */
 export const SONGS_TEMPLATE = (hasAction: boolean, isCompact = false): string => {
+  // Student view (`hasAction`): no learner columns, just the pick control.
+  if (hasAction) {
+    return isCompact
+      ? 'minmax(0, 1fr) 130px 150px 48px auto'
+      : 'minmax(0, 1fr) 160px 150px 48px auto';
+  }
   // Compact (detail panel open) drops mastery + added — see `SongRowCells`.
-  const columns = isCompact
+  return isCompact
     ? 'minmax(0, 1fr) 130px 150px 48px 64px'
     : 'minmax(0, 1fr) 160px 150px 48px 64px 104px 72px';
-  return hasAction ? `${columns} auto` : columns;
 };
 
 /** Category · year kicker under the title. */
@@ -41,3 +46,7 @@ export const formatAdded = (iso: string | null, locale = 'en'): string => {
     day: 'numeric',
   });
 };
+
+/** Tailwind form of `titleMetaStyle`: the category · year kicker under a row title. */
+export const titleMetaClass =
+  'mt-0.5 block truncate font-[family-name:var(--mono)] text-[11px] tracking-[.06em] text-[var(--ink-4)] uppercase';

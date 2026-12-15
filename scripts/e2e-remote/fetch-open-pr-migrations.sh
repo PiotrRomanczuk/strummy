@@ -15,7 +15,7 @@ OUT="${2:?output directory}"
 CURRENT="${3:-}"
 
 mkdir -p "$OUT"
-gh pr list --repo "$REPO" --state open --limit 100 \
+gh pr list --repo "$REPO" --state open --limit 1000 \
   --json number,headRefOid,isCrossRepository \
   --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefOid)"' |
   while read -r number sha; do

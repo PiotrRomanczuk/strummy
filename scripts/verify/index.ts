@@ -25,7 +25,7 @@ Examples:
   npx tsx scripts/verify/index.ts email you@gmail.com --prod
 
 Env (auto-loaded from .env.local):
-  NEXT_PUBLIC_SUPABASE_LOCAL_URL          (default: http://127.0.0.1:54321)
+  NEXT_PUBLIC_SUPABASE_LOCAL_URL          (required; production URLs are refused)
   SUPABASE_SERVICE_ROLE_KEY               (required)
   NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY     (required)
 `.trim();

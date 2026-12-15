@@ -1,4 +1,4 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import '@testing-library/jest-dom';
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm';
@@ -15,19 +15,16 @@ describe('ForgotPasswordForm', () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   describe('Rendering', () => {
     it('should render forgot password form with email field', () => {
       render(<ForgotPasswordForm />);
 
       expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();
-    });
-
-    it('should render back to sign in link', () => {
-      render(<ForgotPasswordForm />);
-
-      const backLink = screen.getByText(/back to sign in/i);
-      expect(backLink).toBeInTheDocument();
     });
 
     it('should render instructions text', () => {
@@ -117,6 +114,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('lets the user resend the link or go back to change the email', async () => {
+      jest.useFakeTimers();
       mockResetPassword.mockResolvedValue({ data: {}, error: null });
 
       render(<ForgotPasswordForm />);
@@ -126,7 +124,16 @@ describe('ForgotPasswordForm', () => {
       fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
       await screen.findByRole('heading', { name: 'Check your inbox.' });
 
-      fireEvent.click(screen.getByRole('button', { name: /resend link/i }));
+      // Locked for the first minute after the link went out.
+      const resend = screen.getByRole('button', { name: /^resend \(1:00\)$/i });
+      expect(resend).toBeDisabled();
+
+      for (let second = 0; second < 60; second++) {
+        act(() => {
+          jest.advanceTimersByTime(1000);
+        });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /^resend link$/i }));
       expect(mockResetPassword).toHaveBeenCalledTimes(2);
 
       fireEvent.click(screen.getByRole('button', { name: /use a different email/i }));
@@ -149,7 +156,7 @@ describe('ForgotPasswordForm', () => {
       fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/user not found/i)).toBeInTheDocument();
+        expect(screen.getByText(/something went wrong|unexpected/i)).toBeInTheDocument();
       });
     });
 

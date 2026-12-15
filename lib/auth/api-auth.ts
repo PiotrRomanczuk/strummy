@@ -3,6 +3,7 @@
  * Supports both cookie-based session auth and API key bearer tokens
  */
 
+import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hashApiKey } from '@/lib/api-keys';
@@ -13,6 +14,8 @@ export interface AuthResult {
   user: User | null;
   error?: string;
   status: number;
+  /** How a signed-in caller proved who they are; set whenever `user` is. */
+  via?: 'api-key' | 'session';
 }
 
 /**
@@ -98,6 +101,7 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
   return {
     user: userData.user,
     status: 200,
+    via: 'api-key',
   };
 }
 
@@ -121,6 +125,7 @@ async function validateSessionToken(sessionToken: string): Promise<AuthResult> {
   return {
     user: data.user,
     status: 200,
+    via: 'session',
   };
 }
 
@@ -180,6 +185,7 @@ export async function authenticateRequest(request: Request): Promise<AuthResult>
   return {
     user,
     status: 200,
+    via: 'session',
   };
 }
 

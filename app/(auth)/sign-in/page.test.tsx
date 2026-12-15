@@ -1,9 +1,9 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import SignInPage from './page';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { signIn as signInAction } from '@/app/auth/actions';
+import { signIn as signInAction, resendVerificationEmail } from '@/app/auth/actions';
 import { DEMO_PASSWORD, DEMO_TEACHER_EMAIL } from '@/lib/demo/demo-accounts.constants';
 
 // The page has been rewritten as an inline form (no longer delegates to a
@@ -120,19 +120,132 @@ describe('SignInPage', () => {
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/dashboard'));
   });
 
-  it('shows an error message when sign in fails', async () => {
-    (signInAction as jest.Mock).mockResolvedValue({ error: 'Invalid email or password' });
+  const fillAndSubmit = async (password = DEMO_PASSWORD) => {
+    await screen.findByTestId('signin-button');
+    fireEvent.change(screen.getByTestId('signin-email'), { target: { value: DEMO_TEACHER_EMAIL } });
+    fireEvent.change(screen.getByTestId('signin-password'), { target: { value: password } });
+    fireEvent.click(screen.getByTestId('signin-button'));
+  };
+
+  it('shows a recognised server error in the viewer language, above the fields', async () => {
+    (signInAction as jest.Mock).mockResolvedValue({
+      error:
+        'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
+    });
 
     render(<SignInPage />);
-    await screen.findByTestId('signin-button');
+    await fillAndSubmit('wrong-password');
 
-    fireEvent.change(screen.getByTestId('signin-email'), { target: { value: DEMO_TEACHER_EMAIL } });
-    fireEvent.change(screen.getByTestId('signin-password'), {
-      target: { value: 'wrong-password' },
-    });
-    fireEvent.click(screen.getByTestId('signin-button'));
-
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Invalid email or password/);
     expect(mockRouter.push).not.toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('replaces an unrecognised server error with the generic line', async () => {
+    (signInAction as jest.Mock).mockResolvedValue({ error: 'AuthApiError: weird gotrue text' });
+
+    render(<SignInPage />);
+    await fillAndSubmit();
+
+    expect(await screen.findByText('An unexpected error occurred')).toBeInTheDocument();
+    expect(screen.queryByText(/weird gotrue text/)).not.toBeInTheDocument();
+  });
+
+  it('locks the fields and both buttons while signing in', async () => {
+    (signInAction as jest.Mock).mockReturnValue(new Promise(() => undefined));
+
+    render(<SignInPage />);
+    await fillAndSubmit();
+
+    await waitFor(() => expect(screen.getByTestId('signin-email')).toBeDisabled());
+    expect(screen.getByTestId('signin-password')).toBeDisabled();
+    expect(screen.getByTestId('signin-button')).toBeDisabled();
+    expect(screen.getByTestId('signin-demo')).toBeDisabled();
+  });
+
+  it('offers to resend the confirmation e-mail when the address is not confirmed', async () => {
+    (signInAction as jest.Mock).mockResolvedValue({
+      error:
+        'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
+      emailNotConfirmed: true,
+    });
+    (resendVerificationEmail as jest.Mock).mockResolvedValue({ success: true });
+
+    render(<SignInPage />);
+    await fillAndSubmit();
+    fireEvent.click(await screen.findByRole('button', { name: /Resend confirmation email/i }));
+
+    await waitFor(() => expect(resendVerificationEmail).toHaveBeenCalledWith(DEMO_TEACHER_EMAIL));
+    expect(await screen.findByText(/Confirmation email sent/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['account_deactivated', /This account is disabled/],
+    ['profile_unavailable', /could not load your profile/],
+  ])('explains ?error=%s from the proxy', async (code, text) => {
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams(`error=${code}`));
+
+    render(<SignInPage />);
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByTestId('signin-email')).toBeInTheDocument();
+  });
+
+  it('ignores an unknown ?error= code', async () => {
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('error=whatever'));
+
+    render(<SignInPage />);
+
+    await screen.findByTestId('signin-button');
+    expect(screen.queryByTestId('signin-alerts')).not.toBeInTheDocument();
+  });
+
+  it('shows the checking state in the account card, not a bare text', async () => {
+    mockGetUser.mockReturnValue(new Promise(() => undefined));
+
+    render(<SignInPage />);
+
+    expect(screen.getByTestId('auth-wait')).toHaveTextContent('Loading...');
+    expect(screen.getByTestId('auth-logo')).toBeInTheDocument();
+  });
+
+  it('?demo=true signs into the demo studio without showing the form', async () => {
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('demo=true'));
+    (signInAction as jest.Mock).mockResolvedValue({ success: true });
+
+    render(<SignInPage />);
+
+    await waitFor(() =>
+      expect(signInAction).toHaveBeenCalledWith(DEMO_TEACHER_EMAIL, DEMO_PASSWORD)
+    );
+    expect(screen.queryByTestId('signin-email')).not.toBeInTheDocument();
+    expect(screen.getByText('Opening the demo studio…')).toBeInTheDocument();
+  });
+
+  it('?demo=true falls back to the form with the error when the demo sign-in fails', async () => {
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('demo=true'));
+    (signInAction as jest.Mock).mockResolvedValue({ error: 'An unexpected error occurred' });
+
+    render(<SignInPage />);
+
+    expect(await screen.findByTestId('signin-email')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('submits the demo credentials through the form ref', async () => {
+    (signInAction as jest.Mock).mockResolvedValue({ success: true });
+    jest.useFakeTimers();
+    try {
+      render(<SignInPage />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByTestId('signin-demo'));
+      await act(async () => {
+        jest.advanceTimersByTime(150);
+      });
+      expect(signInAction).toHaveBeenCalledWith(DEMO_TEACHER_EMAIL, DEMO_PASSWORD);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

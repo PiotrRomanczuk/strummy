@@ -14,6 +14,8 @@ export interface LessonError {
 }
 
 export interface UserProfile {
+  /** `profiles.id` of the caller; the owner checks on one lesson need it. */
+  profileId?: string;
   isAdmin: boolean;
   isTeacher: boolean | null;
   isStudent: boolean | null;

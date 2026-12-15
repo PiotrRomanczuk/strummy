@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-09 — Lekcja: jawna kontrola właściciela</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1a1613;
+        background: #f6f2ea;
+        line-height: 1.5;
+      }
+      h1 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+      }
+      h2 {
+        margin-top: 28px;
+        border-bottom: 1px solid #e6dccb;
+        padding-bottom: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        background: #fff;
+      }
+      td,
+      th {
+        border: 1px solid #e6dccb;
+        padding: 6px 8px;
+        text-align: left;
+        font-size: 14px;
+      }
+      th {
+        background: #efe7d6;
+      }
+      code {
+        background: #efe7d6;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      .ok {
+        color: #3a7d3a;
+      }
+      .no {
+        color: #b84a3a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Lekcja: jawna kontrola właściciela na stronach, w akcjach i API</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-09 · <strong>Zadanie</strong>: OpenProject #2839 ·
+      <strong>Gałąź</strong>: <code>fix/lesson-owner-checks</code>
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <p>
+      Do tej pory o tym, kto widzi i zmienia lekcję, decydowały wyłącznie polityki bazy. Teraz
+      aplikacja sprawdza to także sama, jedną wspólną regułą
+      (<code>lib/access/lesson-access.ts</code>):
+    </p>
+    <ul>
+      <li>
+        <strong>Odczyt</strong> (strona <code>/dashboard/lessons/[id]</code>): admin, nauczyciel tej
+        lekcji albo jej uczeń. Każdy inny dostaje stronę „nie znaleziono”.
+      </li>
+      <li>
+        <strong>Edycja i usuwanie</strong>: admin albo nauczyciel tej lekcji — strona
+        <code>/dashboard/lessons/[id]/edit</code>, akcja zapisu formularza, etap i notatka utworu,
+        lista utworów, zadanie domowe z lekcji, <code>PUT</code> i
+        <code>DELETE /api/lessons/[id]</code>. Inny nauczyciel dostaje „nie znaleziono” (jak przy
+        nieistniejącej lekcji), zanim cokolwiek się zmieni, także w kalendarzu Google.
+      </li>
+      <li>Zadanie domowe z lekcji można dać tylko uczniowi tej lekcji.</li>
+    </ul>
+    <p>Wygląd się nie zmienia. Uprawnienia, które działały, działają dalej.</p>
+
+    <h2>Jak sprawdzono (automatycznie, na stosie dev)</h2>
+    <p>
+      <code>npx jest --config jest.config.rls.ts lib/access/lesson-access.rls.test.ts</code> —
+      prawdziwe sesje pięciu osób na bazie dev: 25/25 zielonych. Lekcja należy do nauczyciela A i
+      ucznia A1.
+    </p>
+    <table>
+      <tr>
+        <th>Osoba</th>
+        <th>Odczyt</th>
+        <th>Edycja (akcja formularza)</th>
+        <th>Etap / notatka utworu</th>
+        <th>Usunięcie (DELETE)</th>
+      </tr>
+      <tr>
+        <td>Admin</td>
+        <td class="ok">tak</td>
+        <td class="ok">tak</td>
+        <td class="ok">tak</td>
+        <td class="ok">200</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel A (właściciel)</td>
+        <td class="ok">tak</td>
+        <td class="ok">tak</td>
+        <td class="ok">tak</td>
+        <td class="ok">200</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel B</td>
+        <td class="no">nie</td>
+        <td class="no">nie</td>
+        <td class="no">nie</td>
+        <td class="no">404</td>
+      </tr>
+      <tr>
+        <td>Uczeń A1 (uczestnik)</td>
+        <td class="ok">tak</td>
+        <td class="no">nie</td>
+        <td class="no">nie</td>
+        <td class="no">403</td>
+      </tr>
+      <tr>
+        <td>Uczeń B1</td>
+        <td class="no">nie</td>
+        <td class="no">nie</td>
+        <td class="no">nie</td>
+        <td class="no">403</td>
+      </tr>
+    </table>
+    <p>
+      Ten sam test sprawdza drugą warstwę: nawet gdy wiersz lekcji jest odczytany kluczem serwisowym
+      (czyli bez RLS), reguła daje te same odpowiedzi. Do tego istniejące zestawy RLS lekcji
+      (<code>lessons.rls</code>, <code>quick-assign.rls</code>, <code>lesson-edit.rls</code>): 61/61
+      zielonych. Testy jednostkowe stron i reguły: <code>page.unit.test.tsx</code> (szczegół,
+      edycja), <code>lesson-access.unit.test.ts</code>.
+    </p>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Uruchom aplikację przeciw stosowi dev (<code>npm run dev</code>,
+        <code>.env.local</code> wskazuje <code>192.168.1.75:55321</code>).
+      </li>
+      <li>
+        Zaloguj się jako nauczyciel z dev, otwórz swoją lekcję: szczegół i „Edytuj” działają jak
+        dotąd; zmień etap utworu i notatkę — zapisują się.
+      </li>
+      <li>
+        Utwórz drugiego nauczyciela (Admin → Użytkownicy) albo użyj konta admina, żeby znaleźć id
+        lekcji innego nauczyciela. Zaloguj się jako drugi nauczyciel i otwórz
+        <code>/dashboard/lessons/&lt;id lekcji pierwszego&gt;</code> oraz <code>…/edit</code>.
+        <strong>Oczekiwane</strong>: strona „nie znaleziono”.
+      </li>
+      <li>
+        Jako uczeń otwórz swoją lekcję: widoczna, bez przycisków edycji.
+        <code>…/edit</code> przenosi na stronę szczegółu. Lekcja innego ucznia: „nie znaleziono”.
+      </li>
+      <li>Jako admin: dowolna lekcja otwiera się i daje się edytować.</li>
+      <li>
+        Przypadek brzegowy: <code>curl -X DELETE</code> na
+        <code>/api/lessons/&lt;cudza lekcja&gt;</code> z sesją drugiego nauczyciela —
+        <strong>404</strong>, lekcja nadal istnieje, wydarzenie w kalendarzu Google pierwszego
+        nauczyciela nietknięte.
+      </li>
+    </ol>
+    <p>
+      Zrzutów brak: zmiana nie ma części wizualnej, sprawdzono ją testami na bazie, nie w
+      przeglądarce.
+    </p>
+
+    <h2>Uwagi</h2>
+    <ul>
+      <li>
+        Rodzic ma w bazie odczyt lekcji dziecka, ale aplikacja nie prowadzi go do strony szczegółu
+        lekcji (widok rodzica odłożony, decyzja 2026-12-06); bezpośredni adres da mu teraz „nie
+        znaleziono”.
+      </li>
+      <li>
+        <code>app/actions/lesson-edit.ts</code> jest testowany tylko na bazie dev, więc ma wpis w
+        <code>scripts/ci/.changed-coverage-exceptions.json</code>.
+      </li>
+    </ul>
+  </body>
+</html>

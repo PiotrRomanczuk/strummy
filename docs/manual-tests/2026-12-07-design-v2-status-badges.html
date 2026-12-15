@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Design v2: status badges (#2792 part 2)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Design v2: status badges from one dictionary (#2792, part 2 of 3)</h1>
+    <p>
+      Branch <code>feature/design-v2-primitives-status-badges</code>. Implements option 1e of
+      "System komponentow" (dark mode as 1n). Existing <code>StatusBadge</code> call signature is
+      unchanged; new <code>DomainStatusBadge</code> reads tone from
+      <code>lib/utils/status-dictionary.ts</code> and label from
+      <code>messages/*.json</code> namespace <code>StatusBadge</code>.
+    </p>
+
+    <h2>Shape</h2>
+    <p>
+      22 px high pill, 11.5 px medium text, 6 px leading dot (hidden for "disabled"), tinted fill;
+      "outline" = transparent fill with a 1 px ring. Gold text is <code>#8a6410</code> (dark
+      <code>#ffd183</code>), temporary arbitrary values until <code>text-gold-ink</code> (#1322).
+    </p>
+
+    <h2>Status, tone, label</h2>
+    <table>
+      <tr>
+        <th>Group</th>
+        <th>Status</th>
+        <th>Tone</th>
+        <th>PL</th>
+        <th>EN</th>
+      </tr>
+      <tr>
+        <td rowspan="4">lesson (lesson_status)</td>
+        <td>SCHEDULED</td>
+        <td>info</td>
+        <td>Zaplanowana</td>
+        <td>Scheduled</td>
+      </tr>
+      <tr>
+        <td>IN_PROGRESS</td>
+        <td>gold</td>
+        <td>W trakcie</td>
+        <td>In progress</td>
+      </tr>
+      <tr>
+        <td>COMPLETED</td>
+        <td>ok</td>
+        <td>Zakonczona</td>
+        <td>Completed</td>
+      </tr>
+      <tr>
+        <td>CANCELLED</td>
+        <td>neutral</td>
+        <td>Odwolana</td>
+        <td>Cancelled</td>
+      </tr>
+      <tr>
+        <td rowspan="2">lessonDerived</td>
+        <td>overdue</td>
+        <td>gold</td>
+        <td>Zalegla</td>
+        <td>Overdue</td>
+      </tr>
+      <tr>
+        <td>awaiting_confirmation</td>
+        <td>neutral outline</td>
+        <td>Czeka na potwierdzenie</td>
+        <td>Awaiting confirmation</td>
+      </tr>
+      <tr>
+        <td rowspan="5">assignment (assignment_status)</td>
+        <td>not_started</td>
+        <td>neutral</td>
+        <td>Nierozpoczete</td>
+        <td>Not started</td>
+      </tr>
+      <tr>
+        <td>in_progress</td>
+        <td>gold</td>
+        <td>W trakcie</td>
+        <td>In progress</td>
+      </tr>
+      <tr>
+        <td>completed</td>
+        <td>ok</td>
+        <td>Ukonczone</td>
+        <td>Completed</td>
+      </tr>
+      <tr>
+        <td>overdue</td>
+        <td>danger</td>
+        <td>Zalegle</td>
+        <td>Overdue</td>
+      </tr>
+      <tr>
+        <td>cancelled</td>
+        <td>neutral outline</td>
+        <td>Anulowane</td>
+        <td>Cancelled</td>
+      </tr>
+      <tr>
+        <td rowspan="6">songProgress (song_progress_status + lesson_song_status)</td>
+        <td>to_learn</td>
+        <td>neutral</td>
+        <td>Do nauki</td>
+        <td>To learn</td>
+      </tr>
+      <tr>
+        <td>started</td>
+        <td>info</td>
+        <td>Rozpoczety</td>
+        <td>Started</td>
+      </tr>
+      <tr>
+        <td>remembered</td>
+        <td>info</td>
+        <td>Zapamietany</td>
+        <td>Remembered</td>
+      </tr>
+      <tr>
+        <td>slow_tempo</td>
+        <td>gold</td>
+        <td>Wolne tempo</td>
+        <td>Slow tempo</td>
+      </tr>
+      <tr>
+        <td>with_author</td>
+        <td>gold</td>
+        <td>Gra z nagraniem</td>
+        <td>Plays with recording</td>
+      </tr>
+      <tr>
+        <td>mastered</td>
+        <td>ok</td>
+        <td>Opanowany</td>
+        <td>Mastered</td>
+      </tr>
+      <tr>
+        <td rowspan="4">purchase (package_purchases.status)</td>
+        <td>pending</td>
+        <td>gold</td>
+        <td>Do zaplaty</td>
+        <td>To pay</td>
+      </tr>
+      <tr>
+        <td>paid</td>
+        <td>ok</td>
+        <td>Oplacony</td>
+        <td>Paid</td>
+      </tr>
+      <tr>
+        <td>cancelled</td>
+        <td>neutral outline</td>
+        <td>Anulowany</td>
+        <td>Cancelled</td>
+      </tr>
+      <tr>
+        <td>disabled</td>
+        <td>neutral outline, no dot</td>
+        <td>Wylaczony</td>
+        <td>Disabled</td>
+      </tr>
+      <tr>
+        <td rowspan="4">student (student_status + derived)</td>
+        <td>active</td>
+        <td>ok</td>
+        <td>Aktywny</td>
+        <td>Active</td>
+      </tr>
+      <tr>
+        <td>archived</td>
+        <td>neutral outline</td>
+        <td>Zarchiwizowany</td>
+        <td>Archived</td>
+      </tr>
+      <tr>
+        <td>shadow</td>
+        <td>gold</td>
+        <td>Nieodebrany</td>
+        <td>Not claimed</td>
+      </tr>
+      <tr>
+        <td>invited</td>
+        <td>info</td>
+        <td>Zaproszenie wyslane</td>
+        <td>Invitation sent</td>
+      </tr>
+      <tr>
+        <td rowspan="5">studentPipeline (student_pipeline_status; not in 1e)</td>
+        <td>lead</td>
+        <td>info</td>
+        <td>Zapytanie</td>
+        <td>Enquiry</td>
+      </tr>
+      <tr>
+        <td>trial</td>
+        <td>info</td>
+        <td>Lekcja probna</td>
+        <td>Trial lesson</td>
+      </tr>
+      <tr>
+        <td>active</td>
+        <td>ok</td>
+        <td>Aktywny</td>
+        <td>Active</td>
+      </tr>
+      <tr>
+        <td>inactive</td>
+        <td>neutral outline</td>
+        <td>Nieaktywny</td>
+        <td>Inactive</td>
+      </tr>
+      <tr>
+        <td>churned</td>
+        <td>neutral outline</td>
+        <td>Zrezygnowal</td>
+        <td>Left</td>
+      </tr>
+      <tr>
+        <td rowspan="3">health (HealthStatus)</td>
+        <td>on_track</td>
+        <td>ok</td>
+        <td>W normie</td>
+        <td>On track</td>
+      </tr>
+      <tr>
+        <td>watch</td>
+        <td>gold</td>
+        <td>Wymaga uwagi</td>
+        <td>Needs attention</td>
+      </tr>
+      <tr>
+        <td>at_risk</td>
+        <td>danger</td>
+        <td>Zagrozony</td>
+        <td>At risk</td>
+      </tr>
+      <tr>
+        <td rowspan="3">songRequest (song_requests.status)</td>
+        <td>pending</td>
+        <td>gold</td>
+        <td>Oczekuje</td>
+        <td>Pending</td>
+      </tr>
+      <tr>
+        <td>approved</td>
+        <td>ok</td>
+        <td>Przyjeta</td>
+        <td>Accepted</td>
+      </tr>
+      <tr>
+        <td>rejected</td>
+        <td>neutral outline</td>
+        <td>Odrzucona</td>
+        <td>Declined</td>
+      </tr>
+    </table>
+    <p>Labels in the message files carry Polish diacritics; they are shown here without them.</p>
+
+    <h2>How to test manually</h2>
+    <ol>
+      <li>
+        Automatic:
+        <code
+          >npx jest lib/utils/status-dictionary components/shared/StatusBadge
+          __tests__/architecture/locale-parity</code
+        >. The test walks <code>Constants.public.Enums</code> (lesson_status, assignment_status,
+        song_progress_status, lesson_song_status, student_status, student_pipeline_status) and fails
+        on any value without a tone or a pl/en label.
+      </li>
+      <li>
+        Visual: no screen uses the new badge yet (screen tasks switch call-sites). Temporarily
+        render <code>&lt;DomainStatusBadge group="lesson" status="COMPLETED" /&gt;</code> on any
+        page, in light and dark theme, and in both locales; compare with option 1e / 1n of the
+        design file.
+      </li>
+      <li>
+        Unknown value: <code>status="WEIRD"</code> renders the raw text in the neutral tone, no
+        error.
+      </li>
+    </ol>
+  </body>
+</html>

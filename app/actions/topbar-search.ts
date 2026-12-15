@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { containsPattern } from '@/lib/supabase/filter-pattern';
 
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 
@@ -24,11 +24,20 @@ const EMPTY: TopbarSearchResults = { songs: [], students: [] };
 export async function searchTopbar(input: unknown): Promise<TopbarSearchResults> {
   const parsed = QuerySchema.safeParse(input);
   if (!parsed.success) return EMPTY;
+  const query = parsed.data;
+  // Any signed-in profile; a refusal shows no results, as before.
+  return runAction(
+    {},
+    (caller) => search(caller, query),
+    () => EMPTY
+  );
+}
 
-  const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
-  if (!user) return EMPTY;
-
-  const pattern = containsPattern(parsed.data);
+async function search(
+  { isAdmin, isTeacher }: ActionCaller,
+  query: string
+): Promise<TopbarSearchResults> {
+  const pattern = containsPattern(query);
   const supabase = await createClient();
 
   const songsQuery = supabase

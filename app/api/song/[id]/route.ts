@@ -4,7 +4,7 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(req, async () => {
+  return withApiAuth(req, { allowApiKey: true }, async () => {
     try {
       const { id } = await params;
       const supabase = await createClient();

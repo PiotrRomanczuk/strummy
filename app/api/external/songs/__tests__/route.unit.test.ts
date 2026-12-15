@@ -31,7 +31,11 @@ let _authedProfile: AuthedProfile | null = null;
 
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    async (_req: Request, handler: (authed: AuthedProfile, req: Request) => Promise<Response>) => {
+    async (
+      _req: Request,
+      _options: unknown,
+      handler: (authed: AuthedProfile, req: Request) => Promise<Response>
+    ) => {
       if (!_authedProfile) {
         const { NextResponse } = await import('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

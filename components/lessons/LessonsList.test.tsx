@@ -95,10 +95,10 @@ afterEach(() => {
 
 describe('LessonsList — empty states by role', () => {
   it.each([
-    ['admin', true, true, 'No lessons scheduled across your teachers yet.'],
-    ['teacher', true, false, 'No lessons yet. Schedule one to get started.'],
-    // Students see the Teacher column, not a Student one.
-    ['student', false, true, 'You have no lessons scheduled yet.'],
+    ['admin', true, true, 'Schedule the first one to get started.'],
+    ['teacher', true, false, 'Schedule the first one to get started.'],
+    // Students see the Teacher column, not a Student one, and no way to create.
+    ['student', false, true, 'They will appear here once your teacher schedules them.'],
   ])('shows an empty message for %s', async (_role, showStudent, showTeacher, expected) => {
     await renderServerTree(
       <LessonsList
@@ -112,6 +112,52 @@ describe('LessonsList — empty states by role', () => {
 
     expect(desktop().getByText(expected)).toBeInTheDocument();
     expect(mobile().getByText(expected)).toBeInTheDocument();
+  });
+
+  it('offers staff a way to schedule, and students none', async () => {
+    const { unmount } = await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[]}
+        canCreate
+        showStudentColumn
+        showTeacherColumn={false}
+      />
+    );
+    expect(desktop().getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new'
+    );
+    unmount();
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[]}
+        canCreate={false}
+        showStudentColumn={false}
+        showTeacherColumn
+      />
+    );
+    expect(screen.queryByRole('link', { name: '+ New lesson' })).not.toBeInTheDocument();
+  });
+
+  it('says a filter matched nothing and links back to the unfiltered list', async () => {
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[]}
+        activeStatuses={['cancelled']}
+        activeYear={2025}
+        canCreate
+        showStudentColumn
+        showTeacherColumn={false}
+      />
+    );
+    expect(desktop().getByText('Nothing in these filters')).toBeInTheDocument();
+    expect(desktop().getByRole('link', { name: 'Show all' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons'
+    );
   });
 
   it('renders no column headers when there is nothing to label', async () => {
@@ -184,17 +230,92 @@ describe('LessonsList — rows', () => {
     expect(desktop().getByText('2 lessons · sorted by newest first')).toBeInTheDocument();
   });
 
-  it('lists rows flat, in the order given, without time buckets', async () => {
+  it('groups rows by week, keeping the order given', async () => {
     await renderList();
-    const names = Array.from(
-      (document.querySelector('.hidden.md\\:block') as HTMLElement).querySelectorAll('.ui-row')
-    ).map((row) => row.querySelector('a')?.getAttribute('aria-label') ?? row.textContent);
-    expect(names.map((n) => (n ?? '').match(/Fingerstyle|Barre|Warm-up/)?.[0])).toEqual([
+    const root = document.querySelector('.hidden.md\\:block') as HTMLElement;
+    const sections = Array.from(root.querySelectorAll('section'));
+    // 22 Jul 2026 is a Wednesday: the first two lessons fall in 20–26 July, the third before it.
+    expect(sections.map((sec) => sec.firstElementChild?.textContent?.replace(/\s/g, ' '))).toEqual([
+      'This week · July 20 – 26',
+      'Earlier',
+    ]);
+    const names = Array.from(root.querySelectorAll('.ui-row')).map(
+      (row) => row.querySelector('a')?.getAttribute('aria-label') ?? ''
+    );
+    expect(names.map((n) => n.match(/Fingerstyle|Barre|Warm-up/)?.[0])).toEqual([
       'Fingerstyle',
       'Barre',
       'Warm-up',
     ]);
-    expect(screen.queryByText('This week')).not.toBeInTheDocument();
+  });
+
+  it('puts later weeks under "Upcoming"', async () => {
+    await renderList({
+      lessons: [
+        makeLesson({
+          id: 'next-week',
+          title: 'Next week',
+          scheduledAt: new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000).toISOString(),
+        }),
+      ],
+    });
+    expect(desktop().getByText('Upcoming')).toBeInTheDocument();
+  });
+
+  it('drops the group headings once a sort makes the list flat', async () => {
+    await renderList({ flat: true, activeSort: 'oldest' });
+    expect(desktop().queryByText('Earlier')).not.toBeInTheDocument();
+    expect(desktop().queryByText(/This week/)).not.toBeInTheDocument();
+  });
+
+  it('marks today in the date cell', async () => {
+    await renderList();
+    expect(within(rowFor(/Fingerstyle basics/)).getByText(/· today/)).toBeInTheDocument();
+  });
+
+  it('shows an unconfirmed past lesson as overdue, with a confirm link, to staff', async () => {
+    await renderList({
+      lessons: [
+        makeLesson({ id: 'late', title: 'Late one', scheduledAt: '2026-07-21T10:00:00.000Z' }),
+      ],
+    });
+    const row = rowFor(/Late one/);
+    expect(within(row).getByText('Overdue')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Confirm →' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/late'
+    );
+  });
+
+  it('shows the student "Awaiting confirmation" instead, without the link', async () => {
+    await renderList({
+      showStudentColumn: false,
+      showTeacherColumn: true,
+      canCreate: false,
+      lessons: [
+        makeLesson({ id: 'late', title: 'Late one', scheduledAt: '2026-07-21T10:00:00.000Z' }),
+      ],
+    });
+    const row = rowFor(/Late one/);
+    expect(within(row).getByText('Awaiting confirmation')).toBeInTheDocument();
+    expect(within(row).queryByRole('link', { name: 'Confirm →' })).not.toBeInTheDocument();
+    expect(within(row).queryByText('Overdue')).not.toBeInTheDocument();
+  });
+
+  it('draws at most four song dots, coloured by stage', async () => {
+    await renderList({
+      lessons: [
+        makeLesson({
+          id: 'dots',
+          title: 'Dotted',
+          songCount: 6,
+          songStatuses: ['to_learn', 'started', 'remembered', 'with_author', 'mastered', 'started'],
+        }),
+      ],
+    });
+    const dots = rowFor(/Dotted/).querySelectorAll('i');
+    expect(dots).toHaveLength(4);
+    expect(dots[3].className).toContain('--stage-author');
   });
 
   it('offers recurring and new-lesson actions to staff only', async () => {
@@ -222,17 +343,17 @@ describe('LessonsList — rows', () => {
     // Status renders in both shapes; assert it exists rather than that it is unique.
     expect(within(today).getAllByText('Scheduled').length).toBeGreaterThan(0);
     expect(within(today).getByText('Emma Stone')).toBeInTheDocument();
-    expect(within(today).getByText(/· 45m/)).toBeInTheDocument();
+    expect(within(today).getByText(/45 min/)).toBeInTheDocument();
 
     const week = rowFor(/Barre chords/);
     expect(within(week).getAllByText('In progress').length).toBeGreaterThan(0);
     expect(within(week).getByText('Liam Rossi')).toBeInTheDocument();
     expect(within(week).getByText('#7')).toBeInTheDocument();
-    // Singular label when a lesson has exactly one song.
+    // Singular label (read by screen readers) when a lesson has exactly one song.
     expect(within(week).getByText('song')).toBeInTheDocument();
   });
 
-  it('shows the first line of the notes and the student level in the row', async () => {
+  it('shows the first line of the notes in the row', async () => {
     await renderList({
       lessons: [
         makeLesson({
@@ -246,7 +367,6 @@ describe('LessonsList — rows', () => {
     const row = rowFor(/Noted lesson/);
     expect(within(row).getByText('Work on the F barre')).toBeInTheDocument();
     expect(within(row).queryByText(/Then the bridge/)).not.toBeInTheDocument();
-    expect(within(row).getByText('Intermediate')).toBeInTheDocument();
   });
 
   it('shows the teacher column (and no student column) for a student', async () => {
@@ -303,13 +423,13 @@ describe('LessonsList — mobile shape', () => {
       />
     );
 
-    expect(mobile().getByText('JUL 22')).toBeInTheDocument();
-    expect(mobile().getByText('JUL 17')).toBeInTheDocument();
+    expect(mobile().getByText(/^Today · /)).toBeInTheDocument();
+    expect(mobile().getAllByRole('heading', { level: 2 })).toHaveLength(2);
     expect(mobile().getByText('Alpha').closest('a')).toHaveAttribute(
       'href',
       '/dashboard/lessons/a'
     );
-    expect(mobile().getByRole('link', { name: '+ New lesson' })).toHaveAttribute(
+    expect(mobile().getByRole('link', { name: '+ New' })).toHaveAttribute(
       'href',
       '/dashboard/lessons/new'
     );
@@ -328,7 +448,8 @@ describe('LessonsList — mobile shape', () => {
       />
     );
 
-    expect(mobile().getByRole('link', { name: 'All' })).toHaveAttribute(
+    // "All" is both the status pill and the year menu's reset; both clear their filter.
+    expect(mobile().getAllByRole('link', { name: 'All' }).at(-1)).toHaveAttribute(
       'href',
       '/dashboard/lessons'
     );
@@ -340,25 +461,71 @@ describe('LessonsList — mobile shape', () => {
     );
   });
 
-  it('gives every row a trailing block and the split layout', async () => {
-    // CSS-gated to phones, so only the classes are assertable here — the shape
-    // itself is proven by tests/e2e/student/song-list-mobile.spec.ts's sibling.
-    const { container } = await renderServerTree(
+  it('offers the "In progress" pill', async () => {
+    await renderServerTree(
       <LessonsList
         {...baseProps}
         lessons={[makeLesson()]}
-        breakdown={{ total: 1, byStatus: { scheduled: 1 } }}
+        breakdown={{ total: 1, byStatus: {} }}
         canCreate
         showStudentColumn
         showTeacherColumn={false}
       />
     );
+    expect(mobile().getByRole('link', { name: 'In progress' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons?status=in_progress'
+    );
+  });
 
-    const trail = container.querySelector('.ui-row-mobile-trail');
-    expect(trail).toBeInTheDocument();
-    // Time and status are what a teacher scans a day's lessons for.
-    expect(trail).toHaveTextContent('Scheduled');
-    expect(container.querySelector('.ui-row-mobile-split')).toBeInTheDocument();
+  it('keeps year, sort and recurring in the ⋯ menu, recurring for staff only', async () => {
+    const { unmount } = await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson()]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate
+        showStudentColumn
+        showTeacherColumn={false}
+      />
+    );
+    expect(mobile().getByRole('link', { name: 'Recurring…' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons/new?repeat=weekly'
+    );
+    expect(mobile().getByRole('link', { name: '2025' })).toHaveAttribute(
+      'href',
+      '/dashboard/lessons?year=2025'
+    );
+    expect(mobile().getByRole('link', { name: 'Newest first' })).toBeInTheDocument();
+    unmount();
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson()]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate={false}
+        showStudentColumn={false}
+        showTeacherColumn
+      />
+    );
+    expect(mobile().queryByRole('link', { name: 'Recurring…' })).not.toBeInTheDocument();
+    expect(mobile().queryByRole('link', { name: '+ New' })).not.toBeInTheDocument();
+  });
+
+  it('shows the student the teacher and song count on the card', async () => {
+    await renderServerTree(
+      <LessonsList
+        {...baseProps}
+        lessons={[makeLesson({ songCount: 2 })]}
+        breakdown={{ total: 1, byStatus: {} }}
+        canCreate={false}
+        showStudentColumn={false}
+        showTeacherColumn
+      />
+    );
+    expect(mobile().getByText('Sarah Chen · 2 songs')).toBeInTheDocument();
+    expect(mobile().getByText('Your lessons')).toBeInTheDocument();
   });
 });
 

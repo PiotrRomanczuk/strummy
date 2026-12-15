@@ -17,6 +17,7 @@ jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 
 const mockContexts: Array<Record<string, unknown>> = [];
 jest.mock('@/lib/logger', () => ({
+  logger: { error: jest.fn() },
   generateRequestId: () => 'req-generated',
   runWithRequestContext: (context: Record<string, unknown>, fn: () => unknown) => {
     mockContexts.push(context);
@@ -99,12 +100,10 @@ describe('withApiAuth — refusals before the handler', () => {
     authAs({ user: USER, status: 200 });
     profileLookup({ data: null, error: { message: 'connection reset' } });
 
-    const status = await withApiAuth(request(), handler).then(
-      (response) => response.status,
-      () => null
-    );
+    const response = await withApiAuth(request(), handler);
 
-    expect(status === null || status >= 500).toBe(true);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'Internal server error' });
     expect(handler).not.toHaveBeenCalled();
   });
 });

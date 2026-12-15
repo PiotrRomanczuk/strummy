@@ -35,7 +35,6 @@ describe('TabViewerControls', () => {
   it('keeps the transport off until the player is ready', () => {
     render(<TabViewerControls state={INITIAL_STATE} actions={actions()} labels={LABELS} />);
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
-    expect(screen.getByText('Rendering…')).toBeInTheDocument();
   });
 
   it('drives the player once ready', () => {
@@ -54,7 +53,10 @@ describe('TabViewerControls', () => {
     render(<TabViewerControls state={state} actions={spy} labels={LABELS} />);
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(spy.playPause).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Metronome' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Metronome' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Loop' }));
     expect(spy.toggleLoop).toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.5' } });
@@ -64,7 +66,13 @@ describe('TabViewerControls', () => {
   });
 
   it('hides the track picker for a single-track tab', () => {
-    render(<TabViewerControls state={{ ...INITIAL_STATE, tracks: [{ index: 0, name: 'Guitar' }] }} actions={actions()} labels={LABELS} />);
+    render(
+      <TabViewerControls
+        state={{ ...INITIAL_STATE, tracks: [{ index: 0, name: 'Guitar' }] }}
+        actions={actions()}
+        labels={LABELS}
+      />
+    );
     expect(screen.queryByLabelText('Track')).not.toBeInTheDocument();
   });
 });

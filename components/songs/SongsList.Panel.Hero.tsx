@@ -3,42 +3,15 @@ import type { Song } from '@/components/songs/types';
 import { AlbumThumb } from './AlbumThumb';
 import { levelLabel, msToClock } from './song-format.helpers';
 
-const statBox = {
-  padding: '8px 6px',
-  background: 'var(--card)',
-  border: '1px solid var(--rule)',
-  borderRadius: 8,
-  textAlign: 'center' as const,
-};
-
-const tagStyle = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  padding: '4px 9px',
-  background: 'var(--paper)',
-  border: '1px solid var(--rule)',
-  borderRadius: 99,
-  color: 'var(--ink-3)',
-  textTransform: 'uppercase' as const,
-  letterSpacing: '.08em',
-};
+const TAG =
+  'rounded-full border border-[var(--rule)] bg-[var(--paper)] px-[9px] py-1 font-[family-name:var(--mono)] text-[11px] tracking-[.08em] text-[var(--ink-3)] uppercase';
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div style={statBox}>
-    <div
-      style={{
-        fontFamily: 'var(--mono)',
-        fontSize: 11,
-        color: 'var(--ink-4)',
-        textTransform: 'uppercase',
-        letterSpacing: '.12em',
-      }}
-    >
+  <div className="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-1.5 py-2 text-center">
+    <div className="font-[family-name:var(--mono)] text-[11px] tracking-[.12em] text-[var(--ink-4)] uppercase">
       {label}
     </div>
-    <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 500, marginTop: 2 }}>
-      {value}
-    </div>
+    <div className="mt-0.5 font-[family-name:var(--mono)] text-[13px] font-medium">{value}</div>
   </div>
 );
 
@@ -54,7 +27,7 @@ export const SongsListPanelHero = ({ song, title, t }: Props) => {
 
   return (
     <>
-      <div style={{ marginBottom: 16 }}>
+      <div className="mb-4">
         {/* The one cover worth blocking on: it is this view's focal image and
             there is exactly one of it, so eager keeps it off the LCP critical
             path's slow lane. The list's row thumbs stay lazy — see AlbumThumb. */}
@@ -67,41 +40,19 @@ export const SongsListPanelHero = ({ song, title, t }: Props) => {
         />
       </div>
 
-      <div
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--gold-2)',
-          textTransform: 'uppercase',
-          letterSpacing: '.14em',
-          marginBottom: 4,
-        }}
-      >
+      <div className="mb-1 font-[family-name:var(--mono)] text-[11px] tracking-[.14em] text-[var(--gold-2)] uppercase">
         {[song.category, song.release_year].filter(Boolean).join(' · ') || t('heroEyebrow')}
       </div>
-      <div
-        style={{
-          fontFamily: 'var(--serif)',
-          fontSize: 24,
-          fontStyle: 'italic',
-          fontWeight: 500,
-          letterSpacing: '-0.02em',
-          lineHeight: 1.15,
-        }}
-      >
+      <div className="font-[family-name:var(--serif)] text-2xl leading-[1.15] font-medium tracking-[-0.02em] italic">
         {title}
       </div>
       {song.author && (
-        <div
-          style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--ink-3)', marginTop: 4 }}
-        >
+        <div className="mt-1 font-[family-name:var(--serif)] text-[15px] text-[var(--ink-3)]">
           {song.author}
         </div>
       )}
 
-      <div
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '16px 0' }}
-      >
+      <div className="my-4 grid grid-cols-4 gap-2">
         <Stat label={t('metaKey')} value={song.key || '—'} />
         <Stat
           label={t('metaCapo')}
@@ -115,12 +66,12 @@ export const SongsListPanelHero = ({ song, title, t }: Props) => {
       </div>
 
       {(song.level || tags.length > 0) && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
+        <div className="mb-[18px] flex flex-wrap gap-1.5">
           {song.level && (
-            <span style={{ ...tagStyle, color: 'var(--ink-2)' }}>{levelLabel(song.level, t)}</span>
+            <span className={`${TAG} text-[var(--ink-2)]`}>{levelLabel(song.level, t)}</span>
           )}
           {tags.map((tag) => (
-            <span key={tag} style={tagStyle}>
+            <span key={tag} className={TAG}>
               {tag}
             </span>
           ))}

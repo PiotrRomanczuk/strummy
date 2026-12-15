@@ -72,12 +72,17 @@ describe('teacher-students', () => {
     });
   });
 
-  it('answers whether the pair is actively linked', async () => {
-    await expect(
-      hasActiveTeacherStudentLink(clientWith({ data: { student_id: 's1' } }).db, 't1', 's1')
-    ).resolves.toBe(true);
-    await expect(
-      hasActiveTeacherStudentLink(clientWith({ data: null }).db, 't1', 's1')
-    ).resolves.toBe(false);
+  it('answers whether the pair is actively linked through teacher_teaches_student', async () => {
+    const answer = (data: unknown) => {
+      const rpc = jest.fn(() => Promise.resolve({ data, error: null }));
+      return { rpc, db: { rpc } as unknown as SupabaseClient };
+    };
+    const yes = answer(true);
+    await expect(hasActiveTeacherStudentLink(yes.db, 't1', 's1')).resolves.toBe(true);
+    expect(yes.rpc).toHaveBeenCalledWith('teacher_teaches_student', {
+      _teacher_id: 't1',
+      _student_id: 's1',
+    });
+    await expect(hasActiveTeacherStudentLink(answer(false).db, 't1', 's1')).resolves.toBe(false);
   });
 });

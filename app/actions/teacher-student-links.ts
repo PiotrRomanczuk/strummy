@@ -3,8 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { endTeacherStudentLink } from '@/lib/services/teacher-students';
@@ -16,6 +15,7 @@ const InputSchema = z.object({
   /** Admin only: end another teacher's collaboration. Ignored for teachers. */
   teacherId: z.string().uuid().optional(),
 });
+type EndInput = z.infer<typeof InputSchema>;
 
 /**
  * End a teacher↔student collaboration (sets `ended_at` on the active link).
@@ -26,16 +26,15 @@ const InputSchema = z.object({
 export async function endCollaboration(input: unknown): Promise<{ error?: string }> {
   const parsed = InputSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid input' };
+  const data = parsed.data;
+  return runAction({ roles: ['admin', 'teacher'], write: true }, (caller) => endLink(caller, data));
+}
 
-  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
-  if (!user) return { error: 'Unauthorized' };
-  if (!isAdmin && !isTeacher) return { error: 'Forbidden' };
-
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return { error: guard.error };
-
-  const { studentId } = parsed.data;
-  const teacherId = isAdmin && parsed.data.teacherId ? parsed.data.teacherId : profileId;
+async function endLink(
+  { profileId, isAdmin }: ActionCaller,
+  { studentId, teacherId: named }: EndInput
+): Promise<{ error?: string }> {
+  const teacherId = isAdmin && named ? named : profileId;
 
   const supabase = await createClient();
   const result = await endTeacherStudentLink(supabase, teacherId, studentId);

@@ -8,13 +8,17 @@ import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { createShadowUser } from './actions';
 import {
   canSyncCalendar,
+  hasAddress,
   resolveSyncStudent,
   syncWindow,
   SYNC_REFUSED,
 } from './calendar-sync.helpers';
 
 jest.mock('@/lib/access/teacher-student-check', () => ({ mayTeachStudentAs: jest.fn() }));
-jest.mock('@/lib/services/profile-email-lookup', () => ({ findProfileByEmail: jest.fn() }));
+jest.mock('@/lib/services/profile-email-lookup', () => ({
+  ...jest.requireActual('@/lib/services/profile-email-lookup'),
+  findProfileByEmail: jest.fn(),
+}));
 jest.mock('./actions', () => ({ createShadowUser: jest.fn() }));
 
 const admin = {} as Parameters<typeof resolveSyncStudent>[0];
@@ -82,6 +86,16 @@ it('fails closed when the lookup fails: no shadow profile', async () => {
   lookup.mockRejectedValue(new Error('Profile lookup by email failed: timeout'));
   await expect(resolveSyncStudent(admin, teacher, email)).rejects.toThrow('timeout');
   expect(shadow).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ email: 'jan@example.com', invite_email: null }, '  Jan@Example.COM ', true],
+  [{ email: null, invite_email: 'jan@example.com' }, 'JAN@example.com', true],
+  [{ email: 'jan@example.com', invite_email: 'jk@example.com' }, 'ola@example.com', false],
+  [{ email: null, invite_email: null }, 'jan@example.com', false],
+  [{ email: '', invite_email: null }, '   ', false],
+])('hasAddress(%o, %p) → %s', (profile, address, expected) => {
+  expect(hasAddress(profile, address)).toBe(expected);
 });
 
 it('syncWindow reads two weeks back and one week ahead', () => {

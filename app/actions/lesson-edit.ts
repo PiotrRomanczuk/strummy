@@ -15,6 +15,7 @@ import {
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 
 const log = createLogger('lesson-edit-actions');
 
@@ -122,6 +123,10 @@ export async function updateLessonAction(
   }
 
   const supabase = await createClient();
+  // RLS refuses another teacher's lesson too; this makes the refusal explicit.
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    return { error: 'Lesson not found' };
+  }
   const dbData = prepareLessonForDb(parsed.data);
   const updateData = Object.fromEntries(
     Object.entries(dbData).filter(

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design v2: paski komunikatów i potwierdzenie usunięcia — test ręczny</title>
+    <style>
+      body {
+        font:
+          16px/1.55 -apple-system,
+          system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+        color: #1c1917;
+        background: #fafaf9;
+      }
+      h2 {
+        margin-top: 32px;
+        border-bottom: 1px solid #e7e5e4;
+        padding-bottom: 6px;
+      }
+      code {
+        background: #f5f5f4;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .meta {
+        color: #57534e;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Design v2: paski komunikatów i potwierdzenie usunięcia</h1>
+    <p class="meta">
+      <strong>Data:</strong> 2026-12-07 · OpenProject #2793, część (c) · gałąź
+      <code>feature/design-v2-states-alerts</code>
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>FormAlert</code>: cztery tony (błąd, ostrzeżenie, informacja, sukces) wg 1h/1i: tło w
+        odcieniu tonu, obrys i tekst w kolorze tonu. Błąd ma <code>role="alert"</code>, pozostałe
+        <code>role="status"</code>. Ton domyślny: błąd.
+      </li>
+      <li>
+        <code>ForbiddenNotice</code>: wygląd „brak dostępu” z 1h (złoty pasek bez ikony, ✕ po
+        prawej). Teksty już były w next-intl (PL/EN), bez zmian.
+      </li>
+      <li>
+        <code>ui/alert-dialog</code>: tytuł szeryfowy, karta 440 px z promieniem 14 px, przycisk
+        „Anuluj” jako drugorzędny, akcja jako niszcząca. API bez zmian.
+      </li>
+    </ul>
+
+    <h2>Jak sprawdzić</h2>
+    <ol>
+      <li>Pasek błędu: <code>/sign-in</code>, błędne hasło, czerwony pasek nad formularzem.</li>
+      <li>
+        Brak dostępu: zalogowany nauczyciel, adres <code>/dashboard?error=forbidden</code> (albo
+        <code>/dashboard/admin</code> na koncie bez admina): złoty pasek, ✕ zamyka go i czyści
+        adres.
+      </li>
+      <li>
+        Potwierdzenie usunięcia: szczegóły utworu lub lekcji, przycisk usuwania: okno z serifowym
+        tytułem, „Anuluj” i czerwonym „Usuń”.
+      </li>
+      <li>Ciemny motyw: te same trzy miejsca, kolory z tokenów.</li>
+    </ol>
+
+    <h2>Testy automatyczne</h2>
+    <p>
+      Nowe: <code>FormAlert.test.tsx</code>, <code>alert-dialog.test.tsx</code>; istniejący
+      <code>ForbiddenNotice.test.tsx</code> przechodzi bez zmian. Pełny <code>npm test</code>, lint,
+      typecheck, ratchet i structure: zielone. Zrzuty ekranu: brak (nie uruchamiano przeglądarki).
+    </p>
+  </body>
+</html>

@@ -2,18 +2,18 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { LessonStatusPill } from '@/components/lessons/LessonPrimitives';
 import type { LessonDetail } from '@/lib/services/lesson-detail-queries';
+import { lessonStatusColour, lessonStatusLabel } from '@/lib/services/lessons-queries';
+import { cn } from '@/lib/utils';
 import { formatLessonClockShort } from '../lesson-format.helpers';
 import { LessonDateBlock } from './LessonDetail.DateBlock';
-import { lessonStatusColour, lessonStatusLabel } from './LessonDetailPrimitives';
+import { lessonMono, lessonSerif } from './lesson-detail.styles';
 
-const MetaItem = ({ label, value, isMono }: { label: string; value: string; isMono?: boolean }) => (
-  <span>
-    <span style={{ color: 'var(--ink-4)' }}>{label} · </span>
-    <span style={isMono ? { fontFamily: 'var(--mono)' } : undefined}>{value}</span>
-  </span>
-);
+const FORMAT_KEYS: Record<string, string> = {
+  in_person: 'formatInPerson',
+  video: 'formatVideoCall',
+};
 
-/** Claude Design lesson hero: date block, status/number/"with", 34px title, meta line. */
+/** Claude Design lesson hero: date block, status + number tag, title, time / student / format. */
 export const LessonHero = async ({
   lesson,
   counterpartDisplay,
@@ -25,79 +25,60 @@ export const LessonHero = async ({
 }) => {
   const t = await getTranslations('Lessons');
   const locale = await getLocale();
-  const colour = lessonStatusColour(lesson.status, lesson.scheduledAt, isStudentView);
   const time = [
     formatLessonClockShort(lesson.scheduledAt, locale),
     lesson.durationMinutes ? `${lesson.durationMinutes} min` : null,
   ]
     .filter(Boolean)
     .join(' · ');
+  const counterpartFirstName = counterpartDisplay.split(' ')[0];
+  const formatKey = lesson.format ? FORMAT_KEYS[lesson.format] : undefined;
+  const formatLabel = formatKey ? t(formatKey) : lesson.format;
+  const studentName = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
 
   return (
-    <div style={{ padding: '22px 0 18px', display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+    <div className="flex items-start gap-5 pb-4 pt-5">
       <LessonDateBlock iso={lesson.scheduledAt} locale={locale} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 8,
-            flexWrap: 'wrap',
-          }}
-        >
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 flex flex-wrap items-center gap-2.5">
           <LessonStatusPill
             label={lessonStatusLabel(lesson.status, t, lesson.scheduledAt, isStudentView)}
-            colour={colour}
+            colour={lessonStatusColour(lesson.status, lesson.scheduledAt, isStudentView)}
           />
           {lesson.lessonTeacherNumber != null && (
             <span
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 11,
-                color: 'var(--ink-4)',
-                padding: '2px 8px',
-                background: 'var(--rule-2)',
-                borderRadius: 4,
-              }}
+              className={`${lessonMono} rounded bg-[var(--rule-2)] px-2 py-0.5 text-[11px] text-[var(--ink-3)]`}
             >
               {t('lessonNumberBadge', { number: lesson.lessonTeacherNumber })}
             </span>
           )}
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
-            {t('with')} {counterpartDisplay.split(' ')[0]}
+          <span className={`${lessonMono} text-[11px] text-[var(--ink-4)]`}>
+            {t('with')} {counterpartFirstName}
           </span>
         </div>
         <h1
-          style={{
-            margin: 0,
-            fontFamily: 'var(--serif)',
-            fontWeight: 400,
-            fontSize: 34,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.08,
-            fontStyle: lesson.title ? 'normal' : 'italic',
-            color: lesson.title ? 'var(--ink)' : 'var(--ink-4)',
-          }}
+          className={cn(
+            lessonSerif,
+            'm-0 text-[34px] font-normal leading-[1.08] tracking-[-0.02em]',
+            lesson.title ? 'text-[var(--ink)]' : 'italic text-[var(--ink-4)]'
+          )}
         >
           {lesson.title ?? t('untitledLesson')}
         </h1>
-        <div
-          style={{
-            display: 'flex',
-            gap: 18,
-            marginTop: 10,
-            fontSize: 12,
-            color: 'var(--ink-3)',
-            flexWrap: 'wrap',
-          }}
-        >
-          <MetaItem label={t('metaTime')} value={time} isMono />
-          <MetaItem
-            label={t('colStudent')}
-            value={lesson.studentName ?? lesson.studentEmail ?? t('studentFallback')}
-          />
-          {lesson.teacherName && <MetaItem label={t('colTeacher')} value={lesson.teacherName} />}
+        <div className="mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1 text-xs text-[var(--ink-3)]">
+          <span className={lessonMono}>{time}</span>
+          {isStudentView ? (
+            lesson.teacherName && (
+              <span>
+                {t('colTeacher')}: {lesson.teacherName}
+              </span>
+            )
+          ) : (
+            <span>
+              {t('colStudent')}: {studentName}
+            </span>
+          )}
+          {formatLabel && <span>{formatLabel}</span>}
         </div>
       </div>
     </div>

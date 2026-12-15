@@ -1,11 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, Lock, Check, Circle } from 'lucide-react';
+import { AUTH_INPUT, AUTH_LABEL, AuthFieldError } from '@/components/auth/AuthField';
+import { PasswordStrength } from '@/components/auth/PasswordInput.Strength';
 
 interface PasswordInputProps {
   id: string;
@@ -14,41 +16,78 @@ interface PasswordInputProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
   error?: string;
+  /** Meter + "n/3 wymagane" + checklist; for choosing a new password. */
   showStrength?: boolean;
+  /** Muted line under the field while there is no error and no meter yet. */
+  hint?: string;
+  /** Confirmation tone for `hint` ("Hasła są takie same"). */
+  isHintOk?: boolean;
   showForgotPassword?: boolean;
   placeholder?: string;
   className?: string;
   autoComplete?: string;
+  disabled?: boolean;
   'data-testid'?: string;
 }
 
-interface PasswordRequirement {
-  id: string;
-  /** `Auth.*` message key. */
-  labelKey: string;
-  test: (password: string) => boolean;
+function FieldHint({ text, isOk }: { text?: string; isOk: boolean }) {
+  if (!text) return null;
+  return (
+    <p className={cn('m-0 text-[13px]', isOk ? 'text-[var(--success)]' : 'text-[var(--ink-4)]')}>
+      {isOk ? '✓ ' : ''}
+      {text}
+    </p>
+  );
 }
 
-const requirements: PasswordRequirement[] = [
-  { id: 'length', labelKey: 'reqLength', test: (p) => p.length >= 8 },
-  { id: 'letter', labelKey: 'reqLetter', test: (p) => /[a-zA-Z]/.test(p) },
-  { id: 'number', labelKey: 'reqNumber', test: (p) => /[0-9]/.test(p) },
-  { id: 'special', labelKey: 'reqSpecial', test: (p) => /[^A-Za-z0-9]/.test(p) },
-];
-
-/** 0–4: one point per requirement met; the label is `Auth.strength{level}`. */
-function calculateStrength(password: string): { level: number; metCount: number } {
-  const metCount = requirements.filter((r) => r.test(password)).length;
-  return { level: metCount, metCount };
+function ForgotLink() {
+  const t = useTranslations('Auth');
+  return (
+    <Link
+      href="/forgot-password"
+      className="inline-flex text-[13px] font-medium text-[var(--gold-2)] no-underline hover:text-[var(--ink)] max-md:-my-3 max-md:min-h-11 max-md:items-center"
+    >
+      {t('forgotPassword')}
+    </Link>
+  );
 }
 
-/**
- * Password input with visibility toggle and optional strength meter
- * Features:
- * - 4-segment color bar (red/yellow/green/gold)
- * - Requirements checklist in 2-column grid
- * - Left icon (lock)
- */
+interface VisibilityToggleProps {
+  isShown: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}
+
+/** Pokaż / Ukryj button inside the field; the aria-label names the action. */
+function VisibilityToggle({ isShown, disabled, onToggle }: VisibilityToggleProps) {
+  const t = useTranslations('Auth');
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={isShown}
+      aria-label={isShown ? t('hidePassword') : t('showPassword')}
+      className="absolute right-1 top-1/2 flex min-h-11 -translate-y-1/2 items-center px-3 font-mono text-[11px] font-medium uppercase tracking-[.08em] text-[var(--ink-3)] hover:text-[var(--ink)] disabled:opacity-50"
+    >
+      {isShown ? t('acceptHide') : t('acceptShow')}
+    </button>
+  );
+}
+
+type FooterProps = Pick<
+  PasswordInputProps,
+  'error' | 'hint' | 'isHintOk' | 'value' | 'showStrength'
+>;
+
+/** Error, else the strength meter once typing started, else the hint line. */
+function FieldFooter({ error, hint, isHintOk = false, value, showStrength }: FooterProps) {
+  if (error) return <AuthFieldError message={error} />;
+  if (showStrength && value) return <PasswordStrength password={value} />;
+  return <FieldHint text={hint} isOk={isHintOk} />;
+}
+
+/** The one password field of every account screen: Pokaż/Ukryj, optional strength meter. */
 function PasswordInput({
   id,
   label,
@@ -57,135 +96,47 @@ function PasswordInput({
   onBlur,
   error,
   showStrength = false,
+  hint,
+  isHintOk = false,
   showForgotPassword = false,
   placeholder = '••••••••',
   className,
   autoComplete = 'current-password',
+  disabled,
   'data-testid': dataTestId,
 }: PasswordInputProps) {
-  const t = useTranslations('Auth');
-  const [showPassword, setShowPassword] = React.useState(false);
-  const strength = showStrength ? calculateStrength(value) : null;
+  const [isShown, setIsShown] = React.useState(false);
 
   return (
-    <div className={cn('space-y-2', className)}>
-      {/* Label row with optional forgot password link */}
-      <div className="flex items-center justify-between">
-        <Label htmlFor={id} className="text-sm font-medium">
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div className="flex items-baseline justify-between">
+        <Label htmlFor={id} className={AUTH_LABEL}>
           {label}
         </Label>
-        {showForgotPassword && (
-          <a
-            href="/forgot-password"
-            className="text-xs font-medium text-primary hover:underline underline-offset-4 max-md:-my-3.5 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-          >
-            {t('forgotPassword')}
-          </a>
-        )}
+        {showForgotPassword && <ForgotLink />}
       </div>
-
-      {/* Input with icons */}
-      <div className="ui-auth-pw relative">
-        <Lock className="ui-auth-lead-icon absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
+      <div className="relative">
         <Input
           id={id}
           name={id}
-          type={showPassword ? 'text' : 'password'}
+          type={isShown ? 'text' : 'password'}
           value={value}
           onChange={onChange}
           onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          disabled={disabled}
           aria-invalid={!!error}
           data-testid={dataTestId}
-          className={cn(
-            'h-12 pl-10 pr-10 rounded-lg',
-            'bg-card dark:bg-background',
-            'border-0 focus:ring-2 focus:ring-primary/50',
-            error && 'ring-2 ring-destructive/50'
-          )}
+          className={cn(AUTH_INPUT, 'pr-[76px]')}
         />
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors max-md:right-0.5 max-md:flex max-md:size-11 max-md:items-center max-md:justify-center"
-          aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-        >
-          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-        </button>
+        <VisibilityToggle
+          isShown={isShown}
+          disabled={disabled}
+          onToggle={() => setIsShown((shown) => !shown)}
+        />
       </div>
-
-      {/* Error message */}
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
-
-      {/* Strength meter */}
-      {showStrength && value && strength && (
-        <div className="mt-2 space-y-2">
-          {/* Multi-color bar */}
-          <div className="flex gap-1.5 h-1.5 w-full px-1">
-            {[0, 1, 2, 3].map((index) => {
-              let bgColor = 'bg-muted';
-              if (index < strength.level) {
-                if (index === 0) bgColor = 'bg-destructive';
-                else if (index === 1) bgColor = 'bg-warning';
-                else if (index === 2) bgColor = 'bg-success';
-                else bgColor = 'bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]';
-              }
-              return (
-                <div key={index} className={cn('flex-1 rounded-full transition-colors', bgColor)} />
-              );
-            })}
-          </div>
-
-          {/* Strength label */}
-          <div className="flex justify-between items-center px-1">
-            <span
-              className={cn(
-                'text-xs font-medium',
-                strength.level >= 3
-                  ? 'text-primary'
-                  : strength.level >= 2
-                    ? 'text-success'
-                    : strength.level >= 1
-                      ? 'text-warning'
-                      : 'text-destructive'
-              )}
-            >
-              {t(`strength${strength.level}`)}
-            </span>
-            <span className="text-[11px] uppercase font-bold tracking-wider text-muted-foreground">
-              {strength.metCount}/4
-            </span>
-          </div>
-
-          {/* Requirements checklist - 2 column grid */}
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1 mt-2 px-1">
-            {requirements.map((req) => {
-              const met = req.test(value);
-              return (
-                <div
-                  key={req.id}
-                  className={cn(
-                    'flex items-center gap-1.5 text-xs font-medium transition-colors',
-                    met ? 'text-primary' : 'text-muted-foreground'
-                  )}
-                >
-                  {met ? (
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  ) : (
-                    <Circle className="h-3.5 w-3.5" />
-                  )}
-                  {t(req.labelKey)}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <FieldFooter {...{ error, hint, isHintOk, value }} showStrength={showStrength} />
     </div>
   );
 }

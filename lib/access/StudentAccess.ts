@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { createClient } from '@/lib/supabase/server';
+import { getTeacherStudentIds } from './teacher-student-check';
 
 /**
  * StudentAccess answers the domain question "who may this Profile see?"
@@ -38,13 +39,7 @@ const fetchVisibleStudentIds = cache(
   async (profileId: string, isAdmin: boolean, isTeacher: boolean): Promise<string[] | null> => {
     if (isAdmin) return null;
     if (!isTeacher) return [];
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from('teacher_students')
-      .select('student_id')
-      .eq('teacher_id', profileId);
-    if (error || !data) return [];
-    return Array.from(new Set(data.map((r) => r.student_id))).filter(Boolean);
+    return getTeacherStudentIds(await createClient(), profileId);
   }
 );
 

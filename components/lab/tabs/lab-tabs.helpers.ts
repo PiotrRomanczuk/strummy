@@ -18,6 +18,14 @@ export function techniquesLabel(techniques: Record<string, number> | undefined):
     .join(' · ');
 }
 
+const KNOWN_ROLES = ['guitar', 'bass', 'drums', 'other'] as const;
+export type TabRole = (typeof KNOWN_ROLES)[number];
+
+/** Instrument key from the index → one of the translated roles; anything unexpected reads as "other". */
+export function tabRole(role: string): TabRole {
+  return (KNOWN_ROLES as readonly string[]).includes(role) ? (role as TabRole) : 'other';
+}
+
 export const TAB_KINDS = ['all', 'songs', 'exercises'] as const;
 export type TabKind = (typeof TAB_KINDS)[number];
 

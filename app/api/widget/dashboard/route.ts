@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ profileId, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles }) => {
     try {
       const supabase = await createClient();
 

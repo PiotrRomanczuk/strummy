@@ -132,6 +132,7 @@ done < <(git ls-files lib components hooks schemas types 2>/dev/null \
 hdr "C4  duplicate exported functions in lib/"
 c4=0
 if [ -d lib ]; then
+  # Counted once per file: TypeScript overload signatures repeat a name in ONE file.
   while IFS= read -r line; do
     sym="${line##* }"; cnt="${line%% *}"
     files=$(grep -rlE "^export (async )?function $sym\b" lib --include='*.ts' --include='*.tsx' 2>/dev/null \
@@ -139,10 +140,10 @@ if [ -d lib ]; then
     [ -z "$files" ] && continue
     warn "C4 $sym" "$sym() defined ${cnt}x — $files"
     c4=$((c4+1))
-  done < <(grep -rhoE "^export (async )?function [A-Za-z_][A-Za-z0-9_]*" lib \
+  done < <(grep -roE "^export (async )?function [A-Za-z_][A-Za-z0-9_]*" lib \
       --include='*.ts' --include='*.tsx' 2>/dev/null \
-      | grep -v '__mocks__' \
-      | sed -E 's/.* //' | sort | uniq -c | awk '$1>1' | sed 's/^ *//')
+      | sort -u | sed -E 's/.* //' \
+      | grep -v '__mocks__' | sort | uniq -c | awk '$1>1' | sed 's/^ *//')
 fi
 [ "$c4" = "0" ] && ok "none"
 
@@ -179,6 +180,7 @@ else
     case "$f" in
       */index.ts|*/index.tsx) continue ;;
       *.test.ts|*.test.tsx|*.spec.ts|*.spec.tsx|*.d.ts) continue ;;
+      *.type-test.ts) continue ;;     # compiled by typecheck, never imported or run
       app/*) continue ;;              # Next.js routes are entry points, never imported
       */__mocks__/*) continue ;;      # jest resolves these by config, not by import
       */jest.setup*|*/jest.global*) continue ;;
@@ -636,6 +638,29 @@ if [ -d types ]; then
   done < <(find types -maxdepth 1 -name '*.ts' ! -name '*.test.*' 2>/dev/null)
 fi
 [ "$c25" = "0" ] && ok "none"
+
+# ---------------------------------------------------------------------------
+# C26 — a components/ directory holds at most C26_MAX modules.  [report]
+#
+# Incident (2026-12-09, owner review): components/songs/song-card/ had 39
+# modules flat — player clock, grid, capo, progress, save-as-exercise and review
+# hooks, helpers and sub-components side by side. Hooks belong next to the
+# component that uses them (code-style.md), but a sub-feature with its own
+# hook/helpers gets its own kebab-case sub-directory. Tests are not counted.
+# One finding per module over the limit, so a directory cannot keep growing.
+# ---------------------------------------------------------------------------
+hdr "C26 components/ directory size (max modules per directory)"
+c26=0
+C26_MAX=15
+while read -r n d; do
+  [ "$n" -le "$C26_MAX" ] && continue
+  for k in $(seq $((C26_MAX + 1)) "$n"); do
+    warn "C26 $d#$k" "$d — $n modules, max $C26_MAX: split sub-features into kebab-case sub-directories (hooks stay beside their component)"
+  done
+  c26=$((c26+1))
+done < <(git ls-files 'components/**' 2>/dev/null | grep -E '\.(ts|tsx)$' | grep -vE '\.(test|spec)\.tsx?$' \
+  | grep -v '^components/ui/' | xargs -n1 dirname | sort | uniq -c)
+[ "$c26" = "0" ] && ok "none"
 
 # ---------------------------------------------------------------------------
 if [ "$UPDATE" = "1" ]; then

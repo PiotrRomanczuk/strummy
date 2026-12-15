@@ -19,3 +19,8 @@ export const ExternalSongCreateSchema = SongInputSchema.pick({
 });
 
 export type ExternalSongCreate = z.infer<typeof ExternalSongCreateSchema>;
+
+/** Body of `PUT /api/external/songs/[id]`: any subset of the create fields. */
+export const ExternalSongUpdateSchema = ExternalSongCreateSchema.partial();
+
+export type ExternalSongUpdate = z.infer<typeof ExternalSongUpdateSchema>;

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 One definition of the teacher–student relation (#3017)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>One definition of the teacher–student relation (OpenProject #3017)</h1>
+    <p>
+      Branch <code>refactor/be-teacher-student-relation</code>, base
+      <code>origin/dev</code> 42893182. No migration, no policy change.
+    </p>
+
+    <h2>What changed</h2>
+    <p>
+      <code>lib/access/teacher-student-check.ts</code> is the one module that reads the relation in
+      app code. It asks the database: <code>teachesStudent</code> calls
+      <code>public.teacher_teaches_student</code>, the new <code>getTeacherStudentIds</code> reads
+      the <code>teacher_students</code> view; both mean an active row (<code>ended_at is null</code
+      >) in <code>teacher_student_links</code> (migration <code>20261203130000</code>). The module
+      is now <code>server-only</code>.
+    </p>
+    <table>
+      <tr>
+        <th>Place</th>
+        <th>Before</th>
+        <th>Now</th>
+      </tr>
+      <tr>
+        <td><code>lib/services/teacher-students.ts</code> <code>getTeacherStudentIds</code></td>
+        <td>own query on the view</td>
+        <td>re-export of the one in <code>lib/access</code> (same answer)</td>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/services/teacher-students.ts</code> <code>hasActiveTeacherStudentLink</code>
+        </td>
+        <td>view, answer depended on the client's RLS</td>
+        <td><code>teachesStudent</code> (same answer for the teacher's own client)</td>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/services/user.repository.ts</code> <code>getStudentIdsForTeacher</code> (export
+          of a student's data, <code>/api/exports/student/[id]</code>)
+        </td>
+        <td>students with a non-deleted <b>lesson</b></td>
+        <td>students with an active <b>link</b></td>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/services/teacher-dashboard-backfill-queries.ts</code>
+          <code>getAtRiskStudents</code> (teacher dashboard, "needs attention")
+        </td>
+        <td>students with a non-deleted <b>lesson</b></td>
+        <td>students with an active <b>link</b></td>
+      </tr>
+      <tr>
+        <td><code>lib/access/StudentAccess.ts</code></td>
+        <td>own query on the view</td>
+        <td>calls <code>getTeacherStudentIds</code> (same answer)</td>
+      </tr>
+    </table>
+
+    <h2>Visible difference</h2>
+    <ul>
+      <li>
+        A student the teacher added but has not had a lesson with yet now counts as theirs in the
+        student export and in "needs attention".
+      </li>
+      <li>
+        A student whose collaboration was ended no longer counts, even with old lessons; this
+        matches the database policies on that student's repertoire, practice, notes and assignments,
+        which already use <code>teacher_teaches_student</code>.
+      </li>
+    </ul>
+
+    <h2>How to test manually (dev stack, teacher account)</h2>
+    <ol>
+      <li>
+        Add a new student (Students → Add) and give them one song in the repertoire, no lesson.
+      </li>
+      <li>Dashboard: the student appears under "needs attention" (never practised).</li>
+      <li>
+        Open <code>/api/exports/student/&lt;id&gt;</code> for that student: 200 with the export.
+      </li>
+      <li>
+        Student page → "End collaboration" → confirm. The export now answers 403, the student leaves
+        "needs attention", and the card "End collaboration" is gone from the student page.
+      </li>
+    </ol>
+
+    <h2>Automated tests</h2>
+    <table>
+      <tr>
+        <th>File</th>
+        <th>Asserts</th>
+        <th>Layer</th>
+      </tr>
+      <tr>
+        <td><code>lib/access/teacher-student-check.rls.test.ts</code> (new)</td>
+        <td>
+          Two teachers, six students (linked by lesson, linked without lesson, lesson with an ended
+          link, never linked, link row deleted). For each teacher × student:
+          <code>teachesStudent</code> (admin and own client), <code>canActOnStudent</code>,
+          <code>hasActiveTeacherStudentLink</code>, <code>getTeacherStudentIds</code>,
+          <code>getStudentIdsForTeacher</code> equal <code>teacher_teaches_student</code> and the
+          expected table; <code>mayTeachStudentAs</code> equals
+          <code>may_teach_student</code> called in the teacher's session;
+          <code>StudentAccess.canView</code> and the at-risk list under a real session.
+        </td>
+        <td>RLS (dev stack)</td>
+      </tr>
+      <tr>
+        <td>
+          <code>lib/services/teacher-students.unit.test.ts</code>,
+          <code>lib/services/__tests__/user.repository.test.ts</code>,
+          <code>lib/services/__tests__/teacher-dashboard-backfill-queries.test.ts</code>,
+          <code>lib/services/__tests__/users-list-queries.test.ts</code>
+        </td>
+        <td>
+          Updated to the new source (view / RPC); logger mocks gained <code>createLogger</code>.
+        </td>
+        <td>Unit</td>
+      </tr>
+    </table>
+    <pre>
+npx jest -c jest.config.rls.ts lib/access/teacher-student-check.rls.test.ts
+npx jest lib/access lib/services</pre>
+    <p>
+      Check that the database test sees a difference: with the old lesson-based
+      <code>getStudentIdsForTeacher</code> put back, 2 of its 6 tests fail (student linked without
+      lesson missing; student with ended link present).
+    </p>
+
+    <h2>Results</h2>
+    <ul>
+      <li>RLS: 1 suite, 6 tests passed; cleanup removed every row it made.</li>
+      <li>
+        <code>npm test</code>: 576 suites, 7680 passed. <code>npm run test:integration</code>: 17
+        suites passed.
+      </li>
+      <li>
+        <code>npm run lint</code> 0 errors; <code>npm run check:lint-baseline</code> OK (809 ≤ 810);
+        <code>npm run typecheck</code> and <code>npm run check:structure</code> clean.
+      </li>
+      <li>
+        Line coverage, unit + RLS: 100% of the changed lines; whole files:
+        <code>teacher-student-check.ts</code> 100%, <code>StudentAccess.ts</code> 100%,
+        <code>teacher-students.ts</code> 100%,
+        <code>teacher-dashboard-backfill-queries.ts</code> 100%, <code>user.repository.ts</code> 93%
+        (untouched functions).
+      </li>
+    </ul>
+
+    <h2>Not moved in this change</h2>
+    <p>
+      <code>app/actions/billing-purchases.ts</code> (lesson-based check, open PRs #1252 and #1253
+      edit the file) and several lesson-based readers (weekly insights, family price list, dashboard
+      counts) are listed in the task report for the next stage.
+    </p>
+  </body>
+</html>

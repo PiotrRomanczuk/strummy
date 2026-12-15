@@ -17,6 +17,12 @@ jest.mock('@/lib/services/notification-service', () => ({
   cancelPendingQueueEntries: jest.fn().mockResolvedValue(undefined),
 }));
 
+// The owner check of one lesson has its own unit + RLS suites
+// (lib/access/lesson-access); these tests cover the handlers around it.
+jest.mock('@/lib/access/lesson-access', () => ({
+  lessonEditableBy: jest.fn().mockResolvedValue(true),
+}));
+
 jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
 }));

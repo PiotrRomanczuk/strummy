@@ -1,189 +1,89 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { cn } from '@/lib/utils';
 import { ScreenshotShot } from './Landing.frames';
 import { FeatureShotStudent } from './Landing.FeatureShot';
-import { Display, Eyebrow, LandingContainer, SectionKicker } from './Landing.primitives';
+import { Display, LandingContainer, SectionKicker } from './Landing.primitives';
 import { LandingHoverLift, LandingReveal } from './Landing.Reveal';
 
-type Feature = {
-  n: string;
-  kicker: string;
-  title: string;
-  body: string;
-  bullets: string[];
-  shot: ReactNode;
+const SCREENS = ['lessons', 'songs', 'fretboard'] as const;
+const BULLETS = [0, 1, 2] as const;
+
+const FeatureRow = async ({ index, shot }: { index: 0 | 1 | 2 | 3; shot: ReactNode }) => {
+  const t = await getTranslations('Landing.features');
+
+  return (
+    <LandingReveal>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 border-t border-[var(--rule)] py-7 min-[861px]:grid-cols-2 min-[861px]:gap-12 min-[861px]:py-10">
+        {/* Text comes first in the DOM so a phone always reads text → picture. */}
+        <div className={cn(index % 2 === 1 && 'min-[861px]:order-2')}>
+          <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.14em] text-[var(--gold-2)]">
+            0{index + 1} · {t(`feature${index}Kicker`)}
+          </div>
+          <h3 className="mt-2 mb-2.5 font-[family-name:var(--serif)] text-[28px] font-normal leading-[1.15] tracking-[-0.02em]">
+            {t(`feature${index}Title`)}
+          </h3>
+          <p className="m-0 max-w-[460px] text-pretty text-[15.5px] leading-relaxed text-[var(--ink-3)]">
+            {t(`feature${index}Body`)}
+          </p>
+          <ul className="mt-3.5 mb-0 grid list-none gap-2 p-0 text-sm text-[var(--ink-2)]">
+            {BULLETS.map((b) => (
+              <li key={b} className="flex items-center gap-2">
+                <span className="size-4 shrink-0 rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)]" />
+                {t(`feature${index}Bullet${b}`)}
+              </li>
+            ))}
+          </ul>
+          {index === 3 && (
+            <Link
+              href="/fretboard"
+              className="mt-4 inline-flex items-center text-sm font-medium text-[var(--gold-2)] underline-offset-4 hover:underline max-md:min-h-11"
+            >
+              {t('openFretboard')}
+            </Link>
+          )}
+        </div>
+        <LandingHoverLift>{shot}</LandingHoverLift>
+      </div>
+    </LandingReveal>
+  );
 };
 
-async function getFeatures(): Promise<Feature[]> {
-  const t = await getTranslations('Landing.features');
-
-  return [
-    {
-      n: '01',
-      kicker: t('feature0Kicker'),
-      title: t('feature0Title'),
-      body: t('feature0Body'),
-      bullets: [t('feature0Bullet0'), t('feature0Bullet1'), t('feature0Bullet2')],
-      shot: <FeatureShotStudent />,
-    },
-    {
-      n: '02',
-      kicker: t('feature1Kicker'),
-      title: t('feature1Title'),
-      body: t('feature1Body'),
-      bullets: [t('feature1Bullet0'), t('feature1Bullet1'), t('feature1Bullet2')],
-      shot: (
-        <ScreenshotShot
-          src="/screenshots/lessons.png"
-          alt={t('feature1Alt')}
-          url="strummy.online/dashboard/lessons"
-        />
-      ),
-    },
-    {
-      n: '03',
-      kicker: t('feature2Kicker'),
-      title: t('feature2Title'),
-      body: t('feature2Body'),
-      bullets: [t('feature2Bullet0'), t('feature2Bullet1'), t('feature2Bullet2')],
-      shot: (
-        <ScreenshotShot
-          src="/screenshots/songs.png"
-          alt={t('feature2Alt')}
-          url="strummy.online/dashboard/songs"
-        />
-      ),
-    },
-    {
-      n: '04',
-      kicker: t('feature3Kicker'),
-      title: t('feature3Title'),
-      body: t('feature3Body'),
-      bullets: [t('feature3Bullet0'), t('feature3Bullet1'), t('feature3Bullet2')],
-      shot: (
-        <ScreenshotShot
-          src="/screenshots/fretboard.png"
-          alt={t('feature3Alt')}
-          url="strummy.online/dashboard/fretboard"
-        />
-      ),
-    },
-  ];
-}
-
-const FeatureBullets = ({ bullets }: { bullets: string[] }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-    {bullets.map((b) => (
-      <div
-        key={b}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          fontSize: 14,
-          color: 'var(--ink-2)',
-        }}
-      >
-        <span
-          style={{
-            width: 18,
-            height: 18,
-            borderRadius: '50%',
-            background: 'var(--gold-tint)',
-            color: 'var(--gold-2)',
-            display: 'grid',
-            placeItems: 'center',
-            flex: '0 0 18px',
-          }}
-        >
-          <svg
-            width="10"
-            height="10"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12l5 5L20 7" />
-          </svg>
-        </span>
-        {b}
-      </div>
-    ))}
-  </div>
-);
-
-const FeatureRow = ({ f, isFlipped }: { f: Feature; isFlipped: boolean }) => (
-  <LandingReveal>
-    <div style={{ padding: '72px 0', borderTop: '1px solid var(--rule)' }}>
-      <div className={`ui-land-feature-grid${isFlipped ? ' is-flipped' : ''}`}>
-        <div className="ui-land-feature-copy">
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 52,
-              color: 'var(--gold-dim)',
-              letterSpacing: '-0.02em',
-              lineHeight: 1,
-              marginBottom: 12,
-            }}
-          >
-            {f.n}
-          </div>
-          <Eyebrow style={{ marginBottom: 14, color: 'var(--gold-2)' }}>{f.kicker}</Eyebrow>
-          <Display sizeClass="ui-land-display-44" style={{ marginBottom: 16, maxWidth: 460 }}>
-            {f.title}
-          </Display>
-          <div
-            style={{
-              fontSize: 16,
-              lineHeight: 1.6,
-              color: 'var(--ink-3)',
-              maxWidth: 460,
-              marginBottom: 22,
-              textWrap: 'pretty',
-            }}
-          >
-            {f.body}
-          </div>
-          <FeatureBullets bullets={f.bullets} />
-        </div>
-
-        <LandingHoverLift>
-          <div className="ui-land-feature-shot">{f.shot}</div>
-        </LandingHoverLift>
-      </div>
-    </div>
-  </LandingReveal>
-);
-
-/** Four alternating feature showcases. */
+/** Four equal, alternating feature rows. */
 export const FeatureShowcases = async () => {
   const t = await getTranslations('Landing.features');
-  const features = await getFeatures();
 
   return (
     <div
       id="features"
-      style={{ padding: '60px 0 120px', background: 'var(--paper)', scrollMarginTop: 80 }}
+      className="scroll-mt-20 border-y border-[var(--rule)] bg-[var(--paper)] py-16 min-[861px]:py-24"
     >
       <LandingContainer>
-        <div
-          style={{ textAlign: 'center', padding: '40px 0 20px', maxWidth: 780, margin: '0 auto' }}
-        >
-          <SectionKicker align="center">{t('kicker')}</SectionKicker>
-          <Display sizeClass="ui-land-display-56" align="center" style={{ marginBottom: 18 }}>
-            {t('headlinePrefix')}
-            <em style={{ color: 'var(--gold-2)' }}>{t('headlineEmphasis')}</em>
-            {t('headlineSuffix')}
-          </Display>
-        </div>
-        {features.map((f, i) => (
-          <FeatureRow key={f.n} f={f} isFlipped={i % 2 === 1} />
-        ))}
+        <SectionKicker>{t('kicker')}</SectionKicker>
+        <Display className="mb-8">
+          {t('headlinePrefix')}
+          <em className="text-[var(--gold-2)]">{t('headlineEmphasis')}</em>
+          {t('headlineSuffix')}
+        </Display>
+        <FeatureRow index={0} shot={<FeatureShotStudent />} />
+        {SCREENS.map((screen, i) => {
+          const index = (i + 1) as 1 | 2 | 3;
+          return (
+            <FeatureRow
+              key={screen}
+              index={index}
+              shot={
+                <ScreenshotShot
+                  src={`/screenshots/${screen}.png`}
+                  alt={t(`feature${index}Alt`)}
+                  url={`strummy.online/dashboard/${screen}`}
+                />
+              }
+            />
+          );
+        })}
       </LandingContainer>
     </div>
   );
