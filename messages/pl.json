@@ -3629,7 +3629,7 @@
     "agoShort": "{time} temu",
     "emptyRepertoire": "Brak utworów. Nauczyciel dodaje je z biblioteki.",
     "emptyFilter": "Brak utworów na tym etapie.",
-    "streak": "Seria",
+    "streak": "Seria ćwiczeń",
     "days": "{count, plural, one {dzień} other {dni}}",
     "nextBadge": "Jeszcze {remaining, plural, one {# dzień} other {# dni}} do odznaki",
     "badgeName": "{target} dni",
