@@ -50,42 +50,42 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
     }
     setIsSaving(true);
     setError('');
-    try {
-      if (mode === 'edit' && initial) {
-        await updateAssignmentTemplate({
-          id: initial.id,
-          title: title.trim(),
-          description: description.trim() || null,
-          checklist: sanitizeChecklist(checklist),
-        });
-      } else {
-        await createAssignmentTemplate({
-          title: title.trim(),
-          description: description.trim() || null,
-          teacher_id: teacherId,
-          checklist: sanitizeChecklist(checklist),
-        });
-      }
-      router.push('/dashboard/assignments/templates');
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('templateEditSaveFailedFallback'));
+    const fields = {
+      title: title.trim(),
+      description: description.trim() || null,
+      checklist: sanitizeChecklist(checklist),
+    };
+    // A rejected call (network, 500) resolves to null instead of leaving the form locked.
+    const result = await (
+      mode === 'edit' && initial
+        ? updateAssignmentTemplate({ id: initial.id, ...fields })
+        : createAssignmentTemplate({ ...fields, teacher_id: teacherId })
+    ).catch(() => null);
+    if (!result || 'error' in result) {
+      setError(
+        result ? t(`templateActionErrors.${result.error}`) : t('templateEditSaveFailedFallback')
+      );
       setIsSaving(false);
+      return;
     }
+    router.push('/dashboard/assignments/templates');
+    router.refresh();
   };
 
   const handleDelete = async () => {
     if (!initial) return;
     setIsSaving(true);
     setError('');
-    try {
-      await deleteAssignmentTemplate(initial.id);
-      router.push('/dashboard/assignments/templates');
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('templateEditDeleteFailedFallback'));
+    const result = await deleteAssignmentTemplate(initial.id).catch(() => null);
+    if (!result || 'error' in result) {
+      setError(
+        result ? t(`templateActionErrors.${result.error}`) : t('templateEditDeleteFailedFallback')
+      );
       setIsSaving(false);
+      return;
     }
+    router.push('/dashboard/assignments/templates');
+    router.refresh();
   };
 
   return (
@@ -129,14 +129,14 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
         <ChecklistEditor items={checklist} onChange={setChecklist} disabled={isSaving} />
 
         <div style={s.actions}>
-          <button type="submit" style={s.primary} disabled={isSaving}>
+          <button type="submit" style={s.primary} disabled={isSaving} className="max-md:min-h-11">
             {isSaving
               ? t('createFormSavingButton')
               : mode === 'edit'
                 ? t('createFormSaveChangesButton')
                 : t('templateEditCreateButton')}
           </button>
-          <Link href="/dashboard/assignments/templates" style={s.cancel}>
+          <Link href="/dashboard/assignments/templates" style={s.cancel} className="ui-tap">
             {t('createFormCancelLink')}
           </Link>
           {mode === 'edit' && initial && (

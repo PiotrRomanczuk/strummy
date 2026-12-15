@@ -1,127 +1,52 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { FilterChipRow } from '@/components/shared/ListFilters';
 import type { SongsListFilters, SongsListResult } from '@/lib/services/songs-list-queries';
 
-import { levelLabel } from './song-format.helpers';
-import { FilterChipRow, FilterRow } from '@/components/shared/ListFilters';
-
-import { SongsListCategoryTabs } from './SongsList.CategoryTabs';
+import { SongsListAuthorField } from './SongsList.AuthorField';
 import { SongsListFiltersDisclosure } from './SongsList.FiltersDisclosure';
 import { SongsListFiltersForm } from './SongsList.FiltersForm';
 import { SongsListSearchField } from './SongsList.SearchField';
-import { SongRequestButton } from './requests/SongRequestButton';
-import { buildHref, LEVELS, SORTS, SORT_LABEL_KEYS } from './songs-list.helpers';
+import { levelLabel } from './song-format.helpers';
+import { LEVELS, buildHref, clearFiltersHref } from './songs-list.helpers';
 
 type Props = {
   total: number;
-  canCreate: boolean;
   breakdown: SongsListResult['breakdown'];
-  categories: SongsListResult['categories'];
   filters: SongsListFilters;
-  canRequest: boolean;
 };
 
-export const SongsListFiltersBar = async ({
-  total,
-  canCreate,
-  breakdown,
-  categories,
-  filters,
-  canRequest,
-}: Props) => {
+/**
+ * Design v2 1a filter bar. From `md` up: one row (search, key, technique,
+ * difficulty from the recording, one sort select with all ten orderings), then
+ * level chips with counts, the author field and "Clear filters" when anything
+ * is active. On phones everything but the search folds into the disclosure.
+ */
+export const SongsListFiltersBar = async ({ total, breakdown, filters }: Props) => {
   const t = await getTranslations('Songs');
-  const activeCount = [filters.level, filters.key, filters.author].filter(Boolean).length;
+  const activeCount = [
+    filters.level,
+    filters.key,
+    filters.author,
+    filters.technique,
+    filters.difficulty,
+  ].filter(Boolean).length;
+
   return (
-    <div style={{ padding: '0 0 18px' }}>
-      <div className="ui-page-head" style={{ marginBottom: 18 }}>
-        <div>
-          <div
-            style={{
-              color: 'var(--ink-4)',
-              fontSize: 11,
-              textTransform: 'uppercase',
-              letterSpacing: '.16em',
-              fontFamily: 'var(--mono)',
-            }}
-          >
-            {t('repertoireEyebrow')}
-          </div>
-          <h1
-            style={{
-              margin: '4px 0 0',
-              fontFamily: 'var(--serif)',
-              fontWeight: 400,
-              fontSize: 40,
-              letterSpacing: '-0.02em',
-              fontStyle: 'italic',
-            }}
-          >
-            {t('songsPageTitle')}
-          </h1>
-          <div style={{ color: 'var(--ink-3)', fontSize: 13, marginTop: 6 }}>
-            {total} {total === 1 ? t('songCountSingular') : t('songCountPlural')}
-            {filters.search ? t('matchingSearch', { search: filters.search }) : ''}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canCreate && (
-            <Link
-              href="/dashboard/songs/new"
-              style={{
-                padding: '10px 16px',
-                borderRadius: 8,
-                background: 'var(--ink)',
-                color: 'var(--paper)',
-                fontSize: 13,
-                fontWeight: 500,
-                textDecoration: 'none',
-                fontFamily: 'var(--sans)',
-              }}
-            >
-              {t('newSongLink')}
-            </Link>
-          )}
-          {canCreate && (
-            <Link
-              href="/dashboard/songs/requests"
-              style={{
-                padding: '10px 16px',
-                borderRadius: 8,
-                // Secondary, not disabled: a gray fill read as a dead button.
-                background: 'var(--card)',
-                color: 'var(--ink-2)',
-                border: '1px solid var(--rule)',
-                fontSize: 13,
-                fontWeight: 500,
-                textDecoration: 'none',
-                fontFamily: 'var(--sans)',
-              }}
-            >
-              {t('pendingRequests')}
-            </Link>
-          )}
-          {canCreate && (
-            <Link
-              href="/dashboard/songs/links"
-              className="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 font-[family-name:var(--sans)] text-[13px] font-medium text-[var(--ink-2)] no-underline"
-            >
-              {t('missingLinks')}
-            </Link>
-          )}
-          {canRequest && <SongRequestButton />}
-        </div>
-      </div>
-
-      <SongsListSearchField filters={filters} />
-
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      {/* keyed by the value so a cleared filter or Back resets the field */}
+      <SongsListSearchField key={filters.search ?? ''} filters={filters} />
       <SongsListFiltersDisclosure
         label={
           activeCount > 0 ? t('filtersToggleActive', { count: activeCount }) : t('filtersToggle')
         }
         activeCount={activeCount}
+        clearHref={clearFiltersHref(filters)}
+        clearLabel={t('listV2.filtersClear')}
+        showLabel={t('listV2.filtersShow', { count: total })}
       >
-        <FilterRow>
+        <SongsListFiltersForm filters={filters} />
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:order-first md:mt-1 md:basis-full">
           <FilterChipRow
             label={t('filterLevelLabel')}
             chips={LEVELS.map((lvl) => ({
@@ -132,22 +57,9 @@ export const SongsListFiltersBar = async ({
               count: breakdown[lvl],
             }))}
           />
-          <FilterChipRow
-            align="end"
-            chips={SORTS.map((srt) => ({
-              key: srt,
-              href: buildHref({ sort: srt }, filters),
-              label: t(SORT_LABEL_KEYS[srt]),
-              isActive: filters.sort === srt,
-            }))}
-          />
-        </FilterRow>
-
-        {/* Key / author apply live (client component). */}
-        <SongsListFiltersForm filters={filters} />
+          <SongsListAuthorField key={filters.author ?? ''} filters={filters} />
+        </div>
       </SongsListFiltersDisclosure>
-
-      <SongsListCategoryTabs categories={categories} total={total} filters={filters} />
     </div>
   );
 };

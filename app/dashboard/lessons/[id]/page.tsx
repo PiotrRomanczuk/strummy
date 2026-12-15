@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation';
 import { LessonDetail } from '@/components/lessons/LessonDetail';
 import { getSongOptions } from '@/lib/services/lesson-form-data';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { canViewLesson } from '@/lib/access/lesson-access';
 import {
   getLessonAssignments,
   getLessonContinuity,
@@ -47,7 +48,9 @@ export default async function LessonDetailPage({ params }: PageProps) {
   }
 
   const lesson = await getLessonDetail(id);
-  if (!lesson) {
+  // RLS already hides other people's lessons; this is the second layer, so the
+  // page never renders a lesson the viewer is not part of.
+  if (!lesson || !canViewLesson({ profileId, isAdmin, isTeacher }, lesson)) {
     notFound();
   }
 

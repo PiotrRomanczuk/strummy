@@ -75,6 +75,16 @@ test.describe('My Skills (student self-view)', { tag: ['@cross-role', '@skills']
       );
   });
 
+  // The fixture skill and the student's marks on it exist only for this file.
+  test.afterAll(async () => {
+    const db = adminClient();
+    const { data } = await db.from('skills').select('id').in('name', [FIXTURE_SKILL_NAME]);
+    const ids = (data ?? []).map((row) => row.id as string);
+    if (ids.length === 0) return;
+    await db.from('student_skills').delete().in('skill_id', ids);
+    await db.from('skills').delete().in('id', ids);
+  });
+
   test('Student reaches their checklist from the sidebar and sees an assessment', async ({
     page,
     loginAs,
@@ -147,7 +157,7 @@ test.describe('My Skills (student self-view)', { tag: ['@cross-role', '@skills']
 
     await page.getByRole('tab', { name: /Intermediate/i }).click();
 
-    await expect(page.getByText(/Nothing assessed at this level yet/i)).toBeVisible();
+    await expect(page.getByText(/^Nothing at this level yet\.?$/i)).toBeVisible();
     // And emphatically NOT the catalog-flavoured copy, which would be a false
     // statement to show a student: those skills exist, they just aren't theirs yet.
     await expect(page.getByText(/No skills catalogued at this level/i)).toHaveCount(0);

@@ -5,15 +5,12 @@ import {
   SongImportSchema,
   SongImportValidationSchema,
 } from '@/schemas/SongSchema';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, flags }) => {
     try {
       const supabase = await createClient();
       const body = await request.json();
@@ -146,7 +143,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  return withApiAuth(request, async ({ roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, flags }) => {
     try {
       const { searchParams } = new URL(request.url);
       const songIds = searchParams.get('ids');

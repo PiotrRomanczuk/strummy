@@ -32,10 +32,11 @@ type Props = {
 };
 
 /**
- * Repertoire filter bar — stage chips, sort chips, and a title/author search.
+ * Repertoire filter bar (design v2 1a): title/author search, a sort select and
+ * stage chips with counts.
  *
  * Chips are server-rendered links via the shared builder; only the search box
- * ships client JS. Same structure, same interaction and same styling as every
+ * and the sort select ship client JS. Same structure, same interaction and same styling as every
  * other list bar.
  */
 export const RepertoireFiltersBar = async ({ filters, counts }: Props) => {
@@ -60,20 +61,8 @@ export const RepertoireFiltersBar = async ({ filters, counts }: Props) => {
     };
   });
 
-  const sortChips: FilterChip[] = SORTS.map((sort) => ({
-    key: sort,
-    href: href({ sort }),
-    label: t(SORT_LABEL_KEYS[sort]),
-    isActive: filters.sort === sort,
-  }));
-
   return (
     <FilterBar>
-      <FilterRow>
-        <FilterChipRow label={t('filterStageLabel')} chips={stageChips} />
-        <FilterChipRow chips={sortChips} align="end" />
-      </FilterRow>
-
       <ListFiltersForm
         basePath={BASE_PATH}
         current={current}
@@ -87,8 +76,19 @@ export const RepertoireFiltersBar = async ({ filters, counts }: Props) => {
             value: filters.search,
             grow: true,
           },
+          {
+            kind: 'select',
+            name: 'sort',
+            ariaLabel: t('sortAriaLabel'),
+            value: filters.sort,
+            options: SORTS.map((sort) => ({ value: sort, label: t(SORT_LABEL_KEYS[sort]) })),
+          },
         ]}
       />
+
+      <FilterRow>
+        <FilterChipRow label={t('filterStageLabel')} chips={stageChips} />
+      </FilterRow>
     </FilterBar>
   );
 };

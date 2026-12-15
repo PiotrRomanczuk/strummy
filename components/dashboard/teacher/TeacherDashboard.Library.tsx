@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import type { LibrarySong } from '@/lib/services/teacher-dashboard-studio-queries';
 
 import { eyebrow } from './teacher-dashboard.styles';
@@ -42,11 +43,20 @@ export const SongLibraryCard = async ({
         <Link
           prefetch={false}
           href="/dashboard/songs"
+          className="ui-tap"
           style={{ color: 'var(--ink-4)', fontSize: 12, textDecoration: 'none' }}
         >
           {t('openLibrary')}
         </Link>
       </div>
+      {songs.length === 0 && (
+        <EmptyState
+          variant="table-cell"
+          title={t('emptyLibraryTitle')}
+          description={t('emptyLibraryHint')}
+          action={{ label: `+ ${t('addSong')}`, href: '/dashboard/songs/new' }}
+        />
+      )}
       {songs.map((s, i) => (
         <div
           key={s.id}
@@ -60,11 +70,11 @@ export const SongLibraryCard = async ({
             borderBottom: '1px solid var(--rule)',
           }}
         >
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--gold-2)' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--gold-2)' }}>
             <span
               style={{
                 display: 'block',
-                fontSize: 9,
+                fontSize: 11,
                 color: 'var(--ink-4)',
                 letterSpacing: '.1em',
               }}
@@ -77,6 +87,7 @@ export const SongLibraryCard = async ({
           <Link
             prefetch={false}
             href={`/dashboard/songs/${s.id}`}
+            className="max-md:flex max-md:min-h-11 max-md:flex-col max-md:justify-center"
             style={{ minWidth: 0, color: 'inherit', textDecoration: 'none' }}
           >
             <div
@@ -97,7 +108,7 @@ export const SongLibraryCard = async ({
           <div
             style={{
               fontFamily: 'var(--mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--ink-3)',
               textAlign: 'right',
             }}
@@ -107,6 +118,7 @@ export const SongLibraryCard = async ({
           <Link
             prefetch={false}
             href={`/dashboard/songs/${s.id}#quick-assign`}
+            className="ui-tap"
             style={{
               padding: '5px 10px',
               borderRadius: 6,

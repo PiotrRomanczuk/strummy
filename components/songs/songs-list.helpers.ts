@@ -19,6 +19,54 @@ export const SORT_LABEL_KEYS: Record<PillSort, string> = {
   title: 'sortTitle',
 };
 
+/** Every sort value the page accepts, in the order the sort select lists them. */
+export const ALL_SORTS: readonly SongsListSort[] = [
+  'newest',
+  'oldest',
+  'title',
+  'title_desc',
+  'author_asc',
+  'author_desc',
+  'level_asc',
+  'level_desc',
+  'key_asc',
+  'key_desc',
+];
+
+/** Keys under `Songs.listV2` for the sort select's option labels. */
+export const ALL_SORT_LABEL_KEYS: Record<SongsListSort, string> = {
+  newest: 'sortNewest',
+  oldest: 'sortOldest',
+  title: 'sortTitle',
+  title_desc: 'sortTitleDesc',
+  author_asc: 'sortAuthorAsc',
+  author_desc: 'sortAuthorDesc',
+  level_asc: 'sortLevelAsc',
+  level_desc: 'sortLevelDesc',
+  key_asc: 'sortKeyAsc',
+  key_desc: 'sortKeyDesc',
+};
+
+/** Filters that narrow the list (sort, page and selection do not). */
+export const hasActiveFilters = (f: SongsListFilters): boolean =>
+  Boolean(f.search || f.level || f.key || f.author || f.category || f.technique || f.difficulty);
+
+/** Drops every narrowing filter (and the open panel) but keeps the chosen sort. */
+export const clearFiltersHref = (current: SongsListFilters): string =>
+  buildHref(
+    {
+      search: undefined,
+      level: undefined,
+      key: undefined,
+      author: undefined,
+      category: undefined,
+      technique: undefined,
+      difficulty: undefined,
+      selected: undefined,
+    },
+    current
+  );
+
 /** All musical keys offered as a filter (mirrors the edit form). */
 export const KEYS = [
   'C',
@@ -61,6 +109,8 @@ export const buildHref = (next: Partial<SongsListFilters>, current: SongsListFil
   if (merged.key) params.set('key', merged.key);
   if (merged.author) params.set('author', merged.author);
   if (merged.category) params.set('category', merged.category);
+  if (merged.technique) params.set('technique', merged.technique);
+  if (merged.difficulty) params.set('difficulty', merged.difficulty);
   if (merged.search) params.set('search', merged.search);
   if (merged.sort !== 'newest') params.set('sort', merged.sort);
   const page = resetsPage ? 1 : merged.page;

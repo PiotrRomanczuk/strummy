@@ -1,145 +1,111 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 
-import type { ServiceCheck } from '@/types/health';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { IdentifiedServiceCheck, ServiceStatus } from '@/types/health';
+import { cn } from '@/lib/utils';
 
-import { eyebrow } from '../teacher/teacher-dashboard.styles';
-import { adminCard, rowRule } from './admin-dashboard.styles';
+import {
+  adminCardClass,
+  adminDotClass,
+  adminLinkClass,
+  adminMonoClass,
+  adminRowClass,
+  type AdminTone,
+} from './admin-card.styles';
+import { useAdminHealth } from './AdminHealth';
+import { configuredServices, latencyParts } from './admin-health.helpers';
 
-const DOT: Record<string, string> = {
-  healthy: 'var(--success)',
-  degraded: 'var(--warn)',
-  error: 'var(--danger)',
+const TONE: Record<ServiceStatus, AdminTone> = {
+  healthy: 'ok',
+  degraded: 'warn',
+  error: 'danger',
+  unconfigured: 'muted',
 };
 
-/**
- * "Services": the live /api/health checks. Fetched after paint so a slow
- * provider never holds the dashboard; unconfigured services are left out.
- */
-export function AdminServicesCard({ isCompact = false }: { isCompact?: boolean }) {
-  const [services, setServices] = useState<ServiceCheck[] | null>(null);
-
-  useEffect(() => {
-    let isCancelled = false;
-    fetch('/api/health', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body: { services?: Record<string, ServiceCheck> } | null) => {
-        const all = Object.values(body?.services ?? {});
-        if (!isCancelled) setServices(all.filter((s) => s.status !== 'unconfigured'));
-      })
-      .catch(() => !isCancelled && setServices([]));
-    return () => {
-      isCancelled = true;
-    };
-  }, []);
-
+/** "Services": the live /api/health checks, named and described from stable keys. */
+export function AdminServicesCard() {
+  const t = useTranslations('AdminDashboard.services');
+  const format = useFormatter();
+  const { state, retry } = useAdminHealth();
+  const services = state.status === 'ready' ? configuredServices(state.services) : null;
+  const [isExpanded, setIsExpanded] = useState(false);
   const ok = services?.filter((s) => s.status === 'healthy').length ?? 0;
+
+  const latency = (s: IdentifiedServiceCheck) => {
+    if (s.latencyMs == null) return '—';
+    const { value, unit } = latencyParts(s.latencyMs);
+    return t(`latency.${unit}`, { value: format.number(value) });
+  };
+  const note = (s: IdentifiedServiceCheck) =>
+    s.status === 'healthy' ? null : t(`messages.${s.messageCode}`, { ...s.messageParams });
+
   return (
-    <section style={adminCard}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}
-      >
-        <span style={eyebrow}>Services</span>
+    <section className={cn(adminCardClass, 'p-0')}>
+      <div className="flex items-baseline justify-between border-b border-[var(--rule)] px-5 py-3.5">
+        <span className="text-[14px] font-semibold">{t('title')}</span>
         {services && (
           <span
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 10,
-              color: ok === services.length ? 'var(--success)' : 'var(--warn)',
-            }}
+            className={cn(
+              adminMonoClass,
+              ok === services.length ? 'text-[var(--success)]' : 'text-[var(--warn)]'
+            )}
           >
-            {ok}/{services.length} OK
+            {t('okCount', { ok, total: services.length })}
           </span>
         )}
       </div>
-      {!services && <div style={{ fontSize: 12, color: 'var(--ink-4)' }}>Checking…</div>}
-      <div
-        style={
-          isCompact
-            ? { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }
-            : { display: 'flex', flexDirection: 'column' }
-        }
-      >
-        {services?.map((s, i) =>
-          isCompact ? (
-            <div
-              key={s.name}
-              style={{
-                border: '1px solid var(--rule)',
-                borderRadius: 8,
-                padding: 8,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-              }}
-            >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  background: DOT[s.status] ?? 'var(--ink-4)',
-                }}
-              />
-              <div style={{ fontSize: 11, fontWeight: 500 }}>{s.name}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-4)' }}>
-                {s.latencyMs != null ? `${s.latencyMs}ms` : '—'}
-              </div>
+      {state.status === 'loading' && <Skeleton className="m-5 h-20" />}
+      {state.status === 'failed' && (
+        <div
+          role="alert"
+          className="m-4 flex items-center justify-between gap-3 rounded-lg border border-[var(--danger)] p-3 text-[12px] text-[var(--danger)]"
+        >
+          {t('failed')}
+          <Button type="button" variant="secondary" size="sm" onClick={retry}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+      {services?.length === 0 && (
+        <div className="px-5 py-4 text-[12px] text-[var(--ink-4)]">{t('none')}</div>
+      )}
+      <div>
+        {services?.map((s) => (
+          <div
+            key={s.id}
+            className={cn(adminRowClass, s.status === 'healthy' && !isExpanded && 'max-md:hidden')}
+          >
+            <span className={cn('size-2 shrink-0 rounded-full', adminDotClass[TONE[s.status]])} />
+            <div className="min-w-0 flex-1 text-[13px]">
+              {t(`names.${s.id}`)}
+              {note(s) && <div className="truncate text-[11px] text-[var(--ink-4)]">{note(s)}</div>}
             </div>
-          ) : (
-            <Link
-              key={s.name}
-              href="/dashboard/logs"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '14px minmax(0,1fr) auto auto',
-                gap: 12,
-                alignItems: 'center',
-                padding: '10px 0',
-                color: 'inherit',
-                textDecoration: 'none',
-                ...rowRule(i),
-              }}
-            >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: DOT[s.status] ?? 'var(--ink-4)',
-                }}
-              />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 500 }}>{s.name}</div>
-                {s.status !== 'healthy' && s.message && (
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: DOT[s.status],
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {s.message}
-                  </div>
-                )}
-              </div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-                {s.latencyMs != null ? `${s.latencyMs}ms` : '—'}
-              </div>
-              <ChevronRight size={12} style={{ color: 'var(--ink-4)' }} />
-            </Link>
-          )
+            <span className={adminMonoClass}>{latency(s)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between px-5 py-1 md:py-2.5">
+        {services && !isExpanded && ok > 0 && (
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => setIsExpanded(true)}
+            className={cn(adminLinkClass, 'h-auto min-h-11 p-0 md:hidden')}
+          >
+            {t('showAll', { count: services.length })}
+          </Button>
         )}
+        <Link
+          href="/dashboard/logs"
+          className={cn(adminLinkClass, 'max-md:min-h-11 max-md:inline-flex max-md:items-center')}
+        >
+          {t('logs')}
+        </Link>
       </div>
     </section>
   );

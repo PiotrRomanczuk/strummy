@@ -15,9 +15,14 @@ const SORT_PAIRS: Record<SortableCol, readonly [SongsListSort, SongsListSort]> =
   added: ['oldest', 'newest'],
 };
 
-const sortable = (col: SortableCol, label: string, filters: SongsListFilters): DataListColumn => {
+const sortable = (
+  col: SortableCol,
+  label: string,
+  filters: SongsListFilters,
+  align?: DataListColumn['align']
+): DataListColumn => {
   const { next, direction } = resolveSortLink(SORT_PAIRS[col], filters.sort);
-  return { label, sort: { href: buildHref({ sort: next }, filters), direction } };
+  return { label, align, sort: { href: buildHref({ sort: next }, filters), direction } };
 };
 
 /**
@@ -30,18 +35,24 @@ const sortable = (col: SortableCol, label: string, filters: SongsListFilters): D
 export const songsColumns = (
   t: (key: string) => string,
   filters: SongsListFilters,
-  hasAction: boolean
+  hasAction: boolean,
+  isCompact = false
 ): DataListColumn[] => {
   const columns: DataListColumn[] = [
     sortable('title', t('colTitle'), filters),
     sortable('author', t('colAuthor'), filters),
     sortable('level', t('colLevel'), filters),
-    sortable('key', t('colKey'), filters),
-    { label: t('colLearning') },
-    { label: t('colMastery') },
-    sortable('added', t('colAdded'), filters),
+    sortable('key', t('listV2.colKeyShort'), filters, 'center'),
   ];
-  // Trailing blank cell keeps the header aligned with the action column.
-  if (hasAction) columns.push({ label: '' });
+  // Learner columns are staff-only: a student's list carries the pick control instead.
+  if (hasAction) return [...columns, { label: '' }];
+  columns.push({ label: t('colLearning'), align: 'right' });
+  // The open detail panel repeats these two, so the narrowed table drops them.
+  if (!isCompact) {
+    columns.push(
+      { label: t('colMastery'), align: 'right' },
+      sortable('added', t('colAdded'), filters, 'right')
+    );
+  }
   return columns;
 };

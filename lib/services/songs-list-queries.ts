@@ -1,6 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { getSongsHandler, type SongQueryParams } from '@/app/api/song/handlers';
 import type { Song } from '@/components/songs/types';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
+import { getSongIdsWithTechnique } from '@/lib/services/song-techniques-queries';
+import { getSongIdsByDifficulty } from '@/lib/services/song-difficulty-queries';
+import type { TechniqueKey } from '@/lib/music-theory/song-techniques';
+import type { DifficultyFilter } from '@/lib/music-theory/song-difficulty';
 import { SONG_LEVELS, type SongLevel } from '@/components/shared/level-label.helpers';
 
 export type SongListLevel = SongLevel;
@@ -31,6 +36,10 @@ export type SongsListFilters = {
   author?: string;
   search?: string;
   category?: string;
+  /** Only songs that have this technique (rule in `lib/music-theory/song-techniques.ts`). */
+  technique?: TechniqueKey;
+  /** Only songs whose recording passes this rule (`lib/music-theory/song-difficulty.ts`); unanalysed songs drop out. */
+  difficulty?: DifficultyFilter;
   sort: SongsListSort;
   page: number;
   /** Song id shown in the slide-in detail panel, if any. */
@@ -69,34 +78,8 @@ function resolveSort(sort: SongsListSort): Pick<SongQueryParams, 'sortBy' | 'sor
 
 type SupabaseLike = Awaited<ReturnType<typeof createClient>>;
 
-// PostgREST caps an unranged select at this many rows (Supabase default
-// max-rows). Both breakdowns below scan the whole catalog to build counts, so
-// past this size a plain `select()` silently drops the tail — including,
-// nondeterministically, whichever row a fresh insert happens to land in. Page
-// through with `.range()` until a page comes back short.
-const MAX_ROWS_PER_PAGE = 1000;
-
-/** Exported for direct unit testing of the multi-page loop — see the test's rationale. */
-export async function fetchAllRows<T>(
-  fetchPage: (
-    from: number,
-    to: number
-  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-  errorContext: string
-): Promise<T[]> {
-  const rows: T[] = [];
-  let from = 0;
-  for (;;) {
-    const { data, error } = await fetchPage(from, from + MAX_ROWS_PER_PAGE - 1);
-    if (error) {
-      throw new Error(`${errorContext}: ${error.message}`);
-    }
-    rows.push(...(data ?? []));
-    if (!data || data.length < MAX_ROWS_PER_PAGE) break;
-    from += MAX_ROWS_PER_PAGE;
-  }
-  return rows;
-}
+/** Re-exported for the unit test of the multi-page loop — see the test's rationale. */
+export { fetchAllRows };
 
 /**
  * Level counts for the filter chips. Respects key/author/search but ignores
@@ -105,12 +88,14 @@ export async function fetchAllRows<T>(
  */
 async function loadBreakdown(
   supabase: SupabaseLike,
-  filters: SongsListFilters
+  filters: SongsListFilters,
+  ids?: string[]
 ): Promise<SongsBreakdown> {
   const data = await fetchAllRows<{ level: string | null }>((from, to) => {
     let query = supabase.from('songs').select('level').is('deleted_at', null);
     if (filters.key) query = query.eq('key', filters.key);
     if (filters.author) query = query.eq('author', filters.author);
+    if (ids) query = query.in('id', ids);
     const search = filters.search?.trim();
     if (search) query = query.ilike('title', `%${search}%`);
     return query.range(from, to);
@@ -138,13 +123,15 @@ async function loadBreakdown(
  */
 async function loadCategoryBreakdown(
   supabase: SupabaseLike,
-  filters: SongsListFilters
+  filters: SongsListFilters,
+  ids?: string[]
 ): Promise<CategoryBreakdown> {
   const data = await fetchAllRows<{ category: string | null }>((from, to) => {
     let query = supabase.from('songs').select('category').is('deleted_at', null);
     if (filters.level) query = query.eq('level', filters.level);
     if (filters.key) query = query.eq('key', filters.key);
     if (filters.author) query = query.eq('author', filters.author);
+    if (ids) query = query.in('id', ids);
     const search = filters.search?.trim();
     if (search) query = query.ilike('title', `%${search}%`);
     return query.range(from, to);
@@ -159,6 +146,24 @@ async function loadCategoryBreakdown(
   return [...counts.entries()]
     .map(([category, count]) => ({ category, count }))
     .sort((a, b) => b.count - a.count);
+}
+
+/**
+ * Song ids the technique and difficulty filters allow — their intersection when both are set, undefined when
+ * neither is (no id restriction).
+ */
+async function resolveFilterIds(
+  supabase: SupabaseLike,
+  filters: SongsListFilters
+): Promise<string[] | undefined> {
+  const [byTechnique, byDifficulty] = await Promise.all([
+    filters.technique ? getSongIdsWithTechnique(supabase, filters.technique) : undefined,
+    filters.difficulty ? getSongIdsByDifficulty(supabase, filters.difficulty) : undefined,
+  ]);
+  if (!byTechnique) return byDifficulty;
+  if (!byDifficulty) return byTechnique;
+  const allowed = new Set(byDifficulty);
+  return byTechnique.filter((id) => allowed.has(id));
 }
 
 /**
@@ -184,12 +189,15 @@ export async function getSongsForList(
   const profile = { isAdmin: roles.isAdmin, isTeacher: roles.isTeacher };
   const page = Math.max(1, filters.page || 1);
 
+  const ids = await resolveFilterIds(supabase, filters);
+
   const params: SongQueryParams = {
     ...resolveSort(filters.sort),
     level: filters.level,
     key: filters.key,
     author: filters.author,
     category: filters.category,
+    ids,
     search: filters.search?.trim() || undefined,
     page,
     limit: SONGS_PAGE_SIZE,
@@ -197,8 +205,8 @@ export async function getSongsForList(
 
   const [result, breakdown, categories] = await Promise.all([
     getSongsHandler(supabase, user, profile, params),
-    loadBreakdown(supabase, filters),
-    loadCategoryBreakdown(supabase, filters),
+    loadBreakdown(supabase, filters, ids),
+    loadCategoryBreakdown(supabase, filters, ids),
   ]);
 
   if ('error' in result) {

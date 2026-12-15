@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { containsPattern } from '@/lib/supabase/filter-pattern';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { Constants } from '@/types/database.types';
+import { ExternalSongCreateSchema } from '@/schemas/ExternalSongSchema';
+import { EXTERNAL_SONG_READ, EXTERNAL_SONG_WRITE } from './external-songs.constants';
 
 type SongLevel = (typeof Constants.public.Enums.difficulty_level)[number];
 type SongKey = (typeof Constants.public.Enums.music_key)[number];
@@ -27,7 +30,7 @@ const isSongKey = (value: string): value is SongKey =>
  */
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, EXTERNAL_SONG_READ, async () => {
     try {
       const { searchParams } = new URL(request.url);
 
@@ -38,10 +41,10 @@ export async function GET(request: NextRequest) {
       const level = searchParams.get('level') || undefined;
       const key = searchParams.get('key') || undefined;
 
-      // Use the admin client — the caller is already authenticated via API key
-      // or cookie session above, and there is no end-user RLS context to route
-      // a raw PostgREST request through (see the anon-key routing this used to
-      // go through, which silently returned zero rows under RLS).
+      // Admin client: an API-key caller has no session, so a user client would
+      // run as anon and see nothing. The gate admits only a profile with a role;
+      // every role reads the shared library (songs_select_active), so the scope
+      // repeated by hand is "live rows only" — the `deleted_at` filter below.
       const supabase = createAdminClient();
       let query = supabase.from('songs').select('*', { count: 'exact' }).is('deleted_at', null);
 
@@ -62,7 +65,10 @@ export async function GET(request: NextRequest) {
 
       if (level) query = query.eq('level', level);
       if (key) query = query.eq('key', key);
-      if (search) query = query.or(`title.ilike.%${search}%,author.ilike.%${search}%`);
+      if (search) {
+        const pattern = containsPattern(search);
+        query = query.or(`title.ilike.${pattern},author.ilike.${pattern}`);
+      }
 
       query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1);
 
@@ -89,32 +95,32 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async () => {
+  // The admin client below skips RLS, so the rule songs_insert_staff enforces
+  // for in-app writes is the gate's role check: staff only.
+  return withApiAuth(request, EXTERNAL_SONG_WRITE, async () => {
     try {
-      const body = await request.json();
-
-      // Validate required fields
-      if (!body.title || !body.author || !body.level || !body.key) {
+      const parsed = ExternalSongCreateSchema.safeParse(await request.json().catch(() => null));
+      if (!parsed.success) {
         return NextResponse.json(
-          { error: 'Missing required fields: title, author, level, key' },
+          { error: 'Invalid song', issues: parsed.error.issues },
           { status: 400 }
         );
       }
+      const input = parsed.data;
 
-      // Use admin client to bypass RLS — request is already authenticated via bearer token
       const supabase = createAdminClient();
       const { data: song, error: insertError } = await supabase
         .from('songs')
         .insert({
-          title: body.title,
-          author: body.author,
-          level: body.level,
-          key: body.key,
-          ultimate_guitar_link: body.ultimate_guitar_link || '',
-          chords: body.chords || null,
-          short_title: body.short_title || null,
-          youtube_url: body.youtube_url || null,
-          gallery_images: body.gallery_images || null,
+          title: input.title,
+          author: input.author,
+          level: input.level,
+          key: input.key,
+          ultimate_guitar_link: input.ultimate_guitar_link ?? '',
+          chords: input.chords || null,
+          short_title: input.short_title || null,
+          youtube_url: input.youtube_url ?? null,
+          gallery_images: input.gallery_images ?? null,
         })
         .select()
         .single();

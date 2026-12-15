@@ -6,9 +6,9 @@ const createJestConfig = nextJest({ dir: './' });
 /**
  * Jest config for RLS-real integration tests against a live Supabase instance.
  *
- * Crucially, this config DOES NOT mock `@supabase/supabase-js` — every other
- * test setup in this repo aliases it to a mock, which would defeat the
- * purpose of testing RLS policies.
+ * Crucially, this config DOES NOT mock `@supabase/supabase-js` — the unit and
+ * integration configs alias it to a stub, which would defeat the purpose of
+ * testing RLS policies. This is the config for any test of code that touches data.
  *
  * Run via: `npm run test:rls`. Suites auto-skip via `describeIfRls` if no
  * service-role key is available (e.g. on contributor machines without local
@@ -17,6 +17,14 @@ const createJestConfig = nextJest({ dir: './' });
  * `setupFiles` loads `.env.local` by hand: next/jest refuses to read it under
  * NODE_ENV=test, which made every suite here skip silently. See
  * lib/testing/rls/jest.setup-env.ts.
+ *
+ * `next/headers` and `next/cache` are Next's request context, which does not
+ * exist in Jest. They map to lib/testing/rls/next-request.ts / next-cache.ts,
+ * so a server action called from a test reads the session of the user the test
+ * signed in with `actAs()` — a real JWT against the real stack.
+ *
+ * CI sets RLS_REQUIRED=1: a run without database credentials then fails in
+ * global setup instead of skipping every suite and reporting green.
  */
 
 // When running inside a worktree (cwd at .claude/worktrees/<name>/), ignore the
@@ -39,6 +47,142 @@ const config: Config = {
 
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    '^next/headers$': '<rootDir>/lib/testing/rls/next-request.ts',
+    '^next/cache$': '<rootDir>/lib/testing/rls/next-cache.ts',
+    // Server actions translate their messages; without a request there is no locale.
+    '^next-intl/server$': '<rootDir>/lib/testing/__mocks__/next-intl-server.ts',
+  },
+
+  // Coverage locks for code tested here, on the real database, instead of in
+  // the mocked unit suite. The `rls` CI job runs with --coverage, so these are
+  // enforced there; a local run without --coverage ignores them. Levels are
+  // what the real-DB suites reach: what stays uncovered is the fallback for a
+  // database error that carries no message, and a failed write the database
+  // only produces when it is down — not worth faking a database for.
+  collectCoverageFrom: [
+    'app/actions/assignment-status.ts',
+    'app/actions/billing-invoices.ts',
+    'app/actions/assignment-templates.ts',
+    'app/actions/billing-purchases.ts',
+    'app/actions/lesson-edit.ts',
+    'app/actions/song-links.ts',
+    'lib/services/assignments-list-db.ts',
+    'app/actions/tasks.ts',
+    'lib/services/billing/*-queries.ts',
+    'lib/services/billing/infakt-webhook-event.ts',
+    'lib/services/billing/invoice-issue.ts',
+    'lib/services/billing/invoice-payment.ts',
+    'lib/services/billing/invoice-reconcile.ts',
+    'lib/services/billing/invoice-settle.ts',
+    'lib/services/billing/invoice-sync.ts',
+    'lib/cron/cron-runs.ts',
+    'lib/services/song-request-review.ts',
+  ],
+  coverageReporters: ['text'],
+  coverageThreshold: {
+    // Every collected file has its own lock below; nothing is left for a global one.
+    global: {},
+    './app/actions/assignment-status.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './app/actions/billing-invoices.ts': {
+      branches: 55,
+      functions: 100,
+      lines: 94,
+      statements: 94,
+    },
+    // Failure lines (a database error on write) are the uncovered rest.
+    './app/actions/assignment-templates.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './app/actions/billing-purchases.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 94,
+      statements: 94,
+    },
+    './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
+    './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/assignments-list-db.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/services/song-request-review.ts': {
+      branches: 75,
+      functions: 80,
+      lines: 95,
+      statements: 95,
+    },
+    './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
+    './lib/services/billing/billing-queries.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 94,
+      statements: 94,
+    },
+    './lib/services/billing/family-billing-queries.ts': {
+      branches: 69,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/billing/student-account-queries.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/billing/infakt-webhook-event.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/services/billing/invoice-issue.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 97,
+      statements: 97,
+    },
+    './lib/services/billing/invoice-payment.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 91,
+      statements: 91,
+    },
+    './lib/services/billing/invoice-reconcile.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/billing/invoice-settle.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/billing/invoice-sync.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 98,
+      statements: 98,
+    },
+    './lib/services/billing/student-billing-queries.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
   },
 
   testMatch: ['<rootDir>/**/*.rls.test.{ts,tsx}'],

@@ -34,7 +34,7 @@ async function readBody(request: Request): Promise<{ ok: true; body: unknown } |
  * completed). 409 when there is no ready draft — a draft applies once.
  */
 export async function POST(request: Request, { params }: Params) {
-  return withApiAuth(request, async (authed) => {
+  return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     if (isDemoMutationBlocked(authed.flags.isDevelopment)) {
       return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
@@ -60,7 +60,10 @@ export async function POST(request: Request, { params }: Params) {
     } else {
       const body = LessonDraftApplySchema.safeParse(read.body);
       if (!body.success) {
-        return NextResponse.json({ error: 'Invalid apply payload', issues: body.error.issues }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Invalid apply payload', issues: body.error.issues },
+          { status: 400 }
+        );
       }
       selection = body.data;
     }
@@ -68,7 +71,10 @@ export async function POST(request: Request, { params }: Params) {
     const result = await applyLessonDraft(access.supabase, parsed.id, selection);
     if (!result.ok) {
       log.warn('[apply] not applied', { lessonId: parsed.id, code: result.code });
-      return NextResponse.json({ error: result.message, code: result.code }, { status: STATUS_BY_CODE[result.code] });
+      return NextResponse.json(
+        { error: result.message, code: result.code },
+        { status: STATUS_BY_CODE[result.code] }
+      );
     }
     return NextResponse.json(result);
   });

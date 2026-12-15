@@ -17,7 +17,7 @@ export function SidebarNavGroup({ group, onNavigate, allNavPaths }: SidebarNavGr
 
   return (
     <div className="mt-2" data-testid={`sidebar-group-${group.id}`}>
-      <p className="px-2.5 pt-2 pb-1 text-[10px] font-medium tracking-[0.14em] text-[var(--ink-4)] uppercase">
+      <p className="px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-4)] uppercase">
         {t(`groups.${group.id}`)}
       </p>
       <div id={`sidebar-group-${group.id}`} className="flex flex-col">

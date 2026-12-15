@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { ChordDiagram } from '@/components/skills/chord-quiz/ChordDiagram';
 import { DesignCard, DesignCardBody, DesignCardHeader } from '@/components/shared/DesignCard';
+import { voicingForChord } from '@/lib/music-theory/chord-voicing-lookup';
 import { CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
 
 /** "Reference / Chord chart" — the drill's chords, else the song's, as diagrams. */
@@ -17,8 +18,8 @@ export const StudentChordChart = async ({
   const fromSong = (songChords ?? '')
     .split(/[,\s]+/)
     .filter(Boolean)
-    .map((name) => CHORD_VOICINGS.find((v) => v.name.toLowerCase() === name.toLowerCase()))
-    .filter(Boolean);
+    .map(voicingForChord)
+    .filter((v, i, all) => v && all.findIndex((other) => other?.id === v.id) === i);
   const voicings = (fromDrill.length > 0 ? fromDrill : fromSong).slice(0, 6);
   if (voicings.length === 0) return null;
   return (
@@ -27,15 +28,14 @@ export const StudentChordChart = async ({
         eyebrow={t('studentReferenceEyebrow')}
         title={t('studentChordChartTitle')}
       />
-      <DesignCardBody style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-        {voicings.map((v) => (
-          <div
-            key={v!.id}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
-          >
-            <ChordDiagram voicing={v!} size="xs" />
-          </div>
-        ))}
+      <DesignCardBody>
+        <div className="grid grid-cols-3 gap-3">
+          {voicings.map((v) => (
+            <div key={v!.id} className="flex flex-col items-center gap-1">
+              <ChordDiagram voicing={v!} size="xs" />
+            </div>
+          ))}
+        </div>
       </DesignCardBody>
     </DesignCard>
   );

@@ -8,7 +8,9 @@ import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-acce
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
 jest.mock('@/lib/services/lesson-transcript-draft', () => ({ generateLessonDraft: jest.fn() }));
-jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({ managedLessonClient: jest.fn() }));
+jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({
+  managedLessonClient: jest.fn(),
+}));
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }));
@@ -17,7 +19,11 @@ let authedProfile: AuthedProfile | null = null;
 
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    async (req: Request, handler: (authed: AuthedProfile, req: Request) => Promise<Response>) => {
+    async (
+      req: Request,
+      _options: unknown,
+      handler: (authed: AuthedProfile, req: Request) => Promise<Response>
+    ) => {
       if (!authedProfile) {
         const { NextResponse } = await import('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -39,9 +45,12 @@ const mockedGenerate = generateLessonDraft as jest.MockedFunction<typeof generat
 const mockedAccess = managedLessonClient as jest.MockedFunction<typeof managedLessonClient>;
 
 const post = (body?: string, id = LESSON_ID) =>
-  POST(new Request(`http://localhost/api/lessons/${id}/transcript-draft`, { method: 'POST', body }), {
-    params: Promise.resolve({ id }),
-  });
+  POST(
+    new Request(`http://localhost/api/lessons/${id}/transcript-draft`, { method: 'POST', body }),
+    {
+      params: Promise.resolve({ id }),
+    }
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -70,7 +79,10 @@ describe('POST /api/lessons/[id]/transcript-draft', () => {
     mockedGenerate.mockResolvedValue({ ok: true, draft: { songs: [] } as never, model: 'm' });
     const res = await post(JSON.stringify({ aliases: ['Kuba'] }));
     expect(res.status).toBe(200);
-    expect(mockedGenerate).toHaveBeenCalledWith({}, LESSON_ID, { actorProfileId: 'teacher-1', aliases: ['Kuba'] });
+    expect(mockedGenerate).toHaveBeenCalledWith({}, LESSON_ID, {
+      actorProfileId: 'teacher-1',
+      aliases: ['Kuba'],
+    });
   });
 
   it.each([

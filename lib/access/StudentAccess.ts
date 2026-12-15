@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { createClient } from '@/lib/supabase/server';
+import { getTeacherStudentIds } from './teacher-student-check';
 
 /**
  * StudentAccess answers the domain question "who may this Profile see?"
@@ -17,8 +18,9 @@ import { createClient } from '@/lib/supabase/server';
  * exists for UI and pre-write 403s, not for security.
  *
  * Backed by the `teacher_students` Postgres view — a Teacher *teaches* a
- * Student iff at least one non-deleted Lesson exists between them
- * (see CONTEXT.md: Teaches).
+ * Student iff an active `teacher_student_links` row exists between them
+ * (created when the teacher adds the student or gives a first lesson, ended
+ * by "End collaboration"; migration 20261203130000, CONTEXT.md: Teaches).
  *
  * The expensive read (`teacher_students` query) is memoized per request
  * via `React.cache`, keyed by user id.
@@ -37,18 +39,12 @@ const fetchVisibleStudentIds = cache(
   async (profileId: string, isAdmin: boolean, isTeacher: boolean): Promise<string[] | null> => {
     if (isAdmin) return null;
     if (!isTeacher) return [];
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from('teacher_students')
-      .select('student_id')
-      .eq('teacher_id', profileId);
-    if (error || !data) return [];
-    return Array.from(new Set(data.map((r) => r.student_id))).filter(Boolean);
+    return getTeacherStudentIds(await createClient(), profileId);
   }
 );
 
 /**
- * `teacher_students` is a view over `lessons`, so both of its columns — and the
+ * `teacher_students` is a view over `teacher_student_links`, so both of its columns — and the
  * `studentId` every caller passes in — are PROFILE ids. This module used the
  * AUTH id for all three, which made `visibleStudentIds()` return [] and
  * `canView()` return false for every teacher, and made a student fail to

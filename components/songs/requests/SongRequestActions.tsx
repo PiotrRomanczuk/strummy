@@ -1,43 +1,69 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+
 import { reviewSongRequest } from '@/app/actions/song-requests';
-import { logger } from '@/lib/logger';
+import type { SongRequestErrorCode } from '@/lib/services/song-request-review';
+import { Button } from '@/components/ui/button';
 
-export function SongRequestActions({ requestId }: { requestId: string }) {
+export type SongRequestDecision = 'approved' | 'rejected';
+
+type Props = {
+  requestId: string;
+  /** Called once the decision is saved, so the card can show it. */
+  onDecided: (decision: SongRequestDecision) => void;
+};
+
+/** Reject / approve a pending request; the outcome of the save is shown under the buttons. */
+export function SongRequestActions({ requestId, onDecided }: Props) {
   const t = useTranslations('Songs');
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [error, setError] = useState<SongRequestErrorCode | null>(null);
+  const [pending, setPending] = useState<SongRequestDecision | null>(null);
+  const [, startTransition] = useTransition();
 
-  const handleAction = async (status: 'approved' | 'rejected') => {
-    setIsUpdating(true);
-    try {
-      await reviewSongRequest(requestId, { status, reviewNotes: '' });
-    } catch (err) {
-      logger.error('Failed to review song request', err);
-    } finally {
-      setIsUpdating(false);
-    }
+  const decide = (status: SongRequestDecision) => {
+    setError(null);
+    setPending(status);
+    startTransition(async () => {
+      try {
+        const result = await reviewSongRequest(requestId, { status, reviewNotes: '' });
+        if (result.ok) onDecided(status);
+        else setError(result.code);
+      } catch {
+        setError('saveFailed');
+      } finally {
+        setPending(null);
+      }
+    });
   };
 
   return (
-    <div className="flex gap-2">
-      <Button 
-        variant="outline" 
-        className="text-red-600 border-red-200 hover:bg-red-50"
-        disabled={isUpdating}
-        onClick={() => handleAction('rejected')}
-      >
-        {t('reject')}
-      </Button>
-      <Button 
-        className="bg-green-600 hover:bg-green-700 text-white"
-        disabled={isUpdating}
-        onClick={() => handleAction('approved')}
-      >
-        {t('approve')}
-      </Button>
+    <div className="flex flex-col gap-2 sm:items-end">
+      <div className="flex gap-2 max-sm:[&>button]:flex-1">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending !== null}
+          loading={pending === 'rejected'}
+          onClick={() => decide('rejected')}
+        >
+          {pending === 'rejected' ? t('songRequests.saving') : t('reject')}
+        </Button>
+        <Button
+          type="button"
+          disabled={pending !== null}
+          loading={pending === 'approved'}
+          onClick={() => decide('approved')}
+        >
+          {pending === 'approved' ? t('songRequests.saving') : t('approve')}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-[12px] text-[var(--danger)]">
+          {t(`songRequests.error.${error}`)}
+        </p>
+      )}
     </div>
   );
 }

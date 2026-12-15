@@ -19,6 +19,7 @@ import {
   computeOverall,
 } from '@/lib/health/checkers';
 import { CRON_REGISTRY } from '@/lib/health/cron-registry';
+import { SERVICE_IDS, failedCheck, identifyCheck } from '@/lib/health/service-message';
 import type { HealthResponse } from '@/types/health';
 
 async function verifyAdmin() {
@@ -63,15 +64,11 @@ export async function GET(): Promise<NextResponse> {
       deadline,
     ]);
 
-    const [local, remote, spotify, gcal, gdrive, gmail, openrouter, ollama] = checks.map((r) =>
+    // Same order as SERVICE_IDS; every row gets its stable id and message code.
+    const [local, remote, spotify, gcal, gdrive, gmail, openrouter, ollama] = checks.map((r, i) =>
       r.status === 'fulfilled'
-        ? r.value
-        : {
-            name: 'Unknown',
-            status: 'error' as const,
-            message: String((r as PromiseRejectedResult).reason),
-            checkedAt: new Date().toISOString(),
-          }
+        ? identifyCheck(SERVICE_IDS[i], r.value)
+        : failedCheck(SERVICE_IDS[i], r.reason)
     );
 
     const allServices = [local, remote, spotify, gcal, gdrive, gmail, openrouter, ollama];

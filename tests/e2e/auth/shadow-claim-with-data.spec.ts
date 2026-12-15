@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
+import { purgeByToken } from '../../helpers/purge';
 
 /**
  * Shadow Claim With Data — the highest-value flow in the app (ADR-0002):
@@ -106,6 +107,10 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     if (claimedAuthUserId) {
       await db.auth.admin.deleteUser(claimedAuthUserId);
     }
+    // Step 1 can create the shadow and then time out before the spec learns
+    // its id (waitForURL). That row still carries this run's token in its
+    // name, so sweep by it — otherwise the leak check fails the whole job.
+    await purgeByToken('profiles', 'full_name', RUN_TS);
     // Own the songs, so remove them too — lesson_songs rows go with the
     // lessons deleted above.
     if (songIds.length) await db.from('songs').delete().in('id', songIds);
@@ -136,9 +141,9 @@ test.describe('Shadow claim carries songs and lessons', { tag: ['@auth', '@shado
     // nothing. A level toggle only flips once React owns the form, so use it
     // as the hydration gate rather than retrying the submit (a retry could
     // create the student twice).
-    const intermediate = form.getByRole('button', { name: /^intermediate$/i });
+    const intermediate = form.getByRole('radio', { name: /^intermediate$/i });
     await intermediate.click();
-    await expect(intermediate).toHaveAttribute('aria-pressed', 'true');
+    await expect(intermediate).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Add student' }).first().click();
 
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 20_000 });

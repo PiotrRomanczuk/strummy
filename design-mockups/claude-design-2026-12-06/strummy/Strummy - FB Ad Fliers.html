@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="design_doc_mode" content="canvas"/>
+<title>Strummy — FB Ad Fliers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap" rel="stylesheet"/>
+<style>
+:root{--ivory:#f6f2ea;--paper:#fbf8f1;--card:#ffffff;--ink:#1a1613;--ink-2:#2a2420;--ink-3:#4a4037;--ink-4:#8a7e70;--rule:#e6dccb;--rule-2:#efe7d6;--gold:#c89523;--gold-2:#b17f12;--gold-dim:#e9c874;--gold-tint:#fbf1d3;--serif:'Fraunces',Georgia,serif;--sans:'Geist',Helvetica,sans-serif;--mono:'Geist Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink)}
+a{color:var(--gold-2);text-decoration:none}a:hover{color:var(--gold)}
+.ad{position:absolute;overflow:hidden;background:var(--ivory);display:flex;flex-direction:column}
+.ad.sq{width:1080px;height:1080px;padding:72px}
+.ad.ls{width:1200px;height:628px;padding:56px 64px}
+.ad.dark{background:#15110e;color:#f5efe4}
+.ad.dark .sub{color:#b5a995}
+.ad.dark .kick{color:#e7b64a}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--gold),var(--gold-2));display:grid;place-items:center;flex:0 0 44px}
+.brand .name{font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:-0.01em}
+.kick{font-family:var(--mono);font-size:20px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-2)}
+h1{margin:0;font-family:var(--serif);font-weight:400;letter-spacing:-0.028em;line-height:1.05;text-wrap:balance}
+h1 em{font-style:italic;color:var(--gold-2)}
+.ad.dark h1 em{color:#e7b64a}
+.sub{font-size:27px;line-height:1.5;color:var(--ink-3);text-wrap:pretty}
+.cta-row{display:flex;align-items:center;gap:24px}
+.cta{display:inline-flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);font-size:26px;font-weight:500;padding:20px 40px;border-radius:12px}
+.ad.dark .cta{background:#e7b64a;color:#15110e}
+.url{font-family:var(--mono);font-size:23px;color:var(--ink-4)}
+.ad.dark .url{color:#b5a995}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:8px 20px;border-radius:999px;background:var(--gold-tint);color:var(--gold-2);font-family:var(--mono);font-size:19px;letter-spacing:.12em;text-transform:uppercase;width:fit-content}
+.ad.dark .badge{background:#3a2d14;color:#e7b64a}
+.chip{font-family:var(--mono);font-size:20px;color:var(--gold-2);border:1.5px solid var(--gold-dim);border-radius:6px;padding:3px 12px}
+.note{background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:0 12px 32px rgba(26,22,19,.08)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="strum"><path d="M5 19c0-3 2-5 4-6s2-4 5-4 5 3 5 3-2 2-5 2-3 2-5 3-4 2-4 2z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></g>
+<g id="chordgrid" fill="none" stroke="currentColor" stroke-width="2.5">
+<line x1="0" y1="2" x2="80" y2="2" stroke-width="6"/>
+<line x1="0" y1="26" x2="80" y2="26"/><line x1="0" y1="50" x2="80" y2="50"/><line x1="0" y1="74" x2="80" y2="74"/><line x1="0" y1="98" x2="80" y2="98"/>
+<line x1="0" y1="2" x2="0" y2="98"/><line x1="20" y1="2" x2="20" y2="98"/><line x1="40" y1="2" x2="40" y2="98"/><line x1="60" y1="2" x2="60" y2="98"/><line x1="80" y1="2" x2="80" y2="98"/>
+</g>
+</defs></svg>
+
+<!-- ============ V1 · Memory/continuity · teachers · SQUARE ============ -->
+<div class="ad sq" style="left:0;top:0" data-screen-label="V1 Square — Memory">
+<div class="brand"><div class="mark"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#strum"/></svg></div><div class="name">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:44px">
+<div class="kick">For guitar teachers</div>
+<h1 style="font-size:104px">Never wonder <em>&ldquo;what were we doing last time?&rdquo;</em> again.</h1>
+<div class="sub" style="max-width:760px">Every student's repertoire, lesson notes, and progress — waiting for you before the lesson starts.</div>
+</div>
+<div class="cta-row"><span class="cta">Start free</span><span class="url">strummy.online · free in public beta</span></div>
+</div>
+
+<!-- ============ V2 · Less admin · teachers · SQUARE (dark) ============ -->
+<div class="ad sq dark" style="left:1180px;top:0" data-screen-label="V2 Square — Less admin">
+<div class="brand"><div class="mark"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#strum"/></svg></div><div class="name">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:48px">
+<h1 style="font-size:132px">Less admin.<br/><em>More teaching.</em></h1>
+<div class="sub" style="max-width:720px">Lesson notes, assignments, and student progress organized in seconds — not scribbled in a notebook you'll never find.</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+<span class="chip">Lesson history</span><span class="chip">Repertoire</span><span class="chip">Assignments</span><span class="chip">Progress</span>
+</div>
+</div>
+<div class="cta-row"><span class="cta">Try Strummy free</span><span class="url">strummy.online</span></div>
+</div>
+
+<!-- ============ V3 · Free beta · teachers · SQUARE ============ -->
+<div class="ad sq" style="left:2360px;top:0" data-screen-label="V3 Square — Free beta">
+<div class="brand"><div class="mark"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#strum"/></svg></div><div class="name">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:44px">
+<div class="badge">Public beta</div>
+<h1 style="font-size:112px">Free for guitar teachers.<br/><em>No card. No catch.</em></h1>
+<div class="sub" style="max-width:740px">The lesson-tracking app built for private guitar teachers — free while we're in beta. Founding teachers keep their perks.</div>
+</div>
+<div class="cta-row"><span class="cta">Claim your spot</span><span class="url">strummy.online</span></div>
+</div>
+
+<!-- ============ V4 · Adult learners · SQUARE ============ -->
+<div class="ad sq" style="left:3540px;top:0" data-screen-label="V4 Square — Adult learners">
+<div class="brand"><div class="mark"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#strum"/></svg></div><div class="name">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:44px">
+<div class="kick">Learning guitar as an adult?</div>
+<h1 style="font-size:104px">Pick up <em>exactly</em> where you left off.</h1>
+<div class="sub" style="max-width:720px">Your songs, your chords, your practice streak — remembered between lessons, even when life gets busy.</div>
+<div style="display:flex;gap:28px;align-items:flex-end;color:var(--ink-3)">
+<div style="text-align:center"><svg viewBox="-4 -4 88 108" width="76" height="96" style="color:var(--ink-3)"><use href="#chordgrid"/><circle cx="20" cy="38" r="7.5" fill="currentColor"/><circle cx="0" cy="62" r="7.5" fill="currentColor"/><circle cx="60" cy="62" r="7.5" fill="currentColor"/></svg><div style="font-family:var(--mono);font-size:19px;margin-top:6px">G</div></div>
+<div style="text-align:center"><svg viewBox="-4 -4 88 108" width="76" height="96" style="color:var(--ink-3)"><use href="#chordgrid"/><circle cx="20" cy="38" r="7.5" fill="currentColor"/><circle cx="40" cy="62" r="7.5" fill="currentColor"/><circle cx="60" cy="38" r="7.5" fill="currentColor"/></svg><div style="font-family:var(--mono);font-size:19px;margin-top:6px">C</div></div>
+<div style="text-align:center"><svg viewBox="-4 -4 88 108" width="76" height="96" style="color:var(--gold-2)"><use href="#chordgrid"/><circle cx="20" cy="38" r="7.5" fill="currentColor"/><circle cx="60" cy="38" r="7.5" fill="currentColor"/><circle cx="40" cy="86" r="7.5" fill="currentColor"/></svg><div style="font-family:var(--mono);font-size:19px;margin-top:6px;color:var(--gold-2)">D · this week</div></div>
+</div>
+</div>
+<div class="cta-row"><span class="cta">Start free</span><span class="url">strummy.online</span></div>
+</div>
+
+<!-- ============ V5 · Repertoire · SQUARE ============ -->
+<div class="ad sq" style="left:4720px;top:0" data-screen-label="V5 Square — Repertoire">
+<div class="brand"><div class="mark"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#strum"/></svg></div><div class="name">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:44px">
+<h1 style="font-size:100px">Every song your students play, <em>in one place.</em></h1>
+<div class="note" style="padding:36px 40px;max-width:780px;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;align-items:center;gap:18px"><span class="chip">Working on</span><span style="font-family:var(--serif);font-style:italic;font-size:30px">Blackbird</span><span style="font-family:var(--mono);font-size:19px;color:var(--ink-4);margin-left:auto">Emma · Thu 4:00p</span></div>
+<div style="display:flex;align-items:center;gap:18px"><span class="chip" style="color:#3f7d4e;border-color:#bcd8c3">Mastered</span><span style="font-family:var(--serif);font-style:italic;font-size:30px">Classical Gas</span><span style="font-family:var(--mono);font-size:19px;color:var(--ink-4);margin-left:auto">Maya · this week</span></div>
+<div style="display:flex;align-items:center;gap:18px"><span class="chip">Up next</span><span style="font-family:var(--serif);font-style:italic;font-size:30px">Wish You Were Here</span><span style="font-family:var(--mono);font-size:19px;color:var(--ink-4);margin-left:auto">Liam · Fri 5:30p</span></div>
+</div>
+<div class="sub" style="max-width:720px">Repertoire, lesson history, and progress tracking for guitar teachers.</div>
+</div>
+<div class="cta-row"><span class="cta">Start free</span><span class="url">strummy.online · free in beta</span></div>
+</div>
+
+<!-- ============ LANDSCAPE ROW ============ -->
+<div class="ad ls" style="left:0;top:1180px" data-screen-label="V1 Landscape — Memory">
+<div class="brand" style="margin-bottom:8px"><div class="mark" style="width:38px;height:38px;flex-basis:38px"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#strum"/></svg></div><div class="name" style="font-size:26px">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px">
+<h1 style="font-size:66px;max-width:1020px">Never wonder <em>&ldquo;what were we doing last time?&rdquo;</em> again.</h1>
+<div class="sub" style="font-size:24px;max-width:860px">Every student's repertoire, notes, and progress — ready before each lesson.</div>
+</div>
+<div class="cta-row"><span class="cta" style="font-size:22px;padding:15px 32px">Start free</span><span class="url" style="font-size:20px">strummy.online · free in public beta</span></div>
+</div>
+
+<div class="ad ls dark" style="left:1280px;top:1180px" data-screen-label="V2 Landscape — Less admin">
+<div class="brand" style="margin-bottom:8px"><div class="mark" style="width:38px;height:38px;flex-basis:38px"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#strum"/></svg></div><div class="name" style="font-size:26px">Strummy</div></div>
+<div style="flex:1;display:flex;align-items:center;gap:56px">
+<h1 style="font-size:84px;flex:0 0 auto">Less admin.<br/><em>More teaching.</em></h1>
+<div style="display:flex;flex-direction:column;gap:20px">
+<div class="sub" style="font-size:24px;max-width:440px">Notes, assignments, and progress organized in seconds.</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><span class="chip" style="font-size:17px">Lesson history</span><span class="chip" style="font-size:17px">Repertoire</span><span class="chip" style="font-size:17px">Progress</span></div>
+</div>
+</div>
+<div class="cta-row"><span class="cta" style="font-size:22px;padding:15px 32px">Try Strummy free</span><span class="url" style="font-size:20px">strummy.online</span></div>
+</div>
+
+<div class="ad ls" style="left:2560px;top:1180px" data-screen-label="V3 Landscape — Free beta">
+<div class="brand" style="margin-bottom:8px"><div class="mark" style="width:38px;height:38px;flex-basis:38px"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#strum"/></svg></div><div class="name" style="font-size:26px">Strummy</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px">
+<div class="badge" style="font-size:16px;padding:6px 16px">Public beta</div>
+<h1 style="font-size:70px">Free for guitar teachers. <em>No card. No catch.</em></h1>
+<div class="sub" style="font-size:24px;max-width:880px">Lesson tracking built for private guitar teachers — free while in beta.</div>
+</div>
+<div class="cta-row"><span class="cta" style="font-size:22px;padding:15px 32px">Claim your spot</span><span class="url" style="font-size:20px">strummy.online</span></div>
+</div>
+
+<div class="ad ls" style="left:3840px;top:1180px" data-screen-label="V4 Landscape — Adult learners">
+<div class="brand" style="margin-bottom:8px"><div class="mark" style="width:38px;height:38px;flex-basis:38px"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#strum"/></svg></div><div class="name" style="font-size:26px">Strummy</div></div>
+<div style="flex:1;display:flex;align-items:center;gap:56px">
+<div style="flex:1;display:flex;flex-direction:column;gap:22px">
+<div class="kick" style="font-size:17px">Learning guitar as an adult?</div>
+<h1 style="font-size:64px">Pick up <em>exactly</em> where you left off.</h1>
+<div class="sub" style="font-size:23px;max-width:640px">Your songs, chords, and practice streak — remembered between lessons.</div>
+</div>
+<div style="display:flex;gap:22px;align-items:flex-end;flex:0 0 auto">
+<div style="text-align:center;color:var(--ink-3)"><svg viewBox="-4 -4 88 108" width="64" height="82"><use href="#chordgrid"/><circle cx="20" cy="38" r="7.5" fill="currentColor"/><circle cx="0" cy="62" r="7.5" fill="currentColor"/><circle cx="60" cy="62" r="7.5" fill="currentColor"/></svg><div style="font-family:var(--mono);font-size:17px;margin-top:4px">G</div></div>
+<div style="text-align:center;color:var(--gold-2)"><svg viewBox="-4 -4 88 108" width="64" height="82"><use href="#chordgrid"/><circle cx="20" cy="38" r="7.5" fill="currentColor"/><circle cx="60" cy="38" r="7.5" fill="currentColor"/><circle cx="40" cy="86" r="7.5" fill="currentColor"/></svg><div style="font-family:var(--mono);font-size:17px;margin-top:4px">D · this week</div></div>
+</div>
+</div>
+<div class="cta-row"><span class="cta" style="font-size:22px;padding:15px 32px">Start free</span><span class="url" style="font-size:20px">strummy.online</span></div>
+</div>
+
+<div class="ad ls" style="left:5120px;top:1180px" data-screen-label="V5 Landscape — Repertoire">
+<div class="brand" style="margin-bottom:8px"><div class="mark" style="width:38px;height:38px;flex-basis:38px"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#strum"/></svg></div><div class="name" style="font-size:26px">Strummy</div></div>
+<div style="flex:1;display:flex;align-items:center;gap:48px">
+<h1 style="font-size:58px;flex:1">Every song your students play, <em>in one place.</em></h1>
+<div class="note" style="padding:26px 30px;flex:0 0 520px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:14px"><span class="chip" style="font-size:16px">Working on</span><span style="font-family:var(--serif);font-style:italic;font-size:23px">Blackbird</span><span style="font-family:var(--mono);font-size:15px;color:var(--ink-4);margin-left:auto">Emma</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span class="chip" style="font-size:16px;color:#3f7d4e;border-color:#bcd8c3">Mastered</span><span style="font-family:var(--serif);font-style:italic;font-size:23px">Classical Gas</span><span style="font-family:var(--mono);font-size:15px;color:var(--ink-4);margin-left:auto">Maya</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span class="chip" style="font-size:16px">Up next</span><span style="font-family:var(--serif);font-style:italic;font-size:23px">Wish You Were Here</span><span style="font-family:var(--mono);font-size:15px;color:var(--ink-4);margin-left:auto">Liam</span></div>
+</div>
+</div>
+<div class="cta-row"><span class="cta" style="font-size:22px;padding:15px 32px">Start free</span><span class="url" style="font-size:20px">strummy.online · free in beta</span></div>
+</div>
+</body>
+</html>

@@ -15,7 +15,7 @@ const SOURCE_KEYS: Record<LessonTranscript['source'], string> = {
 
 const META_LABEL = 'uppercase tracking-[.12em] text-[var(--ink-4)]';
 const SECTION_LABEL =
-  'mb-1.5 font-[family-name:var(--mono)] text-[10px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]';
+  'mb-1.5 font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]';
 
 /**
  * Read-only "Transkrypcja" card, teacher/admin only. Collapsed by default:
@@ -35,7 +35,7 @@ export async function LessonTranscriptCard({ transcript }: { transcript: LessonT
     >
       <summary className="flex cursor-pointer list-none items-end justify-between gap-3 px-6 pt-5 pb-3 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <div className="font-[family-name:var(--mono)] text-[10px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
+          <div className="font-[family-name:var(--mono)] text-[11px] font-medium uppercase tracking-[.14em] text-[var(--ink-4)]">
             {t('transcriptEyebrow')}
           </div>
           <div className="mt-0.5 font-[family-name:var(--serif)] text-[20px] font-normal tracking-[-0.01em] text-[var(--ink)]">

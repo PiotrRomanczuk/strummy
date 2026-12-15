@@ -101,7 +101,7 @@ export const MiniCAGED = ({ position, board }: MiniCAGEDProps) => {
         x={PAD.left + 2}
         y={PAD.top - 4}
         fontFamily="var(--mono)"
-        fontSize="8"
+        fontSize="11"
         fill="var(--ink-4)"
       >
         {startFret}fr

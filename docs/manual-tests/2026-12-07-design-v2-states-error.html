@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Design v2: stan błędu trasy (#2793, część a)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Design v2: jeden wygląd stanu „błąd” (#2793, część a)</h1>
+    <p>
+      Gałąź <code>feature/design-v2-states-error</code>, baza <code>origin/dev</code>. Wdrożenie
+      opcji 1h z „System komponentów” (karta z kółkiem „!”, tytuł szeryfowy, jedno zdanie, kod błędu
+      czcionką mono, przyciski „Spróbuj ponownie” i „Wróć do panelu”).
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>components/shared/RouteError.tsx</code>: jeden komponent dla wszystkich
+        <code>error.tsx</code>. Kolory z tokenów <code>.theme-strummy</code> (<code>--danger</code>,
+        <code>--rule</code>, <code>--ink-*</code>), więc ciemny motyw działa sam. Zgłaszanie błędu
+        przez <code>logger.error</code> zachowane.
+      </li>
+      <li>
+        17 plików <code>app/dashboard/**/error.tsx</code> to teraz cienkie wrappery, plus nowy
+        <code>app/error.tsx</code> (poza panelem).
+      </li>
+      <li>
+        Ponawianie: prop <code>retry</code> (stabilny od Next 16.3, <code>error.md</code>) zamiast
+        <code>reset</code>; <code>retry</code> pobiera dane ponownie, nie tylko czyści błąd.
+      </li>
+      <li>
+        Teksty: namespace <code>RouteError</code> w <code>messages/pl.json</code> i
+        <code>en.json</code>.
+      </li>
+      <li>
+        Testy: <code>RouteError.unit.test.tsx</code>,
+        <code>app/dashboard/error-files.unit.test.ts</code>.
+      </li>
+    </ul>
+
+    <h2>Jak wywołać błąd ręcznie</h2>
+    <ol>
+      <li>Uruchom <code>npm run dev</code> na stosie dev i zaloguj się kontem dev.</li>
+      <li>
+        Tymczasowo dodaj <code>throw new Error('test');</code> na początku komponentu strony, np.
+        <code>app/dashboard/songs/page.tsx</code> (nie commituj). Dla <code>app/error.tsx</code> to
+        samo w <code>app/page.tsx</code>.
+      </li>
+      <li>Wejdź na <code>/dashboard/songs</code>.</li>
+    </ol>
+
+    <h2>Co ma być widać</h2>
+    <table>
+      <tr>
+        <th>Sprawdzenie</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Motyw jasny, PL</td>
+        <td>
+          Biała karta z cienką ramką, czerwone kółko z „!”, tytuł „Nie udało się wczytać utworów”,
+          zdanie „Spróbuj jeszcze raz. Jeśli błąd wraca, napisz do nauczyciela.”, przyciski „Spróbuj
+          ponownie” i „Wróć do panelu”.
+        </td>
+      </tr>
+      <tr>
+        <td>Motyw ciemny (1n)</td>
+        <td>Ta sama karta na ciemnym tle, kółko i „!” w jaśniejszej czerwieni, tekst czytelny.</td>
+      </tr>
+      <tr>
+        <td>EN</td>
+        <td>„Couldn't load songs”, „Try again”, „Back to dashboard”.</td>
+      </tr>
+      <tr>
+        <td>Kod błędu</td>
+        <td>
+          W buildzie produkcyjnym (błąd z serwera) w zdaniu pojawia się „Podaj mu ten kod:
+          <code>digest</code>” czcionką mono; w dev dodatkowo szary blok z komunikatem.
+        </td>
+      </tr>
+      <tr>
+        <td>Spróbuj ponownie</td>
+        <td>Po usunięciu <code>throw</code> klik przywraca stronę bez pełnego przeładowania.</td>
+      </tr>
+      <tr>
+        <td>Wróć do panelu</td>
+        <td>Prowadzi do <code>/dashboard</code>.</td>
+      </tr>
+    </table>
+    <p>Zrzutów ekranu brak: obejrzenie w przeglądarce robi orkiestrator.</p>
+  </body>
+</html>

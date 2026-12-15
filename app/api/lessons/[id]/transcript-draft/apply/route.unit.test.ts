@@ -8,20 +8,27 @@ import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-acce
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
 jest.mock('@/lib/services/lesson-transcript-draft-apply', () => ({ applyLessonDraft: jest.fn() }));
-jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({ managedLessonClient: jest.fn() }));
+jest.mock('@/lib/services/lesson-transcript-draft-access', () => ({
+  managedLessonClient: jest.fn(),
+}));
 jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }));
 jest.mock('@/lib/auth/withApiAuth', () => ({
-  withApiAuth: jest.fn((req: Request, handler: (a: AuthedProfile, r: Request) => Promise<Response>) =>
-    handler(
-      {
-        profileId: 'teacher-1',
-        roles: { isAdmin: false, isTeacher: true, isStudent: false },
-        flags: { isParent: false, isDevelopment: false },
-      } as AuthedProfile,
-      req
-    )
+  withApiAuth: jest.fn(
+    (
+      req: Request,
+      _options: unknown,
+      handler: (a: AuthedProfile, r: Request) => Promise<Response>
+    ) =>
+      handler(
+        {
+          profileId: 'teacher-1',
+          roles: { isAdmin: false, isTeacher: true, isStudent: false },
+          flags: { isParent: false, isDevelopment: false },
+        } as AuthedProfile,
+        req
+      )
   ),
 }));
 
@@ -43,14 +50,24 @@ const storedDraft = {
 };
 
 function supabaseReturning(draft: unknown) {
-  const chain = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: { draft } }) };
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    maybeSingle: () => Promise.resolve({ data: { draft } }),
+  };
   return { from: () => chain } as never;
 }
 
 const post = (body?: string) =>
-  POST(new Request(`http://localhost/api/lessons/${LESSON_ID}/transcript-draft/apply`, { method: 'POST', body }), {
-    params: Promise.resolve({ id: LESSON_ID }),
-  });
+  POST(
+    new Request(`http://localhost/api/lessons/${LESSON_ID}/transcript-draft/apply`, {
+      method: 'POST',
+      body,
+    }),
+    {
+      params: Promise.resolve({ id: LESSON_ID }),
+    }
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();

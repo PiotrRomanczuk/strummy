@@ -1,93 +1,75 @@
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
 
-import { LessonStatusPill } from '@/components/lessons/LessonPrimitives';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import { DesignCard, DesignCardBody, DesignCardHeader } from '@/components/shared/DesignCard';
 import { getAssignmentDetail, getPracticeWeek } from '@/lib/services/assignment-detail-queries';
 import { deriveEffectiveStatus } from '@/lib/services/assignment-list-params';
-import { assignmentStatusColour, assignmentStatusLabel } from '@/lib/services/assignments-queries';
+import { assignmentStatusLabel } from '@/lib/services/assignments-queries';
+import { cn } from '@/lib/utils';
+import { getStatusEntry } from '@/lib/utils/status-dictionary';
+
 import { AssignmentSubmitPanel } from '../detail/AssignmentDetail.SubmitPanel';
+import { StudentAssignmentPickOne } from './StudentAssignments.PickOne';
 import { StudentChordChart } from './StudentAssignments.ChordChart';
 import { StudentPracticeLog } from './StudentAssignments.PracticeLog';
 
-/** Right side of the student view: the open assignment's task, practice and hand-in. */
+/** "2 grudnia 2026" in Polish: the long date in the active locale. */
+const DUE_LONG_FORMAT = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+/** Right side of the student view (design v2 1b): task, practice log and hand-in. */
 export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: string }) => {
-  const t = await getTranslations('Assignments');
+  const [t, format] = await Promise.all([getTranslations('Assignments'), getFormatter()]);
   const a = await getAssignmentDetail(assignmentId);
-  if (!a) return null;
+  if (!a) return <StudentAssignmentPickOne />;
   const status = deriveEffectiveStatus(a.dueDate, a.status);
   const days = await getPracticeWeek(a.studentId, a.song?.id ?? null);
   const meta = [
     a.teacherName ? t('studentAssignedBy', { name: a.teacherName }) : null,
-    a.dueDate ? `${t('previewDueLabel')} ${a.dueDate.slice(0, 10)}` : null,
+    a.dueDate
+      ? `${t('previewDueLabel').toLowerCase()} ${format.dateTime(new Date(a.dueDate), DUE_LONG_FORMAT)}`
+      : null,
     a.dailyTargetMinutes ? t('studentDailyTarget', { minutes: a.dailyTargetMinutes }) : null,
   ].filter(Boolean);
 
   return (
-    <div style={{ padding: '28px 36px 60px', minWidth: 0 }}>
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <LessonStatusPill
-            label={assignmentStatusLabel(status, t)}
-            colour={assignmentStatusColour(status)}
+    <div className="min-w-0 flex-1 px-4 pt-2 pb-16 md:px-9 md:pt-7">
+      <div className="mb-4">
+        <div className="flex items-center justify-between gap-3">
+          <StatusBadge
+            status={status}
+            entry={getStatusEntry('assignment', status)}
+            labelMap={{ [status]: assignmentStatusLabel(status, t) }}
           />
           <Link
             href={`/dashboard/assignments/${a.id}`}
-            style={{ fontSize: 12, color: 'var(--ink-4)', textDecoration: 'none' }}
+            className="text-xs text-[var(--ink-4)] no-underline"
           >
             {t('openFullPage')} →
           </Link>
         </div>
-        <h2
-          style={{
-            margin: '10px 0 4px',
-            fontFamily: 'var(--serif)',
-            fontWeight: 400,
-            fontSize: 36,
-            letterSpacing: '-0.02em',
-            fontStyle: 'italic',
-          }}
-        >
+        <h2 className="mt-2.5 mb-1 font-[family-name:var(--serif)] text-[28px] font-normal tracking-[-0.02em] italic md:text-4xl">
           {a.song?.title ?? a.title}
         </h2>
-        <div
-          style={{
-            display: 'flex',
-            gap: 14,
-            fontSize: 12,
-            fontFamily: 'var(--mono)',
-            color: 'var(--ink-4)',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="flex flex-wrap gap-x-3.5 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)]">
           {meta.map((m, i) => (
-            <span
-              key={i}
-              style={{ color: i === 1 && status === 'overdue' ? 'var(--danger)' : undefined }}
-            >
-              {i > 0 && <span style={{ marginRight: 14 }}>·</span>}
+            <span key={i} className={cn(i === 1 && status === 'overdue' && 'text-[var(--danger)]')}>
+              {i > 0 && <span className="mr-3.5">·</span>}
               {m}
             </span>
           ))}
         </div>
       </div>
-      <div className="ui-student-asg-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <DesignCard>
             <DesignCardHeader eyebrow={t('studentTaskEyebrow')} title={t('studentTaskTitle')} />
-            <DesignCardBody
-              style={{
-                fontSize: 14,
-                lineHeight: 1.6,
-                color: 'var(--ink-2)',
-                whiteSpace: 'pre-wrap',
-              }}
-            >
-              {a.description ?? (
-                <span style={{ fontStyle: 'italic', color: 'var(--ink-4)' }}>
-                  {t('detailNoDescription')}
-                </span>
-              )}
+            <DesignCardBody>
+              <div className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--ink-2)]">
+                {a.description ?? (
+                  <span className="text-[var(--ink-4)] italic">{t('detailNoDescription')}</span>
+                )}
+              </div>
             </DesignCardBody>
           </DesignCard>
           <StudentPracticeLog days={days} dailyTarget={a.dailyTargetMinutes} />
@@ -103,7 +85,7 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
             </DesignCardBody>
           </DesignCard>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+        <div className="flex min-w-0 flex-col gap-4">
           <StudentChordChart
             chordIds={a.chordDrill?.chord_ids ?? []}
             songChords={a.song?.chords ?? null}

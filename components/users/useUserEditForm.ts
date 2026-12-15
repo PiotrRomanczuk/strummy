@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import {
   AVATAR_COLORS,
@@ -10,8 +11,8 @@ import {
   type SkillLevel,
 } from '@/schemas/StudentIntakeSchema';
 import type { EditableUser, StudentStatus } from './user-edit-form.types';
-import type { StudentFormValues } from './student-fields.shared';
-import { studentIntakePayload } from './student-fields.helpers';
+import type { StudentFieldErrors, StudentFormValues } from './student-fields.shared';
+import { studentIntakePayload, validateStudentIntake } from './student-fields.helpers';
 
 const toValues = (user: EditableUser): StudentFormValues => ({
   fullName: user.fullName ?? '',
@@ -33,8 +34,9 @@ const toValues = (user: EditableUser): StudentFormValues => ({
 });
 
 /** State + save logic for the user/student edit form. */
-export function useUserEditForm(user: EditableUser) {
+export function useUserEditForm(user: EditableUser, canManageAccount = true) {
   const router = useRouter();
+  const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(() => toValues(user));
   const [isAdmin, setIsAdmin] = useState(user.isAdmin);
   const [isTeacher, setIsTeacher] = useState(user.isTeacher);
@@ -43,16 +45,32 @@ export function useUserEditForm(user: EditableUser) {
   const [studentStatus, setStudentStatus] = useState<StudentStatus>(user.studentStatus);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState<StudentFieldErrors>({});
   const [saved, setSaved] = useState(false);
 
   const setField = useCallback(
     <K extends keyof StudentFormValues>(key: K, value: StudentFormValues[K]) => {
       setValues((prev) => ({ ...prev, [key]: value }));
+      setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
     },
     []
   );
 
+  /** Name always; level and guardian e-mail only for a student. The account e-mail is not edited here. */
+  const validate = useCallback((): StudentFieldErrors => {
+    if (isStudent) return validateStudentIntake({ ...values, studentEmail: '' }, t);
+    return values.fullName.trim() ? {} : { fullName: t('createFormErrorNameRequired') };
+  }, [isStudent, values, t]);
+
   const save = useCallback(async () => {
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      setError(t('createFormErrorFix'));
+      setSaved(false);
+      return;
+    }
+    setErrors({});
     setIsSaving(true);
     setError('');
     setSaved(false);
@@ -60,29 +78,38 @@ export function useUserEditForm(user: EditableUser) {
       const res = await fetch(`/api/users/${user.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
+        // A teacher may not send role flags or the account toggle: the API
+        // refuses them (403), and so does the database RPC (#1178).
         body: JSON.stringify({
-          full_name: values.fullName,
+          full_name: values.fullName.trim(),
           phone: values.phone,
-          isAdmin,
-          isTeacher,
-          isStudent,
-          isActive,
+          ...(canManageAccount ? { isAdmin, isTeacher, isStudent, isActive } : {}),
           studentStatus,
           ...(isStudent ? studentIntakePayload(values) : {}),
         }),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? 'Failed to save');
-      }
+      // The API's own text is English and may name internals: show ours.
+      if (!res.ok) throw new Error('save failed');
       setSaved(true);
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
+    } catch {
+      setError(t('editFormErrorSaveFailed'));
     } finally {
       setIsSaving(false);
     }
-  }, [user.id, values, isAdmin, isTeacher, isStudent, isActive, studentStatus, router]);
+  }, [
+    user.id,
+    values,
+    canManageAccount,
+    isAdmin,
+    isTeacher,
+    isStudent,
+    isActive,
+    studentStatus,
+    router,
+    validate,
+    t,
+  ]);
 
   return {
     values,
@@ -99,6 +126,7 @@ export function useUserEditForm(user: EditableUser) {
     setStudentStatus,
     isSaving,
     error,
+    errors,
     saved,
     save,
   };

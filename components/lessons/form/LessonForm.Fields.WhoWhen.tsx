@@ -2,9 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 
-import { filledInput, formStyles as s } from '@/components/shared/form.styles';
+import { cn } from '@/lib/utils';
 import { StudentPillPicker } from '@/components/shared/StudentPillPicker';
+import { FormAvatar } from '@/components/shared/FormAvatar';
 import type { StudentOption } from '@/lib/services/lesson-form-data';
+import { LessonFormSegmented } from './LessonForm.Segmented';
+import { FIELD, HINT, INPUT, INPUT_FILLED, LABEL, REQUIRED } from './lesson-form.styles';
 import { joinLocal, splitLocal } from './lesson-form.helpers';
 
 const DURATION_OPTIONS = [30, 45, 60];
@@ -21,6 +24,31 @@ type Props = {
   onStudentEmail: (v: string) => void;
   onScheduled: (v: string) => void;
   onDurationMinutes: (v: number) => void;
+};
+
+/** Edit mode: the lesson's student, read-only, with the reason it can't change. */
+const LockedStudent = ({ student }: { student?: StudentOption }) => {
+  const t = useTranslations('Lessons');
+  return (
+    <div className={FIELD} data-testid="lesson-student-locked">
+      <span className={LABEL} id="lesson-student-label">
+        {t('fieldStudent')}
+      </span>
+      <div
+        aria-labelledby="lesson-student-label"
+        className="flex items-center gap-2.5 rounded-lg border border-[var(--rule)] bg-[var(--rule-2)] px-3 py-2 text-[13px] text-[var(--ink)]"
+      >
+        <FormAvatar
+          name={student?.name ?? null}
+          email={student?.email}
+          color={student?.color}
+          size={24}
+        />
+        <span>{student?.name ?? student?.email ?? t('studentFallback')}</span>
+      </div>
+      <span className={HINT}>{t('studentLockedHint')}</span>
+    </div>
+  );
 };
 
 /** Section I — "who & when": student pills, then Date · Time · Duration. */
@@ -42,12 +70,14 @@ export const LessonFormFieldsWhoWhen = ({
   const { date, time } = splitLocal(scheduledLocal);
 
   return (
-    <>
-      {mode === 'create' && (
-        <div style={s.field}>
-          <span style={s.label} id="lesson-student-label">
+    <div className="flex flex-col gap-4">
+      {mode === 'edit' ? (
+        <LockedStudent student={students.find((stu) => stu.id === studentId)} />
+      ) : (
+        <div className={FIELD}>
+          <span className={LABEL} id="lesson-student-label">
             {t('fieldStudent')}
-            <span style={s.required}>*</span>
+            <span className={REQUIRED}>*</span>
           </span>
           <StudentPillPicker
             students={students}
@@ -66,64 +96,61 @@ export const LessonFormFieldsWhoWhen = ({
               <input
                 type="email"
                 aria-label={t('studentEmailPlaceholder')}
-                style={{ ...s.input, marginTop: 8 }}
+                className={cn(INPUT, 'mt-2')}
                 placeholder={t('studentEmailPlaceholder')}
                 value={studentEmail}
                 onChange={(e) => onStudentEmail(e.target.value)}
               />
-              <span style={s.hint}>{t('newStudentHint')}</span>
+              <span className={HINT}>{t('newStudentHint')}</span>
             </>
           )}
         </div>
       )}
 
-      <div className="ui-form-row-3" style={{ gap: 16 }}>
-        <div style={{ ...s.field, marginBottom: 0 }}>
-          <label style={s.label} htmlFor="lesson-date">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className={FIELD}>
+          <label className={LABEL} htmlFor="lesson-date">
             {t('fieldDate')}
-            <span style={s.required}>*</span>
+            <span className={REQUIRED}>*</span>
           </label>
           <input
             id="lesson-date"
             type="date"
-            style={filledInput(Boolean(date))}
+            className={cn(INPUT, date && INPUT_FILLED)}
             value={date}
             onChange={(e) => onScheduled(joinLocal(e.target.value, time))}
             required
           />
         </div>
-        <div style={{ ...s.field, marginBottom: 0 }}>
-          <label style={s.label} htmlFor="lesson-time">
+        <div className={FIELD}>
+          <label className={LABEL} htmlFor="lesson-time">
             {t('fieldTime')}
-            <span style={s.required}>*</span>
+            <span className={REQUIRED}>*</span>
           </label>
           <input
             id="lesson-time"
             type="time"
-            style={{ ...filledInput(Boolean(time)), fontFamily: 'var(--mono)' }}
+            className={cn(INPUT, 'font-[family-name:var(--mono)]', time && INPUT_FILLED)}
             value={time}
             onChange={(e) => onScheduled(joinLocal(date, e.target.value))}
             required
           />
         </div>
-        <div style={{ ...s.field, marginBottom: 0 }}>
-          <label style={s.label} htmlFor="lesson-duration">
+        <div className={FIELD}>
+          <span className={LABEL} id="lesson-duration-label">
             {t('fieldDuration')}
-          </label>
-          <select
-            id="lesson-duration"
-            style={s.input}
+          </span>
+          <LessonFormSegmented
+            labelledBy="lesson-duration-label"
             value={durationMinutes}
-            onChange={(e) => onDurationMinutes(Number(e.target.value))}
-          >
-            {DURATION_OPTIONS.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {t('minutesUnit', { minutes })}
-              </option>
-            ))}
-          </select>
+            onChange={onDurationMinutes}
+            options={DURATION_OPTIONS.map((minutes) => ({
+              value: minutes,
+              label: t('minutesUnit', { minutes }),
+            }))}
+          />
         </div>
       </div>
-    </>
+    </div>
   );
 };

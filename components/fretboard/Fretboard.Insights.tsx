@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { formatNote, getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
-import { shareLink, stateToSearch } from './fretboard.helpers';
-import { FretboardPresets } from './Fretboard.Presets';
+import { shareLink } from './fretboard.helpers';
 import { card, sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -69,7 +68,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                 style={{
                   display: 'block',
                   fontFamily: 'var(--mono)',
-                  fontSize: 9,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   letterSpacing: '.08em',
                 }}
@@ -88,7 +87,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                 }}
               >
                 {formatNote(chord.root, fb.useFlats)}
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                   {chord.quality}
                 </span>
               </span>
@@ -169,19 +168,6 @@ const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
         >
           {copied ? t('share.copied') : t('share.copy')}
         </button>
-        {fb.variant === 'dashboard' && (
-          <FretboardPresets
-            query={stateToSearch({
-              key: fb.key,
-              mode: fb.mode,
-              scaleKey: fb.scaleKey,
-              chordKey: fb.chordKey,
-              caged: fb.caged,
-              style: fb.style,
-            })}
-            basePath={fb.links.base}
-          />
-        )}
       </div>
     </section>
   );

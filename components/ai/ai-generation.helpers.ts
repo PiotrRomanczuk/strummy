@@ -1,4 +1,8 @@
 import type { AIGenerationType } from '@/types/ai-generation';
+import type { Tone } from '@/components/shared/ToneBadge';
+
+/** DataList grid of the history: type, content, date, actions. */
+export const AI_HISTORY_TEMPLATE = '170px 1fr 120px 210px';
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
 
@@ -45,13 +49,29 @@ export function getGenerationTypeColor(type: AIGenerationType): string {
   return colors[type];
 }
 
+/** Badge tone from the v2 palette (neutral / gold / green / blue) per generation type. */
+export function getGenerationTone(type: AIGenerationType): Tone {
+  const tones: Record<AIGenerationType, Tone> = {
+    lesson_notes: 'neutral',
+    assignment: 'gold',
+    email_draft: 'success',
+    post_lesson_summary: 'gold',
+    student_progress: 'info',
+    admin_insights: 'info',
+    song_notes: 'neutral',
+    lesson_transcript_draft: 'neutral',
+    chat: 'neutral',
+  };
+  return tones[type];
+}
+
 // "just now" / "{n}m/h ago" stay terse (invariant units) in both locales;
 // "day(s)" gets a manual singular/plural swap since Polish "dzień"/"dni" can't
 // share one word. Mirrors formatRelative in notifications.helpers.ts. The
 // exact calendar-date fallback (>= 7 days) intentionally keeps its runtime
 // locale — see the hydration-mismatch note on toLocaleDateString('en-US', ...)
 // in RepertoireRow.tsx.
-export function formatRelativeDate(dateStr: string, t: Translator): string {
+export function formatRelativeDate(dateStr: string, t: Translator, locale = 'en'): string {
   const date = new Date(dateStr);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -69,5 +89,6 @@ export function formatRelativeDate(dateStr: string, t: Translator): string {
     return t('historyTableTimeDaysAgo', { count: diffDays, unit });
   }
 
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const dateLocale = locale.startsWith('en') ? 'en-US' : locale;
+  return date.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' });
 }

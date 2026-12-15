@@ -7,12 +7,12 @@
  * - Dead letter queue management
  */
 
-'use server';
+import 'server-only';
 
 import type { Enums } from '@/types/database.types';
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
-import { getDeliverableEmail } from '@/lib/email/recipient';
+import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import {
   getRetryableNotifications,
@@ -27,7 +27,6 @@ import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
 import { sendNotification } from './notification-service';
 import { isStudentEmailEnabled } from './student-email-gate';
 import { logger } from '@/lib/logger';
-
 
 interface QueuedNotification {
   id: string;
@@ -62,10 +61,10 @@ export async function processQueuedNotifications(
   try {
     const supabase = createAdminClient();
 
-    // Get pending notifications
+    // Claim due pending notifications: a parallel drain skips claimed rows.
     const { data: rpcData, error: fetchError } = await supabase.rpc(
-      'get_pending_notifications' as never,
-      { batch_size: batchSize } as never
+      'claim_pending_notifications' as never,
+      { p_batch_size: batchSize } as never
     );
     const queuedNotifications = rpcData as QueuedNotification[] | null;
 
@@ -211,7 +210,9 @@ export async function retryFailedNotifications(): Promise<{
         // is_shadow + invite_email for the deliverable-email chokepoint)
         const { data: recipient } = await supabase
           .from('profiles')
-          .select('id, email, full_name, is_student, is_shadow, invite_email, locale')
+          .select(
+            'id, email, full_name, is_student, is_shadow, invite_email, is_development, locale'
+          )
           .eq('id', notification.recipient_profile_id)
           .single();
 
@@ -221,8 +222,15 @@ export async function retryFailedNotifications(): Promise<{
 
         const locale = isAppLocale(recipient.locale) ? recipient.locale : DEFAULT_LOCALE;
 
-        // Student email kill switch: skip retry for students when emails disabled
-        if (recipient.is_student && !isStudentEmailEnabled(notification.notification_type, notification.template_data ?? undefined)) {
+        // Student email kill switch: skip retry for students when emails
+        // disabled. A parent's copy (template_data.guardianFor) counts as student mail.
+        const templateData = (notification.template_data ?? undefined) as
+          Record<string, unknown> | undefined;
+        const isGuardianCopy = Boolean(templateData?.guardianFor);
+        if (
+          (recipient.is_student || isGuardianCopy) &&
+          !isStudentEmailEnabled(notification.notification_type, templateData)
+        ) {
           logInfo(
             `Skipping retry for student notification ${notification.id} — student emails disabled`
           );
@@ -238,16 +246,20 @@ export async function retryFailedNotifications(): Promise<{
 
         // Deliverable-email chokepoint: un-invited shadows are skipped (not
         // retried), never bounced to a placeholder address (spec 06 §6.2).
-        const deliverableEmail = getDeliverableEmail({
+        // Demo/development accounts get no mail either (rule 29).
+        const deliverableProfile = {
           is_shadow: recipient.is_shadow ?? false,
           email: recipient.email,
           invite_email: recipient.invite_email ?? null,
-        });
+          is_development: recipient.is_development,
+        };
+        const deliverableEmail = getDeliverableEmail(deliverableProfile);
         if (!deliverableEmail) {
-          logInfo(`Skipping shadow notification ${notification.id} — no deliverable email`);
+          const reason = undeliverableReason(deliverableProfile) ?? 'skipped';
+          logInfo(`Skipping notification ${notification.id} — ${reason}`);
           await supabase
             .from('notification_log')
-            .update({ status: 'skipped', error_message: 'skipped_shadow' })
+            .update({ status: 'skipped', error_message: reason })
             .eq('id', notification.id);
           continue;
         }

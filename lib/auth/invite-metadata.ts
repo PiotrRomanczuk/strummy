@@ -1,0 +1,34 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database.types';
+import { logger } from '@/lib/logger';
+
+/**
+ * User metadata passed with `auth.admin.inviteUserByEmail` so the invite
+ * template (`public/email/invite.html`) can name the person who invited:
+ * GoTrue exposes it there as `{{ .Data.inviter_name }}`. Without a name the
+ * template falls back to a neutral "your guitar teacher".
+ *
+ * The key is deliberately not first_name/last_name/full_name: handle_new_user
+ * reads those from the same metadata to name the NEW profile.
+ */
+export type InviteMetadata = { inviter_name: string };
+
+export async function inviteMetadataFor(
+  admin: SupabaseClient<Database>,
+  inviterAuthUserId: string
+): Promise<InviteMetadata | undefined> {
+  try {
+    const { data, error } = await admin
+      .from('profiles')
+      .select('full_name')
+      .eq('user_id', inviterAuthUserId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const name = data?.full_name?.trim();
+    return name ? { inviter_name: name } : undefined;
+  } catch (error) {
+    // The invite still goes out, only without the name.
+    logger.warn('[invite] could not read the inviter name', { error: String(error) });
+    return undefined;
+  }
+}

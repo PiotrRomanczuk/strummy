@@ -72,7 +72,7 @@ describe('SongLinkForm', () => {
 
   it('files the entry as an exercise or as other', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'linkMarkExercise' }));
+    await user.click(screen.getByRole('button', { name: 'songLinks.markExercise' }));
     await waitFor(() => expect(markMock).toHaveBeenCalledWith(SONG_ID, 'exercise'));
     await user.click(screen.getByRole('button', { name: 'linkMarkOther' }));
     await waitFor(() => expect(markMock).toHaveBeenCalledWith(SONG_ID, 'other'));

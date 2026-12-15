@@ -79,7 +79,7 @@ const FretNumbers = ({ geometry }: { geometry: BoardGeometry }) => (
         y={geometry.padTop - 12}
         textAnchor="middle"
         fontFamily="var(--mono)"
-        fontSize="10"
+        fontSize="11"
         letterSpacing="0.1em"
         fill="var(--ink-4)"
       >
@@ -99,7 +99,7 @@ const StringLabels = ({ geometry }: { geometry: BoardGeometry }) => (
         textAnchor="middle"
         dominantBaseline="central"
         fontFamily="var(--mono)"
-        fontSize="10"
+        fontSize="11"
         fill="var(--ink-4)"
       >
         {label}
@@ -135,7 +135,7 @@ const CagedZone = ({
         y={geometry.padTop + geometry.boardHeight + 16}
         textAnchor="middle"
         fontFamily="var(--mono)"
-        fontSize="9"
+        fontSize="11"
         letterSpacing="0.16em"
         fill="var(--gold-2)"
       >

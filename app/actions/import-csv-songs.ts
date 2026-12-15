@@ -10,6 +10,8 @@ import {
   type CsvSongImportRowResult,
 } from '@/schemas/CsvSongImportSchema';
 import { parseEuropeanDate, groupRowsByDate, findOrCreateSong } from './import-csv-songs.helpers';
+import { getBillingSettings } from '@/lib/services/billing/billing-queries';
+import { determineLessonStatus } from '@/lib/services/calendar-bulk-import';
 
 export async function importCsvSongs(
   input: unknown
@@ -286,13 +288,14 @@ async function findOrCreateLesson(
 
   if (existing) return { id: existing.id, created: false };
 
+  const { billingStartOn } = await getBillingSettings(teacherId);
   const { data: newLesson, error } = await supabase
     .from('lessons')
     .insert({
       teacher_id: teacherId,
       student_id: studentId,
       scheduled_at: isoDate,
-      status: 'COMPLETED',
+      status: determineLessonStatus(isoDate, billingStartOn),
       title: 'Lesson (imported)',
     })
     .select('id')

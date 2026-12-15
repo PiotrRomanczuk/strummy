@@ -6,8 +6,11 @@ import { redirect } from 'next/navigation';
 import { Settings } from '@/components/settings/Settings';
 import { IntegrationsSection } from '@/components/settings/IntegrationsSection';
 import { SettingsShell, type SettingsTab } from '@/components/settings/Settings.Shell';
+import { rolesOf } from '@/components/settings/settings.helpers';
 import { getTranslations } from 'next-intl/server';
 import { ApiKeyManager } from '@/components/settings/ApiKeyManager';
+import { BillingSettings } from '@/components/settings/billing/BillingSettings';
+import { getBillingSettings, getLessonPackages } from '@/lib/services/billing/billing-queries';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { DELETION_GRACE_PERIOD_DAYS } from '@/lib/auth/account-deletion.constants';
@@ -33,21 +36,13 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
-const roleLabelFrom = (isAdmin: boolean, isTeacher: boolean, isStudent: boolean): string => {
-  const roles: string[] = [];
-  if (isAdmin) roles.push('Admin');
-  if (isTeacher) roles.push('Teacher');
-  if (isStudent) roles.push('Student');
-  return roles.length > 0 ? roles.join(' · ') : 'No role assigned';
-};
-
 export default async function SettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab } = await searchParams;
-  const { user, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/settings');
   }
@@ -82,14 +77,22 @@ export default async function SettingsPage({
   const showIntegrations = isAdmin || isTeacher;
 
   const active: SettingsTab =
-    showIntegrations && (tab === 'integrations' || tab === 'apiKeys') ? tab : 'profile';
+    showIntegrations && (tab === 'integrations' || tab === 'apiKeys' || tab === 'billing')
+      ? tab
+      : 'profile';
+  const billing =
+    active === 'billing'
+      ? await Promise.all([getLessonPackages(profileId), getBillingSettings(profileId)])
+      : null;
   const t = await getTranslations('Settings');
   const sub =
     active === 'integrations'
       ? t('integrationsSub')
       : active === 'apiKeys'
         ? t('apiKeysDescription')
-        : t('pageSubtitle');
+        : active === 'billing'
+          ? t('billingSub')
+          : t('pageSubtitle');
 
   return (
     <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
@@ -101,7 +104,12 @@ export default async function SettingsPage({
             fullName={(data?.full_name as string) ?? null}
             phone={(data?.phone as string) ?? null}
             avatarUrl={(data?.avatar_url as string) ?? null}
-            roleLabel={roleLabelFrom(isAdmin, isTeacher, isStudent)}
+            roles={rolesOf({
+              teacher: isTeacher,
+              admin: isAdmin,
+              student: isStudent,
+              parent: isParent,
+            })}
             deletionScheduledFor={deletionScheduledFor}
           />
         )}
@@ -109,6 +117,7 @@ export default async function SettingsPage({
           <IntegrationsSection isGoogleConnected={Boolean(googleIntegration)} />
         )}
         {active === 'apiKeys' && <ApiKeyManager />}
+        {billing && <BillingSettings packages={billing[0]} settings={billing[1]} />}
       </SettingsShell>
     </div>
   );

@@ -1,53 +1,73 @@
-/**
- * Drafted by local Gemma (gemma3:12b), corrected: mock useLayoutMode, useAIChat
- * and the child layouts; verify it renders the right layout per mode.
- */
-import { render, screen } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { AIAssistant } from '@/components/ai/chat/AIAssistant';
 
-const mockUseLayoutMode = jest.fn();
-jest.mock('@/hooks/useIsWidescreen', () => ({
-  useLayoutMode: () => mockUseLayoutMode(),
-}));
+jest.mock('next/navigation', () => ({ usePathname: () => '/dashboard/ai/chat' }));
 
 const refreshConversations = jest.fn();
+const loadConversation = jest.fn();
+const removeConversation = jest.fn();
+const sendMessage = jest.fn();
+let mockMessages: Array<Record<string, unknown>> = [];
+
 jest.mock('@/components/ai/chat/useAIChat', () => ({
   useAIChat: () => ({
-    messages: [],
+    messages: mockMessages,
     isStreaming: false,
-    conversations: [],
-    currentConversationId: null,
+    conversations: [
+      { id: 'c1', title: 'Plan ćwiczeń dla Ani', updated_at: '2026-12-06T10:00:00Z' },
+      { id: 'c2', title: null, updated_at: '2026-12-04T10:00:00Z' },
+    ],
+    currentConversationId: 'c1',
     isLoadingConversations: false,
-    sendMessage: jest.fn(),
+    sendMessage,
     clearChat: jest.fn(),
-    loadConversation: jest.fn(),
+    loadConversation,
     startNewConversation: jest.fn(),
-    removeConversation: jest.fn(),
+    removeConversation,
     refreshConversations,
   }),
 }));
+jest.mock('@/app/actions/ai-feedback', () => ({ submitAIFeedback: jest.fn() }));
 
-jest.mock('@/components/ai/chat/AIAssistant.Mobile', () => ({
-  AIAssistantMobile: () => <div data-testid="mobile-layout">mobile</div>,
-}));
-jest.mock('@/components/ai/chat/AIAssistant.Desktop', () => ({
-  __esModule: true,
-  default: () => <div data-testid="desktop-layout">desktop</div>,
-}));
-
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockMessages = [{ role: 'system', content: 'Cześć!', timestamp: new Date() }];
+});
 
 describe('AIAssistant', () => {
-  it('renders the mobile layout in mobile mode', () => {
-    mockUseLayoutMode.mockReturnValue('mobile');
-    render(<AIAssistant />);
-    expect(screen.getByTestId('mobile-layout')).toBeInTheDocument();
+  it('shows the tabs with Czat active and refreshes conversations on mount', () => {
+    renderPolish(<AIAssistant />);
+    expect(screen.getByRole('link', { name: 'Czat' })).toHaveAttribute('aria-current', 'page');
+    expect(refreshConversations).toHaveBeenCalled();
   });
 
-  it('refreshes conversations on mount', () => {
-    mockUseLayoutMode.mockReturnValue('mobile');
-    render(<AIAssistant />);
-    expect(refreshConversations).toHaveBeenCalled();
+  it('opens the conversations sheet on a phone and loads a conversation from it', () => {
+    renderPolish(<AIAssistant />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rozmowy' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByText('Rozmowa bez tytułu'));
+    expect(loadConversation).toHaveBeenCalledWith('c2');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('gives the back arrow an accessible name', () => {
+    renderPolish(<AIAssistant />);
+    expect(screen.getByRole('link', { name: 'Wróć do pulpitu' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+  });
+
+  it('resends the last user message from an error bubble', () => {
+    mockMessages = [
+      { role: 'user', content: 'Pytanie', timestamp: new Date() },
+      { role: 'assistant', content: 'Błąd', isError: true, timestamp: new Date() },
+    ];
+    renderPolish(<AIAssistant />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ponów' }));
+    expect(sendMessage).toHaveBeenCalledWith('Pytanie');
   });
 });

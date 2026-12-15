@@ -5,7 +5,7 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(req: NextRequest) {
-  return withApiAuth(req, async ({ roles }) => {
+  return withApiAuth(req, { allowApiKey: true }, async ({ roles }) => {
     try {
       const { searchParams } = new URL(req.url);
       const supabase = await createClient();

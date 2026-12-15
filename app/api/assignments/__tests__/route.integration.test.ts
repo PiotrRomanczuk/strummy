@@ -49,10 +49,7 @@ const SAMPLE_ASSIGNMENT = {
  * Build a basic supabase mock that returns the given data for all
  * non-profile tables and the admin profile for profiles.
  */
-function buildSimpleSupabase(
-  data: unknown = [],
-  error: unknown = null
-) {
+function buildSimpleSupabase(data: unknown = [], error: unknown = null) {
   const qb = createMockQueryBuilder(data, error);
   const pb = createMockQueryBuilder(adminCtx.profile);
   return {
@@ -107,6 +104,7 @@ describe('Assignment CRUD integration', () => {
           if (table === 'profiles') return profileBuilder;
           return assignmentBuilder;
         }),
+        rpc: jest.fn().mockResolvedValue({ data: true, error: null }), // teaches the student
       };
 
       const input = {
@@ -128,6 +126,53 @@ describe('Assignment CRUD integration', () => {
       expect(result).toHaveProperty('assignment');
       // Verify insert was called on the assignments builder
       expect(assignmentBuilder.insert).toHaveBeenCalled();
+    });
+
+    it("teacher A cannot create an assignment for teacher B's student (403)", async () => {
+      const profileBuilder = createMockQueryBuilder({ id: studentCtx.userId, is_student: true });
+      const assignmentBuilder = createMockQueryBuilder(SAMPLE_ASSIGNMENT);
+      const supabase = {
+        from: jest.fn((table: string) =>
+          table === 'profiles' ? profileBuilder : assignmentBuilder
+        ),
+        rpc: jest.fn().mockResolvedValue({ data: false, error: null }),
+      };
+
+      const result = await createAssignmentHandler(
+        supabase as never,
+        teacherCtx.userId,
+        teacherCtx.profileMapped,
+        { title: 'Not yours', teacher_id: teacherCtx.userId, student_id: studentCtx.userId }
+      );
+
+      expect(result.status).toBe(403);
+      expect(result.error).toMatch(/your own students/i);
+      expect(supabase.rpc).toHaveBeenCalledWith('teacher_teaches_student', {
+        _teacher_id: teacherCtx.userId,
+        _student_id: studentCtx.userId,
+      });
+      expect(assignmentBuilder.insert).not.toHaveBeenCalled();
+    });
+
+    it("admin may create an assignment for any teacher's student without the check", async () => {
+      const profileBuilder = createMockQueryBuilder({ id: studentCtx.userId, is_student: true });
+      const assignmentBuilder = createMockQueryBuilder(SAMPLE_ASSIGNMENT);
+      const supabase = {
+        from: jest.fn((table: string) =>
+          table === 'profiles' ? profileBuilder : assignmentBuilder
+        ),
+        rpc: jest.fn().mockResolvedValue({ data: false, error: null }),
+      };
+
+      const result = await createAssignmentHandler(
+        supabase as never,
+        adminCtx.userId,
+        adminCtx.profileMapped,
+        { title: 'Any', teacher_id: teacherCtx.userId, student_id: studentCtx.userId }
+      );
+
+      expect(result.status).toBe(201);
+      expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     it('student cannot create an assignment (403)', async () => {
@@ -246,7 +291,7 @@ describe('Assignment CRUD integration', () => {
       expect(result.data).toEqual({ message: 'Assignment deleted successfully' });
     });
 
-    it('different teacher cannot delete another teacher\'s assignment (403)', async () => {
+    it("different teacher cannot delete another teacher's assignment (403)", async () => {
       const existingAssignment = {
         teacher_id: '00000000-0000-0000-0000-999999999999', // different teacher
       };
@@ -266,9 +311,7 @@ describe('Assignment CRUD integration', () => {
       );
 
       expect(result.status).toBe(403);
-      expect(result.error).toBe(
-        'Only admins and the assignment creator can delete assignments'
-      );
+      expect(result.error).toBe('Only admins and the assignment creator can delete assignments');
     });
   });
 });

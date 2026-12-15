@@ -19,7 +19,7 @@ Where an older doc disagrees with this one, the code wins and this doc follows i
    ├─ proxy.ts        auth gate for /dashboard, CSP + security headers, locale cookie
    ├─ RSC pages       app/dashboard/**  (read via server client)
    ├─ Server Actions  app/actions/*     (writes; 'use server')
-   ├─ Route Handlers  app/api/**        (124 route.ts; withApiAuth / withAuth)
+   ├─ Route Handlers  app/api/**        (130 route.ts; withApiAuth)
    └─ Cron            /api/cron/dispatcher  06:00 UTC daily (vercel.json)
    │  @supabase/ssr (cookie session)         service-role (admin client, server only)
    ▼
@@ -55,15 +55,15 @@ Where an older doc disagrees with this one, the code wins and this doc follows i
 
 ## 3. Runtime topology & environments
 
-| Environment | Trigger                        | App URL                                | Database                                                |
-| ----------- | ------------------------------ | -------------------------------------- | ------------------------------------------------------- |
-| dev         | `npm run dev` on the Mac       | `http://localhost:3000`                | `StrummyDevelopment` via `NEXT_PUBLIC_SUPABASE_LOCAL_*` |
-| preview     | any branch with an **open PR** | per-deployment Vercel URL              | whatever the Vercel env provides (prod stack)           |
-| production  | merge to `main`                | `strummy.online`, `strummy.vercel.app` | `StudentProduction` through the Cloudflare tunnel       |
+| Environment | Trigger                  | App URL                                | Database                                                |
+| ----------- | ------------------------ | -------------------------------------- | ------------------------------------------------------- |
+| dev         | `npm run dev` on the Mac | `http://localhost:3000`                | `StrummyDevelopment` via `NEXT_PUBLIC_SUPABASE_LOCAL_*` |
+| preview     | push to `test`           | per-deployment Vercel URL              | whatever the Vercel env provides                        |
+| production  | merge to `main`          | `strummy.online`, `strummy.vercel.app` | `StudentProduction` through the Cloudflare tunnel       |
 
-- **One branch, one target** since 2026-10-11 (`docs/analysis/2026-10-11-development-process-audit.md`): `main` deploys to production; no `production` branch, release train or tags. `vercel.json`'s `ignoreCommand` only builds `main`, `production` and PR branches; `release-train.yml` and the `release` job in `ci.yml` (still keyed on `refs/heads/production`) are dormant.
+- **One branch, one target** since 2026-10-11 (`docs/analysis/2026-10-11-development-process-audit.md`): `main` deploys to production; no `production` branch, release train or tags. `vercel.json` builds only `main` and `test` (since 2026-11-22; before that `main`, `production` and every PR branch); `release-train.yml` and the `release` job in `ci.yml` were removed on 2026-11-13.
 - **Supabase env groups** (`lib/supabase/config.ts`): `NEXT_PUBLIC_SUPABASE_LOCAL_URL/_ANON_KEY` + `SUPABASE_LOCAL_SERVICE_ROLE_KEY` win when both URL and key are set; otherwise `NEXT_PUBLIC_SUPABASE_REMOTE_*` / `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. `next.config.ts` TCP-probes the local URL at `next dev` start and unsets the local vars if unreachable. The `sb-provider-preference=remote` cookie forces remote per request (`lib/supabase/provider-preference.ts`).
-- **Required env** (`lib/env.ts`, checked in `instrumentation.ts` `register()`): `NEXT_PUBLIC_SENTRY_DSN` always; `CRON_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD` in production. `STUDENT_EMAILS_ENABLED=true` opts students into email; otherwise their notifications stay in-app.
+- **Required env** (`lib/env.ts`, checked in `instrumentation.ts` `register()`): `NEXT_PUBLIC_SENTRY_DSN` always; `CRON_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD` in production. `STUDENT_EMAILS_ENABLED=true` opts students into email; otherwise their notifications stay in-app. `CALCOM_WEBHOOK_SECRET` is needed for the Cal.com booking webhook; without it the route answers 500 and processes nothing.
 - **Crons run on production deployments only.** `vercel.json` defines one cron (Hobby limit): `/api/cron/dispatcher` at `0 6 * * *`, guarded by `verifyCronSecret` (`Authorization: Bearer $CRON_SECRET`).
 - `NEXT_PUBLIC_*` is inlined at build time — changing one needs a redeploy.
 
@@ -116,21 +116,21 @@ scripts/      ci/ database/ e2e-remote/ setup/ testing/ verify/ — invoked only
 
 **Import direction** (enforced by review and `npm run check:structure`): `app → components → hooks → lib → schemas/types`. `lib/` never imports from `app/` or `components/`. Server-only modules declare `import 'server-only'` (`lib/access`, `lib/auth/loadAuthedProfile`). `lib/supabase/server.ts` and `client.ts` are the load-bearing client/server boundary (ADR-0001 context; `structure.md` S1/S3).
 
-| `lib/` area                                                          | Purpose                                                                                                                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supabase/`                                                          | `config` (env selection), `server`, `client`, `admin`, `provider-preference`, `index` (lazy browser singleton)                                                |
-| `auth/`                                                              | `api-auth` (`authenticateRequest`), `withApiAuth`, `with-auth`, `loadAuthedProfile`, `cron-auth`, rate limiter, lockout, disposable-email, test-account guard |
-| `access/`                                                            | `StudentAccess` — `visibleStudentIds()` / `canView()` over the `teacher_students` view                                                                        |
-| `services/`                                                          | business logic and `*-queries.ts` per domain (lessons, assignments, calendar sync, notifications, Spotify, Drive…)                                            |
-| `ai/`                                                                | provider factory, `providers/` (openrouter, openai, ollama, mock, vercel-ai-adapter), `agents/`, `registry/`, rate limiter, queue, streaming analytics        |
-| `email/`                                                             | SMTP client, `templates/` (23 transactional templates), `recipient.ts` (`getDeliverableEmail`, ADR-0002), bounce/retry                                        |
-| `notifications/`                                                     | reminder windows, unsubscribe tokens, notification logger                                                                                                     |
-| `health/`                                                            | service checkers, `cron-registry`, Sentry cron check-ins                                                                                                      |
-| `logger/`                                                            | facade (`logger`, `createLogger`), Pino/console backends, edge logger, request context, redaction                                                             |
-| `observability/`                                                     | `home-ops-log.mjs` — events to the home-ops console                                                                                                           |
-| `database/`, `api/`                                                  | legacy dual-DB routing (`/api/database/status`) and the external REST layer (`/api/external/*`) — few importers                                               |
-| `testing/`                                                           | Jest helpers, mocks, `rls/env.ts` (prod-URL hard refusal)                                                                                                     |
-| `google.ts`, `spotify*.ts`, `storage/`, `music-theory/`, `calendar/` | integration clients and pure helpers                                                                                                                          |
+| `lib/` area                                                          | Purpose                                                                                                                                                                                                     |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/`                                                          | `config` (env selection), `server`, `client`, `admin`, `provider-preference`, `index` (lazy browser singleton)                                                                                              |
+| `auth/`                                                              | `api-auth` (`authenticateRequest`), `withApiAuth`, `loadAuthedProfile`, `with-auth` (no callers), `cron-auth`, rate limiter, lockout, disposable-email, test-account guard                                  |
+| `access/`                                                            | `teachesStudent` (`teacher-student-check.ts`, pre-write gate over `teacher_teaches_student`); `StudentAccess` — `visibleStudentIds()` / `canView()` over the `teacher_students` view (no production caller) |
+| `services/`                                                          | business logic and `*-queries.ts` per domain (lessons, assignments, calendar sync, notifications, Spotify, Drive…)                                                                                          |
+| `ai/`                                                                | provider factory, `providers/` (openrouter, openai, ollama, mock, vercel-ai-adapter), `agents/`, `registry/`, rate limiter, queue, streaming analytics                                                      |
+| `email/`                                                             | SMTP client, `templates/` (23 transactional templates), `recipient.ts` (`getDeliverableEmail`, ADR-0002), bounce/retry                                                                                      |
+| `notifications/`                                                     | reminder windows, unsubscribe tokens, notification logger                                                                                                                                                   |
+| `health/`                                                            | service checkers, `cron-registry`, Sentry cron check-ins                                                                                                                                                    |
+| `logger/`                                                            | facade (`logger`, `createLogger`), Pino/console backends, edge logger, request context, redaction                                                                                                           |
+| `observability/`                                                     | `home-ops-log.mjs` — events to the home-ops console                                                                                                                                                         |
+| `database/`, `api/`                                                  | legacy dual-DB routing (`/api/database/status`) and the external REST layer (`/api/external/*`) — few importers                                                                                             |
+| `testing/`                                                           | Jest helpers, mocks, `rls/env.ts` (prod-URL hard refusal)                                                                                                                                                   |
+| `google.ts`, `spotify*.ts`, `storage/`, `music-theory/`, `calendar/` | integration clients and pure helpers                                                                                                                                                                        |
 
 **Generated types (S4)**: root `database.types.ts` (5 274 lines) is the only schema type source — `npm run db:types` regenerates from the dev stack, `npm run db:types:check` fails CI (`types-drift` job) when stale. Never hand-edit it or add a second copy.
 **Naming**: one convention under `components/` (`PascalCase.tsx`, `Parent.Section.tsx`, `useThing.ts`, `kebab-subject.role.ts`, `index.ts`), enforced by `C6` — see `.claude/rules/code-style.md`.
@@ -140,7 +140,7 @@ scripts/      ci/ database/ e2e-remote/ setup/ testing/ verify/ — invoked only
 - **RLS is the boundary** (ADR-0001). Every table ships with RLS from its first migration; app-side filters are UX, never enforcement, and reviewers must not add them back.
 - **Identity**: `auth.users.id` ≠ `profiles.id` since the July 2026 rebuild. All domain FKs hold **profile ids**; `loadAuthedProfile` exposes `profileId` for exactly this reason. Match on `profiles.user_id` when starting from an auth id.
 - **Roles** are booleans on `profiles` (`is_admin`, `is_teacher`, `is_student`); `is_parent`, `is_development` are Flags, not Roles (`CONTEXT.md`). SQL helpers: `public.is_admin()`, `public.is_teacher()`, `public.is_student()`, `public.current_profile_id()` (`20260728110000_role_helpers_user_id_unfiled.sql`).
-- **Teaches** is derived: `teacher_students` view = teacher/student pairs with ≥1 non-deleted lesson. `StudentAccess` reads it; RLS policies use the same definition.
+- **Teaches** = an active `teacher_student_links` row; the `teacher_students` view and the `teacher_teaches_student()` function expose it and RLS policies use them. Application code asks the database through `teachesStudent` (`lib/access/teacher-student-check.ts`); `StudentAccess` reads the same view but has no production caller.
 - **Student writes go through `SECURITY DEFINER` RPCs** — `student_update_assignment_status`, `student_complete_chord_drill` — never direct `UPDATE`s. Progress history is trigger-owned (`fn_sync_lesson_song_to_repertoire`, `AFTER UPDATE OF current_status`).
 - **Migrations**: `supabase/migrations/YYYYMMDDHHMMSS_short_description.sql`, idempotent DDL (`create table if not exists`, `create or replace function`, `drop policy if exists` before `create`), `public.set_updated_at()` trigger convention. Baseline `00000000000000_baseline.sql`; latest `20261011171500_track_lesson_changes_enum_case.sql`. Apply to dev with `docker exec -i supabase_db_StrummyDevelopment psql … < file` on `uwh`; the file is still committed.
 - **Gates**: `types-drift` (every PR), `migrations-replay` and `db-parity` (self-hosted) in `e2e.yml`; `npm run test:rls` seeds and deletes users, so `lib/testing/rls/env.ts` throws on any production-shaped URL.
@@ -181,12 +181,12 @@ scripts/      ci/ database/ e2e-remote/ setup/ testing/ verify/ — invoked only
 
 **CI** (`.github/workflows/`):
 
-| Workflow                               | Trigger                                   | Jobs                                                                                                                                                                                                        |
-| -------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                               | push/PR to `main`, `production`           | `quality-gates` (lint + tsc, `check:structure:strict`, `test:ci`, `test:integration`, build), `gitleaks`; `knip`, `lighthouse-ci` need label `extended-ci`; `release` only on `production` pushes (dormant) |
-| `e2e.yml`                              | PR, push to `main`/`production`, dispatch | self-hosted on `uwh`: `flows` (every PR), `rls`, `types-drift`, `db-parity`, `migrations-replay`, `bruno`; full `e2e` needs label `e2e` or a risky path                                                     |
-| `auto-merge.yml`                       | PR opened                                 | arms `gh pr merge --auto --squash`                                                                                                                                                                          |
-| `nightly-e2e.yml`, `release-train.yml` | dispatch only                             | not part of the merge path                                                                                                                                                                                  |
+| Workflow          | Trigger                                   | Jobs                                                                                                                                                                                         |
+| ----------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`          | push to `main`, every PR                  | `quality-gates` (lint + tsc, `check:structure:strict`, `test:ci`, `test:integration`, build), `gitleaks`; `knip`, `lighthouse-ci` need label `extended-ci`                                   |
+| `e2e.yml`         | PR, push to `main`, dispatch              | self-hosted on `uwh`: `flows` (every PR), `rls`, `types-drift`, `db-parity`, `migrations-replay`, `bruno`; full `e2e` needs label `e2e` (add it, then push or reopen the PR) or a risky path |
+| `nightly-e2e.yml` | dispatch, by timers on `uwh`              | full suite against dev (`scripts/ops/nightly-e2e/`); not part of the merge path                                                                                                              |
+| `deploy-db.yml`   | push to `main`, hourly fallback, dispatch | migrations to dev, then production; "DB ready for production"                                                                                                                                |
 
 A merge to `main` needs the required checks green (ci `quality-gates`, e2e `flows`/`rls`/`types-drift`); merging **is** the production deploy.
 
@@ -203,9 +203,9 @@ Files: `docs/app-blueprint/adr/`.
 ## 11. Known constraints & gaps
 
 - `proxy.ts` matcher effectively matches only `/` and `/fretboard` (unescaped `.*..*`); dashboard auth gating, CSP and locale cookies do not run on other routes — the comment in `proxy.ts` explains the fix and why it needs its own PR.
-- `app/api/**` sits outside the proxy; every handler must wrap itself in `withApiAuth` / `withAuth` (`C15`, `C16` report on missing try/catch and Zod).
+- `app/api/**` sits outside the proxy; every handler must wrap itself in `withApiAuth` (cron routes use `verifyCronSecret`); `C15`, `C16` report on missing try/catch and Zod.
 - Some app-side ownership checks compare `user.id` (auth id) with profile-id columns, e.g. `app/actions/assignment-status.ts` (`assignment.student_id === user.id`) — harmless for security (RLS/RPC decide) but yields wrong UX errors post-rebuild.
-- Rate limiters (`lib/auth/rate-limiter.ts`, `lib/ai/rate-limiter.ts`) are in-memory `Map`s — per-instance under Fluid compute.
+- Rate limiters differ: `lib/auth/rate-limiter.ts` is database-backed (RPC over `auth_rate_limits`, works across serverless instances); `lib/ai/rate-limiter.ts` is an in-memory `Map`, per-instance under Fluid compute.
 - Single daily cron (Vercel Hobby); reminder windows must stay aligned with `DISPATCHER_CADENCE_HOURS` in `lib/notifications/reminder-window.ts`.
 - `lib/database/` and `lib/api/` (dual-DB routing, external REST) have a handful of importers; see `structure.md` S2 before extending them.
 - Remote (cloud) sessions cannot reach `uwh`; see `docs/remote-dev-db-access.md` for the dev tunnel and `.claude/rules/workflow.md` for the fallback.

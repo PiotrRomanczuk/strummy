@@ -3,6 +3,7 @@
  * Supports both cookie-based session auth and API key bearer tokens
  */
 
+import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hashApiKey } from '@/lib/api-keys';
@@ -13,6 +14,8 @@ export interface AuthResult {
   user: User | null;
   error?: string;
   status: number;
+  /** How a signed-in caller proved who they are; set whenever `user` is. */
+  via?: 'api-key' | 'session';
 }
 
 /**
@@ -46,7 +49,7 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
   // Find active API key with matching hash
   const { data: apiKeyRecord, error } = await adminClient
     .from('api_keys')
-    .select('user_id, is_active')
+    .select('user_id, is_active, expires_at')
     .eq('key_hash', keyHash)
     .eq('is_active', true)
     .single();
@@ -55,6 +58,15 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
     return {
       user: null,
       error: 'Invalid API key',
+      status: 401,
+    };
+  }
+
+  // `expires_at` null means the key never expires.
+  if (apiKeyRecord.expires_at && new Date(apiKeyRecord.expires_at).getTime() <= Date.now()) {
+    return {
+      user: null,
+      error: 'API key expired',
       status: 401,
     };
   }
@@ -89,6 +101,7 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
   return {
     user: userData.user,
     status: 200,
+    via: 'api-key',
   };
 }
 
@@ -112,6 +125,7 @@ async function validateSessionToken(sessionToken: string): Promise<AuthResult> {
   return {
     user: data.user,
     status: 200,
+    via: 'session',
   };
 }
 
@@ -171,6 +185,7 @@ export async function authenticateRequest(request: Request): Promise<AuthResult>
   return {
     user,
     status: 200,
+    via: 'session',
   };
 }
 
