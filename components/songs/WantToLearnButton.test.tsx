@@ -80,6 +80,8 @@ describe('WantToLearnButton', () => {
 
     expect(screen.getByText('In your repertoire')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // #3751: points to the song page, where it can be removed.
+    expect(screen.getByRole('link')).toHaveAttribute('href', `/dashboard/songs/${SONG_ID}`);
   });
 
   it('surfaces the action error and keeps the original affordance', async () => {

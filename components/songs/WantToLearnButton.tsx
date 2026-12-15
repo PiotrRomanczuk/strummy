@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
@@ -61,7 +62,18 @@ export const WantToLearnButton = ({ songId, initial, variant = 'full' }: Props) 
     });
   };
 
-  if (state.kind === 'added-locked') return <InRepertoire label={t('wantToLearnInRepertoire')} />;
+  // The list cannot undo; the song page can (#3751): say so and link there.
+  if (state.kind === 'added-locked')
+    return (
+      <Link
+        href={`/dashboard/songs/${songId}`}
+        title={t('wantToLearnLockedHint')}
+        aria-label={`${t('wantToLearnInRepertoire')}. ${t('wantToLearnLockedHint')}`}
+        className="rounded-sm hover:underline"
+      >
+        <InRepertoire label={t('wantToLearnInRepertoire')} />
+      </Link>
+    );
 
   const isAdded = state.kind === 'added-removable';
   const size = variant === 'compact' ? 'sm' : 'default';

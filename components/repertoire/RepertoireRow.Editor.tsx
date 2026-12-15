@@ -13,7 +13,7 @@ type Props = {
   notes: string;
   onNotesChange: (value: string) => void;
   difficulty: number | '';
-  onDifficultyChange: (value: number) => void;
+  onDifficultyChange: (value: number | '') => void;
   onSave: () => void;
   isPending: boolean;
   /** True after a failed save: a fixed Polish sentence, never the server text. */

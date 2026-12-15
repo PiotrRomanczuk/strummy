@@ -326,7 +326,9 @@ describe('StudentDashboard', () => {
 
       expect(secondary().getByText('Marco assigned')).toBeInTheDocument();
       expect(secondary().getByText('“Wonderwall”')).toBeInTheDocument();
-      expect(secondary().getByText('You mastered')).toBeInTheDocument();
+      // Neutral wording: the teacher may have moved the song (#3751).
+      const activity = within(secondary().getByText('Activity').parentElement as HTMLElement);
+      expect(activity.getByText('Mastered')).toBeInTheDocument();
       expect(secondary().getByText('1h 0m ago')).toBeInTheDocument();
     });
 
