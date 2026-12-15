@@ -50,6 +50,7 @@ export const MonthCalendarGrid = ({
   weekdays,
   showStudent,
   lessonFallback,
+  locale = 'en',
   moreLabel,
 }: {
   month: Date;
@@ -58,6 +59,8 @@ export const MonthCalendarGrid = ({
   weekdays: string[];
   showStudent: boolean;
   lessonFallback: string;
+  /** App locale, for the chips' clock (#3749). */
+  locale?: string;
   moreLabel: (count: number) => string;
 }) => {
   const days = eachDayOfInterval({
@@ -78,6 +81,7 @@ export const MonthCalendarGrid = ({
             now={now}
             showStudent={showStudent}
             lessonFallback={lessonFallback}
+            locale={locale}
             moreLabel={moreLabel}
           />
         ))}
