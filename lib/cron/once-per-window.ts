@@ -56,12 +56,21 @@ async function alreadySent(client: AdminClient, job: string, windowKey: string) 
   return (data ?? []).length > 0;
 }
 
+/** Flatten an outcome into the job-result shape `run-job` inspects (`success`, `skipped`). */
+export function outcomeToJobResult<T>(
+  outcome: OncePerWindowOutcome<T>
+): T | { success: true; skipped: true; reason: string } {
+  return outcome.skipped
+    ? { success: true, skipped: true, reason: outcome.reason }
+    : outcome.result;
+}
+
 export async function runOncePerWindow<T>(
   input: OncePerWindowInput<T>,
   client: AdminClient = createAdminClient()
 ): Promise<OncePerWindowOutcome<T>> {
   const job = `mail:${input.name}`;
-  let run: Awaited<ReturnType<typeof beginCronRun>>;
+  let run: Awaited<ReturnType<typeof beginCronRun>> | null = null;
   try {
     run = await beginCronRun({ job, windowKey: input.windowKey }, client);
     if (!run.acquired) return { skipped: true, reason: 'in_progress' };
@@ -76,7 +85,7 @@ export async function runOncePerWindow<T>(
     log.error('mail history unavailable; sending without the once-per-window guard', error, {
       job,
     });
-    return { skipped: false, result: await input.send() };
+    return sendFailOpen(input, run, client);
   }
 
   try {
@@ -90,6 +99,32 @@ export async function runOncePerWindow<T>(
       { runId: run.runId, status: 'error', startedAt: run.startedAt, error: message },
       client
     );
+    throw error;
+  }
+}
+
+/** History unreadable: send anyway, and close the lock row if we already hold one. */
+async function sendFailOpen<T>(
+  input: OncePerWindowInput<T>,
+  run: Awaited<ReturnType<typeof beginCronRun>> | null,
+  client: AdminClient
+): Promise<OncePerWindowOutcome<T>> {
+  const held = run?.acquired ? run : null;
+  try {
+    const result = await input.send();
+    if (held) {
+      const status = input.isSent(result) ? 'success' : 'error';
+      await finishCronRun({ runId: held.runId, status, startedAt: held.startedAt, result }, client);
+    }
+    return { skipped: false, result };
+  } catch (error) {
+    if (held) {
+      const message = error instanceof Error ? error.message : 'send failed';
+      await finishCronRun(
+        { runId: held.runId, status: 'error', startedAt: held.startedAt, error: message },
+        client
+      );
+    }
     throw error;
   }
 }

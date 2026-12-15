@@ -379,6 +379,20 @@ describe('GET /api/cron/dispatcher', () => {
     expect(checkFailureRate).toHaveBeenCalledTimes(1);
   });
 
+  it('counts a failed daily-report send (success: false) as a failed job, status 500', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-07-21T06:00:00Z'));
+    (sendAdminSongReport as jest.Mock).mockResolvedValue({ success: false, error: 'SMTP down' });
+
+    const res = await GET(makeRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(body.summary.failed).toBe(1);
+    const failedJob = body.jobs.find((j: { name: string }) => j.name === 'daily-report');
+    expect(failedJob.status).toBe('error');
+    expect(failedJob.error).toBe('SMTP down');
+  });
+
   // Cron routes return 200-with-error-payload rather than 500, so a job that
   // fails without throwing used to be aggregated as a success and logged nowhere.
   it('counts a { success: false } body as a failed job', async () => {

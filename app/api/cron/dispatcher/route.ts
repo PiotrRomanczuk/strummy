@@ -54,6 +54,8 @@ import {
   type Job,
 } from '@/lib/cron/run-job';
 
+import { outcomeToJobResult } from '@/lib/cron/once-per-window';
+
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -66,7 +68,7 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     // Daily jobs — always run
     {
       name: 'daily-report',
-      fn: () => sendDailyReportOnce(),
+      fn: async () => outcomeToJobResult(await sendDailyReportOnce()),
     },
     {
       name: 'lesson-reminders',
@@ -152,7 +154,12 @@ function buildWeeklyJobs(authRequest: NextRequest, dayOfWeek: number): Job[] {
     ];
   }
   if (dayOfWeek === 1) {
-    return [{ name: 'weekly-insights', fn: () => sendWeeklyInsightsOnce() }];
+    return [
+      {
+        name: 'weekly-insights',
+        fn: async () => outcomeToJobResult(await sendWeeklyInsightsOnce()),
+      },
+    ];
   }
   return [];
 }
