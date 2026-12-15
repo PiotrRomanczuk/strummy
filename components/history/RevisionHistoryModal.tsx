@@ -64,9 +64,12 @@ const describeChange = (entry: RevisionHistoryEntry, t: Translate): string => {
 export function RevisionHistoryModal({
   history,
   triggerButton,
+  title,
 }: {
   history: RevisionHistoryEntry[];
   triggerButton: React.ReactNode;
+  /** Overrides "Revision history" where only some changes are logged (#3750). */
+  title?: string;
 }) {
   const t = useTranslations('Lessons') as Translate;
   const locale = useLocale();
@@ -82,7 +85,7 @@ export function RevisionHistoryModal({
       >
         <DialogHeader className="flex-row items-center justify-between gap-3">
           <DialogTitle className="font-[family-name:var(--serif)] text-[22px] font-normal">
-            {t('historyTitle')}
+            {title ?? t('historyTitle')}
           </DialogTitle>
           <DialogClose asChild>
             <Button type="button" variant="ghost" size="sm">

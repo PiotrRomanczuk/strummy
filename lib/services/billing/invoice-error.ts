@@ -13,12 +13,15 @@ export type InvoiceErrorCode =
   | 'config'
   /** inFakt issued a document Strummy could not store: check it by hand, never re-issue. */
   | 'orphan_document'
+  /** The create request got no clear answer (timeout, 5xx): a document may exist. Never re-issue blindly. */
+  | 'unknown_document'
   | InfaktErrorKind;
 
 const KNOWN_CODES: readonly InvoiceErrorCode[] = [
   'missing_buyer',
   'config',
   'orphan_document',
+  'unknown_document',
   'unauthorized',
   'not_found',
   'validation',

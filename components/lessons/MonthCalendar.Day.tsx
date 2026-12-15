@@ -17,6 +17,7 @@ type Props = {
   now: Date;
   showStudent: boolean;
   lessonFallback: string;
+  locale?: string;
   moreLabel: (count: number) => string;
 };
 
@@ -29,6 +30,7 @@ export const MonthCalendarDay = ({
   now,
   showStudent,
   lessonFallback,
+  locale = 'en',
   moreLabel,
 }: Props) => {
   const awaiting = (l: LessonRow) => showStudent && isAwaitingConfirmation(l, now);
@@ -58,6 +60,7 @@ export const MonthCalendarDay = ({
             lesson={l}
             showStudent={showStudent}
             lessonFallback={lessonFallback}
+            locale={locale}
             isAwaiting={awaiting(l)}
           />
         ))}

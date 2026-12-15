@@ -171,8 +171,9 @@ test.describe('Teacher isolation in the app', { tag: ['@security', '@cross-role'
       `/dashboard/assignments/${ids.homework}`,
     ]) {
       await page.goto(path);
-      // Design v2 not-found pages say "No such …" instead of a bare 404; either is a refusal.
-      await expect(page.getByText(/404|No such|not found/i).first()).toBeVisible({
+      // Design v2 not-found pages say "No such …" or "That … doesn't exist." instead of a
+      // bare 404; any of them is a refusal.
+      await expect(page.getByText(/404|No such|not found|doesn['’]t exist/i).first()).toBeVisible({
         timeout: 30_000,
       });
       await expect(page.getByText(names.lesson)).toHaveCount(0);

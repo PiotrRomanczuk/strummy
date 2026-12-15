@@ -148,4 +148,13 @@ describe('cancelled lessons', () => {
     expect(nextLessonIndex(lessons, now)).toBe(2);
     expect(nextLessonIndex(lessons.slice(0, 2), now)).toBe(-1);
   });
+
+  it('skips a later lesson already marked completed (#3749)', () => {
+    const now = new Date(2026, 6, 20, 14, 0, 0);
+    const lessons = [
+      mk('COMPLETED', new Date(2026, 6, 20, 20, 0).toISOString()),
+      mk('SCHEDULED', new Date(2026, 6, 20, 21, 0).toISOString()),
+    ];
+    expect(nextLessonIndex(lessons, now)).toBe(1);
+  });
 });

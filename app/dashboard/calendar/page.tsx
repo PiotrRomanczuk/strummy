@@ -8,6 +8,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getLessonsInRange } from '@/lib/services/lessons-queries';
 import { countPendingConflicts } from '@/lib/services/sync-conflict-queries';
 import { CalendarPageAside } from '@/components/lessons/CalendarPage.Aside';
+import { isGoogleConnectOffered } from '@/lib/config/google-connect';
 import { CalendarPageHeader } from '@/components/lessons/CalendarPage.Header';
 import { MonthCalendar } from '@/components/lessons/MonthCalendar';
 
@@ -112,7 +113,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
           >
             <MonthCalendar lessons={lessons} month={month} now={now} showStudent={isStaff} />
             {isStaff && (
-              <CalendarPageAside lessons={lessons} month={month} now={now} {...integrations} />
+              <CalendarPageAside
+                lessons={lessons}
+                month={month}
+                now={now}
+                canConnectGoogle={isGoogleConnectOffered()}
+                {...integrations}
+              />
             )}
           </div>
         </div>
