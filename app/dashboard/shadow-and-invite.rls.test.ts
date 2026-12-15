@@ -250,4 +250,29 @@ describeIfRls('shadow students and invite scope on the real database', () => {
     const { data } = await fx.service.from('profiles').select('id').eq('id', result.userId);
     expect(data).toHaveLength(1);
   });
+
+  it('the RPCs refuse a student and a teacher who does not teach the student', async () => {
+    const { result } = await shadowOfTeacherA('rpc');
+    const calls = [
+      (c: typeof fx.studentA1.client) =>
+        c.rpc('teacher_set_shadow_invite_email', {
+          p_student_id: result.userId,
+          p_email: `${RUN}-rpc-x@${RLS_EMAIL_DOMAIN}`,
+        }),
+      (c: typeof fx.studentA1.client) =>
+        c.rpc('teacher_delete_shadow_student', { p_student_id: result.userId }),
+    ];
+    for (const call of calls) {
+      for (const caller of [fx.studentA1, fx.teacherB]) {
+        const { error } = await call(caller.client);
+        expect(error?.message).toMatch(/not your student/);
+      }
+    }
+    const { data } = await fx.service
+      .from('profiles')
+      .select('id, invite_email')
+      .eq('id', result.userId);
+    expect(data).toEqual([expect.objectContaining({ id: result.userId })]);
+    expect(data?.[0]?.invite_email).not.toContain('rpc-x');
+  });
 });
