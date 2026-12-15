@@ -26,6 +26,17 @@ const eyebrow = (showTeacher: boolean, showStudent: boolean, t: (key: string) =>
       : t('eyebrowYours');
 
 /** Eyebrow by role, H1, count line and (staff only) the two create actions. */
+// The subtitle names the sort actually applied (#3749: a title sort said
+// "newest first").
+const SORT_LABEL_KEYS: Record<string, string> = {
+  newest: 'sortedByNewest',
+  oldest: 'sortedByOldest',
+  title_asc: 'sortedByTitleAsc',
+  title_desc: 'sortedByTitleDesc',
+  status_asc: 'sortedByStatusAsc',
+  status_desc: 'sortedByStatusDesc',
+};
+
 export const LessonsListHeader = async ({
   count,
   canCreate,
@@ -37,7 +48,7 @@ export const LessonsListHeader = async ({
 }: Props) => {
   const t = await getTranslations('Lessons');
   const noun = count === 1 ? t('summaryLesson') : t('summaryLessons');
-  const mode = filters.sort === 'oldest' ? t('sortedByOldest') : t('sortedByNewest');
+  const mode = t(SORT_LABEL_KEYS[filters.sort ?? 'newest'] ?? 'sortedByNewest');
 
   return (
     <div className="mb-4 flex flex-col gap-4">

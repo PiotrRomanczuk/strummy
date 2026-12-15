@@ -168,6 +168,7 @@ describe('ResetPasswordForm', () => {
       await waitFor(() => {
         expect(mockUpdateUser).toHaveBeenCalledWith({
           password: 'newpassword123',
+          data: { password_pending: false },
         });
       });
     });

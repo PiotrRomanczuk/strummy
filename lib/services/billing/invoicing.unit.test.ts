@@ -1,9 +1,10 @@
 /**
  * @jest-environment node
  */
-import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
+import { INFAKT_SANDBOX_URL, type InfaktError } from '@/lib/invoicing';
 
 import { decodeInvoiceError, encodeInvoiceError } from './invoice-error';
+import { mayHaveCreatedDocument } from './invoice-issue';
 import { infaktConfigFromEnv, infaktWebhookSecret, invoicingFromEnv } from './invoicing';
 
 const sandboxEnv = {
@@ -71,5 +72,27 @@ describe('invoice error text', () => {
     });
     expect(decodeInvoiceError(null)).toBeNull();
     expect(encodeInvoiceError('http', 'x'.repeat(600))).toHaveLength(500);
+  });
+});
+
+describe('mayHaveCreatedDocument (#3741)', () => {
+  const failure = (kind: InfaktError['kind'], status: number | null): InfaktError => ({
+    kind,
+    status,
+    message: '',
+    fieldErrors: {},
+    isRetryable: false,
+  });
+
+  it('is true when no clear answer arrived: timeout, 5xx, unreadable success', () => {
+    expect(mayHaveCreatedDocument(failure('network', null))).toBe(true);
+    expect(mayHaveCreatedDocument(failure('http', 502))).toBe(true);
+    expect(mayHaveCreatedDocument(failure('invalid_response', 201))).toBe(true);
+  });
+
+  it('is false for a refusal: nothing was created', () => {
+    expect(mayHaveCreatedDocument(failure('validation', 422))).toBe(false);
+    expect(mayHaveCreatedDocument(failure('unauthorized', 401))).toBe(false);
+    expect(mayHaveCreatedDocument(failure('http', 429))).toBe(false);
   });
 });

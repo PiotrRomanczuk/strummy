@@ -60,7 +60,7 @@ export default async function LessonDetailPage({ params }: PageProps) {
   const canEdit = isAdmin || (isTeacher && lesson.teacherId === profileId);
   const [assignments, continuity, history, songHistory, library, transcript] = await Promise.all([
     getLessonAssignments(id),
-    getLessonContinuity(lesson.studentId, id),
+    getLessonContinuity(lesson.studentId, id, lesson.scheduledAt),
     canEdit ? getLessonHistory(id) : Promise.resolve([]),
     getLessonSongHistory(
       lesson.studentId,

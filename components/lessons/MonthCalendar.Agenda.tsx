@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { LessonRow } from '@/lib/services/lessons-queries';
 import { getStatusEntry } from '@/lib/utils/status-dictionary';
+import { formatLessonClockShort } from './lesson-format.helpers';
 
 const shortDate = (key: string, locale: string): string =>
   new Date(`${key}T12:00:00`).toLocaleDateString(locale, {
@@ -73,8 +74,7 @@ export const MonthCalendarAgenda = async ({
     const text = shortDate(key, dateLocale);
     return key === todayKey ? `${t('agendaToday')} · ${text}` : text;
   };
-  const clock = (iso: string) =>
-    new Date(iso).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+  const clock = (iso: string) => formatLessonClockShort(iso, locale);
   const nameOf = (l: LessonRow) =>
     (showStudent ? (l.studentName ?? l.studentEmail) : l.title) ?? t('lessonFallback');
 
