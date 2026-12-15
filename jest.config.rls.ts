@@ -67,6 +67,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/student-private-note-queries.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/infakt-webhook-event.ts',
@@ -100,6 +101,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // #3744: what stays uncovered is the log line for a failed read.
+    './lib/services/student-private-note-queries.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 85,
+      statements: 85,
     },
     './app/actions/billing-purchases.ts': {
       branches: 80,
