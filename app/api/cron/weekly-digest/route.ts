@@ -13,6 +13,7 @@ import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { isMissingTableError } from '@/lib/services/db-error-helpers';
 import { logger } from '@/lib/logger';
+import { formatDayLabel, formatMediumDate, recipientLocale } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
           id,
           email,
           full_name,
+          locale,
           is_student
         )
       `
@@ -120,16 +122,9 @@ export async function GET(request: Request) {
           .lte('scheduled_at', nextWeekEnd.toISOString())
           .order('scheduled_at', { ascending: true });
 
-        const weekStartFormatted = weekStart.toLocaleDateString('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        });
-        const weekEndFormatted = now.toLocaleDateString('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        });
+        const locale = recipientLocale(pref.profiles?.locale);
+        const weekStartFormatted = formatMediumDate(weekStart, locale);
+        const weekEndFormatted = formatMediumDate(now, locale);
 
         const highlights: string[] = [];
         if (lessons && lessons.length > 0) {
@@ -154,11 +149,7 @@ export async function GET(request: Request) {
             highlights,
             upcomingLessons:
               upcomingLessons?.map((l) => ({
-                date: new Date(l.scheduled_at).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                }),
+                date: formatDayLabel(new Date(l.scheduled_at), locale),
                 title: l.title || 'Guitar Lesson',
               })) || [],
           },

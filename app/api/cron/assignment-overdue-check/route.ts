@@ -23,6 +23,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { formatLongDate, recipientLocale } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
         title,
         due_date,
         student_id,
-        student_profile:profiles!assignments_student_id_fkey(id, email, full_name)
+        student_profile:profiles!assignments_student_id_fkey(id, email, full_name, locale)
       `
       )
       .in('status', ['not_started', 'in_progress'])
@@ -96,12 +97,10 @@ export async function GET(request: Request) {
     for (const assignment of assignments) {
       try {
         const dueDate = new Date(assignment.due_date!);
-        const dueDateFormatted = dueDate.toLocaleDateString('en-US', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
+        const dueDateFormatted = formatLongDate(
+          dueDate,
+          recipientLocale(assignment.student_profile?.locale)
+        );
 
         // Calculate days overdue
         const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
