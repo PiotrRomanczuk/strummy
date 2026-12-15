@@ -1,7 +1,7 @@
 import type { InfaktClient, InfaktError } from '@/lib/invoicing';
 import { createLogger } from '@/lib/logger';
 
-import { recordInvoiceFailure, recordOrphanDocument } from './invoice-claim';
+import { recordInvoiceFailure, recordOrphanDocument, recordUnknownDocument } from './invoice-claim';
 import type { InvoiceDeps } from './invoicing';
 import type { PurchaseRecord } from './invoice-purchase';
 
@@ -11,6 +11,16 @@ type Admin = InvoiceDeps['admin'];
 
 const recordInfaktFailure = (admin: Admin, purchaseId: string, failure: InfaktError) =>
   recordInvoiceFailure(admin, purchaseId, failure.kind, failure.message);
+
+/**
+ * Did inFakt perhaps create the document although the request failed? Yes when
+ * no answer arrived (timeout, broken connection), the answer was a 5xx, or a
+ * success body could not be read. A 4xx is a refusal: nothing was created.
+ */
+export function mayHaveCreatedDocument(failure: InfaktError): boolean {
+  if (failure.kind === 'network' || failure.kind === 'invalid_response') return true;
+  return failure.status !== null && failure.status >= 500;
+}
 
 /** The payer's client id in inFakt, or null before "Dane do faktury" was filled in. */
 async function findBuyerClientId(admin: Admin, payerId: string): Promise<number | null> {
@@ -25,9 +35,9 @@ async function findBuyerClientId(admin: Admin, payerId: string): Promise<number 
 
 /**
  * Issue the purchase's document in inFakt and keep its id and number. Call it
- * only while holding the claim (`claimPurchaseForIssuing`). Every failure
- * leaves the sale untouched and marks only the invoice as `failed`, which
- * releases the claim. Returns the updated record, or null when nothing was stored.
+ * only while holding the claim (`claimPurchaseForIssuing`). A refusal leaves
+ * the sale untouched and marks only the invoice as `failed`, which releases the
+ * claim; an unclear answer keeps the claim (`recordUnknownDocument`). Returns the updated record, or null when nothing was stored.
  */
 export async function issuePurchaseDocument(
   admin: Admin,
@@ -47,6 +57,19 @@ export async function issuePurchaseDocument(
     ...(purchase.due_on ? { paymentDueOn: purchase.due_on } : {}),
   });
   if (!issued.ok) {
+    if (mayHaveCreatedDocument(issued.error)) {
+      log.warn('inFakt gave no clear answer to a create; holding the sale', {
+        purchaseId: purchase.id,
+        kind: issued.error.kind,
+        status: issued.error.status,
+      });
+      await recordUnknownDocument(
+        admin,
+        purchase.id,
+        issued.error.status === null ? issued.error.kind : `HTTP ${issued.error.status}`
+      );
+      return null;
+    }
     await recordInfaktFailure(admin, purchase.id, issued.error);
     return null;
   }
