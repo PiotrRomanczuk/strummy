@@ -18,6 +18,7 @@ export const ADDRESS_SIGNAL =
 export const GUARD_NAMES = [
   'assertNotProductionUrl', // lib/testing/rls/env.ts
   'readRlsEnv', // lib/testing/rls/env.ts: resolves the address and calls assertNotProductionUrl
+  'readRlsDbUrl', // lib/testing/rls/catalog.ts: reads RLS_TEST_DB_URL and calls isProductionUrl
   'assertNotProduction', // tests/helpers/prod-guard.ts
   'isProductionUrl', // tests/helpers/prod-guard.ts
   'require_non_production_target', // scripts/database/prod-guard.sh
@@ -26,8 +27,10 @@ export const GUARD_NAMES = [
 
 export const ADDRESS_CONSUMERS: readonly string[] = [
   'lib/testing/rls/__tests__/calcom-webhook.rls.test.ts',
+  'lib/testing/rls/__tests__/default-privileges.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-sync.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-webhook.rls.test.ts',
+  'lib/testing/rls/catalog.ts',
   'lib/testing/rls/env.ts',
   'lib/testing/rls/next-request.ts',
   'playwright.config.ts',
