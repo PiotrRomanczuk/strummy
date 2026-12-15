@@ -286,3 +286,16 @@ describe('DataList header with a client-side sort', () => {
     expect(onSort).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('DataListTitle', () => {
+  it('cuts to one line by default and wraps when asked (#3753)', () => {
+    render(
+      <>
+        <DataListTitle>Short</DataListTitle>
+        <DataListTitle isWrapped>A package name long enough to matter</DataListTitle>
+      </>
+    );
+    expect(screen.getByText('Short')).toHaveClass('truncate');
+    expect(screen.getByText('A package name long enough to matter')).not.toHaveClass('truncate');
+  });
+});

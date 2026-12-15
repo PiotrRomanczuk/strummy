@@ -276,17 +276,24 @@ export const DataListActionCell = ({
 );
 
 /** Title cell — the one every list has, styled identically everywhere. */
-export const DataListTitle = ({ children }: { children: ReactNode }) => (
+/**
+ * Primary cell text, cut to one line by default. `isWrapped` lets it wrap
+ * instead, where the full text matters more than an even row (#3753: a
+ * student could not read the name of the package they were asked to pay).
+ */
+export const DataListTitle = ({
+  children,
+  isWrapped = false,
+}: {
+  children: ReactNode;
+  isWrapped?: boolean;
+}) => (
   <div
-    style={{
-      fontFamily: 'var(--serif)',
-      fontStyle: 'italic',
-      fontSize: 15,
-      color: 'var(--ink)',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-    }}
+    className={
+      isWrapped
+        ? 'break-words font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]'
+        : 'truncate font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]'
+    }
   >
     {children}
   </div>

@@ -65,7 +65,7 @@ const DUE_COLUMNS: DueColumn[] = [
     labelKey: 'familyColPackage',
     width: '1fr',
     cell: ({ purchase, t }) => (
-      <DataListTitle>
+      <DataListTitle isWrapped>
         {purchase.description} · {t('packageLessons', { count: purchase.lessonCount })}
       </DataListTitle>
     ),
