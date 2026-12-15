@@ -124,8 +124,9 @@ export const UserEditFormAccount = ({
               </Select>
             </StudentField>
           )}
+          {/* A group, not a <label>: the switch has its own label inside (#1574 review). */}
           {canManageAccount && (
-            <StudentField label={t('accountLabel')}>
+            <StudentField label={t('accountLabel')} isGroup>
               <Label className="min-h-11 cursor-pointer gap-2.5 font-normal leading-normal md:min-h-[38px]">
                 <Switch
                   checked={isActive}
