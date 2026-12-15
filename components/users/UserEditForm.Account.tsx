@@ -98,7 +98,7 @@ export const UserEditFormAccount = ({
       </div>
       <div className="flex flex-col gap-4">
         {canManageAccount && (
-          <StudentField label={t('accountRolesLabel')} hint={t('accountRolesHint')}>
+          <StudentField label={t('accountRolesLabel')} hint={t('accountRolesHint')} isGroup>
             <div className="flex flex-wrap gap-x-6 gap-y-1">
               <RoleCheckbox label={tRoles('admin')} checked={isAdmin} onChange={onIsAdmin} />
               <RoleCheckbox label={tRoles('teacher')} checked={isTeacher} onChange={onIsTeacher} />
