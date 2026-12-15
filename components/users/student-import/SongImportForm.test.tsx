@@ -92,7 +92,7 @@ describe('SongImportForm', () => {
     jest.mocked(importCsvSongs).mockResolvedValue(answer);
     renderForm();
     type('Wonderwall, 22.01.2026\nBlackbird');
-    fireEvent.click(screen.getByRole('button', { name: 'Import 2 songs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
     expect(await screen.findByText('✓ Import finished')).toBeInTheDocument();
     expect(importCsvSongs).toHaveBeenCalledWith(expect.objectContaining({ validateOnly: false }));
     expect(screen.getByText('Lessons')).toBeInTheDocument();
@@ -110,13 +110,16 @@ describe('SongImportForm', () => {
     jest.mocked(importCsvSongs).mockResolvedValue({ success: false, error: 'Unauthorized' });
     renderForm();
     type('Blackbird');
-    fireEvent.click(screen.getByRole('button', { name: 'Import 1 song' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 1 song' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         'The import failed: Unauthorized. Nothing was saved.'
       )
     );
     expect(screen.getByRole('textbox')).toHaveValue('Blackbird');
-    expect(screen.getByRole('button', { name: 'Import 1 song' })).toBeEnabled();
+    // The alert renders before the transition clears the running state: wait for the button.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Import 1 song' })).toBeEnabled()
+    );
   });
 });
