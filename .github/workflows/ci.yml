@@ -151,6 +151,13 @@ jobs:
         id: structure
         run: npm run check:structure:strict
 
+      # Cost guard (#3059): every runs-on must be a standard x64 Linux runner
+      # or a self-hosted label set. Larger runners are billed even on a public
+      # repo; why the rest is refused: scripts/ci/check-workflow-runners.mjs.
+      - name: Workflow runners are free
+        id: runners
+        run: npm run check:workflow-runners
+
       # Warnings never fail `npm run lint`, so their count is held here
       # (structure.md S9, #1218): any rule with more warnings than
       # scripts/ci/.lint-baseline.json fails the job. Reuses the .eslintcache
@@ -160,6 +167,22 @@ jobs:
       - name: Lint warning ratchet
         id: lint_ratchet
         run: npm run check:lint-baseline
+
+      # Backend gates (#3034): every scripts/ci/gates/*.gate.mjs counts one
+      # kind of violation (first: test files that mock the Supabase client) and
+      # its <id>.baseline.json may never grow. Fixed some? Lower the baselines
+      # with `npm run check:gates -- --update-baseline` (it refuses to raise).
+      - name: Backend gates ratchet
+        id: gates_ratchet
+        run: npm run check:gates
+
+      # Duplicate code (#3040): jscpd counts clones of >= 50 tokens in app/
+      # components/ lib/ hooks/ (.jscpd.json); the clone count and the duplicated
+      # lines in scripts/ci/.jscpd-baseline.json may never grow. Fixed some?
+      # `npm run check:duplication -- --update-baseline` (it refuses to raise).
+      - name: Duplicate code ratchet
+        id: duplication
+        run: npm run check:duplication
 
       # Do NOT add --testPathIgnorePatterns: the Jest CLI flag REPLACES the config
       # array rather than merging, which would wipe the quarantine list in
@@ -180,6 +203,18 @@ jobs:
         env:
           CI: true
           SKIP_DB_TESTS: true
+
+      # Changed backend files (lib/, app/actions/) need >= 90% line
+      # coverage, so new untested code cannot hide in the global average
+      # (#3038). Files covered only by an RLS suite (a different job) go in
+      # scripts/ci/.changed-coverage-exceptions.json with the reason. Base ref
+      # is fetched explicitly: checkout of a PR does not create origin/<base>.
+      - name: Changed backend files coverage
+        id: changed_coverage
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          npm run check:changed-coverage -- --base "origin/${{ github.base_ref }}"
 
       - name: Integration tests
         id: integration
@@ -220,8 +255,12 @@ jobs:
             echo "|---|---|"
             echo "| Lint + type check | $(fmt '${{ steps.checks.outcome }}') |"
             echo "| Structure check | $(fmt '${{ steps.structure.outcome }}') |"
+            echo "| Duplicate code ratchet | $(fmt '${{ steps.duplication.outcome }}') |"
+            echo "| Workflow runners | $(fmt '${{ steps.runners.outcome }}') |"
             echo "| Lint warning ratchet | $(fmt '${{ steps.lint_ratchet.outcome }}') |"
+            echo "| Backend gates ratchet | $(fmt '${{ steps.gates_ratchet.outcome }}') |"
             echo "| Unit + coverage | $(fmt '${{ steps.unit.outcome }}') |"
+            echo "| Changed backend files coverage | $(fmt '${{ steps.changed_coverage.outcome }}') |"
             echo "| Integration | $(fmt '${{ steps.integration.outcome }}') |"
             echo "| Build | $(fmt '${{ steps.build.outcome }}') |"
           } >> "$GITHUB_STEP_SUMMARY"

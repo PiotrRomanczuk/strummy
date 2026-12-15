@@ -20,7 +20,7 @@ const RequestSchema = z.object({
  * Requires teacher or admin role.
  */
 export async function POST(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     try {
       if (
         !validateMutationPermission({

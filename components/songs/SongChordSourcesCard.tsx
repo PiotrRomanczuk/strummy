@@ -4,6 +4,8 @@ import { getTranslations } from 'next-intl/server';
 import { getSongChordReview } from '@/lib/services/song-chord-review-queries';
 import type { SongChordReview } from '@/schemas/SongChordReviewSchema';
 
+import { Button } from '@/components/ui/button';
+
 import { Card, CardHeader } from './SongPrimitives';
 import { ChordSourcesDifference } from './SongChordSourcesCard.Difference';
 
@@ -25,6 +27,7 @@ export const SongChordSourcesCard = async ({ songId }: Props) => {
   if (!review?.reference || !SHOWN_STATUSES.has(review.status)) return null;
 
   const t = await getTranslations('Songs');
+  const d = await getTranslations('Songs.detailPage');
   const differences = review.differences ?? [];
   const isCapoHint = !!review.capo_hint && review.capo_matches === false;
 
@@ -62,12 +65,14 @@ export const SongChordSourcesCard = async ({ songId }: Props) => {
           <p>{t('chordSourcesKey', { key: keyLabel(review.sounding_key) })}</p>
         )}
 
-        <Link
-          href={`/dashboard/songs/${songId}/edit`}
-          className="ui-tap self-start text-xs font-medium text-[var(--ink)] underline underline-offset-2"
-        >
-          {t('chordSourcesEdit')}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/dashboard/songs/${songId}/card`}>{d('chordSourcesOpenCard')}</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href={`/dashboard/songs/${songId}/edit`}>{d('chordSourcesEditChords')}</Link>
+          </Button>
+        </div>
       </div>
     </Card>
   );

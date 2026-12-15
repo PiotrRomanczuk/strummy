@@ -34,12 +34,14 @@ function Pair({
   const isOff = mark !== null && mark !== 'ok';
   return (
     <>
-      <div className="flex justify-between gap-2 font-mono md:block md:text-right">
+      <div
+        className={`flex justify-between gap-2 font-mono md:block md:text-right ${isOff ? '' : 'max-md:hidden'}`}
+      >
         <span className="font-sans text-[12px] text-[var(--ink-3)] md:hidden">{label}</span>
         {entered}
       </div>
       <div
-        className={`flex items-center justify-end gap-1 font-mono ${isOff ? 'font-medium' : ''}`}
+        className={`flex items-center justify-end gap-1 font-mono ${isOff ? 'font-medium' : 'max-md:hidden'}`}
       >
         {measured === null ? (
           <span className="text-[var(--ink-5)]">–</span>
@@ -105,7 +107,7 @@ export async function RepertoireStatsSongRow({ song, params }: Props) {
         href={statsHref(params, { compare: toggleId(params.compare, song.id, MAX_COMPARE) })}
         scroll={false}
         aria-label={t(isCompared ? 'songs.uncompare' : 'songs.compare', { title: song.title })}
-        className={`grid size-4 place-items-center rounded border-[1.5px] ${isCompared ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--ink-5)] bg-[var(--card)]'}`}
+        className={`relative grid size-4 place-items-center rounded border-[1.5px] after:absolute after:-inset-3.5 after:content-[''] ${isCompared ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--ink-5)] bg-[var(--card)]'}`}
       >
         {isCompared && <Check aria-hidden className="size-3" strokeWidth={3} />}
       </Link>
@@ -137,7 +139,25 @@ export async function RepertoireStatsSongRow({ song, params }: Props) {
           />
         ))}
       </div>
-      <div className="col-span-3 flex items-center justify-between gap-1 font-mono md:col-span-1 md:justify-end">
+      <div className="col-span-3 flex gap-2 md:hidden">
+        <Link
+          href={statsHref(params, { compare: toggleId(params.compare, song.id, MAX_COMPARE) })}
+          scroll={false}
+          aria-pressed={isCompared}
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[var(--rule)] text-[13px] text-[var(--ink-2)]"
+        >
+          {t(isCompared ? 'songs.cardUncompare' : 'songs.cardCompare')}
+        </Link>
+        <Link
+          href={`/dashboard/songs/${song.id}/edit`}
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg text-[13px] text-[var(--ink-2)]"
+        >
+          {t('editSong')}
+        </Link>
+      </div>
+      <div
+        className={`col-span-3 items-center justify-between gap-1 font-mono md:col-span-1 md:flex md:justify-end ${marks.chords !== 'ok' && share !== null ? 'flex' : 'max-md:hidden'}`}
+      >
         <span className="font-sans text-[12px] text-[var(--ink-3)] md:hidden">
           {t('field.chords')}
         </span>

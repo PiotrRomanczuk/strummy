@@ -55,10 +55,9 @@ test.describe('Landing Page Content', { tag: ['@smoke', '@prod-safe'] }, () => {
   });
 
   test('header nav links to marketing sections and auth CTAs are correct', async ({ page }) => {
-    // The nav is a <div class="ui-land-nav"> wrapping a <nav>, not a
-    // <header>. Scope to it so the footer's repeated links don't make these
+    // Scope to the nav bar so the footer's repeated links don't make these
     // locators match twice (strict-mode violation).
-    const header = page.locator('.ui-land-nav');
+    const header = page.getByTestId('landing-nav');
 
     await expect(header.getByRole('link', { name: 'Features' })).toHaveAttribute(
       'href',
@@ -89,7 +88,7 @@ test.describe('Landing Page Content', { tag: ['@smoke', '@prod-safe'] }, () => {
     // The nav is the contract: an anchor pointing at a removed section is a
     // dead link that no individual section test would catch.
     const hrefs = await page
-      .locator('.ui-land-nav a[href^="#"]')
+      .locator('[data-testid="landing-nav"] a[href^="#"]')
       .evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
 
     expect(hrefs.length, 'nav should have on-page anchors').toBeGreaterThan(0);

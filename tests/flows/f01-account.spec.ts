@@ -7,6 +7,8 @@ import {
 } from '../helpers/mailpit';
 import { adminClient, teacherEmail } from '../helpers/seed-ids';
 
+/** Subject of the password mail: English template or the Polish "Ustaw hasło do Strummy". */
+const RESET_SUBJECT = /reset|password|hasło/i;
 const RUN = Date.now();
 // Not "E2E …": the global teardown deletes those by name mid-run (see F02).
 const NEW_TEACHER_EMAIL = `flow.teacher.${RUN}@dev.local`;
@@ -50,11 +52,16 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
     await page.getByLabel('Email').fill(teacherEmail());
     await page.getByRole('button', { name: 'Send reset link' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Check your inbox.', { timeout: 15_000 });
-    await expect(page.getByRole('status')).toContainText(teacherEmail());
+    await expect(page.getByTestId('forgot-sent')).toContainText('Check your inbox.', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('forgot-sent')).toContainText(teacherEmail());
 
-    const mail = await waitForEmail(teacherEmail(), 20_000, requestedAt - 2_000, /reset|password/i);
-    expect(mail.Subject).toMatch(/reset|password/i);
+    // Subject "Ustaw hasło do Strummy" since 2026-12-06 (#2712); the old English
+    // one stays accepted until each stack is rebuilt from config.toml.
+    const subject = RESET_SUBJECT;
+    const mail = await waitForEmail(teacherEmail(), 20_000, requestedAt - 2_000, subject);
+    expect(mail.Subject).toMatch(subject);
     const { html, text } = await fetchMessageBody(mail.ID);
     const link = extractFirstLink(text || html);
     expect(link, 'the reset email carries a link').toMatch(/^https?:\/\//);
@@ -93,11 +100,12 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await page.goto('/forgot-password');
       await page.getByLabel('Email').fill(RESET_EMAIL);
       await page.getByRole('button', { name: 'Send reset link' }).click();
-      await expect(page.getByRole('status')).toContainText('Check your inbox.', {
+      // By test id: the Next dev indicator is a second role=status on the page.
+      await expect(page.getByTestId('forgot-sent')).toContainText('Check your inbox.', {
         timeout: 15_000,
       });
 
-      const mail = await waitForEmail(RESET_EMAIL, 20_000, requestedAt - 2_000, /reset|password/i);
+      const mail = await waitForEmail(RESET_EMAIL, 20_000, requestedAt - 2_000, RESET_SUBJECT);
       const { html, text } = await fetchMessageBody(mail.ID);
       const link = extractVerifyLink(text || html);
       expect(link, 'the reset email carries a verify link').not.toBeNull();
@@ -193,8 +201,8 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await next.click();
       await page.getByLabel('Your name').fill(`Flow Teacher ${RUN}`);
       await next.click();
+      // Studio is the last question step: its button is "Finish setup".
       await page.getByLabel('Studio name').fill(`Flow Studio ${RUN}`);
-      await next.click();
       await expect(page.getByLabel('Student emails')).toHaveCount(0);
       await page.getByRole('button', { name: /Finish setup/ }).click();
       const db = adminClient();

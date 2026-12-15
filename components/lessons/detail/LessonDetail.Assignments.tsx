@@ -1,15 +1,16 @@
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
+import { DesignCard, DesignCardHeader } from '@/components/shared/DesignCard';
+import { cn } from '@/lib/utils';
 import type { LessonAssignment } from '@/lib/services/lesson-detail-queries';
 
-import { Plus } from 'lucide-react';
-
-import { Card, CardHeader, formatShortDate } from './LessonDetailPrimitives';
+import { formatLessonShortDate } from '../lesson-format.helpers';
 import { LessonQuickAssignAll } from './LessonDetail.QuickAssignAll';
-import { lessonGhostButton } from './lesson-detail.styles';
 
-/** "+ Add" to a new assignment for this lesson's student (desktop card and phone section). */
+const ADD_LINK = 'text-[12.5px] text-[var(--gold-ink)] hover:underline max-md:py-3';
+
+/** "+ Dodaj": new assignment for this lesson's student (desktop card and phone section). */
 export const LessonAddAssignmentLink = async ({ studentId }: { studentId?: string }) => {
   const t = await getTranslations('Lessons');
   return (
@@ -21,65 +22,42 @@ export const LessonAddAssignmentLink = async ({ studentId }: { studentId?: strin
           ? `/dashboard/assignments/new?studentId=${encodeURIComponent(studentId)}`
           : '/dashboard/assignments/new'
       }
-      className="ui-tap"
-      style={lessonGhostButton}
+      className={ADD_LINK}
     >
-      <Plus size={11} strokeWidth={1.8} aria-hidden="true" /> {t('addShort')}
+      {t('addLink')}
     </Link>
   );
 };
 
-const AssignmentEntry = async ({ item, isFirst }: { item: LessonAssignment; isFirst: boolean }) => {
+const AssignmentEntry = async ({ item }: { item: LessonAssignment }) => {
   const t = await getTranslations('Lessons');
+  const locale = await getLocale();
   const isDone = item.status === 'completed';
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 10,
-        padding: '10px 0',
-        borderTop: isFirst ? '1px solid var(--rule)' : 'none',
-        borderBottom: '1px solid var(--rule)',
-      }}
-    >
-      <div
-        style={{
-          width: 16,
-          height: 16,
-          marginTop: 2,
-          borderRadius: 4,
-          border: '1.5px solid var(--rule)',
-          background: isDone ? 'var(--success)' : 'var(--card)',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center',
-          fontSize: 11,
-          flex: '0 0 16px',
-        }}
-        aria-hidden
+    <div className="flex items-start gap-3 border-t border-[var(--rule-2)] px-6 py-3 text-[13.5px]">
+      <span
+        className={cn(
+          'mt-0.5 grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-[var(--rule)] text-[11px]',
+          isDone ? 'bg-[var(--success)] text-[var(--card)]' : 'bg-[var(--card)]'
+        )}
+        aria-hidden="true"
       >
         {isDone ? '✓' : ''}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      </span>
+      <div className="min-w-0 flex-1">
         <Link
           href={`/dashboard/assignments/${item.id}`}
-          className="max-md:py-3"
-          style={{
-            fontSize: 13,
-            lineHeight: 1.4,
-            textDecoration: isDone ? 'line-through' : 'none',
-            color: isDone ? 'var(--ink-4)' : 'var(--ink-2)',
-            display: 'block',
-          }}
+          className={cn(
+            'block leading-[1.4] hover:underline max-md:py-3',
+            isDone ? 'text-[var(--ink-4)] line-through' : 'text-[var(--gold-ink)]'
+          )}
         >
           {item.title}
+          {isDone && <span className="sr-only"> ({t('assignmentCompleted')})</span>}
         </Link>
         {item.dueDate && (
-          <div
-            style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)', marginTop: 2 }}
-          >
-            {t('dueDate', { date: formatShortDate(item.dueDate) })}
+          <div className="mt-0.5 text-[12px] text-[var(--ink-3)]">
+            {t('dueDate', { date: formatLessonShortDate(item.dueDate, locale) })}
           </div>
         )}
       </div>
@@ -87,6 +65,7 @@ const AssignmentEntry = async ({ item, isFirst }: { item: LessonAssignment; isFi
   );
 };
 
+/** "Zadania · n": homework of this lesson, add link, quick-assign of its songs. */
 export const LessonAssignmentsCard = async ({
   assignments,
   canEdit,
@@ -102,47 +81,26 @@ export const LessonAssignmentsCard = async ({
   songs?: { id: string; title: string }[];
 }) => {
   const t = await getTranslations('Lessons');
+  const canQuickAssign = canEdit && lessonId && studentId && songs.length > 0;
   return (
-    <Card>
-      <CardHeader
+    <DesignCard testId="lesson-assignments-card">
+      <DesignCardHeader
         eyebrow={t('homeworkEyebrow')}
-        title={
-          <>
-            {t('assignmentsHeading')}{' '}
-            <span style={{ color: 'var(--ink-4)', fontSize: 14, fontWeight: 400 }}>
-              · {assignments.length}
-            </span>
-          </>
-        }
+        title={t('assignmentsTitle', { count: assignments.length })}
         action={canEdit ? <LessonAddAssignmentLink studentId={studentId} /> : undefined}
       />
-      <div style={{ padding: '0 24px 22px' }}>
-        {canEdit && lessonId && studentId && songs.length > 0 && (
-          <LessonQuickAssignAll
-            lessonId={lessonId}
-            studentId={studentId}
-            songs={songs}
-            hasRows={assignments.length > 0}
-          />
-        )}
-        {assignments.length === 0 ? (
-          <div
-            style={{
-              padding: '14px 0',
-              color: 'var(--ink-4)',
-              fontSize: 13,
-              fontStyle: 'italic',
-              fontFamily: 'var(--serif)',
-            }}
-          >
-            {t('noHomework')}
-          </div>
-        ) : (
-          assignments.map((item, i) => (
-            <AssignmentEntry key={item.id} item={item} isFirst={i === 0} />
-          ))
-        )}
-      </div>
-    </Card>
+      {assignments.length === 0 ? (
+        <p className="m-0 border-t border-[var(--rule-2)] px-6 py-3 text-[13px] text-[var(--ink-3)]">
+          {t('noHomework')}
+        </p>
+      ) : (
+        assignments.map((item) => <AssignmentEntry key={item.id} item={item} />)
+      )}
+      {canQuickAssign ? (
+        <LessonQuickAssignAll lessonId={lessonId} studentId={studentId} songs={songs} />
+      ) : (
+        <div className="h-3" />
+      )}
+    </DesignCard>
   );
 };

@@ -1,15 +1,15 @@
-import Link from 'next/link';
+import { InfoIcon } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { LAB_PATH } from '@/components/lab/lab.helpers';
 import { firstGuitarTrack } from '@/components/lab/tabs/lab-tabs.helpers';
 import { LabTabDetails } from '@/components/lab/tabs/LabTabDetails';
+import { LabTabHeader } from '@/components/lab/tabs/LabTabHeader';
 import { TabViewer } from '@/components/lab/tab-viewer/TabViewer';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { requireLabAdmin } from '@/lib/private-data/access';
 import { getTab, getTabDetail } from '@/lib/private-data/tabs';
-
-export const metadata = { title: 'Lab · tab' };
 
 const VIEWER_LABELS = [
   'play',
@@ -24,9 +24,16 @@ const VIEWER_LABELS = [
   'loading',
   'playerLoading',
   'error',
+  'errorHint',
 ] as const;
 
 type PageProps = { params: Promise<{ sha1: string }> };
+
+export async function generateMetadata({ params }: PageProps) {
+  const { sha1 } = await params;
+  const t = await getTranslations('Lab.tabs');
+  return { title: getTab(sha1)?.title || t('title') };
+}
 
 /** One tab: alphaTab score with playback, and everything the file says about itself. */
 export default async function LabTabPage({ params }: PageProps) {
@@ -44,26 +51,20 @@ export default async function LabTabPage({ params }: PageProps) {
   >;
 
   return (
-    <div className="container mx-auto space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <Link href={`${LAB_PATH}/tabs`} className="text-sm text-muted-foreground underline-offset-2 hover:underline">
-          ← {t('back')}
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{tab.title || '—'}</h1>
-        <p className="text-muted-foreground">{tab.artist}</p>
-        <a href={fileUrl} download={tab.path.split('/').pop()} className="text-sm underline underline-offset-2">
-          {t('download')}
-        </a>
-      </header>
+    <div className="container mx-auto space-y-6 px-4 py-8 max-md:pb-36">
+      <LabTabHeader tab={tab} fileUrl={fileUrl} />
       {tab.parse === 'ok' ? (
         <TabViewer
           fileUrl={fileUrl}
           assetsUrl="/api/admin/lab/alphatab"
           initialTrack={firstGuitarTrack(detail?.tracks ?? [])}
-          labels={labels}
+          labels={{ ...labels, download: t('download') }}
         />
       ) : (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">{t('oldFormat')}</p>
+        <Alert role="status">
+          <InfoIcon />
+          <AlertDescription>{t('oldFormat')}</AlertDescription>
+        </Alert>
       )}
       <LabTabDetails tab={tab} detail={detail} />
     </div>

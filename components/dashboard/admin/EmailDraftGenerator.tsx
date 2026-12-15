@@ -2,8 +2,21 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Mail } from 'lucide-react';
+import { generateEmailDraftStream } from '@/app/actions/ai';
+import { AIResultFrame } from '@/components/ai/AIResultFrame';
+import { AIStreamingStatus } from '@/components/ai/AIStreamingStatus';
+import { AIToolCard } from '@/components/ai/AIToolCard';
+import { AIStudentSelect, type AIStudent } from '@/components/dashboard/admin/AIStudentSelect';
+import {
+  EMPTY_EMAIL_FIELDS,
+  EmailDraftFields,
+  type EmailFieldValues,
+  type EmailType,
+} from '@/components/dashboard/admin/EmailDraftGenerator.Fields';
+import { AIAssistButton } from '@/components/lessons/shared/AIAssistButton';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -11,15 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Mail, Copy, Check, Send } from 'lucide-react';
-import { generateEmailDraftStream } from '@/app/actions/ai';
 import { useAIStream } from '@/hooks/useAIStream';
-import { AIAssistButton } from '@/components/lessons/shared/AIAssistButton';
-import { AIStreamingStatus } from '@/components/ai';
 import { logger } from '@/lib/logger';
 
 const EMAIL_TYPE_LABEL_KEYS = {
@@ -29,299 +34,152 @@ const EMAIL_TYPE_LABEL_KEYS = {
   milestone_celebration: 'emailTypeMilestoneCelebration',
 } as const;
 
-type EmailType = keyof typeof EMAIL_TYPE_LABEL_KEYS;
-
-interface Student {
-  id: string;
-  full_name: string | null;
-  email: string;
-}
-
-interface Props {
-  students: Student[];
-}
-
-export function EmailDraftGenerator({ students }: Props) {
+export function EmailDraftGenerator({ students }: { students: AIStudent[] }) {
   const t = useTranslations('AI');
-  const [selectedStudent, setSelectedStudent] = useState<string>('');
+  const [selectedStudent, setSelectedStudent] = useState('');
   const [templateType, setTemplateType] = useState<EmailType>('lesson_reminder');
+  const [fields, setFields] = useState<EmailFieldValues>(EMPTY_EMAIL_FIELDS);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [copied, setCopied] = useState(false);
 
-  // Context fields for different template types
-  const [lessonDate, setLessonDate] = useState('');
-  const [lessonTime, setLessonTime] = useState('');
-  const [practiceSongs, setPracticeSongs] = useState('');
-  const [amount, setAmount] = useState('');
-  const [achievement, setAchievement] = useState('');
-
-  // Streaming action wrapper
-  const streamAction = useCallback(async function* (
-    params: Record<string, unknown>,
-    _signal?: AbortSignal
-  ) {
+  const streamAction = useCallback(async function* (params: Record<string, unknown>) {
     yield* await generateEmailDraftStream(params as Parameters<typeof generateEmailDraftStream>[0]);
   }, []);
 
-  // AI streaming hook
   const aiStream = useAIStream(streamAction, {
     onChunk: (fullContent) => {
-      // Try to parse if it looks like JSON with subject and body
       try {
         if (fullContent.includes('"subject"') && fullContent.includes('"body"')) {
           const parsed = JSON.parse(fullContent);
           setSubject(String(parsed.subject || ''));
           setBody(String(parsed.body || ''));
         } else {
-          // If not structured, put everything in body
           setBody(fullContent);
         }
       } catch {
-        // If not valid JSON, just use as body content
         setBody(fullContent);
       }
     },
-    onError: (error) => {
-      logger.error('[EmailDraftGenerator] Streaming error:', error);
-    },
+    onError: (error) => logger.error('[EmailDraftGenerator] Streaming error:', error),
   });
 
+  const student = students.find((s) => s.id === selectedStudent);
+
   const handleGenerate = async () => {
-    if (!selectedStudent || aiStream.isStreaming) return;
-
-    const selectedStudentData = students.find((s) => s.id === selectedStudent);
-    if (!selectedStudentData) return;
-
-    // Clear previous content
+    if (!student || aiStream.isStreaming) return;
     setSubject('');
     setBody('');
 
+    // Sent to the model as-is: defaults stay English (data sent to AI is a backend task).
     const detailsByTemplate = {
       lesson_reminder: {
-        lesson_date: lessonDate,
-        lesson_time: lessonTime,
-        practice_songs: practiceSongs,
+        lesson_date: fields.lessonDate,
+        lesson_time: fields.lessonTime,
+        practice_songs: fields.practiceSongs,
         notes: 'Looking forward to your lesson!',
       },
-      progress_report: { practice_songs: practiceSongs },
+      progress_report: { practice_songs: fields.practiceSongs },
       payment_reminder: {
-        amount: amount || '$100',
+        amount: fields.amount || '$100',
         due_date: new Date().toLocaleDateString('en-US'),
       },
-      milestone_celebration: { achievement: achievement || 'Completed first song' },
+      milestone_celebration: { achievement: fields.achievement || 'Completed first song' },
     };
 
     await aiStream.start({
       template_type: templateType,
-      student_name: selectedStudentData.full_name || selectedStudentData.email,
-      studentId: selectedStudent,
+      student_name: student.full_name || student.email,
+      studentId: student.id,
       details: detailsByTemplate[templateType],
     });
   };
 
-  const handleCopy = async () => {
-    try {
-      const emailText = `${t('emailSubject')} ${subject}\n\n${body}`;
-      await navigator.clipboard.writeText(emailText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      logger.error('Failed to copy email:', error);
-    }
+  const openInMail = () => {
+    if (!student?.email) return;
+    const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(`mailto:${student.email}?${query}`);
   };
 
-  const selectedStudentData = students.find((s) => s.id === selectedStudent);
-
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Mail className="w-5 h-5 text-primary" />
-          {t('emailTitle')}
-        </CardTitle>
-        <CardDescription>{t('emailDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('fieldStudent')}</Label>
-            <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-              <SelectTrigger>
-                <SelectValue placeholder={t('fieldStudentPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {students.map((student) => (
-                  <SelectItem key={student.id} value={student.id}>
-                    {student.full_name || student.email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t('emailTypeLabel')}</Label>
-            <Select
-              value={templateType}
-              onValueChange={(value) => setTemplateType(value as EmailType)}
-            >
-              <SelectTrigger>
-                {/* Explicit children — see StudentProgressInsights: Radix can't
-                    resolve the trigger label before SelectContent has mounted,
-                    so a server-rendered select painted as an empty stub. */}
-                <SelectValue>{t(EMAIL_TYPE_LABEL_KEYS[templateType])}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(EMAIL_TYPE_LABEL_KEYS) as EmailType[]).map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {t(EMAIL_TYPE_LABEL_KEYS[type])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Context fields based on template type */}
-        {templateType === 'lesson_reminder' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>{t('emailLessonDate')}</Label>
-              <Input
-                type="date"
-                value={lessonDate}
-                onChange={(e) => setLessonDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('emailLessonTime')}</Label>
-              <Input
-                type="time"
-                value={lessonTime}
-                onChange={(e) => setLessonTime(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('emailSongsToPractice')}</Label>
-              <Input
-                value={practiceSongs}
-                onChange={(e) => setPracticeSongs(e.target.value)}
-                placeholder="Wonderwall, Hotel California"
-              />
-            </div>
-          </div>
-        )}
-
-        {templateType === 'payment_reminder' && (
-          <div className="space-y-2">
-            <Label>{t('emailAmountDue')}</Label>
-            <Input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={t('emailAmountPlaceholder')}
-            />
-          </div>
-        )}
-
-        {templateType === 'milestone_celebration' && (
-          <div className="space-y-2">
-            <Label>{t('emailAchievement')}</Label>
-            <Input
-              value={achievement}
-              onChange={(e) => setAchievement(e.target.value)}
-              placeholder={t('emailAchievementPlaceholder')}
-            />
-          </div>
-        )}
-
-        <AIAssistButton
-          onClick={handleGenerate}
-          disabled={!selectedStudent}
-          label={t('emailGenerate')}
-          status={aiStream.status}
-          tokenCount={aiStream.tokenCount}
-          onCancel={aiStream.cancel}
-          className="w-full"
+    <AIToolCard title={t('emailTitle')} description={t('emailDescription')}>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <AIStudentSelect
+          students={students}
+          value={selectedStudent}
+          onChange={setSelectedStudent}
         />
+        <div className="space-y-2">
+          <Label>{t('emailTypeLabel')}</Label>
+          <Select value={templateType} onValueChange={(v) => setTemplateType(v as EmailType)}>
+            <SelectTrigger className="w-full">
+              {/* Explicit children: Radix resolves the label only once SelectContent mounted. */}
+              <SelectValue>{t(EMAIL_TYPE_LABEL_KEYS[templateType])}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(EMAIL_TYPE_LABEL_KEYS) as EmailType[]).map((type) => (
+                <SelectItem key={type} value={type}>
+                  {t(EMAIL_TYPE_LABEL_KEYS[type])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-        {/* Streaming Status */}
-        {(aiStream.isStreaming || aiStream.isError) && (
-          <AIStreamingStatus
-            status={aiStream.status}
-            tokenCount={aiStream.tokenCount}
-            reasoning={aiStream.reasoning}
-            error={aiStream.error}
-            onCancel={aiStream.cancel}
-            onRetry={() => {
-              aiStream.reset();
-              handleGenerate();
-            }}
-          />
-        )}
+      <EmailDraftFields
+        type={templateType}
+        values={fields}
+        onChange={(patch) => setFields((prev) => ({ ...prev, ...patch }))}
+      />
 
-        {selectedStudentData && (
-          <div className="p-3 bg-primary/10 rounded-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{selectedStudentData.full_name}</p>
-                <p className="text-sm text-muted-foreground">{selectedStudentData.email}</p>
-              </div>
-              <Badge variant="secondary">{t(EMAIL_TYPE_LABEL_KEYS[templateType])}</Badge>
-            </div>
-          </div>
-        )}
+      <AIAssistButton
+        onClick={handleGenerate}
+        disabled={!student}
+        label={t('emailGenerate')}
+        status={aiStream.status}
+        tokenCount={aiStream.tokenCount}
+        onCancel={aiStream.cancel}
+        className="w-full justify-center max-sm:min-h-11 sm:w-auto"
+      />
 
-        {subject && body && (
-          <div className="space-y-4 p-4 bg-muted rounded-lg border">
-            <div className="flex justify-between items-center">
-              <h3 className="font-medium">{t('emailGenerated')}</h3>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopy}
-                  className="flex items-center gap-2"
-                >
-                  {copied ? (
-                    <Check className="w-4 h-4 text-success" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                  {copied ? t('emailCopied') : t('emailCopy')}
-                </Button>
-                {selectedStudentData?.email && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const mailtoLink = `mailto:${
-                        selectedStudentData.email
-                      }?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                      window.open(mailtoLink);
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <Send className="w-4 h-4" />
-                    {t('emailSend')}
-                  </Button>
-                )}
-              </div>
-            </div>
+      <AIStreamingStatus
+        status={aiStream.status}
+        tokenCount={aiStream.tokenCount}
+        reasoning={aiStream.reasoning}
+        error={aiStream.error}
+        onCancel={aiStream.cancel}
+        onRetry={() => {
+          aiStream.reset();
+          void handleGenerate();
+        }}
+      />
 
-            <div className="space-y-2">
-              <div>
-                <Label className="text-xs text-muted-foreground">{t('emailSubject')}</Label>
-                <p className="font-medium">{subject}</p>
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground">{t('emailBody')}</Label>
-                <Textarea value={body} readOnly rows={8} className="resize-none bg-background" />
-              </div>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {body && (
+        <AIResultFrame
+          text={body}
+          copyText={`${t('emailSubject')} ${subject}\n\n${body}`}
+          actions={
+            student?.email ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openInMail}
+                disabled={aiStream.isStreaming}
+              >
+                <Mail className="size-4" />
+                {t('emailOpenInMail')}
+              </Button>
+            ) : null
+          }
+        >
+          {subject && (
+            <p className="mb-2 font-medium">
+              <span className="text-[var(--ink-3)]">{t('emailSubject')}</span> {subject}
+            </p>
+          )}
+          <div className="whitespace-pre-wrap">{body}</div>
+        </AIResultFrame>
+      )}
+    </AIToolCard>
   );
 }

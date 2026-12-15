@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger';
 import type { Song } from '@/components/songs/types';
 
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ user, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles }) => {
     if (!roles.isAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -4,11 +4,11 @@ description: Development workflow — Obsidian vault task tracking, commit forma
 
 ## Development Workflow
 
-1. **Pick the task from GitHub Issues** (since 2026-11-14) -- `gh issue list -l plan/now` (then `plan/next`); the vault note `~/Obsidian/MainCV-Planner/1-Projekty/Strummy/Strummy.md` mirrors them and also holds the confidential/infra tasks that never go into this public repo
+1. **Pick the task from the owner's tracker** -- tasks live in OpenProject (outside this repo, not in GitHub Issues); the owner assigns the task number. Confidential and infra tasks never go into this public repo
 2. **Branch from `dev`** -- `feature/short-description`, `fix/short-description`, `refactor/short-description`
 3. **Commit format** -- `type(scope): description`
 4. **Test before push** -- `npm run lint && npm run typecheck && npm test` (or `/verify`, which runs all three)
-5. **Create PR** -- descriptive title, `Closes #<issue>` in the body so the merge closes the task
+5. **Create PR** -- descriptive title, `OpenProject #<task>` in the body so the task can be found from the PR
 6. **PR into `dev`** -- then `dev` → `test` (verification) → `main` (production).
    A PR into `dev` merges without the owner once CI is green and the
    independent `pr-review` agent gave "✅ Można scalać" for its head commit
@@ -62,10 +62,10 @@ environment is configured with the dev tunnel (`docs/remote-dev-db-access.md`):
 check for `RLS_TEST_SUPABASE_URL` in the environment and probe it
 (`curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/"` —
 401 means reachable) before deciding. Reachable → `npm run test:rls` and
-API-level dev-DB work run normally. Not reachable → DB-touching work goes
-through the self-hosted runner (push the branch; `e2e.yml` runs rls/parity
-next to the stack). psql-level work (applying migrations) always stays on
-`uwh` either way.
+API-level dev-DB work run normally. Not reachable → push the branch: the RLS
+suites run on a GitHub-hosted runner with a fresh stack (`rls-hosted.yml`),
+and `e2e.yml` runs parity next to the dev stack on the self-hosted runner.
+psql-level work (applying migrations) always stays on `uwh` either way.
 
 ## PR Descriptions
 

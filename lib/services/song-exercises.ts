@@ -44,8 +44,14 @@ export interface ExercisePage {
   total: number;
 }
 
+/**
+ * One page of the library, or `{ ok: false }` when the query failed: the page then shows a load error, never the
+ * "no exercises yet" state an empty library shows (#2872).
+ */
+export type ExercisePageResult = ({ ok: true } & ExercisePage) | { ok: false };
+
 /** One page of the library, filtered in the query, newest first (staff only — RLS). */
-export async function listSongExercises(params: ExerciseListParams): Promise<ExercisePage> {
+export async function listSongExercises(params: ExerciseListParams): Promise<ExercisePageResult> {
   const supabase = await createClient();
   let query = supabase
     .from('song_exercises')
@@ -60,10 +66,12 @@ export async function listSongExercises(params: ExerciseListParams): Promise<Exe
     .order('id', { ascending: true })
     .range(from, to);
   if (error) {
-    logger.warn('[song-exercises] page fetch failed', { params, error });
-    return { exercises: [], total: 0 };
+    // The code only: the filter holds what the teacher typed.
+    logger.error('[song-exercises] page fetch failed', { code: error.code });
+    return { ok: false };
   }
   return {
+    ok: true,
     exercises: (data ?? []).flatMap((row) => exerciseFromRow(row) ?? []),
     total: count ?? 0,
   };

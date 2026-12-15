@@ -4,7 +4,7 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     try {
       const { searchParams } = new URL(request.url);
       const level = searchParams.get('level');

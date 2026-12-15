@@ -1,6 +1,9 @@
 import { invalidResponseError, mapErrorResponse, networkError } from './infakt-errors';
 import type { FetchLike, InfaktResult, InvoicingLogger } from './infakt-types';
 
+/** Hard limit per request, body included. Never retried: invoice creation is not idempotent. */
+export const INFAKT_REQUEST_TIMEOUT_MS = 15_000;
+
 export interface HttpDeps {
   baseUrl: string;
   apiKey: string;
@@ -54,7 +57,12 @@ export function createInfaktHttp(deps: HttpDeps): InfaktHttp {
     let response: Awaited<ReturnType<FetchLike>>;
     let text: string;
     try {
-      response = await deps.fetch(url, { method, headers, body });
+      response = await deps.fetch(url, {
+        method,
+        headers,
+        body,
+        signal: AbortSignal.timeout(INFAKT_REQUEST_TIMEOUT_MS),
+      });
       text = await response.text();
     } catch {
       deps.logger?.warn('inFakt request failed before a response arrived', { method, path });

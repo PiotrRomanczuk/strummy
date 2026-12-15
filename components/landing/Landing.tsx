@@ -7,7 +7,7 @@ import { LandingNav } from './Landing.Nav';
 import { BetaCard } from './Landing.BetaCard';
 import { FinalCTA } from './Landing.FinalCTA';
 import { FounderStory } from './Landing.Founder';
-import { IntegrationsBar, MetricsStrip } from './Landing.Strips';
+import { LandingStrips } from './Landing.Strips';
 
 /**
  * The public marketing landing page — direction (matches the app's
@@ -16,24 +16,14 @@ import { IntegrationsBar, MetricsStrip } from './Landing.Strips';
  * The caller wraps it in `.theme-strummy` plus the font variables.
  */
 export const Landing = () => (
-  <div
-    style={{
-      width: '100%',
-      background: 'var(--ivory)',
-      color: 'var(--ink)',
-      fontFamily: 'var(--sans)',
-      overflow: 'hidden',
-      minHeight: '100vh',
-    }}
-  >
+  <div className="min-h-screen w-full overflow-x-clip bg-[var(--ivory)] font-[family-name:var(--sans)] text-[var(--ink)]">
     <LandingNav />
     <main>
       <LandingHero />
       <HowItWorks />
       <DayInTheLife />
       <FeatureShowcases />
-      <IntegrationsBar />
-      <MetricsStrip />
+      <LandingStrips />
       <FounderStory />
       <BetaCard />
       <FinalCTA />

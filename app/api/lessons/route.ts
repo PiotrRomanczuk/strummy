@@ -28,7 +28,7 @@ function extractQueryParams(searchParams: URLSearchParams) {
  * List all lessons with role-based filtering
  */
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, async ({ user, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles }) => {
     try {
       // RLS-respecting client — visibility (admin/teacher/student) is
       // enforced by RLS policies, not app code (ADR-0001). Do NOT swap this
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
  * Create a new lesson (admin/teacher only)
  */
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ profileId, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });

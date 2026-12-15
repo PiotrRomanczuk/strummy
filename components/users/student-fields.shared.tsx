@@ -98,34 +98,15 @@ type FieldProps = {
 
 /** Claude Design `FieldF`: sans uppercase label, gold required star, italic hint below. */
 export const StudentField = ({ label, required, hint, error, children }: FieldProps) => (
-  <div style={{ minWidth: 0 }}>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 4,
-        marginBottom: 6,
-        fontFamily: 'var(--sans)',
-        fontSize: 11,
-        fontWeight: 500,
-        color: 'var(--ink-3)',
-        textTransform: 'uppercase',
-        letterSpacing: '.12em',
-      }}
-    >
+  <div className="min-w-0">
+    <div className="mb-1.5 flex items-center gap-1 text-[11px] font-medium uppercase tracking-[.12em] text-[var(--ink-3)]">
       {label}
-      {required && <span style={{ color: 'var(--gold-2)' }}>*</span>}
+      {required && <span className="text-[var(--gold-2)]">*</span>}
     </div>
     {children}
-    {hint && (
-      <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 4, fontStyle: 'italic' }}>
-        {hint}
-      </div>
-    )}
+    {hint && <div className="mt-1 text-[11px] italic text-[var(--ink-4)]">{hint}</div>}
     {error && (
-      <div
-        style={{ marginTop: 4, fontSize: 11, color: 'var(--danger)', fontFamily: 'var(--mono)' }}
-      >
+      <div className="mt-1 font-[family-name:var(--mono)] text-[11px] text-[var(--danger)]">
         {error}
       </div>
     )}

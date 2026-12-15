@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { LessonForm } from '@/components/lessons/form/LessonForm';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { canEditLesson } from '@/lib/access/lesson-access';
 import {
   getLessonForEdit,
   getSongOptions,
@@ -43,7 +44,9 @@ export default async function EditLessonPage({ params }: PageProps) {
   }
 
   const lesson = await getLessonForEdit(id);
-  if (!lesson) {
+  // Any teacher passes the role check above; only the lesson's own teacher
+  // (or an admin) gets the form. Not RLS alone: the second layer is here.
+  if (!lesson || !canEditLesson({ profileId, isAdmin, isTeacher }, lesson)) {
     notFound();
   }
 

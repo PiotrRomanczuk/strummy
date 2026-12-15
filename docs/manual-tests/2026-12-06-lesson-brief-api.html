@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-06 Ściąga przed lekcją (GET /api/lessons/brief) — test ręczny</title>
+    <style>
+      body {
+        font:
+          15px/1.5 -apple-system,
+          sans-serif;
+        max-width: 860px;
+        margin: 2em auto;
+        padding: 0 1em;
+        color: #222;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+        border-radius: 4px;
+      }
+      pre {
+        padding: 0.7em;
+        overflow: auto;
+      }
+      h2 {
+        margin-top: 1.6em;
+      }
+      .ok {
+        color: #176b2c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ściąga o uczniu przed lekcją: <code>GET /api/lessons/brief</code></h1>
+    <p>
+      <em>2026-12-06</em> · OpenProject #2692 (funkcja #2691) · gałąź
+      <code>feature/lesson-brief-api</code>
+    </p>
+
+    <h2>Co zrobione</h2>
+    <p>
+      Nowy endpoint dla nauczyciela (sesja albo klucz API <code>gcrm_…</code>). Dla ucznia o podanym
+      e-mailu zwraca to, co warto wiedzieć tuż przed lekcją:
+    </p>
+    <ul>
+      <li>
+        poprzednią lekcję przed <code>at</code> (bez odwołanych): tytuł, notatka, podsumowanie,
+        utwory ze statusem i notatką;
+      </li>
+      <li>otwarte zadania (bez ukończonych i anulowanych), najbliższy termin pierwszy;</li>
+      <li>
+        ćwiczenie ucznia od poprzedniej lekcji (bez niej: 14 dni): sesje, minuty, utwory, najwyższe
+        tempo;
+      </li>
+      <li>najnowsze tempo na część utworu (do 8 pozycji);</li>
+      <li>prywatne notatki nauczyciela o uczniu.</li>
+    </ul>
+    <p>
+      Nauczyciel dostaje tylko swojego ucznia i tylko swoje lekcje oraz zadania z nim. Obcy uczeń i
+      nieznany e-mail dają tę samą odpowiedź 404. Klientem będzie przypomnienie o lekcji na Macu
+      (home-ops, OpenProject #2693).
+    </p>
+
+    <h2>Sprawdzone</h2>
+    <ul>
+      <li class="ok">
+        8 testów jednostkowych składania ściągi i 6 testów trasy (401, 403, 400, 200, 404 dla obu
+        przypadków, 500).
+      </li>
+      <li class="ok">
+        3 testy na prawdziwej bazie dev (StrummyDevelopment): pełna ściąga dla własnego ucznia,
+        odmowa dla innego nauczyciela, nieznany e-mail. Dane testowe usuwane po przebiegu.
+      </li>
+      <li class="ok">
+        <code>tsc</code>, ESLint, ratchet ostrzeżeń, <code>check:structure</code>, Prettier.
+      </li>
+      <li>
+        Nie sprawdzone: wywołanie przez HTTP z prawdziwym kluczem API na działającej aplikacji.
+      </li>
+    </ul>
+
+    <h2>Jak przetestować</h2>
+    <ol>
+      <li>
+        <code>npm run dev</code> na stacku dev, zaloguj się jako nauczyciel i utwórz klucz API
+        (Ustawienia → Klucze API).
+      </li>
+      <li>
+        <pre>
+curl -s -H "Authorization: Bearer $KLUCZ" \
+  "http://localhost:3000/api/lessons/brief?student_email=&lt;e-mail ucznia&gt;&amp;at=2026-12-09T18:00:00%2B01:00" | jq</pre>
+        Oczekiwane: <code>{"brief": {...}}</code> z poprzednią lekcją ucznia, jego zadaniami i
+        ćwiczeniem.
+      </li>
+      <li>
+        E-mail ucznia innego nauczyciela albo nieistniejący: 404
+        <code>{"error":"Student not found"}</code>.
+      </li>
+      <li>Klucz ucznia: 403. Bez klucza: 401. <code>at=wczoraj</code>: 400.</li>
+      <li>
+        Nowy uczeń bez lekcji: <code>previous_lesson: null</code>, puste listy, ćwiczenie liczone z
+        14 dni.
+      </li>
+    </ol>
+  </body>
+</html>

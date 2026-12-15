@@ -39,6 +39,7 @@ jest.mock('@/lib/supabase/server', () => ({
 
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+  createLogger: () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }),
 }));
 
 describe('teacher-dashboard-backfill-queries', () => {
@@ -48,13 +49,13 @@ describe('teacher-dashboard-backfill-queries', () => {
 
   describe('getAtRiskStudents', () => {
     it('returns empty array if no students', async () => {
-      mockIs.mockResolvedValueOnce({ data: [], error: null });
+      mockEq.mockResolvedValueOnce({ data: [], error: null });
       const result = await getAtRiskStudents('t1', new Date());
       expect(result).toEqual([]);
     });
 
     it('identifies at-risk students (> 7 days without practice)', async () => {
-      mockIs.mockResolvedValueOnce({
+      mockEq.mockResolvedValueOnce({
         data: [{ student_id: 's1' }, { student_id: 's2' }],
         error: null,
       });
@@ -86,7 +87,7 @@ describe('teacher-dashboard-backfill-queries', () => {
     });
 
     it('logs error and returns empty array on repertoire error', async () => {
-      mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'db err' } });
       const result = await getAtRiskStudents('t1', new Date());
       expect(result).toEqual([]);
@@ -188,7 +189,6 @@ describe('teacher-dashboard-backfill-queries', () => {
       expect(result[0].studentName).toBe('Bob');
     });
   });
-
 });
 
 // ============================================================================
@@ -204,7 +204,7 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
 
   describe('getAtRiskStudents', () => {
     it('logs and returns [] when the repertoire query errors', async () => {
-      mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
 
       expect(await getAtRiskStudents('t1', NOW)).toEqual([]);
@@ -215,7 +215,7 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
     });
 
     it('keeps the newest practice date when a student has several rows', async () => {
-      mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       mockOrder.mockResolvedValueOnce({
         data: [
           {
@@ -246,7 +246,7 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
     });
 
     it('treats a never-practiced student as maximally overdue and unwraps an array join', async () => {
-      mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       mockOrder.mockResolvedValueOnce({
         data: [
           {
@@ -274,7 +274,7 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
     });
 
     it('falls back to nulls when the joined profile is missing', async () => {
-      mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
       mockOrder.mockResolvedValueOnce({
         data: [{ student_id: 's1', last_practiced_at: null, profiles: null }],
         error: null,
@@ -339,7 +339,6 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
       ]);
     });
   });
-
 });
 
 // Every query in this module coalesces a null `data` to an empty collection.
@@ -349,14 +348,14 @@ describe('teacher-dashboard-backfill-queries — null-data coalescing', () => {
     jest.clearAllMocks();
   });
 
-  it('getAtRiskStudents handles a null lessons result', async () => {
-    mockIs.mockResolvedValueOnce({ data: null, error: null });
+  it('getAtRiskStudents handles a null teacher_students result', async () => {
+    mockEq.mockResolvedValueOnce({ data: null, error: null });
 
     expect(await getAtRiskStudents('t1', new Date())).toEqual([]);
   });
 
   it('getAtRiskStudents handles a null repertoire result', async () => {
-    mockIs.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+    mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
     mockOrder.mockResolvedValueOnce({ data: null, error: null });
 
     expect(await getAtRiskStudents('t1', new Date())).toEqual([]);

@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 
 import {
   exerciseFromRow,
+  listExerciseSongs,
   listExercisesOfSong,
   listSongExercises,
   nameSearchPattern,
@@ -37,7 +38,7 @@ describe('listSongExercises', () => {
       q: '50%_off',
       page: 3,
     });
-    expect(result).toEqual({ exercises: [], total: 261 });
+    expect(result).toEqual({ ok: true, exercises: [], total: 261 });
     expect(calls).toEqual(
       expect.arrayContaining([
         ['from', 'song_exercises'],
@@ -60,13 +61,49 @@ describe('listSongExercises', () => {
     expect(calls).toContainEqual(['range', 0, 24]);
   });
 
-  it('gives an empty page when the query fails', async () => {
-    recordingClient({ data: null, error: { message: 'boom' }, count: null });
-    expect(await listSongExercises({ page: 1 })).toEqual({ exercises: [], total: 0 });
+  it('marks a failed query as a load error, not an empty library, and logs only its code', async () => {
+    recordingClient({ data: null, error: { message: 'boom', code: '57014' }, count: null });
+    expect(await listSongExercises({ page: 1, q: 'Kowalski riff' })).toEqual({ ok: false });
+    const { logger } = jest.requireMock('@/lib/logger');
+    expect(logger.error).toHaveBeenCalledWith(expect.any(String), { code: '57014' });
+  });
+
+  it('tells an empty library from a failed query', async () => {
+    recordingClient({ data: [], error: null, count: null });
+    expect(await listSongExercises({ page: 1 })).toEqual({ ok: true, exercises: [], total: 0 });
+  });
+});
+
+describe('listExerciseSongs', () => {
+  it('lists the songs that have exercises, by title', async () => {
+    const calls = recordingClient({
+      data: [{ id: 's1', title: 'Come Together', song_exercises: [{ id: 'e1' }] }],
+      error: null,
+    });
+    expect(await listExerciseSongs()).toEqual([{ id: 's1', title: 'Come Together' }]);
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        ['from', 'songs'],
+        ['is', 'deleted_at', null],
+        ['order', 'title', { ascending: true }],
+      ])
+    );
+  });
+
+  it('gives no songs when the query fails or returns nothing', async () => {
+    recordingClient({ data: null, error: { message: 'boom' } });
+    expect(await listExerciseSongs()).toEqual([]);
+    recordingClient({ data: null, error: null });
+    expect(await listExerciseSongs()).toEqual([]);
   });
 });
 
 describe('listExercisesOfSong', () => {
+  it('gives no exercises when the query fails', async () => {
+    recordingClient({ data: null, error: { message: 'boom' } });
+    expect(await listExercisesOfSong('song-1')).toEqual([]);
+  });
+
   it('reads the exercises of one song, without those of a deleted song', async () => {
     const calls = recordingClient({ data: [], error: null });
     await listExercisesOfSong('song-1');

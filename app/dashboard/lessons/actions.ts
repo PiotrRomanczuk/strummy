@@ -12,6 +12,7 @@ import { LessonSongStatusEnum } from '@/schemas/LessonSchema';
 import { guardTestAccountMutation, assertNotTestAccount } from '@/lib/auth/test-account-guard';
 
 import { logger } from '@/lib/logger';
+import { lessonEditableBy, loadLessonParties, canEditLesson } from '@/lib/access/lesson-access';
 
 const songIdsSchema = z.array(z.string().uuid());
 const lessonSongStatusSchema = LessonSongStatusEnum;
@@ -30,7 +31,7 @@ export async function getAvailableSongs() {
 }
 
 export async function updateLessonSongs(lessonId: string, songIds: string[]) {
-  const { isDevelopment } = await getUserWithRolesSSR();
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   assertNotTestAccount(isDevelopment);
 
   const parsedLessonId = z.string().uuid().safeParse(lessonId);
@@ -40,6 +41,9 @@ export async function updateLessonSongs(lessonId: string, songIds: string[]) {
   }
 
   const supabase = await createClient();
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    throw new Error('Lesson not found');
+  }
 
   // Get current songs to calculate diff
   const { data: currentSongs, error: fetchError } = await supabase
@@ -95,19 +99,24 @@ export async function updateLessonSongStatus(
   songId: string,
   status: Database['public']['Enums']['lesson_song_status']
 ) {
-  const { isDevelopment } = await getUserWithRolesSSR();
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   assertNotTestAccount(isDevelopment);
 
-  const parsed = z.object({
-    lessonId: z.string().uuid(),
-    songId: z.string().uuid(),
-    status: lessonSongStatusSchema,
-  }).safeParse({ lessonId, songId, status });
+  const parsed = z
+    .object({
+      lessonId: z.string().uuid(),
+      songId: z.string().uuid(),
+      status: lessonSongStatusSchema,
+    })
+    .safeParse({ lessonId, songId, status });
   if (!parsed.success) {
     throw new Error('Invalid lesson song status input');
   }
 
   const supabase = await createClient();
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    throw new Error('Lesson not found');
+  }
 
   const { error } = await supabase
     .from('lesson_songs')
@@ -137,7 +146,7 @@ export async function updateLessonSongNotes(
   songId: string,
   notes: string
 ): Promise<{ success: true } | { error: string }> {
-  const { isDevelopment } = await getUserWithRolesSSR();
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   assertNotTestAccount(isDevelopment);
 
   const parsed = lessonSongNotesSchema.safeParse({ lessonId, songId, notes });
@@ -146,6 +155,10 @@ export async function updateLessonSongNotes(
   }
 
   const supabase = await createClient();
+  const viewer = { profileId, isAdmin, isTeacher };
+  if (!(await lessonEditableBy(supabase, viewer, parsed.data.lessonId))) {
+    return { error: 'Lesson not found' };
+  }
 
   const { error } = await supabase
     .from('lesson_songs')
@@ -186,7 +199,8 @@ export async function getAssignableLessons(): Promise<AssignableLesson[]> {
 
   const { data, error } = await supabase
     .from('lessons')
-    .select(`
+    .select(
+      `
       id,
       scheduled_at,
       title,
@@ -194,7 +208,8 @@ export async function getAssignableLessons(): Promise<AssignableLesson[]> {
         id,
         full_name
       )
-    `)
+    `
+    )
     .gte('scheduled_at', sevenDaysAgo.toISOString())
     .order('scheduled_at', { ascending: false });
 
@@ -218,13 +233,19 @@ export async function quickAssignSongFromLesson(
   songTitle: string,
   studentId: string
 ): Promise<{ success: true; assignmentId: string } | { alreadyExists: true } | { error: string }> {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return { error: guard.error };
 
   if (!user || !profileId) return { error: 'Unauthorized' };
 
   const supabase = await createClient();
+  // Homework goes to the student of a lesson the caller teaches, nobody else.
+  const parties = await loadLessonParties(supabase, lessonId);
+  if (!parties || parties.studentId !== studentId) return { error: 'Lesson not found' };
+  if (!canEditLesson({ profileId, isAdmin, isTeacher }, parties)) {
+    return { error: 'Lesson not found' };
+  }
 
   const { data: existing } = await supabase
     .from('assignments')

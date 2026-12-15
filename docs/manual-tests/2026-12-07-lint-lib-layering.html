@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Lint: lib/ nie importuje z app/ ani components/ (#3041)</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Lint: warstwa lib/ nie zależy od app/ ani components/ (#3041)</h1>
+    <p>
+      Zmiana tylko w konfiguracji lintu, bez zmian w kodzie aplikacji. Gałąź
+      <code>chore/lint-lib-layering</code>.
+    </p>
+
+    <h2>Co zrobiono</h2>
+    <ul>
+      <li>
+        <code>eslint.config.mjs</code>: blok <code>project/lib-layering</code>, reguła
+        <code>no-restricted-imports</code> jako ostrzeżenie dla <code>lib/**/*.{ts,tsx}</code> (poza
+        testami i <code>lib/testing/**</code>). Wzorzec regex łapie <code>@/app</code>,
+        <code>@/components</code> i relatywne ścieżki wychodzące do
+        <code>app</code>/<code>components</code>. <code>import type</code> też się liczy.
+      </li>
+      <li>
+        Żaden inny blok nie ustawia <code>no-restricted-imports</code> dla plików z
+        <code>lib/</code> (istniejący dotyczy tylko <code>components/**</code>), więc nic nie
+        zostało nadpisane.
+      </li>
+      <li>
+        <code>scripts/ci/.lint-baseline.json</code>: nowy klucz
+        <code>no-restricted-imports: 5</code>, suma 810 &rarr; 815. Pozostałe liczby bez zmian.
+      </li>
+      <li>
+        Dokumentacja: wiersz w <code>scripts/ci/README.md</code>, sekcja S11 w
+        <code>.claude/rules/structure.md</code>.
+      </li>
+    </ul>
+
+    <h2>Dzisiejsze naruszenia (3 pliki, 5 importów)</h2>
+    <table>
+      <tr>
+        <th>Plik:linia</th>
+        <th>Import</th>
+      </tr>
+      <tr>
+        <td><code>lib/demo/demo-ai-conversation.ts:1</code></td>
+        <td><code>@/components/ai/chat/ai-chat.types</code></td>
+      </tr>
+      <tr>
+        <td><code>lib/music-theory/song-difficulty.ts:16</code></td>
+        <td><code>@/components/shared/level-label.helpers</code></td>
+      </tr>
+      <tr>
+        <td><code>lib/services/songs-list-queries.ts:2</code></td>
+        <td><code>@/app/api/song/handlers</code></td>
+      </tr>
+      <tr>
+        <td><code>lib/services/songs-list-queries.ts:3</code></td>
+        <td><code>@/components/songs/types</code></td>
+      </tr>
+      <tr>
+        <td><code>lib/services/songs-list-queries.ts:9</code></td>
+        <td><code>@/components/shared/level-label.helpers</code></td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <pre>
+npm run lint                  # 0 błędów, 5 ostrzeżeń no-restricted-imports
+npm run check:lint-baseline   # OK
+# dowód zapadki: dopisz do dowolnego pliku w lib/ (nie testu)
+#   import { Button } from '@/components/ui/button';
+# npm run check:lint-baseline -&gt; "no-restricted-imports: 5 -&gt; 6", kod wyjścia 1; cofnij zmianę
+npx eslint --print-config lib/services/songs-list-queries.ts   # reguła aktywna
+npx eslint --print-config app/layout.tsx                        # bez no-restricted-imports</pre>
+
+    <h2>Wyniki</h2>
+    <ul>
+      <li>
+        Zapadka: dodanie importu <code>@/components/ui/button</code> w <code>lib/</code> kończy się
+        błędem <code>no-restricted-imports: 5 -&gt; 6</code>; zmiana cofnięta.
+      </li>
+      <li><code>npm run lint</code>: 0 błędów.</li>
+    </ul>
+  </body>
+</html>

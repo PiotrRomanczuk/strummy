@@ -1,206 +1,81 @@
 import { getTranslations } from 'next-intl/server';
 
-import { DAY_AFTER_TIMES, DAY_BEFORE_TIMES } from './landing.data';
+import { cn } from '@/lib/utils';
 import { Display, LandingContainer, SectionKicker } from './Landing.primitives';
 import { LandingReveal } from './Landing.Reveal';
 
-type Row = { time: string; text: string };
-type ColumnLabels = {
-  before: string;
-  after: string;
-  beforeHeadline: string;
-  afterHeadline: string;
-};
+const ROWS = [0, 1, 2, 3, 4] as const;
 
-const TimelineColumn = ({
-  rows,
-  tone,
-  labels,
-}: {
-  rows: Row[];
-  tone: 'before' | 'after';
-  labels: ColumnLabels;
-}) => (
-  <div
-    style={{
-      background: tone === 'after' ? 'var(--card)' : 'var(--paper)',
-      border: '1px solid var(--rule)',
-      borderRadius: 14,
-      padding: '28px 32px',
-      position: 'relative',
-      overflow: 'hidden',
-    }}
-  >
-    {tone === 'before' && (
+// Faint diagonal staves mark the "before" card.
+const STAVES =
+  'bg-[repeating-linear-gradient(-45deg,transparent_0_9px,var(--rule-2)_9px_10px)] bg-[var(--paper)]';
+
+const TimelineCard = async ({ tone }: { tone: 'before' | 'after' }) => {
+  const t = await getTranslations('Landing.dayInTheLife');
+  const isBefore = tone === 'before';
+
+  return (
+    <div
+      className={cn(
+        'h-full rounded-[14px] border border-[var(--rule)] p-6 min-[861px]:p-8',
+        isBefore ? STAVES : 'bg-[var(--card)]'
+      )}
+    >
       <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          background: `repeating-linear-gradient(-45deg,
-            transparent 0, transparent 9px,
-            color-mix(in oklab, var(--ink-5) 25%, transparent) 9px,
-            color-mix(in oklab, var(--ink-5) 25%, transparent) 10px)`,
-          opacity: 0.25,
-        }}
-      />
-    )}
-    <div style={{ position: 'relative' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: 10,
-          marginBottom: 24,
-          flexWrap: 'wrap',
-        }}
+        className={cn(
+          'font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.18em]',
+          isBefore ? 'text-[var(--danger)]' : 'text-[var(--success)]'
+        )}
       >
-        <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            letterSpacing: '.18em',
-            textTransform: 'uppercase',
-            color: tone === 'before' ? 'var(--danger)' : 'var(--success)',
-          }}
-        >
-          {tone === 'before' ? labels.before : labels.after}
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 28,
-            letterSpacing: '-0.02em',
-            color: 'var(--ink)',
-          }}
-        >
-          {tone === 'before' ? labels.beforeHeadline : labels.afterHeadline}
-        </span>
+        {t(`${tone}Label`)}
       </div>
-
-      <div>
-        {rows.map((r, i) => (
-          <div
-            key={r.time}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '58px 14px 1fr',
-              gap: 14,
-              padding: '14px 0',
-              borderTop: i === 0 ? '1px solid var(--rule)' : 'none',
-              borderBottom: '1px solid var(--rule)',
-              alignItems: 'flex-start',
-            }}
+      <h3 className="mt-2 mb-5 font-[family-name:var(--serif)] text-2xl font-normal tracking-[-0.02em]">
+        {t(`${tone}Headline`)}
+      </h3>
+      <ol className="m-0 list-none p-0">
+        {ROWS.map((i) => (
+          <li
+            key={i}
+            className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-[var(--rule)] py-3 text-sm leading-normal"
           >
-            <div
-              style={{
-                fontFamily: 'var(--mono)',
-                fontSize: 12,
-                color: tone === 'before' ? 'var(--ink-4)' : 'var(--ink-2)',
-                fontWeight: 500,
-                paddingTop: 1,
-              }}
-            >
-              {r.time}
-            </div>
-            <div style={{ position: 'relative', height: '100%' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 7,
-                  left: 5,
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  background: tone === 'before' ? 'var(--ink-5)' : 'var(--gold)',
-                }}
-              />
-              {i !== rows.length - 1 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: 17,
-                    left: 7,
-                    bottom: -14,
-                    width: 1,
-                    background: tone === 'before' ? 'var(--ink-5)' : 'var(--gold-dim)',
-                    opacity: 0.6,
-                  }}
-                />
-              )}
-            </div>
-            <div
-              style={{
-                fontSize: 14,
-                lineHeight: 1.45,
-                color: tone === 'before' ? 'var(--ink-3)' : 'var(--ink-2)',
-                textWrap: 'pretty',
-              }}
-            >
-              {r.text}
-            </div>
-          </div>
+            <b className="font-[family-name:var(--mono)] text-xs font-medium text-[var(--ink-4)]">
+              {t(`time${i}`)}
+            </b>
+            <span className="text-pretty text-[var(--ink-2)]">{t(`${tone}${i}`)}</span>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
-  </div>
-);
+  );
+};
 
 /** Problem → solution: the same Thursday, before and after Strummy. */
 export const DayInTheLife = async () => {
   const t = await getTranslations('Landing.dayInTheLife');
 
-  const labels: ColumnLabels = {
-    before: t('beforeLabel'),
-    after: t('afterLabel'),
-    beforeHeadline: t('beforeHeadline'),
-    afterHeadline: t('afterHeadline'),
-  };
-  const beforeRows: Row[] = DAY_BEFORE_TIMES.map((time, i) => ({
-    time,
-    text: t(`before${i}`),
-  }));
-  const afterRows: Row[] = DAY_AFTER_TIMES.map((time, i) => ({
-    time,
-    text: t(`after${i}`),
-  }));
-
   return (
-    <div
-      id="for-teachers"
-      style={{ padding: '100px 0', background: 'var(--ivory)', scrollMarginTop: 80 }}
-    >
+    <div id="for-teachers" className="scroll-mt-20 bg-[var(--ivory)] py-16 min-[861px]:py-24">
       <LandingContainer>
         <LandingReveal>
-          <div style={{ textAlign: 'center', maxWidth: 780, margin: '0 auto 56px' }}>
-            <SectionKicker align="center">{t('kicker')}</SectionKicker>
-            <Display sizeClass="ui-land-display-56" align="center" style={{ marginBottom: 18 }}>
+          <div className="mb-10 max-w-[760px]">
+            <SectionKicker>{t('kicker')}</SectionKicker>
+            <Display className="mb-4">
               {t('headlinePrefix')}
-              <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>
-                {t('headlineEmphasis')}
-              </em>
+              <em className="text-[var(--gold-2)]">{t('headlineEmphasis')}</em>
               {t('headlineSuffix')}
             </Display>
-            <div
-              style={{
-                fontSize: 17,
-                lineHeight: 1.55,
-                color: 'var(--ink-3)',
-                maxWidth: 620,
-                margin: '0 auto',
-              }}
-            >
+            <p className="m-0 max-w-[640px] text-base leading-relaxed text-[var(--ink-3)]">
               {t('subheadline')}
-            </div>
+            </p>
           </div>
         </LandingReveal>
 
-        <div className="ui-land-cols-2">
+        <div className="grid gap-5 min-[861px]:grid-cols-2">
           <LandingReveal>
-            <TimelineColumn rows={beforeRows} tone="before" labels={labels} />
+            <TimelineCard tone="before" />
           </LandingReveal>
           <LandingReveal delay={0.12}>
-            <TimelineColumn rows={afterRows} tone="after" labels={labels} />
+            <TimelineCard tone="after" />
           </LandingReveal>
         </div>
       </LandingContainer>

@@ -1,10 +1,34 @@
 'use server';
 
+import { canReadStudent } from '@/lib/access/student-card-access';
+import { ACTION_FORBIDDEN, runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { createClient } from '@/lib/supabase/server';
 import { createLogger } from '@/lib/logger';
+import { UUIDPattern } from '@/schemas/CommonSchema';
 import { Database } from '@/types/database.types';
 
 const log = createLogger('UserActions');
+
+type Denied = { error: string };
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Both reads below: any signed-in caller passes the gate, then the student
+ * must be one they may read (`canReadStudent`: admin any, teacher their own,
+ * student themselves). Not called from the UI today (OpenProject #2835).
+ */
+async function readStudent<T>(
+  studentId: unknown,
+  read: (client: Client, studentId: string) => Promise<T>
+): Promise<T | Denied> {
+  const parsed = UUIDPattern.safeParse(studentId);
+  if (!parsed.success) return { error: 'Invalid student id' };
+  return runAction({}, async (caller: ActionCaller) => {
+    const client = await createClient();
+    if (!(await canReadStudent(client, caller, parsed.data))) return { error: ACTION_FORBIDDEN };
+    return read(client, parsed.data);
+  });
+}
 
 export type RepertoireItem = {
   songId: string;
@@ -26,13 +50,21 @@ export type AssignmentItem = {
 type LessonSongRow = {
   status: Database['public']['Enums']['lesson_song_status'];
   created_at: string;
-  songs: { id: string; title: string; author: string } | { id: string; title: string; author: string }[] | null;
-  lessons: { student_id: string; scheduled_at: string } | { student_id: string; scheduled_at: string }[] | null;
+  songs:
+    | { id: string; title: string; author: string }
+    | { id: string; title: string; author: string }[]
+    | null;
+  lessons:
+    | { student_id: string; scheduled_at: string }
+    | { student_id: string; scheduled_at: string }[]
+    | null;
 };
 
-export async function getStudentRepertoire(studentId: string): Promise<RepertoireItem[]> {
-  const supabase = await createClient();
+export async function getStudentRepertoire(studentId: string): Promise<RepertoireItem[] | Denied> {
+  return readStudent(studentId, readRepertoire);
+}
 
+async function readRepertoire(supabase: Client, studentId: string): Promise<RepertoireItem[]> {
   const { data, error } = await supabase
     .from('lesson_songs')
     .select(
@@ -83,9 +115,11 @@ export async function getStudentRepertoire(studentId: string): Promise<Repertoir
   return Array.from(songMap.values());
 }
 
-export async function getStudentAssignments(studentId: string): Promise<AssignmentItem[]> {
-  const supabase = await createClient();
+export async function getStudentAssignments(studentId: string): Promise<AssignmentItem[] | Denied> {
+  return readStudent(studentId, readAssignments);
+}
 
+async function readAssignments(supabase: Client, studentId: string): Promise<AssignmentItem[]> {
   const { data, error } = await supabase
     .from('assignments')
     .select('id, title, description, status, due_date, created_at')

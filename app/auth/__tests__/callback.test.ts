@@ -136,7 +136,7 @@ function mockAuthenticatedUserWithRole(userId = 'user-abc') {
   mockFrom.mockReturnValue({
     select: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
-    single: jest.fn().mockResolvedValue({
+    maybeSingle: jest.fn().mockResolvedValue({
       data: { is_student: false, is_teacher: true, is_admin: false },
       error: null,
     }),
@@ -153,7 +153,7 @@ function mockNewUserWithoutRole(userId = 'new-user-xyz') {
   mockFrom.mockReturnValue({
     select: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
-    single: jest.fn().mockResolvedValue({
+    maybeSingle: jest.fn().mockResolvedValue({
       data: { is_student: false, is_teacher: false, is_admin: false },
       error: null,
     }),
@@ -246,6 +246,36 @@ describe('GET /auth/callback', () => {
     const response = await GET(req);
 
     expect(response.status).toBe(307);
+    expect(redirectLocationOf(response)).toContain('/onboarding');
+  });
+
+  it('sends a user whose profile cannot be read where they asked to go, not to onboarding', async () => {
+    mockAuthenticatedUserWithRole();
+    mockFrom.mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'connection reset', code: '08006' },
+      }),
+    });
+    const req = buildRequest({ code: 'valid-code' });
+
+    const response = await GET(req);
+
+    expect(redirectLocationOf(response)).toBe('http://localhost:3000/dashboard');
+  });
+
+  it('sends a user with no profile row yet to onboarding', async () => {
+    mockAuthenticatedUserWithRole();
+    mockFrom.mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    const response = await GET(buildRequest({ code: 'valid-code' }));
+
     expect(redirectLocationOf(response)).toContain('/onboarding');
   });
 

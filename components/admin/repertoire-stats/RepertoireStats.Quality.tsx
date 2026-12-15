@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import EmptyState from '@/components/shared/EmptyState';
 import type { QualityBand } from '@/lib/data-quality/quality.types';
 import { CONFIDENT } from '@/lib/song-suggestions/fields';
 import {
@@ -130,9 +131,9 @@ function SongsCard({
         ))}
       </ul>
       {rows.length === 0 && (
-        <p className="border-t border-[var(--rule-2)] px-5 py-6 text-center text-[var(--ink-3)]">
-          {t('empty')}
-        </p>
+        <div className="border-t border-[var(--rule-2)]">
+          <EmptyState variant="filtered" title={t('empty')} />
+        </div>
       )}
       <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--rule-2)] px-4 py-3 text-[var(--ink-3)] md:px-5">
         <span>{t('footer', { shown: shown.length, total: rows.length })}</span>

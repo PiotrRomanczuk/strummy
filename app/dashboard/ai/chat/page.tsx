@@ -19,7 +19,7 @@ export default async function AIChatPage() {
   }
 
   return (
-    <div className="h-[calc(100svh-56px)] p-4">
+    <div className="h-[calc(100svh-56px)] p-3 md:p-6">
       <AIAssistant />
     </div>
   );

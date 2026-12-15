@@ -149,6 +149,53 @@ describeIfRls('calendar sync actions on the real database', () => {
   });
 
   it.each([
+    ["another student's address", () => fx.studentB1.email],
+    ['an address no profile holds', () => `${RUN}-nobody@example.com`],
+  ])('refuses a student id given with %s: no calendar read, no lesson', async (_case, address) => {
+    calendarReturns(lessonEvent('mismatch', address()));
+    await actAs(fx.teacherA);
+
+    await expect(syncLessonsFromCalendar(address(), fx.studentA1.id)).resolves.toEqual(REFUSED);
+
+    expect(mockListEvents).not.toHaveBeenCalled();
+    expect(await runLessons()).toEqual([]);
+  });
+
+  it.each([
+    ['its address in capitals', async () => fx.studentA1.email.toUpperCase()],
+    [
+      'its invited address',
+      async () => {
+        const invited = `${RUN}-invited@example.com`;
+        const { error } = await fx.service
+          .from('profiles')
+          .update({ invite_email: invited })
+          .eq('id', fx.studentA1.id);
+        if (error) throw new Error(`seed invite_email failed: ${error.message}`);
+        return invited;
+      },
+    ],
+  ])('imports by student id given with %s', async (_case, addressOf) => {
+    try {
+      const address = await addressOf();
+      const event = lessonEvent('own-address', address);
+      calendarReturns(event);
+      await actAs(fx.teacherA);
+
+      await expect(syncLessonsFromCalendar(address, fx.studentA1.id)).resolves.toEqual({
+        success: true,
+        count: 1,
+      });
+
+      expect(await runLessons()).toEqual([
+        expect.objectContaining({ student_id: fx.studentA1.id, google_event_id: event.id }),
+      ]);
+    } finally {
+      await fx.service.from('profiles').update({ invite_email: null }).eq('id', fx.studentA1.id);
+    }
+  });
+
+  it.each([
     ["teacher A's own imported lesson follows its event", () => fx.lessonA, 'RLS calendar sync ev'],
     [
       "teacher B's lesson with the same event id stays as it was",

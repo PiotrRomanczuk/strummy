@@ -23,26 +23,30 @@ test.describe('Practice tools hub', { tag: ['@cross-role', '@skills'] }, () => {
       await page.goto('/dashboard/skills');
       await page.waitForLoadState('networkidle');
 
-      // Claude Design quiz home (2026-10-10): eyebrow + greeting, then the modes.
-      await expect(page.getByText('Skills · Chord Quiz')).toBeVisible();
+      // Design v2 quiz home (2026-12-09): "Practice Tools" eyebrow, "Chord Quiz" heading, then the modes.
+      await expect(page.getByRole('heading', { name: 'Chord Quiz' })).toBeVisible();
 
       await page.getByRole('link', { name: /Name the Chord/ }).click();
       await page.waitForURL('**/dashboard/skills/chord-quiz');
     });
   }
 
-  test('the hub is reachable from the sidebar, not only by URL', { tag: '@prod-safe' }, async ({ page, loginAs }) => {
-    await loginAs('student');
-    await page.goto('/dashboard');
-    await page.waitForLoadState('networkidle');
+  test(
+    'the hub is reachable from the sidebar, not only by URL',
+    { tag: '@prod-safe' },
+    async ({ page, loginAs }) => {
+      await loginAs('student');
+      await page.goto('/dashboard');
+      await page.waitForLoadState('networkidle');
 
-    // The nav entry reads "Practice Tools"; until SKL-2 it rendered "Skills"
-    // because it shared the teacher entry's id.
-    await openNav(page);
-    await page.getByRole('link', { name: 'Practice Tools' }).first().click();
-    await page.waitForURL('**/dashboard/skills');
-    await expect(page.getByText('Skills · Chord Quiz')).toBeVisible();
-  });
+      // The nav entry reads "Practice Tools"; until SKL-2 it rendered "Skills"
+      // because it shared the teacher entry's id.
+      await openNav(page);
+      await page.getByRole('link', { name: 'Practice Tools' }).first().click();
+      await page.waitForURL('**/dashboard/skills');
+      await expect(page.getByRole('heading', { name: 'Chord Quiz' })).toBeVisible();
+    }
+  );
 
   // There is deliberately NO Polish case here, and it is worth saying why so
   // nobody "fixes" the omission by re-adding a broken one.
