@@ -67,6 +67,85 @@ describeIfRls('teacher pages of one student: own students only', () => {
     expect(data).toEqual([]);
   });
 
+  it("importCsvSongs imports lessons and repertoire for the student's own teacher", async () => {
+    // Distinct words: the importer fuzzy-matches titles, so a shared long prefix
+    // would make every row "the same song".
+    const token = Date.now().toString(36);
+    const rows = [
+      { date: '03.02.2020', title: `Xylophone waltz ${token}`, author: 'RLS' },
+      { date: '03.02.2020', title: `Banjo morning ${token}`, author: '' },
+      { date: '31.02.2020', title: `Cello bad date ${token}`, author: 'RLS' },
+      { date: '', title: `Didgeridoo dusk ${token}`, author: 'RLS' },
+    ];
+    const songIds = async () =>
+      ((await fx.service.from('songs').select('id').like('title', `% ${token}`)).data ?? []).map(
+        (r) => r.id as string
+      );
+    try {
+      await actAs(fx.teacherA);
+      const preview = await importCsvSongs({
+        studentId: fx.studentA1.id,
+        rows,
+        validateOnly: true,
+      });
+      expect(preview.summary).toMatchObject({ totalRows: 4, lessonsCreated: 0, errors: 1 });
+      expect(await songIds()).toEqual([]);
+
+      const first = await importCsvSongs({ studentId: fx.studentA1.id, rows });
+      expect(first.summary).toMatchObject({
+        totalRows: 4,
+        songsCreated: 3,
+        lessonsCreated: 1,
+        repertoireAdded: 1,
+        errors: 1,
+      });
+      expect(first.results?.find((r) => r.title.includes('bad date'))?.error).toMatch(
+        /Invalid date/
+      );
+      const ids = await songIds();
+      expect(ids).toHaveLength(3);
+      const { data: linked } = await fx.service
+        .from('lesson_songs')
+        .select('song_id')
+        .in('song_id', ids);
+      expect(linked).toHaveLength(2);
+
+      const again = await importCsvSongs({ studentId: fx.studentA1.id, rows: rows.slice(0, 2) });
+      expect(again.summary).toMatchObject({
+        lessonsCreated: 0,
+        lessonsExisting: 1,
+        songsCreated: 0,
+      });
+      const repertoire = await importCsvSongs({
+        studentId: fx.studentA1.id,
+        rows: [rows[3]],
+        repertoireOnly: true,
+      });
+      expect(repertoire.summary).toMatchObject({ songsCreated: 0, repertoireAdded: 1 });
+    } finally {
+      const ids = await songIds();
+      if (ids.length > 0) {
+        await fx.service.from('lesson_songs').delete().in('song_id', ids);
+        await fx.service.from('student_repertoire').delete().in('song_id', ids);
+        await fx.service.from('songs').delete().in('id', ids);
+      }
+      await fx.service.from('lessons').delete().eq('student_id', fx.studentA1.id);
+    }
+  }, 60_000);
+
+  it('importCsvSongs refuses a development account without demo writes, and invalid input', async () => {
+    await actAs(fx.teacherA);
+    process.env.DEMO_WRITES_ENABLED = 'false';
+    const guarded = await importCsvSongs({
+      studentId: fx.studentA1.id,
+      rows: [{ date: '', title: 'never written', author: '' }],
+    });
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    expect(guarded.success).toBe(false);
+    const invalid = await importCsvSongs({ studentId: fx.studentA1.id, rows: [] });
+    expect(invalid).toEqual({ success: false, error: 'At least one row is required' });
+  });
+
   it("importCsvSongs still lets the student's own teacher through (validate only)", async () => {
     await actAs(fx.teacherA);
     const result = await importCsvSongs({
