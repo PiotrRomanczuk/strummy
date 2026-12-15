@@ -25,6 +25,7 @@ import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
 import { createClient } from '@/lib/supabase/server';
 import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
 import { studentCardAccess } from '@/lib/access/student-card-access';
+import { getStudentPrivateNote } from '@/lib/services/student-private-note-queries';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -83,6 +84,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     parent,
     canEditProfile,
     canEndCollaboration,
+    privateNote,
   ] = await Promise.all([
     getStudentRepertoire(id),
     getStudentRecentLessons(id),
@@ -98,6 +100,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     isAdmin || isTeacher ? getStudentParent(id) : null,
     canEditStudent({ profileId, isAdmin, isTeacher }, id),
     isTeacher ? createClient().then((db) => hasActiveTeacherStudentLink(db, profileId, id)) : false,
+    isAdmin || isTeacher ? getStudentPrivateNote(id) : null,
   ]);
 
   return (
@@ -119,6 +122,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
         billing={billing}
         parent={parent}
         canEndCollaboration={canEndCollaboration}
+        privateNote={privateNote}
       />
     </div>
   );

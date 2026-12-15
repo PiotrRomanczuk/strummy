@@ -15,7 +15,7 @@ import { LessonFormFieldsSongs } from './LessonForm.Fields.Songs';
 import { LessonFormFieldsNotes } from './LessonForm.Fields.Notes';
 import { LessonFormFormatToggle } from './LessonForm.Fields.Format';
 import { LessonFormStatus } from './LessonForm.Status';
-import { splitLocal, toLocalInput } from './lesson-form.helpers';
+import { nextSlotLocal, splitLocal, toLocalInput } from './lesson-form.helpers';
 import { LessonFormPreview } from './LessonForm.Preview';
 import { LessonFormRecurring } from './LessonForm.Recurring';
 import { LessonNotesAI } from '@/components/lessons/form/LessonNotesAI';
@@ -66,16 +66,25 @@ export const LessonForm = ({
 }: Props) => {
   const t = useTranslations('Lessons');
   const [studentId, setStudentId] = useState(initial?.studentId ?? defaultStudentId ?? '');
+  // A new lesson starts at the student's recurring slot, if one is set (#3744).
+  const slotOf = (id: string) => students.find((stu) => stu.id === id)?.slot;
   const [studentEmail, setStudentEmail] = useState('');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [scheduledLocal, setScheduledLocal] = useState(
-    initial ? toLocalInput(initial.scheduledAt) : ''
+  const [scheduledLocal, setScheduledLocal] = useState(() =>
+    initial ? toLocalInput(initial.scheduledAt) : nextSlotLocal(slotOf(studentId), new Date())
   );
   const [status, setStatus] = useState(initial?.status ?? 'SCHEDULED');
   const [durationMinutes, setDurationMinutes] = useState<number>(
-    initial?.durationMinutes ?? DEFAULT_DURATION_MINUTES
+    initial?.durationMinutes ?? slotOf(studentId)?.minutes ?? DEFAULT_DURATION_MINUTES
   );
+  const pickStudent = (id: string) => {
+    setStudentId(id);
+    const slot = slotOf(id);
+    if (initial || scheduledLocal || !slot) return;
+    setScheduledLocal(nextSlotLocal(slot, new Date()));
+    if (slot.minutes) setDurationMinutes(slot.minutes);
+  };
   const [format, setFormat] = useState<LessonFormat>(toFormat(initial?.format));
   const [songIds, setSongIds] = useState<string[]>(initial?.songIds ?? []);
   const [repeatWeekly, setRepeatWeekly] = useState(defaultRepeatWeekly);
@@ -166,7 +175,7 @@ export const LessonForm = ({
               studentEmail={studentEmail}
               scheduledLocal={scheduledLocal}
               durationMinutes={durationMinutes}
-              onStudentId={setStudentId}
+              onStudentId={pickStudent}
               onStudentEmail={setStudentEmail}
               onScheduled={setScheduledLocal}
               onDurationMinutes={setDurationMinutes}

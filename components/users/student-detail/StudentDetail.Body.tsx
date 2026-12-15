@@ -63,6 +63,7 @@ type Props = {
   billing?: StudentBilling | null;
   /** The viewer has an active link with this student: show "End collaboration". */
   canEndCollaboration?: boolean;
+  privateNote?: string | null;
   /** Staff only: the linked parent, or what the intake form knows about one. */
   parent?: StudentParent | null;
 };
@@ -88,6 +89,7 @@ export const StudentDetailBody = ({
   billing,
   parent = null,
   canEndCollaboration = false,
+  privateNote = null,
 }: Props) => {
   const t = useTranslations('Users');
   const tabDefs = visibleTabs(Boolean(billing));
@@ -118,6 +120,7 @@ export const StudentDetailBody = ({
           enabledFeatures={enabledFeatures}
           isAtRisk={isAtRisk}
           canEndCollaboration={canEndCollaboration}
+          privateNote={privateNote}
           parent={parent}
         />
       )}

@@ -112,6 +112,21 @@ describe('LessonForm', () => {
     expect(studentPill('Kuba')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // #3744: the recurring slot from the student form was saved and never used.
+  it("starts a new lesson at the picked student's recurring slot", () => {
+    const withSlot = students.map((stu) =>
+      stu.id === 's2' ? { ...stu, slot: { day: 3, time: '17:30', minutes: 45 } } : stu
+    );
+    renderWithIntl(<LessonForm mode="create" students={withSlot} songs={songs} />);
+    expect(screen.getByLabelText(/^Time/)).toHaveValue('');
+
+    fireEvent.click(studentPill('Kuba'));
+
+    expect(screen.getByLabelText(/^Time/)).toHaveValue('17:30');
+    const date = new Date(`${(screen.getByLabelText(/^Date/) as HTMLInputElement).value}T12:00`);
+    expect(date.getDay()).toBe(3); // Wednesday
+  });
+
   it('shows the invite-by-email field once the new-student pill is picked', () => {
     renderWithIntl(<LessonForm mode="create" students={students} songs={songs} />);
     expect(screen.queryByPlaceholderText('student@email.com')).not.toBeInTheDocument();

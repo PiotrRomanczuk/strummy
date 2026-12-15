@@ -43,6 +43,8 @@ type Props = {
   canEndCollaboration?: boolean;
   /** Staff only — the "Parent or guardian" card. */
   parent?: StudentParent | null;
+  /** Teacher's "Goals / notes" (staff only); null when none or not staff. */
+  privateNote?: string | null;
 };
 
 export const StudentDetail = ({
@@ -62,6 +64,7 @@ export const StudentDetail = ({
   billing = null,
   parent = null,
   canEndCollaboration = false,
+  privateNote = null,
 }: Props) => {
   const now = new Date();
   const lastPracticed = latestOf(
@@ -103,6 +106,7 @@ export const StudentDetail = ({
         billing={billing}
         parent={parent}
         canEndCollaboration={canEndCollaboration}
+        privateNote={privateNote}
         isAtRisk={SHOW_PRACTICE_FEATURES && health.status === 'at_risk'}
       />
     </div>

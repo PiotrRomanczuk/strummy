@@ -29,6 +29,8 @@ type Props = {
   isAtRisk: boolean;
   canEndCollaboration: boolean;
   parent: StudentParent | null;
+  /** Teacher's "Goals / notes" from the student form (#3744). */
+  privateNote?: string | null;
 };
 
 /** "Overview" tab of design v2 1a: what is happening (left) and what to do / settings (right). */
@@ -44,6 +46,7 @@ export const StudentDetailOverview = ({
   isAtRisk,
   canEndCollaboration,
   parent,
+  privateNote = null,
 }: Props) => {
   return (
     <div className="grid grid-cols-1 items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -55,7 +58,7 @@ export const StudentDetailOverview = ({
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
-        <TeacherNoteCard lessons={lessons} />
+        <TeacherNoteCard lessons={lessons} goals={privateNote} />
         {canEdit && <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />}
         {((canEdit && parent) || canEndCollaboration) && (
           <OvCard className="divide-y divide-[var(--rule-2)]">

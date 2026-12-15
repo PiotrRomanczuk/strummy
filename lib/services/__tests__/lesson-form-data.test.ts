@@ -57,7 +57,9 @@ describe('lesson-form-data', () => {
       });
 
       const result = await getStudentOptions('admin1', true);
-      expect(mockSelect).toHaveBeenCalledWith('id, full_name, email, avatar_color, skill_level');
+      expect(mockSelect).toHaveBeenCalledWith(
+        'id, full_name, email, avatar_color, skill_level, lesson_day_of_week, lesson_time_local, lesson_duration_minutes'
+      );
       expect(mockEq).toHaveBeenCalledWith('is_student', true);
       expect(mockOrder).toHaveBeenCalledWith('full_name', { ascending: true });
       expect(result).toEqual([
@@ -67,6 +69,7 @@ describe('lesson-form-data', () => {
           email: 'bob@example.com',
           color: '#c08a3e',
           level: 'novice',
+          slot: { day: null, time: null, minutes: null },
         },
       ]);
     });
@@ -90,8 +93,22 @@ describe('lesson-form-data', () => {
       expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
       expect(mockIn).toHaveBeenCalledWith('id', ['s1', 's2']);
       expect(result).toEqual([
-        { id: 's1', name: 'Student Bob', email: null, color: null, level: null },
-        { id: 's2', name: 'Student Alice', email: 'alice@example.com', color: null, level: null },
+        {
+          id: 's1',
+          name: 'Student Bob',
+          email: null,
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
+        {
+          id: 's2',
+          name: 'Student Alice',
+          email: 'alice@example.com',
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
       ]);
     });
 
@@ -116,7 +133,14 @@ describe('lesson-form-data', () => {
       });
 
       expect(await getStudentOptions('t1', false)).toEqual([
-        { id: 's1', name: null, email: 'bob@example.com', color: null, level: null },
+        {
+          id: 's1',
+          name: null,
+          email: 'bob@example.com',
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
       ]);
     });
 

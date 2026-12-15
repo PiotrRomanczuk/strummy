@@ -9,17 +9,32 @@ import { OV_LINK, OvCard, OvCardHead, OvRow } from './overview/StudentDetail.Ove
 import { relativeDaysLabel } from '../student-labels.helpers';
 
 /**
- * "Teacher notes": the notes from the student's latest lessons (there is no
- * separate per-student notes store), newest first, the latest one flagged.
+ * "Teacher notes": the teacher's "Goals / notes" from the student form, then
+ * the notes from the latest lessons, newest first, the latest one flagged.
+ * Before #3744 the goals were written by the form and shown nowhere.
  */
-export const TeacherNoteCard = ({ lessons }: { lessons: StudentRecentLesson[] }) => {
+export const TeacherNoteCard = ({
+  lessons,
+  goals = null,
+}: {
+  lessons: StudentRecentLesson[];
+  goals?: string | null;
+}) => {
   const t = useTranslations('Users');
   const locale = useLocale();
   const notes = lessons.filter((l) => l.notes && l.notes.trim()).slice(0, 3);
   return (
     <OvCard>
       <OvCardHead title={t('detailNoteTitle')} />
-      {notes.length === 0 && (
+      {goals && (
+        <OvRow className="items-start">
+          <div className="min-w-0 flex-1" data-testid="student-goals-note">
+            <div className="text-[12px] text-[var(--ink-4)]">{t('fieldsBillingGoalsLabel')}</div>
+            <p className="mt-1 whitespace-pre-line leading-normal text-[var(--ink-2)]">{goals}</p>
+          </div>
+        </OvRow>
+      )}
+      {notes.length === 0 && !goals && (
         <p className="px-[18px] py-4 text-[13.5px] italic text-[var(--ink-4)]">
           {t('detailNoteEmpty')}
         </p>
