@@ -79,7 +79,10 @@ async function renderedNavLabels(page: import('@playwright/test').Page): Promise
 async function renderedNavPairs(
   page: import('@playwright/test').Page
 ): Promise<Record<string, string>> {
+  // The sidebar only: the phone bar also carries data-nav-item but shows short
+  // labels on purpose ("Home" for Dashboard, #3755), checked in its unit test.
   const pairs = await page
+    .getByTestId('dashboard-sidebar')
     .locator('[data-nav-item]')
     .evaluateAll((els) =>
       els.map((e) => [e.getAttribute('data-nav-item') ?? '', (e.textContent ?? '').trim()])

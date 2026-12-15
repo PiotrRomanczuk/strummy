@@ -29,7 +29,7 @@ export function AIStudentSelect({ students, value, onChange }: AIStudentSelectPr
     <div className="space-y-2">
       <Label>{t('fieldStudent')}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger aria-label={t('fieldStudent')} className="w-full">
           <SelectValue placeholder={t('fieldStudentPlaceholder')} />
         </SelectTrigger>
         <SelectContent>

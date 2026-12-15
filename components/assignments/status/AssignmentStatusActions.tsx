@@ -86,7 +86,7 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
               onClick={() => onClick(next)}
               className={
                 isPrimary
-                  ? 'w-full max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:w-auto max-md:shadow-lg'
+                  ? 'w-full max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:w-auto max-md:shadow-lg'
                   : undefined
               }
             >
@@ -100,6 +100,9 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
           {error}
         </p>
       )}
+      {/* On phones the primary button floats above the bottom bar (4rem, like
+          the teacher's "+"); this keeps the page's last lines out from under it. */}
+      {primaryTarget && <div aria-hidden="true" className="h-14 md:hidden" />}
     </div>
   );
 };

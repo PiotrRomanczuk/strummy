@@ -11,8 +11,26 @@ export const NotificationsEmpty = () => {
   );
 };
 
-/** A category with no rows: one line and a way back to everything. */
-export const NotificationsFilterEmpty = ({ onShowAll }: { onShowAll: () => void }) => {
+/**
+ * A category with no rows: one line and a way back to everything.
+ * The filter runs over the pages loaded so far. While older pages exist the
+ * category may still have entries there, so say so instead of "nothing"
+ * next to a "Load more" button (#3757).
+ */
+export const NotificationsFilterEmpty = ({
+  onShowAll,
+  hasMore = false,
+}: {
+  onShowAll: () => void;
+  hasMore?: boolean;
+}) => {
   const t = useTranslations('Notifications');
-  return <EmptyState variant="filtered" title={t('filterEmpty')} onClearFilters={onShowAll} />;
+  return (
+    <EmptyState
+      variant="filtered"
+      title={t(hasMore ? 'filterEmptyLoaded' : 'filterEmpty')}
+      description={hasMore ? t('filterEmptyLoadedHint') : undefined}
+      onClearFilters={onShowAll}
+    />
+  );
 };

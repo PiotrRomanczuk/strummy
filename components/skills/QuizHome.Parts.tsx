@@ -32,7 +32,7 @@ export const QuizBar = ({
   className,
 }: {
   share: number;
-  label?: string;
+  label: string;
   className?: string;
 }) => (
   <div
@@ -88,7 +88,8 @@ export const QuizStatTile = ({
     <div className={cn(QUIZ_SERIF, 'text-[26px] leading-none font-semibold tabular-nums')}>
       {value}
     </div>
-    {progress != null && <QuizBar share={progress} className="mt-2" />}
+    {/* Named by the tile's own label (#3756). */}
+    {progress != null && <QuizBar share={progress} label={label} className="mt-2" />}
     <div className="mt-1.5 text-[11px] text-[var(--ink-4)]">{sub}</div>
   </div>
 );

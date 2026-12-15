@@ -14,7 +14,12 @@ import { Button } from '@/components/ui/button';
 import { ToneBadge } from '@/components/shared/ToneBadge';
 import { Star, Copy, Check, AlertTriangle, Braces } from 'lucide-react';
 import type { AIGeneration } from '@/types/ai-generation';
-import { formatRelativeDate, getGenerationTone, normalizeNewlines } from './ai-generation.helpers';
+import {
+  formatRelativeDate,
+  getGenerationTone,
+  normalizeNewlines,
+  readableLines,
+} from './ai-generation.helpers';
 import { generationTypeLabel } from './ai-generation.i18n';
 
 interface DetailProps {
@@ -92,7 +97,7 @@ export function AIGenerationHistoryDetail({
           <div className="max-h-[400px] overflow-y-auto rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] p-3.5">
             {generation.output_content ? (
               <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-p:leading-relaxed prose-li:my-0.5 prose-headings:text-sm prose-headings:font-semibold prose-strong:font-semibold">
-                <ReactMarkdown>{normalizeNewlines(generation.output_content)}</ReactMarkdown>
+                <OutputBody content={generation.output_content} />
               </div>
             ) : (
               <span className="text-sm italic text-[var(--ink-3)]">
@@ -162,5 +167,18 @@ export function AIGenerationHistoryDetail({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A JSON output (the draft from a recording) as its readable lines; anything else as markdown. */
+function OutputBody({ content }: { content: string }) {
+  const lines = readableLines(content);
+  if (!lines) return <ReactMarkdown>{normalizeNewlines(content)}</ReactMarkdown>;
+  return (
+    <ul>
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </ul>
   );
 }

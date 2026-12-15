@@ -9,10 +9,13 @@ const DIFFICULTIES = [1, 2, 3, 4, 5] as const;
 type Props = {
   labelId: string;
   value: number | '';
-  onChange: (value: number) => void;
+  onChange: (value: number | '') => void;
 };
 
-/** Five round 1-5 buttons (design v2 `n-dif`); the chosen one is gold. */
+/**
+ * Five round 1-5 buttons (design v2 `n-dif`); the chosen one is gold.
+ * Pressing the chosen one again clears the rating (#3751).
+ */
 export const RepertoireRowDifficulty = ({ labelId, value, onChange }: Props) => {
   const t = useTranslations('Repertoire');
 
@@ -26,7 +29,7 @@ export const RepertoireRowDifficulty = ({ labelId, value, onChange }: Props) => 
           <button
             key={n}
             type="button"
-            onClick={() => onChange(n)}
+            onClick={() => onChange(value === n ? '' : n)}
             aria-label={t('setDifficultyAriaLabel', { level: n })}
             aria-pressed={value === n}
             className={cn(

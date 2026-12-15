@@ -63,7 +63,10 @@ export function AIGenerationHistoryFilters({
           value={typeFilter ?? 'all'}
           onValueChange={(v) => onTypeChange(v === 'all' ? undefined : (v as AIGenerationType))}
         >
-          <SelectTrigger className="min-w-0 grow sm:w-[200px] sm:grow-0">
+          <SelectTrigger
+            aria-label={t('historyFiltersAllTypesPlaceholder')}
+            className="min-w-0 grow sm:w-[200px] sm:grow-0"
+          >
             <SelectValue placeholder={t('historyFiltersAllTypesPlaceholder')} />
           </SelectTrigger>
           <SelectContent>

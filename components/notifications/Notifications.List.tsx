@@ -138,7 +138,7 @@ export const NotificationsList = ({
           notifications.length === 0 ? (
             <NotificationsEmpty />
           ) : (
-            <NotificationsFilterEmpty onShowAll={showAll} />
+            <NotificationsFilterEmpty onShowAll={showAll} hasMore={hasMore} />
           )
         }
       >

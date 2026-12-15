@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
@@ -38,8 +39,8 @@ const InRepertoire = ({ label }: { label: string }) => (
  * Adding creates a `to_learn` repertoire row via a SECURITY DEFINER RPC —
  * students hold no INSERT policy on the table. Removing is offered only while
  * the RPC would actually allow it (own pick, still `to_learn`, no practice);
- * `added-locked` renders as plain text instead of a button so the student is
- * never shown an action that would come back refused.
+ * `added-locked` renders as a link to the song page, not a button, so the
+ * student is never shown an action that would come back refused.
  */
 export const WantToLearnButton = ({ songId, initial, variant = 'full' }: Props) => {
   const t = useTranslations('Songs');
@@ -61,7 +62,19 @@ export const WantToLearnButton = ({ songId, initial, variant = 'full' }: Props) 
     });
   };
 
-  if (state.kind === 'added-locked') return <InRepertoire label={t('wantToLearnInRepertoire')} />;
+  // The list only knows the song is in the repertoire, not whether it can be
+  // removed (#3751): link to the song page and say when removal is possible.
+  if (state.kind === 'added-locked')
+    return (
+      <Link
+        href={`/dashboard/songs/${songId}`}
+        title={t('wantToLearnLockedHint')}
+        aria-label={`${t('wantToLearnInRepertoire')}. ${t('wantToLearnLockedHint')}`}
+        className="rounded-sm hover:underline"
+      >
+        <InRepertoire label={t('wantToLearnInRepertoire')} />
+      </Link>
+    );
 
   const isAdded = state.kind === 'added-removable';
   const size = variant === 'compact' ? 'sm' : 'default';

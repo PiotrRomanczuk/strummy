@@ -45,9 +45,10 @@ const LessonHeader = ({
 };
 
 /** 4 px bar; the fill width is the one value that is computed at runtime. */
-const LessonProgressBar = ({ pct }: { pct: number }) => (
+const LessonProgressBar = ({ pct, label }: { pct: number; label: string }) => (
   <div
     role="progressbar"
+    aria-label={label}
     aria-valuemin={0}
     aria-valuemax={100}
     aria-valuenow={Math.round(pct)}
@@ -79,6 +80,7 @@ export const SkillsChecklistLesson = ({
   onSaveNote,
   assessedOnly = false,
 }: Props) => {
+  const t = useTranslations('Users');
   const { lessonNumber, skills } = lesson;
   const isMilestone = isMilestoneLesson(level, lessonNumber);
   // Progress is deliberately measured against the WHOLE lesson, not the visible
@@ -97,7 +99,10 @@ export const SkillsChecklistLesson = ({
         masteredCount={masteredCount}
         total={total}
       />
-      <LessonProgressBar pct={pct} />
+      <LessonProgressBar
+        pct={pct}
+        label={t('skillsProgressCount', { done: masteredCount, total })}
+      />
       <Card className="gap-0 divide-y divide-[var(--rule)] overflow-hidden py-0">
         {visibleSkills.map((skill) => (
           <SkillRow

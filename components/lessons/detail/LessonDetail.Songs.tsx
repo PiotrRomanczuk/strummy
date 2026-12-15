@@ -104,6 +104,12 @@ export const LessonSongsCard = async ({
           ) : undefined
         }
       />
+      {lesson.songs.length > 0 && (
+        // The status is the one set in this lesson, not the song's stage today (#3751).
+        <p className="m-0 px-6 pt-1 text-xs italic text-[var(--ink-4)]">
+          {t('songsStatusAsOfLesson')}
+        </p>
+      )}
       {lesson.songs.length === 0 && (
         <div className="px-6 pb-6 pt-2 text-sm text-[var(--ink-4)]">{t('noSongsAttached')}</div>
       )}

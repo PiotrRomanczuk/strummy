@@ -16,7 +16,14 @@ import {
 
 export const NO_SONG = '';
 
-const EMPTY: PracticeFormValues = { songId: NO_SONG, duration: '', bpm: '', notes: '' };
+/** A session starts at 30 minutes, the most common preset, so "Log" works in one tap (#3752). */
+export const DEFAULT_DURATION = 30;
+const EMPTY: PracticeFormValues = {
+  songId: NO_SONG,
+  duration: DEFAULT_DURATION,
+  bpm: '',
+  notes: '',
+};
 
 /** The four fields; a new song clears the BPM, which only counts with a song. */
 const useFields = () => {

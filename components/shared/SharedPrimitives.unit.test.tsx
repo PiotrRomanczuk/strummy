@@ -1,5 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+// Shared pieces now translate their aria-labels (#3756).
+import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import '@testing-library/jest-dom';
 import { renderHook } from '@testing-library/react';
 
@@ -20,9 +22,7 @@ jest.mock('framer-motion', () => ({
       </div>
     ),
   },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useMotionValue: () => ({ get: () => 0, set: jest.fn() }),
   useTransform: () => ({ get: () => 1 }),
 }));
@@ -137,10 +137,7 @@ describe('MobilePageShell', () => {
 
   it('renders headerActions when provided', () => {
     render(
-      <MobilePageShell
-        title="Songs"
-        headerActions={<button data-testid="action-btn">Add</button>}
-      >
+      <MobilePageShell title="Songs" headerActions={<button data-testid="action-btn">Add</button>}>
         <p>list</p>
       </MobilePageShell>
     );
@@ -159,9 +156,7 @@ describe('CollapsibleFilterBar', () => {
   ];
 
   it('renders all filter chips including the All chip', () => {
-    render(
-      <CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />
-    );
+    render(<CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />);
     expect(screen.getByText('All')).toBeInTheDocument();
     expect(screen.getByText('Beginner')).toBeInTheDocument();
     expect(screen.getByText('Intermediate')).toBeInTheDocument();
@@ -170,42 +165,26 @@ describe('CollapsibleFilterBar', () => {
 
   it('fires onChange with the filter value when a chip is clicked', () => {
     const onChange = jest.fn();
-    render(
-      <CollapsibleFilterBar filters={filters} active={null} onChange={onChange} />
-    );
+    render(<CollapsibleFilterBar filters={filters} active={null} onChange={onChange} />);
     fireEvent.click(screen.getByText('Beginner'));
     expect(onChange).toHaveBeenCalledWith('beginner');
   });
 
   it('fires onChange with null when the All chip is clicked', () => {
     const onChange = jest.fn();
-    render(
-      <CollapsibleFilterBar
-        filters={filters}
-        active="beginner"
-        onChange={onChange}
-      />
-    );
+    render(<CollapsibleFilterBar filters={filters} active="beginner" onChange={onChange} />);
     fireEvent.click(screen.getByText('All'));
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it('marks the active chip with aria-pressed=true', () => {
-    render(
-      <CollapsibleFilterBar
-        filters={filters}
-        active="intermediate"
-        onChange={jest.fn()}
-      />
-    );
+    render(<CollapsibleFilterBar filters={filters} active="intermediate" onChange={jest.fn()} />);
     const intermediateChip = screen.getByText('Intermediate');
     expect(intermediateChip).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('marks the All chip as active when active is null', () => {
-    render(
-      <CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />
-    );
+    render(<CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />);
     const allChip = screen.getByText('All');
     expect(allChip).toHaveAttribute('aria-pressed', 'true');
   });
@@ -224,9 +203,7 @@ describe('CollapsibleFilterBar', () => {
   });
 
   it('has chips with min-height of 44px for touch targets', () => {
-    render(
-      <CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />
-    );
+    render(<CollapsibleFilterBar filters={filters} active={null} onChange={jest.fn()} />);
     const allChip = screen.getByText('All');
     // The chip has the class min-h-[44px]
     expect(allChip.className).toContain('min-h-[44px]');
@@ -238,25 +215,19 @@ describe('CollapsibleFilterBar', () => {
 // ──────────────────────────────────────────────────────────────────────────────
 describe('FloatingActionButton', () => {
   it('renders with the correct accessible label', () => {
-    render(
-      <FloatingActionButton onClick={jest.fn()} label="Add new song" />
-    );
+    render(<FloatingActionButton onClick={jest.fn()} label="Add new song" />);
     expect(screen.getByRole('button', { name: 'Add new song' })).toBeInTheDocument();
   });
 
   it('calls onClick when clicked', () => {
     const onClick = jest.fn();
-    render(
-      <FloatingActionButton onClick={onClick} label="Create" />
-    );
+    render(<FloatingActionButton onClick={onClick} label="Create" />);
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('renders a default Plus icon when no icon is provided', () => {
-    render(
-      <FloatingActionButton onClick={jest.fn()} label="Add" />
-    );
+    render(<FloatingActionButton onClick={jest.fn()} label="Add" />);
     expect(screen.getByTestId('icon-plus')).toBeInTheDocument();
   });
 
@@ -273,9 +244,7 @@ describe('FloatingActionButton', () => {
   });
 
   it('has fixed positioning class for bottom-right placement', () => {
-    render(
-      <FloatingActionButton onClick={jest.fn()} label="Fab" />
-    );
+    render(<FloatingActionButton onClick={jest.fn()} label="Fab" />);
     const button = screen.getByRole('button', { name: 'Fab' });
     expect(button.className).toContain('fixed');
     expect(button.className).toContain('right-4');

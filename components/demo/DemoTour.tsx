@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { HelpCircle } from 'lucide-react';
@@ -41,6 +42,7 @@ const ROUTES_WITHOUT_REPLAY_BUTTON = ['/dashboard/ai/chat'];
  * (2026-10-13 screen review, P5).
  */
 export function DemoTour({ role }: DemoTourProps) {
+  const tA11y = useTranslations('A11y');
   const pathname = usePathname();
   const [isRunning, setIsRunning] = useState(false);
   const hasAutoStarted = useRef(false);
@@ -117,7 +119,7 @@ export function DemoTour({ role }: DemoTourProps) {
       type="button"
       onClick={() => void startTour()}
       disabled={isRunning}
-      aria-label="Replay the demo tour"
+      aria-label={tA11y('replayDemoTour')}
       title="Replay the demo tour"
       data-testid="demo-tour-replay"
       className="bg-primary text-primary-foreground fixed right-4 bottom-4 z-40 hidden size-10 md:grid place-items-center rounded-full shadow-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"

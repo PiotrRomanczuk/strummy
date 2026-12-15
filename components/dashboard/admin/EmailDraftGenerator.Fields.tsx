@@ -39,6 +39,7 @@ export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
         <div className="space-y-2">
           <Label>{t('emailLessonDate')}</Label>
           <Input
+            aria-label={t('emailLessonDate')}
             type="date"
             value={values.lessonDate}
             onChange={(e) => onChange({ lessonDate: e.target.value })}
@@ -47,6 +48,7 @@ export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
         <div className="space-y-2">
           <Label>{t('emailLessonTime')}</Label>
           <Input
+            aria-label={t('emailLessonTime')}
             type="time"
             value={values.lessonTime}
             onChange={(e) => onChange({ lessonTime: e.target.value })}
@@ -55,6 +57,7 @@ export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
         <div className="space-y-2">
           <Label>{t('emailSongsToPractice')}</Label>
           <Input
+            aria-label={t('emailSongsToPractice')}
             value={values.practiceSongs}
             onChange={(e) => onChange({ practiceSongs: e.target.value })}
             placeholder={t('emailSongsPlaceholder')}
@@ -69,6 +72,7 @@ export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
       <div className="space-y-2">
         <Label>{t('emailAmountDue')}</Label>
         <Input
+          aria-label={t('emailAmountDue')}
           value={values.amount}
           onChange={(e) => onChange({ amount: e.target.value })}
           placeholder={t('emailAmountPlaceholder')}
@@ -82,6 +86,7 @@ export function EmailDraftFields({ type, values, onChange }: FieldsProps) {
       <div className="space-y-2">
         <Label>{t('emailAchievement')}</Label>
         <Input
+          aria-label={t('emailAchievement')}
           value={values.achievement}
           onChange={(e) => onChange({ achievement: e.target.value })}
           placeholder={t('emailAchievementPlaceholder')}
