@@ -8,11 +8,26 @@
     "english": "English",
     "polish": "Polski"
   },
+  "NavShort": {
+    "home": "Start",
+    "my-lessons": "Lekcje",
+    "my-assignments": "Zadania",
+    "repertoire": "Repertuar",
+    "my-skills": "Umiejętn.",
+    "my-songs": "Utwory",
+    "my-stats": "Statystyki",
+    "practice": "Ćwiczenia",
+    "students": "Uczniowie"
+  },
   "Nav": {
     "skipToContent": "Przejdź do treści",
     "home": "Panel",
     "notifications": "Powiadomienia",
     "settings": "Ustawienia",
+    "billing": "Rozliczenia",
+    "tasks": "Zadania własne",
+    "debug": "Diagnostyka",
+    "prompts": "Prompty AI",
     "lessons": "Lekcje",
     "songs": "Utwory",
     "exercises": "Ćwiczenia",
