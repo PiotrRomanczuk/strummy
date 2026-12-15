@@ -2037,6 +2037,7 @@
     "agendaToday": "Dziś",
     "settingsLink": "Ustawienia →",
     "googleNotConnectedHint": "Połącz, żeby lekcje ze Strummy pojawiały się w Twoim kalendarzu, a zmiany wracały tutaj.",
+    "googleConnectUnavailable": "Synchronizacja z Kalendarzem Google nie jest jeszcze dostępna dla nowych połączeń.",
     "conflictsLink": "Konflikty synchronizacji",
     "conflictsOpen": "Otwórz →",
     "importRowTitle": "Import lekcji z historii",

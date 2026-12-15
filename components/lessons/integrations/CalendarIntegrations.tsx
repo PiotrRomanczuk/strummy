@@ -72,8 +72,11 @@ export function CalendarIntegrations({
   isGoogleConnected,
   pendingConflictsCount = null,
   isWebhookEnabled = false,
+  canConnectGoogle = true,
 }: {
   isGoogleConnected: boolean;
+  /** "Connect Google Calendar" is offered (dormant integration, #3738). */
+  canConnectGoogle?: boolean;
   /** Sync conflicts waiting for review; null when they were not counted. */
   pendingConflictsCount?: number | null;
   /** A real-time sync channel is already active, so the switch starts on. */
@@ -98,6 +101,7 @@ export function CalendarIntegrations({
       <CalendarIntegrationsGoogle
         isConnected={isGoogleConnected}
         isWebhookEnabled={isWebhookEnabled}
+        canConnect={canConnectGoogle}
       />
       {isGoogleConnected && (
         <>
