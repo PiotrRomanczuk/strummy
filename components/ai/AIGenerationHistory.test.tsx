@@ -145,6 +145,28 @@ describe('AIGenerationHistory list', () => {
     expect(await screen.findAllByText('Wynik 2')).not.toHaveLength(0);
   });
 
+  it('opens a JSON draft as its readable lines, not braces and codes (#1586 review)', async () => {
+    const draft = JSON.stringify({
+      lessonTitle: 'Bicie i barré',
+      songs: [{ heardTitle: 'Wonderwall', catalogTitle: null, role: 'practiced' }],
+      notes: { wentWell: ['Równe bicie'], needsWork: [] },
+    });
+    mockGet.mockResolvedValue({
+      data: [
+        row('1'),
+        row('3', { generation_type: 'lesson_transcript_draft', output_content: draft }),
+      ],
+      total: 2,
+    });
+    await renderHistory();
+    fireEvent.click(screen.getAllByRole('button', { name: /Bicie i barré/ })[0]);
+    const items = await screen.findAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(
+      expect.arrayContaining(['Bicie i barré', 'Wonderwall', 'Równe bicie'])
+    );
+    expect(screen.queryByText(/practiced|lessonTitle|\{/)).not.toBeInTheDocument();
+  });
+
   it('sorts client-side from the heading button', async () => {
     mockGet.mockResolvedValue({ data: [row('1'), row('2')], total: 2 });
     await renderHistory();

@@ -2866,6 +2866,8 @@
     "digestUnread": "need you",
     "digestToday": "today",
     "digestWeek": "this week",
+    "filterEmptyLoaded": "Nothing in this category among recent notifications",
+    "filterEmptyLoadedHint": "Load more to search older ones.",
     "filterEmpty": "Nothing in this category",
     "filterShowAll": "Show all",
     "groupToday": "Today",

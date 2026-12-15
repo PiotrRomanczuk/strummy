@@ -27,9 +27,61 @@ export function stripMarkdown(content: string): string {
     .trim();
 }
 
+// Keys that hold codes, flags and ids rather than words a teacher reads.
+const TECHNICAL_KEY = /^(id|role|status|confidence|submissionType|evidence|score)$|Id$|^is[A-Z]/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Readable string leaves of a JSON value, in document order. */
+function textLeaves(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (text && !UUID.test(text)) out.push(text);
+  } else if (Array.isArray(value)) {
+    value.forEach((v) => textLeaves(v, out));
+  } else if (value && typeof value === 'object') {
+    Object.entries(value).forEach(([key, v]) => TECHNICAL_KEY.test(key) || textLeaves(v, out));
+  }
+  return out;
+}
+
+type DraftLike = {
+  lessonTitle?: string | null;
+  songs: { catalogTitle?: string | null; heardTitle?: string }[];
+  assignment?: { title?: string } | null;
+  notes?: { wentWell?: string[]; needsWork?: string[] };
+};
+const isDraft = (v: unknown): v is DraftLike =>
+  !!v && typeof v === 'object' && 'lessonTitle' in v && Array.isArray((v as DraftLike).songs);
+
+/** The lesson draft from a recording: its topic, songs, homework and notes. */
+const draftLines = (d: DraftLike): unknown[] => [
+  d.lessonTitle,
+  ...d.songs.map((song) => song.catalogTitle ?? song.heardTitle),
+  d.assignment?.title,
+  ...(d.notes?.wentWell ?? []),
+  ...(d.notes?.needsWork ?? []),
+];
+
+/**
+ * Structured outputs (the lesson draft from a recording) are stored as JSON;
+ * the history showed the braces and keys (#3757). Returns their readable
+ * lines, or null when the output is not JSON.
+ */
+export function readableLines(content: string): string[] | null {
+  const trimmed = content.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    const lines = textLeaves(isDraft(parsed) ? draftLines(parsed) : parsed);
+    return lines.length > 0 ? [...new Set(lines)] : null;
+  } catch {
+    return null;
+  }
+}
+
 export function truncateContent(content: string, maxLength = 120): string {
   if (!content) return '';
-  const clean = stripMarkdown(content);
+  const clean = stripMarkdown(readableLines(content)?.join(' · ') ?? content);
   if (clean.length <= maxLength) return clean;
   return clean.slice(0, maxLength).trimEnd() + '...';
 }
