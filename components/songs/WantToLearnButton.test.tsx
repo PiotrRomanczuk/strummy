@@ -25,6 +25,8 @@ jest.mock('next-intl', () => ({
       wantToLearnRemove: 'Remove',
       wantToLearnPending: 'Saving…',
       wantToLearnInRepertoire: 'In your repertoire',
+      // The real hint, so the test catches a promise the song page cannot keep.
+      wantToLearnLockedHint: jest.requireActual('@/messages/en.json').Songs.wantToLearnLockedHint,
       'listV2.wantToLearnError': 'Could not add the song. Try again.',
     })[key] ?? key,
 }));
@@ -75,11 +77,15 @@ describe('WantToLearnButton', () => {
 
   // A locked entry is teacher-assigned, started, or practised. Rendering a
   // button there would promise an undo the RPC refuses.
-  it('renders a locked entry as static text, not a button', () => {
+  it('renders a locked entry as a link to the song page, not a button', () => {
     render(<WantToLearnButton songId={SONG_ID} initial={{ kind: 'added-locked' }} />);
 
     expect(screen.getByText('In your repertoire')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // #3751: points to the song page and does not promise a removal there.
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', `/dashboard/songs/${SONG_ID}`);
+    expect(link).toHaveAttribute('title', expect.stringMatching(/^Open the song\. Only a song/));
   });
 
   it('surfaces the action error and keeps the original affordance', async () => {
