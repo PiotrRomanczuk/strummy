@@ -24,4 +24,13 @@ describe('pillLabel (#3745)', () => {
     const all = [s('1', null, 'kid@example.com'), s('2', 'Emma Wright')];
     expect(pillLabel(all[0], all)).toBe('kid@example.com');
   });
+
+  it('treats names that differ only in case as the same name (#1573 review)', () => {
+    const all = [
+      { id: '1', name: 'emma Nowak' },
+      { id: '2', name: 'Emma Wright' },
+    ];
+    expect(pillLabel(all[0], all)).toBe('emma N.');
+    expect(pillLabel(all[1], all)).toBe('Emma W.');
+  });
 });

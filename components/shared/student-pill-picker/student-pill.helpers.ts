@@ -10,12 +10,14 @@ const words = (s: Named): string[] => s.name?.trim().split(/\s+/).filter(Boolean
 export function pillLabel(student: Named, all: readonly Named[]): string {
   const parts = words(student);
   if (parts.length === 0) return student.email || '?';
+  // Compared without case: "emma" and "Emma" look the same on a chip.
+  const key = (word: string | undefined) => word?.toLocaleLowerCase('pl');
   const others = all.filter((o) => o.id !== student.id).map(words);
   const first = parts[0];
-  if (!others.some((o) => o[0] === first)) return first;
-  const initial = parts.length > 1 ? `${first} ${parts[parts.length - 1][0]}.` : first;
+  const last = parts[parts.length - 1];
+  if (!others.some((o) => key(o[0]) === key(first))) return first;
   const clashes = others.some(
-    (o) => o[0] === first && o.length > 1 && o[o.length - 1][0] === parts[parts.length - 1][0]
+    (o) => key(o[0]) === key(first) && o.length > 1 && key(o[o.length - 1][0]) === key(last[0])
   );
-  return parts.length > 1 && !clashes ? initial : parts.join(' ');
+  return parts.length > 1 && !clashes ? `${first} ${last[0]}.` : parts.join(' ');
 }
