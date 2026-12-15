@@ -52,10 +52,10 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
     await page.getByLabel('Email').fill(teacherEmail());
     await page.getByRole('button', { name: 'Send reset link' }).click();
 
-    // Next's dev indicator is also role=status; pick the app's own message.
-    const inbox = page.getByRole('status').filter({ hasText: 'Check your inbox.' });
-    await expect(inbox).toBeVisible({ timeout: 15_000 });
-    await expect(inbox).toContainText(teacherEmail());
+    await expect(page.getByTestId('forgot-sent')).toContainText('Check your inbox.', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('forgot-sent')).toContainText(teacherEmail());
 
     // Subject "Ustaw hasło do Strummy" since 2026-12-06 (#2712); the old English
     // one stays accepted until each stack is rebuilt from config.toml.
@@ -100,7 +100,8 @@ test.describe('F01 account', { tag: ['@flow'] }, () => {
       await page.goto('/forgot-password');
       await page.getByLabel('Email').fill(RESET_EMAIL);
       await page.getByRole('button', { name: 'Send reset link' }).click();
-      await expect(page.getByRole('status').filter({ hasText: 'Check your inbox.' })).toBeVisible({
+      // By test id: the Next dev indicator is a second role=status on the page.
+      await expect(page.getByTestId('forgot-sent')).toContainText('Check your inbox.', {
         timeout: 15_000,
       });
 

@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { pickSkillStatus, skillStatusControl } from '../../helpers/skill-status';
 
 /**
  * Cross-Role Tests: Skills Lesson Roadmap
@@ -93,9 +94,8 @@ test.describe('Skills Lesson Roadmap', { tag: ['@cross-role', '@skills'] }, () =
     // The last mapped beginner lesson (11) is the milestone checkpoint.
     await expect(page.getByText('Milestone')).toBeVisible();
 
-    const fixtureSelectA = page.getByLabel(`Skills: ${FIXTURE_SKILL_A}`);
-    await expect(fixtureSelectA).toBeVisible();
-    await fixtureSelectA.selectOption('mastered');
+    await expect(skillStatusControl(page, FIXTURE_SKILL_A)).toBeVisible();
+    await pickSkillStatus(page, FIXTURE_SKILL_A, 'mastered');
     await page.waitForLoadState('networkidle');
 
     // Lesson-scoped progress label updates, not just the level tab's.

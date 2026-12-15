@@ -20,5 +20,5 @@ export type {
 // Lesson authoring + access control — no mobile/desktop split.
 // TheoryLessonForm keeps its prefix: components/lessons/form/LessonForm.tsx
 // already owns the unprefixed name, so the prefix is load-bearing here.
-export { TheoryLessonForm } from './TheoryLessonForm';
+export { TheoryLessonForm } from './lesson-form/TheoryLessonForm';
 export { CourseAccessManager } from './CourseAccessManager';
