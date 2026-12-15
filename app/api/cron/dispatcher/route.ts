@@ -27,8 +27,11 @@ import { GET as runCleanupAuthEvents } from '../cleanup-auth-events/route';
 import { GET as runPruneSystemLogs } from '../prune-system-logs/route';
 
 // --- Service functions (simple wrappers / special runtimes) ---
-import { sendAdminSongReport } from '@/lib/email/send-admin-report';
-import { sendWeeklyInsights } from '@/lib/email/send-weekly-insights';
+import {
+  sendDailyAdminSummaryOnce,
+  sendDailyReportOnce,
+  sendWeeklyInsightsOnce,
+} from '@/lib/cron/owner-mails';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
@@ -39,7 +42,6 @@ import {
   checkFailureRate,
   checkBounceRate,
   checkQueueBacklog,
-  sendDailyAdminSummary,
 } from '@/lib/services/notification-monitoring';
 import { logger } from '@/lib/logger';
 import { dailyWindowKey } from '@/lib/cron/cron-runs';
@@ -51,6 +53,8 @@ import {
   settledResults,
   type Job,
 } from '@/lib/cron/run-job';
+
+import { outcomeToJobResult } from '@/lib/cron/once-per-window';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -64,7 +68,7 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     // Daily jobs — always run
     {
       name: 'daily-report',
-      fn: () => sendAdminSongReport(),
+      fn: async () => outcomeToJobResult(await sendDailyReportOnce()),
     },
     {
       name: 'lesson-reminders',
@@ -122,7 +126,7 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
         await checkQueueBacklog();
         // Daily summary runs at 8 AM UTC in the original schedule;
         // since the dispatcher runs at 6 AM, send it here too.
-        await sendDailyAdminSummary();
+        await sendDailyAdminSummaryOnce();
       },
     },
   ];
@@ -150,7 +154,12 @@ function buildWeeklyJobs(authRequest: NextRequest, dayOfWeek: number): Job[] {
     ];
   }
   if (dayOfWeek === 1) {
-    return [{ name: 'weekly-insights', fn: () => sendWeeklyInsights() }];
+    return [
+      {
+        name: 'weekly-insights',
+        fn: async () => outcomeToJobResult(await sendWeeklyInsightsOnce()),
+      },
+    ];
   }
   return [];
 }

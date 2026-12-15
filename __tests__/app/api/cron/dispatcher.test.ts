@@ -124,6 +124,16 @@ jest.mock('@/lib/services/notification-monitoring', () => ({
   sendDailyAdminSummary: jest.fn(),
 }));
 
+// Once-per-window mail guard (lib/cron/once-per-window.ts) — pass-through here;
+// its database behaviour is covered in lib/cron/once-per-window.rls.test.ts.
+jest.mock('@/lib/cron/once-per-window', () => ({
+  ...jest.requireActual('@/lib/cron/once-per-window'),
+  runOncePerWindow: jest.fn(async ({ send }: { send: () => Promise<unknown> }) => ({
+    skipped: false,
+    result: await send(),
+  })),
+}));
+
 // cron_runs history and lock (lib/cron/cron-runs.ts) — its database behaviour is
 // covered on the real dev stack in lib/cron/cron-runs.rls.test.ts.
 jest.mock('@/lib/cron/cron-runs', () => ({
@@ -367,6 +377,20 @@ describe('GET /api/cron/dispatcher', () => {
     // Independent jobs still ran despite the failure
     expect(sendAdminSongReport).toHaveBeenCalledTimes(1);
     expect(checkFailureRate).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a failed daily-report send (success: false) as a failed job, status 500', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-07-21T06:00:00Z'));
+    (sendAdminSongReport as jest.Mock).mockResolvedValue({ success: false, error: 'SMTP down' });
+
+    const res = await GET(makeRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(body.summary.failed).toBe(1);
+    const failedJob = body.jobs.find((j: { name: string }) => j.name === 'daily-report');
+    expect(failedJob.status).toBe('error');
+    expect(failedJob.error).toBe('SMTP down');
   });
 
   // Cron routes return 200-with-error-payload rather than 500, so a job that
