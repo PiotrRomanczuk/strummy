@@ -51,7 +51,7 @@ describe('FamilyBilling', () => {
     const row = screen.getByTestId('family-open-purchase');
     expect(row).toHaveTextContent('Karnet 4 · 4 lessons');
     expect(row).toHaveTextContent(/PLN\s?480\.00/);
-    expect(row).toHaveTextContent('Online payment will appear here soon');
+    expect(row).toHaveTextContent('Pay your teacher by bank transfer or in cash');
     expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
   });
 
