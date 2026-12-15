@@ -74,9 +74,11 @@ export async function issuePurchaseDocument(
     return null;
   }
   // A synchronous create always returns the numeric id; without it the
-  // webhook (which re-reads by id) could never find this purchase again.
+  // webhook (which re-reads by id) could never find this purchase again. A
+  // success means the document most likely exists, so hold the sale like any
+  // unclear answer: a retry would issue a second invoice (#1561 review).
   if (issued.value.id === null) {
-    await recordInvoiceFailure(admin, purchase.id, 'invalid_response', 'document without an id');
+    await recordUnknownDocument(admin, purchase.id, 'invalid_response: document without an id');
     return null;
   }
 
