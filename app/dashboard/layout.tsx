@@ -80,29 +80,24 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           profileId={profile?.id ?? null}
-          email={user.email ?? ''}
-          fullName={profile?.full_name ?? null}
           isAdmin={isAdmin}
           isTeacher={isTeacher}
           isStudent={isStudent}
           isParent={isParent}
           hasPrivateData={hasPrivateData}
         />
-        {/* Below md the fixed bottom bar (64px + safe area) must not cover content. */}
-        <main
-          id="main-content"
-          className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
-        >
+        <main id="main-content" className="flex-1">
           {children}
         </main>
+        {/* Renders the fixed bottom bar plus a spacer below it, so content is not covered. */}
+        <MobileNav
+          roles={roleFlags}
+          email={user.email ?? ''}
+          fullName={profile?.full_name ?? null}
+          roleLabel={roleLabel}
+          canCreateLesson={isAdmin || isTeacher}
+        />
       </div>
-      <MobileNav
-        roles={roleFlags}
-        email={user.email ?? ''}
-        fullName={profile?.full_name ?? null}
-        roleLabel={roleLabel}
-        canCreateLesson={isAdmin || isTeacher}
-      />
       {/* Demo-only guided tour: real accounts never render (or download) it. */}
       {isDevelopment && (isTeacher || isAdmin || isStudent) && (
         <DemoTour role={isStudent ? 'student' : 'teacher'} />

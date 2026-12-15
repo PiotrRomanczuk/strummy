@@ -7,13 +7,11 @@ import { TopbarSearch } from './Topbar.Search';
 interface TopbarProps {
   /** profiles.id (not the auth id) — keys the unread-notification badge. */
   profileId?: string | null;
-  email: string;
-  fullName?: string | null;
   isAdmin: boolean;
   isTeacher: boolean;
   isStudent: boolean;
   isParent?: boolean;
-  /** Shows the admin-only Lab entry in the mobile menu (private data hub on this machine). */
+  /** Shows the admin-only Lab entry in the navigation (private data hub on this machine). */
   hasPrivateData?: boolean;
 }
 
@@ -43,8 +41,7 @@ export async function Topbar({
       data-testid="dashboard-topbar"
     >
       {/* Phone (design v2 1l): the screen title replaces the hamburger + brand;
-          every menu item is reached through the bottom bar and its "More" sheet.
-          SidebarMobileSheet stays in the codebase, no longer mounted here. */}
+          every menu item is reached through the bottom bar and its "More" sheet. */}
       <MobileTitle roles={roles} />
       {/* Both groups may shrink (`min-w-0`), so the bar is never wider than its
           column. When it was — the admin DB badge on a 320px phone, or beside

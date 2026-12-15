@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { isActive } from '../sidebar/Sidebar.NavItem';
 import type { RoleFlags } from '../sidebar/sidebar.helpers';
 import { MobileNavMore } from './MobileNav.More';
@@ -88,18 +89,23 @@ function MobileNavMoreButton({
 }) {
   const t = useTranslations('Sidebar');
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       data-testid="mobile-nav-more"
       aria-haspopup="dialog"
       aria-expanded={isOpen}
       onClick={onOpen}
-      className={cn(slotClass, active ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]')}
+      className={cn(
+        slotClass,
+        'h-auto gap-0.5 rounded-none border-0 px-0 text-[11px] font-normal hover:bg-transparent',
+        active ? 'font-medium text-[var(--ink)]' : 'text-[var(--ink-4)]'
+      )}
     >
       {active && <GoldMark />}
       <MoreHorizontal className="size-5" strokeWidth={1.6} aria-hidden="true" />
       <span>{t('moreLabel')}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -145,6 +151,8 @@ export function MobileNav({ roles, email, fullName, roleLabel, canCreateLesson }
         fullName={fullName}
         roleLabel={roleLabel}
       />
+      {/* Reserves the bar's height (64px + safe area) so content is not covered. */}
+      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
     </>
   );
 }

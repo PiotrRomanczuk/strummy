@@ -41,8 +41,6 @@ jest.mock('next/navigation', () => ({
 }));
 
 const baseProps = {
-  email: 'someone@dev.local',
-  fullName: 'Someone Example',
   isAdmin: false,
   isTeacher: false,
   isStudent: false,
