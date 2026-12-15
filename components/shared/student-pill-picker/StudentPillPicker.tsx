@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 
 import { StudentInitials } from '@/components/lessons/LessonPrimitives';
-import { formStyles } from './form.styles';
+import { formStyles } from '../form.styles';
 import { pillLabel } from './student-pill.helpers';
 
 export type PillStudent = {
