@@ -3,8 +3,6 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { formatNote } from '@/lib/music-theory';
-
 import { chordName, scaleName } from './fretboard.i18n';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -31,8 +29,7 @@ export const FretboardMobileBar = ({ fb, isOpen, onOpen }: BarProps) => {
           data-testid="fb-title"
           className="mt-0.5 font-[family-name:var(--serif)] text-[22px] leading-[1.1] font-normal tracking-[-0.02em]"
         >
-          {formatNote(fb.key, fb.useFlats)}{' '}
-          <em className="text-[var(--gold-2)] italic">{subtitle}</em>
+          {fb.noteName(fb.key)} <em className="text-[var(--gold-2)] italic">{subtitle}</em>
         </Title>
       </div>
       <button
@@ -73,7 +70,7 @@ export const FretboardMobileNotes = ({ fb }: { fb: FretboardExplorerApi }) => {
                   : 'min-w-11 flex-1 rounded-md border border-[var(--rule)] bg-[var(--card)] py-2.5 text-center font-[family-name:var(--serif)] text-lg text-[var(--ink)]'
               }
             >
-              {formatNote(note, fb.useFlats)}
+              {fb.noteName(note)}
             </li>
           );
         })}

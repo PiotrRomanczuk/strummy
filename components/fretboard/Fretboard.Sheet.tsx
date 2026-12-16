@@ -53,7 +53,7 @@ export const FretboardSettingsSheet = ({ fb, open, onOpenChange }: Props) => {
               fbKey={fb.key}
               value={fb.chordKey}
               onChange={fb.setChordKey}
-              useFlats={fb.useFlats}
+              rootName={fb.noteName(fb.key)}
             />
           )}
 
