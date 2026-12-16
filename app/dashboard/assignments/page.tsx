@@ -1,31 +1,12 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { AssignmentsList } from '@/components/assignments/AssignmentsList';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getAssignmentsList, parseAssignmentListParams } from '@/lib/services/assignments-queries';
 import { getSongOptions, getStudentOptions } from '@/lib/services/lesson-form-data';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -57,7 +38,7 @@ export default async function AssignmentsPage({
   ]);
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <AssignmentsList
         rows={rows}
         counts={counts}

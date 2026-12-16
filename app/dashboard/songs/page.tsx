@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { SongsList } from '@/components/songs/SongsList';
@@ -15,27 +14,7 @@ import {
   type SongsListFilters,
   type SongsListSort,
 } from '@/lib/services/songs-list-queries';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -112,7 +91,7 @@ export default async function SongsPage({ searchParams }: { searchParams: Search
   const repertoireSongIds = isStudent ? await getViewerRepertoireSongIds() : undefined;
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <SongsList
         songs={songs}
         total={total}
