@@ -29,6 +29,7 @@ export const FretboardPhone = ({ fb }: { fb: FretboardExplorerApi }) => {
           setKey={fb.setKey}
           useFlats={fb.useFlats}
           setUseFlats={fb.setUseFlats}
+          keyName={fb.keyName}
         />
         <PlayButton
           playing={fb.playback.playing}

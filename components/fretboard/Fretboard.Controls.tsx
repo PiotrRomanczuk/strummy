@@ -39,6 +39,13 @@ export const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
         onChange={fb.setShowIntervals}
       />
       <Toggle
+        id="naming-h"
+        label={t('display.namingH')}
+        hint={t('display.namingHHint')}
+        value={fb.naming === 'pl'}
+        onChange={(value) => fb.setNaming(value ? 'pl' : 'en')}
+      />
+      <Toggle
         id="hide-nonscale"
         label={t('display.hideNonScale')}
         value={fb.hideNonScale}
@@ -87,6 +94,7 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
         setKey={fb.setKey}
         useFlats={fb.useFlats}
         setUseFlats={fb.setUseFlats}
+        keyName={fb.keyName}
       />
 
       {fb.mode === 'scale' && <ScaleSelector value={fb.scaleKey} onChange={fb.setScaleKey} />}
@@ -95,7 +103,7 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
           fbKey={fb.key}
           value={fb.chordKey}
           onChange={fb.setChordKey}
-          useFlats={fb.useFlats}
+          rootName={fb.noteName(fb.key)}
         />
       )}
 

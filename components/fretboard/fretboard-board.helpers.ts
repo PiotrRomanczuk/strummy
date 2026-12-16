@@ -1,5 +1,3 @@
-import { formatNote } from '@/lib/music-theory';
-
 import { BOARD_GEOMETRY, DISPLAY_STRINGS } from './fretboard.constants';
 import {
   FRET_COLUMNS,
@@ -45,9 +43,9 @@ export function boardGeometry(width: number, height: number): BoardGeometry {
   };
 }
 
-/** The label shown on a marker: interval name or (enharmonic) note name. */
-export function cellLabel(cell: AnnotatedCell, showIntervals: boolean, useFlats: boolean): string {
-  return showIntervals ? cell.interval : formatNote(cell.note, useFlats);
+/** The label shown on a marker: interval name or the note as written. */
+export function cellLabel(cell: AnnotatedCell, showIntervals: boolean): string {
+  return showIntervals ? cell.interval : cell.name;
 }
 
 /**
@@ -61,8 +59,7 @@ export function cellAriaLabel(
   cell: AnnotatedCell,
   isRootCell: boolean,
   row: number,
-  fret: number,
-  useFlats: boolean
+  fret: number
 ): string {
   const key = isRootCell
     ? fret === 0
@@ -71,7 +68,7 @@ export function cellAriaLabel(
     : fret === 0
       ? 'board.cellAriaOpen'
       : 'board.cellAria';
-  return t(key, { note: formatNote(cell.note, useFlats), string: row + 1, fret });
+  return t(key, { note: cell.name, string: row + 1, fret });
 }
 
 /** Identity of a board cell in sets of cells (`row-fret`). */

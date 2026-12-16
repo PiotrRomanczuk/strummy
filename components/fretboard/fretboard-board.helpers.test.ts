@@ -21,14 +21,16 @@ describe('cellLabel', () => {
 
   it('shows the note name by default and the interval when requested', () => {
     const root = board[0][5];
-    expect(cellLabel(root, false, false)).toBe('A');
-    expect(cellLabel(root, true, false)).toBe('R');
+    expect(cellLabel(root, false)).toBe('A');
+    expect(cellLabel(root, true)).toBe('R');
   });
 
-  it('renders enharmonic flats when useFlats is on', () => {
-    const cSharp = annotateBoard('A', [])[0][9]; // high-E fret 9 → C#
+  it('shows the name and interval the board was annotated with', () => {
+    const naming = { noteName: () => 'Db', intervalName: () => '#4' };
+    const cSharp = annotateBoard('A', [], naming)[0][9]; // high-E fret 9 → C#
     expect(cSharp.note).toBe('C#');
-    expect(cellLabel(cSharp, false, true)).toBe('Db');
+    expect(cellLabel(cSharp, false)).toBe('Db');
+    expect(cellLabel(cSharp, true)).toBe('#4');
   });
 });
 
@@ -36,10 +38,10 @@ describe('cellAriaLabel', () => {
   const board = annotateBoard('A', getScaleNotes('A', 'pentatonic_minor'));
 
   it('names the string and fret, and calls fret 0 open', () => {
-    expect(cellAriaLabel(t, board[0][5], true, 0, 5, false)).toBe('A, root note, string 1 fret 5');
-    expect(cellAriaLabel(t, board[0][0], false, 0, 0, false)).toBe('E, string 1 open');
-    expect(cellAriaLabel(t, board[0][1], false, 0, 1, false)).toBe('F, string 1 fret 1');
-    expect(cellAriaLabel(t, board[4][0], true, 4, 0, false)).toBe('A, root note, string 5 open');
+    expect(cellAriaLabel(t, board[0][5], true, 0, 5)).toBe('A, root note, string 1 fret 5');
+    expect(cellAriaLabel(t, board[0][0], false, 0, 0)).toBe('E, string 1 open');
+    expect(cellAriaLabel(t, board[0][1], false, 0, 1)).toBe('F, string 1 fret 1');
+    expect(cellAriaLabel(t, board[4][0], true, 4, 0)).toBe('A, root note, string 5 open');
   });
 });
 
