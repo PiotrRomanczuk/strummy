@@ -214,6 +214,19 @@ describeIfRls('inFakt payments on the real database', () => {
       expect((await row(id)).payment_url).toBeNull();
     });
 
+    it('shows a refusal that will not pass by itself, with "Ponów"', async () => {
+      const { id, docId } = await withdrawn();
+      const { deps } = fakeInfakt([
+        { status: 200, body: doc(docId) },
+        { status: 422, body: errorFixtures.invalidResource },
+      ]);
+      expect(await syncPurchaseInvoice(deps, id)).toBe('failed');
+      const sale = await row(id);
+      expect(sale).toMatchObject({ status: 'cancelled', invoice_status: 'failed' });
+      expect(sale.payment_url).not.toBeNull();
+      expect(String(sale.invoice_error)).toMatch(/^validation: /);
+    });
+
     it('treats an invoice deleted in inFakt as withdrawn', async () => {
       const { id } = await withdrawn();
       const { deps } = fakeInfakt([{ status: 404, body: errorFixtures.notFound }]);

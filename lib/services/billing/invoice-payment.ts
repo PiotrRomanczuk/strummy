@@ -18,7 +18,7 @@ export const stepFor = (error: InfaktError): PaymentStep =>
   error.isRetryable ? 'unavailable' : 'failed';
 
 /** A payment step on an existing document failed: `failed` keeps the document id for "Ponów". */
-async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
+export async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
   const { error: dbError } = await admin
     .from('package_purchases')
     .update({
