@@ -62,11 +62,15 @@ export async function handleInvoicePaid(
   }
   if (document.value.id === null) return 'ignored';
 
-  const { data: purchase } = await deps.admin
+  const { data: purchase, error } = await deps.admin
     .from('package_purchases')
     .select('id')
     .eq('infakt_invoice_id', String(document.value.id))
     .maybeSingle();
+  if (error) {
+    log.error('Could not look up the sale of a paid invoice', { error });
+    return 'unavailable'; // answered 503, so inFakt delivers the event again
+  }
   if (!purchase) return 'ignored'; // an invoice issued outside Strummy
 
   const outcome = await syncPurchaseInvoice(deps, purchase.id);
