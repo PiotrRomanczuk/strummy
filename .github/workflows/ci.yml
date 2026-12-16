@@ -209,9 +209,15 @@ jobs:
       # (#3038). Files covered only by an RLS suite (a different job) go in
       # scripts/ci/.changed-coverage-exceptions.json with the reason. Base ref
       # is fetched explicitly: checkout of a PR does not create origin/<base>.
+      # Not on promotion PRs (dev → test, test → main): their diff is every
+      # file merged since the last promotion, each already gated in its own
+      # PR into dev — or merged before this gate existed.
       - name: Changed backend files coverage
         id: changed_coverage
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.head_ref == 'dev' && github.base_ref == 'test') &&
+          !(github.head_ref == 'test' && github.base_ref == 'main')
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
           npm run check:changed-coverage -- --base "origin/${{ github.base_ref }}"
