@@ -435,6 +435,7 @@ jobs:
         id: pr-migrations
         working-directory: parity-check
         run: |
+          export LC_ALL=C
           git fetch --no-tags -q origin main
           # Not `comm` on two process substitutions: the runner's comm (uutils
           # coreutils 0.2.2) misreads two pipes, says "not in sorted order" and
