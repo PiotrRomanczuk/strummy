@@ -4715,6 +4715,7 @@
     "invoiceNumber": "Faktura {number}",
     "invoicePayLink": "Link do płatności",
     "invoiceNoLink": "bez linku do płatności",
+    "invoiceLeftInInfakt": "Faktura została w inFakt — usuń ją tam albo wystaw korektę.",
     "invoiceRetry": "Ponów",
     "invoiceError": {
       "missing_buyer": "Brak danych do faktury — uzupełnij je w karcie „Dane do faktury”.",

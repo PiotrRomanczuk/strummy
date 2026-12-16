@@ -1,6 +1,6 @@
 ---
 created: 2026-10-13
-updated: 2026-11-28
+updated: 2026-12-16
 domain: Billing & Payments
 tables:
   [lesson_packages, package_purchases, lesson_credit_entries, billing_settings, billing_customers]
@@ -201,8 +201,9 @@ Local development runs against the sandbox (Bitwarden `strummy-dev-infakt-sandbo
 
 **What exists** (part 3, 2026-11-28): payments both ways, all through the same
 `syncPurchaseInvoice()`. An unpaid sale with a document reads it back; `status === "paid"` in
-inFakt → `settlePurchase()` (`invoice-settle.ts`: `pending → paid` with method `infakt`, then one
-ledger credit — the unique index makes every repeat a no-op). A sale paid by hand ("Wpłata") →
+inFakt → `settlePurchase()` (`invoice-settle.ts`, the database function
+`settle_package_purchase`: `paid` with method `infakt` and one ledger credit in one transaction, so
+neither exists without the other). A sale paid by hand ("Wpłata") →
 `POST /invoices/{id}/paid.json` with the same Warsaw day; a refusal sets `failed` and keeps the
 document id, so "Ponów" and the dispatcher retry. Paid status arrives three ways:
 
@@ -223,10 +224,17 @@ Tested end to end against the real sandbox by an opt-in suite
 production; Piotr adds it, clicks "Weryfikuj", stores the secret with `secret-put`); a bank
 account and Autopay on the real account (#1099); then one real invoice by hand. Later: a
 proforma turned into a VAT invoice after payment (if the accountant picks proformas), and
-inFakt e-mailing the document (`deliver_via_email`). Withdrawing a package whose document exists
-leaves the document in inFakt.
+inFakt e-mailing the document (`deliver_via_email`).
 
-**Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-payment,invoice-settle,invoice-reconcile,invoice-purchase,invoice-error,infakt-webhook-event}.ts` ·
+**Payments that must not get lost** (2026-12-16). "Wpłata" puts an issued invoice back to
+`invoice_status = pending` in the same transaction, and the sync sets `issued` after inFakt knows; a
+run that dies in between is picked up by the daily job. "Anuluj" turns the payment link off
+(`invoice-withdraw.ts`; `payment_url` stays until inFakt confirms, so the daily job retries) and
+leaves the document in inFakt for the teacher to delete or correct. Money that arrives for a
+withdrawn sale anyway makes it `paid` and credits the lessons. A payment Strummy could not record
+answers 503, so inFakt delivers the webhook again.
+
+**Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-payment,invoice-settle,invoice-reconcile,invoice-withdraw,invoice-purchase,invoice-error,infakt-webhook-event}.ts` ·
 `app/actions/billing-invoices.ts` · `components/users/student-detail/billing/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
 `app/api/webhooks/infakt/route.ts` · `app/api/cron/dispatcher/route.ts`.
 

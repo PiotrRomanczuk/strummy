@@ -6,6 +6,8 @@
  *
  * @see lib/services/billing/invoice-payment.ts
  */
+import { randomUUID } from 'crypto';
+
 import { buildInfaktClient, infaktConfigSchema, INFAKT_SANDBOX_URL } from '@/lib/invoicing';
 import {
   createFakeFetch,
@@ -13,10 +15,17 @@ import {
   errorFixtures,
   type FakeReply,
 } from '@/lib/invoicing/infakt-fixtures';
-import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
+import {
+  describeIfRls,
+  seedRow,
+  seedTwoTeachers,
+  signInAs,
+  type TwoTeacherFixture,
+} from '@/lib/testing/rls';
 
 import { handleInvoicePaid } from './infakt-webhook-event';
 import { runBillingInvoicesJob, syncOpenPurchaseInvoices } from './invoice-reconcile';
+import { settlePurchase } from './invoice-settle';
 import { syncPurchaseInvoice } from './invoice-sync';
 import type { InvoiceDeps } from './invoicing';
 
@@ -172,6 +181,115 @@ describeIfRls('inFakt payments on the real database', () => {
   it('ignores a paid document that no sale knows', async () => {
     const { deps } = fakeInfakt([{ status: 200, body: doc(nextDocId++, { status: 'paid' }) }]);
     expect(await handleInvoicePaid(deps, 'unknown-uuid')).toBe('ignored');
+  });
+
+  describe('a withdrawn sale whose invoice is still in inFakt', () => {
+    const withdrawn = (values: Record<string, unknown> = {}) =>
+      issuedSale({ teacher_id: fx.teacherB.id, status: 'cancelled', ...values });
+
+    it('turns the payment link off, and later runs have nothing left to do', async () => {
+      const { id, docId } = await withdrawn();
+      const { deps, calls } = fakeInfakt([{ status: 200, body: doc(docId) }, { status: 204 }]);
+      expect(await syncPurchaseInvoice(deps, id)).toBe('synced');
+      expect(calls[1]).toMatchObject({
+        method: 'DELETE',
+        url: `${INFAKT_SANDBOX_URL}/invoices/${docId}/quick_payments.json`,
+      });
+      expect(await row(id)).toMatchObject({ status: 'cancelled', payment_url: null });
+
+      const daily = fakeInfakt([]);
+      const report = await syncOpenPurchaseInvoices(daily.deps, { teacherId: fx.teacherB.id });
+      expect(report.counts).toMatchObject({ synced: 0, failed: 0, unavailable: 0 });
+    });
+
+    it('keeps the link on record when inFakt is down, so the daily sync turns it off', async () => {
+      const { id, docId } = await withdrawn();
+      const down = fakeInfakt([{ status: 200, body: doc(docId) }, { status: 503 }]);
+      expect(await syncPurchaseInvoice(down.deps, id)).toBe('unavailable');
+      expect((await row(id)).payment_url).not.toBeNull();
+
+      const daily = fakeInfakt([{ status: 200, body: doc(docId) }, { status: 204 }]);
+      const report = await syncOpenPurchaseInvoices(daily.deps, { teacherId: fx.teacherB.id });
+      expect(report.counts).toMatchObject({ synced: 1 });
+      expect((await row(id)).payment_url).toBeNull();
+    });
+
+    it('treats an invoice deleted in inFakt as withdrawn', async () => {
+      const { id } = await withdrawn();
+      const { deps } = fakeInfakt([{ status: 404, body: errorFixtures.notFound }]);
+      expect(await syncPurchaseInvoice(deps, id)).toBe('synced');
+      expect(await row(id)).toMatchObject({ status: 'cancelled', payment_url: null });
+    });
+
+    it('records money that arrives anyway: the sale is paid and credited once', async () => {
+      const { id, docId } = await withdrawn({ payment_url: null });
+      const paid = doc(docId, { status: 'paid', paid_date: '2026-11-28' });
+      for (let delivery = 0; delivery < 2; delivery++) {
+        const { deps } = fakeInfakt([
+          { status: 200, body: paid },
+          { status: 200, body: paid },
+        ]);
+        expect(await handleInvoicePaid(deps, docId)).toBe('synced');
+      }
+      expect(await row(id)).toMatchObject({ status: 'paid', payment_method: 'infakt' });
+      expect(await credits(id)).toEqual([{ delta: 4 }]);
+    });
+  });
+
+  it('finds a "Wpłata" whose process died before inFakt heard of it', async () => {
+    const { id, docId } = await issuedSale({ teacher_id: fx.teacherB.id });
+    // Only the database half of "Wpłata" runs; the inFakt half never starts.
+    await settlePurchase(fx.service as InvoiceDeps['admin'], {
+      purchaseId: id,
+      method: 'cash',
+      paidAt: '2026-11-26T18:30:00Z',
+      actorId: fx.teacherB.id,
+    });
+
+    const daily = fakeInfakt([{ status: 200, body: doc(docId) }, { status: 204 }]);
+    await syncOpenPurchaseInvoices(daily.deps, { teacherId: fx.teacherB.id });
+    expect(daily.calls[1]).toMatchObject({ method: 'POST', body: { paid_date: '2026-11-26' } });
+    expect(await row(id)).toMatchObject({ status: 'paid', invoice_status: 'issued' });
+  });
+
+  it('credits a sale that was left paid without its lessons', async () => {
+    const { id } = await issuedSale({ status: 'paid', payment_method: 'cash', paid_at: NOW });
+    const settle = () =>
+      settlePurchase(fx.service as InvoiceDeps['admin'], {
+        purchaseId: id,
+        method: 'cash',
+        paidAt: NOW.toISOString(),
+        actorId: null,
+      });
+    await settle();
+    await settle();
+    expect(await credits(id)).toEqual([{ delta: 4 }]);
+  });
+
+  it('marks nothing paid when the credit cannot be written', async () => {
+    const { id } = await issuedSale();
+    // An actor that does not exist breaks the ledger's foreign key, after the sale's own update.
+    const result = await settlePurchase(fx.service as InvoiceDeps['admin'], {
+      purchaseId: id,
+      method: 'cash',
+      paidAt: NOW.toISOString(),
+      actorId: randomUUID(),
+    });
+    expect(result).toHaveProperty('error');
+    expect(await row(id)).toMatchObject({ status: 'pending', paid_at: null });
+    expect(await credits(id)).toEqual([]);
+  });
+
+  it('keeps settling away from signed-in users', async () => {
+    const { id } = await issuedSale();
+    const teacher = await signInAs(fx.teacherA.email, fx.teacherA.password);
+    const { error } = await teacher.rpc('settle_package_purchase', {
+      p_purchase_id: id,
+      p_method: 'cash',
+      p_paid_at: NOW.toISOString(),
+    });
+    expect(error?.code).toBe('42501');
+    expect(await row(id)).toMatchObject({ status: 'pending' });
   });
 
   it('reports an incomplete configuration, and the job does nothing without inFakt', async () => {
