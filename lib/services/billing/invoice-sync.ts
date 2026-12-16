@@ -6,24 +6,26 @@ import {
 import { ensurePaymentLink, issuePurchaseDocument } from './invoice-issue';
 import { ensurePaidInInfakt, settleIfPaidInInfakt, type PaymentStep } from './invoice-payment';
 import { loadPurchaseRecord, type PurchaseRecord } from './invoice-purchase';
+import { withdrawFromInfakt } from './invoice-withdraw';
 import type { InvoiceDeps } from './invoicing';
 
 export type SyncOutcome =
-  /** Nothing to do: no inFakt here, an old sale, or a withdrawn one. */
+  /** Nothing to do: no inFakt here, an old sale, or one withdrawn before it had a document. */
   | 'idle'
   /** The invoice exists and every step that could be done is done. */
   | 'synced'
   /** A step failed; `invoice_status` says so and the next sync retries. */
   | 'failed'
-  /** inFakt did not answer (network, 429, 5xx); nothing was recorded, try again later. */
+  /** inFakt (network, 429, 5xx) or the database did not answer; try again later. */
   | 'unavailable'
   /** No document and another run holds the sale (or it awaits a manual check): nothing done. */
   | 'busy'
   | 'not_found';
 
-/** Sales that never go to inFakt: sold without a key, or before BIL-11. */
+/** Sales that never go to inFakt: sold without a key, before BIL-11, or withdrawn without a document. */
 const isOutsideInvoicing = (purchase: PurchaseRecord) =>
-  purchase.invoice_status === 'skipped' || purchase.status === 'cancelled';
+  purchase.invoice_status === 'skipped' ||
+  (purchase.status === 'cancelled' && !purchase.infakt_invoice_id);
 
 /**
  * Do the next missing inFakt step for one sale. Idempotent and safe to run
@@ -36,6 +38,7 @@ const isOutsideInvoicing = (purchase: PurchaseRecord) =>
  *   unpaid, paid in inFakt   → mark the sale paid and credit the lessons, once
  *   unpaid, no payment link  → ask for one (refusal is fine: no quick payments yet)
  *   paid here ("Wpłata")     → mark the document paid in inFakt too
+ *   withdrawn ("Anuluj")     → turn the payment link off, or record money that arrived anyway
  */
 export async function syncPurchaseInvoice(
   deps: InvoiceDeps,
@@ -57,17 +60,21 @@ export async function syncPurchaseInvoice(
 
   const now = (deps.now ?? (() => new Date()))();
 
-  let current: PurchaseRecord | null = purchase;
-  const isNewDocument = !current.infakt_invoice_id;
+  let current = purchase;
+  const isNewDocument = !purchase.infakt_invoice_id;
   if (isNewDocument) {
-    if (!(await claimPurchaseForIssuing(deps.admin, current.id))) return 'busy';
-    current = await issuePurchaseDocument(deps.admin, client, current);
-    if (!current) return 'failed';
+    if (!(await claimPurchaseForIssuing(deps.admin, purchase.id))) return 'busy';
+    const issued = await issuePurchaseDocument(deps.admin, client, purchase);
+    if (!issued) return 'failed';
+    // "Wpłata" or "Anuluj" may have landed while inFakt was answering.
+    current = (await loadPurchaseRecord(deps.admin, purchase.id)) ?? issued;
   }
 
   let step: PaymentStep = 'done';
   if (current.status === 'paid') {
     step = await ensurePaidInInfakt(deps.admin, client, current, now);
+  } else if (current.status === 'cancelled') {
+    step = await withdrawFromInfakt(deps.admin, client, current, now);
   } else if (!isNewDocument) {
     // A document issued a moment ago cannot be paid yet: skip the read.
     step = await settleIfPaidInInfakt(deps.admin, client, current, now);
@@ -80,13 +87,17 @@ export async function syncPurchaseInvoice(
   return 'synced';
 }
 
-/** A document that exists and needed nothing more is `issued`, whatever failed before. */
+/**
+ * A document that exists and needed nothing more is `issued`, whatever failed
+ * before. Not when the sale changed meanwhile ("Wpłata"): then a step is left.
+ */
 async function clearRecoveredFailure(admin: InvoiceDeps['admin'], purchase: PurchaseRecord) {
   if (purchase.invoice_status === 'issued' && !purchase.invoice_error) return;
   await admin
     .from('package_purchases')
     .update({ invoice_status: 'issued', invoice_error: null })
-    .eq('id', purchase.id);
+    .eq('id', purchase.id)
+    .eq('status', purchase.status);
 }
 
 /**
