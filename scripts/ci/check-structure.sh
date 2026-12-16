@@ -672,7 +672,9 @@ fi
 
 # Findings that have been FIXED can leave the baseline — otherwise it rots the
 # same way the stale docs did.
-stale=$(comm -23 <(sort -u "$BASELINE") <(sort -u "$NEWFILE") | wc -l | tr -d ' ')
+# Not `comm` on two process substitutions: uutils comm (elite runners) misreads
+# two pipes and drops lines (2026-12-16). grep exits 1 when nothing is stale.
+stale=$({ sort -u "$BASELINE" | grep -vxFf "$NEWFILE" || true; } | wc -l | tr -d ' ')
 
 printf '\n'
 if [ "$errors" -gt 0 ]; then

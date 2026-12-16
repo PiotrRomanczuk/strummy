@@ -35,9 +35,11 @@ inventory "$TEST" "$OUT/inventory-test.tsv"
 
 # FETCH_HEAD: in the workflow's shallow one-ref checkout there is no origin/main.
 git fetch --no-tags -q origin main || { echo "cannot fetch main" >&2; exit 1; }
-mapfile -t NEW < <(comm -13 \
-  <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | sort) \
-  <(git ls-tree --name-only HEAD supabase/migrations/ | sort) | grep -E '\.sql$')
+# Not `comm` on two process substitutions: uutils comm (elite runners) misreads
+# two pipes and drops lines (db-parity on #1591, 2026-12-16).
+mapfile -t NEW < <(git ls-tree --name-only HEAD supabase/migrations/ |
+  grep -vxFf <(git ls-tree --name-only FETCH_HEAD supabase/migrations/) |
+  grep -E '\.sql$')
 : > "$OUT/migrations.txt"
 : > "$OUT/migrations.sql"
 if [ "${#NEW[@]}" -gt 0 ]; then

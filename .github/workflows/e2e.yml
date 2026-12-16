@@ -436,8 +436,12 @@ jobs:
         working-directory: parity-check
         run: |
           git fetch --no-tags -q origin main
-          files=$(comm -13 <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | sort) \
-            <(git ls-tree --name-only HEAD supabase/migrations/ | sort) | grep -E '\.sql$' || true)
+          # Not `comm` on two process substitutions: the runner's comm (uutils
+          # coreutils 0.2.2) misreads two pipes, says "not in sorted order" and
+          # drops lines — 9 of 55 migrations on #1591 (2026-12-16).
+          files=$(git ls-tree --name-only HEAD supabase/migrations/ |
+            grep -vxFf <(git ls-tree --name-only FETCH_HEAD supabase/migrations/) |
+            grep -E '\.sql$' || true)
           echo "${files:-none}"
           { echo 'files<<EOF'; echo "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 
