@@ -15,7 +15,7 @@ import { LessonFormFieldsSongs } from './LessonForm.Fields.Songs';
 import { LessonFormFieldsNotes } from './LessonForm.Fields.Notes';
 import { LessonFormFormatToggle } from './LessonForm.Fields.Format';
 import { LessonFormStatus } from './LessonForm.Status';
-import { splitLocal, toLocalInput } from './lesson-form.helpers';
+import { nextSlotLocal, splitLocal, toLocalInput } from './lesson-form.helpers';
 import { LessonFormPreview } from './LessonForm.Preview';
 import { LessonFormRecurring } from './LessonForm.Recurring';
 import { LessonNotesAI } from '@/components/lessons/form/LessonNotesAI';
@@ -69,13 +69,13 @@ export const LessonForm = ({
   const [studentEmail, setStudentEmail] = useState('');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [scheduledLocal, setScheduledLocal] = useState(
-    initial ? toLocalInput(initial.scheduledAt) : ''
-  );
   const [status, setStatus] = useState(initial?.status ?? 'SCHEDULED');
-  const [durationMinutes, setDurationMinutes] = useState<number>(
-    initial?.durationMinutes ?? DEFAULT_DURATION_MINUTES
-  );
+  const slot = useLessonSlot(students, studentId, initial);
+  const { scheduledLocal, durationMinutes } = slot;
+  const pickStudent = (id: string) => {
+    setStudentId(id);
+    slot.followStudent(id);
+  };
   const [format, setFormat] = useState<LessonFormat>(toFormat(initial?.format));
   const [songIds, setSongIds] = useState<string[]>(initial?.songIds ?? []);
   const [repeatWeekly, setRepeatWeekly] = useState(defaultRepeatWeekly);
@@ -166,10 +166,10 @@ export const LessonForm = ({
               studentEmail={studentEmail}
               scheduledLocal={scheduledLocal}
               durationMinutes={durationMinutes}
-              onStudentId={setStudentId}
+              onStudentId={pickStudent}
               onStudentEmail={setStudentEmail}
-              onScheduled={setScheduledLocal}
-              onDurationMinutes={setDurationMinutes}
+              onScheduled={slot.setScheduled}
+              onDurationMinutes={slot.setDuration}
             />
           </FormSection>
 
@@ -265,3 +265,38 @@ export const LessonForm = ({
     </div>
   );
 };
+
+/**
+ * Date and length of a new lesson, filled from the student's recurring slot
+ * (#3744). Until the teacher edits either field, changing the student
+ * re-fills them from the new student's slot, or clears them when that
+ * student has none (#1575 review); after an edit they stay as typed.
+ */
+function useLessonSlot(students: Props['students'], studentId: string, initial: Props['initial']) {
+  const slotOf = (id: string) => students.find((stu) => stu.id === id)?.slot;
+  const [scheduledLocal, setScheduledLocal] = useState(() =>
+    initial ? toLocalInput(initial.scheduledAt) : nextSlotLocal(slotOf(studentId), new Date())
+  );
+  const [durationMinutes, setDurationMinutes] = useState<number>(
+    initial?.durationMinutes ?? slotOf(studentId)?.minutes ?? DEFAULT_DURATION_MINUTES
+  );
+  const [isEdited, setIsEdited] = useState(Boolean(initial));
+  return {
+    scheduledLocal,
+    durationMinutes,
+    followStudent: (id: string) => {
+      if (isEdited) return;
+      const next = slotOf(id);
+      setScheduledLocal(nextSlotLocal(next, new Date()));
+      setDurationMinutes(next?.minutes ?? DEFAULT_DURATION_MINUTES);
+    },
+    setScheduled: (value: string) => {
+      setIsEdited(true);
+      setScheduledLocal(value);
+    },
+    setDuration: (value: number) => {
+      setIsEdited(true);
+      setDurationMinutes(value);
+    },
+  };
+}

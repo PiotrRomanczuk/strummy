@@ -68,6 +68,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/student-private-note-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -103,6 +104,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // #3744: what stays uncovered is the log line for a failed read.
+    './lib/services/student-private-note-queries.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 85,
+      statements: 85,
     },
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {
