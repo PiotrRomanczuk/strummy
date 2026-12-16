@@ -52,7 +52,9 @@ test.describe('Assignment detail — History timeline', { tag: ['@teacher', '@as
     await page.goto(`/dashboard/assignments/${assignmentId}`);
     await page.waitForLoadState('networkidle');
 
-    await page.getByRole('button', { name: /view history/i }).click();
+    // Design v2: "View history" sits in the "More" menu of the detail toolbar.
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: /view history/i }).click();
 
     const timeline = page.getByTestId('revision-history-list');
     await expect(timeline).toBeVisible({ timeout: 15_000 });
