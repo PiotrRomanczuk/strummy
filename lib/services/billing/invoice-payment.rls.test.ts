@@ -225,6 +225,8 @@ describeIfRls('inFakt payments on the real database', () => {
       expect(sale).toMatchObject({ status: 'cancelled', invoice_status: 'failed' });
       expect(sale.payment_url).not.toBeNull();
       expect(String(sale.invoice_error)).toMatch(/^validation: /);
+      // Later tests run the daily sync for teacher B: leave no link it would retry.
+      await fx.service.from('package_purchases').update({ payment_url: null }).eq('id', id);
     });
 
     it('treats an invoice deleted in inFakt as withdrawn', async () => {
