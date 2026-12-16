@@ -6,6 +6,7 @@ import { chordDescription, scaleDescription } from './fretboard.i18n';
 import { FretboardInsights } from './Fretboard.Insights';
 import { MiniCAGED } from './MiniCAGED';
 import { sectionLabel } from './fretboard.styles';
+import { FretboardTheoryLinks } from './theory/FretboardTheoryLinks';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
 const CARD = 'min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-4';
@@ -78,6 +79,8 @@ export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
             {description}
           </p>
         </div>
+
+        <FretboardTheoryLinks fb={fb} />
       </section>
 
       <section className={CARD}>

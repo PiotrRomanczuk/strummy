@@ -42,6 +42,7 @@ const config: Config = {
     // Stylesheet imports (e.g. driver.js/dist/driver.css) are build-time assets
     '\\.css$': '<rootDir>/lib/testing/__mocks__/empty-style.ts',
     '^react-markdown$': '<rootDir>/lib/testing/__mocks__/react-markdown.tsx',
+    '^remark-gfm$': '<rootDir>/lib/testing/__mocks__/remark-gfm.ts',
   },
 
   // Test discovery — `.integration.test.*` and `.e2e.test.*` are excluded via

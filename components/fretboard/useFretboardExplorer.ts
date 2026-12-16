@@ -92,12 +92,15 @@ export interface FretboardExplorerApi extends FretState, FretboardNames {
 }
 
 export function useFretboardExplorer(
-  variant: FretboardVariant = 'dashboard'
+  variant: FretboardVariant = 'dashboard',
+  /** A fixed view (`?key=…`) for a board embedded in a page: not read from or written to the URL. */
+  embeddedQuery?: string
 ): FretboardExplorerApi {
   // Seed state from the URL on first render (consistent across SSR/hydration).
   const searchParams = useSearchParams();
-  const initial = parseStateFromSearch(searchParams.toString(), DEFAULT_STATE);
-  const initialView = parseViewFromSearch(searchParams.toString());
+  const seed = embeddedQuery ?? searchParams.toString();
+  const initial = parseStateFromSearch(seed, DEFAULT_STATE);
+  const initialView = parseViewFromSearch(seed);
 
   const [key, setKey] = useState<NoteName>(initial.key);
   const [mode, setMode] = useState<FretMode>(initial.mode);
@@ -151,9 +154,10 @@ export function useFretboardExplorer(
 
   // Persist the view to the URL so what is on screen is what a copied link opens.
   useEffect(() => {
+    if (embeddedQuery !== undefined) return;
     const search = keepLangParam(query, window.location.search);
     window.history.replaceState(null, '', `${window.location.pathname}${search}`);
-  }, [query]);
+  }, [query, embeddedQuery]);
   const playback = useFretboardPlayback(positions.run);
   const { pluck } = playback;
 
