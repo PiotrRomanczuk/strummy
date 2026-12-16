@@ -4,7 +4,7 @@ import { formatNote, getChordDisplayName, getScaleStepFormula } from '@/lib/musi
 
 import { FRETBOARD_STYLES } from './fretboard.constants';
 import { chordDescription, chordName, scaleName } from './fretboard.i18n';
-import { FretboardPresets } from './Fretboard.Presets';
+import { FretboardPresets } from './presets/Fretboard.Presets';
 import { Segmented } from './Fretboard.Primitives';
 import { sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';

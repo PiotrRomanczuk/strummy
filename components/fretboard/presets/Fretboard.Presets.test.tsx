@@ -2,7 +2,7 @@
  * Component tests: saved presets on the dashboard fretboard (design v2 1b/1f).
  * The server actions are external to the browser, so they are the only fakes.
  *
- * @see components/fretboard/Fretboard.Presets.tsx
+ * @see components/fretboard/presets/Fretboard.Presets.tsx
  */
 
 import React from 'react';
@@ -18,7 +18,7 @@ import {
 } from '@/app/actions/fretboard-presets';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 
-import { Fretboard } from './Fretboard';
+import { Fretboard } from '../Fretboard';
 
 jest.mock('next/navigation', () => ({ useSearchParams: jest.fn() }));
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
