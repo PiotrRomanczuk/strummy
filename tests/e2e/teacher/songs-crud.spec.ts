@@ -41,9 +41,10 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
         timeout: 15_000,
       });
 
-      // At least one song row links open the detail panel via `?selected=`
-      // (SongsList.Row.tsx) rather than navigating straight to `/dashboard/songs/{id}`.
-      await expect(page.locator('a[href*="selected="]').first()).toBeVisible({
+      // At least one song row links to its song page (SongsList.Row.tsx).
+      await expect(
+        page.locator('.ui-datalist-linkrow a[href^="/dashboard/songs/"]').first()
+      ).toBeVisible({
         timeout: 15_000,
       });
 
@@ -104,18 +105,11 @@ test.describe('Teacher Songs CRUD', { tag: ['@teacher', '@songs'] }, () => {
     const editedLink = page.getByRole('link', { name: TEST_SONG_EDITED }).first();
     await expect(editedLink).toBeVisible({ timeout: 10_000 });
 
-    // Row click opens the slide-in detail panel via `?selected=<id>`
-    // (replaces the old direct navigation to `/dashboard/songs/{id}`). The
-    // panel is a lighter preview with no edit/delete actions — those only
-    // live on the full detail page, reached via "Open full page".
+    // Row click opens the song page.
     await editedLink.click();
-    await page.waitForURL(/selected=/, { timeout: 10_000 });
-    const songId = new URL(page.url()).searchParams.get('selected');
-    expect(songId).toBeTruthy();
+    await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 10_000 });
 
-    // ── DELETE (through the UI — full page's "Delete song" button + confirm) ──
-    await page.getByRole('link', { name: 'Open full page' }).click();
-    await page.waitForURL(new RegExp(`/dashboard/songs/${songId}$`), { timeout: 10_000 });
+    // ── DELETE (through the UI — the song page's "Delete song" button + confirm) ──
     await expect(page.getByRole('heading', { name: TEST_SONG_EDITED }).first()).toBeVisible({
       timeout: 10_000,
     });

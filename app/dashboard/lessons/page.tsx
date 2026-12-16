@@ -4,6 +4,7 @@ import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { LessonsList } from '@/components/lessons/LessonsList';
+import { UUIDPattern } from '@/schemas/CommonSchema';
 import { yearOptions } from '@/components/lessons/lessons-list.helpers';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import {
@@ -71,10 +72,6 @@ const parseSort = (value: string | string[] | undefined): LessonsSortValue => {
   return raw && SORT_VALUES.has(raw as LessonsSortValue) ? (raw as LessonsSortValue) : 'newest';
 };
 
-/** Ids are opaque to the list — a bogus one simply selects nothing. */
-const parseSelected = (value: string | string[] | undefined): string | undefined =>
-  pickString(value) || undefined;
-
 const parseYear = (value: string | string[] | undefined): number | undefined => {
   const raw = Array.isArray(value) ? value[0] : value;
   if (!raw) return undefined;
@@ -90,6 +87,11 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
   }
 
   const params = await searchParams;
+  // The list had a slide-in panel at `?selected=<id>` until 2026-12-16; old
+  // links open the lesson page it previewed.
+  const selected = pickString(params.selected)?.trim();
+  if (selected && UUIDPattern.safeParse(selected).success)
+    redirect(`/dashboard/lessons/${selected}`);
   const activeStatuses = parseStatuses(params.status);
   const activeSort = parseSort(params.sort);
   const activeYear = parseYear(params.year);
@@ -143,7 +145,6 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
         pageCount={pageCount}
         flat={flat}
         years={years}
-        selected={parseSelected(params.selected)}
       />
     </div>
   );

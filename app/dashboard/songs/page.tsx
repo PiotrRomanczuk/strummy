@@ -4,6 +4,7 @@ import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { SongsList } from '@/components/songs/SongsList';
+import { UUIDPattern } from '@/schemas/CommonSchema';
 import { SONG_LEVELS } from '@/components/shared/level-label.helpers';
 import { isMainTechnique, type TechniqueKey } from '@/lib/music-theory/song-techniques';
 import { isDifficultyFilter, type DifficultyFilter } from '@/lib/music-theory/song-difficulty';
@@ -98,8 +99,11 @@ export default async function SongsPage({ searchParams }: { searchParams: Search
     search: pickString(params.search)?.trim() || undefined,
     sort: parseSort(params.sort),
     page: parsePage(params.page),
-    selected: pickString(params.selected)?.trim() || undefined,
   };
+  // The list had a slide-in panel at `?selected=<id>` until 2026-12-16; old
+  // links open the song page it previewed.
+  const selected = pickString(params.selected)?.trim();
+  if (selected && UUIDPattern.safeParse(selected).success) redirect(`/dashboard/songs/${selected}`);
 
   const { songs, total, page, totalPages, breakdown, categories } = await getSongsForList(
     user,
