@@ -92,6 +92,19 @@ describeWithDb(
       }
     });
 
+    // The schema comparisons skip the monthly partitions (schema-dump.lib.sh),
+    // so this is what notices row level security switched off on one of them.
+    it('has row level security on every partition', async () => {
+      const { rows } = await db.query<{ name: string; rls: boolean }>(
+        `select c.relname as name, c.relrowsecurity as rls
+           from pg_inherits i join pg_class c on c.oid = i.inhrelid
+          where i.inhparent = 'public.audit_log'::regclass`
+      );
+
+      expect(rows.length).toBeGreaterThan(MONTHS_2027.length);
+      expect(rows.filter((row) => !row.rls).map((row) => row.name)).toEqual([]);
+    });
+
     it('takes a row of January 2027 out of the default partition', async () => {
       const { rows } = await insertAt('2027-01-01T00:00:00Z');
       expect(rows[0].partition).toBe('audit_log_2027_01');
