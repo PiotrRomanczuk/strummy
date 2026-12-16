@@ -17,6 +17,7 @@ interface FretboardSVGProps {
   highlightRoot: boolean;
   style: FretboardStyle;
   cagedZones: CagedPosition[];
+  focusCells: ReadonlySet<string> | null;
   playingCell: BoardCell | null;
   selectedCell: BoardCell | null;
   onSelect: (row: number, fret: number, note: NoteName) => void;
@@ -38,6 +39,7 @@ export const FretboardSVG = ({
   highlightRoot,
   style,
   cagedZones,
+  focusCells,
   playingCell,
   selectedCell,
   onSelect,
@@ -78,6 +80,7 @@ export const FretboardSVG = ({
         showIntervals={showIntervals}
         hideNonScale={hideNonScale}
         highlightRoot={highlightRoot}
+        focusCells={focusCells}
         playingCell={playingCell}
         selectedCell={selectedCell}
         onSelect={onSelect}

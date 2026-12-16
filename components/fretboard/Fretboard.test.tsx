@@ -348,6 +348,34 @@ describe('Fretboard', () => {
     expect(play).toHaveTextContent('Play notes');
   });
 
+  it('plays the scale from the lowest root of its position', async () => {
+    const user = userEvent.setup();
+    render(<Fretboard />);
+
+    // A minor pentatonic, E shape: the walk starts on A, low E string, fret 5.
+    await user.click(screen.getByTestId('fb-play'));
+    expect(screen.getByTestId('fb-cell-5-5').querySelector('animate')).not.toBeNull();
+    await user.click(screen.getByTestId('fb-play'));
+  });
+
+  it('fades everything outside the chosen position, and back', async () => {
+    const user = userEvent.setup();
+    render(<Fretboard />);
+    const toggle = screen.getByTestId('fb-toggle-position-only');
+
+    // No shape was chosen: focusing starts from the E shape (frets 4–8).
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('fb-caged-zone-E')).toBeInTheDocument();
+    expect(screen.getByTestId('fb-cell-5-5')).toHaveAttribute('data-outside-position', 'false');
+    expect(screen.getByTestId('fb-cell-0-8')).toHaveAttribute('data-outside-position', 'false');
+    // The open low E is a scale tone, but not in this position.
+    expect(screen.getByTestId('fb-cell-5-0')).toHaveAttribute('data-outside-position', 'true');
+
+    await user.click(toggle);
+    expect(screen.getByTestId('fb-cell-5-0')).toHaveAttribute('data-outside-position', 'false');
+  });
+
   // The E2E suite (tests/e2e/**/fretboard*.spec.ts) asserts on these exact
   // hooks and strings. They are cheap to check here and expensive to discover
   // broken on a runner, so the contract is pinned in both places.
@@ -403,7 +431,7 @@ describe('Fretboard', () => {
       ]);
       expect(screen.getByTestId('fb-mini-caged-E')).toHaveAttribute(
         'aria-label',
-        'E shape, frets 5 to 8'
+        'E shape, frets 4 to 8'
       );
       expect(screen.getByTestId('fb-caged-count')).toHaveTextContent('5 shapes');
     });

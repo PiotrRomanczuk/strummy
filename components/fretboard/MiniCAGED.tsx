@@ -1,9 +1,8 @@
 import { useTranslations } from 'next-intl';
 
-import type { CagedPosition } from '@/lib/music-theory';
-
 import { DISPLAY_STRINGS } from './fretboard.constants';
 import type { AnnotatedCell } from './fretboard.helpers';
+import { toCell, type BoardPosition } from './useFretboardPositions';
 
 const WIDTH = 200;
 const HEIGHT = 72;
@@ -62,13 +61,13 @@ const MiniGrid = ({
 );
 
 interface MiniCAGEDProps {
-  position: CagedPosition;
+  position: BoardPosition;
   board: AnnotatedCell[][];
 }
 
 /**
- * Thumbnail of one CAGED position for the info rail: the shape's fret window
- * with its scale tones, root notes filled gold.
+ * Thumbnail of one CAGED position for the info rail: the position's fret
+ * window with exactly the notes played in it, root notes filled gold.
  */
 export const MiniCAGED = ({ position, board }: MiniCAGEDProps) => {
   const t = useTranslations('Fretboard');
@@ -117,23 +116,21 @@ export const MiniCAGED = ({ position, board }: MiniCAGEDProps) => {
       >
         {shape}
       </text>
-      {board.map((row, rowIndex) =>
-        row
-          .slice(startFret, startFret + fretCount)
-          .map((cell, index) =>
-            cell.active ? (
-              <circle
-                key={`mini-dot-${rowIndex}-${index}`}
-                cx={fretX(index)}
-                cy={stringY(rowIndex)}
-                r={cell.isRoot ? 4.5 : 3}
-                fill={cell.isRoot ? 'var(--gold)' : 'var(--ink-2)'}
-                stroke={cell.isRoot ? 'var(--gold-2)' : 'none'}
-                strokeWidth="0.8"
-              />
-            ) : null
-          )
-      )}
+      {position.notes.map(toCell).map(({ row, fret }) => {
+        const isRoot = board[row]?.[fret]?.isRoot ?? false;
+        return (
+          <circle
+            key={`mini-dot-${row}-${fret}`}
+            data-testid="fb-mini-dot"
+            cx={fretX(fret - startFret)}
+            cy={stringY(row)}
+            r={isRoot ? 4.5 : 3}
+            fill={isRoot ? 'var(--gold)' : 'var(--ink-2)'}
+            stroke={isRoot ? 'var(--gold-2)' : 'none'}
+            strokeWidth="0.8"
+          />
+        );
+      })}
     </svg>
   );
 };
