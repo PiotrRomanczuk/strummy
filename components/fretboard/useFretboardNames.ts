@@ -23,10 +23,14 @@ import type { FretMode } from './fretboard.helpers';
 export interface FretboardNames {
   /** Sharps or flats for the root and notes outside the overlay. */
   useFlats: boolean;
-  setUseFlats: (value: boolean) => void;
+  /** null hands the choice back to the key. */
+  setUseFlats: (value: boolean | null) => void;
+  /** The hand-picked values only (null = automatic), for links and presets. */
+  flatsChoice: boolean | null;
+  namingChoice: NoteNaming | null;
   /** English (B, Bb) or Polish (H, B) note names. */
   naming: NoteNaming;
-  setNaming: (value: NoteNaming) => void;
+  setNaming: (value: NoteNaming | null) => void;
   /** A note as written in the current key: Bb in F major, E# in F# major. */
   noteName: (note: NoteName) => string;
   /** A key button: no key around it, only the sharps/flats choice. */
@@ -41,9 +45,18 @@ interface NamesInput {
   scaleKey: string;
   chordKey: string;
   activeNotes: NoteName[];
+  initialFlats: boolean | null;
+  initialNaming: NoteNaming | null;
 }
 
 const NO_LABELS: IntervalLabels = new Map();
+
+/** Interval names of whatever the board shows: scale degrees or chord tones. */
+function overlayLabels(mode: FretMode, scaleKey: string, chordKey: string): IntervalLabels {
+  if (mode === 'scale') return scaleIntervalLabels(scaleKey);
+  if (mode === 'chord') return chordIntervalLabels(chordKey);
+  return NO_LABELS;
+}
 
 /**
  * How the fretboard names things. Flats follow the key until the user picks
@@ -55,19 +68,17 @@ export function useFretboardNames({
   scaleKey,
   chordKey,
   activeNotes,
+  initialFlats,
+  initialNaming,
 }: NamesInput): FretboardNames {
   const locale = useLocale();
-  const [flatsChoice, setUseFlats] = useState<boolean | null>(null);
-  const [namingChoice, setNaming] = useState<NoteNaming | null>(null);
+  const [flatsChoice, setUseFlats] = useState<boolean | null>(initialFlats);
+  const [namingChoice, setNaming] = useState<NoteNaming | null>(initialNaming);
   const naming = namingChoice ?? (locale === 'pl' ? 'pl' : 'en');
   const overlayKey = mode === 'scale' ? scaleKey : chordKey;
   const useFlats = flatsChoice ?? (mode !== 'off' && prefersFlats(fbKey, mode, overlayKey));
 
-  const labels = useMemo(() => {
-    if (mode === 'scale') return scaleIntervalLabels(scaleKey);
-    if (mode === 'chord') return chordIntervalLabels(chordKey);
-    return NO_LABELS;
-  }, [mode, scaleKey, chordKey]);
+  const labels = useMemo(() => overlayLabels(mode, scaleKey, chordKey), [mode, scaleKey, chordKey]);
 
   const intervalName = useCallback(
     (semitones: number) => labels.get(semitones) ?? getIntervalName(semitones),
@@ -91,5 +102,15 @@ export function useFretboardNames({
     [fbKey, activeNotes, labels, useFlats, naming]
   );
 
-  return { useFlats, setUseFlats, naming, setNaming, noteName, keyName, intervalName };
+  return {
+    useFlats,
+    setUseFlats,
+    flatsChoice,
+    naming,
+    setNaming,
+    namingChoice,
+    noteName,
+    keyName,
+    intervalName,
+  };
 }

@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 
 import { getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
-import { shareLink } from './fretboard.helpers';
 import { card, sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -106,17 +105,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
 const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   const [copied, setCopied] = useState(false);
-  const link = shareLink(
-    {
-      key: fb.key,
-      mode: fb.mode,
-      scaleKey: fb.scaleKey,
-      chordKey: fb.chordKey,
-      caged: fb.caged,
-      style: fb.style,
-    },
-    fb.links.base
-  );
+  const link = `${fb.links.base}${fb.query}`;
 
   const copy = async () => {
     try {
