@@ -436,8 +436,10 @@ jobs:
         working-directory: parity-check
         run: |
           git fetch --no-tags -q origin main
-          files=$(comm -13 <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | sort) \
-            <(git ls-tree --name-only HEAD supabase/migrations/ | sort) | grep -E '\.sql$' || true)
+          # Not `comm <(…) <(…)`: the runner's comm (uutils 0.2.2) loses lines of
+          # a piped list over 8 KB, which dropped the newest migrations (2026-12-16).
+          files=$(git diff --name-only --no-renames --diff-filter=A FETCH_HEAD HEAD -- supabase/migrations/ |
+            grep -E '^supabase/migrations/[^/]+\.sql$' || true)
           echo "${files:-none}"
           { echo 'files<<EOF'; echo "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 
