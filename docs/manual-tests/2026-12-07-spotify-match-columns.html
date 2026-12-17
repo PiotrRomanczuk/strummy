@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>2026-12-07 Poprawne nazwy kolumn dopasowań Spotify</title>
+    <style>
+      body {
+        font: 14px/1.5 system-ui;
+        max-width: 980px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      code,
+      pre {
+        background: #f3f3f3;
+        padding: 1px 4px;
+      }
+      pre {
+        padding: 8px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <p><em>2026-12-07</em></p>
+    <h1>Poprawne nazwy kolumn dopasowań Spotify</h1>
+    <p>
+      Gałąź <code>fix/spotify-match-columns</code>, baza
+      <code>refactor/be-typed-clients</code> (345fe504, PR #1320 z <code>createTypedClient</code>).
+      Bez migracji, bez zmian schematu. Przeglądarka nie była używana: ekranu, który woła te trasy,
+      obecnie nie ma.
+    </p>
+
+    <h2>Co się zmieniło</h2>
+    <table>
+      <tr>
+        <th>Plik</th>
+        <th>Zmiana</th>
+      </tr>
+      <tr>
+        <td><code>app/api/spotify/spotify-match.helpers.ts</code> (nowy)</td>
+        <td>
+          Jedno miejsce mapowania, typowane z <code>database.types.ts</code>:
+          <code>matchColumnsFromTrack</code> (utwór ze Spotify → kolumny wiersza
+          <code>spotify_matches</code>), <code>songSourceFromTrack</code> (utwór ze Spotify → pola
+          potrzebne utworowi), <code>songFieldsFromMatch</code> (dopasowanie → pola
+          <code>songs</code>). Pole, którego dopasowanie nie ma, jest pomijane, więc utwór zachowuje
+          swoją wartość. Rok tylko z zakresu 1900–2100 (<code>songs_release_year_check</code>).
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/api/spotify/matches/approve/route.ts</code></td>
+        <td>
+          Klient <code>createTypedClient()</code>; pola utworu z <code>songFieldsFromMatch</code>;
+          filtr poprzednich zatwierdzeń po <code>track_id</code>. Odpowiedź bez zmian.
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/api/spotify/matches/action/route.ts</code></td>
+        <td>
+          Klient <code>createTypedClient()</code>; zatwierdzenie (także z
+          <code>overrideSpotifyId</code>) przez to samo mapowanie, więc ustawia też autora — jak
+          trasa <code>approve</code>. Odpowiedź bez zmian.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>app/api/spotify/sync/route.ts</code>,
+          <code>app/api/spotify/sync/stream/route.ts</code>
+        </td>
+        <td>
+          Klient <code>createTypedClient()</code>; wstawienie dopasowania do przeglądu przez
+          <code>matchColumnsFromTrack</code>. Gałąź automatycznej aktualizacji (pewność ≥ 85) bez
+          zmian.
+        </td>
+      </tr>
+      <tr>
+        <td><code>app/api/spotify/matches/approve/route.test.ts</code></td>
+        <td>Dane atrapy wiersza dopasowania pod nazwami kolumn z tabeli.</td>
+      </tr>
+      <tr>
+        <td><code>app/api/spotify/matches/approve/route.rls.test.ts</code> (nowy)</td>
+        <td>4 testy na prawdziwej bazie dev (opis niżej).</td>
+      </tr>
+    </table>
+
+    <h2>Nazwy pól: kod → kolumna</h2>
+    <table>
+      <tr>
+        <th>Było w kodzie</th>
+        <th>Kolumna <code>spotify_matches</code></th>
+      </tr>
+      <tr>
+        <td><code>spotify_url</code></td>
+        <td><code>url</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_track_id</code></td>
+        <td><code>track_id</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_track_name</code></td>
+        <td><code>track_name</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_artist_name</code></td>
+        <td><code>artist_name</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_album_name</code></td>
+        <td><code>album_name</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_preview_url</code></td>
+        <td><code>preview_url</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_cover_image_url</code></td>
+        <td><code>cover_image_url</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_duration_ms</code></td>
+        <td><code>duration_ms</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_release_date</code></td>
+        <td><code>release_date</code></td>
+      </tr>
+      <tr>
+        <td><code>spotify_popularity</code></td>
+        <td><code>popularity</code></td>
+      </tr>
+    </table>
+
+    <h2>Testy na bazie dev (StrummyDevelopment, :55321)</h2>
+    <pre>npx jest -c jest.config.rls.ts app/api/spotify/matches/approve/route.rls.test.ts</pre>
+    <table>
+      <tr>
+        <th>Test</th>
+        <th>Oczekiwany wynik</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td>Zatwierdzenie (<code>approve</code>) jako nauczyciel</td>
+        <td>
+          200 <code>{ success: true, message: 'Match approved and song updated' }</code>; utwór ma
+          link, rok 1975, autora, czas i okładkę z dopasowania; dopasowanie <code>approved</code>,
+          <code>reviewed_by</code> = profil nauczyciela.
+        </td>
+        <td>✅</td>
+      </tr>
+      <tr>
+        <td>Dopasowanie bez daty wydania, czasu i okładki</td>
+        <td>Rok 1991, czas i okładka utworu bez zmian; link i autor z dopasowania.</td>
+        <td>✅</td>
+      </tr>
+      <tr>
+        <td>Zatwierdzenie przez <code>action</code> (action=approve)</td>
+        <td>
+          200 <code>action: 'approved'</code>; link, rok 1997 i autor z dopasowania; czas utworu bez
+          zmian.
+        </td>
+        <td>✅</td>
+      </tr>
+      <tr>
+        <td>
+          Synchronizacja (<code>sync/stream</code>, <code>songIds</code> = jeden utwór, atrapa
+          Spotify)
+        </td>
+        <td>
+          Zdarzenie <code>complete</code>: <code>pending 1, failed 0</code>; w
+          <code>spotify_matches</code> jeden wiersz z kompletem kolumn utworu Spotify,
+          <code>status pending</code>; utwór bez zmian.
+        </td>
+        <td>✅</td>
+      </tr>
+    </table>
+    <p>
+      Atrapa tylko dla usługi zewnętrznej (<code>searchTracks</code> z <code>@/lib/spotify</code>).
+      Test sprząta po id: dopasowania, utwory, konto nauczyciela
+      (<code>auth.admin.deleteUser</code>). Synchronizacja idzie przez <code>sync/stream</code> z
+      <code>songIds</code>, bo <code>sync</code> nie ma filtra i na wspólnej bazie przeszłaby przez
+      każdy utwór bez linku.
+    </p>
+
+    <h2>Kontrola mutacyjna</h2>
+    <table>
+      <tr>
+        <th>Przywrócona stara nazwa</th>
+        <th>Wynik</th>
+      </tr>
+      <tr>
+        <td><code>songFieldsFromMatch</code> czyta <code>spotify_release_date</code></td>
+        <td>Pierwszy test pada: <code>release_year</code> utworu inny niż oczekiwane 1975.</td>
+      </tr>
+      <tr>
+        <td><code>songSourceFromTrack</code> zapisuje <code>spotify_release_date</code></td>
+        <td>Test synchronizacji pada: <code>failed 1, pending 0</code>.</td>
+      </tr>
+    </table>
+
+    <h2>Bramki</h2>
+    <pre>
+npm run lint                  # 0 błędów
+npm run typecheck             # 0 błędów (przed zmianą na typowanym kliencie: 17 w app/api/spotify)
+npm test -- app/api/spotify   # 7 zestawów, 40 testów
+npm run check:lint-baseline   # OK, 808 ostrzeżeń przy bazie 810
+npm run check:structure       # bez nowych znalezisk</pre>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li>
+        Na dev: utwór bez linku Spotify z ustawionym rokiem; wiersz w
+        <code>spotify_matches</code> dla tego utworu ze statusem <code>pending</code>, bez
+        <code>release_date</code>.
+      </li>
+      <li>
+        Jako nauczyciel (konto nie-demo) <code>POST /api/spotify/matches/approve</code> z
+        <code>{ "matchId": "…", "songId": "…" }</code> → 200.
+      </li>
+      <li>
+        Utwór: link Spotify ustawiony, autor z dopasowania, rok bez zmian. Dopasowanie:
+        <code>approved</code>.
+      </li>
+      <li>Usuń wiersz dopasowania i utwór testowy.</li>
+    </ol>
+  </body>
+</html>
