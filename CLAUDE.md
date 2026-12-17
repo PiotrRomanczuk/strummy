@@ -8,8 +8,9 @@ Strummy is a student management system for guitar teachers built with Next.js 16
 
 **Branches (since 2026-11-15)**: three long-lived branches, work flows one way —
 feature branch → `dev` (integration, the target of every new PR) → `test`
-(verification) → `main` (production; merging into `main` deploys to Vercel).
-No `production` branch, no release train, no tags. `package.json`'s `version`
+(release: frozen by the label `release-frozen` on its PR into `main`) → `main`
+(production; merging into `main` deploys to Vercel and CI tags it
+`release-YYYY-MM-DD`). No `production` branch, no release train. `package.json`'s `version`
 field is frozen and meaningless (the app is not published to npm).
 
 ## Commands
@@ -245,12 +246,14 @@ production deploy. Nothing automatic read those previews._
 - Feature PRs target `dev`. `dev` → `test` and `test` → `main` are PRs too;
   only the owner merges into `main`. A production hotfix branches from
   `main`, goes to `main` on the owner's instruction, and is merged back into
-  `dev` the same day.
+  `dev` and `test` the same day. How a release is frozen, corrected and tagged:
+  `.claude/rules/branch-safety.md`, "A release".
 - `deploy-db.yml` runs on every push to `dev`, `test` and `main`: a migration
   reaches a database when it lands on that database's branch.
 - Which database each branch uses, the `test` → `main` gate and what is not
   built yet: `.claude/rules/branch-safety.md`.
-- Merging a PR to `main` **is** the release. Nothing else has to happen —
+- Merging a PR to `main` **is** the release (`release-tag.yml` then tags it and
+  publishes a GitHub Release). Nothing else has to happen —
   **provided** Vercel's Production Branch is `main` and the Deployment Check
   **"DB ready for production"** (`deploy-db.yml`) is required in Vercel
   (Settings → Build and Deployment → Deployment Checks). A production build is
