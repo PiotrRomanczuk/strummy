@@ -18,7 +18,9 @@ type Props = {
 
 export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Props) => {
   const t = useTranslations('Users');
-  const [sent, setSent] = useState(false);
+  // 'password-link': the student opened an earlier invite but never set a
+  // password, so they got a set-your-password link instead (sendUserInvite).
+  const [sent, setSent] = useState<false | 'invite' | 'password-link'>(false);
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -26,12 +28,10 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
     setError('');
     startTransition(async () => {
       try {
-        if (isResend) {
-          await sendUserInvite(userId);
-        } else {
-          await inviteShadowUser(userId, inviteEmail);
-        }
-        setSent(true);
+        const result = isResend
+          ? await sendUserInvite(userId)
+          : await inviteShadowUser(userId, inviteEmail);
+        setSent(result?.delivery ?? 'invite');
       } catch (err) {
         setError(err instanceof Error ? err.message : t('inviteInlineErrorFallback'));
       }
@@ -41,36 +41,23 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
   if (sent) {
     return (
       <span
-        style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--success)',
-          textTransform: 'uppercase',
-          letterSpacing: '.08em',
-        }}
+        role="status"
+        className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] text-[var(--success)]"
       >
-        {t('inviteInlineSentLabel')}
+        {sent === 'password-link' ? t('invitePasswordLinkSentLabel') : t('inviteInlineSentLabel')}
       </span>
     );
   }
 
   return (
-    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+    <span className="flex flex-col items-end gap-1">
       <button
         type="button"
         onClick={handleInvite}
         disabled={isPending}
-        style={{
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          cursor: isPending ? 'wait' : 'pointer',
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: isPending ? 'var(--ink-4)' : 'var(--gold-2)',
-          textTransform: 'uppercase',
-          letterSpacing: '.08em',
-        }}
+        className={`inline-flex items-center border-0 bg-transparent p-0 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] max-md:min-h-11 ${
+          isPending ? 'cursor-wait text-[var(--ink-4)]' : 'cursor-pointer text-[var(--gold-2)]'
+        }`}
       >
         {isPending
           ? t('sendingLabel')
@@ -79,7 +66,10 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
             : t('inviteInlineButtonLabel')}
       </button>
       {error && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--danger)' }}>
+        <span
+          role="alert"
+          className="font-[family-name:var(--mono)] text-[11px] text-[var(--danger)]"
+        >
           {error}
         </span>
       )}

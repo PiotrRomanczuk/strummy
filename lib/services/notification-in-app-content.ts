@@ -62,7 +62,9 @@ export function generateInAppContent(
     }),
     lesson_recap: (d) => ({
       title: d.summary ? 'Podsumowanie lekcji' : 'Lesson Recap',
-      body: d.summary ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}` : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
+      body: d.summary
+        ? `Wiadomość od nauczyciela po lekcji${d.lessonDate ? ` z ${d.lessonDate}` : ''}`
+        : `Recap from your lesson: ${d.lessonTitle || 'Guitar Lesson'}`,
       icon: '📝',
       variant: 'default' as const,
       actionUrl: d.lessonId ? `/dashboard/lessons/${d.lessonId}` : '/dashboard/lessons',
@@ -142,10 +144,12 @@ export function generateInAppContent(
     // Lifecycle notifications
     student_welcome: (d) => ({
       title: 'Welcome!',
-      body: `Welcome to Guitar CRM, ${d.studentName || 'Student'}!`,
+      body: `Welcome to Strummy, ${d.studentName || 'Student'}!`,
       icon: '👋',
       variant: 'info' as const,
-      actionUrl: (d.loginLink as string) || '/dashboard',
+      // Always in-app: queued rows from before 2026-12-03 carry an
+      // example.com loginLink (app.base_url was never set on any stack).
+      actionUrl: '/dashboard',
       actionLabel: 'Get Started',
     }),
     trial_ending_reminder: (d) => ({
@@ -155,6 +159,15 @@ export function generateInAppContent(
       variant: 'warning' as const,
       actionUrl: '/dashboard/settings/billing',
       actionLabel: 'Upgrade Now',
+    }),
+
+    student_joined: (d) => ({
+      title: 'Student Joined',
+      body: `${d.studentName || 'Your student'} set a password and can now sign in`,
+      icon: '🎉',
+      variant: 'success' as const,
+      actionUrl: d.studentId ? `/dashboard/users/${d.studentId}` : '/dashboard/users',
+      actionLabel: 'View Student',
     }),
 
     // Digest notifications
@@ -233,6 +246,7 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_reminder_24h: 7,
     lesson_rescheduled: 7,
     student_welcome: 7,
+    student_joined: 6,
     webhook_expiration_notice: 7,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,

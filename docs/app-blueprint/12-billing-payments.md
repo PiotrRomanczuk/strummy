@@ -1,6 +1,6 @@
 ---
 created: 2026-10-13
-updated: 2026-11-13
+updated: 2026-12-16
 domain: Billing & Payments
 tables:
   [lesson_packages, package_purchases, lesson_credit_entries, billing_settings, billing_customers]
@@ -21,10 +21,17 @@ issue the invoice for a package, the student pays from inFakt's payment link, an
 the lessons once inFakt reports the invoice as paid. Strummy holds no card data and runs no
 payment gateway.
 
-**Maturity: unbuilt — the tables exist, nothing reads or writes them yet.** The product
-walkthrough still lists payments under "czego NIE ma", and `ParentBillingCard` renders a
-"coming soon" slot. `profiles.lesson_rate` is written by the student-intake form and used by
-nothing.
+**Maturity: billing works by hand and families can see it; with inFakt configured a sale issues its invoice and a payment in inFakt credits the lessons (tested on the inFakt sandbox; production has no key yet).** A held lesson
+takes one off the balance (database trigger); the teacher keeps a price list and the billing
+start date under Settings → Płatności, and on the student page (tab "Rozliczenia") sells a
+package, records a payment or withdraws an unpaid one, and sees the balance and its history
+(`mounted`). Students and parents see the balance, what is due and the price list on
+`/dashboard/billing` and on a home card (`mounted`). With `INFAKT_*` set, the tab also takes the
+payer's invoice details, every sale issues a document in inFakt, a payment recorded in inFakt
+marks the package paid (webhook + daily sync) and "Wpłata" marks the document paid in inFakt
+(`mounted`, sandbox only: production has no key). The payment link needs Autopay on the account
+(`unbuilt` until then), so the product walkthrough still lists online payment under "czego NIE
+ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
@@ -54,8 +61,10 @@ All money columns are **integer grosze** (`*_cents`), currency fixed to `PLN`.
 **Derived, not stored**: a student's balance = `sum(lesson_credit_entries.delta)`. Storing it
 would let it drift from its own history.
 
-**`invoice_status`**: `pending` (not sent to inFakt yet) · `issued` · `failed` (inFakt refused;
-retried) · `skipped` (no inFakt key — dev and CI).
+**`invoice_status`**: `pending` (not sent to inFakt yet) · `issuing` (a sync run holds the sale
+while it calls inFakt; with `invoice_error = orphan_document: …` inFakt issued a document Strummy
+could not store, checked by hand) · `issued` · `failed` (inFakt refused; retried) · `skipped`
+(no inFakt key — dev and CI).
 
 **Buyer data stays in inFakt.** Name, address and NIP are entered once and stored on the inFakt
 client; Strummy keeps `infakt_client_id` only. It is a table, not a `profiles` column, because
@@ -97,75 +106,158 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 
 ## UI surfaces
 
-All planned; none exists yet.
+All four surfaces exist. The pay link and invoice numbers appear once BIL-11 fills `payment_url` and `invoice_number`.
 
-| Surface                                     | Role            | What it shows                                                                             |
-| ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
-| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term                      |
-| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance, ledger history, "Wystaw karnet", "Wpłata", invoice number and status, "Ponów"    |
-| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list with "Kup", paid history |
-| Student / parent home                       | student, parent | "Zostało N lekcji" or "Do zapłaty"; replaces `ParentBillingCard`'s coming-soon body       |
+| Surface                                     | Role            | What it shows                                                                          |
+| ------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
+| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term                   |
+| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance, ledger history, "Wystaw karnet", "Wpłata", invoice number and status, "Ponów" |
+| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history      |
+| Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing |
 
 Polish copy from day one through next-intl; amounts in zł, never `$`.
 
 ## Gaps & planned work
 
-Ordered. BIL-10 alone makes billing usable by hand; BIL-11 adds invoices and the payment link.
+Ordered. Billing already works by hand and families can see it (BIL-10, shipped); BIL-11 adds invoices and the payment link.
 
 _Shipped 2026-11-13: BIL-9 — the five tables, read-only RLS and their RLS tests._
-
-### BIL-10 · Balance, price list and manual payment
-
-**Missing**: nothing writes the ledger; no price list; the intake form shows `$` and a
-`billing_cycle` nobody uses.
-
-**Approach**: `SECURITY DEFINER` trigger on `lessons` with a pinned `search_path` implementing
-rule 1. `lib/services/billing/` — balance query, pure `packagePriceCents(rate, package)`.
-Server actions with Zod schemas: price list CRUD, settings, `createPurchase`, `markPurchasePaid`
-(rule 2). Settings section and the student tab.
-
-**Files**: `supabase/migrations/…_lesson_credit_trigger.sql` · `lib/services/billing/*` ·
-`app/actions/billing.ts` · `schemas/BillingSchema.ts` · `components/billing/*` ·
-`components/users/…/StudentFields.Billing.tsx` · `CreateStudentForm.Preview.tsx`.
-
-**Accept**: with a start date set, a 4-lesson package marked paid shows balance 4; confirming a
-lesson shows 3; un-confirming it shows 4; five held lessons show −1 as "1 lekcja do zapłaty";
-a lesson before the start date changes nothing.
+_Shipped 2026-11-14/15: BIL-10 — balance trigger on `lessons` (rule 1) with
+`rebuild_lesson_credit_entries()`, price list and billing settings under Settings → Płatności,
+the student tab "Rozliczenia" (sell, "Wpłata" with transfer / cash / other, withdraw an unpaid
+package, balance and history), `packagePriceCents`, the intake form in zł. Sales made before
+BIL-11 carry `invoice_status = skipped` and are never invoiced retroactively._
+_Shipped 2026-11-15: the student and parent side of the former BIL-12 — `/dashboard/billing`
+(student's own, parent's per child with `?child=`; teachers are redirected to the student
+list), the student home card (shown only once billing was used for that student) and the real
+`ParentBillingCard`. Notifications stay as BIL-12._
 
 ### BIL-11 · Invoices and payment through inFakt
 
 **Missing**: no invoice, no way to pay online.
 
 **Approach**: `lib/invoicing/` — a self-contained REST client for inFakt API v3 (create client,
-create invoice, read status and payment link, mark paid). **It imports nothing from Strummy or
-Supabase** — it takes a buyer and line items and returns ids — so it can move to a shared
-package when lesson-notes needs it; an architecture test guards the boundary. Wiring lives in
-`lib/services/billing/`: first purchase collects buyer data → inFakt client →
-`billing_customers`; `createPurchase` issues the invoice; `syncPurchasePayments()` implements
-rule 5; failures follow rule 6.
+create invoice, create the payment link with `POST /v3/invoices/{id}/quick_payments.json`, read
+status, mark paid). **It imports nothing from Strummy or Supabase** — it takes a buyer and line
+items and returns ids — so it can move to a shared package when lesson-notes needs it; an
+architecture test guards the boundary. Wiring lives in `lib/services/billing/`: first purchase
+collects buyer data (a private person needs only first name, last name and city) → inFakt client
+→ `billing_customers`; `createPackagePurchase` issues the document; failures follow rule 6.
 
-**Files**: `lib/invoicing/*` · `lib/services/billing/invoice-sync.ts` ·
-`app/api/cron/dispatcher/route.ts` · `.env.example` (`INFAKT_API_KEY`, VAT settings).
+Paid status arrives two ways (rule 5): the inFakt webhook `invoice_paid` (configured in the inFakt
+app, signed with HMAC-SHA256 in `X-Infakt-Signature`, retried with the same `event.uuid`, sent in
+the "no confidential data" mode — Strummy re-reads the invoice from the API) at
+`app/api/webhooks/infakt/route.ts`, and a daily reconciliation of pending purchases in the
+dispatcher, because inFakt switches a webhook off after 11 failed deliveries. A payment through
+the link marks the invoice paid in inFakt automatically. The link offers bank pay-by-link and
+BLIK, no cards. Development runs against the inFakt sandbox (`api.sandbox-infakt.pl/v3`).
+
+**What exists** (part 1): `lib/invoicing/` is built and tested on recorded-shape responses, not
+yet called from anywhere. `createInfaktClient(config, { fetch, logger, now })` returns `ready`
+with a client, `skipped` when there is no API key (dev and CI can never issue a real invoice),
+or `invalid` for a bad configuration. The client finds or creates a private-person buyer, issues
+one service line as a proforma or a VAT invoice by transfer (due date = issue date +
+`payment_term_days`; the `zw` rate sends the exemption reason id), reads a document by `id` or
+`uuid`, lists documents (list filters such as `q[status_eq]=paid` are URL-encoded), creates the
+quick-payment link and marks a document paid. `isPaid` trusts `status === "paid"` only. Every
+call returns `{ ok, value | error }`; errors are typed (`unauthorized`, `not_found`,
+`validation`, `no_bank_account`, `network`, `invalid_response`, `http`) with a retryable flag,
+and a 422 on `bank_account` / `bank_name` becomes "No bank account configured in inFakt".
+`verifyInfaktSignature` checks `X-Infakt-Signature` (HMAC-SHA256 of the raw body, constant-time).
+`__tests__/architecture/invoicing-boundary.test.ts` fails if the library imports anything but
+itself, `zod` and node built-ins.
+
+**What exists** (part 2, 2026-11-28): the sale issues the document.
+`lib/services/billing/invoicing.ts` builds the client from the environment;
+`syncPurchaseInvoice()` (`invoice-sync.ts`) does the next missing inFakt step of one sale and is
+safe to run any number of times, also concurrently — no document yet → claim the sale with one
+conditional UPDATE (`pending`/`failed` → `issuing`, `invoice-claim.ts`; a run that loses the
+claim does nothing) and issue it (the payer's `billing_customers` row is required, otherwise
+`failed` with `missing_buyer`); a sale left `issuing` is never claimed again automatically; unpaid without a link → ask for the
+quick-payment link (a refusal is not a failure: the link appears once the account has quick
+payments). The invoice's payment date is the sale's `due_on`. A failure keeps the sale and sets
+`invoice_status = failed` with `invoice_error = "<code>: <message>"` (`invoice-error.ts`), which
+the tab shows in Polish with "Ponów" (`retryPurchaseInvoice`). The card "Dane do faktury"
+(`saveBillingCustomer`) sends first name, last name, city and the profile's e-mail to inFakt,
+keeps the client id and issues every sale of that payer that waited for it (the caller's own
+sales; every teacher's for an admin). The family page
+shows the invoice number beside an open package.
+
+**Configuration** (names only; values live in Vercel or `.env.local`, never in the repo):
+
+| Variable                         | Meaning                                                                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INFAKT_API_KEY`                 | Without it everything is `skipped`: nothing is sent, sales start as `skipped`                                                                   |
+| `INFAKT_API_URL`                 | Default production `https://api.infakt.pl/v3`; sandbox `https://api.sandbox-infakt.pl/v3`. Production is refused unless `VERCEL_ENV=production` |
+| `INFAKT_DOCUMENT_KIND`           | `vat` or `proforma` — no default, the accountant's decision (BIL-7)                                                                             |
+| `INFAKT_VAT_RATE`                | `23`, `8`, `5`, `0`, `zw`, `np` — no default (BIL-7)                                                                                            |
+| `INFAKT_VAT_EXEMPTION_REASON_ID` | Required with `zw`; id from `GET /vat_exemptions.json` (1 = art. 113, 4 = art. 43 ust. 1 pkt 27)                                                |
+| `INFAKT_PAYMENT_METHOD`          | `transfer` (default, needs a bank account in inFakt and is what the payment link needs) or `cash` (sandbox without a bank account)              |
+| `INFAKT_WEBHOOK_SECRET`          | The webhook's own secret from the inFakt app (shown once); without it the route answers 500                                                     |
+
+A key without kind or rate is `invalid`: sales are kept and their invoices fail with `config`.
+Local development runs against the sandbox (Bitwarden `strummy-dev-infakt-sandbox-key-api-test`);
+`npm run test:rls` drops every `INFAKT_*` so suites never reach a real account.
+
+**What exists** (part 3, 2026-11-28): payments both ways, all through the same
+`syncPurchaseInvoice()`. An unpaid sale with a document reads it back; `status === "paid"` in
+inFakt → `settlePurchase()` (`invoice-settle.ts`, the database function
+`settle_package_purchase`: `paid` with method `infakt` and one ledger credit in one transaction, so
+neither exists without the other). A sale paid by hand ("Wpłata") →
+`POST /invoices/{id}/paid.json` with the same Warsaw day; a refusal sets `failed` and keeps the
+document id, so "Ponów" and the dispatcher retry. Paid status arrives three ways:
+
+- **Webhook** `app/api/webhooks/infakt/route.ts`: echoes `verification_code` (inFakt checks the
+  address before the secret exists); otherwise fails closed without `INFAKT_WEBHOOK_SECRET` (500)
+  and refuses a bad `X-Infakt-Signature` (401). `invoice_paid` → the document is re-read by the
+  `id` or `uuid` in the body (`infakt-webhook-event.ts`), its numeric id finds the sale, the sync
+  records it. A retryable inFakt error answers 503 so inFakt retries; a document no sale knows is
+  200 `ignored`. Duplicates (same `event.uuid`) are harmless because every step is idempotent.
+- **Daily dispatcher job** `billing-invoices` → `syncOpenPurchaseInvoices()` (`invoice-reconcile.ts`,
+  50 oldest sales that still need a step); `{ skipped }` without a key, `success: false` (dispatcher 500) on an invalid configuration.
+- **"Ponów"** on the sale.
+
+Tested end to end against the real sandbox by an opt-in suite
+(`LIVE_INFAKT_SANDBOX_KEY=… npm run test:rls -- invoice-sandbox`, never in CI).
+
+**Remaining**: the webhook in the inFakt app (needs a public `https` address: Vercel `test` or
+production; Piotr adds it, clicks "Weryfikuj", stores the secret with `secret-put`); a bank
+account and Autopay on the real account (#1099); then one real invoice by hand. Later: a
+proforma turned into a VAT invoice after payment (if the accountant picks proformas), and
+inFakt e-mailing the document (`deliver_via_email`).
+
+**Payments that must not get lost** (2026-12-16). "Wpłata" puts an issued invoice back to
+`invoice_status = pending` in the same transaction, and the sync sets `issued` after inFakt knows; a
+run that dies in between is picked up by the daily job. "Anuluj" turns the payment link off
+(`invoice-withdraw.ts`; `payment_url` stays until inFakt confirms, so the daily job retries) and
+leaves the document in inFakt for the teacher to delete or correct. Money that arrives for a
+withdrawn sale anyway makes it `paid` and credits the lessons. A payment Strummy could not record
+answers 503, so inFakt delivers the webhook again.
+
+**Files**: `lib/invoicing/*` · `lib/services/billing/{invoicing,invoice-sync,invoice-issue,invoice-payment,invoice-settle,invoice-reconcile,invoice-withdraw,invoice-purchase,invoice-error,infakt-webhook-event}.ts` ·
+`app/actions/billing-invoices.ts` · `components/users/student-detail/billing/StudentDetail.Billing.{Buyer,Invoice}.tsx` ·
+`app/api/webhooks/infakt/route.ts` · `app/api/cron/dispatcher/route.ts`.
 
 **Accept**: against recorded inFakt responses — a purchase gets a number and a payment link; a
 422 leaves `invoice_status = failed` and the purchase intact; a "paid" status credits the
 lessons exactly once across two sync runs. One real invoice is issued by hand, with the owner's
 consent, before the key reaches production.
 
-### BIL-12 · Student and parent side
+### BIL-12 · Billing notifications
 
-**Missing**: the student has no view of their balance or what they owe.
+**Missing**: nobody is told when money arrives or lessons run out.
 
-**Approach**: `/dashboard/billing` for the student, the home card, a real `ParentBillingCard`.
-"Zapłać" is a plain link to `payment_url`. Two notification types on the existing engine (doc
-07): `payment_received` (teacher) and `credits_low` (student, balance ≤ 1).
+**Approach**: two notification types on the existing engine (doc 07): `payment_received`
+(teacher, when a package is marked paid — by hand or by the inFakt sync) and `credits_low`
+(student and parent, when the balance drops to 1 or below after a held lesson, once per
+package). Each type is an enum value plus the places listed in doc 07's registry.
 
-**Files**: `app/dashboard/billing/page.tsx` · `components/billing/StudentBilling*.tsx` ·
-`components/dashboard/parent/ParentDashboard.Sidebar.tsx` · `types/notifications.ts` ·
-`lib/email/render-notification.ts` · migration for the two enum values.
+**Files**: migration for the two enum values · `types/notifications.ts` ·
+`lib/email/render-notification.ts` · trigger `initialize_notification_preferences()` ·
+`app/actions/billing-purchases.ts`.
 
-**Accept**: a student sees the balance within one navigation of home; an open package shows
-"Zapłać"; the parent of that student sees the same; another student does not.
+**Accept**: marking a package paid notifies the teacher once; the held lesson that brings the
+balance to 1 notifies the student once, and the next one does not notify again.
 
 ### BIL-13 · Core flow F12 "Karnet i saldo"
 
@@ -204,13 +296,13 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
 
 ## Test plan
 
-- **Unit**: `packagePriceCents` (rate override, zero rate), balance sum, start-date boundary in
-  Europe/Warsaw.
+- **Unit**: `packagePriceCents` (rate override, zero rate), price parsing, balance sum.
 - **Integration**: the inFakt client on recorded responses (issue, 422, paid);
   `syncPurchasePayments` never credits twice; the architecture test for `lib/invoicing/`.
 - **RLS** (`npm run test:rls`, `billing.rls.test.ts`): teacher ↔ teacher and student ↔ student
   isolation; a parent reads the child's rows; `authenticated` cannot insert, update or delete;
-  one credit per purchase.
+  one credit per purchase. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
+  database, including the start-date boundary by the Europe/Warsaw calendar day.
 - **E2E** (≤ 3, Desktop Chrome): F12 (BIL-13) · the student billing page (BIL-12). Never mocked;
   inFakt is `skipped` on the dev stack and checked by hand with one real invoice.
 
@@ -231,7 +323,7 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
 
 ## References
 
-- inFakt API v3 (`https://api.infakt.pl/api/v3`, header `X-inFakt-ApiKey`): invoices expose
+- inFakt API v3 (`https://api.infakt.pl/v3`, header `X-inFakt-ApiKey`): invoices expose
   `extensions.payments.link`, `status`, `paid_date`, `left_to_pay`.
 - In repo: ADR-0001 (RLS boundary) · [02-lessons-calendar.md](02-lessons-calendar.md) (attendance
   confirmation) · [07-notifications-email.md](07-notifications-email.md) (producer registry,

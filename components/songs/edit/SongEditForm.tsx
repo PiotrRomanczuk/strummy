@@ -3,17 +3,22 @@
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { formStyles } from '@/components/shared/form.styles';
-import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
-import { updateSongAction, type SongEditState } from '@/app/actions/song-edit';
+import FormAlert from '@/components/shared/FormAlert';
+import { updateSongAction } from '@/app/actions/song-edit';
+import type { SongFormState } from '@/schemas/SongFormSchema';
 import type { SongLevel } from '@/components/shared/level-label.helpers';
-import { parseChordsString } from '../form/SongForm.Fields.Chords';
+import { parseChordsString } from '../form/fields/SongForm.Fields.Chords';
 import { SongFormAside } from '../form/SongForm.Aside';
+import { SongFormHeader } from '../form/SongForm.Header';
 import { SongFormSections } from '../form/SongForm.Sections';
-import { SongFormSpotifyAccelerator } from '../form/SongForm.SpotifyAccelerator';
+import { SongFormSpotifyAccelerator } from '../form/spotify/SongForm.SpotifyAccelerator';
+import { SongWizardFooter, SongWizardHeader } from '../form/wizard/SongForm.Wizard';
+import { wizardStepClass } from '../form/wizard/song-wizard.helpers';
+import { useSongWizard } from '../form/wizard/useSongWizard';
 import { useSongFormState } from '../form/useSongFormState';
+import { useSongFormErrors } from '../form/useSongFormErrors';
 
-const INITIAL: SongEditState = {};
+const INITIAL: SongFormState = {};
 const FORM_ID = 'song-edit-form';
 
 type Song = {
@@ -43,6 +48,7 @@ type Song = {
 export const SongEditForm = ({ song }: { song: Song }) => {
   const t = useTranslations('Songs');
   const [state, formAction, pending] = useActionState(updateSongAction, INITIAL);
+  const errors = useSongFormErrors(state.errors);
   const form = useSongFormState({
     title: song.title ?? '',
     author: song.author ?? '',
@@ -65,41 +71,71 @@ export const SongEditForm = ({ song }: { song: Song }) => {
     coverImageUrl: song.cover_image_url,
   });
 
+  const { step, formRef, jumpTo, nextStep, onCreate } = useSongWizard(state.errors);
+  const cancelHref = `/dashboard/songs/${song.id}`;
+
   return (
-    <div style={formStyles.page}>
-      <FormPageHeader
-        crumbLabel={song.title ?? t('formCrumb')}
-        crumbHref={`/dashboard/songs/${song.id}`}
-        current={t('editFormCrumb')}
+    <div
+      className="ui-song-wizard group/wiz min-h-full bg-[var(--ivory)] px-5 pt-1 pb-[120px] text-[var(--ink)] md:px-10 md:pt-7"
+      data-step={step}
+    >
+      <SongWizardHeader
+        step={step}
+        onStep={jumpTo}
+        formId={FORM_ID}
+        isPending={pending}
+        isEdit
+        cancelHref={cancelHref}
+      />
+      <SongFormHeader
+        className="max-md:hidden"
+        backHref="/dashboard/songs"
         title={
           <>
-            {t('editFormTitleLead')} <FormTitleAccent>{t('formTitleNoun')}</FormTitleAccent>.
+            {t('editFormTitleLead')} <em>{t('formTitleNoun')}</em>.
           </>
         }
-        sub={t('editFormSubtitle')}
-        cancelHref={`/dashboard/songs/${song.id}`}
-        cancelLabel={t('formCancelButton')}
-        submitLabel={pending ? t('formSavingButton') : t('editFormSaveButton')}
+        cancelHref={cancelHref}
+        submitLabel={t('editFormSaveButton')}
         formId={FORM_ID}
-        isSaving={pending}
+        isPending={pending}
       />
 
-      <SongFormSpotifyAccelerator onAutoFill={form.applySpotify} />
+      <div className={wizardStepClass(1)} data-wizard-step="1">
+        <SongFormSpotifyAccelerator onAutoFill={form.applySpotify} />
+      </div>
 
-      <form id={FORM_ID} action={formAction} className="ui-grid-form">
+      <form
+        id={FORM_ID}
+        ref={formRef}
+        action={formAction}
+        className="items-start gap-5 md:grid md:grid-cols-[minmax(0,1fr)_300px]"
+      >
         <input type="hidden" name="id" value={song.id} />
         <div>
           <SongFormSections
             form={form}
-            errors={state.errors}
+            errors={errors}
             pending={pending}
             songId={song.id}
             checkDuplicates={false}
           />
-          {state.errors?._form && <div style={formStyles.error}>{state.errors._form}</div>}
+          {errors._form && (
+            <div className="mt-3">
+              <FormAlert message={errors._form} />
+            </div>
+          )}
         </div>
         <SongFormAside form={form} />
       </form>
+      <SongWizardFooter
+        step={step}
+        onStep={nextStep}
+        formId={FORM_ID}
+        isPending={pending}
+        isEdit
+        onCreate={onCreate}
+      />
     </div>
   );
 };

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test — shared server fetch helper (2026-12-06)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1f2328;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        background: #f3f4f6;
+        border-radius: 4px;
+        padding: 0 0.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Shared server fetch helper with timeout and retries (OpenProject #3016)</h1>
+    <p>
+      <strong>Date:</strong> 2026-12-06 · <strong>Migration:</strong> none ·
+      <strong>UI:</strong> none
+    </p>
+
+    <h2>What was built</h2>
+    <p>
+      <code>lib/fetch-with-timeout.ts</code> exports <code>fetchWithTimeout(input, init)</code>: 10
+      s default timeout, optional retries (network error, timeout, HTTP 429/502/503/504; GET and
+      HEAD only unless <code>retryNonIdempotent</code>), exponential delay,
+      <code>Retry-After</code> honoured (capped at 10 s), caller <code>signal</code> merged,
+      <code>fetchImpl</code> injectable.
+    </p>
+    <p>
+      Wired into: <code>lib/spotify.ts</code> (30 s kept), <code>lib/spotify-user.ts</code> (2
+      calls), YouTube search in <code>app/api/admin/youtube-suggest/helpers.ts</code> (1 retry).
+    </p>
+
+    <h2>How to test</h2>
+    <ol>
+      <li>
+        <code>npx jest lib/fetch-with-timeout.test.ts</code> — 12 tests, helper line coverage 99%.
+      </li>
+      <li>
+        Spotify search / audio features in the admin song form still work (token fetch + search).
+      </li>
+      <li>Admin “suggest YouTube links” still returns candidates.</li>
+      <li>Dashboard “currently playing” still shows the track or empty state.</li>
+    </ol>
+    <p>
+      Expected change for users: a hung request now fails after the timeout instead of waiting
+      forever.
+    </p>
+  </body>
+</html>

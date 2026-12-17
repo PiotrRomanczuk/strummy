@@ -24,9 +24,15 @@ jest.mock('@/components/songs/production/PostList', () => ({
   ),
 }));
 
+// The staff-only exercises card fetches its own rows (SongExercisesCard.test.tsx covers it).
+jest.mock('@/lib/services/song-exercises', () => ({
+  listExercisesOfSong: jest.fn().mockResolvedValue([]),
+}));
+
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ push: jest.fn(), refresh: jest.fn() })),
   usePathname: jest.fn(() => '/dashboard/songs/song-abc'),
+  useSearchParams: jest.fn(() => new URLSearchParams()),
 }));
 
 import ProductionTab from '@/components/songs/production/ProductionTab';
@@ -61,7 +67,7 @@ describe('SongDetailContentTabs', () => {
 
   it('switches to the Production tab on click and passes songId down', () => {
     renderTabs(true);
-    fireEvent.click(screen.getByRole('tab', { name: 'Production' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Production' }));
     expect(screen.getByTestId('post-list')).toHaveAttribute('data-song-id', SONG_ID);
     expect(screen.getByTestId('recording-list')).toHaveAttribute('data-song-id', SONG_ID);
     expect(screen.queryByTestId('chords-stub')).not.toBeInTheDocument();
@@ -69,8 +75,8 @@ describe('SongDetailContentTabs', () => {
 
   it('switches back to Chords & structure after visiting Production', () => {
     renderTabs(true);
-    fireEvent.click(screen.getByRole('tab', { name: 'Production' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Chords & structure' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Production' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Chords & structure' }));
     expect(screen.getByTestId('chords-stub')).toBeInTheDocument();
     expect(screen.queryByTestId('post-list')).not.toBeInTheDocument();
   });
@@ -78,7 +84,7 @@ describe('SongDetailContentTabs', () => {
   it('omits the Production tab when no production content is passed', () => {
     renderTabs(false);
     expect(screen.queryByRole('tab', { name: 'Production' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Lyrics' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lyrics' }));
     expect(screen.getByTestId('lyrics-stub')).toBeInTheDocument();
   });
 });

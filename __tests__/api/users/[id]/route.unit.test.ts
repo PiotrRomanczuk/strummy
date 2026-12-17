@@ -6,7 +6,7 @@
  * when the client sends a partial payload.
  */
 
-import { PUT } from '@/app/api/users/[id]/route';
+import { GET, PUT } from '@/app/api/users/[id]/route';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -149,5 +149,141 @@ describe('PUT /api/users/[id] - partial payload (STRUM-253)', () => {
 
     expect(res.status).toBe(200);
     expect(calls[0].payload).toHaveProperty('full_name', 'Ada Lovelace');
+  });
+});
+
+describe('GET /api/users/[id] - teacher notes (#1096)', () => {
+  function readMock(note: { notes: string } | null, noteError: { message: string } | null = null) {
+    const tables: string[] = [];
+    const profile = { id: targetUserId, full_name: 'Ada', email: 'ada@example.com' };
+    const from = jest.fn((table: string) => {
+      tables.push(table);
+      const builder = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        single: jest.fn().mockResolvedValue({ data: profile, error: null }),
+        maybeSingle: jest.fn().mockResolvedValue({ data: note, error: noteError }),
+      };
+      return builder;
+    });
+    return { client: { from }, tables };
+  }
+
+  beforeEach(() => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'admin-id' },
+      isAdmin: true,
+    });
+  });
+
+  it('answers 401 without a session and 403 to a signed-in teacher (#3754)', async () => {
+    const req = () => new Request('http://localhost/api/users/' + targetUserId);
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null, isAdmin: false });
+    expect((await GET(req(), { params: paramsPromise })).status).toBe(401);
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-id' },
+      isAdmin: false,
+      isTeacher: true,
+    });
+    expect((await GET(req(), { params: paramsPromise })).status).toBe(403);
+  });
+
+  it('reads the notes from student_private_notes, not the profile row', async () => {
+    const { client, tables } = readMock({ notes: 'Wants to play Wonderwall' });
+    (createClient as jest.Mock).mockResolvedValue(client);
+
+    const res = await GET(new Request('http://localhost/api/users/' + targetUserId), {
+      params: paramsPromise,
+    });
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({
+      id: targetUserId,
+      notes: 'Wants to play Wonderwall',
+    });
+    expect(tables).toEqual(['profiles', 'student_private_notes']);
+  });
+
+  it('answers 500 when the notes query fails, never notes: null', async () => {
+    (createClient as jest.Mock).mockResolvedValue(
+      readMock(null, { message: 'permission denied' }).client
+    );
+
+    const res = await GET(new Request('http://localhost/api/users/' + targetUserId), {
+      params: paramsPromise,
+    });
+
+    expect(res.status).toBe(500);
+  });
+
+  it('returns notes: null when the student has none', async () => {
+    (createClient as jest.Mock).mockResolvedValue(readMock(null).client);
+
+    const res = await GET(new Request('http://localhost/api/users/' + targetUserId), {
+      params: paramsPromise,
+    });
+
+    await expect(res.json()).resolves.toMatchObject({ notes: null });
+  });
+});
+
+describe('PUT /api/users/[id] - teacher edits own student (#1178)', () => {
+  const rpc = jest.fn();
+  const from = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    rpc.mockResolvedValue({ data: null, error: null });
+    (createClient as jest.Mock).mockResolvedValue({ rpc, from });
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-auth-id' },
+      profileId: 'teacher-profile-id',
+      isAdmin: false,
+      isTeacher: true,
+    });
+  });
+
+  it('saves the card fields and archive through the RPC, never a direct update', async () => {
+    const res = await PUT(
+      makeRequest({ full_name: 'Fixed Name', skillLevel: 'advanced', studentStatus: 'archived' }),
+      { params: paramsPromise }
+    );
+
+    expect(res.status).toBe(200);
+    expect(from).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('teacher_update_student', {
+      p_student_id: targetUserId,
+      p_changes: { full_name: 'Fixed Name', skill_level: 'advanced', student_status: 'archived' },
+    });
+  });
+
+  it.each([{ isAdmin: true }, { isTeacher: false }, { isActive: false }, { parentId: null }])(
+    'refuses an admin-only field %p with 403',
+    async (field) => {
+      const res = await PUT(makeRequest({ full_name: 'X', ...field }), { params: paramsPromise });
+      expect(res.status).toBe(403);
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers 403 when the database says the student is not theirs', async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'teacher_update_student: not your student' },
+    });
+    const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
+    expect(res.status).toBe(403);
+  });
+
+  it('keeps a student (no teacher role) out entirely', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'student-auth-id' },
+      profileId: 'student-profile-id',
+      isAdmin: false,
+      isTeacher: false,
+    });
+    const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
+    expect(res.status).toBe(401);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

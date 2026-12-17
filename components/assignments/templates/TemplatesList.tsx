@@ -128,7 +128,7 @@ export const TemplatesList = async ({ templates }: Props) => {
                     style={{
                       marginTop: 8,
                       fontFamily: 'var(--mono)',
-                      fontSize: 10,
+                      fontSize: 11,
                       textTransform: 'uppercase',
                       letterSpacing: '.1em',
                       color: 'var(--ink-4)',

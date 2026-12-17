@@ -1,12 +1,11 @@
 /**
  * Shell-level render coverage for the Claude Design StudentDashboard ("what do
- * I practice today?"): the hero (countdown to the next lesson + today's set
- * list), last-lesson recap with homework, repertoire with stage filters,
+ * I practice today?"): the left-column cards (next lesson, today's practice,
+ * last-lesson recap with homework), repertoire with stage filters,
  * streak, activity, achievements and the song-of-the-week side card.
  *
- * jsdom applies no media queries, so the phone composition (StudentMobileTop)
- * renders alongside the desktop one. Desktop assertions are scoped to the hero
- * (`.ui-student-hero`) and the secondary grid (`.ui-student-secondary`).
+ * One composition serves every width; assertions are scoped to the left
+ * column (`hero()`) and the secondary grid (`.ui-student-secondary`).
  *
  * @see components/dashboard/student/StudentDashboard.tsx
  */
@@ -134,7 +133,8 @@ const renderDashboard = (home: StudentHomeData = buildHome()) =>
     <StudentDashboard home={home} now={NOW} fullName="Jamie Fret" email="jamie@example.com" />
   );
 
-const hero = () => within(document.querySelector('.ui-student-hero') as HTMLElement);
+const hero = () =>
+  within(document.querySelector('.ui-student-secondary .ui-student-col') as HTMLElement);
 const secondary = () => within(document.querySelector('.ui-student-secondary') as HTMLElement);
 
 beforeEach(() => {
@@ -146,52 +146,60 @@ describe('StudentDashboard', () => {
   it('keeps an accessible page title for the document outline', async () => {
     await renderDashboard();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Jamie · Dashboard' })
+      screen.getByRole('heading', { level: 1, name: /Good morning, Jamie/ })
     ).toBeInTheDocument();
+    expect(screen.getByText('Monday · July 20 2026 · week 30')).toBeInTheDocument();
   });
 
-  describe('hero: next lesson countdown', () => {
+  describe('next lesson card', () => {
     it('counts down to the next lesson with the teacher and a link to it', async () => {
       await renderDashboard();
 
-      expect(hero().getByText('5h 30m')).toBeInTheDocument();
-      expect(hero().getByText('Marco Reyes')).toBeInTheDocument();
-      expect(hero().getByRole('link', { name: /Today/ })).toHaveAttribute(
+      expect(hero().getByText('in 5h 30m')).toBeInTheDocument();
+      expect(hero().getByText(/with Marco Reyes/)).toBeInTheDocument();
+      expect(hero().getByRole('link', { name: /Monday, July 20 · 3:00p/ })).toHaveAttribute(
         'href',
         '/dashboard/lessons/lesson-9'
       );
-      expect(hero().getByText(/· 45m/)).toBeInTheDocument();
+      expect(hero().getByText(/· 45 min/)).toBeInTheDocument();
     });
 
-    it('offers practice and a reschedule email to the teacher', async () => {
+    it('offers practice and a reschedule request by email to the teacher', async () => {
       await renderDashboard();
 
       expect(hero().getByRole('link', { name: /Start today's practice/ })).toHaveAttribute(
         'href',
         '/dashboard/practice'
       );
-      const reschedule = hero().getByRole('link', { name: 'Reschedule' });
+      const reschedule = hero().getByRole('link', { name: 'Ask to reschedule' });
       expect(reschedule.getAttribute('href')).toMatch(/^mailto:marco@example\.com\?subject=/);
+    });
+
+    it('counts the days practised this week', async () => {
+      const week = weekStrip([{ date: '2026-07-20', minutes: 10 }], NOW);
+      await renderDashboard(buildHome({ week }));
+
+      expect(hero().getByText('1 of 7 days practised')).toBeInTheDocument();
+      expect(hero().getAllByRole('listitem')).toHaveLength(7);
     });
 
     it('shows the no-lesson state without a reschedule link', async () => {
       await renderDashboard(buildHome({ nextLesson: null }));
 
-      expect(hero().getByText('No lesson booked')).toBeInTheDocument();
-      expect(
-        hero().getByText('Once your teacher schedules a lesson, the countdown starts here.')
-      ).toBeInTheDocument();
-      expect(hero().queryByRole('link', { name: 'Reschedule' })).not.toBeInTheDocument();
+      expect(hero().getByText('No lesson booked yet')).toBeInTheDocument();
+      expect(hero().getByText('Your teacher will add it here.')).toBeInTheDocument();
+      expect(hero().queryByRole('link', { name: 'Ask to reschedule' })).not.toBeInTheDocument();
     });
   });
 
-  describe("hero: today's practice set", () => {
+  describe("today's practice card", () => {
     it('lists the open pieces with their minutes and the day’s progress', async () => {
       await renderDashboard();
 
       expect(hero().getByText('25 min · 2 pieces')).toBeInTheDocument();
       expect(hero().getByText('10/25 min')).toBeInTheDocument();
       expect(hero().getByText('Spider exercise')).toBeInTheDocument();
+      expect(hero().getByText('15m')).toBeInTheDocument();
       expect(hero().getByRole('link', { name: 'Open Wonderwall' })).toHaveAttribute(
         'href',
         '/dashboard/assignments/assign-1'
@@ -205,10 +213,14 @@ describe('StudentDashboard', () => {
       expect(hero().getByText('“Bring the capo.”')).toBeInTheDocument();
     });
 
-    it('shows the empty set copy when nothing is assigned', async () => {
+    it('shows the empty state with a link to the library when nothing is assigned', async () => {
       await renderDashboard(buildHome({ practiceSet: [] }));
 
-      expect(hero().getByText(/Nothing assigned right now/)).toBeInTheDocument();
+      expect(hero().getByText(/Nothing assigned yet/)).toBeInTheDocument();
+      expect(hero().getByRole('link', { name: 'Song library' })).toHaveAttribute(
+        'href',
+        '/dashboard/songs'
+      );
     });
   });
 
@@ -216,21 +228,38 @@ describe('StudentDashboard', () => {
     it('quotes the recap and lists the homework with progress', async () => {
       await renderDashboard();
 
-      expect(secondary().getByText('“Great progress on the F barre chord.”')).toBeInTheDocument();
-      expect(secondary().getByRole('link', { name: 'Open lesson →' })).toHaveAttribute(
+      expect(hero().getByText('Monday, July 13')).toBeInTheDocument();
+      expect(hero().getByText('“Great progress on the F barre chord.”')).toBeInTheDocument();
+      expect(hero().getByRole('link', { name: 'Open lesson →' })).toHaveAttribute(
         'href',
         '/dashboard/lessons/lesson-8'
       );
-      expect(secondary().getByText('Chord transitions G → C')).toBeInTheDocument();
-      expect(secondary().getByText('Done')).toBeInTheDocument();
-      expect(secondary().getByText('3/7d')).toBeInTheDocument();
+      expect(hero().getByText('Chord transitions G → C')).toBeInTheDocument();
+      expect(hero().getByText('Done')).toBeInTheDocument();
+      expect(hero().getByText('3/7d')).toBeInTheDocument();
     });
 
-    it('shows the first-recap placeholder when there is no past lesson', async () => {
+    it('says so when the lesson has no notes', async () => {
+      await renderDashboard(
+        buildHome({
+          lastLesson: {
+            id: 'lesson-8',
+            scheduledAt: NOW.toISOString(),
+            notes: null,
+          },
+          homework: [],
+        })
+      );
+
+      expect(hero().getByText('No notes from this lesson yet.')).toBeInTheDocument();
+      expect(hero().getByText('No homework from this lesson.')).toBeInTheDocument();
+    });
+
+    it('shows the placeholder when there is no past lesson', async () => {
       await renderDashboard(buildHome({ lastLesson: null, homework: [] }));
 
       expect(
-        secondary().getByText('Your first lesson recap will show up here.')
+        hero().getByText('The recap will show up after your first lesson.')
       ).toBeInTheDocument();
     });
   });
@@ -239,9 +268,13 @@ describe('StudentDashboard', () => {
     it('lists every song with its key, practice time and a link to it', async () => {
       await renderDashboard();
 
-      expect(secondary().getByText('2 songs ·')).toBeInTheDocument();
-      expect(secondary().getByText('1 mastered')).toBeInTheDocument();
-      expect(secondary().getByText(/capo 2/)).toBeInTheDocument();
+      expect(secondary().getByText('2 songs · 1 mastered')).toBeInTheDocument();
+      expect(secondary().getByRole('link', { name: 'Full repertoire →' })).toHaveAttribute(
+        'href',
+        '/dashboard/repertoire'
+      );
+      expect(secondary().getByText('Em · capo 2')).toBeInTheDocument();
+      expect(secondary().getAllByText('Started')).toHaveLength(2); // tab + pill
       expect(secondary().getByText('2h 5m')).toBeInTheDocument();
       expect(secondary().getByText('2d ago')).toBeInTheDocument();
       expect(secondary().getByText('Blackbird').closest('a')).toHaveAttribute(
@@ -260,8 +293,8 @@ describe('StudentDashboard', () => {
 
       fireEvent.click(mastered);
       expect(mastered).toHaveAttribute('aria-selected', 'true');
-      expect(secondary().queryByText('Wonderwall')).not.toBeInTheDocument();
-      expect(secondary().getByText('Blackbird')).toBeInTheDocument();
+      const rows = Array.from(document.querySelectorAll('[data-slot="student-song-row"]'));
+      expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Blackbird')]);
 
       fireEvent.click(toLearn);
       expect(secondary().getByText('No songs at this stage.')).toBeInTheDocument();
@@ -275,11 +308,17 @@ describe('StudentDashboard', () => {
   });
 
   describe('side column', () => {
+    it('leaves out the billing card when there is no billing summary', async () => {
+      await renderDashboard();
+
+      expect(document.querySelector('a[href="/dashboard/billing"]')).toBeNull();
+    });
+
     it('shows the streak and the distance to the next badge', async () => {
       await renderDashboard();
 
-      expect(secondary().getByText('4 more days to your')).toBeInTheDocument();
-      expect(secondary().getByText('7-day badge')).toBeInTheDocument();
+      expect(secondary().getByText('4 more days to your 7-day badge')).toBeInTheDocument();
+      expect(secondary().getByLabelText('7-day badge')).toBeInTheDocument();
     });
 
     it('describes recent activity, newest first', async () => {
@@ -287,7 +326,9 @@ describe('StudentDashboard', () => {
 
       expect(secondary().getByText('Marco assigned')).toBeInTheDocument();
       expect(secondary().getByText('“Wonderwall”')).toBeInTheDocument();
-      expect(secondary().getByText('You mastered')).toBeInTheDocument();
+      // Neutral wording: the teacher may have moved the song (#3751).
+      const activity = within(secondary().getByText('Activity').parentElement as HTMLElement);
+      expect(activity.getByText('Mastered')).toBeInTheDocument();
       expect(secondary().getByText('1h 0m ago')).toBeInTheDocument();
     });
 

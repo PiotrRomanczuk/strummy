@@ -1,7 +1,9 @@
 import { AssignmentFilterSchema, AssignmentSortSchema } from '@/schemas/AssignmentSchema';
+import { containsPattern } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
 import { logger } from '@/lib/logger';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
 /**
  * Assignment API Handlers
@@ -64,7 +66,10 @@ function buildAssignmentQuery(supabase: SupabaseClient, userId: string, profile:
 /**
  * Apply additional filters to query
  */
-function applyFilters(query: ReturnType<typeof buildAssignmentQuery>, filters: Record<string, string | undefined>) {
+function applyFilters(
+  query: ReturnType<typeof buildAssignmentQuery>,
+  filters: Record<string, string | undefined>
+) {
   let result = query;
 
   if (filters.teacher_id) result = result.eq('teacher_id', filters.teacher_id);
@@ -73,7 +78,8 @@ function applyFilters(query: ReturnType<typeof buildAssignmentQuery>, filters: R
   if (filters.song_id) result = result.eq('song_id', filters.song_id);
   if (filters.status) result = result.eq('status', filters.status);
   if (filters.search) {
-    result = result.or(`title.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
+    const pattern = containsPattern(filters.search);
+    result = result.or(`title.ilike.${pattern},description.ilike.${pattern}`);
   }
   if (filters.due_date_from) result = result.gte('due_date', filters.due_date_from);
   if (filters.due_date_to) result = result.lte('due_date', filters.due_date_to);
@@ -207,6 +213,13 @@ export async function createAssignmentHandler(
     const studentCheck = await verifyStudent(supabase, input.student_id);
     if (!studentCheck.valid) {
       return { error: studentCheck.error, status: 400 };
+    }
+
+    // The route writes with the service role (API keys have no session), so
+    // the assignments insert policy does not run: ask the same question here.
+    const actor = { profileId: userId, isAdmin: profile.isAdmin };
+    if (!(await canActOnStudent(supabase, actor, input.student_id))) {
+      return { error: 'You can only create assignments for your own students', status: 403 };
     }
 
     // Verify lesson if provided

@@ -68,7 +68,7 @@ export const SongPickerChips = ({ songs, disabled, onRemove, onClear }: Props) =
           border: 'none',
           background: 'transparent',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '.1em',
           cursor: disabled ? 'not-allowed' : 'pointer',

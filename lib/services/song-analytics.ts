@@ -1,3 +1,4 @@
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { parseChordsColumn } from '@/lib/music-theory/chord-parser';
 import { logger } from '@/lib/logger';

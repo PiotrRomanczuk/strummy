@@ -5,15 +5,21 @@ import { syncLessonCreation } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { resolveStudent } from '@/app/actions/lesson-edit.helpers';
 import { logger } from '@/lib/logger';
+import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 import type { UserProfile, SupabaseClient } from './types';
 
+/**
+ * `actorProfileId` is the caller's profiles.id. teacher_id holds a profile id,
+ * which differs from the auth id for any account created from a shadow
+ * profile — comparing with the auth id refused such teachers their own lessons.
+ */
 export async function createLessonHandler(
   supabase: SupabaseClient,
-  user: { id: string } | null,
+  actorProfileId: string | null,
   profile: UserProfile | null,
   body: unknown
 ): Promise<{ lesson?: unknown; status: number; error?: string }> {
-  if (!user) return { error: 'Unauthorized', status: 401 };
+  if (!actorProfileId) return { error: 'Unauthorized', status: 401 };
   if (!profile) return { error: 'Profile not found', status: 404 };
 
   if (!validateMutationPermission(profile)) {
@@ -47,7 +53,7 @@ export async function createLessonHandler(
       if (teacherError || !teacher) return { error: 'Teacher not found', status: 400 };
       if (!teacher.is_teacher && !profile.isAdmin)
         return { error: 'Specified user is not a teacher', status: 400 };
-      if (!profile.isAdmin && lessonData.teacher_id !== user.id)
+      if (!profile.isAdmin && lessonData.teacher_id !== actorProfileId)
         return { error: 'Teachers can only create lessons for themselves', status: 403 };
     }
 
@@ -60,6 +66,13 @@ export async function createLessonHandler(
 
       if (studentError || !student) return { error: 'Student not found', status: 400 };
       if (!student.is_student) return { error: 'Specified user is not a student', status: 400 };
+
+      // The route writes with the service role (API keys have no session), so
+      // the lessons insert policy (may_teach_student) does not run: ask it here.
+      const actor = { profileId: actorProfileId, isAdmin: profile.isAdmin };
+      if (!(await mayTeachStudentAs(supabase, actor, lessonData.student_id))) {
+        return { error: 'You can only create lessons for your own students', status: 403 };
+      }
     }
 
     const { data, error } = await insertLessonRecord(supabase, lessonData);

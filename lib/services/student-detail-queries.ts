@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { maskShadowEmail } from '@/lib/auth/shadow-email';
 
 export type StudentProfile = {
   id: string;
@@ -21,6 +22,8 @@ export type StudentProfile = {
   avatarColor: string | null;
   /** `profiles.start_date` — "Since …" in the header; falls back to createdAt. */
   startDate: string | null;
+  /** `profiles.student_status` — drives the archive / restore action (#1178). */
+  studentStatus?: 'active' | 'archived';
 };
 
 export type StudentRepertoireRow = {
@@ -49,7 +52,7 @@ export async function getStudentProfile(studentId: string): Promise<StudentProfi
   const { data, error } = await supabase
     .from('profiles')
     .select(
-      'id, full_name, email, created_at, is_shadow, invite_email, phone, instrument, skill_level, avatar_color, start_date'
+      'id, full_name, email, created_at, is_shadow, invite_email, phone, instrument, skill_level, avatar_color, start_date, student_status'
     )
     .eq('id', studentId)
     .single();
@@ -80,7 +83,8 @@ export async function getStudentProfile(studentId: string): Promise<StudentProfi
   return {
     id: data.id as string,
     fullName: (data.full_name as string) ?? null,
-    email: (data.email as string) ?? null,
+    // An internal shadow_…@placeholder.com address is not the student's (#3754).
+    email: maskShadowEmail(data.email as string | null),
     createdAt: (data.created_at as string) ?? null,
     isShadow: (data.is_shadow as boolean) ?? false,
     inviteEmail: (data.invite_email as string) ?? null,
@@ -90,6 +94,7 @@ export async function getStudentProfile(studentId: string): Promise<StudentProfi
     skillLevel: (data.skill_level as string | null) ?? null,
     avatarColor: (data.avatar_color as string | null) ?? null,
     startDate: (data.start_date as string | null) ?? null,
+    studentStatus: data.student_status === 'archived' ? 'archived' : 'active',
   };
 }
 

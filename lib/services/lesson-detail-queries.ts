@@ -138,10 +138,14 @@ export async function getLessonAssignments(lessonId: string): Promise<LessonAssi
   }));
 }
 
-/** Recent previous lessons with the same student (for the continuity card). */
+/**
+ * The latest lessons with the same student scheduled before this one (the
+ * continuity card). Without the date bound it listed later lessons too (#3749).
+ */
 export async function getLessonContinuity(
   studentId: string,
   excludeLessonId: string,
+  before: string,
   limit = 3
 ): Promise<ContinuityLesson[]> {
   const supabase = await createClient();
@@ -150,6 +154,7 @@ export async function getLessonContinuity(
     .select('id, lesson_teacher_number, scheduled_at, title, notes, status')
     .eq('student_id', studentId)
     .neq('id', excludeLessonId)
+    .lt('scheduled_at', before)
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: false })
     .limit(limit);

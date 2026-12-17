@@ -26,7 +26,7 @@ interface PipelineStep {
  * Requires admin or teacher role. Does NOT insert into DB.
  */
 export async function GET(request: Request) {
-  return withApiAuth(request, async ({ roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
     if (!roles.isAdmin && !roles.isTeacher) {
       return NextResponse.json({ error: 'Admin or teacher role required' }, { status: 403 });
     }

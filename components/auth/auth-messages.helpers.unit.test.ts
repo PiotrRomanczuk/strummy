@@ -1,4 +1,4 @@
-import { translateAuthMessage } from './auth-messages.helpers';
+import { translateAuthError, translateAuthMessage } from './auth-messages.helpers';
 
 const t = (key: string, values?: Record<string, number>) =>
   values ? `${key}:${JSON.stringify(values)}` : key;
@@ -26,6 +26,13 @@ describe('translateAuthMessage', () => {
     expect(
       translateAuthMessage(t, 'Too many login attempts. Please try again in 15 minutes.')
     ).toBe('errorRateLimited:{"minutes":15}');
+    // Multi-word and hyphenated operations fell back to "unexpected error" (#3733).
+    expect(
+      translateAuthMessage(t, 'Too many password reset attempts. Please try again in 60 minutes.')
+    ).toBe('errorRateLimited:{"minutes":60}');
+    expect(
+      translateAuthMessage(t, 'Too many sign-up attempts. Please try again in 1 minute.')
+    ).toBe('errorRateLimited:{"minutes":1}');
     expect(
       translateAuthMessage(
         t,
@@ -36,5 +43,29 @@ describe('translateAuthMessage', () => {
 
   it('passes an unknown message through untouched', () => {
     expect(translateAuthMessage(t, 'Some GoTrue error')).toBe('Some GoTrue error');
+  });
+});
+
+describe('translateAuthError', () => {
+  it('translates a known message', () => {
+    expect(translateAuthError(t, "Passwords don't match")).toBe('passwordsDontMatch');
+  });
+
+  it('replaces an unknown message with the generic line and reports the original', () => {
+    const onUnknown = jest.fn();
+    expect(translateAuthError(t, 'AuthApiError: raw gotrue sentence', onUnknown)).toBe(
+      'errorUnexpected'
+    );
+    expect(onUnknown).toHaveBeenCalledWith('AuthApiError: raw gotrue sentence');
+  });
+
+  it('uses the caller-supplied fallback line for an unknown message', () => {
+    expect(translateAuthError(t, 'raw', undefined, 'resetSaveFailed')).toBe('resetSaveFailed');
+  });
+
+  it('does not report a known message', () => {
+    const onUnknown = jest.fn();
+    translateAuthError(t, 'An unexpected error occurred', onUnknown);
+    expect(onUnknown).not.toHaveBeenCalled();
   });
 });

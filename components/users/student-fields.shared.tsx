@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import type { BillingCycle, LessonDayNumber, SkillLevel } from '@/schemas/StudentIntakeSchema';
 
@@ -90,44 +90,57 @@ export const segmentBtnStyle = (active: boolean): React.CSSProperties => ({
 
 type FieldProps = {
   label: string;
+  /**
+   * The child is a set of controls (segmented buttons, swatches, checkboxes),
+   * not one field: name it as a group instead of wrapping it in a <label>,
+   * which would hand every click on the caption to the first button.
+   */
+  isGroup?: boolean;
   required?: boolean;
   hint?: string;
   error?: string;
   children: ReactNode;
 };
 
-/** Claude Design `FieldF`: sans uppercase label, gold required star, italic hint below. */
-export const StudentField = ({ label, required, hint, error, children }: FieldProps) => (
-  <div style={{ minWidth: 0 }}>
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 4,
-        marginBottom: 6,
-        fontFamily: 'var(--sans)',
-        fontSize: 11,
-        fontWeight: 500,
-        color: 'var(--ink-3)',
-        textTransform: 'uppercase',
-        letterSpacing: '.12em',
-      }}
-    >
+const CAPTION =
+  'mb-1.5 flex items-center gap-1 text-[11px] font-medium uppercase tracking-[.12em] text-[var(--ink-3)]';
+
+/**
+ * Claude Design `FieldF`: sans uppercase label, gold required star, italic hint
+ * below. The caption is a real <label> around a single control, or names the
+ * group (#3743: date, time and select fields had no accessible name).
+ */
+export const StudentField = ({ label, isGroup, required, hint, error, children }: FieldProps) => {
+  const captionId = useId();
+  const caption = (
+    <span className={CAPTION} id={captionId}>
       {label}
-      {required && <span style={{ color: 'var(--gold-2)' }}>*</span>}
+      {required && (
+        <span aria-hidden="true" className="text-[var(--gold-2)]">
+          *
+        </span>
+      )}
+    </span>
+  );
+  return (
+    <div className="min-w-0">
+      {isGroup ? (
+        <div role="group" aria-labelledby={captionId}>
+          {caption}
+          {children}
+        </div>
+      ) : (
+        <label className="block">
+          {caption}
+          {children}
+        </label>
+      )}
+      {hint && <div className="mt-1 text-[11px] italic text-[var(--ink-4)]">{hint}</div>}
+      {error && (
+        <div className="mt-1 font-[family-name:var(--mono)] text-[11px] text-[var(--danger)]">
+          {error}
+        </div>
+      )}
     </div>
-    {children}
-    {hint && (
-      <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 4, fontStyle: 'italic' }}>
-        {hint}
-      </div>
-    )}
-    {error && (
-      <div
-        style={{ marginTop: 4, fontSize: 11, color: 'var(--danger)', fontFamily: 'var(--mono)' }}
-      >
-        {error}
-      </div>
-    )}
-  </div>
-);
+  );
+};

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 
 import { test, expect } from '../../fixtures';
+import { purgeAccountsByToken } from '../../helpers/purge';
 import { adminClient, getStudentId } from '../../helpers/seed-ids';
 
 /**
@@ -20,6 +21,8 @@ import { adminClient, getStudentId } from '../../helpers/seed-ids';
 test.describe.configure({ mode: 'serial' });
 
 const CREATED_IDS: string[] = [];
+/** Timestamps the tests put into the addresses they invite. */
+const TOKENS: number[] = [];
 
 // Known existing student reachable by admin (used for read-only tests).
 // Resolved from the configured test account: the old literal
@@ -34,6 +37,9 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
   });
 
   test.afterAll(async () => {
+    // An invite creates a sign-in account as well; deleting only the profile
+    // left 406 of them on the dev stack.
+    for (const token of TOKENS) await purgeAccountsByToken(token);
     if (CREATED_IDS.length === 0) return;
     const db = adminClient();
     await db.from('profiles').delete().in('id', CREATED_IDS);
@@ -69,7 +75,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     // Required fields present
     // Two email inputs on this form (student and parent), so scope to one.
     await expect(page.locator('input[type="email"]').first()).toBeVisible();
-    await expect(page.locator('input[type="submit"], button[type="submit"]')).toBeVisible();
+    await expect(page.getByTestId('create-student-submit')).toBeVisible();
   });
 
   test('A7.2 create form requires first name, last name, and invite email', async ({ page }) => {
@@ -77,7 +83,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.waitForLoadState('networkidle');
 
     // Try to submit empty form
-    const submitBtn = page.locator('button[type="submit"]');
+    const submitBtn = page.getByTestId('create-student-submit');
     await submitBtn.click();
 
     // Browser native validation prevents submission (required inputs)
@@ -92,14 +98,15 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.waitForLoadState('networkidle');
 
     const ts = Date.now();
+    TOKENS.push(ts);
     // Target fields by placeholder rather than input index. The form has one
     // "Student name" field (not first/last) and two email inputs, so nth(0)/
     // nth(1) landed on typed inputs — hence "Malformed value" — and the bare
     // email locator matched twice.
     await page.getByPlaceholder('e.g. Emma Johnson').fill(`E2EFirst E2ELast${ts}`);
-    await page.getByPlaceholder('student@email.com').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
+    await page.getByTestId('student-email-input').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
 
-    await page.locator('button[type="submit"]').click();
+    await page.getByTestId('create-student-submit').click();
 
     // Should redirect to /dashboard/users/<uuid>
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 20_000 });
@@ -118,7 +125,9 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await page.goto(`/dashboard/users/${studentId}`);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('link', { name: /Import songs/i })).toBeVisible({
+    // "Import songs" lives in the header's "More" menu (design v2).
+    await page.getByTestId('header-more').click();
+    await expect(page.getByRole('menuitem', { name: /Import songs/i })).toBeVisible({
       timeout: 10_000,
     });
   });
@@ -169,6 +178,7 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     // Must supply an explicit id — profiles.id has no default.
     const db = adminClient();
     const ts = Date.now();
+    TOKENS.push(ts);
     const id = randomUUID();
     const shadowEmail = `shadow_e2e_${ts}@placeholder.com`;
     const inviteEmail = `invite-e2e-${ts}@noreply-test.invalid`;

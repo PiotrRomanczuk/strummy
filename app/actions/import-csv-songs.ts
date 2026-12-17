@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { canActOnStudent } from '@/lib/access/teacher-student-check';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import {
@@ -10,10 +11,10 @@ import {
   type CsvSongImportRowResult,
 } from '@/schemas/CsvSongImportSchema';
 import { parseEuropeanDate, groupRowsByDate, findOrCreateSong } from './import-csv-songs.helpers';
+import { getBillingSettings } from '@/lib/services/billing/billing-queries';
+import { determineLessonStatus } from '@/lib/services/calendar-bulk-import';
 
-export async function importCsvSongs(
-  input: unknown
-): Promise<CsvSongImportResult> {
+export async function importCsvSongs(input: unknown): Promise<CsvSongImportResult> {
   const { user, profileId, isTeacher, isAdmin, isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return guard;
@@ -29,11 +30,32 @@ export async function importCsvSongs(
 
   const { studentId, rows, validateOnly, repertoireOnly } = parsed.data;
   const supabase = await createClient();
+  // Only the student's own teacher (or an admin) imports into their lessons and
+  // repertoire: checked here, not left to the table policies alone (#2085).
+  if (!(await canActOnStudent(supabase, { profileId, isAdmin }, studentId))) {
+    return { success: false, error: 'Unauthorized' };
+  }
   const counters = { songsMatched: 0, songsCreated: 0 };
-  const songCache = new Map<string, { id: string; matchStatus: 'matched' | 'low_confidence' | 'new'; matchedTitle?: string; score?: number }>();
+  const songCache = new Map<
+    string,
+    {
+      id: string;
+      matchStatus: 'matched' | 'low_confidence' | 'new';
+      matchedTitle?: string;
+      score?: number;
+    }
+  >();
 
   if (repertoireOnly) {
-    return importRepertoireOnly(supabase, rows, studentId, profileId, validateOnly, songCache, counters);
+    return importRepertoireOnly(
+      supabase,
+      rows,
+      studentId,
+      profileId,
+      validateOnly,
+      songCache,
+      counters
+    );
   }
 
   // Auto-route: split rows by date presence
@@ -44,10 +66,26 @@ export async function importCsvSongs(
   let repertoireResult: CsvSongImportResult = { success: true, results: [], summary: undefined };
 
   if (rowsWithDates.length > 0) {
-    lessonResult = await importWithLessons(supabase, rowsWithDates, studentId, profileId, validateOnly, songCache, counters);
+    lessonResult = await importWithLessons(
+      supabase,
+      rowsWithDates,
+      studentId,
+      profileId,
+      validateOnly,
+      songCache,
+      counters
+    );
   }
   if (rowsWithoutDates.length > 0) {
-    repertoireResult = await importRepertoireOnly(supabase, rowsWithoutDates, studentId, profileId, validateOnly, songCache, counters);
+    repertoireResult = await importRepertoireOnly(
+      supabase,
+      rowsWithoutDates,
+      studentId,
+      profileId,
+      validateOnly,
+      songCache,
+      counters
+    );
   }
 
   // If only one path ran, return it directly
@@ -79,8 +117,16 @@ async function importRepertoireOnly(
   // current_profile_id(). Passing an auth id made every lesson insert fail RLS.
   teacherId: string,
   validateOnly: boolean,
-  songCache: Map<string, { id: string; matchStatus: 'matched' | 'low_confidence' | 'new'; matchedTitle?: string; score?: number }>,
-  counters: { songsMatched: number; songsCreated: number },
+  songCache: Map<
+    string,
+    {
+      id: string;
+      matchStatus: 'matched' | 'low_confidence' | 'new';
+      matchedTitle?: string;
+      score?: number;
+    }
+  >,
+  counters: { songsMatched: number; songsCreated: number }
 ): Promise<CsvSongImportResult> {
   const results: CsvSongImportRowResult[] = [];
   let errorCount = 0;
@@ -91,50 +137,76 @@ async function importRepertoireOnly(
     const author = row.author?.trim() || 'Unknown';
 
     try {
-      const match = await findOrCreateSong(supabase, row.title, author, validateOnly, songCache, counters);
+      const match = await findOrCreateSong(
+        supabase,
+        row.title,
+        author,
+        validateOnly,
+        songCache,
+        counters
+      );
 
       if (match.error) {
         results.push({
-          rowIndex, date: '', title: row.title, author,
-          success: false, error: match.error,
-          matchStatus: 'new', lessonCreated: false, songCreated: false, isRepertoire: true,
+          rowIndex,
+          date: '',
+          title: row.title,
+          author,
+          success: false,
+          error: match.error,
+          matchStatus: 'new',
+          lessonCreated: false,
+          songCreated: false,
+          isRepertoire: true,
         });
         errorCount++;
         continue;
       }
 
       if (!validateOnly && match.songId) {
-        const { error: upsertError } = await supabase
-          .from('student_repertoire')
-          .upsert(
-            {
-              student_id: studentId,
-              song_id: match.songId,
-              current_status: 'to_learn',
-              assigned_by: teacherId,
-              is_active: true,
-              priority: 'normal',
-            },
-            { onConflict: 'student_id,song_id' }
-          );
+        const { error: upsertError } = await supabase.from('student_repertoire').upsert(
+          {
+            student_id: studentId,
+            song_id: match.songId,
+            current_status: 'to_learn',
+            assigned_by: teacherId,
+            is_active: true,
+            priority: 'normal',
+          },
+          { onConflict: 'student_id,song_id' }
+        );
         if (!upsertError) repertoireAdded++;
       } else if (validateOnly) {
         repertoireAdded++;
       }
 
       results.push({
-        rowIndex, date: '', title: row.title, author,
+        rowIndex,
+        date: '',
+        title: row.title,
+        author,
         success: true,
-        matchStatus: match.matchStatus, matchedSongTitle: match.matchedTitle,
-        matchScore: match.matchScore, songId: match.songId,
-        lessonCreated: false, songCreated: match.songCreated, isRepertoire: true,
+        matchStatus: match.matchStatus,
+        matchedSongTitle: match.matchedTitle,
+        matchScore: match.matchScore,
+        songId: match.songId,
+        lessonCreated: false,
+        songCreated: match.songCreated,
+        isRepertoire: true,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       results.push({
-        rowIndex, date: '', title: row.title, author,
-        success: false, error: message,
-        matchStatus: 'new', lessonCreated: false, songCreated: false, isRepertoire: true,
+        rowIndex,
+        date: '',
+        title: row.title,
+        author,
+        success: false,
+        error: message,
+        matchStatus: 'new',
+        lessonCreated: false,
+        songCreated: false,
+        isRepertoire: true,
       });
       errorCount++;
     }
@@ -161,8 +233,16 @@ async function importWithLessons(
   studentId: string,
   teacherId: string,
   validateOnly: boolean,
-  songCache: Map<string, { id: string; matchStatus: 'matched' | 'low_confidence' | 'new'; matchedTitle?: string; score?: number }>,
-  counters: { songsMatched: number; songsCreated: number },
+  songCache: Map<
+    string,
+    {
+      id: string;
+      matchStatus: 'matched' | 'low_confidence' | 'new';
+      matchedTitle?: string;
+      score?: number;
+    }
+  >,
+  counters: { songsMatched: number; songsCreated: number }
 ): Promise<CsvSongImportResult> {
   const results: CsvSongImportRowResult[] = [];
   let errorCount = 0;
@@ -176,10 +256,16 @@ async function importWithLessons(
     if (!isoDate) {
       for (const row of dateRows) {
         results.push({
-          rowIndex: rows.indexOf(row), date: dateStr, title: row.title,
-          author: row.author || '', success: false,
+          rowIndex: rows.indexOf(row),
+          date: dateStr,
+          title: row.title,
+          author: row.author || '',
+          success: false,
           error: `Invalid date: ${dateStr}`,
-          matchStatus: 'new', lessonCreated: false, songCreated: false, isRepertoire: false,
+          matchStatus: 'new',
+          lessonCreated: false,
+          songCreated: false,
+          isRepertoire: false,
         });
         errorCount++;
       }
@@ -190,9 +276,16 @@ async function importWithLessons(
     if (lesson.error) {
       for (const row of dateRows) {
         results.push({
-          rowIndex: rows.indexOf(row), date: dateStr, title: row.title,
-          author: row.author || '', success: false, error: lesson.error,
-          matchStatus: 'new', lessonCreated: false, songCreated: false, isRepertoire: false,
+          rowIndex: rows.indexOf(row),
+          date: dateStr,
+          title: row.title,
+          author: row.author || '',
+          success: false,
+          error: lesson.error,
+          matchStatus: 'new',
+          lessonCreated: false,
+          songCreated: false,
+          isRepertoire: false,
         });
         errorCount++;
       }
@@ -207,13 +300,27 @@ async function importWithLessons(
       const author = row.author?.trim() || 'Unknown';
 
       try {
-        const match = await findOrCreateSong(supabase, row.title, author, validateOnly, songCache, counters);
+        const match = await findOrCreateSong(
+          supabase,
+          row.title,
+          author,
+          validateOnly,
+          songCache,
+          counters
+        );
 
         if (match.error) {
           results.push({
-            rowIndex, date: dateStr, title: row.title, author,
-            success: false, error: match.error,
-            matchStatus: 'new', lessonCreated: lesson.created, songCreated: false, isRepertoire: false,
+            rowIndex,
+            date: dateStr,
+            title: row.title,
+            author,
+            success: false,
+            error: match.error,
+            matchStatus: 'new',
+            lessonCreated: lesson.created,
+            songCreated: false,
+            isRepertoire: false,
           });
           errorCount++;
           continue;
@@ -229,19 +336,33 @@ async function importWithLessons(
         }
 
         results.push({
-          rowIndex, date: dateStr, title: row.title, author,
+          rowIndex,
+          date: dateStr,
+          title: row.title,
+          author,
           success: true,
-          matchStatus: match.matchStatus, matchedSongTitle: match.matchedTitle,
-          matchScore: match.matchScore, songId: match.songId,
-          lessonId: lesson.id, lessonCreated: lesson.created,
-          songCreated: match.songCreated, isRepertoire: false,
+          matchStatus: match.matchStatus,
+          matchedSongTitle: match.matchedTitle,
+          matchScore: match.matchScore,
+          songId: match.songId,
+          lessonId: lesson.id,
+          lessonCreated: lesson.created,
+          songCreated: match.songCreated,
+          isRepertoire: false,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         results.push({
-          rowIndex, date: dateStr, title: row.title, author,
-          success: false, error: message,
-          matchStatus: 'new', lessonCreated: lesson.created, songCreated: false, isRepertoire: false,
+          rowIndex,
+          date: dateStr,
+          title: row.title,
+          author,
+          success: false,
+          error: message,
+          matchStatus: 'new',
+          lessonCreated: lesson.created,
+          songCreated: false,
+          isRepertoire: false,
         });
         errorCount++;
       }
@@ -268,7 +389,7 @@ async function findOrCreateLesson(
   teacherId: string,
   studentId: string,
   isoDate: string,
-  validateOnly: boolean,
+  validateOnly: boolean
 ): Promise<{ id?: string; created: boolean; error?: string }> {
   if (validateOnly) return { created: false };
 
@@ -286,20 +407,24 @@ async function findOrCreateLesson(
 
   if (existing) return { id: existing.id, created: false };
 
+  const { billingStartOn } = await getBillingSettings(teacherId);
   const { data: newLesson, error } = await supabase
     .from('lessons')
     .insert({
       teacher_id: teacherId,
       student_id: studentId,
       scheduled_at: isoDate,
-      status: 'COMPLETED',
+      status: determineLessonStatus(isoDate, billingStartOn),
       title: 'Lesson (imported)',
     })
     .select('id')
     .single();
 
   if (error || !newLesson) {
-    return { created: false, error: `Failed to create lesson: ${error?.message || 'Unknown error'}` };
+    return {
+      created: false,
+      error: `Failed to create lesson: ${error?.message || 'Unknown error'}`,
+    };
   }
 
   return { id: newLesson.id, created: true };

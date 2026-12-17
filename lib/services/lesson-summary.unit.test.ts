@@ -34,6 +34,7 @@ function fakeClient() {
         select: () => query,
         eq: () => query,
         is: () => query,
+        neq: () => query,
         gt: () => query,
         order: () => query,
         limit: () => query,

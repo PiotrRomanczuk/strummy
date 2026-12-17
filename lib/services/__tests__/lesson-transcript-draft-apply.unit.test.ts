@@ -38,6 +38,7 @@ function createMockSupabase(resolve: Resolver): { supabase: SupabaseClient; call
       upsert: write('upsert'),
       eq: filter('eq'),
       is: filter('is'),
+      neq: filter('neq'),
       gt: filter('gt'),
       order: () => chain,
       limit: () => chain,
@@ -135,6 +136,8 @@ describe('applyLessonDraft', () => {
     expect(calls.find((c) => c.table === 'lesson_songs')?.options).toEqual({ onConflict: 'lesson_id,song_id' });
     const assignment = calls.find((c) => c.table === 'assignments')?.payload as Record<string, unknown>;
     expect(assignment).toMatchObject({ lesson_id: 'lesson-1', student_id: 'student-1', due_date: '2026-10-25', status: 'not_started' });
+    const nextLookup = calls.find((c) => c.table === 'lessons' && c.filters['gt:scheduled_at']);
+    expect(nextLookup?.filters['neq:status']).toBe('CANCELLED'); // a cancelled lesson is not the next one
     expect(assignment.checklist).toEqual([expect.objectContaining({ text: 'Znajdź akordy', done: false })]);
     expect(queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'assignment_created', recipientUserId: 'student-1' }));
   });

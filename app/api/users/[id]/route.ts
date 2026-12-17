@@ -1,9 +1,11 @@
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
+import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
+import type { TablesUpdate } from '@/types/database.types';
 
 const UpdateUserSchema = z
   .object({
@@ -30,8 +32,8 @@ type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
  * silently clobbering columns (notably role flags) on partial updates.
  * Always sets updated_at. See STRUM-253.
  */
-function buildUserUpdatePayload(body: UpdateUserInput): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
+function buildUserUpdatePayload(body: UpdateUserInput): TablesUpdate<'profiles'> {
+  const payload: TablesUpdate<'profiles'> = {
     updated_at: new Date().toISOString(),
   };
 
@@ -61,30 +63,62 @@ function buildUserUpdatePayload(body: UpdateUserInput): Record<string, unknown> 
   return payload;
 }
 
+async function teacherUpdate(
+  supabase: Awaited<ReturnType<typeof createTypedClient>>,
+  id: string,
+  body: UpdateUserInput
+): Promise<Response> {
+  if (ADMIN_ONLY_KEYS.some((key) => body[key] !== undefined)) {
+    return Response.json({ error: 'Only an admin can change this field' }, { status: 403 });
+  }
+  const result = await updateOwnStudent(supabase, id, body);
+  if (result.error) {
+    return Response.json({ error: result.error }, { status: result.isForbidden ? 403 : 500 });
+  }
+  return Response.json({ id }, { status: 200 });
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { user, isAdmin } = await getUserWithRolesSSR();
 
-    if (!user || !isAdmin) {
+    if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Admin only: teachers may read every profile under RLS, so opening this
+    // to them would expose other teachers' students. Signed in but not admin
+    // is 403, not 401 (#3754).
+    if (!isAdmin) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { id } = await params;
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select(
-        'id, email, full_name, first_name, last_name, phone, notes, is_admin, is_teacher, is_student, is_shadow, is_active, is_parent, parent_id, student_status, invite_email, skill_level, instrument, start_date, avatar_color, parent_name, parent_email, lesson_day_of_week, lesson_time_local, lesson_duration_minutes, lesson_rate, billing_cycle, created_at, updated_at'
-      )
-      .eq('id', id)
-      .single();
+    // Teacher notes live in the staff-only student_private_notes (#1096); the
+    // response keeps its `notes` field.
+    const [{ data, error }, { data: privateNote, error: noteError }] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select(
+          'id, email, full_name, first_name, last_name, phone, is_admin, is_teacher, is_student, is_shadow, is_active, is_parent, parent_id, student_status, invite_email, skill_level, instrument, start_date, avatar_color, parent_name, parent_email, lesson_day_of_week, lesson_time_local, lesson_duration_minutes, lesson_rate, billing_cycle, created_at, updated_at'
+        )
+        .eq('id', id)
+        .single(),
+      supabase.from('student_private_notes').select('notes').eq('profile_id', id).maybeSingle(),
+    ]);
 
     if (error || !data) {
       return Response.json({ error: 'User not found' }, { status: 404 });
     }
+    // A failed notes query must not look like "no note": the edit form would
+    // then save an empty field over the real one.
+    if (noteError) {
+      logger.error('Error fetching private notes:', noteError);
+      return Response.json({ error: 'Internal server error' }, { status: 500 });
+    }
 
-    return Response.json(data, { status: 200 });
+    return Response.json({ ...data, notes: privateNote?.notes ?? null }, { status: 200 });
   } catch (error) {
     logger.error('Error fetching user:', error);
     return Response.json({ error: 'Internal server error' }, { status: 500 });
@@ -93,9 +127,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { user, isAdmin } = await getUserWithRolesSSR();
+    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
 
-    if (!user || !isAdmin) {
+    if (!user || (!isAdmin && !isTeacher)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -121,7 +155,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
+
+    // A teacher edits only their own student's card fields, through the RPC
+    // that enforces both in the database (#1178).
+    if (!isAdmin) return teacherUpdate(supabase, id, body);
 
     // Validate parentId if provided
     if (body.parentId !== undefined) {
@@ -206,7 +244,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return Response.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
     }
 
-    const supabase = await createClient();
+    const supabase = await createTypedClient();
 
     const { error } = await supabase
       .from('profiles')

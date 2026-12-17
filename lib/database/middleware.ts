@@ -10,6 +10,7 @@
  * This middleware is designed to be used in API routes and server components.
  */
 
+import 'server-only';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';

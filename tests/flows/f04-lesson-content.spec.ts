@@ -1,6 +1,5 @@
 import { test, expect } from '../fixtures';
-import { isMailpitSmtpConfigured, MAILPIT_SMTP_REQUIRED, waitForEmail } from '../helpers/mailpit';
-import { adminClient, getStudentId, getTeacherId, studentEmail } from '../helpers/seed-ids';
+import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
 
 /**
  * F04 — Lesson content: song, stage, notes → student sees homework.
@@ -66,9 +65,12 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     await loginAs('teacher');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/dashboard/lessons/${lessonId}`);
-    // "+ Add song" is a native <select> laid transparently over a ghost button
-    // (LessonDetail.AddSong.tsx); picking an option saves and refreshes.
-    await page.getByRole('combobox', { name: 'Add song' }).selectOption(songId);
+    // "+ Add song" opens the searchable song picker (LessonDetail.AddSong.tsx →
+    // SongSelect); picking an option saves and refreshes.
+    await page.getByRole('button', { name: 'Add song' }).filter({ visible: true }).first().click();
+    const picker = page.getByRole('dialog');
+    await picker.getByRole('textbox').fill(SONG);
+    await picker.getByRole('option', { name: new RegExp(SONG) }).click();
     await expect(
       page.locator('main').getByText(SONG).filter({ visible: true }).first()
     ).toBeVisible({ timeout: 15_000 });
@@ -113,7 +115,11 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     await loginAs('teacher');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/dashboard/lessons/${lessonId}`);
-    const notes = page.getByPlaceholder(/lesson plan|goals|observations/i).first();
+    // The phone composition renders its own notes field (hidden by CSS at this width).
+    const notes = page
+      .getByPlaceholder(/lesson plan|goals|observations/i)
+      .filter({ visible: true })
+      .first();
     await notes.fill(`Work on the G chord ${RUN}`);
     await notes.blur();
     await expect
@@ -142,16 +148,19 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
     await expect(main.getByText(`G chord ${RUN}`).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test('F04.5 recap email after a completed lesson', async ({ page, loginAs }) => {
-    test.skip(!isMailpitSmtpConfigured(), MAILPIT_SMTP_REQUIRED);
+  test('F04.5 a completed lesson shows the summary card, not the old recap button', async ({
+    page,
+    loginAs,
+  }) => {
     test.setTimeout(90_000);
-    // The recap goes out the moment the teacher asks for it (sendNotification,
-    // not the daily queue); with student e-mail enabled it lands in Mailpit.
     // The teacher completes the lesson from the edit form (this is the write
     // that the track_lesson_changes trigger used to reject with an enum error).
     await loginAs('teacher');
     await page.goto(`/dashboard/lessons/${lessonId}/edit`);
-    await page.locator('#lesson-status').selectOption('COMPLETED');
+    await page
+      .getByRole('group', { name: 'Status' })
+      .getByRole('button', { name: 'Completed' })
+      .click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.waitForURL(new RegExp(`/dashboard/lessons/${lessonId}$`), { timeout: 20_000 });
     await expect
@@ -163,25 +172,20 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
       )
       .toBe('COMPLETED');
 
-    // The recap control exists only on a completed lesson; it sends at once.
-    const since = Date.now();
+    // The "Recap email" button was removed in #948 (bc33324d). A completed lesson
+    // now shows the summary card; the generic lesson_recap stays in-app until the
+    // teacher sends a summary, so completing alone sends no mail.
     await page.goto(`/dashboard/lessons/${lessonId}`);
-    const recap = page.getByRole('button', { name: 'Recap email' });
-    await expect(recap).toBeVisible({ timeout: 15_000 });
-    await recap.click();
-    await expect(page.getByRole('button', { name: 'Recap sent' })).toBeVisible({ timeout: 30_000 });
-
-    const mail = await waitForEmail(studentEmail(), 30_000, since - 2_000);
-    expect(mail.Subject).toContain(`Lesson Recap: ${LESSON}`);
-
-    const { data: log } = await adminClient()
-      .from('notification_log')
-      .select('status')
-      .eq('entity_id', lessonId)
-      .eq('notification_type', 'lesson_recap')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
-    expect(log?.status).toBe('sent');
+    await expect(page.getByRole('button', { name: 'Recap email' })).toHaveCount(0);
+    // The card renders in both the phone and the desktop layout (one hidden by
+    // CSS); its title is Lessons.summaryTitle, locale follows the cookie.
+    await expect(
+      page
+        .getByTestId('lesson-summary-card')
+        .filter({ visible: true })
+        .first()
+        .getByText(/Podsumowanie lekcji|Lesson summary/)
+        .first()
+    ).toBeVisible({ timeout: 15_000 });
   });
 });

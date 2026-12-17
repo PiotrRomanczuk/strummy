@@ -16,11 +16,33 @@ import { SongDetail } from './SongDetail';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 import type { Song } from '@/components/songs/types';
+import { getSongMap } from '@/lib/services/song-segments-queries';
+import { getSongTranscription } from '@/lib/services/song-transcription-queries';
 import type {
   RelatedSongRow,
   SongLearner,
   SongUsageStats,
 } from '@/lib/services/song-detail-queries';
+
+// The chord-sources card fetches its own review (SongChordSourcesCard.test.tsx covers it).
+jest.mock('@/lib/services/song-chord-review-queries', () => ({
+  getSongChordReview: jest.fn().mockResolvedValue(null),
+}));
+
+// The transcription card fetches its own data (SongTranscriptionCard.test.tsx covers it).
+jest.mock('@/lib/services/song-transcription-queries', () => ({
+  getSongTranscription: jest.fn().mockResolvedValue(null),
+}));
+
+// And the exercises card (SongExercisesCard.test.tsx).
+jest.mock('@/lib/services/song-exercises', () => ({
+  listExercisesOfSong: jest.fn().mockResolvedValue([]),
+}));
+
+// So does the song map card (SongMapCard.test.tsx).
+jest.mock('@/lib/services/song-segments-queries', () => ({
+  getSongMap: jest.fn().mockResolvedValue(null),
+}));
 
 const SONG = {
   id: 'song-abc',
@@ -69,7 +91,7 @@ describe('SongDetail shell', () => {
 
     const withTabs = { ...SONG, tab_notation: '[Main Riff]\ne|---0---|\nB|---1---|' } as Song;
     await renderServerTree(<SongDetail song={withTabs} {...props} canSeeProduction={false} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Tabs' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tabs' }));
     expect(screen.getByText('Main Riff')).toBeInTheDocument();
     expect(screen.getByText('e|---0---|')).toBeInTheDocument();
   });
@@ -90,12 +112,15 @@ describe('SongDetail shell', () => {
     await renderServerTree(
       <SongDetail
         {...props}
-        quality={{
-          id: SONG.id,
-          score: 72,
-          band: 'fair',
-          failedRuleIds: ['song.key'],
-          hasCriticalFailure: false,
+        admin={{
+          quality: {
+            id: SONG.id,
+            score: 72,
+            band: 'fair',
+            failedRuleIds: ['song.key'],
+            hasCriticalFailure: false,
+          },
+          labEntity: null,
         }}
       />
     );
@@ -185,6 +210,22 @@ describe('SongDetail shell', () => {
     expect(screen.queryByRole('tab', { name: 'Production' })).not.toBeInTheDocument();
   });
 
+  it('asks for the transcription and the song map only for staff', async () => {
+    const getTranscription = jest.mocked(getSongTranscription);
+    const getMap = jest.mocked(getSongMap);
+    getTranscription.mockClear();
+    getMap.mockClear();
+    const props = { song: SONG, stats: STATS, learners: LEARNERS, related: RELATED, sections: [] };
+
+    await renderServerTree(<SongDetail {...props} canSeeProduction={false} />);
+    expect(getTranscription).not.toHaveBeenCalled();
+    expect(getMap).not.toHaveBeenCalled();
+
+    await renderServerTree(<SongDetail {...props} canSeeProduction />);
+    expect(getTranscription).toHaveBeenCalledWith('song-abc');
+    expect(getMap).toHaveBeenCalledWith('song-abc');
+  });
+
   it('renders related songs linking to their own detail page', async () => {
     await renderServerTree(
       <SongDetail
@@ -241,7 +282,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.queryByText('Today is gonna be the day')).not.toBeInTheDocument();
   });
 
@@ -260,7 +301,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.getByText('Today is gonna be the day')).toBeInTheDocument();
   });
 
@@ -320,7 +361,7 @@ describe('SongDetail shell', () => {
         canSeeProduction={false}
       />
     );
-    fireEvent.click(screen.getByRole('tab', { name: /lyrics/i }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /lyrics/i }));
     expect(screen.getByText('Notes')).toBeInTheDocument();
     expect(screen.getByText('Capo 4; 60 BPM')).toBeInTheDocument();
 

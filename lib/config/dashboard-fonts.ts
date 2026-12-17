@@ -1,10 +1,13 @@
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 
 /**
- * The three Claude Design faces, applied once on the dashboard shell so every
- * page — including ones that never declared them — renders the sidebar, top
- * bar and content in the design fonts. Same config as the per-page copies, so
- * next/font serves one set of files.
+ * The only place the three Claude Design faces are loaded. next/font hosts
+ * every loader call as its own instance, so a page never calls Geist(),
+ * Geist_Mono() or Fraunces() itself: it uses `dashboardFontVariables`, or
+ * `themeFontClass` from `components/shared/fonts.constants`. ESLint refuses
+ * `next/font/*` imports in app/ and components/ (`project/one-font-definition`).
+ * The dashboard shell applies these once, so every page under it renders the
+ * sidebar, top bar and content in the design fonts.
  */
 export const geist = Geist({
   subsets: ['latin'],
@@ -24,6 +27,8 @@ export const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-fraunces',
   axes: ['opsz'],
+  // Real italic: 65 files set `font-serif … italic`; without it the browser fakes a slant.
+  style: ['normal', 'italic'],
   display: 'swap',
 });
 

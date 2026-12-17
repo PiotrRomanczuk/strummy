@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/server';
 // Mock withApiAuth — bypass real auth; pass through to handler with admin context
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    (_request: Request, handler: (auth: unknown) => Promise<Response>, _options?: unknown) =>
+    (_request: Request, _options: unknown, handler: (auth: unknown) => Promise<Response>) =>
       handler({
         user: { id: 'mock-user-id', email: 'test@example.com' },
         roles: { isAdmin: true, isTeacher: false, isStudent: false },
@@ -33,7 +33,18 @@ jest.mock('@/lib/services/calendar-lesson-sync', () => ({
   syncLessonDeletion: jest.fn().mockResolvedValue(undefined),
 }));
 
+// Owner check (lib/access/lesson-access) has its own unit + RLS suites; here
+// it answers "yes" unless a test says otherwise.
+const mockLessonEditableBy = jest.fn();
+jest.mock('@/lib/access/lesson-access', () => ({
+  lessonEditableBy: (...args: unknown[]) => mockLessonEditableBy(...args),
+}));
+
 describe('Lesson API - [id] Route', () => {
+  beforeEach(() => {
+    mockLessonEditableBy.mockReset().mockResolvedValue(true);
+  });
+
   const validStudentId = '00000001-0000-4000-a000-000000000001';
   const validTeacherId = '00000002-0000-4000-a000-000000000002';
   const validUserId = '00000003-0000-4000-a000-000000000003';
@@ -195,7 +206,7 @@ describe('Lesson API - [id] Route', () => {
         withApiAuth: jest.Mock;
       };
       withApiAuth.mockImplementationOnce(
-        (_req: Request, handler: (auth: unknown) => Promise<Response>) =>
+        (_req: Request, _options: unknown, handler: (auth: unknown) => Promise<Response>) =>
           handler({
             user: { id: 'mock-user-id', email: 'student@example.com' },
             roles: { isAdmin: false, isTeacher: false, isStudent: true },
@@ -292,7 +303,7 @@ describe('Lesson API - [id] Route', () => {
         withApiAuth: jest.Mock;
       };
       withApiAuth.mockImplementationOnce(
-        (_req: Request, handler: (auth: unknown) => Promise<Response>) =>
+        (_req: Request, _options: unknown, handler: (auth: unknown) => Promise<Response>) =>
           handler({
             user: { id: 'mock-user-id', email: 'student@example.com' },
             roles: { isAdmin: false, isTeacher: false, isStudent: true },
@@ -309,6 +320,27 @@ describe('Lesson API - [id] Route', () => {
 
       expect(response.status).toBe(403);
       expect(data.error).toBe('Only admins and teachers can delete lessons');
+    });
+
+    it('returns 404 for a lesson the caller does not own, before touching the calendar', async () => {
+      mockLessonEditableBy.mockResolvedValueOnce(false);
+      const { syncLessonDeletion } = jest.requireMock('@/lib/services/calendar-lesson-sync') as {
+        syncLessonDeletion: jest.Mock;
+      };
+      syncLessonDeletion.mockClear();
+
+      const request = new NextRequest(`http://localhost:3000/api/lessons/${validLessonId}`, {
+        method: 'DELETE',
+      });
+      const response = await DELETE(request, { params: Promise.resolve({ id: validLessonId }) });
+
+      expect(response.status).toBe(404);
+      expect(syncLessonDeletion).not.toHaveBeenCalled();
+      expect(mockLessonEditableBy).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ isAdmin: true }),
+        validLessonId
+      );
     });
 
     it('should delete a lesson successfully', async () => {

@@ -52,6 +52,7 @@ async function loadPromptInput(supabase: SupabaseClient, lesson: Lesson): Promis
       .select('scheduled_at')
       .eq('student_id', lesson.student_id)
       .is('deleted_at', null)
+      .neq('status', 'CANCELLED')
       .gt('scheduled_at', lesson.scheduled_at)
       .order('scheduled_at', { ascending: true })
       .limit(1)

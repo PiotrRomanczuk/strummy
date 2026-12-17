@@ -1,17 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { assertNotProductionUrl } from '../../../lib/testing/rls/env';
 
-// Tech debt: lib/testing/rls/clients.ts is the source of truth but its sibling
-// env.ts eagerly references Jest's `describe` global at module load, which
-// throws ReferenceError outside Jest. When that coupling is split, delete this
-// file and import from lib/testing/rls/clients directly.
+// Tech debt: lib/testing/rls/clients.ts is the source of truth; this copy
+// predates env.ts being importable outside Jest. It shares env.ts's
+// production guard but keeps its own variable precedence (no RLS_TEST_*).
 
 type Env = { supabaseUrl: string; serviceRoleKey: string; anonKey: string };
 
 function readEnv(): Env {
+  // No default address: an implicit http://127.0.0.1:54321 is production on uwh.
   const supabaseUrl =
-    process.env.NEXT_PUBLIC_SUPABASE_LOCAL_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    'http://127.0.0.1:54321';
+    process.env.NEXT_PUBLIC_SUPABASE_LOCAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!supabaseUrl)
+    throw new Error('NEXT_PUBLIC_SUPABASE_LOCAL_URL (or the plain URL) is required');
+  assertNotProductionUrl(supabaseUrl, 'The verify CLI');
   // LOCAL preferred over remote — this CLI targets the local stack.
   // The remote keys are kept in env for the Next dev server / production builds.
   const serviceRoleKey =

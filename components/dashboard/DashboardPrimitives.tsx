@@ -37,7 +37,7 @@ export const CardHeader = ({
       <div
         style={{
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--gold-2)',
           textTransform: 'uppercase',
           letterSpacing: '.14em',

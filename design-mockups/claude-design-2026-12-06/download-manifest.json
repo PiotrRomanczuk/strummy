@@ -1,0 +1,1759 @@
+[
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Chord Quiz Design (Standalone).html",
+  "bytes": 1735317,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Admin Dashboard (Standalone).html",
+  "bytes": 1877518,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Admin Dashboard Mobile (Standalone).html",
+  "bytes": 1877543,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignment Form (Standalone).html",
+  "bytes": 1710885,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignments Student (Standalone).html",
+  "bytes": 1877508,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignments Teacher (Standalone).html",
+  "bytes": 1877508,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Magic Link Sent (Standalone).html",
+  "bytes": 1877508,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Role Select (Standalone).html",
+  "bytes": 1877497,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Sign In (Standalone).html",
+  "bytes": 1877485,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Fretboard Explorer (Standalone).html",
+  "bytes": 1877527,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Fretboard Explorer Mobile (Standalone).html",
+  "bytes": 1877552,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Landing Page Desktop (Standalone).html",
+  "bytes": 1879564,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Detail (Standalone).html",
+  "bytes": 1720155,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Detail Mobile (Standalone).html",
+  "bytes": 1720181,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Form (Standalone).html",
+  "bytes": 1710873,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List (Standalone).html",
+  "bytes": 1720123,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List Mobile (Standalone).html",
+  "bytes": 1720149,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List Student (Standalone).html",
+  "bytes": 1720155,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Notifications Mobile (Standalone).html",
+  "bytes": 1691106,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Onboarding Student (Standalone).html",
+  "bytes": 1877501,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Onboarding Teacher (Standalone).html",
+  "bytes": 1877501,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Parent Dashboard (Standalone).html",
+  "bytes": 1690607,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Settings Integrations (Standalone).html",
+  "bytes": 1877526,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Detail (Standalone).html",
+  "bytes": 1720117,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form A (Standalone).html",
+  "bytes": 1877511,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form B (Standalone).html",
+  "bytes": 1877511,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form Mobile (Standalone).html",
+  "bytes": 1877539,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Dashboard (Standalone).html",
+  "bytes": 1877524,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Dashboard Mobile (Standalone).html",
+  "bytes": 1877549,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Detail -At Risk- (Standalone).html",
+  "bytes": 1693717,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Detail -Healthy- (Standalone).html",
+  "bytes": 1693718,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Form (Standalone).html",
+  "bytes": 1710876,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Dashboard (Standalone).html",
+  "bytes": 1877527,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Dashboard Mobile (Standalone).html",
+  "bytes": 1877549,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Direction A (Standalone).html",
+  "bytes": 1877548,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Direction B (Standalone).html",
+  "bytes": 1877548,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Chord Quiz Design.html",
+  "bytes": 54283,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Admin Dashboard.html",
+  "bytes": 25857,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Admin Dashboard Mobile.html",
+  "bytes": 25872,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignment Form.html",
+  "bytes": 23961,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignments Student.html",
+  "bytes": 25842,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Assignments Teacher.html",
+  "bytes": 25842,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Magic Link Sent.html",
+  "bytes": 25841,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Role Select.html",
+  "bytes": 25834,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Auth Sign In.html",
+  "bytes": 25826,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Fretboard Explorer.html",
+  "bytes": 25863,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Fretboard Explorer Mobile.html",
+  "bytes": 25878,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Landing Page Desktop.html",
+  "bytes": 25931,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Detail.html",
+  "bytes": 23939,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Detail Mobile.html",
+  "bytes": 23955,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Form.html",
+  "bytes": 23953,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List.html",
+  "bytes": 23911,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List Mobile.html",
+  "bytes": 23927,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson List Student.html",
+  "bytes": 23927,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Notifications Mobile.html",
+  "bytes": 22674,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Onboarding Student.html",
+  "bytes": 25836,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Onboarding Teacher.html",
+  "bytes": 25836,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Parent Dashboard.html",
+  "bytes": 22647,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Settings Integrations.html",
+  "bytes": 25856,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Detail.html",
+  "bytes": 23909,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form A.html",
+  "bytes": 25851,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form B.html",
+  "bytes": 25851,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song Form Mobile.html",
+  "bytes": 25867,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Dashboard.html",
+  "bytes": 25861,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Dashboard Mobile.html",
+  "bytes": 25876,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Detail -At Risk-.html",
+  "bytes": 22686,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Detail -Healthy-.html",
+  "bytes": 22687,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Student Form.html",
+  "bytes": 23955,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Dashboard.html",
+  "bytes": 25864,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Dashboard Mobile.html",
+  "bytes": 25876,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Direction A.html",
+  "bytes": 25870,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Teacher Direction B.html",
+  "bytes": 25870,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Empty State.html",
+  "bytes": 22648,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - FB Ad Fliers.html",
+  "bytes": 37091,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Landing Page Mobile.html",
+  "bytes": 25928,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lesson Card.html",
+  "bytes": 22966,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Lista na glos.html",
+  "bytes": 23432,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Loading State.html",
+  "bytes": 22652,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Logo & Favicon.html",
+  "bytes": 32524,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Logo Final (The Pick).html",
+  "bytes": 24335,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Na glos 1080x1920.html",
+  "bytes": 22880,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Notifications.html",
+  "bytes": 22658,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Settings Branding.html",
+  "bytes": 25848,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Settings Members.html",
+  "bytes": 25846,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Settings.html",
+  "bytes": 22656,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song List Mobile.html",
+  "bytes": 23811,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Song List.html",
+  "bytes": 23650,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Statystyki repertuaru.html",
+  "bytes": 28210,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Tablet Live Lesson.html",
+  "bytes": 22658,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": ".design-canvas.state.json",
+  "bytes": 378,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": ".thumbnail",
+  "bytes": 24782,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "design-canvas.jsx",
+  "bytes": 31136,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "lesson-card-parts.jsx",
+  "bytes": 5122,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "lesson-card.jsx",
+  "bytes": 7641,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "lesson-say-list.jsx",
+  "bytes": 10048,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "notifications.jsx",
+  "bytes": 10050,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "parent.jsx",
+  "bytes": 9007,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "settings.jsx",
+  "bytes": 13852,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "shared.jsx",
+  "bytes": 11866,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "sidebar-classic.jsx",
+  "bytes": 10825,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "sidebar-floating.jsx",
+  "bytes": 15671,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "sidebar-rail.jsx",
+  "bytes": 12164,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "states.jsx",
+  "bytes": 7376,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "strummy-ui.jsx",
+  "bytes": 10561,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "student-detail.jsx",
+  "bytes": 17722,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "support.js",
+  "bytes": 66404,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "tablet.jsx",
+  "bytes": 10608,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-favicon-dark.svg",
+  "bytes": 449,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-favicon-light.svg",
+  "bytes": 449,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-logo-dark.svg",
+  "bytes": 493,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-logo-light.svg",
+  "bytes": 493,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-mark-dark.svg",
+  "bytes": 348,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "assets/strummy-mark-light.svg",
+  "bytes": 348,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "scraps/hero-check.png",
+  "bytes": 61146,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "scraps/hero-fixed.png",
+  "bytes": 54584,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "scraps/landing-current.png",
+  "bytes": 55059,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/check.png",
+  "bytes": 24167,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/feedback.jsx",
+  "bytes": 5181,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/history.jsx",
+  "bytes": 10123,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/in-quiz.jsx",
+  "bytes": 6605,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/overview.png",
+  "bytes": 16183,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/quiz-home.jsx",
+  "bytes": 8449,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/shared.jsx",
+  "bytes": 12745,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "screens/summary.jsx",
+  "bytes": 6827,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/admin-dashboard.jsx",
+  "bytes": 24884,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/app.jsx",
+  "bytes": 10123,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/assignment-form.jsx",
+  "bytes": 5625,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/assignments.jsx",
+  "bytes": 21141,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/auth.jsx",
+  "bytes": 11763,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/dashboard-shared.jsx",
+  "bytes": 16853,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/data.jsx",
+  "bytes": 5438,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/direction-a.jsx",
+  "bytes": 22865,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/direction-b.jsx",
+  "bytes": 29318,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/form-shared.jsx",
+  "bytes": 4206,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/fretboard-explorer.jsx",
+  "bytes": 37632,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/fretboard-svg.jsx",
+  "bytes": 12443,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/fretboard-theory.jsx",
+  "bytes": 8935,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/ios-frame.jsx",
+  "bytes": 16507,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/landing-hero.jsx",
+  "bytes": 16372,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/landing-how.jsx",
+  "bytes": 3580,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/landing-page.jsx",
+  "bytes": 12055,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/landing-primitives.jsx",
+  "bytes": 13593,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/landing-sections.jsx",
+  "bytes": 28354,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-app.jsx",
+  "bytes": 1978,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-data.jsx",
+  "bytes": 8177,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-detail.jsx",
+  "bytes": 27409,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-form.jsx",
+  "bytes": 7824,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-list.jsx",
+  "bytes": 18522,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/lesson-primitives.jsx",
+  "bytes": 8372,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/notifications.jsx",
+  "bytes": 14297,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/onboarding.jsx",
+  "bytes": 16112,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/parent.jsx",
+  "bytes": 20287,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/primitives.jsx",
+  "bytes": 16669,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/settings.jsx",
+  "bytes": 25118,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/song-detail.jsx",
+  "bytes": 22474,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/song-form-a.jsx",
+  "bytes": 25985,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/song-form-b.jsx",
+  "bytes": 31447,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/song-list-mobile.jsx",
+  "bytes": 14497,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/song-list.jsx",
+  "bytes": 26250,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/states.jsx",
+  "bytes": 11359,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/student-dashboard.jsx",
+  "bytes": 27403,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/student-detail.jsx",
+  "bytes": 25113,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/student-form.jsx",
+  "bytes": 8048,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/tablet.jsx",
+  "bytes": 12734,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "src/teacher-dashboard.jsx",
+  "bytes": 26570,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/arrangement.jsx",
+  "bytes": 4062,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/base.jsx",
+  "bytes": 10774,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/context.jsx",
+  "bytes": 6903,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/diff.jsx",
+  "bytes": 5710,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/extras.jsx",
+  "bytes": 13385,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/overview.jsx",
+  "bytes": 7230,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/progressions.jsx",
+  "bytes": 6281,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "stats/songs.jsx",
+  "bytes": 12449,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Podsumowanie lekcji PDF.dc.html",
+  "bytes": 87545,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "Strummy - Podsumowanie lekcji PDF v2.dc.html",
+  "bytes": 67061,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "uploads/Screenshot 2026-04-23 at 12.42.52.png",
+  "bytes": 391624,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_adherence.oxlintrc.json",
+  "bytes": 4060,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_bundle.js",
+  "bytes": 303,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_manifest.json",
+  "bytes": 7374,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/readme.md",
+  "bytes": 7957,
+  "status": "ok"
+ },
+ {
+  "project": "strummy",
+  "project_id": "40c432dc-2ce4-454c-9951-85656d2b4cff",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/styles.css",
+  "bytes": 11012,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": ".thumbnail",
+  "bytes": 35074,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "Strummy Email Redesign.dc.html",
+  "bytes": 35235,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "github.md",
+  "bytes": 553,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "support.js",
+  "bytes": 69150,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_adherence.oxlintrc.json",
+  "bytes": 4060,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_bundle.js",
+  "bytes": 303,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_manifest.json",
+  "bytes": 7374,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/readme.md",
+  "bytes": 7957,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/styles.css",
+  "bytes": 11012,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/admin-error-alert.html",
+  "bytes": 27376,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/assignment-overdue-alert.html",
+  "bytes": 26784,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/lesson-reminder.html",
+  "bytes": 26519,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/song-mastery-achievement.html",
+  "bytes": 26486,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/student-welcome.html",
+  "bytes": 27079,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v1/weekly-insights.html",
+  "bytes": 30729,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/admin-error-alert.html",
+  "bytes": 30686,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/assignment-overdue-alert.html",
+  "bytes": 29393,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/base-template.html",
+  "bytes": 30777,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/helpers-reference.js",
+  "bytes": 11447,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/lesson-reminder.html",
+  "bytes": 29860,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/song-mastery-achievement.html",
+  "bytes": 28524,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/student-welcome.html",
+  "bytes": 32319,
+  "status": "ok"
+ },
+ {
+  "project": "strummy-emails",
+  "project_id": "8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba",
+  "path": "emails/v2/weekly-insights.html",
+  "bytes": 36789,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": ".thumbnail",
+  "bytes": 62346,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "Karta utworu w Strummy.dc.html",
+  "bytes": 53202,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "Karta utworu.dc.html",
+  "bytes": 45743,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "Mapa nauki.dc.html",
+  "bytes": 43101,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "karta-logic.js",
+  "bytes": 14842,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "karta-model.js",
+  "bytes": 4717,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "repertoire-data.js",
+  "bytes": 10571,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "song-ccr-songlab.js",
+  "bytes": 11606,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "song-data.js",
+  "bytes": 5661,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "strummy.css",
+  "bytes": 2587,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "styles.css",
+  "bytes": 11012,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "support.js",
+  "bytes": 66404,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_adherence.oxlintrc.json",
+  "bytes": 4060,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_bundle.js",
+  "bytes": 303,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/_ds_manifest.json",
+  "bytes": 7374,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/readme.md",
+  "bytes": 7957,
+  "status": "ok"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "project_id": "2cbbef46-44d1-4e86-bec7-9e35b050641b",
+  "path": "_ds/classical-203309d0-bcb8-45cb-aae2-25501824b772/styles.css",
+  "bytes": 11012,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": ".thumbnail",
+  "bytes": 2678,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "_adherence.oxlintrc.json",
+  "bytes": 4060,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "_builtin.json",
+  "bytes": 42,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "_ds_bundle.js",
+  "bytes": 303,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "_ds_manifest.json",
+  "bytes": 7374,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "assets/photo.jpg",
+  "bytes": 229145,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/buttons.html",
+  "bytes": 25386,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/cards.html",
+  "bytes": 25193,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/dialog.html",
+  "bytes": 23719,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/forms.html",
+  "bytes": 25459,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/navigation.html",
+  "bytes": 23458,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "components/table.html",
+  "bytes": 23469,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "foundations/color.html",
+  "bytes": 25692,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "foundations/icons.html",
+  "bytes": 27434,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "foundations/image.html",
+  "bytes": 23267,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "foundations/layout.html",
+  "bytes": 24871,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "foundations/type.html",
+  "bytes": 24482,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "readme.md",
+  "bytes": 7957,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "styles.css",
+  "bytes": 11012,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/deck/Deck.dc.html",
+  "bytes": 73899,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/deck/deck-stage.js",
+  "bytes": 135310,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/deck/ds-base.js",
+  "bytes": 1401,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/deck/image-slot.js",
+  "bytes": 65113,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/deck/support.js",
+  "bytes": 69150,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/landing/ds-base.js",
+  "bytes": 742,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/landing/image-slot.js",
+  "bytes": 65113,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "templates/landing/index.html",
+  "bytes": 39730,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "theme.html",
+  "bytes": 24422,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "theme.json",
+  "bytes": 751,
+  "status": "ok"
+ },
+ {
+  "project": "classical-design-system",
+  "project_id": "203309d0-bcb8-45cb-aae2-25501824b772",
+  "path": "thumbnail.html",
+  "bytes": 22253,
+  "status": "ok"
+ }
+]

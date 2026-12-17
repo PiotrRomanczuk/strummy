@@ -46,7 +46,7 @@ export const WeekDensityCard = async ({
         }}
       >
         <span style={eyebrow}>{t('weekDensity', { week: getIsoWeek(now) })}</span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
           {shortRange(days, locale)}
         </span>
       </div>
@@ -66,7 +66,7 @@ export const WeekDensityCard = async ({
               style={{
                 color: d.isToday ? 'var(--gold-2)' : 'var(--ink-4)',
                 fontFamily: 'var(--mono)',
-                fontSize: 9,
+                fontSize: 11,
                 letterSpacing: '.12em',
               }}
             >
