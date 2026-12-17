@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { LessonsList } from '@/components/lessons/LessonsList';
@@ -12,27 +11,7 @@ import {
   LESSONS_PAGE_SIZE,
   type LessonsSortValue,
 } from '@/lib/services/lessons-queries';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 const STATUS_KEYS = new Set(['scheduled', 'in_progress', 'completed', 'cancelled']);
 
@@ -129,7 +108,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
   const showTeacherColumn = isAdmin || !showStudentColumn;
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <LessonsList
         lessons={lessons}
         breakdown={breakdown}
