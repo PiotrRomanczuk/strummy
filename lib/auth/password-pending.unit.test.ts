@@ -1,4 +1,10 @@
-import { isPasswordPending, PASSWORD_PENDING_CLEARED } from './password-pending';
+import type { UserIdentity } from '@supabase/supabase-js';
+
+import {
+  hasProviderIdentity,
+  isPasswordPending,
+  PASSWORD_PENDING_CLEARED,
+} from './password-pending';
 
 describe('isPasswordPending', () => {
   it('is true only for an explicit pending flag', () => {
@@ -8,5 +14,22 @@ describe('isPasswordPending', () => {
     expect(isPasswordPending({ user_metadata: {} })).toBe(false);
     expect(isPasswordPending({ user_metadata: { password_pending: 'true' } })).toBe(false);
     expect(isPasswordPending(null)).toBe(false);
+  });
+});
+
+describe('hasProviderIdentity', () => {
+  const ids = (...providers: string[]) =>
+    providers.map((provider) => ({ provider }) as UserIdentity);
+
+  it('is true when any sign-in other than e-mail exists', () => {
+    expect(hasProviderIdentity({ identities: ids('email', 'google') })).toBe(true);
+    expect(hasProviderIdentity({ identities: ids('google') })).toBe(true);
+  });
+
+  it('is false for e-mail only, no identities, or no user', () => {
+    expect(hasProviderIdentity({ identities: ids('email') })).toBe(false);
+    expect(hasProviderIdentity({ identities: [] })).toBe(false);
+    expect(hasProviderIdentity({})).toBe(false);
+    expect(hasProviderIdentity(null)).toBe(false);
   });
 });
