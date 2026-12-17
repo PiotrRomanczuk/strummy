@@ -6596,6 +6596,19 @@ export type Database = {
         }
         Returns: string
       }
+      settle_package_purchase: {
+        Args: {
+          p_actor_id?: string
+          p_method: string
+          p_paid_at: string
+          p_purchase_id: string
+          p_teacher_id?: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       soft_delete_song: { Args: { p_song_id: string }; Returns: Json }

@@ -434,12 +434,13 @@ jobs:
       - name: List migrations production does not have yet
         id: pr-migrations
         working-directory: parity-check
+        # git diff, not comm over two sorted listings: on the runner comm said
+        # "input is not in sorted order" (even with LC_ALL=C) and dropped every
+        # migration after 20261208090500 (2026-12-16, #1591).
         run: |
           git fetch --no-tags -q origin main
-          # Not `comm <(…) <(…)`: the runner's comm (uutils 0.2.2) loses lines of
-          # a piped list over 8 KB, which dropped the newest migrations (2026-12-16).
           files=$(git diff --name-only --no-renames --diff-filter=A FETCH_HEAD HEAD -- supabase/migrations/ |
-            grep -E '^supabase/migrations/[^/]+\.sql$' || true)
+            grep -E '\.sql$' || true)
           echo "${files:-none}"
           { echo 'files<<EOF'; echo "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 
