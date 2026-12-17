@@ -37,6 +37,8 @@
     "check:structure": "bash scripts/ci/check-structure.sh",
     "check:structure:strict": "bash scripts/ci/check-structure.sh --strict",
     "check:lint-baseline": "node scripts/ci/check-lint-baseline.mjs",
+    "docs:catalogs": "node scripts/docs/build-catalogs.mjs",
+    "docs:catalogs:check": "node scripts/docs/build-catalogs.mjs --check",
     "check:gates": "node scripts/ci/check-gates.mjs",
     "check:changed-coverage": "node scripts/ci/check-changed-coverage.mjs",
     "db:quality": "./scripts/database/maintenance/check-db-quality.sh",

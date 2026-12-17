@@ -53,6 +53,7 @@ const config: Config = {
     '<rootDir>/components/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/schemas/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/__tests__/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/scripts/docs/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/backfill/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/e2e-remote/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/test-stack/**/*.test.{js,jsx,ts,tsx}',
