@@ -92,7 +92,6 @@ export const LessonsListTable = async ({
                   showStudentColumn={showStudentColumn}
                   showTeacherColumn={showTeacherColumn}
                   template={template}
-                  filters={filters}
                   now={now}
                 />
               ))}

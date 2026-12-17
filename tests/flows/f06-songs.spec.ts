@@ -59,7 +59,7 @@ test.describe('F06 songs', { tag: ['@flow'] }, () => {
       .locator('main')
       .getByPlaceholder(/search by title/i)
       .fill(TITLE);
-    await expect(page.locator(`a[href*="selected=${songId}"]`).first()).toBeVisible({
+    await expect(page.locator(`a[href="/dashboard/songs/${songId}"]`).first()).toBeVisible({
       timeout: 15_000,
     });
   });

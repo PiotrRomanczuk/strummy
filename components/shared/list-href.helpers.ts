@@ -3,7 +3,7 @@
  * `docs/app-blueprint/reference/LIST_TABLE_PATTERN.md`.
  *
  * Every list holds its whole state in the query string, so every link in it
- * (sort headers, pagination, tabs, rows, the panel's close button) is the
+ * (sort headers, pagination, tabs) is the
  * current filters plus one override. This module owns the two rules that are
  * identical across domains — pagination reset and default omission — while
  * each domain supplies its own facet vocabulary.
@@ -12,8 +12,6 @@
 /** The shape every list's filter struct extends. */
 export type ListBaseFilters = {
   page: number;
-  /** Id of the record open in the detail panel, if any. */
-  selected?: string;
 };
 
 /**
@@ -41,9 +39,8 @@ export const buildListHref = <F extends ListBaseFilters>(
 
   // Changing a filter while on page 7 must return to page 1 — page 7 of the new
   // result set is usually empty, which reads to the user as "no results" and is
-  // the single most common list bug. Opening or closing the detail panel is NOT
-  // a filter change: the list underneath is unchanged, so the page must survive.
-  const resetsPage = !('page' in next) && !('selected' in next);
+  // the single most common list bug.
+  const resetsPage = !('page' in next);
 
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(facets(merged))) {
@@ -52,7 +49,6 @@ export const buildListHref = <F extends ListBaseFilters>(
 
   const page = resetsPage ? 1 : merged.page;
   if (page > 1) params.set('page', String(page));
-  if (merged.selected) params.set('selected', merged.selected);
 
   const qs = params.toString();
   return qs ? `${basePath}?${qs}` : basePath;

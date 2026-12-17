@@ -46,23 +46,8 @@ const firstLink = (list: string, prefix: string) => async (page: Page) => {
   throw new Error(`No record link under ${prefix} on ${list}`);
 };
 
-/** Master-detail lists select into a panel (`?selected=<id>`); open the record's own page instead. */
-const viaSelected = (list: string, base: string) => async (page: Page) => {
-  await page.goto(list);
-  await page.waitForLoadState('networkidle');
-  const href = (await page.locator('a[href*="selected="]').first().getAttribute('href')) ?? '';
-  const id = new URL(href, 'http://localhost').searchParams.get('selected');
-  if (!id) throw new Error(`No selectable row on ${list}`);
-  await page.goto(`${base}${id}`);
-};
 const songPage = (title: string) =>
-  viaSelected(`/dashboard/songs?search=${encodeURIComponent(title)}`, '/dashboard/songs/');
-
-/** Click the first row so the list shows its side panel (desktop master-detail). */
-const selectFirst = async (page: Page) => {
-  await page.locator('a[href*="selected="]').first().click();
-  await page.waitForTimeout(900);
-};
+  firstLink(`/dashboard/songs?search=${encodeURIComponent(title)}`, '/dashboard/songs/');
 
 /** Render a Mailpit message (by subject prefix) as plain HTML. */
 const mail = (subjectPrefix: string) => async (page: Page) => {
@@ -131,9 +116,6 @@ export const TEACHER_SHOTS: Shot[] = [
   phone('t-song-detail', 'demo', '', {
     before: songPage('Wonderwall'),
   }),
-  phone('t-songs-selected', 'demo', '/dashboard/songs?search=Wonderwall', {
-    before: selectFirst,
-  }),
   phone('t-song-new', 'demo', '/dashboard/songs/new', {}),
   phone('t-song-requests', 'demo', '/dashboard/songs/requests'),
   phone('t-assignments', 'demo', '/dashboard/assignments'),
@@ -158,18 +140,12 @@ export const TEACHER_SHOTS: Shot[] = [
   phone('st-not-found', 'demo', '/dashboard/lessons/00000000-0000-0000-0000-000000000000'),
   { id: 'd-home', role: 'demo', viewport: 'desktop', path: '/dashboard' },
   { id: 'd-lessons', role: 'demo', viewport: 'desktop', path: '/dashboard/lessons' },
-  {
-    id: 'd-lessons-selected',
-    role: 'demo',
-    viewport: 'desktop',
-    path: '/dashboard/lessons',
-    before: selectFirst,
-  },
+
   {
     id: 'd-lesson-detail',
     role: 'demo',
     viewport: 'desktop',
-    before: viaSelected('/dashboard/lessons', '/dashboard/lessons/'),
+    before: firstLink('/dashboard/lessons', '/dashboard/lessons/'),
   },
   { id: 'd-songs', role: 'demo', viewport: 'desktop', path: '/dashboard/songs?sort=title' },
   {
@@ -178,13 +154,7 @@ export const TEACHER_SHOTS: Shot[] = [
     viewport: 'desktop',
     before: songPage('Wonderwall'),
   },
-  {
-    id: 'd-songs-selected',
-    role: 'demo',
-    viewport: 'desktop',
-    path: '/dashboard/songs?search=Wonderwall',
-    before: selectFirst,
-  },
+
   { id: 'd-assignments', role: 'demo', viewport: 'desktop', path: '/dashboard/assignments' },
   { id: 'd-users', role: 'demo', viewport: 'desktop', path: '/dashboard/users' },
   {

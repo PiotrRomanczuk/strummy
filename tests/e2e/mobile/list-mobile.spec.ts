@@ -15,16 +15,10 @@ const NAV_TIMEOUT = 25_000;
 /**
  * Songs list on a phone — the "Strummy — Song List Mobile" design.
  *
- * Below 860px the desktop grid collapses, so two things change shape and both
- * are CSS-gated, which means only a real viewport can prove them:
- *
- *  - the row keeps a trailing mastery/learner block beside the title, instead
- *    of dropping to a bare title + meta line;
- *  - the detail panel becomes a bottom sheet with a dismissing backdrop. On
- *    desktop it is a 340px column beside the list — at 390px wide that would
- *    leave the list unusable, which is the bug this fixes.
- *
- * The URL contract is unchanged: still `?selected=<id>`, still shareable.
+ * Below 860px the desktop grid collapses, which is CSS-gated, so only a real
+ * viewport can prove that the row keeps its meta line and trailing block
+ * instead of dropping to a bare title. A row opens the song page (the
+ * slide-in panel was removed 2026-12-16).
  */
 
 const PHONE = { width: 390, height: 844 };
@@ -77,56 +71,16 @@ test.describe(
       await expectEveryDesktopCellHidden(page);
     });
 
-    test('tapping a row opens the detail as a bottom sheet, not a side column', async ({
-      page,
-    }) => {
-      await page.goto('/dashboard/songs');
-      await waitForSongsList(page);
-
-      const row = page.locator('a[href*="selected="]').first();
-      await expect(row).toBeVisible({ timeout: 15_000 });
-      await row.click();
-      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
-
-      const panel = page.locator('.ui-list-panel');
-      await expect(panel).toBeVisible({ timeout: NAV_TIMEOUT });
-
-      // A sheet spans the viewport and sits at the bottom; the desktop panel is a
-      // fixed 340px column. This is the assertion that would have caught the bug.
-      const box = await panel.boundingBox();
-      expect(box, 'panel should be laid out').not.toBeNull();
-      expect(box!.width).toBeGreaterThan(PHONE.width * 0.9);
-      expect(box!.y + box!.height).toBeGreaterThan(PHONE.height - 2);
-    });
-
-    test('tapping the backdrop dismisses the sheet and keeps the rest of the URL', async ({
-      page,
-    }) => {
+    test('tapping a row opens the song page', async ({ page }) => {
       await page.goto('/dashboard/songs?sort=title');
-      await page.waitForLoadState('networkidle');
-
-      await page.locator('a[href*="selected="]').first().click();
-      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
-
-      // The backdrop is a real link, so dismissing works without JS.
-      await page.locator('.ui-list-panel-backdrop').click({ position: { x: 10, y: 10 } });
-      await page.waitForURL((url) => !url.search.includes('selected='), { timeout: NAV_TIMEOUT });
-      await expect(page).toHaveURL(/sort=title/);
-    });
-
-    test('the sheet still offers the full page and keeps the shareable URL', async ({ page }) => {
-      await page.goto('/dashboard/songs');
       await waitForSongsList(page);
 
-      const row = page.locator('a[href*="selected="]').first();
+      const row = page.locator('.ui-datalist-linkrow a[href^="/dashboard/songs/"]').first();
+      await expect(row).toBeVisible({ timeout: 15_000 });
+      const href = await row.getAttribute('href');
+      expect(href).toMatch(/^\/dashboard\/songs\/[0-9a-f-]{36}$/);
       await row.click();
-      await page.waitForURL(/selected=/, { timeout: NAV_TIMEOUT });
-
-      const id = new URL(page.url()).searchParams.get('selected');
-      expect(id).toBeTruthy();
-
-      await page.locator('.ui-list-panel').getByRole('link', { name: 'Open full page' }).click();
-      await page.waitForURL(`**/dashboard/songs/${id}`, { timeout: NAV_TIMEOUT });
+      await page.waitForURL(`**${href}`, { timeout: NAV_TIMEOUT });
     });
   }
 );
