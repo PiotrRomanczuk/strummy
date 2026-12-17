@@ -434,14 +434,13 @@ jobs:
       - name: List migrations production does not have yet
         id: pr-migrations
         working-directory: parity-check
-        # LC_ALL=C: comm needs the byte order sort gives it. Under the runner's
-        # locale sort and comm disagree ("input is not in sorted order") and
-        # comm dropped every migration after 20261208090500 (2026-12-16).
+        # git diff, not comm over two sorted listings: on the runner comm said
+        # "input is not in sorted order" (even with LC_ALL=C) and dropped every
+        # migration after 20261208090500 (2026-12-16, #1591).
         run: |
-          export LC_ALL=C
           git fetch --no-tags -q origin main
-          files=$(comm -13 <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | sort) \
-            <(git ls-tree --name-only HEAD supabase/migrations/ | sort) | grep -E '\.sql$' || true)
+          files=$(git diff --name-only --no-renames --diff-filter=A FETCH_HEAD HEAD -- supabase/migrations/ |
+            grep -E '\.sql$' || true)
           echo "${files:-none}"
           { echo 'files<<EOF'; echo "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 

@@ -35,11 +35,10 @@ inventory "$TEST" "$OUT/inventory-test.tsv"
 
 # FETCH_HEAD: in the workflow's shallow one-ref checkout there is no origin/main.
 git fetch --no-tags -q origin main || { echo "cannot fetch main" >&2; exit 1; }
-# C collation: under a UTF-8 locale sort and comm disagree and comm silently
-# drops files from the list (e2e.yml db-parity, 2026-12-16).
-mapfile -t NEW < <(LC_ALL=C comm -13 \
-  <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | LC_ALL=C sort) \
-  <(git ls-tree --name-only HEAD supabase/migrations/ | LC_ALL=C sort) | grep -E '\.sql$')
+# Files added since main, by git itself: comm over two sorted listings dropped
+# migrations on the runner (e2e.yml db-parity, 2026-12-16).
+mapfile -t NEW < <(git diff --name-only --no-renames --diff-filter=A FETCH_HEAD HEAD -- supabase/migrations/ |
+  grep -E '\.sql$')
 : > "$OUT/migrations.txt"
 : > "$OUT/migrations.sql"
 if [ "${#NEW[@]}" -gt 0 ]; then
