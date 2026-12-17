@@ -35,11 +35,10 @@ inventory "$TEST" "$OUT/inventory-test.tsv"
 
 # FETCH_HEAD: in the workflow's shallow one-ref checkout there is no origin/main.
 git fetch --no-tags -q origin main || { echo "cannot fetch main" >&2; exit 1; }
-# C collation: under a UTF-8 locale sort and comm disagree and comm silently
-# drops files from the list (e2e.yml db-parity, 2026-12-16).
-mapfile -t NEW < <(LC_ALL=C comm -13 \
-  <(git ls-tree --name-only FETCH_HEAD supabase/migrations/ | LC_ALL=C sort) \
-  <(git ls-tree --name-only HEAD supabase/migrations/ | LC_ALL=C sort) | grep -E '\.sql$')
+# grep, not comm: uutils comm (elite) drops files from this list even under
+# LC_ALL=C (e2e.yml db-parity, 2026-12-17). Files in HEAD that main lacks.
+mapfile -t NEW < <(grep -Fvx -f <(git ls-tree --name-only FETCH_HEAD supabase/migrations/) \
+  <(git ls-tree --name-only HEAD supabase/migrations/) | grep -E '\.sql$' | LC_ALL=C sort)
 : > "$OUT/migrations.txt"
 : > "$OUT/migrations.sql"
 if [ "${#NEW[@]}" -gt 0 ]; then
