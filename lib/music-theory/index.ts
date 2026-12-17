@@ -67,3 +67,14 @@ export {
 } from './roman-numeral';
 
 export { detectArchetypes, ARCHETYPES, type ProgressionArchetype } from './progression-archetypes';
+
+export {
+  STANDARD_TUNING_MIDI,
+  POSITION_WIDTH,
+  scaleWindow,
+  positionNotes,
+  rootToRootRun,
+  defaultPosition,
+  type FretWindow,
+  type PositionNote,
+} from './positions';

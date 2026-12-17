@@ -74,6 +74,9 @@ export function cellAriaLabel(
   return t(key, { note: formatNote(cell.note, useFlats), string: row + 1, fret });
 }
 
+/** Identity of a board cell in sets of cells (`row-fret`). */
+export const cellKey = (row: number, fret: number) => `${row}-${fret}`;
+
 /** How a position is drawn, in one word. */
 export type MarkerVariant = 'hidden' | 'root' | 'active' | 'chromatic' | 'dim';
 
@@ -83,6 +86,8 @@ export interface DerivedMarkerState {
   isRootCell: boolean;
   isPlaying: boolean;
   isSelected: boolean;
+  /** One position is in focus and this cell is not part of it. */
+  isOutsideFocus: boolean;
   variant: MarkerVariant;
   cx: number;
   cy: number;
@@ -96,6 +101,8 @@ export interface MarkerStateInput {
   mode: FretMode;
   hideNonScale: boolean;
   highlightRoot: boolean;
+  /** Cells of the focused position (`row-fret`); null when none is focused. */
+  focusCells?: ReadonlySet<string> | null;
   playingCell: BoardCell | null;
   selectedCell: BoardCell | null;
 }
@@ -116,6 +123,7 @@ export function deriveMarkerState({
   mode,
   hideNonScale,
   highlightRoot,
+  focusCells = null,
   playingCell,
   selectedCell,
 }: MarkerStateInput): DerivedMarkerState {
@@ -129,6 +137,7 @@ export function deriveMarkerState({
     isRootCell,
     isPlaying: playingCell?.row === row && playingCell?.fret === fret,
     isSelected: selectedCell?.row === row && selectedCell?.fret === fret,
+    isOutsideFocus: focusCells !== null && !focusCells.has(cellKey(row, fret)),
     variant: hidden
       ? 'hidden'
       : isRootCell

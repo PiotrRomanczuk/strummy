@@ -4,15 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
-import {
-  getActiveCAGEDShapes,
-  getChordNotes,
-  getScaleNotes,
-  type CagedPosition,
-  type NoteName,
-} from '@/lib/music-theory';
+import { getChordNotes, getScaleNotes, type NoteName } from '@/lib/music-theory';
 
-import { LAST_FRET, type FretboardStyle } from './fretboard.constants';
+import type { FretboardStyle } from './fretboard.constants';
 import {
   annotateBoard,
   parseStateFromSearch,
@@ -26,6 +20,7 @@ import {
 } from './fretboard.helpers';
 import { keepLangParam } from './fretboard-url.helpers';
 import { useFretboardPlayback, type FretboardPlayback } from './useFretboardPlayback';
+import { useFretboardPositions, type BoardPosition } from './useFretboardPositions';
 
 const DEFAULT_STATE: FretState = {
   key: 'A',
@@ -77,12 +72,16 @@ export interface FretboardExplorerApi extends FretState {
   setHideNonScale: (value: boolean) => void;
   highlightRoot: boolean;
   setHighlightRoot: (value: boolean) => void;
+  positionOnly: boolean;
+  setPositionOnly: (value: boolean) => void;
+  /** Cells kept bright while one position is in focus (null: whole board). */
+  focusCells: ReadonlySet<string> | null;
   selected: SelectedCell | null;
   selectCell: (row: number, fret: number, note: NoteName) => void;
   activeNotes: NoteName[];
   board: AnnotatedCell[][];
-  cagedPositions: CagedPosition[];
-  cagedZones: CagedPosition[];
+  cagedPositions: BoardPosition[];
+  cagedZones: BoardPosition[];
   playback: FretboardPlayback;
   links: FretboardLinks;
   variant: FretboardVariant;
@@ -124,15 +123,8 @@ export function useFretboardExplorer(
 
   const board = useMemo(() => annotateBoard(key, activeNotes), [key, activeNotes]);
 
-  const cagedPositions = useMemo(() => getActiveCAGEDShapes(key, LAST_FRET), [key]);
-
-  const cagedZones = useMemo(() => {
-    if (caged === 'none') return [];
-    if (caged === 'all') return cagedPositions;
-    return cagedPositions.filter((position) => position.shape === caged);
-  }, [caged, cagedPositions]);
-
-  const playback = useFretboardPlayback(board);
+  const positions = useFretboardPositions({ key, mode, activeNotes, caged, setCaged });
+  const playback = useFretboardPlayback(positions.run);
   const { pluck } = playback;
 
   const selectCell = useCallback(
@@ -164,12 +156,15 @@ export function useFretboardExplorer(
     setHideNonScale,
     highlightRoot,
     setHighlightRoot,
+    positionOnly: positions.positionOnly,
+    setPositionOnly: positions.setPositionOnly,
+    focusCells: positions.focusCells,
     selected,
     selectCell,
     activeNotes,
     board,
-    cagedPositions,
-    cagedZones,
+    cagedPositions: positions.positions,
+    cagedZones: positions.zones,
     playback,
     links: LINKS[variant],
     variant,
