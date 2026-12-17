@@ -6457,6 +6457,7 @@ export type Database = {
         Returns: undefined
       }
       current_profile_id: { Args: never; Returns: string }
+      current_user_has_credential: { Args: never; Returns: boolean }
       current_user_roles: {
         Args: never
         Returns: {
