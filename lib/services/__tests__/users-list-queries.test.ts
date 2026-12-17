@@ -9,7 +9,7 @@
  * - row mapping defaults and shadow-email masking
  */
 
-import { getUsersList, type UserListScope } from '../users-list-queries';
+import { getUsersList, getUsersPage, type UserListScope } from '../users-list-queries';
 import { logger } from '@/lib/logger';
 
 const mockProfileSingle = jest.fn();
@@ -22,6 +22,10 @@ const mockOrder = jest.fn();
 // profiles_signed_in: SECURITY DEFINER lookup of who has actually signed in.
 // Defaults to "nobody", so rows read as unclaimed unless a test says otherwise.
 const mockRpc = jest.fn();
+// lessons: the one bulk "next lesson" read per page (users-list-enrichment.ts).
+const mockLessons = jest.fn();
+const mockLessonEq = jest.fn();
+const mockRange = jest.fn();
 
 jest.mock('@/lib/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
@@ -38,11 +42,28 @@ type ProfilesChain = {
   in: (...args: unknown[]) => ProfilesChain;
   or: (...args: unknown[]) => ProfilesChain;
   order: (...args: unknown[]) => ProfilesChain;
-  limit: () => unknown;
+  range: (...args: unknown[]) => unknown;
   single: () => unknown;
 };
 
+function lessonsChain() {
+  const chain = {
+    select: () => chain,
+    in: () => chain,
+    is: () => chain,
+    gte: () => chain,
+    order: () => chain,
+    eq: (...args: unknown[]) => {
+      mockLessonEq(...args);
+      return chain;
+    },
+    limit: () => mockLessons(),
+  };
+  return chain;
+}
+
 function mockFrom(table: string) {
+  if (table === 'lessons') return lessonsChain();
   if (table === 'teacher_students') {
     return {
       select: () => ({
@@ -71,7 +92,10 @@ function mockFrom(table: string) {
       mockOrder(...args);
       return chain;
     },
-    limit: () => mockProfilesLimit(),
+    range: (...args: unknown[]) => {
+      mockRange(...args);
+      return mockProfilesLimit();
+    },
     single: () => mockProfileSingle(),
   };
   return chain;
@@ -131,6 +155,7 @@ describe('getUsersList', () => {
     mockProfilesLimit.mockResolvedValue({ data: [], error: null });
     mockLinkRows.mockResolvedValue({ data: [], error: null });
     mockRpc.mockResolvedValue({ data: [], error: null });
+    mockLessons.mockResolvedValue({ data: [], error: null });
   });
 
   describe('student-only scope', () => {
@@ -155,6 +180,8 @@ describe('getUsersList', () => {
         // A student reading their own row is signed in by definition, and the
         // SECURITY DEFINER helper refuses non-teachers anyway.
         hasSignedIn: true,
+        skillLevel: null,
+        nextLessonAt: null,
       });
       expect(mockEq).toHaveBeenCalledWith('id', 'stu-1');
       expect(mockProfilesLimit).not.toHaveBeenCalled();
@@ -249,6 +276,8 @@ describe('getUsersList', () => {
         studentStatus: 'active',
         createdAt: null,
         hasSignedIn: false,
+        skillLevel: null,
+        nextLessonAt: null,
       });
     });
 
@@ -359,6 +388,7 @@ describe('getUsersList', () => {
       ['admin', 'is_admin'],
       ['teacher', 'is_teacher'],
       ['student', 'is_student'],
+      ['parent', 'is_parent'],
       ['shadow', 'is_shadow'],
     ])('maps role=%s to eq(%s, true)', async (role, column) => {
       await getUsersList(adminScope, { role });
@@ -367,7 +397,7 @@ describe('getUsersList', () => {
     });
 
     it('ignores an unknown role filter', async () => {
-      await getUsersList(adminScope, { role: 'parent' });
+      await getUsersList(adminScope, { role: 'nobody' });
 
       expect(mockEq).not.toHaveBeenCalled();
     });
@@ -404,6 +434,102 @@ describe('getUsersList', () => {
 
       expect(mockOr).not.toHaveBeenCalled();
       expect(mockEq).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('paging, total and next lesson (#2827)', () => {
+    it('reads page 2 of 50 and returns the exact total', async () => {
+      mockProfilesLimit.mockResolvedValue({ data: [fullRow], error: null, count: 73 });
+
+      const result = await getUsersPage(adminScope, {}, 2);
+
+      expect(mockRange).toHaveBeenCalledWith(50, 99);
+      expect(mockOrder).toHaveBeenCalledWith('id', { ascending: true });
+      expect(result).toMatchObject({ total: 73, page: 2, pageSize: 50 });
+      expect(result.users).toHaveLength(1);
+    });
+
+    it('clamps a bad page number and an oversized page', async () => {
+      mockProfilesLimit.mockResolvedValue({ data: [], error: null, count: null });
+
+      const result = await getUsersPage(adminScope, {}, -3, 5000);
+
+      expect(mockRange).toHaveBeenCalledWith(0, 199);
+      expect(result).toMatchObject({ total: 0, page: 1, pageSize: 200 });
+    });
+
+    it('keeps getUsersList at the first 200 rows', async () => {
+      await getUsersList(adminScope);
+
+      expect(mockRange).toHaveBeenCalledWith(0, 199);
+    });
+
+    it('fills skillLevel and the earliest next lesson per student', async () => {
+      mockProfilesLimit.mockResolvedValue({
+        data: [{ ...fullRow, skill_level: 'beginner' }, nullRow],
+        error: null,
+        count: 2,
+      });
+      mockLessons.mockResolvedValue({
+        data: [
+          { student_id: 'u-1', scheduled_at: '2026-12-10T10:00:00Z' },
+          { student_id: 'u-1', scheduled_at: '2026-12-17T10:00:00Z' },
+        ],
+        error: null,
+      });
+
+      const { users } = await getUsersPage(adminScope);
+
+      expect(users[0]).toMatchObject({
+        skillLevel: 'beginner',
+        nextLessonAt: '2026-12-10T10:00:00Z',
+      });
+      expect(users[1]).toMatchObject({ skillLevel: null, nextLessonAt: null });
+      // An admin sees the nearest lesson with anyone: no teacher filter.
+      expect(mockLessonEq).not.toHaveBeenCalledWith('teacher_id', expect.anything());
+    });
+
+    it("limits a teacher's next lesson to their own lessons", async () => {
+      mockLinkRows.mockResolvedValue({ data: [{ student_id: 'u-1' }], error: null });
+      mockProfilesLimit.mockResolvedValue({ data: [fullRow], error: null, count: 1 });
+
+      await getUsersPage(teacherScope);
+
+      expect(mockLessonEq).toHaveBeenCalledWith('teacher_id', 'tea-1');
+      expect(mockLessonEq).toHaveBeenCalledWith('status', 'SCHEDULED');
+    });
+
+    it('returns no next lesson when the lesson lookup fails', async () => {
+      mockProfilesLimit.mockResolvedValue({ data: [fullRow], error: null, count: 1 });
+      mockLessons.mockResolvedValue({ data: null, error: { message: 'denied' } });
+
+      const { users } = await getUsersPage(adminScope);
+
+      expect(users[0].nextLessonAt).toBeNull();
+      expect(logger.warn).toHaveBeenCalledWith('[users-list-queries] next-lesson lookup failed', {
+        error: 'denied',
+      });
+    });
+
+    it('treats a null lessons payload as no lessons', async () => {
+      mockProfilesLimit.mockResolvedValue({ data: [fullRow], error: null, count: 1 });
+      mockLessons.mockResolvedValue({ data: null, error: null });
+
+      const { users } = await getUsersPage(adminScope);
+
+      expect(users[0].nextLessonAt).toBeNull();
+    });
+
+    it('skips the lessons read when the page is empty', async () => {
+      await getUsersPage(adminScope);
+
+      expect(mockLessons).not.toHaveBeenCalled();
+    });
+
+    it('returns total 1 for the student own row', async () => {
+      mockProfileSingle.mockResolvedValue({ data: fullRow, error: null });
+
+      await expect(getUsersPage(studentScope)).resolves.toMatchObject({ total: 1, page: 1 });
     });
   });
 });

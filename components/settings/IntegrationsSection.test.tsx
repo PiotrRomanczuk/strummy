@@ -37,6 +37,30 @@ describe('IntegrationsSection', () => {
     expect(screen.queryByRole('button', { name: /disconnect/i })).not.toBeInTheDocument();
   });
 
+  it('shows no Connect button while Google Calendar is dormant (#3738)', () => {
+    renderWithIntl(<IntegrationsSection isGoogleConnected={false} canConnectGoogle={false} />);
+    expect(screen.queryByRole('button', { name: /connect/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Not connected')).toBeInTheDocument();
+  });
+
+  it('links to the conflicts page when the sync has pending conflicts', () => {
+    renderWithIntl(<IntegrationsSection isGoogleConnected={true} pendingConflictsCount={2} />);
+
+    expect(screen.getByRole('link', { name: /2 Google conflicts/ })).toHaveAttribute(
+      'href',
+      '/dashboard/calendar/conflicts'
+    );
+  });
+
+  it('shows no conflicts link for a zero or unknown count', () => {
+    const { rerender } = renderWithIntl(
+      <IntegrationsSection isGoogleConnected={true} pendingConflictsCount={0} />
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    rerender(<IntegrationsSection isGoogleConnected={true} pendingConflictsCount={null} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('renders the connected state with a Disconnect button', () => {
     renderWithIntl(<IntegrationsSection isGoogleConnected={true} />);
 

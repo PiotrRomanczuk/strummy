@@ -41,7 +41,9 @@ test.describe(
       await openAssignmentExtras(page);
       await page.locator('#assignment-title').fill(TITLE);
       await page.locator('#assignment-due').fill('2026-05-30');
-      await page.locator('#assignment-daily-target').selectOption('10');
+      // Design v2: the daily target is a Radix Select, not a native <select>.
+      await page.locator('#assignment-daily-target').click();
+      await page.getByRole('option', { name: /^10 min/ }).click();
       await page.getByRole('radio', { name: 'Audio recording' }).click();
 
       await sendAssignmentButton(page).click();

@@ -50,12 +50,20 @@ function expectedNavLabels(flags: RoleFlags): string[] {
   return [...new Set(getSidebarGroups(flags).flatMap((g) => g.items.map((i) => i.label)))].sort();
 }
 
+/**
+ * "Lab" is the owner's private data hub: the sidebar adds it only when the
+ * server has PRIVATE_DATA_DIR set (menu.constants.ts, `hasPrivateData`), so it
+ * shows on a developer's machine and never in CI. The config this spec derives
+ * from has no private data, so the entry is environment, not drift.
+ */
+const ENV_ONLY_NAV_LABELS = new Set(['Lab']);
+
 /** Unique `data-nav-item` labels in the DOM (desktop and mobile both render). */
 async function renderedNavLabels(page: import('@playwright/test').Page): Promise<string[]> {
   const labels = await page
     .locator('[data-nav-item]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-nav-item') ?? ''));
-  return [...new Set(labels.filter(Boolean))].sort();
+  return [...new Set(labels.filter((l) => l && !ENV_ONLY_NAV_LABELS.has(l)))].sort();
 }
 
 /**
@@ -71,12 +79,15 @@ async function renderedNavLabels(page: import('@playwright/test').Page): Promise
 async function renderedNavPairs(
   page: import('@playwright/test').Page
 ): Promise<Record<string, string>> {
+  // The sidebar only: the phone bar also carries data-nav-item but shows short
+  // labels on purpose ("Home" for Dashboard, #3755), checked in its unit test.
   const pairs = await page
+    .getByTestId('dashboard-sidebar')
     .locator('[data-nav-item]')
     .evaluateAll((els) =>
       els.map((e) => [e.getAttribute('data-nav-item') ?? '', (e.textContent ?? '').trim()])
     );
-  return Object.fromEntries(pairs.filter(([label]) => label));
+  return Object.fromEntries(pairs.filter(([label]) => label && !ENV_ONLY_NAV_LABELS.has(label)));
 }
 
 /**
@@ -97,22 +108,22 @@ function navLabelPairs(flags: RoleFlags): { id: string; label: string; message: 
 }
 
 /**
- * The desktop `<aside>` is hidden below `md`; the same NavItems render inside
- * the topbar's sheet. Returns the container whose items should be VISIBLE,
- * opening the sheet when on mobile.
+ * The desktop `<aside>` is hidden below `md`; on a phone the items are split
+ * between the bottom bar and the "More" sheet. Returns the container whose
+ * items should be VISIBLE, opening the sheet on a phone.
  */
 async function openNav(page: import('@playwright/test').Page) {
-  const trigger = page.getByTestId('sidebar-mobile-trigger');
-  // Decide by width, not by `isVisible()`: right after sign-in the trigger may
+  // Decide by width, not by `isVisible()`: right after sign-in the bar may
   // not be painted yet, which sent phones to the hidden desktop <aside>.
   if ((page.viewportSize()?.width ?? 1280) < 768) {
-    const sheet = page.getByTestId('sidebar-mobile');
+    const trigger = page.getByTestId('mobile-nav-more');
+    const sheet = page.getByTestId('mobile-nav-more-sheet');
     // A click before hydration opens nothing; retry until the sheet shows.
     await expect(async () => {
       if (!(await sheet.isVisible())) await trigger.click();
       await expect(sheet).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
-    return sheet;
+    return page.locator('[data-testid="mobile-nav"], [data-testid="mobile-nav-more-sheet"]');
   }
   return page.locator('aside[aria-label="Dashboard navigation"]');
 }
@@ -184,9 +195,10 @@ test.describe('DASH-002 sidebar', () => {
     // The owner is currently the only teacher, so admin deliberately gets the
     // teacher sidebar (see menuConfig: both roles take the same branch) plus
     // the admin-only logs (F11.6, 2026-10-11) and the repertoire statistics,
-    // which took over the data-quality report (SNG-13/14, 2026-11-16). Pinned
+    // which took over the data-quality report (SNG-13/14, 2026-11-16), and the
+    // leads from the public /for-teachers form (#1214, 2026-11-27). Pinned
     // here so any further split is a conscious change, not a silent one.
-    const adminOnly = ['Logs', 'Import Logs', 'Repertoire Stats'];
+    const adminOnly = ['Logs', 'Import Logs', 'Repertoire Stats', 'Teacher Leads'];
     expect(expectedNavLabels(ROLES.admin).filter((l) => !adminOnly.includes(l))).toEqual(
       expectedNavLabels(ROLES.teacher)
     );

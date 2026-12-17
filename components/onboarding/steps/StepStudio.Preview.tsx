@@ -1,113 +1,48 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import type { TeacherStudioData } from '@/types/onboarding';
 import { studioInitials } from '../onboarding.helpers';
 
-const metaLabel: React.CSSProperties = {
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-4)',
-  textTransform: 'uppercase',
-  letterSpacing: '.12em',
-};
-
-/** Live-updating studio card shown in the right rail of the "Your studio" step. */
+/** Live-updating studio card beside the "Your studio" step (design v2 2c). */
 export const StudioPreview = ({ teacher }: { teacher: TeacherStudioData }) => {
+  const t = useTranslations('Onboarding');
   const nameForInitials = teacher.studioName || teacher.displayName;
   const teaches = teacher.teaches.slice(0, 4);
 
   return (
     <div>
-      <div style={{ ...metaLabel, marginBottom: 10 }}>Live preview</div>
-      <div
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--rule)',
-          borderRadius: 12,
-          padding: '20px 22px',
-          boxShadow: '0 12px 24px -16px rgba(0,0,0,.15)',
-        }}
-      >
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 10,
-            background: 'linear-gradient(135deg, var(--gold), var(--gold-2))',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#fff',
-            fontFamily: 'var(--serif)',
-            fontSize: 20,
-            fontWeight: 600,
-            marginBottom: 14,
-          }}
-        >
+      <div className="mb-2.5 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
+        {t('studio.preview')}
+      </div>
+      <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
+        <div className="mb-3 grid size-14 place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] font-[family-name:var(--mono)] text-[17px] font-medium text-gold-ink">
           {studioInitials(nameForInitials)}
         </div>
-        <div
-          style={{
-            fontFamily: 'var(--serif)',
-            fontSize: 20,
-            fontWeight: 500,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {teacher.studioName || 'Your studio name'}
+        <div className="font-[family-name:var(--serif)] text-[19px] leading-tight text-[var(--ink)]">
+          {teacher.studioName || t('studio.previewName')}
         </div>
         {teacher.tagline && (
-          <div
-            style={{
-              fontStyle: 'italic',
-              fontSize: 13,
-              color: 'var(--ink-3)',
-              marginTop: 4,
-              fontFamily: 'var(--serif)',
-            }}
-          >
+          <div className="mt-1 font-[family-name:var(--serif)] text-[13px] italic text-[var(--ink-3)]">
             &ldquo;{teacher.tagline}&rdquo;
           </div>
         )}
         {teaches.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 14 }}>
+          <div className="mt-2 flex flex-wrap gap-1">
             {teaches.map((tag) => (
               <span
                 key={tag}
-                style={{
-                  ...metaLabel,
-                  padding: '3px 8px',
-                  borderRadius: 99,
-                  background: 'var(--paper)',
-                  border: '1px solid var(--rule)',
-                  color: 'var(--ink-3)',
-                  letterSpacing: '.1em',
-                }}
+                className="whitespace-nowrap rounded-[5px] bg-[var(--rule-2)] px-[7px] py-0.5 font-[family-name:var(--mono)] text-[10.5px] font-medium uppercase tracking-[0.06em] text-[var(--ink-3)]"
               >
-                {tag}
+                {t(`teaches.${tag}`)}
               </span>
             ))}
           </div>
         )}
-        <div
-          style={{
-            marginTop: 18,
-            paddingTop: 14,
-            borderTop: '1px solid var(--rule)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 12,
-          }}
-        >
-          <div>
-            <div style={metaLabel}>Lesson</div>
-            <div style={{ fontFamily: 'var(--mono)', fontWeight: 500, fontSize: 14 }}>
-              {teacher.defaultLessonMinutes} min
-            </div>
-          </div>
-          <div>
-            <div style={metaLabel}>City</div>
-            <div style={{ fontWeight: 500, fontSize: 13 }}>{teacher.city || '—'}</div>
-          </div>
+        <div className="mt-3 text-[13px] text-[var(--ink-3)]">
+          {t('studio.previewMeta', { minutes: teacher.defaultLessonMinutes })}
+          {teacher.city && <> · {teacher.city}</>}
         </div>
       </div>
     </div>

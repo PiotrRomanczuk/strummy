@@ -10,10 +10,6 @@ import { statsHref, type StatsParams } from './repertoire-stats.helpers';
 
 type Props = { rules: RuleSummary[]; fillSongs: number; aiSongs: number; params: StatsParams };
 
-/** How proposals are made: on a home machine, never by the app (SNG-15). */
-const SUGGEST_COMMAND =
-  'npx tsx scripts/backfill/2026-11-song-suggestions.ts --field all --model claude --commit --remote';
-
 const row = (isActive: boolean) =>
   `grid min-h-11 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[var(--rule-2)] px-4 py-2.5 text-inherit md:px-5 ${isActive ? 'bg-[var(--rule-2)]' : 'hover:bg-[var(--paper)]'}`;
 
@@ -111,9 +107,6 @@ export async function RepertoireStatsFixQueue({ rules, fillSongs, aiSongs, param
       </ol>
       <div className="border-t border-[var(--rule-2)] px-4 py-3 text-[12px] text-[var(--ink-3)] md:px-5">
         <span className="block">{t('aiHowTo')}</span>
-        <code className="mt-1 block break-all rounded bg-[var(--paper)] px-2 py-1 font-mono text-[11px] text-[var(--ink-2)]">
-          {SUGGEST_COMMAND}
-        </code>
       </div>
     </StatsCard>
   );

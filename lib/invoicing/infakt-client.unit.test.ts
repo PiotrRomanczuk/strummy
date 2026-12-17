@@ -119,6 +119,14 @@ describe('issueDocument', () => {
     });
   });
 
+  it('uses an explicit due date and the configured payment method', async () => {
+    const cashConfig = infaktConfigSchema.parse({ ...config, paymentMethod: 'cash' });
+    const { client, calls } = clientWith([{ status: 201, body: documentFixture }], cashConfig);
+    await client.issueDocument({ ...input, paymentDueOn: '2026-12-05' });
+    const sent = calls[0].body as { invoice: Record<string, unknown> };
+    expect(sent.invoice).toMatchObject({ payment_method: 'cash', payment_date: '2026-12-05' });
+  });
+
   it('accepts an asynchronous reply that carries only a uuid', async () => {
     const { client } = clientWith([{ status: 201, body: { uuid: 'abc', status: 'draft' } }]);
     const result = await client.issueDocument(input);
@@ -206,10 +214,26 @@ describe('createPaymentLink, markPaid', () => {
     });
   });
 
+  it('turns the quick payment link off', async () => {
+    const { client, calls } = clientWith([{ status: 204 }]);
+    expect(await client.deletePaymentLink(1001)).toEqual({ ok: true, value: null });
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      url: `${INFAKT_SANDBOX_URL}/invoices/1001/quick_payments.json`,
+    });
+  });
+
   it('marks paid on an empty 204', async () => {
     const { client, calls } = clientWith([{ status: 204 }]);
     expect(await client.markPaid(documentFixture.uuid)).toEqual({ ok: true, value: null });
     expect(calls[0].url).toBe(`${INFAKT_SANDBOX_URL}/invoices/${documentFixture.uuid}/paid.json`);
+    expect(calls[0].body).toEqual({});
+  });
+
+  it('sends the payment date when given', async () => {
+    const { client, calls } = clientWith([{ status: 204 }]);
+    await client.markPaid(1001, '2026-11-27');
+    expect(calls[0].body).toEqual({ paid_date: '2026-11-27' });
   });
 
   it('passes a markPaid failure through', async () => {
@@ -298,8 +322,9 @@ describe('createInfaktClient', () => {
     expect(
       infaktConfigSchema.parse({ apiKey: 'k', documentKind: 'vat', vatRate: '8' })
     ).toMatchObject({
-      baseUrl: 'https://api.infakt.pl/api/v3',
+      baseUrl: 'https://api.infakt.pl/v3',
       paymentTermDays: 7,
+      paymentMethod: 'transfer',
     });
   });
 });

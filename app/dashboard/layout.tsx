@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createClient } from '@/lib/supabase/server';
-import { Sidebar } from '@/components/dashboard/sidebar';
+import { isPasswordPending } from '@/lib/auth/password-pending';
+import { Sidebar, getRoleLabel } from '@/components/dashboard/sidebar';
+import { MobileNav } from '@/components/dashboard/mobile-nav';
 import { Topbar } from '@/components/dashboard/topbar';
 import { DemoTour } from '@/components/demo/DemoTour';
 import { FamilyPortalBar } from '@/components/dashboard/FamilyPortalBar';
@@ -16,6 +18,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard');
+  }
+  // An invitee who never chose a password could not sign in again once this
+  // session ends (#3732).
+  if (isPasswordPending(user)) {
+    redirect('/accept-invitation');
   }
 
   // Onboarding gate: a user with no role hasn't finished onboarding. The
@@ -54,6 +61,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations('Nav');
   // The Lab (owner's private data hub) exists only when the app runs on the owner's Mac.
   const hasPrivateData = isAdmin && isPrivateDataAvailable();
+  const roleFlags = { isAdmin, isTeacher, isStudent, isParent, hasPrivateData };
+  const roleLabel = getRoleLabel(roleFlags, await getTranslations('Roles'));
 
   return (
     <div
@@ -77,8 +86,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           profileId={profile?.id ?? null}
-          email={user.email ?? ''}
-          fullName={profile?.full_name ?? null}
           isAdmin={isAdmin}
           isTeacher={isTeacher}
           isStudent={isStudent}
@@ -88,6 +95,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main id="main-content" className="flex-1">
           {children}
         </main>
+        {/* Renders the fixed bottom bar plus a spacer below it, so content is not covered. */}
+        <MobileNav
+          roles={roleFlags}
+          email={user.email ?? ''}
+          fullName={profile?.full_name ?? null}
+          roleLabel={roleLabel}
+          canCreateLesson={isAdmin || isTeacher}
+        />
       </div>
       {/* Demo-only guided tour: real accounts never render (or download) it. */}
       {isDevelopment && (isTeacher || isAdmin || isStudent) && (

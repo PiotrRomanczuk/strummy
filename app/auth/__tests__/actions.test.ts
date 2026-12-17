@@ -329,6 +329,51 @@ describe('Auth Actions', () => {
     });
   });
 
+  describe('provider failures never reach the page', () => {
+    const providerText = 'db connection reset at 10.0.0.5:5432';
+
+    it('signIn answers a fixed sentence for an unrecognised provider error', async () => {
+      mockSignInWithPassword.mockResolvedValue({ data: {}, error: { message: providerText } });
+      const result = await signIn('test@example.com', 'Password123!');
+      expect(result.error).toBe('An unexpected error occurred');
+    });
+
+    it('signUp answers a fixed sentence for an unrecognised provider error', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({ data: {}, error: { message: providerText } });
+      const result = await signUp(
+        'John',
+        'Doe',
+        'john@example.com',
+        'Password123!',
+        'Password123!'
+      );
+      expect(result.error).toBe('An unexpected error occurred');
+    });
+  });
+
+  describe('logs carry no e-mail address', () => {
+    it('rate-limit and provider-failure logs never print the address', async () => {
+      const printed: unknown[] = [];
+      const capture = (...args: unknown[]) => void printed.push(...args);
+      const warn = jest.spyOn(console, 'warn').mockImplementation(capture);
+      const error = jest.spyOn(console, 'error').mockImplementation(capture);
+      const limited = { allowed: false, remaining: 0, resetTime: Date.now(), retryAfter: 60 };
+      (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
+      (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce(limited);
+      mockResetPasswordForEmail.mockResolvedValue({ error: { message: 'boom' } });
+
+      await signIn('leak@example.com', 'Password123!');
+      await resendVerificationEmail('leak@example.com');
+      await resetPassword('leak@example.com');
+
+      warn.mockRestore();
+      error.mockRestore();
+      expect(printed.length).toBeGreaterThan(0);
+      expect(JSON.stringify(printed.map(String))).not.toContain('leak@example.com');
+    });
+  });
+
   describe('resendVerificationEmail', () => {
     beforeEach(() => {
       mockResend.mockResolvedValue({ error: null });
@@ -366,7 +411,7 @@ describe('Auth Actions', () => {
       });
 
       const result = await resendVerificationEmail('test@example.com');
-      expect(result.error).toBe('Email rate limit exceeded');
+      expect(result.error).toBe('An unexpected error occurred');
     });
 
     it('refuses an invalid address without calling Supabase', async () => {
@@ -427,7 +472,7 @@ describe('Auth Actions', () => {
       });
 
       const result = await resetPassword('test@example.com');
-      expect(result.error).toBe('Invalid email format');
+      expect(result.error).toBe('An unexpected error occurred');
     });
 
     it('refuses an invalid address without calling Supabase', async () => {

@@ -73,7 +73,9 @@ describe('POST /api/webhooks/calcom', () => {
     (createAdminClient as jest.Mock).mockReturnValue(mockSupabase);
 
     const teacherChain = chain({
-      maybeSingle: jest.fn().mockResolvedValue({ data: { profile_id: TEACHER_ID } }),
+      or: jest.fn().mockReturnThis(),
+      is: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: { id: TEACHER_ID } }),
     });
     profilesChain = chain({
       single: jest.fn().mockResolvedValue({ data: { id: 'student_1' }, error: null }),
@@ -81,8 +83,13 @@ describe('POST /api/webhooks/calcom', () => {
     lessonsChain = chain({
       single: jest.fn().mockResolvedValue({ data: { id: 'lesson_1' }, error: null }),
     });
+    // The first profiles query is the teacher check (resolveCalcomTeacherId), the rest are the student's.
+    let isTeacherChecked = false;
     mockSupabase.from.mockImplementation((table: string) => {
-      if (table === 'user_roles') return teacherChain;
+      if (table === 'profiles' && !isTeacherChecked) {
+        isTeacherChecked = true;
+        return teacherChain;
+      }
       if (table === 'profiles') return profilesChain;
       if (table === 'lessons') return lessonsChain;
       return {};

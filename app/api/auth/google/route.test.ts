@@ -2,6 +2,7 @@ import { GET as authRoute } from '@/app/api/auth/google/route';
 import { GET as callbackRoute } from '@/app/api/oauth2/callback/route';
 import { getGoogleAuthUrl, getGoogleOAuth2Client } from '@/lib/google';
 import { GOOGLE_OAUTH_STATE_COOKIE } from '@/lib/auth/google-oauth-state';
+import { canConnectGoogle } from '@/lib/auth/google-integration-access';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { redirect } from 'next/navigation';
@@ -11,6 +12,11 @@ import { NextRequest } from 'next/server';
 jest.mock('@/lib/google', () => ({
   getGoogleAuthUrl: jest.fn(),
   getGoogleOAuth2Client: jest.fn(),
+}));
+
+// The role rule itself runs on the dev stack in callback/route.rls.test.ts.
+jest.mock('@/lib/auth/google-integration-access', () => ({
+  canConnectGoogle: jest.fn(),
 }));
 
 jest.mock('@/lib/supabase/server', () => ({
@@ -48,6 +54,7 @@ const mockSupabase = {
 };
 
 const STATE = 'state-from-the-start-route';
+const OWNER = 'user-123';
 
 function callbackRequest(query: string, origin = 'http://localhost:3000'): NextRequest {
   const url = new URL(`${origin}/api/oauth2/callback?${query}`);
@@ -65,6 +72,7 @@ describe('Google Auth API', () => {
     jest.clearAllMocks();
     cookieJar.clear();
     (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+    (canConnectGoogle as jest.Mock).mockResolvedValue(true);
   });
 
   describe('GET /api/auth/google', () => {
@@ -82,14 +90,26 @@ describe('Google Auth API', () => {
       expect(mockCookieSet).not.toHaveBeenCalled();
     });
 
-    it('stores a random state in a scoped httpOnly cookie and sends the same state to Google', async () => {
+    it('refuses an account that may not connect Google, without starting the flow', async () => {
+      signedInAs('student-1');
+      (canConnectGoogle as jest.Mock).mockResolvedValue(false);
+
+      await authRoute(new NextRequest('http://localhost:3000/api/auth/google'));
+
+      expect(redirect).toHaveBeenCalledWith('/dashboard?error=google_auth_forbidden');
+      expect(getGoogleAuthUrl).not.toHaveBeenCalled();
+      expect(mockCookieSet).not.toHaveBeenCalled();
+    });
+
+    it('stores a random state bound to the account in a scoped httpOnly cookie and sends the state to Google', async () => {
       signedInAs('user-123');
 
       await authRoute(new NextRequest('http://localhost:3000/api/auth/google'));
 
-      const [name, state, options] = mockCookieSet.mock.calls[0];
+      const [name, value, options] = mockCookieSet.mock.calls[0];
       expect(name).toBe(GOOGLE_OAUTH_STATE_COOKIE);
-      expect(state).toMatch(/^[A-Za-z0-9_-]{43}$/); // 32 random bytes, base64url
+      expect(value).toMatch(/^user-123\.[A-Za-z0-9_-]{43}$/); // owner + 32 random bytes, base64url
+      const state = value.slice('user-123.'.length);
       expect(options).toEqual({
         httpOnly: true,
         secure: false,
@@ -130,7 +150,7 @@ describe('Google Auth API', () => {
     }
 
     beforeEach(() => {
-      cookieJar.set(GOOGLE_OAUTH_STATE_COOKIE, STATE);
+      cookieJar.set(GOOGLE_OAUTH_STATE_COOKIE, `${OWNER}.${STATE}`);
     });
 
     it('should redirect with error if error param is present', async () => {
@@ -178,6 +198,29 @@ describe('Google Auth API', () => {
         expect.objectContaining({ maxAge: 0, path: '/api/oauth2/callback', httpOnly: true })
       );
       expect(cookieJar.get(GOOGLE_OAUTH_STATE_COOKIE)).toBe('');
+    });
+
+    it('rejects a code from a flow another account started, before the exchange', async () => {
+      signedInAs('someone-else');
+      const client = mockTokenExchange({ access_token: 'token' });
+
+      await callbackRoute(callbackRequest(`code=valid-code&state=${STATE}`));
+
+      expect(redirect).toHaveBeenCalledWith('/dashboard?error=google_auth_state');
+      expect(client.getToken).not.toHaveBeenCalled();
+      expect(mockSupabase.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects an account that may not connect Google, before the exchange', async () => {
+      signedInAs(OWNER);
+      (canConnectGoogle as jest.Mock).mockResolvedValue(false);
+      const client = mockTokenExchange({ access_token: 'token' });
+
+      await callbackRoute(callbackRequest(`code=valid-code&state=${STATE}`));
+
+      expect(redirect).toHaveBeenCalledWith('/dashboard?error=google_auth_forbidden');
+      expect(client.getToken).not.toHaveBeenCalled();
+      expect(mockSupabase.upsert).not.toHaveBeenCalled();
     });
 
     it('should redirect to login if user is not authenticated', async () => {

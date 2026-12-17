@@ -111,7 +111,11 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
       await expect(page.getByText('Not connected', { exact: true })).toBeVisible({
         timeout: 10_000,
       });
-      await expect(page.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
+      // Dormant integration: the button exists only with the flag on (#3738).
+      const connect = page.getByRole('button', { name: 'Connect Google Calendar' });
+      if (process.env.GOOGLE_CALENDAR_CONNECT_ENABLED === 'true')
+        await expect(connect).toBeVisible();
+      else await expect(connect).toHaveCount(0);
     }
 
     // Calendar nav item is un-hidden (CAL-2). On mobile the sidebar sits in a
@@ -138,7 +142,7 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
     await expect(page.getByText('Remote notes from Google')).toBeVisible();
     await expect(page.getByText('1 pending')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Keep local' }).click();
+    await page.getByRole('button', { name: 'Keep Strummy version' }).click();
 
     await expect(page.getByText('Resolved — kept local version')).toBeVisible({
       timeout: 10_000,
@@ -161,7 +165,7 @@ test.describe('Calendar integration', { tag: ['@teacher', '@calendar'] }, () => 
 
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText('No pending conflicts — your calendar is in sync.')).toBeVisible({
+    await expect(page.getByText('No conflicts')).toBeVisible({
       timeout: 10_000,
     });
   });

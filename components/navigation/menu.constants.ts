@@ -15,6 +15,7 @@ import {
   BarChart3,
   FlaskConical,
   Repeat,
+  Inbox,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -69,7 +70,7 @@ const CORE_LOOP_HIDDEN_ITEMS = [
 
 // Admin-flavoured; not part of the teaching loop, so hidden from teachers —
 // but an admin with nowhere to read the logs is an admin with no logs.
-const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'repertoire-stats'];
+const ADMIN_ONLY_ITEMS = ['logs', 'import-logs', 'repertoire-stats', 'teacher-leads'];
 
 // AI surfaces are gated on the master switch, not the static list above, so the
 // sidebar items and the in-form generators toggle in lockstep.
@@ -122,6 +123,13 @@ function getTeacherGroups(): MenuGroup[] {
         // Claude Design `SidebarNav` labels this entry "Students" (the page it
         // opens is retitled to match).
         { id: 'students', label: 'Students', icon: Users, path: '/dashboard/users' },
+        // Teachers who filled in the public `/for-teachers` form (#1214).
+        {
+          id: 'teacher-leads',
+          label: 'Teacher Leads',
+          icon: Inbox,
+          path: '/dashboard/admin/teacher-leads',
+        },
       ],
     },
     {
@@ -249,4 +257,24 @@ export function getMenuGroups({
   // role-less fall-through below, which means onboarding never finished.
   if (isParent) return [];
   return [];
+}
+
+/**
+ * Items pinned to the phone bottom bar (design v2 1l/1m), by menu-item id.
+ * "Panel" (`home`) is added by the sidebar helpers, so it leads every role.
+ * Everything else a role can reach lives in the bar's "More" sheet.
+ */
+const MOBILE_PRIMARY_IDS = {
+  staff: ['home', 'lessons', 'songs', 'students'],
+  student: ['home', 'my-lessons', 'my-assignments', 'repertoire'],
+} as const;
+
+export function getMobilePrimaryIds({
+  isAdmin,
+  isTeacher,
+  isStudent,
+}: Pick<RoleFlags, 'isAdmin' | 'isTeacher' | 'isStudent'>): readonly string[] {
+  if (isAdmin || isTeacher) return MOBILE_PRIMARY_IDS.staff;
+  if (isStudent) return MOBILE_PRIMARY_IDS.student;
+  return ['home'];
 }

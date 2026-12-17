@@ -17,6 +17,7 @@
  * Phase 2.5 of ADR 0003.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const BATCH_SIZE = 50;

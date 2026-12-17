@@ -31,9 +31,10 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap gap-1.5">
       <Button
         size="sm"
+        className="flex-1"
         disabled={isPending}
         onClick={() => answer('held')}
         data-testid="attendance-held"
@@ -43,6 +44,7 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
       <Button
         size="sm"
         variant="outline"
+        className="flex-1"
         disabled={isPending}
         onClick={() => answer('not_held')}
         data-testid="attendance-not-held"
@@ -50,9 +52,9 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
         {labels.notHeld}
       </Button>
       {hasFailed && (
-        <span role="alert" className="text-xs text-destructive">
+        <p role="alert" className="m-0 w-full text-[13px] text-[var(--danger)]">
           {labels.failed}
-        </span>
+        </p>
       )}
     </div>
   );

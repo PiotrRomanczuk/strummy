@@ -16,6 +16,9 @@ const pending = (overrides: Partial<StudentPurchase> = {}): StudentPurchase => (
   status: 'pending',
   paymentMethod: null,
   paymentUrl: null,
+  invoiceStatus: 'skipped',
+  invoiceNumber: null,
+  invoiceError: null,
   dueOn: '2026-11-21',
   paidAt: null,
   createdAt: '2026-11-14T10:00:00Z',
@@ -48,16 +51,21 @@ describe('FamilyBilling', () => {
     const row = screen.getByTestId('family-open-purchase');
     expect(row).toHaveTextContent('Karnet 4 · 4 lessons');
     expect(row).toHaveTextContent(/PLN\s?480\.00/);
-    expect(row).toHaveTextContent('Online payment will appear here soon');
+    expect(row).toHaveTextContent('Pay your teacher by bank transfer or in cash');
     expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
   });
 
   it('offers the inFakt payment link once a package has one', () => {
     renderWithIntl(
       <FamilyBilling
-        billing={billing({ purchases: [pending({ paymentUrl: 'https://www.infakt.pl/pay/x' })] })}
+        billing={billing({
+          purchases: [
+            pending({ paymentUrl: 'https://www.infakt.pl/pay/x', invoiceNumber: '3/11/2026' }),
+          ],
+        })}
       />
     );
+    expect(screen.getByTestId('family-open-purchase')).toHaveTextContent('Invoice 3/11/2026');
     const link = screen.getByRole('link', { name: 'Pay' });
     expect(link).toHaveAttribute('href', 'https://www.infakt.pl/pay/x');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');

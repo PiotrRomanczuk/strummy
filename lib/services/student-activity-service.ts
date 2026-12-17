@@ -14,6 +14,7 @@
 // profiles — every query silently returned 0 rows and the whole
 // automatic status update was a no-op. Callers are cron routes only
 // (app/api/cron/dispatcher, app/api/cron/update-student-status).
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import type { Database } from '@/types/database.types';

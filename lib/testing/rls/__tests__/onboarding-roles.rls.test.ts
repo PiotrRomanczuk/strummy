@@ -205,5 +205,52 @@ describeIfRls('onboarding — roles and invite credentials on the real database'
       // A student asking learns nothing, even about themselves.
       expect(await claimed(await signInAs(withPassword.email, withPassword.password))).toEqual([]);
     });
+
+    // #3761: GoTrue stores a password hash when the invite link is verified,
+    // so only the invite's password_pending flag tells an abandoned claim apart.
+    it('ignores an opened invite until the student chooses a password', async () => {
+      const teacher = await account('rpc-t2', { is_teacher: true });
+      const email = `rls-onb-rpc-open-${token}@guitarcrm.local`;
+      const link = await service.auth.admin.generateLink({
+        type: 'invite',
+        email,
+        options: { data: { password_pending: true } },
+      });
+      if (link.error || !link.data.user) throw new Error(`invite failed: ${link.error?.message}`);
+      userIds.push(link.data.user.id);
+      const { data: profile } = await service
+        .from('profiles')
+        .update({ is_student: true, is_development: false })
+        .eq('user_id', link.data.user.id)
+        .select('id')
+        .single();
+      if (!profile) throw new Error('profile failed');
+
+      const env = readRlsEnv()!;
+      const { createClient } = await import('@supabase/supabase-js');
+      const invitee = createClient(env.supabaseUrl, env.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const verified = await invitee.auth.verifyOtp({
+        token_hash: link.data.properties.hashed_token,
+        type: 'invite',
+      });
+      expect(verified.error).toBeNull();
+
+      const teacherClient = await signInAs(teacher.email, teacher.password);
+      const claimed = async () => {
+        const res = await teacherClient.rpc('profiles_signed_in', { p_profile_ids: [profile.id] });
+        expect(res.error).toBeNull();
+        return (res.data ?? []).length;
+      };
+      expect(await claimed()).toBe(0);
+
+      const set = await invitee.auth.updateUser({
+        password: ['Rls', String(Date.now()), 'Aa1!'].join('-'),
+        data: { password_pending: false },
+      });
+      expect(set.error).toBeNull();
+      expect(await claimed()).toBe(1);
+    });
   });
 });

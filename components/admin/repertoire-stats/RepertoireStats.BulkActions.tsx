@@ -21,15 +21,21 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
   const router = useRouter();
   const [confirming, setConfirming] = useState<Kind | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const run = (kind: Kind) =>
     startSaving(async () => {
+      setMessage(null);
+      setFailure(null);
       const result =
         kind === 'fill'
           ? await fillAllFromRecording()
           : await acceptConfidentSuggestions({ minConfidence: CONFIDENT });
       setConfirming(null);
-      if (!result.ok) return setMessage(t('error'));
+      if (!result.ok) {
+        const key = t.has(`error.${result.error}`) ? result.error : 'save-failed';
+        return setFailure(t(`error.${key}`));
+      }
       const summary =
         'filled' in result
           ? t('filled', { count: result.filled })
@@ -39,7 +45,7 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
       );
       router.refresh();
     });
-  if (fillValues === 0 && confidentAi === 0 && !message) return null;
+  if (fillValues === 0 && confidentAi === 0 && !message && !failure) return null;
   const actions: { kind: Kind; count: number; icon: typeof PenLine }[] = [
     { kind: 'fill', count: fillValues, icon: PenLine },
     { kind: 'ai', count: confidentAi, icon: Sparkles },
@@ -65,7 +71,7 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
                 disabled={isSaving}
                 className={`${BUTTON} border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]`}
               >
-                {t('save')}
+                {isSaving ? t('saving') : t('save')}
               </button>
               <button
                 type="button"
@@ -89,8 +95,13 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
           )
         )}
       {message && (
-        <span role="status" className="text-[13px] text-[var(--ink-3)]">
+        <span role="status" className="text-[13px] text-[var(--success)]">
           {message}
+        </span>
+      )}
+      {failure && (
+        <span role="alert" className="text-[13px] text-[var(--danger)]">
+          {failure}
         </span>
       )}
     </div>

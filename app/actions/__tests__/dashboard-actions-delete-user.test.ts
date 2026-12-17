@@ -16,25 +16,23 @@
 
 import { deleteUser } from '../../dashboard/actions';
 
-const mockGetUser = jest.fn();
-const mockEq = jest.fn();
-const mockSingle = jest.fn();
-
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() =>
-    Promise.resolve({
-      auth: { getUser: () => mockGetUser() },
-      from: () => ({
-        select: () => ({
-          eq: (field: string, value: string) => {
-            mockEq(field, value);
-            return { single: () => mockSingle() };
-          },
-        }),
-      }),
-    })
-  ),
+// The caller comes from the action gate (lib/auth/action-auth.ts), which reads
+// the session and profile (by `user_id`) through getUserWithRolesSSR.
+const mockSession = jest.fn();
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: () => mockSession(),
 }));
+
+const session = (overrides: Record<string, unknown> = {}) => ({
+  user: { id: ADMIN_AUTH_ID },
+  profileId: ADMIN_PROFILE_ID,
+  isAdmin: true,
+  isTeacher: false,
+  isStudent: false,
+  isParent: false,
+  isDevelopment: false,
+  ...overrides,
+});
 
 const mockAdminUpdateEq = jest.fn();
 const mockAdminUpdate = jest.fn(() => ({ eq: mockAdminUpdateEq }));
@@ -66,15 +64,14 @@ jest.mock('@/lib/supabase/admin', () => ({
 }));
 
 const ADMIN_AUTH_ID = 'auth-admin-1';
-const ADMIN_PROFILE_ID = 'profile-admin-1';
-const TARGET_PROFILE_ID = 'profile-target-1';
+const ADMIN_PROFILE_ID = 'a0000000-1111-4111-8111-000000000001';
+const TARGET_PROFILE_ID = 'a0000000-2222-4222-8222-000000000002';
 const TARGET_AUTH_ID = 'auth-target-1';
 
 describe('deleteUser - Authorization & Self-Protection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGetUser.mockResolvedValue({ data: { user: { id: ADMIN_AUTH_ID } } });
-    mockSingle.mockResolvedValue({ data: { id: ADMIN_PROFILE_ID, is_admin: true } });
+    mockSession.mockResolvedValue(session());
     mockAdminUpdateEq.mockResolvedValue({ error: null });
     mockGetUserById.mockResolvedValue({ data: { user: { id: TARGET_AUTH_ID } } });
     mockUpdateUserById.mockResolvedValue({ error: null });
@@ -82,17 +79,19 @@ describe('deleteUser - Authorization & Self-Protection', () => {
   });
 
   it('rejects unauthenticated callers', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } });
+    mockSession.mockResolvedValue(session({ user: null, profileId: '', isAdmin: false }));
     await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow('Unauthorized');
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
   });
 
-  it("resolves the caller's own admin flag by user_id, not id", async () => {
-    await deleteUser(TARGET_PROFILE_ID);
-    expect(mockEq).toHaveBeenCalledWith('user_id', ADMIN_AUTH_ID);
+  it('rejects a session whose account has no profile', async () => {
+    mockSession.mockResolvedValue(session({ profileId: '', isAdmin: false }));
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow('Unauthorized');
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects a non-admin caller', async () => {
-    mockSingle.mockResolvedValue({ data: { id: ADMIN_PROFILE_ID, is_admin: false } });
+    mockSession.mockResolvedValue(session({ isAdmin: false, isTeacher: true }));
     await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(
       'Unauthorized: Admin access required'
     );
@@ -129,10 +128,7 @@ describe('deleteUser - Authorization & Self-Protection', () => {
       TARGET_AUTH_ID,
       expect.objectContaining({ ban_duration: expect.any(String) })
     );
-    expect(mockUpdateUserById).not.toHaveBeenCalledWith(
-      TARGET_PROFILE_ID,
-      expect.anything()
-    );
+    expect(mockUpdateUserById).not.toHaveBeenCalledWith(TARGET_PROFILE_ID, expect.anything());
   });
 
   it('skips the ban for a shadow profile with no auth account, without reporting failure', async () => {

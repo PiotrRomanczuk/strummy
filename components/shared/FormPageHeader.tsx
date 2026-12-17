@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -21,6 +22,8 @@ type Props = {
   onSubmitClick?: () => void;
   /** data-testid for the primary submit button. */
   submitTestId?: string;
+  /** Set false when the page carries its own phone submit (a bar at the bottom). */
+  showSubmitOnPhone?: boolean;
 };
 
 /** The one gold-italic word in a form title ("Schedule a *lesson*."). */
@@ -48,18 +51,21 @@ const CANCEL_CLASS =
 const SUBMIT_CLASS =
   'flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--ink)] px-4 text-[17px] font-medium text-[var(--paper)] disabled:cursor-wait disabled:opacity-70 md:min-h-0 md:py-2 md:text-[13px] max-md:ml-auto';
 
-const Breadcrumb = ({ href, label, current }: Record<'href' | 'label' | 'current', string>) => (
-  <nav
-    aria-label="Breadcrumb"
-    className="mb-3.5 hidden items-center gap-2 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)] md:flex"
-  >
-    <Link href={href} className="text-inherit no-underline">
-      {label}
-    </Link>
-    <ChevronRight size={11} strokeWidth={1.6} aria-hidden="true" />
-    <span className="text-[var(--ink-2)]">{current}</span>
-  </nav>
-);
+const Breadcrumb = ({ href, label, current }: Record<'href' | 'label' | 'current', string>) => {
+  const tA11y = useTranslations('A11y');
+  return (
+    <nav
+      aria-label={tA11y('breadcrumb')}
+      className="mb-3.5 hidden items-center gap-2 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)] md:flex"
+    >
+      <Link href={href} className="text-inherit no-underline">
+        {label}
+      </Link>
+      <ChevronRight size={11} strokeWidth={1.6} aria-hidden="true" />
+      <span className="text-[var(--ink-2)]">{current}</span>
+    </nav>
+  );
+};
 
 /**
  * Form header. Desktop: breadcrumb, title, Cancel + submit on the right.
@@ -83,7 +89,9 @@ export const FormPageHeader = (props: Props) => (
           disabled={props.isSaving}
           onClick={props.onSubmitClick}
           data-testid={props.submitTestId}
-          className={SUBMIT_CLASS}
+          className={
+            props.showSubmitOnPhone === false ? `${SUBMIT_CLASS} max-md:hidden` : SUBMIT_CLASS
+          }
         >
           <Check size={13} strokeWidth={2} aria-hidden="true" />
           {props.submitLabel}

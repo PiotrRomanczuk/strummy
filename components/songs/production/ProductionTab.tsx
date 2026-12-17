@@ -1,8 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clapperboard, Send } from 'lucide-react';
+import { Card, CardHeader } from '../SongPrimitives';
 import RecordingList from './RecordingList';
 import PostList from './PostList';
 
@@ -14,29 +13,19 @@ export default function ProductionTab({ songId }: Props) {
   const t = useTranslations('Songs');
 
   return (
-    <div className="space-y-4">
-      <Card className="bg-card border-border/50 shadow-sm">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Clapperboard className="h-5 w-5 text-primary" />
-            {t('productionRecordingsHeading')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+    <div className="flex flex-col gap-5">
+      <Card>
+        <CardHeader eyebrow={t('tabProduction')} title={t('productionRecordingsHeading')} />
+        <div className="px-5 pb-5 md:px-6">
           <RecordingList songId={songId} />
-        </CardContent>
+        </div>
       </Card>
 
-      <Card className="bg-card border-border/50 shadow-sm">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Send className="h-5 w-5 text-primary" />
-            {t('productionContentPostsHeading')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Card>
+        <CardHeader eyebrow={t('tabProduction')} title={t('productionContentPostsHeading')} />
+        <div className="px-5 pb-5 md:px-6">
           <PostList songId={songId} />
-        </CardContent>
+        </div>
       </Card>
     </div>
   );

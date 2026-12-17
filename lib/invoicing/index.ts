@@ -1,6 +1,7 @@
 export { createInfaktClient, buildInfaktClient } from './infakt-client';
 export type { InfaktDeps, InfaktFactoryResult } from './infakt-client';
 export {
+  INFAKT_PAYMENT_METHODS,
   INFAKT_PRODUCTION_URL,
   INFAKT_SANDBOX_URL,
   infaktConfigSchema,

@@ -2,7 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 
 type Props = {
@@ -16,27 +23,28 @@ export const TemplatePicker = ({ templates, onApply, disabled }: Props) => {
   const t = useTranslations('Assignments');
   if (templates.length === 0) return null;
   return (
-    <div style={s.field}>
-      <label style={s.label} htmlFor="assignment-template">
+    <div className="mb-4 flex flex-col gap-1.5">
+      <Label variant="field" htmlFor="assignment-template">
         {t('templatePickerLabel')}
-      </label>
-      <select
-        id="assignment-template"
-        style={s.input}
-        defaultValue=""
+      </Label>
+      <Select
         disabled={disabled}
-        onChange={(e) => {
-          const selected = templates.find((x) => x.id === e.target.value);
+        onValueChange={(id) => {
+          const selected = templates.find((x) => x.id === id);
           if (selected) onApply(selected);
         }}
       >
-        <option value="">{t('templatePickerBlankOption')}</option>
-        {templates.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.title}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id="assignment-template" className="w-full">
+          <SelectValue placeholder={t('templatePickerBlankOption')} />
+        </SelectTrigger>
+        <SelectContent>
+          {templates.map((tpl) => (
+            <SelectItem key={tpl.id} value={tpl.id}>
+              {tpl.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 };

@@ -32,4 +32,8 @@ _2026-12-07._ Gates `migration-rls` (and its sibling `migration-definer`) read n
 - **Opt-outs** are `--` comments: `-- rls-gate: skip-table <name> <reason>` for one table, `-- rls-gate: skip <reason>` for the file. The reason is required. Comments are read from the top level of the file only: a table created inside a `DO` block is checked, but its opt-out has to be written outside the block.
 - Tests: `lib/testing/ci/migration-rls.gate.unit.test.ts` (fixtures from `lib/testing/ci/gate-fixture.ts`).
 
+## UI gates
+
+_2026-12-09._ `ui-raw-element`, `ui-list-table`, `ui-page-title` and `ui-inline-style` hold the component contract of `docs/DESIGN_SYSTEM.md` ("Component contract"): controls only from shadcn (`components/ui/`), lists only through `DataList`, page titles only through the shared headers, no static inline style. They read `.tsx` files in `app/` and `components/` (not `components/ui/`, tests, or files rendered by `next/og`); `gates/ui-scan.mjs` is their shared scanner, not a gate. Items are `<path>#<n>` per occurrence (`ui-list-table`: one per file). Tests: `lib/testing/ci/ui-gates.gate.unit.test.ts`.
+
 The pre-commit hook is `.husky/pre-commit` → `npx lint-staged` (config in `package.json`: eslint, prettier and related Jest tests for staged `.ts/.tsx`; prettier for the rest).

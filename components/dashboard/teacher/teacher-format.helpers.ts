@@ -62,3 +62,36 @@ export const minutesIntoDay = (iso: string): number => {
   const d = new Date(iso);
   return d.getHours() * 60 + d.getMinutes();
 };
+
+const DEFAULT_LESSON_MINUTES = 45;
+
+/** CANCELLED in the database, any casing; also the US spelling. */
+export const isCancelledStatus = (status: string): boolean => /^cancel+ed$/i.test(status.trim());
+
+type Timed = { status: string; scheduledAt: string; durationMinutes?: number | null };
+
+/** Day totals without cancelled lessons: a cancelled lesson is not teaching time. */
+export const summariseActiveLessons = (
+  lessons: Timed[]
+): { count: number; totalMinutes: number } => {
+  const active = lessons.filter((l) => !isCancelledStatus(l.status));
+  return {
+    count: active.length,
+    totalMinutes: active.reduce((sum, l) => sum + (l.durationMinutes ?? DEFAULT_LESSON_MINUTES), 0),
+  };
+};
+
+const isCompletedStatus = (status: string): boolean => /^completed$/i.test(status.trim());
+
+/**
+ * Index of the nearest lesson that has not started and is neither cancelled
+ * nor already marked completed (#3749: a lesson completed early still got
+ * "Prep"); -1 if none.
+ */
+export const nextLessonIndex = (lessons: Timed[], now: Date): number =>
+  lessons.findIndex(
+    (l) =>
+      !isCancelledStatus(l.status) &&
+      !isCompletedStatus(l.status) &&
+      new Date(l.scheduledAt).getTime() >= now.getTime()
+  );

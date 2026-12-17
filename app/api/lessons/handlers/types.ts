@@ -6,6 +6,8 @@ export interface LessonQueryParams {
   sortOrder?: 'asc' | 'desc';
   page?: number;
   limit?: number;
+  /** API-key callers: only lessons this profile teaches or takes (apiReadClient). */
+  ownerScope?: string | null;
 }
 
 export interface LessonError {
@@ -14,6 +16,8 @@ export interface LessonError {
 }
 
 export interface UserProfile {
+  /** `profiles.id` of the caller; the owner checks on one lesson need it. */
+  profileId?: string;
   isAdmin: boolean;
   isTeacher: boolean | null;
   isStudent: boolean | null;

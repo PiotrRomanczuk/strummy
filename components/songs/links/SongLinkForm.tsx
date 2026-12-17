@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isYoutubeVideoUrl, type NoRecordingKind } from '@/schemas/SongLinkSchema';
 
+import { useSongLinkNotify, type SongLinkNotice } from './SongLinkFeedback';
+
 type Props = {
   songId: string;
   songTitle: string;
@@ -16,14 +18,16 @@ type Props = {
 /** One row of the missing-links queue: paste the video link, or file the entry as having no recording. */
 export function SongLinkForm({ songId, songTitle }: Props) {
   const t = useTranslations('Songs');
+  const notify = useSongLinkNotify();
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const run = (action: () => ReturnType<typeof saveSongYoutubeLink>) =>
+  const run = (action: () => ReturnType<typeof saveSongYoutubeLink>, notice: SongLinkNotice) =>
     startTransition(async () => {
       const result = await action();
       setError(result.success ? null : t(result.error ?? 'linkSaveFailed'));
+      if (result.success) notify({ ...notice, undo: result.undo });
     });
 
   const save = () => {
@@ -32,25 +36,30 @@ export function SongLinkForm({ songId, songTitle }: Props) {
       setError(t('invalidYoutubeLink'));
       return;
     }
-    run(() => saveSongYoutubeLink(songId, trimmed));
+    run(() => saveSongYoutubeLink(songId, trimmed), { kind: 'linked', title: songTitle });
   };
 
-  const markAs = (kind: NoRecordingKind) => run(() => markSongWithoutRecording(songId, kind));
+  const markAs = (kind: NoRecordingKind) =>
+    run(() => markSongWithoutRecording(songId, kind), {
+      kind: 'filed',
+      title: songTitle,
+      category: kind,
+    });
 
   return (
     <form
-      className="flex w-full flex-col gap-2 sm:w-[420px]"
+      className="flex w-full flex-col gap-2 sm:w-[400px]"
       onSubmit={(event) => {
         event.preventDefault();
         save();
       }}
     >
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           type="url"
           inputMode="url"
           value={url}
-          placeholder="https://www.youtube.com/watch?v=…"
+          placeholder={t('songLinks.placeholder')}
           aria-label={t('linkInputLabel', { title: songTitle })}
           aria-invalid={Boolean(error)}
           disabled={isPending}
@@ -62,16 +71,21 @@ export function SongLinkForm({ songId, songTitle }: Props) {
             if (url.trim() && !isYoutubeVideoUrl(url.trim())) setError(t('invalidYoutubeLink'));
           }}
         />
-        <Button type="submit" disabled={isPending || !url.trim()}>
+        <Button
+          type="submit"
+          className="w-full sm:w-auto"
+          loading={isPending}
+          disabled={!url.trim()}
+        >
           {isPending ? t('linkSaving') : t('linkSave')}
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-[12px] text-red-600 dark:text-red-400">
+        <p role="alert" className="text-[12px] text-[var(--danger)]">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-3)]">
+      <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-4)]">
         <span>{t('linkNoRecording')}</span>
         <Button
           type="button"
@@ -80,7 +94,7 @@ export function SongLinkForm({ songId, songTitle }: Props) {
           disabled={isPending}
           onClick={() => markAs('exercise')}
         >
-          {t('linkMarkExercise')}
+          {t('songLinks.markExercise')}
         </Button>
         <Button
           type="button"

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+// Shared pieces now translate their aria-labels (#3756).
+import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import '@testing-library/jest-dom';
 
 import FormAlert from './FormAlert';

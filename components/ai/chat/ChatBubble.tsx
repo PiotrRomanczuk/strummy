@@ -1,143 +1,100 @@
 'use client';
 
-import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import { normalizeNewlines } from '@/components/ai/ai-generation.helpers';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { submitAIFeedback } from '@/app/actions/ai-feedback';
-import { logger } from '@/lib/logger';
+import { CopyReplyButton, FeedbackButtons } from './ChatBubble.Actions';
 import type { ChatMessage } from './ai-chat.types';
 
 interface ChatBubbleProps {
   message: ChatMessage;
   isStreaming?: boolean;
+  /** Resends the last user message; shown on error bubbles only. */
+  onRetry?: () => void;
 }
 
-/** AIA-2: thumbs up/down writing ai_messages.is_helpful. Only rendered once
- * the message has a persisted id (set after streaming completes). */
-function FeedbackButtons({ messageId }: { messageId: string }) {
-  const t = useTranslations('AI');
-  const [submitted, setSubmitted] = useState<boolean | null>(null);
-  const [isPending, setIsPending] = useState(false);
-
-  const handleFeedback = async (isHelpful: boolean) => {
-    if (isPending || submitted !== null) return;
-    setIsPending(true);
-    try {
-      const result = await submitAIFeedback(messageId, isHelpful);
-      if (result.success) setSubmitted(isHelpful);
-    } catch (err) {
-      logger.error('[ChatBubble] submitAIFeedback error:', err);
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  if (submitted !== null) {
-    return (
-      <span className="text-[11px] text-muted-foreground px-1" data-testid="ai-feedback-thanks">
-        {t('chatBubbleFeedbackThanks')}
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-1 px-1" data-testid="ai-feedback-buttons">
-      <button
-        type="button"
-        aria-label={t('chatBubbleFeedbackHelpfulAriaLabel')}
-        onClick={() => handleFeedback(true)}
-        disabled={isPending}
-        className="p-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"
-      >
-        <ThumbsUp className="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
-        aria-label={t('chatBubbleFeedbackNotHelpfulAriaLabel')}
-        onClick={() => handleFeedback(false)}
-        disabled={isPending}
-        className="p-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"
-      >
-        <ThumbsDown className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  );
-}
+const TYPING_DELAYS = [
+  '[animation-delay:0ms]',
+  '[animation-delay:150ms]',
+  '[animation-delay:300ms]',
+];
 
 function TypingIndicator() {
   return (
-    <div className="flex items-center gap-1.5 px-2 py-1">
-      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:0ms]" />
-      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:150ms]" />
-      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:300ms]" />
+    <div className="flex items-center gap-1.5 px-1 py-1" aria-hidden="true">
+      {TYPING_DELAYS.map((delay) => (
+        <span
+          key={delay}
+          className={cn('size-1.5 animate-bounce rounded-full bg-[var(--ink-4)]', delay)}
+        />
+      ))}
     </div>
   );
 }
 
-export function ChatBubble({ message, isStreaming = false }: ChatBubbleProps) {
+const MARKDOWN_CLASSES =
+  'prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-p:leading-relaxed prose-li:my-0.5 prose-headings:text-sm prose-headings:font-semibold prose-strong:font-semibold';
+
+export function ChatBubble({ message, isStreaming = false, onRetry }: ChatBubbleProps) {
   const t = useTranslations('AI');
   const format = useFormatter();
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
   const isAssistant = message.role === 'assistant';
-  const isEmpty = !message.content.trim();
   const isError = Boolean(message.isError);
+  const isEmpty = !message.content.trim();
+  const canReact = isAssistant && !isStreaming && !isError && !isEmpty;
 
   return (
-    <div className={cn('flex flex-col gap-1', isUser ? 'items-end ml-12' : 'items-start mr-6')}>
-      <div
-        className={cn(
-          'p-4 shadow-sm max-w-full',
-          isUser && 'bg-muted/80 text-foreground rounded-2xl rounded-tr-none',
-          isAssistant && 'bg-card text-foreground rounded-2xl rounded-tl-none shadow-lg',
-          isSystem && 'bg-primary/5 text-foreground border border-primary/20 rounded-2xl',
-          isError && 'border border-destructive/30 bg-destructive/5'
-        )}
-        data-testid={isError ? 'ai-message-error' : undefined}
-      >
-        {isAssistant && (
-          <div className="flex items-center gap-1.5 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-semibold text-primary">
-              {t('chatBubbleAssistantLabel')}
-            </span>
-          </div>
-        )}
+    <div
+      className={cn(
+        'max-w-[88%] rounded-[14px] border px-3.5 py-2.5 text-[14px] leading-relaxed md:max-w-[78%]',
+        isUser && 'ml-auto border-transparent bg-[var(--ink)] text-[var(--paper)]',
+        isAssistant && 'border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]',
+        isSystem && 'max-w-full border-transparent bg-[var(--gold-tint)] text-[var(--ink)]',
+        isError && 'border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))]'
+      )}
+      data-testid={isError ? 'ai-message-error' : undefined}
+    >
+      {isAssistant && (
+        <div className="mb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-4)]">
+          {t('chatBubbleAssistantLabel')}
+        </div>
+      )}
 
-        {isEmpty && isStreaming ? (
-          <TypingIndicator />
-        ) : (
-          <p
-            className={cn(
-              'text-sm leading-relaxed whitespace-pre-wrap',
-              isError && 'text-destructive'
-            )}
+      {isEmpty && isStreaming && <TypingIndicator />}
+      {!isEmpty && isAssistant && !isError && (
+        <div className={MARKDOWN_CLASSES}>
+          <ReactMarkdown>{normalizeNewlines(message.content)}</ReactMarkdown>
+        </div>
+      )}
+      {!isEmpty && (!isAssistant || isError) && (
+        <p className="whitespace-pre-wrap">{message.content}</p>
+      )}
+
+      {isError && onRetry && (
+        <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
+          {t('streamingRetryButton')}
+        </Button>
+      )}
+
+      {!isSystem && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span
+            className={cn('font-mono text-[12px]', isUser ? 'opacity-60' : 'text-[var(--ink-4)]')}
           >
-            {message.content}
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        {/* The welcome bubble is the only message present during SSR, and its
-            timestamp is `new Date()` from the useState initializer — which runs
-            once on the server and again on the client, in a different time
-            zone. That mismatch threw React #418 on every visit to the chat.
-            A static greeting has no meaningful clock time, so it shows none;
-            real messages are only ever created client-side. */}
-        {!isSystem && (
-          <span className="text-[11px] text-muted-foreground px-1">
-            {format.dateTime(message.timestamp, {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            {format.dateTime(message.timestamp, { hour: '2-digit', minute: '2-digit' })}
           </span>
-        )}
-        {isAssistant && !isStreaming && !isError && message.id && (
-          <FeedbackButtons messageId={message.id} />
-        )}
-      </div>
+          {canReact && (
+            <span className="ml-auto flex flex-wrap items-center gap-1">
+              {message.id && <FeedbackButtons messageId={message.id} />}
+              <CopyReplyButton text={message.content} />
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

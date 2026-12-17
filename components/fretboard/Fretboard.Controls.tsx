@@ -14,37 +14,20 @@ const RailHeading = () => {
   const t = useTranslations('Fretboard');
   return (
     <div>
-      <div
-        style={{
-          color: 'var(--ink-4)',
-          fontSize: 11,
-          textTransform: 'uppercase',
-          letterSpacing: '.16em',
-          fontFamily: 'var(--mono)',
-        }}
-      >
+      <div className="font-[family-name:var(--mono)] text-[11px] tracking-[.16em] text-[var(--ink-4)] uppercase">
         {t('railEyebrow')}
       </div>
-      <h2
-        style={{
-          fontFamily: 'var(--serif)',
-          fontWeight: 500,
-          fontSize: 24,
-          letterSpacing: '-0.02em',
-          lineHeight: 1.05,
-          margin: '4px 0 2px',
-        }}
-      >
+      <h2 className="mt-1 mb-0.5 font-[family-name:var(--serif)] text-2xl leading-[1.05] font-medium tracking-[-0.02em]">
         {t('railTitle')}
       </h2>
-      <div style={{ fontSize: 11, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}>
+      <div className="font-[family-name:var(--mono)] text-[11px] text-[var(--ink-4)]">
         {t('tuning')}
       </div>
     </div>
   );
 };
 
-const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
+export const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   return (
     <>
@@ -79,10 +62,7 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
   const modes = MODE_VALUES.map((value) => ({ value, label: t(`mode.${value}`) }));
 
   return (
-    <aside
-      data-testid="fb-controls"
-      style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}
-    >
+    <aside data-testid="fb-controls" className="flex min-w-0 flex-col gap-[18px]">
       <RailHeading />
 
       <Group label={t('mode.label')}>
@@ -95,15 +75,12 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
         />
       </Group>
 
-      {/* Stays visible on a phone when the rest of the rail is folded away. */}
-      <div className="ui-fb-keygroup">
-        <KeyGrid
-          fbKey={fb.key}
-          setKey={fb.setKey}
-          useFlats={fb.useFlats}
-          setUseFlats={fb.setUseFlats}
-        />
-      </div>
+      <KeyGrid
+        fbKey={fb.key}
+        setKey={fb.setKey}
+        useFlats={fb.useFlats}
+        setUseFlats={fb.setUseFlats}
+      />
 
       {fb.mode === 'scale' && <ScaleSelector value={fb.scaleKey} onChange={fb.setScaleKey} />}
       {fb.mode === 'chord' && (
@@ -137,19 +114,7 @@ export const FretboardControls = ({ fb }: { fb: FretboardExplorerApi }) => {
       <Link
         href={fb.links.quiz}
         data-testid="fb-quiz-link"
-        style={{
-          padding: '10px 12px',
-          border: '1px dashed var(--gold-dim)',
-          background: 'var(--gold-tint)',
-          borderRadius: 8,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          color: 'var(--gold-2)',
-          fontSize: 12,
-          fontWeight: 500,
-          textDecoration: 'none',
-        }}
+        className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--gold-dim)] bg-[var(--gold-tint)] px-3 py-2.5 text-xs font-medium text-[var(--gold-2)] no-underline"
       >
         <Sparkles size={13} />
         {t('quiz')}

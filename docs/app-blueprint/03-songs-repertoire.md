@@ -146,10 +146,8 @@ reload lands exactly where the user was.
 | `search`   | Title/author search                     | empty        |
 | `sort`     | Sort key **and** direction in one value | `newest`     |
 | `page`     | 1-based                                 | page 1       |
-| `selected` | Song open in the panel                  | panel closed |
 
-Every link in the list — chips, tabs, sortable headers, pagination, rows, the
-panel's close button — is built by the single `buildHref` in
+Every list link — chips, tabs, sortable headers, pagination — is built by the single `buildHref` in
 `components/songs/songs-list.helpers.ts`. Nothing concatenates a query string
 itself.
 
@@ -179,15 +177,12 @@ _alongside_ them; the Added column reuses `oldest`/`newest` as its own pair.
 `aria-disabled` rather than removed so the control does not jump. No numbered
 page links.
 
-**Clicking a row** sets `?selected=<id>` and opens the slide-in panel — it does
-**not** navigate to `/dashboard/songs/[id]`. The list keeps its scroll position,
-filters and page. Clicking the open row closes it; "Open full page" reaches the
-detail route; the close control clears only `selected`. The selected row is
-tinted with an inset accent bar and carries `aria-current`.
+**Clicking a row** opens `/dashboard/songs/[id]`; Back returns to the same
+filters and page. (A slide-in panel at `?selected=<id>` did this until
+2026-12-16; old links redirect to the song page.)
 
 Changing a filter resets to page 1 — page 7 of a new result set is usually empty
-and reads as "no results". Opening or closing the panel does **not** reset it:
-the list underneath is unchanged, so the rows must not shift.
+and reads as "no results".
 
 **The row is not a `<Link>` wrapping its cells.** It is a grid of cells with one
 _empty_ stretched link behind them, carrying only `aria-label={title}`; cells

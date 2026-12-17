@@ -249,3 +249,53 @@ describe('DataList layout options', () => {
     expect(container.querySelector('.ui-row')).toHaveStyle({ paddingTop: '10px' });
   });
 });
+
+describe('DataListRow mobileHref', () => {
+  it('adds a phone-only link and hides the desktop one below md', () => {
+    render(
+      <DataListRow template={TEMPLATE} href="/a?selected=1" mobileHref="/a/1" label="Row">
+        <DataListTitle>Blackbird</DataListTitle>
+      </DataListRow>
+    );
+    const [desktop, phone] = screen.getAllByRole('link', { name: 'Row' });
+    expect(desktop).toHaveAttribute('href', '/a?selected=1');
+    expect(desktop).toHaveClass('max-md:hidden');
+    expect(phone).toHaveAttribute('href', '/a/1');
+    expect(phone).toHaveClass('md:hidden');
+  });
+});
+
+describe('DataList header with a client-side sort', () => {
+  it('renders a button, not a link, and calls onSort', () => {
+    const onSort = jest.fn();
+    render(
+      <DataList
+        columns={[{ label: 'Date', sort: { direction: 'desc', onSort } }, { label: 'Author' }]}
+        template={TEMPLATE}
+      >
+        <DataListRow template={TEMPLATE}>
+          <DataListTitle>Blackbird</DataListTitle>
+        </DataListRow>
+      </DataList>
+    );
+
+    const heading = screen.getByRole('button', { name: /Date/ });
+    expect(heading).toHaveTextContent('↓');
+    expect(screen.queryByRole('link', { name: /Date/ })).not.toBeInTheDocument();
+    heading.click();
+    expect(onSort).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DataListTitle', () => {
+  it('cuts to one line by default and wraps when asked (#3753)', () => {
+    render(
+      <>
+        <DataListTitle>Short</DataListTitle>
+        <DataListTitle isWrapped>A package name long enough to matter</DataListTitle>
+      </>
+    );
+    expect(screen.getByText('Short')).toHaveClass('truncate');
+    expect(screen.getByText('A package name long enough to matter')).not.toHaveClass('truncate');
+  });
+});

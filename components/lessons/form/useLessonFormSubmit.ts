@@ -7,6 +7,7 @@ import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edi
 import type { LessonFormValues } from '@/app/actions/lesson-edit';
 import type { LessonFormat } from '@/schemas/LessonSchema';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
+import { useLessonErrorText } from './useLessonErrorText';
 
 type SubmitArgs = {
   mode: 'create' | 'edit';
@@ -48,6 +49,7 @@ export function useLessonFormSubmit({
 }: SubmitArgs) {
   const router = useRouter();
   const t = useTranslations('Lessons');
+  const errorText = useLessonErrorText();
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -105,7 +107,7 @@ export function useLessonFormSubmit({
         setIsSaving(false);
 
         if ('error' in recurringResult) {
-          setError(recurringResult.error);
+          setError(errorText(recurringResult.error));
           return;
         }
         router.push('/dashboard/lessons');
@@ -120,7 +122,7 @@ export function useLessonFormSubmit({
       setIsSaving(false);
 
       if ('error' in result) {
-        setError(result.error);
+        setError(errorText(result.error));
         return;
       }
       router.push(`/dashboard/lessons/${result.lessonId}`);
@@ -144,6 +146,7 @@ export function useLessonFormSubmit({
       repeatWeekly,
       repeatWeeks,
       t,
+      errorText,
     ]
   );
 
