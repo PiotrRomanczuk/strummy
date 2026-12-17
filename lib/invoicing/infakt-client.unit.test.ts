@@ -214,6 +214,15 @@ describe('createPaymentLink, markPaid', () => {
     });
   });
 
+  it('turns the quick payment link off', async () => {
+    const { client, calls } = clientWith([{ status: 204 }]);
+    expect(await client.deletePaymentLink(1001)).toEqual({ ok: true, value: null });
+    expect(calls[0]).toMatchObject({
+      method: 'DELETE',
+      url: `${INFAKT_SANDBOX_URL}/invoices/1001/quick_payments.json`,
+    });
+  });
+
   it('marks paid on an empty 204', async () => {
     const { client, calls } = clientWith([{ status: 204 }]);
     expect(await client.markPaid(documentFixture.uuid)).toEqual({ ok: true, value: null });

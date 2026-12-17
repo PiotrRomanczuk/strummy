@@ -87,6 +87,11 @@ export function buildInfaktClient(config: InfaktConfig, deps: InfaktDeps = {}): 
       return thenParse(result, parsePaymentLink);
     },
 
+    async deletePaymentLink(ref) {
+      const result = await http.request('DELETE', documentPath(ref, '/quick_payments'));
+      return result.ok ? { ok: true, value: null } : result;
+    },
+
     async markPaid(ref, paidDate) {
       // The body is required by the API even when empty.
       const body = paidDate ? { paid_date: paidDate } : {};

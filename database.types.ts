@@ -6457,6 +6457,7 @@ export type Database = {
         Returns: undefined
       }
       current_profile_id: { Args: never; Returns: string }
+      current_user_has_credential: { Args: never; Returns: boolean }
       current_user_roles: {
         Args: never
         Returns: {
@@ -6595,6 +6596,19 @@ export type Database = {
           p_teacher_message?: string
         }
         Returns: string
+      }
+      settle_package_purchase: {
+        Args: {
+          p_actor_id?: string
+          p_method: string
+          p_paid_at: string
+          p_purchase_id: string
+          p_teacher_id?: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }

@@ -85,7 +85,9 @@ export async function issuePurchaseDocument(
   const fields = {
     infakt_invoice_id: String(issued.value.id),
     invoice_number: issued.value.number,
-    invoice_status: 'issued',
+    // `pending` until the sync has done every step after it: if this run dies now,
+    // the daily sync finds the sale. With a document id it is never issued again.
+    invoice_status: 'pending',
     invoice_error: null,
   };
   const { error } = await admin.from('package_purchases').update(fields).eq('id', purchase.id);

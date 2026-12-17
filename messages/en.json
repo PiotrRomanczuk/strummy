@@ -4705,6 +4705,7 @@
     "invoiceNumber": "Invoice {number}",
     "invoicePayLink": "Payment link",
     "invoiceNoLink": "no payment link",
+    "invoiceLeftInInfakt": "The invoice is still in inFakt: delete it there or issue a correction.",
     "invoiceRetry": "Retry",
     "invoiceError": {
       "missing_buyer": "Invoice details are missing — fill in the “Invoice details” card.",
