@@ -80,6 +80,7 @@ const config: Config = {
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
   ],
@@ -142,6 +143,13 @@ const config: Config = {
       statements: 94,
     },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    // #3995: the uncovered rest is the throw for a failed call.
+    './lib/cron/audit-partitions.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
     './lib/services/assignments-list-db.ts': {
