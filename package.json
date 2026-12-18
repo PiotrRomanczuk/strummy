@@ -118,7 +118,7 @@
     "driver.js": "^1.14.0",
     "exceljs": "^4.4.0",
     "framer-motion": "^15.0.2",
-    "googleapis": "^189.0.0",
+    "googleapis": "^191.0.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.89.0",
