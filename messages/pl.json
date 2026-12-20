@@ -2607,7 +2607,15 @@
     "accessManagerNoStudents": "Wszyscy uczniowie mają już dostęp.",
     "accessManagerGranted": "Nadano dostęp: {name}.",
     "accessManagerRevoked": "Odebrano dostęp: {name}.",
-    "accessManagerError": "Nie udało się zmienić dostępu."
+    "accessManagerError": "Nie udało się zmienić dostępu.",
+    "blockBarsKey": "Tonacja",
+    "blockBarsBar": "Takt {number}",
+    "blockStrumLabel": "Bicie: {pattern}",
+    "blockStrumDown": "dół",
+    "blockStrumUp": "góra",
+    "blockStrumAnd": "i",
+    "blockCheckTitle": "Sprawdź się",
+    "blockCheckReveal": "Pokaż odpowiedź"
   },
   "Skills": {
     "quizTitle": "Quiz akordów",

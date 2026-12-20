@@ -1,6 +1,6 @@
 import type { Element } from 'hast';
 
-import { chapterShowsScale, fretboardQuery } from './chapter-content.helpers';
+import { blockSource, chapterShowsScale, fretboardQuery } from './chapter-content.helpers';
 
 const pre = (lang: string | null, text: string): Element => ({
   type: 'element',
@@ -59,5 +59,19 @@ describe('chapterShowsScale', () => {
   it('ignores the scale named outside a board block', () => {
     expect(chapterShowsScale('Link: /dashboard/fretboard?scale=major', 'major')).toBe(false);
     expect(chapterShowsScale(chapter('?key=C&scale=major'), '')).toBe(false);
+  });
+});
+
+describe('blockSource', () => {
+  it('gives the language tag and the text of a fenced block', () => {
+    expect(blockSource(pre('bars', 'I IV V\n'))).toEqual({ language: 'bars', text: 'I IV V\n' });
+    expect(blockSource(pre(null, 'e|---0---|'))).toEqual({ language: null, text: 'e|---0---|' });
+  });
+
+  it('is null for a pre without code', () => {
+    expect(blockSource(undefined)).toBeNull();
+    expect(
+      blockSource({ type: 'element', tagName: 'pre', properties: {}, children: [] })
+    ).toBeNull();
   });
 });

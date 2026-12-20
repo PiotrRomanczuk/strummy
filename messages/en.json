@@ -2607,7 +2607,15 @@
     "accessManagerNoStudents": "Every student already has access.",
     "accessManagerGranted": "Access granted: {name}.",
     "accessManagerRevoked": "Access revoked: {name}.",
-    "accessManagerError": "Could not change access."
+    "accessManagerError": "Could not change access.",
+    "blockBarsKey": "Key",
+    "blockBarsBar": "Bar {number}",
+    "blockStrumLabel": "Strumming: {pattern}",
+    "blockStrumDown": "down",
+    "blockStrumUp": "up",
+    "blockStrumAnd": "&",
+    "blockCheckTitle": "Check yourself",
+    "blockCheckReveal": "Show the answer"
   },
   "Skills": {
     "quizTitle": "Chord Quiz",
