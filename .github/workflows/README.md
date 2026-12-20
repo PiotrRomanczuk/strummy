@@ -5,7 +5,7 @@ Nine workflow files: `ci.yml`, `e2e.yml`, `rls-hosted.yml` (the required
 check) run on PRs and on pushes to `main` (`ci.yml` also on
 `dev` and `test`); `deploy-db.yml` migrates each branch's own database
 after a push to `dev`, `test` or `main` (plus an hourly fallback on `main`);
-`e2e-test.yml` runs the suite against StrummyTest nightly (self-hosted `uwh`
+`e2e-test.yml` runs the suite against StrummyTest daily at 12:00 (self-hosted `uwh`
 runner, zero billed minutes); `nightly-e2e.yml` runs the full suite against dev,
 started by systemd timers on `uwh` (`scripts/ops/nightly-e2e/`); `review-gallery.yml` and `review-backend.yml`
 follow `test` (after their database migrates, and when the test → main PR opens).
@@ -190,7 +190,9 @@ baseline <last version already applied by hand>` on `uwh`.
 
 ## `e2e-test.yml` — the suite on `test`, against StrummyTest
 
-Nightly at 02:47 UTC and on dispatch (`gh workflow run e2e-test.yml` before a
+Daily at 12:00 Europe/Warsaw, dispatched by the `uwh` timer `strummy-e2e-test.timer`
+(`scripts/ops/nightly-e2e/`; GitHub ran the old 02:47 UTC cron 11–16 h late), and on
+dispatch (`gh workflow run e2e-test.yml --ref dev` before a
 test → main PR): checks out `test`, provisions `.env.local` with
 `scripts/test-stack/e2e-env.sh` (every Supabase name → StrummyTest, no
 production value), runs every spec on Desktop Chrome without fail-fast, and
