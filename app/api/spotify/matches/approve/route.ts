@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
+import { songFieldsFromMatch } from '@/app/api/spotify/spotify-match.helpers';
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  const supabase = await createTypedClient();
 
   // Check authentication
   const {
@@ -61,45 +62,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Match not found' }, { status: 404 });
     }
 
-    // Update the song with Spotify data
-    const updateData: {
-      spotify_link_url: string;
-      duration_ms: number;
-      release_year: number | null;
-      author?: string;
-      cover_image_url?: string;
-      updated_at: string;
-    } = {
-      spotify_link_url: match.spotify_url,
-      duration_ms: match.spotify_duration_ms,
-      release_year: match.spotify_release_date
-        ? parseInt(match.spotify_release_date.split('-')[0])
-        : null,
-      updated_at: new Date().toISOString(),
-    };
-
-    // Set author from Spotify artist
-    if (match.spotify_artist_name) {
-      updateData.author = match.spotify_artist_name;
-    }
-
-    if (match.spotify_cover_image_url) {
-      updateData.cover_image_url = match.spotify_cover_image_url;
-    }
-
-    const { error: updateError } = await supabase.from('songs').update(updateData).eq('id', songId);
+    // Update the song with the match's Spotify data; fields the match lacks stay as they are
+    const { error: updateError } = await supabase
+      .from('songs')
+      .update({ ...songFieldsFromMatch(match), updated_at: new Date().toISOString() })
+      .eq('id', songId);
 
     if (updateError) {
       throw updateError;
     }
 
     // Reject any previous approved match for the same song+track to avoid
-    // unique constraint violation on (song_id, spotify_track_id, status)
+    // unique constraint violation on (song_id, track_id, status)
     await supabase
       .from('spotify_matches')
       .update({ status: 'rejected', review_notes: 'Replaced by newer match approval' })
       .eq('song_id', songId)
-      .eq('spotify_track_id', match.spotify_track_id)
+      .eq('track_id', match.track_id)
       .eq('status', 'approved')
       .neq('id', matchId);
 

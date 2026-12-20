@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
+import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  const supabase = await createTypedClient();
 
   // Check authentication
   const {
@@ -43,7 +44,12 @@ export async function POST(request: Request) {
   const generateReport = url.searchParams.get('report') === 'true';
 
   // 1. Fetch songs
-  let queryBuilder = supabase.from('songs').select('id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at').is('deleted_at', null); // Only active songs
+  let queryBuilder = supabase
+    .from('songs')
+    .select(
+      'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at'
+    )
+    .is('deleted_at', null); // Only active songs
 
   if (!force) {
     // Prioritize songs missing Spotify data
@@ -164,16 +170,7 @@ export async function POST(request: Request) {
             // Store the match for manual review
             const { error: insertError } = await supabase.from('spotify_matches').insert({
               song_id: song.id,
-              spotify_track_id: track.id,
-              spotify_track_name: track.name,
-              spotify_artist_name: track.artists[0]?.name || 'Unknown',
-              spotify_album_name: track.album.name,
-              spotify_url: track.external_urls.spotify,
-              spotify_preview_url: track.preview_url || null,
-              spotify_cover_image_url: track.album.images?.[0]?.url || null,
-              spotify_duration_ms: track.duration_ms,
-              spotify_release_date: track.album.release_date,
-              spotify_popularity: track.popularity,
+              ...matchColumnsFromTrack(track),
               confidence_score: match.confidence,
               search_query: match.searchQuery || `${song.title} ${song.author}`,
               match_reason: match.reason || 'AI-powered fuzzy match',
@@ -221,7 +218,8 @@ export async function POST(request: Request) {
       const report = generateMatchReport(searchResults);
 
       // For now, just include summary in response
-      (results as Record<string, unknown>).report = report.split('\n').slice(0, 20).join('\n') + '\n... (truncated)';
+      (results as Record<string, unknown>).report =
+        report.split('\n').slice(0, 20).join('\n') + '\n... (truncated)';
     }
 
     return NextResponse.json(results);
