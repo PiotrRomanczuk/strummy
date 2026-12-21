@@ -92,8 +92,10 @@ user's naming (`H`, `B` in Polish).
 course's title, description and level and calls `theory-course-import.ts`, which writes them to
 `theoretical_courses` and `theoretical_lessons`. New rows are drafts unless `--publish` is given; a
 re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-scales-course.ts` (one
-course) and `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
-scales and arpeggios, blues, rock licks). Run with `--dry-run` first.
+course), `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
+scales and arpeggios, blues, rock licks) and `2026-12-theory-notebook-course.ts` (the course first
+written in the app and already published: importing it updates its eight chapters in place). Run
+with `--dry-run` first.
 
 **Interactivity review.** Every chapter is checked for what the student can play, hear or click
 instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,

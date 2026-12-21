@@ -60,6 +60,17 @@ Skrypt wypisuje adres bazy, pięć kursów i 24 rozdziały z dopiskiem <code>ins
 </table>
 <p>Jak sprawdzić ręcznie: usuń blok <code>```check</code> z dowolnego rozdziału i uruchom <code>npx jest scripts/backfill/__tests__/theory-lesson-courses</code> — test wymieni ten rozdział.</p>
 
+<h2>Dopisek: kurs „Podstawy gitary — z notatnika” w repo (2026-12-21)</h2>
+<p>Opublikowany kurs napisany w aplikacji ma teraz pliki rozdziałów w <code>scripts/backfill/theory-notebook-course/</code>. Tekst ośmiu rozdziałów jest bez zmian w treści; doszło 21 bloków: siedem z diagramami chwytów, dwa wzory bicia, schemat I–IV–V, trzy gryfy i pytanie sprawdzające w każdym rozdziale. Test obejmuje teraz 39 rozdziałów.</p>
+<table>
+<tr><th>Sprawdzenie</th><th>Wynik</th></tr>
+<tr><td>Import na sucho na lokalnej kopii</td><td class="ok">kurs istnieje, 8 × update, nic nie tworzy</td></tr>
+<tr><td>Import z zapisem</td><td class="ok">8 rozdziałów zaktualizowanych, kurs i rozdziały nadal opublikowane</td></tr>
+<tr><td>Rozdziały 1, 4 i 5 w przeglądarce</td><td class="ok">bloki narysowane, żadnego surowego <code>```</code>, 0 błędów strony</td></tr>
+</table>
+<p>Jak sprawdzić ręcznie: <code>npx tsx scripts/backfill/2026-12-theory-notebook-course.ts --owner &lt;e-mail&gt; --dry-run</code> ma wypisać „course exists” i osiem wierszy <code>update</code>. Wiersz <code>insert</code> oznacza, że tytuł rozdziału w bazie różni się od pliku i import dodałby duplikat.</p>
+<p>Uwaga: tytuł rozdziału widać na stronie dwa razy (nagłówek czytnika i pierwszy nagłówek treści). Tak było przed zmianą; treść nagłówka zostawiono.</p>
+
 <h2>Czego nie sprawdzono</h2>
 <ul>
 <li>Importu na wspólnej bazie deweloperskiej, testowej i produkcyjnej: serwer z tymi bazami był wyłączony. Import na każdą z nich uruchamia właściciel.</li>
