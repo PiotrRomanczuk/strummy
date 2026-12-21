@@ -439,6 +439,29 @@
     animation: landing-float 6s ease-in-out infinite;
   }
 
+  /* Entrances that run from the first paint: only a start state, so the element's own style is the end.
+     Text that is the page's largest paint starts above opacity 0 (--landing-enter-from), or the
+     browser counts it as painted only when its animation ends. */
+  @keyframes landing-enter {
+    from {
+      opacity: var(--landing-enter-from, 0);
+      translate: 0 var(--landing-enter-y, 24px);
+    }
+  }
+
+  @keyframes landing-underline {
+    from {
+      background-size: 0% 2px;
+    }
+  }
+
+  @keyframes landing-pop {
+    from {
+      opacity: 0;
+      scale: 0;
+    }
+  }
+
   @keyframes landing-string {
     0%,
     100% {
