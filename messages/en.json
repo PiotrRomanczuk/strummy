@@ -1631,7 +1631,7 @@
       }
     },
     "heroFloats": {
-      "chordCardMeta": "Today · 4:00p · Emma",
+      "chordCardMeta": "Today · 4:00p · Ewa",
       "chordCardTag": "Fingerpicking · 10 min",
       "masteredLabel": "mastered"
     },
@@ -1659,7 +1659,7 @@
     "howItWorks": {
       "kicker": "How it works",
       "headlinePrefix": "Three habits. ",
-      "headlineEmphasis": "Everything else is automatic.",
+      "headlineEmphasis": "Strummy remembers the rest.",
       "subheadline": "Strummy fits the way a serious guitarist already thinks — whether you teach or practice on your own. You play — it keeps the record.",
       "step1Title": "Add students & lessons",
       "step1Body": "Book lessons inside Strummy, or sync them straight from Google Calendar — both directions, automatically kept in step.",
@@ -1685,9 +1685,9 @@
       "time2": "2:10p",
       "time3": "4:00p",
       "time4": "9:30p",
-      "before0": "Dig through 6 WhatsApp threads to remember what Emma worked on last week.",
+      "before0": "Dig through 6 WhatsApp threads to remember what Ewa worked on last week.",
       "before1": "Email a parent a \"progress update\" you half-invent from memory.",
-      "before2": "Can't find the tab for \"Blackbird\" you promised Carlos three weeks ago.",
+      "before2": "Can't find the tab for \"Blackbird\" you promised Kuba three weeks ago.",
       "before3": "Lesson starts. First ten minutes: catching up on your own notes.",
       "before4": "Tonight's admin: copy assignments into a spreadsheet. Again.",
       "after0": "Open Strummy. See everyone you're teaching today, what they worked on, what broke.",
@@ -1703,7 +1703,7 @@
       "headlineSuffix": ".",
       "feature0Kicker": "Students",
       "feature0Title": "Every student, their whole journey.",
-      "feature0Body": "Profiles, lesson history, repertoire, skill progression, and practice streaks — yours or your students', all on one page. The thing you kept meaning to build in Notion.",
+      "feature0Body": "Profiles, lesson history, repertoire, skill progression, and practice streaks — yours or your students', all on one page. What used to be scattered across a notebook and chat threads.",
       "feature0Bullet0": "Lesson-by-lesson history",
       "feature0Bullet1": "Parent-ready progress view",
       "feature0Bullet2": "Skill-tracked songs & scales",
@@ -1764,7 +1764,7 @@
       "integration2Sub": "Song links",
       "integration3Sub": "Video references",
       "honestNumbers": "Honest numbers",
-      "honestNumbersPrefix": "Small team, ",
+      "honestNumbersPrefix": "One person, ",
       "honestNumbersEmphasis": "real software",
       "honestNumbersSuffix": ".",
       "metric0Label": "releases shipped",

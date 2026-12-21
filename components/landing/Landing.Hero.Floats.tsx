@@ -36,7 +36,7 @@ export const HeroFloatActivity = async () => {
     <div className={`${FLOAT} -top-5 -right-6 gap-2.5 rounded-full py-[7px] pr-3.5 pl-[7px]`}>
       <SampleAvatar s={SAMPLE_STUDENTS[4]} size={24} />
       <div className="text-xs">
-        <span className="font-medium">Maya</span>{' '}
+        <span className="font-medium">Maja</span>{' '}
         <span className="font-medium text-[var(--success)]">{t('masteredLabel')}</span>{' '}
         <span className="font-[family-name:var(--serif)] italic">Classical Gas</span>
       </div>
