@@ -823,6 +823,18 @@
         "updated_at"
       ]
     },
+    "theoretical_lesson_progress": {
+      "keep": [
+        "completed_at",
+        "created_at",
+        "id",
+        "lesson_id",
+        "opened_at",
+        "opened_by",
+        "profile_id",
+        "updated_at"
+      ]
+    },
     "theoretical_lessons": {
       "keep": [
         "content",
