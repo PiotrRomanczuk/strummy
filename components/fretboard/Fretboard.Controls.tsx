@@ -45,6 +45,13 @@ export const DisplayToggles = ({ fb }: { fb: FretboardExplorerApi }) => {
         onChange={fb.setHideNonScale}
       />
       <Toggle
+        id="position-only"
+        label={t('display.positionOnly')}
+        hint={t('display.positionOnlyHint')}
+        value={fb.positionOnly}
+        onChange={fb.setPositionOnly}
+      />
+      <Toggle
         id="highlight-root"
         label={t('display.highlightRoot')}
         value={fb.highlightRoot}

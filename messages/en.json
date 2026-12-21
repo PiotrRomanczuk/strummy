@@ -3360,6 +3360,8 @@
       "intervals": "Show intervals",
       "intervalsHint": "R, b3, 5 instead of note names",
       "hideNonScale": "Hide non-scale notes",
+      "positionOnly": "Selected position only",
+      "positionOnlyHint": "Notes of one CAGED shape; the rest of the neck fades",
       "highlightRoot": "Highlight root"
     },
     "playback": {

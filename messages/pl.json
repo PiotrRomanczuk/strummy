@@ -3360,6 +3360,8 @@
       "intervals": "Pokaż interwały",
       "intervalsHint": "R, b3, 5 zamiast nazw dźwięków",
       "hideNonScale": "Ukryj dźwięki spoza skali",
+      "positionOnly": "Tylko wybrana pozycja",
+      "positionOnlyHint": "Dźwięki jednego kształtu CAGED, reszta gryfu przygaszona",
       "highlightRoot": "Wyróżnij prymę"
     },
     "playback": {

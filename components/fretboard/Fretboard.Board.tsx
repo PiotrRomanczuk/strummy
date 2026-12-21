@@ -36,6 +36,7 @@ export const FretboardBoard = ({ fb }: { fb: FretboardExplorerApi }) => {
             highlightRoot={fb.highlightRoot}
             style={fb.style}
             cagedZones={fb.cagedZones}
+            focusCells={fb.focusCells}
             playingCell={fb.playback.playingCell}
             selectedCell={fb.selected}
             onSelect={fb.selectCell}

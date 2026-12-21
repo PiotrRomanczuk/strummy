@@ -10,8 +10,8 @@ import { FretboardPresetsAlert } from './Fretboard.Presets.Alert';
 import { FretboardPresetsChips } from './Fretboard.Presets.Chips';
 import { FretboardPresetsDelete } from './Fretboard.Presets.Delete';
 import { FretboardPresetsForm } from './Fretboard.Presets.Form';
-import { parseStateFromSearch, stateToSearch } from './fretboard.helpers';
-import type { FretboardExplorerApi } from './useFretboardExplorer';
+import { parseStateFromSearch, stateToSearch } from '../fretboard.helpers';
+import type { FretboardExplorerApi } from '../useFretboardExplorer';
 import { useFretboardPresets } from './useFretboardPresets';
 
 /** Moves the explorer to a saved view in place: no navigation, no reload. */
