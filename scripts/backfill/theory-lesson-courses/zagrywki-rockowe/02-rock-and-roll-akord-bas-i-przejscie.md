@@ -1,6 +1,6 @@
 ---
 title: 'Rock and roll: akord, bas i przejście'
-excerpt: 'W rock and rollu gitara gra naraz dwie role: uderza akord i prowadzi linię basu, która łączy takty.'
+excerpt: 'Gitara gra naraz akord i linię basu. Poznasz przejście chromatyczne, które łączy takty i wraca do akordu A.'
 ---
 
 W rock and rollu gitara gra naraz **dwie role**: uderza akord i prowadzi linię basu, która łączy takty.

@@ -1,6 +1,6 @@
 ---
 title: 'Rozgrzewka: jeden palec, jeden próg'
-excerpt: 'Zanim zaczniesz grać, daj palcom dwie–trzy minuty spokojnego ruchu. Najprostsza rozgrzewka: każdy palec pilnuje swojego progu.'
+excerpt: 'Dwie–trzy minuty na początek każdego grania: wzór 1-2-3-4 przez wszystkie struny i trzy zasady, dzięki którym brzmi czysto.'
 ---
 
 Zanim zaczniesz grać, daj palcom dwie–trzy minuty spokojnego ruchu. Najprostsza rozgrzewka: **każdy palec pilnuje swojego progu**.

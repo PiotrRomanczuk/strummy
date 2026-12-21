@@ -1,6 +1,6 @@
 ---
 title: 'Pentatonika molowa, pozycja pierwsza'
-excerpt: 'Skala z pięciu dźwięków, z której zbudowana jest większość solówek bluesowych i rockowych. W a-moll: A, C, D, E, G.'
+excerpt: 'Pięć dźwięków, z których powstaje większość solówek. Zagrasz pierwszą pozycję w a-moll, znajdziesz w niej prymy i przesuniesz ją do innych tonacji.'
 ---
 
 Skala z **pięciu dźwięków**, z której zbudowana jest większość solówek bluesowych i rockowych. W a-moll: **A, C, D, E, G**.

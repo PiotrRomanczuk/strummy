@@ -1,6 +1,6 @@
 ---
 title: 'Akordy w tonacji'
-excerpt: 'Na każdym stopniu gamy durowej można zbudować akord, biorąc co drugi dźwięk gamy. Wychodzi zawsze ten sam układ durowych i molowych:'
+excerpt: 'Dlaczego w piosence w G-dur są akurat G, C, D i Em. Zbudujesz akordy na stopniach gamy i nauczysz się rozpoznawać tonację.'
 ---
 
 Na każdym stopniu gamy durowej można zbudować akord, biorąc co drugi dźwięk gamy. Wychodzi zawsze **ten sam układ durowych i molowych**:

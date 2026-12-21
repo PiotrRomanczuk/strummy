@@ -1,6 +1,6 @@
 ---
 title: 'Legato: hammer-on i pull-off'
-excerpt: 'Legato to granie samą lewą ręką. Kostka uderza tylko pierwszy dźwięk, następne wydobywa palec.'
+excerpt: 'Kostka uderza raz, resztę dźwięków wydobywa lewa ręka. Nauczysz się obu ruchów i tego, jak wyrównać ich głośność.'
 ---
 
 Legato to granie **samą lewą ręką**. Kostka uderza tylko pierwszy dźwięk, następne wydobywa palec.

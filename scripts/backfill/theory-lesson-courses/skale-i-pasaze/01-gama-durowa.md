@@ -1,6 +1,6 @@
 ---
 title: 'Gama durowa'
-excerpt: 'Gama durowa to siedem dźwięków ułożonych w stałym porządku odległości. Od niej liczy się wszystko inne: akordy, interwały, tonacje.'
+excerpt: 'Wzór cały–cały–pół–cały–cały–cały–pół i gama C-dur na czterech strunach. Poznasz stopnie gamy, od których liczy się akordy.'
 ---
 
 Gama durowa to **siedem dźwięków ułożonych w stałym porządku odległości**. Od niej liczy się wszystko inne: akordy, interwały, tonacje.

@@ -1,6 +1,6 @@
 ---
 title: 'Podciągnięcie (bend)'
-excerpt: 'Podciągnięcie to zmiana wysokości dźwięku przez wypchnięcie struny w bok. Struna się napina, dźwięk rośnie.'
+excerpt: 'Jak podciągnąć strunę o pół tonu i o cały ton, żeby trafić w dźwięk. Dwa podciągnięcia z pentatoniki a-moll i sposób na czyste strojenie.'
 ---
 
 Podciągnięcie to **zmiana wysokości dźwięku przez wypchnięcie struny w bok**. Struna się napina, dźwięk rośnie.

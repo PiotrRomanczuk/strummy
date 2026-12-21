@@ -1,6 +1,6 @@
 ---
 title: 'Akord kwintowy (power chord)'
-excerpt: 'Akord kwintowy ma tylko prymę i kwintę (1. i 5. stopień). Nie ma tercji, więc nie jest ani durowy, ani molowy. Zapisuje się go z piątką: A5, G5.'
+excerpt: 'Dwa dźwięki i jeden kształt, który przesuwasz po gryfie. Zbudujesz A5 krok po kroku i znajdziesz akordy od F5 do D5.'
 ---
 
 Akord kwintowy ma tylko **prymę i kwintę** (1. i 5. stopień). Nie ma tercji, więc nie jest ani durowy, ani molowy. Zapisuje się go z piątką: A5, G5.

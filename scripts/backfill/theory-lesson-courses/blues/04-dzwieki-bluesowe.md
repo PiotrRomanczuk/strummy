@@ -1,6 +1,6 @@
 ---
 title: 'Dźwięki bluesowe'
-excerpt: 'Dwa dodatki, dzięki którym pentatonika brzmi jak blues.'
+excerpt: 'Dźwięk Es między D a E oraz przejście z C do Cis. Dwa drobne dodatki, po których pentatonika zaczyna brzmieć jak blues.'
 ---
 
 Dwa dodatki, dzięki którym pentatonika brzmi jak blues.

@@ -1,6 +1,6 @@
 ---
 title: 'Nuta pedałowa'
-excerpt: 'Nuta pedałowa to jeden dźwięk, który wraca cały czas, podczas gdy reszta się zmienia. Najczęściej jest to pusta struna.'
+excerpt: 'Jeden dźwięk stoi w miejscu, reszta się zmienia. Zagrasz melodię z pustą struną G oraz akordy przesuwane nad basem A.'
 ---
 
 Nuta pedałowa to **jeden dźwięk, który wraca cały czas**, podczas gdy reszta się zmienia. Najczęściej jest to pusta struna.

@@ -1,6 +1,6 @@
 ---
 title: 'Rytm: wartości i bicie'
-excerpt: 'Wartości rytmiczne mówią, jak długo trwa dźwięk. W takcie 4/4 mieszczą się:'
+excerpt: 'Półnuty, ćwierćnuty i ósemki, liczenie na głos i bicie wahadłowe: ręka chodzi cały czas, także wtedy, gdy nie uderza w struny.'
 ---
 
 **Wartości rytmiczne** mówią, jak długo trwa dźwięk. W takcie 4/4 mieszczą się:

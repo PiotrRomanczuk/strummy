@@ -1,6 +1,6 @@
 ---
 title: 'Dur, moll, septymowy'
-excerpt: 'Trzy najczęstsze rodzaje akordów różnią się jednym dźwiękiem.'
+excerpt: 'Akordy A, Am i A7 różnią się jednym dźwiękiem. Zobaczysz go na chwytach od A, E i D i nauczysz się rozpoznawać rodzaj akordu.'
 ---
 
 Trzy najczęstsze rodzaje akordów różnią się **jednym dźwiękiem**.

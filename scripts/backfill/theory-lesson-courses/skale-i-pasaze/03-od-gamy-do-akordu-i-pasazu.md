@@ -1,6 +1,6 @@
 ---
 title: 'Od gamy do akordu i pasażu'
-excerpt: 'Akord durowy to 1., 3. i 5. stopień gamy zagrane razem. W C-dur: C, E, G. Taki trzydźwiękowy akord nazywa się trójdźwiękiem.'
+excerpt: 'Pierwszy, trzeci i piąty stopień gamy to akord. Zagrane po kolei zamiast naraz dają pasaż — zagrasz go na chwycie C-dur.'
 ---
 
 **Akord durowy to 1., 3. i 5. stopień gamy zagrane razem.** W C-dur: C, E, G. Taki trzydźwiękowy akord nazywa się trójdźwiękiem.

@@ -1,6 +1,6 @@
 ---
 title: 'Blues dwunastotaktowy'
-excerpt: 'Większość bluesów to ta sama forma grana w kółko: 12 taktów i trzy akordy. Akordy buduje się na 1., 4. i 5. stopniu tonacji, dlatego zapisuje się je cyframi I, IV, V.'
+excerpt: 'Dwanaście taktów i trzy akordy: I, IV i V. Poznasz schemat, przełączysz go między tonacjami i znajdziesz te akordy na gryfie.'
 ---
 
 Większość bluesów to ta sama forma grana w kółko: **12 taktów i trzy akordy**. Akordy buduje się na 1., 4. i 5. stopniu tonacji, dlatego zapisuje się je cyframi I, IV, V.

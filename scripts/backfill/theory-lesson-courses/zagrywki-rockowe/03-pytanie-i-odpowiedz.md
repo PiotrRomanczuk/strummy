@@ -1,6 +1,6 @@
 ---
 title: 'Pytanie i odpowiedź'
-excerpt: 'Dobra fraza gitarowa działa jak rozmowa: ktoś pyta, ktoś odpowiada, a między nimi jest cisza.'
+excerpt: 'Takt akompaniamentu, takt odpowiedzi. Trzy zasady, dzięki którym kilka dźwięków pentatoniki brzmi jak zdanie, a nie jak ćwiczenie.'
 ---
 
 Dobra fraza gitarowa działa jak rozmowa: **ktoś pyta, ktoś odpowiada, a między nimi jest cisza.**

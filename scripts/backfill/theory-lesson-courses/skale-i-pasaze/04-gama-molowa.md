@@ -1,6 +1,6 @@
 ---
 title: 'Gama molowa'
-excerpt: 'Gama molowa brzmi ciemniej od durowej. Powstaje z durowej przez obniżenie o pół tonu 3., 6. i 7. stopnia.'
+excerpt: 'Trzy obniżone stopnie zmieniają gamę durową w molową. Porównasz E-dur z e-moll i zagrasz e-moll w jednej pozycji.'
 ---
 
 Gama molowa brzmi ciemniej od durowej. Powstaje z durowej przez **obniżenie o pół tonu 3., 6. i 7. stopnia**.

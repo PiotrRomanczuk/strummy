@@ -1,6 +1,6 @@
 ---
 title: 'Niezależność palców'
-excerpt: 'Palce lubią chodzić po kolei: 1-2-3-4. Prawdziwa muzyka każe im chodzić w każdej kolejności. Dlatego ten sam wzór z rozdziału 1 ćwiczy się z przestawionymi palcami.'
+excerpt: 'Ten sam wzór z przestawionymi palcami. Cztery kolejności na start i sposób, żeby palec serdeczny i mały przestały chodzić razem.'
 ---
 
 Palce lubią chodzić po kolei: 1-2-3-4. Prawdziwa muzyka każe im chodzić w **każdej kolejności**. Dlatego ten sam wzór z rozdziału 1 ćwiczy się z przestawionymi palcami.

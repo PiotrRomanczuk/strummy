@@ -1,6 +1,6 @@
 ---
 title: 'Prawa ręka palcami'
-excerpt: 'Przy grze palcami każdy palec ma swoje struny:'
+excerpt: 'Który palec gra którą strunę (p, i, m, a) i dwa wzory na początek: rozłożony akord oraz bas kciukiem z powtarzaną nutą.'
 ---
 
 Przy grze palcami każdy palec ma swoje struny:

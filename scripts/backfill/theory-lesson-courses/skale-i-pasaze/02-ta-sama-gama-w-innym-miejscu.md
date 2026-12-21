@@ -1,6 +1,6 @@
 ---
 title: 'Ta sama gama w innym miejscu'
-excerpt: 'Wzór odległości jest zawsze ten sam. Zmienia się tylko dźwięk, od którego zaczynasz. Dlatego jeden kształt bez pustych strun wystarczy do zagrania gamy durowej w każdej tonacji.'
+excerpt: 'Jeden kształt bez pustych strun wystarczy do każdej tonacji durowej. Zagrasz go w C-dur, a potem przesuniesz do G-dur i A-dur.'
 ---
 
 Wzór odległości jest zawsze ten sam. Zmienia się tylko dźwięk, od którego zaczynasz. Dlatego jeden **kształt bez pustych strun** wystarczy do zagrania gamy durowej w każdej tonacji.

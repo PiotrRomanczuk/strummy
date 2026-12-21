@@ -1,6 +1,6 @@
 ---
 title: 'Akord barré'
-excerpt: 'Akord barré to chwyt otwarty przesunięty w górę gryfu. Palec 1 kładzie się w poprzek wszystkich strun i zastępuje siodełko.'
+excerpt: 'Chwyt E-dur przesunięty po gryfie daje każdy akord durowy, molowy i septymowy. Dowiesz się, jak z progu odczytać nazwę akordu.'
 ---
 
 Akord barré to **chwyt otwarty przesunięty w górę gryfu**. Palec 1 kładzie się w poprzek wszystkich strun i zastępuje siodełko.

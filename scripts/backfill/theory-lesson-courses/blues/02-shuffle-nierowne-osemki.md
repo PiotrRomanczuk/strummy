@@ -1,6 +1,6 @@
 ---
 title: 'Shuffle — nierówne ósemki'
-excerpt: 'W bluesie ósemki nie są równe. Każdą ćwierćnutę dzielimy na trzy części (triola) i gramy pierwszą i trzecią. Pierwsza nuta jest długa, druga krótka.'
+excerpt: 'Długa–krótka, długa–krótka: tak chodzą ósemki w bluesie. Nauczysz się je liczyć i zagrasz riff, który niesie cały akompaniament.'
 ---
 
 W bluesie ósemki nie są równe. Każdą ćwierćnutę dzielimy na trzy części (triola) i gramy **pierwszą i trzecią**. Pierwsza nuta jest długa, druga krótka.

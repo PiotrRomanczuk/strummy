@@ -1,6 +1,6 @@
 ---
 title: 'Riff i zagrywka'
-excerpt: 'Dwa słowa, które łatwo pomylić:'
+excerpt: 'Riff wraca przez cały utwór, zagrywka pojawia się raz. Zagrasz riff rockandrollowy równymi ósemkami na trzech akordach.'
 ---
 
 Dwa słowa, które łatwo pomylić:

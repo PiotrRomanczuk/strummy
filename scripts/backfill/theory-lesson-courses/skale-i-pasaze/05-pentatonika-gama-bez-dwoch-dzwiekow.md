@@ -1,6 +1,6 @@
 ---
 title: 'Pentatonika — gama bez dwóch dźwięków'
-excerpt: 'Z gamy durowej wyjmij 4. i 7. stopień. Zostaje pięć dźwięków, między którymi nie ma ani jednego półtonu. To pentatonika durowa.'
+excerpt: 'Pięć dźwięków bez ani jednego półtonu. Ten sam kształt brzmi durowo albo molowo, zależnie od tego, na którym dźwięku kończysz.'
 ---
 
 Z gamy durowej wyjmij **4. i 7. stopień**. Zostaje pięć dźwięków, między którymi nie ma ani jednego półtonu. To pentatonika durowa.

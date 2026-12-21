@@ -1,6 +1,6 @@
 ---
 title: 'Kostkowanie naprzemienne'
-excerpt: 'Kostka porusza się na zmianę w dół i w górę, bez względu na to, na której strunie jest następny dźwięk.'
+excerpt: 'Dół, góra, dół, góra — także przy zmianie struny. Zaczniesz na pustych strunach, żeby pilnować tylko prawej ręki.'
 ---
 
 Kostka porusza się **na zmianę w dół i w górę**, bez względu na to, na której strunie jest następny dźwięk.
