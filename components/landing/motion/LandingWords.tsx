@@ -1,43 +1,40 @@
-'use client';
-
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
 
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
 
 export type HeadlinePart = { text: string; emphasis?: boolean };
 
 const WORD_STEP = 0.07;
 const WORD_DURATION = 0.6;
+/**
+ * Runs from the first paint and needs no JavaScript; `backwards` holds the start state through
+ * the delay. Words start dim, not invisible: the headline is the largest paint of the page.
+ */
+const WORD_ENTER =
+  'inline-block [--landing-enter-from:0.25] [--landing-enter-y:0.35em] ' +
+  'motion-safe:animate-[landing-enter_0.6s_ease-out_backwards]';
 
 /** Whitespace stays plain text, so the heading reads the same to a screen reader and in `textContent`. */
 const splitWords = (text: string) => text.split(/(\s+)/).filter(Boolean);
 
 const Word = ({ word, index }: { word: string; index: number }) => (
-  <motion.span
-    className="inline-block"
-    initial={{ opacity: 0, y: '0.35em' }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: WORD_DURATION, ease: 'easeOut', delay: index * WORD_STEP }}
-  >
+  <span className={WORD_ENTER} style={{ animationDelay: `${index * WORD_STEP}s` }}>
     {word}
-  </motion.span>
+  </span>
 );
 
 /** The emphasised phrase gets a gold underline that draws itself like a string being tuned. */
 const Emphasis = ({ children, delay }: { children: ReactNode; delay: number }) => (
-  <motion.em
+  <em
     className={cn(
-      'italic text-[var(--gold-2)]',
-      'bg-[linear-gradient(var(--gold),var(--gold))] bg-[position:0_100%] bg-no-repeat box-decoration-clone'
+      'italic text-[var(--gold-2)] box-decoration-clone bg-no-repeat',
+      'bg-[linear-gradient(var(--gold),var(--gold))] bg-[position:0_100%] bg-[length:100%_2px]',
+      'motion-safe:animate-[landing-underline_1.1s_ease-in-out_backwards]'
     )}
-    initial={{ backgroundSize: '0% 2px' }}
-    animate={{ backgroundSize: '100% 2px' }}
-    transition={{ duration: 1.1, ease: 'easeInOut', delay }}
+    style={{ animationDelay: `${delay}s` }}
   >
     {children}
-  </motion.em>
+  </em>
 );
 
 type Token = { token: string; index: number | null };
@@ -57,29 +54,12 @@ const toPhrases = (parts: HeadlinePart[]): Phrase[] => {
   return phrases;
 };
 
-const STATIC_EMPHASIS =
-  'italic text-[var(--gold-2)] underline decoration-[var(--gold)] decoration-2 underline-offset-4';
-
 /**
- * Headline text that enters word by word. With reduced motion it renders as
- * plain text with a static underline.
+ * Headline text that enters word by word. Plain CSS animations on text that is
+ * already in the HTML: readable without JavaScript, and still under reduced motion.
  */
-export const LandingWords = ({ parts }: { parts: HeadlinePart[] }) => {
-  const isReduced = useReducedMotion();
-
-  if (isReduced) {
-    return parts.map((part) =>
-      part.emphasis ? (
-        <em key={part.text} className={STATIC_EMPHASIS}>
-          {part.text}
-        </em>
-      ) : (
-        <span key={part.text}>{part.text}</span>
-      )
-    );
-  }
-
-  return toPhrases(parts).map(({ part, tokens, start }) => {
+export const LandingWords = ({ parts }: { parts: HeadlinePart[] }) =>
+  toPhrases(parts).map(({ part, tokens, start }) => {
     const words = tokens.map(({ token, index }, i) =>
       index === null ? token : <Word key={`${token}-${i}`} word={token} index={index} />
     );
@@ -91,4 +71,3 @@ export const LandingWords = ({ parts }: { parts: HeadlinePart[] }) => {
       <span key={part.text}>{words}</span>
     );
   });
-};

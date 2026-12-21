@@ -5,7 +5,7 @@ import { getStatusEntry } from '@/lib/utils/status-dictionary';
 import { HERO_AGENDA } from './landing.data';
 import { HeroSidebar, HeroStatsRow, HeroTopbar } from './Landing.HeroDashboard.Chrome';
 import { SampleAvatar } from './Landing.primitives';
-import { LandingStagger, LandingStaggerItem } from './motion/LandingStagger';
+import { LandingStaggerItem } from './motion/LandingStagger';
 
 const HeroAgenda = async () => {
   const t = await getTranslations('Landing.heroDashboard');
@@ -22,10 +22,11 @@ const HeroAgenda = async () => {
         </div>
         <span className="text-[11px] text-[var(--ink-4)]">{t('openCalendar')}</span>
       </div>
-      <LandingStagger>
-        {HERO_AGENDA.map((lesson) => (
+      <div>
+        {HERO_AGENDA.map((lesson, index) => (
           <LandingStaggerItem
             key={lesson.time}
+            index={index}
             className="flex items-center gap-2.5 border-b border-[var(--rule)] py-2.5 last:border-0"
           >
             <span className="font-[family-name:var(--mono)] font-medium">{lesson.time}</span>
@@ -42,7 +43,7 @@ const HeroAgenda = async () => {
             />
           </LandingStaggerItem>
         ))}
-      </LandingStagger>
+      </div>
     </div>
   );
 };

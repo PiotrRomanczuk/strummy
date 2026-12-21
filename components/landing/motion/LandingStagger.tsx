@@ -1,27 +1,30 @@
-'use client';
-
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
 
-import { listItem, safeVariants, staggerContainer } from '@/lib/animations/variants';
+import { cn } from '@/lib/utils';
 
-type Props = { children: ReactNode; className?: string };
+const STEP = 0.1;
+const START = 0.3;
 
-/** Container whose `LandingStaggerItem` children enter one after another when it scrolls into view. */
-export const LandingStagger = ({ children, className }: Props) => (
-  <motion.div
-    className={className}
-    initial="hidden"
-    whileInView="visible"
-    viewport={{ once: true, amount: 0.3 }}
-    variants={safeVariants(staggerContainer)}
+/**
+ * A row that enters after the ones before it, as a CSS animation from the
+ * first paint: the row is in the HTML and shows without JavaScript.
+ */
+export const LandingStaggerItem = ({
+  children,
+  className,
+  index,
+}: {
+  children: ReactNode;
+  className?: string;
+  index: number;
+}) => (
+  <div
+    className={cn(
+      'motion-safe:animate-[landing-enter_0.3s_ease-out_backwards] [--landing-enter-y:12px]',
+      className
+    )}
+    style={{ animationDelay: `${START + index * STEP}s` }}
   >
     {children}
-  </motion.div>
-);
-
-export const LandingStaggerItem = ({ children, className }: Props) => (
-  <motion.div className={className} variants={safeVariants(listItem)}>
-    {children}
-  </motion.div>
+  </div>
 );

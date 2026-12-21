@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { LandingChordDiagram } from './LandingChordDiagram';
 import { LandingCountUp } from './LandingCountUp';
-import { LandingStagger, LandingStaggerItem } from './LandingStagger';
+import { LandingStaggerItem } from './LandingStagger';
 import { LandingWords } from './LandingWords';
 
 const mockReducedMotion = jest.fn(() => false);
@@ -21,8 +21,6 @@ const PARTS = [
 ];
 
 describe('LandingWords', () => {
-  afterEach(() => mockReducedMotion.mockReturnValue(false));
-
   it('keeps the sentence intact when it splits it into words', () => {
     renderWithIntl(
       <h1>
@@ -34,16 +32,29 @@ describe('LandingWords', () => {
     expect(screen.getByText('doing').closest('em')).toHaveTextContent('what were we doing');
   });
 
-  it('renders plain text with a static underline under reduced motion', () => {
-    mockReducedMotion.mockReturnValue(true);
+  it('draws the underline as an entrance only: its resting style is the full line', () => {
     renderWithIntl(
       <h1>
         <LandingWords parts={PARTS} />
       </h1>
     );
 
-    expect(screen.getByRole('heading')).toHaveTextContent('Never wonder what were we doing again.');
-    expect(screen.getByText('what were we doing')).toHaveClass('underline');
+    const emphasis = screen.getByText('doing').closest('em');
+    expect(emphasis).toHaveClass('bg-[length:100%_2px]');
+    expect(emphasis?.className).toMatch(/motion-safe:animate-\[landing-underline/);
+  });
+
+  it('delays each word a little more than the one before', () => {
+    renderWithIntl(
+      <h1>
+        <LandingWords parts={PARTS} />
+      </h1>
+    );
+
+    const delay = (word: string) => parseFloat(screen.getByText(word).style.animationDelay);
+    expect(delay('Never')).toBe(0);
+    expect(delay('wonder')).toBeGreaterThan(delay('Never'));
+    expect(delay('again.')).toBeGreaterThan(delay('doing'));
   });
 });
 
@@ -61,17 +72,17 @@ describe('LandingCountUp', () => {
   });
 });
 
-describe('LandingStagger', () => {
-  it('renders every item', () => {
+describe('LandingStaggerItem', () => {
+  it('renders every row, each entering after the one before', () => {
     renderWithIntl(
-      <LandingStagger>
-        <LandingStaggerItem>16:00</LandingStaggerItem>
-        <LandingStaggerItem>17:00</LandingStaggerItem>
-      </LandingStagger>
+      <div>
+        <LandingStaggerItem index={0}>16:00</LandingStaggerItem>
+        <LandingStaggerItem index={1}>17:00</LandingStaggerItem>
+      </div>
     );
 
-    expect(screen.getByText('16:00')).toBeInTheDocument();
-    expect(screen.getByText('17:00')).toBeInTheDocument();
+    const delay = (text: string) => parseFloat(screen.getByText(text).style.animationDelay);
+    expect(delay('17:00')).toBeGreaterThan(delay('16:00'));
   });
 });
 
@@ -80,6 +91,10 @@ describe('LandingChordDiagram', () => {
     const { container } = renderWithIntl(<LandingChordDiagram name="G" />);
 
     expect(screen.getByRole('img', { name: 'G' })).toBeInTheDocument();
-    expect(container.querySelectorAll('circle')).toHaveLength(3);
+    const fingers = Array.from(container.querySelectorAll('circle'));
+    expect(fingers).toHaveLength(3);
+    const delays = fingers.map((f) => parseFloat(f.style.animationDelay));
+    expect(delays).toEqual([...delays].sort((a, b) => a - b));
+    expect(new Set(delays).size).toBe(3);
   });
 });

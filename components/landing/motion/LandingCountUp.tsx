@@ -1,17 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { animate, useInView } from 'framer-motion';
+import { animate } from 'framer-motion';
 import { useLocale } from 'next-intl';
 
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { getReducedMotion } from '@/hooks/useReducedMotion';
+import { armBelowFold } from './landing-reveal.helpers';
 
 const DURATION = 1.4;
 
 /**
- * A number that counts up from zero the first time it scrolls into view.
- * The server renders the final value, so it is correct without JavaScript,
- * for crawlers and with reduced motion.
+ * A number that counts up from zero when it scrolls into view. The server
+ * renders the final value, so it is correct without JavaScript, for crawlers
+ * and with reduced motion. A number already on screen at hydration stays as it
+ * is: resetting a value the visitor has read to zero would be a flicker.
  */
 export const LandingCountUp = ({
   value,
@@ -24,8 +26,6 @@ export const LandingCountUp = ({
   locale?: string;
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.6 });
-  const isReduced = useReducedMotion();
   const providerLocale = useLocale();
   const locale = localeProp ?? providerLocale;
   const [shown, setShown] = useState(value);
@@ -35,14 +35,24 @@ export const LandingCountUp = ({
   );
 
   useEffect(() => {
-    if (!isInView || isReduced) return;
-    const controls = animate(0, value, {
-      duration: DURATION,
-      ease: 'easeOut',
-      onUpdate: (latest) => setShown(Math.round(latest)),
+    const el = ref.current;
+    if (!el || getReducedMotion()) return;
+    let controls: ReturnType<typeof animate> | undefined;
+    const disarm = armBelowFold(el, {
+      onArm: () => setShown(0),
+      onEnter: () => {
+        controls = animate(0, value, {
+          duration: DURATION,
+          ease: 'easeOut',
+          onUpdate: (latest) => setShown(Math.round(latest)),
+        });
+      },
     });
-    return () => controls.stop();
-  }, [isInView, isReduced, value]);
+    return () => {
+      disarm?.();
+      controls?.stop();
+    };
+  }, [value]);
 
   return (
     <span ref={ref} className="tabular-nums">
