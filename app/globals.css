@@ -439,6 +439,29 @@
     animation: landing-float 6s ease-in-out infinite;
   }
 
+  @keyframes landing-string {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(-1.5px);
+    }
+    75% {
+      transform: translateY(1.5px);
+    }
+  }
+
+  @keyframes landing-dot {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
   @keyframes landing-float {
     0%,
     100% {

@@ -13,11 +13,21 @@ const DURATION = 1.4;
  * The server renders the final value, so it is correct without JavaScript,
  * for crawlers and with reduced motion.
  */
-export const LandingCountUp = ({ value, suffix = '' }: { value: number; suffix?: string }) => {
+export const LandingCountUp = ({
+  value,
+  suffix = '',
+  locale: localeProp,
+}: {
+  value: number;
+  suffix?: string;
+  /** Overrides the provider's locale, for a server parent that already knows it. */
+  locale?: string;
+}) => {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.6 });
   const isReduced = useReducedMotion();
-  const locale = useLocale();
+  const providerLocale = useLocale();
+  const locale = localeProp ?? providerLocale;
   const [shown, setShown] = useState(value);
   const formatter = useMemo(
     () => new Intl.NumberFormat(locale, { useGrouping: 'always' }),

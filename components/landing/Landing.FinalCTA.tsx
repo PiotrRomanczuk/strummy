@@ -4,13 +4,14 @@ import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Display, LandingContainer } from './Landing.primitives';
 import { LandingReveal } from './Landing.Reveal';
+import { LandingFretboard } from './motion/LandingFretboard';
 
 /** Final CTA band on a gold-to-page gradient. */
 export const FinalCTA = async () => {
   const t = await getTranslations('Landing.finalCta');
 
   return (
-    <div className="border-t border-[var(--gold-dim)] bg-linear-to-b from-[var(--gold-tint)] to-[var(--ivory)] py-12 text-center min-[861px]:py-20">
+    <div className="group/strings border-t border-[var(--gold-dim)] bg-linear-to-b from-[var(--gold-tint)] to-[var(--ivory)] pt-12 text-center min-[861px]:pt-20">
       <LandingContainer>
         <LandingReveal>
           <div className="mx-auto max-w-[820px]">
@@ -46,6 +47,7 @@ export const FinalCTA = async () => {
           </div>
         </LandingReveal>
       </LandingContainer>
+      <LandingFretboard className="mt-12 min-[861px]:mt-20" />
     </div>
   );
 };

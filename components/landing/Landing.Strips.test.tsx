@@ -14,10 +14,7 @@ jest.mock('next-intl/server', () => ({
     const messages = jest.requireActual('@/messages/en.json');
     return createTranslator({ locale: 'en', messages, namespace: ns });
   },
-  getFormatter: async () => {
-    const { createFormatter } = jest.requireActual('next-intl');
-    return createFormatter({ locale: mockLocale.current });
-  },
+  getLocale: async () => mockLocale.current,
 }));
 
 const text = (container: HTMLElement) => container.textContent?.replace(/\s/g, ' ');
