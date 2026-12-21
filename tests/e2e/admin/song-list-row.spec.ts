@@ -2,16 +2,16 @@ import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
 
 /**
- * Admin POV of the songs list slide-in panel — admins share the teacher's
- * list view (`canCreate = isTeacher || isAdmin`), so this just confirms the
- * panel opens and offers management links rather than re-testing every field
- * already covered by tests/e2e/teacher/song-list-panel.spec.ts.
+ * Admin POV of the songs list: admins share the teacher's list view
+ * (`canCreate = isTeacher || isAdmin`), so a row opens the song page with
+ * management links. The teacher's create flow is in
+ * tests/e2e/teacher/song-list-row.spec.ts.
  */
 
 const SONG_TITLE = `E2E Panel Admin Song ${process.env.TEST_WORKER_INDEX ?? '0'}`;
 let seededSongId: string | null = null;
 
-test.describe('Songs List Panel (admin)', { tag: ['@admin', '@songs'] }, () => {
+test.describe('Songs list row (admin)', { tag: ['@admin', '@songs'] }, () => {
   test.beforeAll(async () => {
     const db = adminClient();
     await db.from('songs').delete().eq('title', SONG_TITLE);
@@ -41,10 +41,7 @@ test.describe('Songs List Panel (admin)', { tag: ['@admin', '@songs'] }, () => {
     const rowLink = page.getByRole('link', { name: SONG_TITLE }).first();
     await expect(rowLink).toBeVisible({ timeout: 15_000 });
     await rowLink.click();
-    await page.waitForURL(new RegExp(`selected=${seededSongId}`), { timeout: 10_000 });
-
-    await page.getByRole('link', { name: 'Open full page' }).click();
-    await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 10_000 });
+    await page.waitForURL(`**/dashboard/songs/${seededSongId}`, { timeout: 10_000 });
     // The song page offers edit twice (header button and hero action): either one is the link.
     await expect(page.getByRole('link', { name: 'Edit song' }).first()).toBeVisible({
       timeout: 10_000,

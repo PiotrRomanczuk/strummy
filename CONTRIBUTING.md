@@ -101,8 +101,9 @@ Now/Next list.
 ## Two caveats a newcomer would not guess
 
 - **One branch, one deployment.** `main` deploys to Vercel production; there is no
-  `production` branch, no release train and no tag step (switched off 2026-10-11,
-  `docs/analysis/2026-10-11-development-process-audit.md`). Every PR to `main` runs
+  `production` branch and no release train (switched off 2026-10-11,
+  `docs/analysis/2026-10-11-development-process-audit.md`). `test` is the release branch
+  and CI tags each merge into `main` (`.claude/rules/branch-safety.md`, "A release"). Every PR to `main` runs
   `ci.yml` (lint, types, unit + integration tests, build) and, on the self-hosted runner,
   `npm run test:flows` — the core-flow suite in `tests/flows/`, which is the definition of
   "basic full functionality". The full Playwright matrix, knip, Lighthouse and Bruno run only

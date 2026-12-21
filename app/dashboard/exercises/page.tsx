@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 
 import { ExerciseList } from '@/components/exercises/ExerciseList';
@@ -12,21 +11,7 @@ import {
   outOfRangeExercisesHref,
   parseExerciseListParams,
 } from '@/schemas/ExerciseListParamsSchema';
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  style: ['normal', 'italic'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -55,7 +40,7 @@ export default async function ExercisesPage({ searchParams }: PageProps) {
   }
   return (
     <div
-      className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}
+      className={`${themeFontClass} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}
     >
       {page.ok ? (
         <ExerciseList exercises={page.exercises} total={page.total} params={params} songs={songs} />

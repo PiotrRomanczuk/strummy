@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
@@ -16,25 +15,7 @@ import { getFamilyBilling } from '@/lib/services/billing/family-billing-queries'
 import { parseMonth } from '@/lib/services/billing/teacher-finance-views.helpers';
 import { getTeacherFinance } from '@/lib/services/billing/teacher-finance-queries';
 import { getParentChildren, resolveActiveChildId } from '@/lib/services/parent-dashboard-queries';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type SearchParams = Promise<{ child?: string; tab?: string; filter?: string; month?: string }>;
 
@@ -50,7 +31,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
   if (isTeacher || isAdmin) {
     const finance = await getTeacherFinance({ profileId, isAdmin });
     return (
-      <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+      <div className={themeFontClass}>
         <TeacherFinance
           finance={finance}
           tab={parseTab(tab)}
@@ -78,7 +59,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
   ];
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <FamilyBillingPage
         billing={billing}
         subjects={subjects}

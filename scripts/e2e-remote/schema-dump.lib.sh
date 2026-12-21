@@ -25,12 +25,17 @@ normalize() {
 }
 
 # pg_dump the public schema of a database reachable from inside $container.
+# Monthly partitions of audit_log are left out: ensure_audit_partitions() adds
+# them at run time (daily dispatcher), so a live database is ahead of its
+# migrations by design, and the strict check after a push to main would hold
+# back the production deploy. Their shape comes from audit_log, which stays in.
 # Args: <container> <dbname> [extra pg_dump args...]
 dump_public_schema() {
   local container="$1" db="$2"
   shift 2
   docker exec "$container" pg_dump -U postgres -d "$db" \
-    --schema-only -n public --no-owner --no-privileges "$@" 2>/dev/null | normalize
+    --schema-only -n public --no-owner --no-privileges \
+    --exclude-table='public.audit_log_[0-9]*' "$@" 2>/dev/null | normalize
 }
 
 # Fail fast with a distinguishable exit code when a stack is not up: the caller
