@@ -66,6 +66,7 @@ jest.mock('next/server', () => ({
 const mockExchangeCodeForSession = jest.fn();
 const mockGetUser = jest.fn();
 const mockFrom = jest.fn();
+const mockUpdateUser = jest.fn().mockResolvedValue({ error: null });
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
@@ -73,6 +74,7 @@ jest.mock('@/lib/supabase/server', () => ({
       auth: {
         exchangeCodeForSession: mockExchangeCodeForSession,
         getUser: mockGetUser,
+        updateUser: mockUpdateUser,
       },
       from: mockFrom,
     })
@@ -373,5 +375,45 @@ describe('GET /auth/callback', () => {
     const response = await GET(req);
 
     expect(redirectLocationOf(response)).toBe('https://strummy.online/dashboard');
+  });
+
+  // ── Invited student signing in with Google ──────────────────────────────────
+
+  describe('an invite still waiting for a password', () => {
+    const invitee = (providers: string[]) => {
+      mockAuthenticatedUserWithRole();
+      mockGetUser.mockResolvedValue({
+        data: {
+          user: {
+            id: 'user-abc',
+            user_metadata: { password_pending: true },
+            identities: providers.map((provider) => ({ provider })),
+          },
+        },
+        error: null,
+      });
+    };
+
+    beforeEach(() => mockUpdateUser.mockClear());
+
+    it('comes off when the student signs in with Google', async () => {
+      invitee(['email', 'google']);
+      const response = await GET(buildRequest({ code: 'valid-code' }));
+      expect(mockUpdateUser).toHaveBeenCalledWith({ data: { password_pending: false } });
+      expect(redirectLocationOf(response)).toBe('http://localhost:3000/dashboard');
+    });
+
+    it('stays for an e-mail-only account, which still has to choose a password', async () => {
+      invitee(['email']);
+      await GET(buildRequest({ code: 'valid-code' }));
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+    });
+
+    it('still signs the student in when it cannot be cleared', async () => {
+      invitee(['google']);
+      mockUpdateUser.mockResolvedValueOnce({ error: { message: 'refused' } });
+      const response = await GET(buildRequest({ code: 'valid-code' }));
+      expect(redirectLocationOf(response)).toBe('http://localhost:3000/dashboard');
+    });
   });
 });

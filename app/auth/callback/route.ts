@@ -5,6 +5,11 @@ import { isRecoverySession, RESET_PASSWORD_PATH } from '@/lib/auth/recovery-sess
 import { updateLastSignIn } from '@/app/actions/account';
 import { logEmailConfirmed } from '@/lib/auth/auth-event-logger';
 import { postLoginPath } from '@/lib/auth/post-login-redirect';
+import {
+  hasProviderIdentity,
+  isPasswordPending,
+  PASSWORD_PENDING_CLEARED,
+} from '@/lib/auth/password-pending';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('auth/callback');
@@ -53,6 +58,20 @@ async function needsOnboarding(supabase: SupabaseClient, user: User): Promise<bo
   return !profile?.is_student && !profile?.is_teacher && !profile?.is_admin;
 }
 
+/**
+ * An invited student who signs in with Google has a credential and will never
+ * set a password, so the invite's `password_pending` comes off here. Left on,
+ * the dashboard sends them to /accept-invitation on every visit and the
+ * teacher keeps seeing "Wyślij zaproszenie". A failure only logs: the
+ * invitation form still clears it.
+ */
+async function clearPendingForProviderSignIn(supabase: SupabaseClient, user: User) {
+  if (!isPasswordPending(user) || !hasProviderIdentity(user)) return;
+  const { error } = await supabase.auth.updateUser({ data: PASSWORD_PENDING_CLEARED });
+  if (error)
+    log.warn('Could not clear password_pending after a provider sign-in', { userId: user.id });
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
@@ -80,6 +99,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (user) {
     await updateLastSignIn(user.id);
+    await clearPendingForProviderSignIn(supabase, user);
     logEmailConfirmed(user.email ?? '', user.id);
     // A reset must reach the form even for an account without a role yet.
     if (!isRecovery && (await needsOnboarding(supabase, user))) {

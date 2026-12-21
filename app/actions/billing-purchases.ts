@@ -157,7 +157,11 @@ export async function markPackagePurchasePaid(
   return { purchaseId: settled.purchaseId };
 }
 
-/** Withdraw a package that was never paid. A paid one stays: it is in the ledger. */
+/**
+ * Withdraw a package that was never paid. A paid one stays: it is in the
+ * ledger. With an invoice issued, its payment link is turned off in inFakt;
+ * the invoice itself stays there for the teacher to delete or correct.
+ */
 export async function cancelPackagePurchase(input: {
   purchaseId: string;
 }): Promise<PurchaseResult> {
@@ -166,7 +170,8 @@ export async function cancelPackagePurchase(input: {
   const parsed = PackagePurchaseIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
 
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from('package_purchases')
     .update({ status: 'cancelled' })
     .eq('id', parsed.data.purchaseId)
@@ -180,6 +185,7 @@ export async function cancelPackagePurchase(input: {
   }
   if (!data) return { error: 'Purchase is not awaiting payment' };
 
+  await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, data.id);
   revalidateStudent(data.student_id);
   return { purchaseId: data.id };
 }

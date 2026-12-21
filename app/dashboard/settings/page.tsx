@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { Settings } from '@/components/settings/Settings';
@@ -15,27 +14,7 @@ import { getBillingSettings, getLessonPackages } from '@/lib/services/billing/bi
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { DELETION_GRACE_PERIOD_DAYS } from '@/lib/auth/account-deletion.constants';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 export default async function SettingsPage({
   searchParams,
@@ -96,7 +75,7 @@ export default async function SettingsPage({
           : t('pageSubtitle');
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <SettingsShell active={active} showOperatorTabs={showIntegrations} sub={sub}>
         {active === 'profile' && (
           <Settings

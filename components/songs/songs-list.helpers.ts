@@ -62,7 +62,6 @@ export const clearFiltersHref = (current: SongsListFilters): string =>
       category: undefined,
       technique: undefined,
       difficulty: undefined,
-      selected: undefined,
     },
     current
   );
@@ -101,9 +100,7 @@ export const KEYS = [
  */
 export const buildHref = (next: Partial<SongsListFilters>, current: SongsListFilters): string => {
   const merged = { ...current, ...next };
-  // Any change other than `page` or `selected` resets pagination — but
-  // opening/closing the panel shouldn't reset the page underneath it.
-  const resetsPage = !('page' in next) && !('selected' in next);
+  const resetsPage = !('page' in next);
   const params = new URLSearchParams();
   if (merged.level) params.set('level', merged.level);
   if (merged.key) params.set('key', merged.key);
@@ -115,7 +112,6 @@ export const buildHref = (next: Partial<SongsListFilters>, current: SongsListFil
   if (merged.sort !== 'newest') params.set('sort', merged.sort);
   const page = resetsPage ? 1 : merged.page;
   if (page > 1) params.set('page', String(page));
-  if (merged.selected) params.set('selected', merged.selected);
   const qs = params.toString();
   return qs ? `/dashboard/songs?${qs}` : '/dashboard/songs';
 };

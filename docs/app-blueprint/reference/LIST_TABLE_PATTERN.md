@@ -1,6 +1,6 @@
 ---
 created: 2026-08-09
-updated: 2026-08-09
+updated: 2026-12-16
 ---
 
 # List & Table Pattern — the standard for every browsable collection
@@ -53,7 +53,6 @@ what the user sees in the list, it is a URL parameter.
 | `search`   | Free-text query across the row's identity fields | empty             |
 | `sort`     | Sort key + direction (see below)                 | it is the default |
 | `page`     | 1-based page number                              | `1`               |
-| `selected` | Id of the record shown in the panel              | panel closed      |
 | _(domain)_ | Domain-specific facets                           | unset             |
 
 Domain-specific facets today: songs use `level`, `key`, `author`, `category`.
@@ -68,20 +67,18 @@ two URLs rendering identically (bad for caching and for tests).
 
 Every domain gets exactly one `buildHref(next, current)` in
 `<domain>-list.helpers.ts`. Every link in the list — sort headers, pagination,
-tabs, row links, the panel's close button — goes through it. No component
+tabs — goes through it. No component
 concatenates a query string itself.
 
 ```ts
 export const buildHref = (next: Partial<ListFilters>, current: ListFilters): string => {
   const merged = { ...current, ...next };
-  // Any change other than `page` or `selected` resets pagination — but
-  // opening/closing the panel shouldn't reset the page underneath it.
-  const resetsPage = !('page' in next) && !('selected' in next);
+  // Any change other than `page` resets pagination.
+  const resetsPage = !('page' in next);
   const params = new URLSearchParams();
   /* …set each param, skipping defaults… */
   const page = resetsPage ? 1 : merged.page;
   if (page > 1) params.set('page', String(page));
-  if (merged.selected) params.set('selected', merged.selected);
   const qs = params.toString();
   return qs ? `${BASE_PATH}?${qs}` : BASE_PATH;
 };
@@ -89,9 +86,8 @@ export const buildHref = (next: Partial<ListFilters>, current: ListFilters): str
 
 **The pagination-reset rule earns its comment.** Changing a _filter_ while on
 page 7 must return to page 1 — page 7 of the new result set is usually empty,
-which reads as "no results" and is the single most common list bug. But
-opening or closing the panel is not a filter change: the list underneath is
-unchanged, so the page must survive. `page` itself obviously does not reset.
+which reads as "no results" and is the single most common list bug. `page`
+itself obviously does not reset.
 
 ### Parsing is defensive, at the route
 
@@ -181,27 +177,18 @@ retrofitting an existing list.
   control does not jump around as you page.
 - No numbered page links. They cost layout and buy little at this scale.
 
-### 3.5 Clicking a record — the slide-in panel
+### 3.5 Clicking a record — the detail page
 
-**This is the behaviour most likely to be got wrong, because it replaced
-something simpler.**
+A row click **navigates to the record's detail page** (`/dashboard/<domain>/<id>`).
+Because the list keeps all its state in the URL, Back returns to the same
+filters, sort and page.
 
-A row click **does not navigate to the detail page**. It sets `?selected=<id>`,
-which renders a panel beside the list. The list stays put — same scroll
-position, same filters, same page.
-
-- Clicking the **already-selected** row clears `selected` (toggles closed).
-- The panel is an `<aside>` with `aria-label` of the form
-  `"<Domain> detail: <title>"` — it must be findable by accessible name, since
-  its content duplicates text that also appears in the list and in the nav.
-- It offers **"Open full page"** → the real detail route, for everything the
-  panel does not show.
-- It offers a **close control** → `buildHref({ selected: undefined }, filters)`.
-- The selected row is marked visually: tinted background + an inset accent bar
-  on the leading edge (`box-shadow: inset 3px 0 0 var(--gold)`).
-- Panel content is a **lighter view** of the detail page, plus the cross-record
-  context the detail page cannot cheaply show (who else is learning this song,
-  usage stats). It is not a second full detail page.
+_Until 2026-12-16 songs and lessons opened a slide-in panel at `?selected=<id>`
+instead. It was removed after testing (OpenProject, Strummy): opening a row
+scrolled the list to the top, the desktop panel was not sticky, Escape and
+focus did not work, ✕ was 28 px on phones, and only two lists had it, so each
+of them kept two views of one record. Old `?selected=<id>` links redirect to
+the detail page._
 
 #### Row markup: the stretched-link trick
 
@@ -211,18 +198,10 @@ across all of them**, carrying `aria-label={title}`. Cells sit above it with
 re-enables `pointer-events: auto`.
 
 ```tsx
-<div style={wrapperStyle(isSelected)}>
-  <div className={`ui-row ${COLUMNS_CLASS}`} style={rowStyle}>
-    <Link
-      href={buildHref({ selected: isSelected ? undefined : row.id }, filters)}
-      aria-label={title}
-      aria-current={isSelected ? 'true' : undefined}
-      style={stretchedLinkStyle}
-    />
-    {/* cells — pointer-events: none */}
-    {action && <div style={{ position: 'relative' }}>{action}</div>}
-  </div>
-</div>
+<DataListRow template={TEMPLATE} href={`/dashboard/<domain>/${row.id}`} label={title}>
+  {/* cells — pointer-events: none */}
+  {action && <DataListActionCell>{action}</DataListActionCell>}
+</DataListRow>
 ```
 
 **Why not wrap the row in a `<Link>`?** Because a `<button>` inside an `<a>` is
@@ -249,9 +228,8 @@ return hasFilters ? emptyNoMatch : emptyNoRows;
 
 ### 3.7 Responsive — the phone is a second shape, not a squeeze
 
-**One breakpoint: 860px.** The grid collapse, the header hiding and the panel's
-change of shape all key off it. Splitting them produces states nobody designed —
-a collapsed list next to a full-width side panel, for instance.
+**One breakpoint: 860px.** The grid collapse and the header hiding both key off
+it. Splitting them produces states nobody designed.
 
 The layout is CSS, not a React branch. Server components cannot read a viewport,
 and a JS breakpoint hook would flash the wrong shape on first paint. Everything
@@ -263,7 +241,6 @@ below is a class the component opts into; the media queries live in
 - A CSS grid whose column template is a **named constant** shared by the header
   row and the data rows, so they cannot drift apart. Two variants — with and
   without the trailing action column.
-- The detail panel is a **340px column beside the list**.
 
 #### Phone (≤ 860px)
 
@@ -275,28 +252,12 @@ below is a class the component opts into; the media queries live in
   - a **trailing block** (`mobileTrail` + `mobileSplit`) carrying the one or two
     _numbers_ a user scans for. Without it a collapsed row is a title and a grey
     line, which reads as a card rather than a list item.
-- The detail panel becomes a **bottom sheet**: full width, pinned to the bottom,
-  `max-height: 88%`, drag handle, dismissing backdrop.
 
 `mobileTrail` renders for **every** viewer, even when the data behind it is
 role-scoped. Songs show mastery only to staff (RLS scopes learner summaries) but
 always show the learner count — a block that vanishes for some roles reads as a
 different component, and a row that changes silhouette by role is harder to
 scan, not simpler.
-
-#### The bottom sheet
-
-A 340px column beside a list does not fit a 390px screen; it leaves the list
-about 40px wide. The sheet is the same panel with a different layout, not a
-second component — same `aria-label`, same "Open full page", same close href.
-
-The backdrop is a **`<Link>` to the close href**, never a `div` with an
-`onClick`: tapping outside is then a real navigation that works without JS and
-survives Back. It is `aria-hidden` with `tabIndex={-1}`, because ✕ is already
-the labelled control and a second unlabelled one is noise to a screen reader.
-
-**The URL contract does not change.** A phone and a desktop opening the same
-`?selected=` link see the same record, in the shape that suits the screen.
 
 #### Two failure modes worth knowing
 
@@ -308,9 +269,7 @@ Both were shipped before being caught:
   column labels above its collapsed rows. Rules that hide "desktop-only" things
   need the element form as well as the descendant form.
 - **A layout bug is invisible to jsdom.** Unit tests assert classes; only a real
-  viewport proves the shape. The E2E assertion that catches it measures the
-  bounding box: a sheet spans the viewport width and touches the bottom edge,
-  where a side panel is a fixed 340px.
+  viewport proves the shape.
 
 ---
 
@@ -321,13 +280,12 @@ Mirror this structure; the names are load-bearing (`C6` in
 
 ```
 components/<domain>/
-├── <Domain>List.tsx              # orchestration: filters → header+rows → pagination, panel beside
+├── <Domain>List.tsx              # orchestration: filters → header+rows → pagination
 ├── <Domain>List.Header.tsx       # sortable column headings
 ├── <Domain>List.Row.tsx          # one row (stretched link + cells)
 ├── <Domain>List.Filters.tsx      # server-rendered filter bar shell
 ├── <Domain>List.FiltersForm.tsx  # 'use client' — the inputs that push/replace
 ├── <Domain>List.Pagination.tsx
-├── <Domain>List.Panel.tsx        # slide-in detail
 ├── <domain>-list.helpers.ts      # buildHref + option constants  ← the contract
 └── <domain>-row.styles.ts        # COLUMNS_CLASS + cell styles
 ```
@@ -339,9 +297,8 @@ lib/services/<domain>-list-queries.ts   # Filters/Sort types, PAGE_SIZE, breakdo
 ```
 
 **What is shared vs. copied.** Shared primitives live in `components/shared/`
-(the URL/sort/pagination mechanics and the panel shell). The `Row` and the
-`Panel` _body_ stay per-domain: their columns and their content have nothing in
-common, and forcing them behind one generic `<DataList columns={…}>` would
+(the URL/sort/pagination mechanics and `DataList`). The `Row` stays
+per-domain: its columns have nothing in common across domains, and forcing them behind one generic `<DataList columns={…}>` would
 reintroduce exactly the over-abstraction `structure.md` was written to stop.
 Duplicating a 40-line row component across three domains is the cheaper mistake.
 
@@ -352,29 +309,23 @@ Duplicating a 40-line row component across three domains is the cheaper mistake.
 Every list ships Playwright coverage of these, **for each role that can reach
 it** (admin / teacher / student — see `.claude/rules/playwright-testing.md`):
 
-| #   | Behaviour                                                              |
-| --- | ---------------------------------------------------------------------- |
-| 1   | Row click opens the panel and puts `selected=<id>` in the URL          |
-| 2   | Panel shows the values the record was created with                     |
-| 3   | "Open full page" reaches the real detail route                         |
-| 4   | Close clears `selected` and leaves the rest of the query string intact |
-| 5   | A filter/tab narrows the list and resets to page 1                     |
-| 6   | A sortable header reorders, and clicking again reverses                |
-| 7   | Role differences: student-only action present, edit link absent, etc.  |
-| 8   | At 390×844: headers hidden, trail visible, panel is a bottom sheet     |
+| #   | Behaviour                                                             |
+| --- | --------------------------------------------------------------------- |
+| 1   | Row click opens the detail page; Back returns to the same list view   |
+| 2   | A filter/tab narrows the list and resets to page 1                    |
+| 3   | A sortable header reorders, and clicking again reverses               |
+| 4   | Role differences: student-only action present, edit link absent, etc. |
+| 5   | At 390×844: headers hidden, meta line and trail visible               |
 
-Behaviour 8 needs a **real viewport** — the layout is CSS, so jsdom can only see
-the classes. Assert the panel's bounding box (spans the width, touches the bottom
-edge); a class assertion passes just as happily against the broken 340px column.
+Behaviour 5 needs a **real viewport** — the layout is CSS, so jsdom can only see
+the classes.
 
-**Selector rules** — these are the two that break every time:
+**Selector rules** — the ones that break every time:
 
 - Rows: `getByRole('link', { name: <title> })`. Never `a:has-text(…)` (the link
-  has no text), never `a[href*="/dashboard/<domain>/"]` (row links point at
-  `?selected=`, not the detail route).
-- Panel contents: scope to the panel, `getByRole('complementary', { name: '<Domain> detail: <title>' })`.
-  Values shown in the panel usually _also_ appear in a tab strip or the nav, so
-  an unscoped locator is ambiguous.
+  has no text).
+- An unscoped `a[href^="/dashboard/<domain>/"]` also matches "New" and nav
+  links; scope it to `.ui-datalist-linkrow`.
 
 Seed a record with known values inside the test and delete it in `finally` —
 `.first()` on a shared list races against every other spec.
@@ -386,7 +337,7 @@ Seed a record with known values inside the test and delete it in `finally` —
 - [ ] All state in the URL; nothing in `useState`
 - [ ] One `buildHref`; every link routes through it
 - [ ] Defaults omitted from the query string
-- [ ] Filter change resets `page`; `selected` change does not
+- [ ] Filter change resets `page`
 - [ ] Route parses defensively, whitelists enums, falls back to defaults
 - [ ] Selects push; text debounces + `replace`
 - [ ] Facet counts ignore their own filter
@@ -394,15 +345,13 @@ Seed a record with known values inside the test and delete it in `finally` —
 - [ ] Legacy sort values still resolve
 - [ ] Pagination hidden at ≤ 1 page; ends `aria-disabled`
 - [ ] Row = stretched link with `aria-label`, cells `pointer-events: none`
-- [ ] Row click toggles `?selected=`; selected row visually marked
-- [ ] Panel: `aria-label` "<Domain> detail: <title>", Open full page, Close
+- [ ] Row click opens the detail page
 - [ ] Empty state distinguishes "no match" from "none yet"
 - [ ] Mobile: one column, combined meta line, **and** a `mobileTrail` block
 - [ ] Mobile: `mobileTrail` renders for every role, even when its data is scoped
 - [ ] Mobile: column headers hidden (check the element form of the CSS rule)
-- [ ] Mobile: panel is a bottom sheet with a `<Link>` backdrop, not a side column
 - [ ] Grid template shared between header and rows
-- [ ] E2E: the 7 behaviours above, per role
+- [ ] E2E: the 5 behaviours above, per role
 - [ ] `npm run check:structure` clean
 
 ---
@@ -417,7 +366,6 @@ Admin and debug tables (`ImportLogsTable`, `AIGenerationHistory.Table`,
 - They hold tens of rows, already fully loaded — a round trip to re-sort would
   be strictly worse.
 - They are operator tools. Nobody shares a link to page 3 of the import log.
-- They have no detail panel, so there is no `selected` to carry.
 
 **The dividing line:** if the collection is paginated server-side, or a user
 would ever share a link to a particular view of it, it follows this document.

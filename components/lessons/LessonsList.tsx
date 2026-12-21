@@ -6,7 +6,6 @@ import type { LessonRow, LessonsBreakdown } from '@/lib/services/lessons-queries
 import { LessonsListEmpty } from './LessonsList.Empty';
 import { LessonsListHeader } from './LessonsList.Header';
 import { LessonsListMobile } from './LessonsList.Mobile';
-import { LessonsListPanel } from './LessonsList.Panel';
 import { LessonsListTable } from './LessonsList.Table';
 import { currentTime } from './lessons-list-groups.helpers';
 import { buildHref, type LessonsListFilters, type LessonsSort } from './lessons-list.helpers';
@@ -28,13 +27,11 @@ type Props = {
   pageCount?: number;
   /** Years offered in the filter row. */
   years: number[];
-  /** Lesson id shown in the slide-in detail panel, if any. */
-  selected?: string;
 };
 
 /**
  * The lessons list shell (design v2, 1a-1e). Desktop: header, filters, table
- * grouped by week and, beside it, the panel of the selected lesson. Phones get
+ * grouped by week. Phones get
  * their own composition (`LessonsList.Mobile`); jsdom applies no media queries,
  * so both render in tests.
  */
@@ -51,7 +48,6 @@ export const LessonsList = async ({
   years,
   activePage = 1,
   pageCount = 1,
-  selected,
 }: Props) => {
   const t = await getTranslations('Lessons');
   const now = currentTime();
@@ -61,9 +57,7 @@ export const LessonsList = async ({
     year: activeYear,
     flat,
     page: activePage,
-    selected,
   };
-  const selectedLesson = selected ? (lessons.find((l) => l.id === selected) ?? null) : null;
   // `breakdown` covers every status; narrow it to the active chips so the header
   // reports what the filter actually matches, not just the rows that fit the cap.
   const matchingCount =
@@ -109,27 +103,15 @@ export const LessonsList = async ({
           filters={filters}
           years={years}
         />
-        <div className="flex items-start gap-5">
-          <div className="min-w-0 flex-1">
-            <LessonsListTable
-              lessons={lessons}
-              showStudentColumn={showStudentColumn}
-              showTeacherColumn={showTeacherColumn}
-              canCreate={canCreate}
-              filters={filters}
-              now={now}
-            />
-            {pager}
-          </div>
-          {selectedLesson && (
-            <LessonsListPanel
-              lesson={selectedLesson}
-              filters={filters}
-              showStudent={showStudentColumn}
-              now={now}
-            />
-          )}
-        </div>
+        <LessonsListTable
+          lessons={lessons}
+          showStudentColumn={showStudentColumn}
+          showTeacherColumn={showTeacherColumn}
+          canCreate={canCreate}
+          filters={filters}
+          now={now}
+        />
+        {pager}
       </div>
     </div>
   );

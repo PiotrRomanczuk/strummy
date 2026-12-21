@@ -2,6 +2,13 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 
+const FONT_LOADER_MESSAGE =
+  'Load fonts only in lib/config/dashboard-fonts.ts; use themeFontClass (components/shared/fonts.constants) or dashboardFontVariables.';
+const FONT_LOADER_PATHS = [
+  { name: 'next/font/google', message: FONT_LOADER_MESSAGE },
+  { name: 'next/font/local', message: FONT_LOADER_MESSAGE },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -168,9 +175,21 @@ const eslintConfig = defineConfig([
               message:
                 'Security restriction: Admin clients cannot be imported or executed on the client side.',
             },
+            ...FONT_LOADER_PATHS,
           ],
         },
       ],
+    },
+  },
+  // One font definition (lib/config/dashboard-fonts.ts): next/font hosts every loader
+  // call as its own instance, and 27 per-page copies had drifted. components/** gets the
+  // same paths in the block above, because a second block would replace that one.
+  {
+    name: 'project/one-font-definition',
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: FONT_LOADER_PATHS }],
     },
   },
   // Layering (.claude/rules/structure.md S11): lib/ is below the UI and route layers.
