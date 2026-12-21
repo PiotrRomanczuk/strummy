@@ -29,6 +29,12 @@ export const ChecklistItemSchema = z.object({
   id: z.string().min(1).max(64),
   text: z.string().min(1, 'Item text is required').max(200),
   done: z.boolean().default(false),
+  // Optional link to an exercise (a `songs` row, category "Ćwiczenia"). Absent
+  // on plain items; the RPC keeps the other keys of an element when ticking.
+  // A value that is not a uuid (null, a typo written by hand) reads as "no
+  // link": every reader parses the whole list at once, so one bad link must
+  // not make the list read as empty — the edit form would then save it empty.
+  song_id: z.guid().optional().catch(undefined),
 });
 
 export const ChecklistSchema = z.array(ChecklistItemSchema).max(20).default([]);
