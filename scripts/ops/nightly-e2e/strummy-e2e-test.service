@@ -1,0 +1,14 @@
+# systemd USER unit — install: see README.md in this directory.
+# Starts .github/workflows/e2e-test.yml (E2E on StrummyTest). GitHub's `schedule:`
+# for it fired 11–16 hours late (02:47 UTC cron → runs created 13:42–18:43 UTC,
+# 2026-12-08..14), so the time of day comes from the timer next to this file.
+[Unit]
+Description=Strummy E2E on test — start e2e-test.yml
+Documentation=https://github.com/PiotrRomanczuk/strummy/tree/dev/scripts/ops/nightly-e2e
+After=network-online.target
+
+[Service]
+Type=oneshot
+# The workflow file is read from dev; the job itself checks out `test`.
+ExecStart=/usr/bin/gh workflow run e2e-test.yml -R PiotrRomanczuk/strummy --ref dev
+TimeoutStartSec=2min

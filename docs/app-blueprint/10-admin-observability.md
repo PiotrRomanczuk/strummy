@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-07
+updated: 2026-12-16
 domain: Admin & Observability
 tables:
   [
@@ -17,6 +17,18 @@ tables:
     audit_log_2026_10,
     audit_log_2026_11,
     audit_log_2026_12,
+    audit_log_2027_01,
+    audit_log_2027_02,
+    audit_log_2027_03,
+    audit_log_2027_04,
+    audit_log_2027_05,
+    audit_log_2027_06,
+    audit_log_2027_07,
+    audit_log_2027_08,
+    audit_log_2027_09,
+    audit_log_2027_10,
+    audit_log_2027_11,
+    audit_log_2027_12,
     audit_log_default,
     system_logs,
   ]
@@ -34,13 +46,12 @@ production stack, not product.
 
 ## Data model — disposition table
 
-| Table                                       | Disposition                 | Detail / action                                                                                                                                                                                                                                                      |
-| ------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `audit_log` (parent, partitioned by month)  | **dormant / legacy**        | Restored 2026-06-19 as legacy design. The `tr_audit_{lessons,assignments,profiles,song_progress}` trigger **functions** exist (jsonb old/new diffs via `jsonb_diff`), but **no trigger attaches them** in the baseline — nothing writes here. Keep; do not build on. |
-| `audit_log_2026_01` … `audit_log_2026_12`   | **dormant** (12 partitions) | Monthly range partitions of the above; empty by construction.                                                                                                                                                                                                        |
-| `audit_log_default`                         | **dormant**                 | Catch-all partition.                                                                                                                                                                                                                                                 |
-| _(post-baseline drift)_ `audit_log_2027_01` | **dormant**                 | Auto-created on StrummyProd by the post-baseline `ensure_audit_partitions()` function. Not in the baseline file; expect it when diffing.                                                                                                                             |
-| `system_logs`                               | **live**                    | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                      |
+| Table                                      | Disposition              | Detail / action                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit_log` (parent, partitioned by month) | **dormant / legacy**     | Restored 2026-06-19 as legacy design. The `tr_audit_{lessons,assignments,profiles,song_progress}` trigger **functions** exist (jsonb old/new diffs via `jsonb_diff`), but **no trigger attaches them** in the baseline — nothing writes here. Keep; do not build on. |
+| `audit_log_2026_01` … `audit_log_2027_12`  | **live** (24 partitions) | Monthly range partitions of the above, months in UTC. Later ones are created at run time by `ensure_audit_partitions(6)` (dispatcher job `ensure-audit-partitions`), so schema checks leave `audit_log_YYYY_MM` out (`scripts/e2e-remote/schema-dump.lib.sh`).       |
+| `audit_log_default`                        | **live**, empty          | Catch-all partition. `create_audit_log_partition()` moves a month's rows out of it when that month's partition is created.                                                                                                                                           |
+| `system_logs`                              | **live**                 | Persisted warn/error stream (ADR 0003 Phase 2.5): level, prefix, message, request/user ids, context/error jsonb. Written by `lib/logger/supabase-destination.ts`; read by `app/api/admin/logs`.                                                                      |
 
 **Superseded-by**: live audit actually flows to the per-domain `*_history` tables —
 `lesson_history`, `assignment_history`, `user_history`, `song_status_history` — documented in
@@ -51,9 +62,9 @@ their own domain docs (02, 06, 01, 03). Reference those; don't duplicate here.
 `tr_audit_*` classify the action (`created/updated/deleted/status_changed/rescheduled/cancelled/
 completed/role_changed`) and insert into `audit_log` with `auth.uid()` as actor.
 
-**Known live drift vs baseline** (StrummyProd, out-of-band): functions
-`ensure_audit_partitions()` and `refresh_song_matviews()` exist post-baseline; partition
-`audit_log_2027_01` auto-created. Recorded in 00-overview §Schema truth.
+**Partition upkeep**: `ensure_audit_partitions()` and the 2027 partitions come from migration
+`20261216220000_audit_log_partitions_2027.sql` (2026-12-16). The dev stack also runs it monthly
+through the pg_cron job `strummy-ensure-audit-partitions`.
 
 ## Required environment
 
@@ -151,6 +162,7 @@ All run via the dispatcher at daily 06:00 UTC unless noted.
 | `process-notification-queue` | via dispatcher         | Drain `notification_queue` + retry failed (doc 07)                        |
 | `cleanup-auth-events`        | via dispatcher         | GDPR: delete `auth_events` (emails + IPs) older than 90d (doc 01)         |
 | `prune-system-logs`          | via dispatcher         | Retention for `system_logs`: warn 30d, error 90d                          |
+| `ensure-audit-partitions`    | via dispatcher         | Create the missing `audit_log` partitions up to 6 months ahead            |
 | `admin-monitoring`           | via dispatcher         | Notification failure/bounce/backlog checks + daily admin summary (doc 07) |
 | `weekly-digest`              | via dispatcher, Sun    | Weekly progress digest emails (opt-in; doc 07)                            |
 | `weekly-insights`            | via dispatcher, Mon    | Weekly insight emails to teachers                                         |

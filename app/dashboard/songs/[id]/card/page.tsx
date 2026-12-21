@@ -1,7 +1,6 @@
 import '@/app/design-tokens.css';
 
 import { notFound, redirect } from 'next/navigation';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
@@ -16,21 +15,7 @@ import { SongCardEmpty } from '@/components/songs/song-card/SongCardView.Empty';
 import { SongCardHeader } from '@/components/songs/song-card/SongCardHeader';
 import { SongCardView } from '@/components/songs/song-card/SongCardView';
 import { parseCardStart } from '@/components/songs/song-card/song-card-link.helpers';
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  style: ['normal', 'italic'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 async function loadSong(songId: string) {
   const supabase = await createClient();
@@ -89,7 +74,7 @@ export default async function SongCardPage({ params, searchParams }: PageProps) 
 
   return (
     <div
-      className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}
+      className={`${themeFontClass} min-h-full bg-[var(--ivory)] text-[13px] leading-snug text-[var(--ink)]`}
     >
       <div className="mx-auto flex max-w-[1180px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6">
         <SongCardHeader

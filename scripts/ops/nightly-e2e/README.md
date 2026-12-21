@@ -51,6 +51,7 @@ down, a red run with a report is the alarm.
 | `trigger.sh`                                  | key → already tested? → `gh workflow run`       |
 | `strummy-nightly-e2e@.service`                | systemd **user** template unit, `%i` = run kind |
 | `strummy-nightly-e2e-{nightly,daytime}.timer` | the two schedules                               |
+| `strummy-e2e-test.{service,timer}`            | `e2e-test.yml` (StrummyTest) every day at 12:00 |
 
 ## On uwh
 
@@ -67,6 +68,15 @@ cd ~/strummy-prod-e2e/checkout/scripts/ops/nightly-e2e
 install -m 644 strummy-nightly-e2e@.service strummy-nightly-e2e-*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now strummy-nightly-e2e-nightly.timer strummy-nightly-e2e-daytime.timer
+```
+
+`E2E on test` (`e2e-test.yml`, since 2026-12-14) has its own pair: the service calls `gh`
+directly, so it does not depend on that checkout. Install from any checkout of `dev`:
+
+```bash
+install -m 644 strummy-e2e-test.service strummy-e2e-test.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now strummy-e2e-test.timer
 ```
 
 See the decision without starting anything:
