@@ -1,6 +1,6 @@
 # CI scripts
 
-_updated 2026-12-07 (added `check-gates.mjs`) — the map; each script's header is the source of truth._
+_updated 2026-12-16 (added the release scripts) — the map; each script's header is the source of truth._
 
 | Script                                                  | Called by                                               | What it does                                                                                                                                         |
 | ------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,6 +14,8 @@ _updated 2026-12-07 (added `check-gates.mjs`) — the map; each script's header 
 | `run-bruno.sh`                                          | `e2e.yml` (`extended-ci`), `npm run test:bruno`         | Bruno API collection against an env (`--get-only` never mutates)                                                                                     |
 | `quality-check.sh`, `deploy-check.sh`                   | `npm run quality`, `npm run deploy:check`               | Older all-in-one local checks; the real gates are `npm run lint && npm run typecheck && npm test`                                                    |
 | `check-workflow-runners.mjs`                            | `npm run check:workflow-runners`, `ci.yml`              | Cost guard: every `runs-on` is a standard x64 `ubuntu-*` label or a `self-hosted` set; tests in `lib/testing/ci/`                                    |
+| `check-release-freeze.sh`                               | `ci.yml` (PRs into `test`)                              | Release freeze: refuses `dev` → `test` while the test → main PR has the label `release-frozen`; tests in `lib/testing/ci/`                           |
+| `release-tag.sh`                                        | `release-tag.yml`                                       | Tags a push to `main` as `release-YYYY-MM-DD` and publishes its GitHub Release; tests in `lib/testing/ci/`                                           |
 
 ## Backend gates (check:gates)
 

@@ -8,12 +8,16 @@
 -- scripts/e2e-remote/schema-dump.lib.sh) the signature is left empty and
 -- backend-changes.mjs compares the normalised detail instead.
 --
+-- Monthly partitions of audit_log are left out, as in schema-dump.lib.sh:
+-- ensure_audit_partitions() adds them at run time, they are not a change.
+--
 -- Read-only: catalog queries only. Run with psql -At -F '<TAB>'.
 with rels as (
   select c.oid, c.relname, c.relkind, c.relrowsecurity
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+    and c.relname !~ '^audit_log_[0-9]{4}_[0-9]{2}$'
 ),
 inventory(kind, key, sig, detail) as (
   -- ::text — otherwise the union takes `name` from this first branch and cuts

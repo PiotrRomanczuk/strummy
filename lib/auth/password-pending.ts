@@ -14,3 +14,12 @@ export const PASSWORD_PENDING_CLEARED = { password_pending: false } as const;
 export function isPasswordPending(user: Pick<User, 'user_metadata'> | null | undefined): boolean {
   return user?.user_metadata?.password_pending === true;
 }
+
+/**
+ * True when the account can sign in through a provider such as Google: that
+ * is its credential, so it never has to choose a password. Same test as
+ * `public.current_user_has_credential()`.
+ */
+export function hasProviderIdentity(user: Pick<User, 'identities'> | null | undefined): boolean {
+  return (user?.identities ?? []).some((identity) => identity.provider !== 'email');
+}

@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
 
 import { getSongsMissingLink } from '@/app/actions/song-links';
@@ -13,25 +12,7 @@ import { SongLinkHeader } from '@/components/songs/links/SongLinkHeader';
 import { SongLinkRow } from '@/components/songs/links/SongLinkRow';
 import { SongLinkAllLinked, SongLinkLoadError } from '@/components/songs/links/SongLinkStates';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['400', '500', '600'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 /** Staff queue: songs with no YouTube link, each resolved by pasting one or filing the entry as having no recording. */
 export default async function SongLinksPage({
@@ -51,7 +32,7 @@ export default async function SongLinksPage({
   });
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <div className="min-h-full bg-[var(--ivory)] px-4 pb-16 pt-7 text-[var(--ink)] sm:px-8">
         <SongLinkFeedbackProvider>
           <div className="mx-auto max-w-4xl space-y-6">

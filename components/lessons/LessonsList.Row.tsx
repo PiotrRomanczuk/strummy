@@ -13,31 +13,27 @@ import {
   LessonRowTitle,
   PersonCell,
 } from './LessonsList.RowCells';
-import { buildHref, type LessonsListFilters } from './lessons-list.helpers';
 
 type Props = {
   lesson: LessonRow;
   showStudentColumn: boolean;
   showTeacherColumn: boolean;
   template: string;
-  filters: LessonsListFilters;
   now: Date;
 };
 
-/** One row of the lesson table (design v2, 1a). The row opens the detail panel. */
+/** One row of the lesson table (design v2, 1a). The row opens the lesson page. */
 export const LessonRowItem = async ({
   lesson: l,
   showStudentColumn,
   showTeacherColumn,
   template,
-  filters,
   now,
 }: Props) => {
   const t = await getTranslations('Lessons');
   const locale = await getLocale();
   const isStudentView = !showStudentColumn;
   const title = l.title ?? t('untitledLesson');
-  const isSelected = filters.selected === l.id;
   const overdue = isOverdue(l.status, l.scheduledAt, now);
   const date = dayCell(l.scheduledAt, now, locale);
   // The row link's accessible name has to identify the lesson on its own: the
@@ -54,8 +50,7 @@ export const LessonRowItem = async ({
   return (
     <DataListRow
       template={template}
-      href={buildHref({ selected: isSelected ? undefined : l.id }, filters)}
-      selected={isSelected}
+      href={`/dashboard/lessons/${l.id}`}
       label={rowLabel}
       mobileMeta={mobileMeta}
     >

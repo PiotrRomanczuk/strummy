@@ -1,17 +1,18 @@
 # GitHub Actions CI/CD
 
-Nine workflow files: `ci.yml`, `e2e.yml`, `rls-hosted.yml` (the required
+Ten workflow files: `ci.yml`, `e2e.yml`, `rls-hosted.yml` (the required
 `RLS policies` check) and `flows-hosted.yml` (the `Core flows (Desktop Chrome)`
 check) run on PRs and on pushes to `main` (`ci.yml` also on
 `dev` and `test`); `deploy-db.yml` migrates each branch's own database
 after a push to `dev`, `test` or `main` (plus an hourly fallback on `main`);
-`e2e-test.yml` runs the suite against StrummyTest nightly (self-hosted `uwh`
+`e2e-test.yml` runs the suite against StrummyTest daily at 12:00 (self-hosted `uwh`
 runner, zero billed minutes); `nightly-e2e.yml` runs the full suite against dev,
 started by systemd timers on `uwh` (`scripts/ops/nightly-e2e/`); `review-gallery.yml` and `review-backend.yml`
-follow `test` (after their database migrates, and when the test → main PR opens).
+follow `test` (after their database migrates, and when the test → main PR opens);
+`release-tag.yml` tags each push to `main`.
 Three long-lived branches since 2026-11-15: `dev` → `test` → `main`, and `main`
-→ Vercel production; the `production` branch, `release-train.yml` and the
-tag/release job were removed on 2026-11-13.
+→ Vercel production; the `production` branch, `release-train.yml` and the old
+version-bumping release job were removed on 2026-11-13.
 
 No workflow merges a PR (`auto-merge.yml` was removed and repo auto-merge
 switched off on 2026-11-13). A PR into `dev` is merged once CI is green and the
@@ -46,7 +47,12 @@ Triggers: push to `main`, every PR whatever its base (stacked PRs included);
 
 - **quality-gates** (`Lint, types, tests, build`, **required**): lint +
   typecheck (concurrent), structure check, the full unit suite with coverage
-  thresholds (PRs and `main` alike), integration tests, Next.js build.
+  thresholds (PRs and `main` alike), integration tests, Next.js build. On a PR
+  into `test` its first step is **Release freeze**
+  (`scripts/ci/check-release-freeze.sh`): `dev` is refused while the open
+  test → main PR has the label `release-frozen`, and nothing but `dev`, `main`,
+  `fix/*` and `hotfix/*` may enter `test`. Adding or removing the label re-runs
+  nothing: re-run the job by hand.
 - **knip** (`Unused code (knip)`, `extended-ci` label only, `--no-exit-code`): unused
   files/exports/dependencies, scoped to `app/components/lib/hooks/schemas/types`.
   Not yet required — first pass surfaced real findings nobody has triaged.
@@ -190,7 +196,9 @@ baseline <last version already applied by hand>` on `uwh`.
 
 ## `e2e-test.yml` — the suite on `test`, against StrummyTest
 
-Nightly at 02:47 UTC and on dispatch (`gh workflow run e2e-test.yml` before a
+Daily at 12:00 Europe/Warsaw, dispatched by the `uwh` timer `strummy-e2e-test.timer`
+(`scripts/ops/nightly-e2e/`; GitHub ran the old 02:47 UTC cron 11–16 h late), and on
+dispatch (`gh workflow run e2e-test.yml --ref dev` before a
 test → main PR): checks out `test`, provisions `.env.local` with
 `scripts/test-stack/e2e-env.sh` (every Supabase name → StrummyTest, no
 production value), runs every spec on Desktop Chrome without fail-fast, and
@@ -218,6 +226,13 @@ functions, triggers, RLS policies, indexes, constraints, types — plus the
 migrations `main` lacks with `migrate-db.sh classify`'s verdict. Filed as the
 `backend` section on the PR's review page and printed on the run's summary
 page. Details: `scripts/review/README.md`.
+
+## `release-tag.yml` — a tag and a GitHub Release per push to `main`
+
+`release-YYYY-MM-DD` (Warsaw date; `-2`, `-3` for more the same day) on the
+pushed commit, notes generated from the PRs since the previous `release-*` tag.
+Re-running it for a tagged commit does nothing. It gates nothing: the deploy
+waits only for "DB ready for production". Logic: `scripts/ci/release-tag.sh`.
 
 ## Operational notes
 

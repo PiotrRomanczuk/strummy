@@ -11,13 +11,14 @@ const log = createLogger('invoice-payment');
 
 type Admin = InvoiceDeps['admin'];
 
-/** `done`: nothing left · `failed`: recorded on the sale · `unavailable`: inFakt did not answer. */
+/** `done`: nothing left · `failed`: refused for good · `unavailable`: no answer, try again later. */
 export type PaymentStep = 'done' | 'failed' | 'unavailable';
 
-const stepFor = (error: InfaktError): PaymentStep => (error.isRetryable ? 'unavailable' : 'failed');
+export const stepFor = (error: InfaktError): PaymentStep =>
+  error.isRetryable ? 'unavailable' : 'failed';
 
 /** A payment step on an existing document failed: `failed` keeps the document id for "Ponów". */
-async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
+export async function recordDocumentFailure(admin: Admin, purchaseId: string, error: InfaktError) {
   const { error: dbError } = await admin
     .from('package_purchases')
     .update({
@@ -33,6 +34,31 @@ async function recordDocumentFailure(admin: Admin, purchaseId: string, error: In
 function paidAtFrom(paidDate: string | null, now: Date): string {
   if (!paidDate || paidDate === warsawToday(now)) return now.toISOString();
   return `${paidDate}T12:00:00.000Z`;
+}
+
+/** Record here a payment inFakt reports, on the day inFakt gives. */
+export async function recordInfaktPayment(
+  admin: Admin,
+  purchase: PurchaseRecord,
+  paidDate: string | null,
+  now: Date
+): Promise<PaymentStep> {
+  const settled = await settlePurchase(admin, {
+    purchaseId: purchase.id,
+    method: 'infakt',
+    paidAt: paidAtFrom(paidDate, now),
+    actorId: null,
+  });
+  if ('error' in settled) {
+    log.error('inFakt reports a payment Strummy could not record', {
+      purchaseId: purchase.id,
+      reason: settled.error,
+    });
+    // The money is in inFakt and not here: the webhook must be delivered again.
+    return 'unavailable';
+  }
+  log.info('Payment from inFakt recorded', { purchaseId: purchase.id });
+  return 'done';
 }
 
 /**
@@ -56,21 +82,7 @@ export async function settleIfPaidInInfakt(
   }
   if (!isPaid(document.value)) return 'done';
 
-  const settled = await settlePurchase(admin, {
-    purchaseId: purchase.id,
-    method: 'infakt',
-    paidAt: paidAtFrom(document.value.paidDate, now),
-    actorId: null,
-  });
-  if ('error' in settled) {
-    log.error('inFakt reports a payment Strummy could not record', {
-      purchaseId: purchase.id,
-      reason: settled.error,
-    });
-    return 'failed';
-  }
-  log.info('Payment from inFakt recorded', { purchaseId: purchase.id });
-  return 'done';
+  return recordInfaktPayment(admin, purchase, document.value.paidDate, now);
 }
 
 /**
