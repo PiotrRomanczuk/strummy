@@ -97,6 +97,16 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
     pattern: /^(.*) set a password and can now sign in$/,
     values: ['name'],
   },
+  theory_question_asked: {
+    title: 'New Question',
+    pattern: /^(.*) asked about "(.*)"$/,
+    values: ['student', 'chapter'],
+  },
+  theory_question_answered: {
+    title: 'Question Answered',
+    pattern: /^Your question about "(.*)" has an answer$/,
+    values: ['chapter'],
+  },
   trial_ending_reminder: {
     title: 'Trial Ending Soon',
     pattern: /^Your trial period ends (.*)$/,
@@ -145,6 +155,8 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
   'View Student': 'viewStudent',
+  Answer: 'answerQuestion',
+  'Read Answer': 'readAnswer',
 };
 
 export type NotificationTextSource = {

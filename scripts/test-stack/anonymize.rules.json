@@ -835,6 +835,18 @@
         "updated_at"
       ]
     },
+    "theoretical_lesson_questions": {
+      "keep": [
+        "answered_at",
+        "answered_by",
+        "created_at",
+        "id",
+        "lesson_id",
+        "profile_id",
+        "updated_at"
+      ],
+      "text": ["answer", "body"]
+    },
     "theoretical_lessons": {
       "keep": [
         "content",

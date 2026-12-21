@@ -44,6 +44,8 @@ const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
   ['milestone_reached', { milestone: '10 lessons' }],
   ['student_welcome', { studentName: 'Ola' }],
   ['trial_ending_reminder', { daysRemaining: 'in 3 days' }],
+  ['theory_question_asked', { studentName: 'Emma Wright', lessonTitle: 'Open chords' }],
+  ['theory_question_answered', { lessonTitle: 'Open chords' }],
   ['teacher_daily_summary', { completedLessons: 4 }],
   ['weekly_progress_digest', { lessonsCompleted: 5, songsMastered: 2 }],
   ['calendar_conflict_alert', { conflictDate: 'Dec 2' }],

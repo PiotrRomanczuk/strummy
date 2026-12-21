@@ -29,6 +29,9 @@ export type NotificationType =
   | 'student_welcome'
   | 'trial_ending_reminder'
   | 'student_joined'
+  // Theory questions (in-app only)
+  | 'theory_question_asked'
+  | 'theory_question_answered'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -63,7 +66,13 @@ export const NOTIFICATION_CATEGORIES = {
     'assignment_completed',
   ] as const,
   achievements: ['song_mastery_achievement', 'milestone_reached'] as const,
-  lifecycle: ['student_welcome', 'trial_ending_reminder', 'student_joined'] as const,
+  lifecycle: [
+    'student_welcome',
+    'trial_ending_reminder',
+    'student_joined',
+    'theory_question_asked',
+    'theory_question_answered',
+  ] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
 } as const;
@@ -434,6 +443,18 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  theory_question_asked: {
+    label: 'Theory Question',
+    description: 'In the app, when a student asks a question under a theory chapter',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  theory_question_answered: {
+    label: 'Theory Answer',
+    description: 'In the app, when your teacher answers your question under a theory chapter',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   teacher_daily_summary: {
     label: 'Daily Summary',
     description: 'Daily summary of lessons and student activity',
@@ -478,6 +499,8 @@ export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   Record<NotificationType, readonly NotificationAudience[]>
 > = {
   teacher_daily_summary: ['teacher', 'admin'],
+  theory_question_asked: ['teacher', 'admin'],
+  theory_question_answered: ['student'],
   calendar_conflict_alert: ['teacher', 'admin'],
   webhook_expiration_notice: ['teacher', 'admin'],
   admin_error_alert: ['admin'],

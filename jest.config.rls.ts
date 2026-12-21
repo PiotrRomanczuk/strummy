@@ -70,6 +70,8 @@ const config: Config = {
     'lib/services/assignments-list-db.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/theory-progress.ts',
+    'lib/services/theory-questions.ts',
+    'lib/services/theory-question-notify.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -103,6 +105,19 @@ const config: Config = {
     },
     // Failure lines (a database error on write) are the uncovered rest.
     './app/actions/assignment-templates.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    // Questions under a theory chapter: readers and in-app notices, through the real actions.
+    './lib/services/theory-questions.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/theory-question-notify.ts': {
       branches: 80,
       functions: 100,
       lines: 90,
