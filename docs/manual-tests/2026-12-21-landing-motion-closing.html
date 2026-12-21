@@ -19,7 +19,7 @@ td,th{border:1px solid #e4dccd;padding:8px 10px;text-align:left;vertical-align:t
 <li><strong>Założyciel:</strong> portret wolno „osiada” z lekkiego powiększenia, pod cytatem rysuje się od lewej pięć linii pięciolinii.</li>
 <li><strong>Karta bety:</strong> przez kartę raz przechodzi pas złotego światła.</li>
 <li><strong>Końcowe CTA:</strong> pod przyciskami pasek gryfu (<code>LandingFretboard</code>): znaczniki progów zapalają się falą, struny drgają po najechaniu kursorem na sekcję.</li>
-<li>Dwie nowe animacje kluczowe w <code>app/globals.css</code>: <code>landing-string</code>, <code>landing-dot</code>.</li>
+<li>Trzy nowe animacje kluczowe w <code>app/globals.css</code>: <code>landing-string</code>, <code>landing-dot</code>, <code>landing-settle</code>.</li>
 <li>Bez zmian w tekstach, tłumaczeniach i zależnościach.</li>
 </ul>
 
@@ -40,7 +40,7 @@ td,th{border:1px solid #e4dccd;padding:8px 10px;text-align:left;vertical-align:t
 <tr><th>Sprawdzenie</th><th>Wynik</th></tr>
 <tr><td>Nawigacja, 1360 px</td><td>OK: wysokość 64 px na górze, 48 px po przewinięciu, linia postępu widoczna</td></tr>
 <tr><td>Integracje i liczby</td><td>OK: cztery ikony narysowane, liczby 150+ / 390+ / 3,800+ / 100%</td></tr>
-<tr><td>Założyciel</td><td>OK: skala zdjęcia 1,1 → 1, pięć linii w pełnej długości</td></tr>
+<tr><td>Założyciel</td><td>OK: zdjęcie w spoczynku bez skali (poprawny kadr bez JavaScriptu), po wejściu w widok animacja <code>landing-settle</code> z 1,1 do 1; pięć linii w pełnej długości</td></tr>
 <tr><td>Karta bety</td><td>OK: połysk przesunął się z 233% (w trakcie) do 420% (poza kartą), karta przycina go</td></tr>
 <tr><td>Końcowe CTA</td><td>OK: pięć kropek z animacją <code>landing-dot</code> i opóźnieniami 0–1 s, sześć strun. Drgania po najechaniu nie były oglądane (brak kursora w podglądzie)</td></tr>
 <tr><td>Telefon 375 px</td><td>OK: brak poziomego przewijania, pasek 48 px</td></tr>

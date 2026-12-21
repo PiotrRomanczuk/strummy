@@ -18,9 +18,13 @@ jest.mock('framer-motion', () => ({
     mockOnScroll = handler;
   },
   motion: {
-    div: ({ className }: { className?: string }) => (
-      <div data-testid="progress" className={className} />
-    ),
+    div: ({
+      className,
+      'aria-hidden': ariaHidden,
+    }: {
+      className?: string;
+      'aria-hidden'?: boolean;
+    }) => <div data-testid="progress" aria-hidden={ariaHidden} className={className} />,
   },
 }));
 
@@ -42,7 +46,9 @@ describe('LandingNavShell', () => {
   it('shows the reading-progress line, hidden from assistive tech', () => {
     render(<LandingNavShell>Bar</LandingNavShell>);
 
-    expect(screen.getByTestId('progress')).toHaveClass('origin-left');
+    const line = screen.getByTestId('progress');
+    expect(line).toHaveClass('origin-left');
+    expect(line).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('drops the progress line under reduced motion', () => {

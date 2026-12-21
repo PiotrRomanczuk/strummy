@@ -66,7 +66,7 @@ export const FounderStory = async () => {
                   alt={t('photoAlt')}
                   fill
                   sizes="300px"
-                  className="scale-110 object-cover transition-transform duration-[1600ms] ease-out group-data-[inview=true]/inview:scale-100"
+                  className="object-cover group-data-[inview=true]/inview:animate-[landing-settle_1.6s_ease-out]"
                 />
               </LandingInView>
               <div className="mt-2 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] text-[var(--ink-4)]">

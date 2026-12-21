@@ -452,6 +452,16 @@
     }
   }
 
+  /* The founder portrait eases back from a slight zoom; at rest it is unscaled. */
+  @keyframes landing-settle {
+    from {
+      scale: 1.1;
+    }
+    to {
+      scale: 1;
+    }
+  }
+
   @keyframes landing-dot {
     0%,
     100% {
