@@ -98,6 +98,11 @@ describeIfRls('checklist item linked to an exercise', () => {
     ]);
   });
 
+  it('returns nothing, and asks nothing, for a list without exercises', async () => {
+    await actAs(fx.studentA1);
+    expect(await getChecklistExercises([{ id: 'y', text: 'Plain step', done: false }])).toEqual([]);
+  });
+
   it('keeps song_id when the student ticks the item through the RPC', async () => {
     const { error } = await fx.studentA1.client.rpc('student_toggle_checklist_item', {
       p_assignment_id: assignmentId,
