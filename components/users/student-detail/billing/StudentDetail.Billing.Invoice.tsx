@@ -58,6 +58,9 @@ export const StudentBillingInvoice = ({ purchase }: Props) => {
           {t(`invoiceError.${error.code}`, { message: error.message })}
         </span>
       )}
+      {purchase.status === 'cancelled' && hasDocument && (
+        <span className="text-[12.5px] text-[var(--ink-4)]">{t('invoiceLeftInInfakt')}</span>
+      )}
       {isFailed && <RetryButton purchaseId={purchase.id} />}
     </div>
   );

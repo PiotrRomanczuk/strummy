@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 
@@ -31,27 +30,7 @@ import {
   getWeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import { getTeacherDayLessons } from '@/lib/services/teacher-dashboard-queries';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 function resolveActiveView(
   view: string | undefined,
@@ -125,7 +104,7 @@ async function TeacherView({
   ]);
   const utilization = calcUtilization(weekDensity);
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <TeacherDashboard
         fullName={fullName}
         email={email}
@@ -156,7 +135,7 @@ async function AdminView() {
   ]);
   const lockedAccounts = lockedAccountsResult.success ? (lockedAccountsResult.accounts ?? []) : [];
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <AdminDashboard
         pulse={pulse}
         platform={platform}
@@ -188,7 +167,7 @@ async function StudentView({
     getBillingSummary(profileId),
   ]);
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <StudentDashboard home={home} now={now} fullName={fullName} email={email} billing={billing} />
     </div>
   );

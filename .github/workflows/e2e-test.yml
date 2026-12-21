@@ -17,18 +17,17 @@ name: E2E on test
 #   - app email goes to StrummyTest's own Mailpit (57324/57325);
 #   - tests/e2e/test-stack/ (@copy) runs: people from the production copy.
 #
-# ⚠ Scheduled workflows only fire from the DEFAULT branch: this starts once it
-# reaches main, and checks out `test` explicitly. Before opening a test → main
-# PR, run it by hand: gh workflow run e2e-test.yml
+# When: no `schedule:` here. GitHub ran the old 02:47 UTC cron 11–16 hours
+# late (runs created 13:42–18:43 UTC, 2026-12-08..14), so the run time was
+# random. A user timer on uwh dispatches it every day at 12:00 Europe/Warsaw
+# (scripts/ops/nightly-e2e/strummy-e2e-test.{timer,service}; ~10–45 min inside
+# the runners' CPU quota). It checks out `test` explicitly. Before opening a
+# test → main PR, run it by hand: gh workflow run e2e-test.yml --ref dev
 #
-# Times (UTC): the dev nightly matrix holds the `e2e` runner 01:17 → ~02:20.
-# This runs at 02:47 (~45 min: every spec, Desktop Chrome, no fail-fast), long
-# before the 07:17 daytime run. A StrummyTest refresh holds ~/strummy-test/.lock
-# for about a minute; the job waits for it before it starts.
+# A StrummyTest refresh holds ~/strummy-test/.lock for about a minute; the job
+# waits for it before it starts.
 
 on:
-  schedule:
-    - cron: '47 2 * * *'
   workflow_dispatch:
 
 concurrency:

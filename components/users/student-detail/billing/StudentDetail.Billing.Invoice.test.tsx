@@ -55,6 +55,20 @@ describe('StudentBillingInvoice', () => {
     expect(screen.getByText('bez linku do płatności')).toBeInTheDocument();
   });
 
+  it('says that the invoice of a withdrawn sale is still in inFakt', () => {
+    renderPolish(
+      <StudentBillingInvoice
+        purchase={sale({
+          status: 'cancelled',
+          invoiceStatus: 'issued',
+          invoiceNumber: '3/11/2026',
+        })}
+      />
+    );
+    expect(screen.getByText(/Faktura została w inFakt/)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('explains a failure in Polish and offers a retry', () => {
     renderPolish(
       <StudentBillingInvoice

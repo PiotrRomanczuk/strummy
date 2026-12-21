@@ -13,8 +13,10 @@ description: Development workflow — Obsidian vault task tracking, commit forma
    A PR into `dev` merges without the owner once CI is green and the
    independent `pr-review` agent gave "✅ Można scalać" for its head commit
    (owner decision 2026-11-22). **Only the owner merges into `main`**, after
-   checking `test`; that merge deploys to **Vercel production** — no
-   `production` branch, no release train, no tag.
+   checking `test`; that merge deploys to **Vercel production** and is tagged
+   `release-YYYY-MM-DD` by CI. While the `test` → `main` PR carries the label
+   `release-frozen`, `dev` does not enter `test`; corrections go `fix/*` →
+   `test` → `dev` (`branch-safety.md`, "A release").
 7. **Verify on `strummy.online`** right after the merge into `main` -- crons run on
    production deployments and _will_ email students once
    `STUDENT_EMAILS_ENABLED=true` is set.
@@ -69,6 +71,7 @@ psql-level work (applying migrations) always stays on `uwh` either way.
 
 ## PR Descriptions
 
-There are no release notes any more -- the PR body is what a reader has. Write
+The GitHub Release of each merge into `main` is only a list of PR titles -- the
+PR title and body are what a reader has. Write
 3–5 lines: what works now, what did not work before, any manual step (env var,
 migration). Screenshots for UI changes.

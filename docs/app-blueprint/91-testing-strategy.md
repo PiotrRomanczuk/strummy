@@ -100,8 +100,8 @@ regression, but nothing was reading them, because CI had been removed six days e
 files drifted below 100% and `npm run test:ci` had been exiting 1 for a week without anyone
 noticing.
 
-| File                                | Drifted to     | Cause                                                          |
-| ----------------------------------- | -------------- | -------------------------------------------------------------- |
+| File                                 | Drifted to     | Cause                                                           |
+| ------------------------------------ | -------------- | --------------------------------------------------------------- |
 | `lib/services/lesson-detail-queries` | 64.7% / 33% fn | `getLessonAssignments` + `getLessonContinuity` shipped untested |
 | `lib/services/lessons-queries`       | 84.9%          | `getLessonsInRange` (calendar grid) shipped untested            |
 | `app/actions/assignment-edit`        | 96.0%          | chord-drill / daily-target / submission-type update branches    |
@@ -272,21 +272,21 @@ Supabase with **RLS enforced**:
 
 ### Current inventory (by area)
 
-| Area                                                     | Specs / tests | What it proves                                                                                                                                                     |
-| -------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `teacher/`                                               | 13 / 49       | CRUD for songs, lessons (incl. repeat-weekly, song-status), assignments (+history), student onboarding/preferences/users-management, calendar conflicts, fretboard |
-| `student/`                                               | 7 / 40        | Read-scoped songs/lessons, assignments interact (status transitions, filters), repertoire, practice (+BPM), chord-quiz SRS                                         |
+| Area                                                     | Specs / tests | What it proves                                                                                                                                                                                                    |
+| -------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `teacher/`                                               | 13 / 49       | CRUD for songs, lessons (incl. repeat-weekly, song-status), assignments (+history), student onboarding/preferences/users-management, calendar conflicts, fretboard                                                |
+| `student/`                                               | 7 / 40        | Read-scoped songs/lessons, assignments interact (status transitions, filters), repertoire, practice (+BPM), chord-quiz SRS                                                                                        |
 | root journeys                                            | 0             | _Removed 2026-10-11_: the three multi-phase journeys were `if`-guarded (could not fail) and leaked rows; each phase is covered by its domain spec — see `docs/audits/2026-10-11-e2e-functional-coverage-audit.md` |
-| `auth/`                                                  | 3 / 44        | role-login matrix, sign-up complete, sign-out                                                                                                                      |
-| `onboarding/`                                            | 1 / 24        | full first-run flow                                                                                                                                                |
-| `ai/`                                                    | 5 / 31        | assignment AI, lesson-notes AI (+ form), playground, feedback                                                                                                  |
-| `cross-role/`                                            | 2 / 11        | **RLS data isolation** (A cannot read B, per table) + route access control                                                                                         |
-| `mobile/`                                                | 1 / 16        | responsive behaviour at phone viewports                                                                                                                            |
-| `dashboard/`                                             | 3 / 8         | sidebar, topbar, dashboard states                                                                                                                                  |
-| `demo/`                                                  | 2 / 11        | demo-account mutation guards + screenshot capture                                                                                                                  |
-| `admin/`                                                 | 3 / 11        | debug dashboard, lockout widget, system logs                                                                                                                       |
-| `smoke/`                                                 | 1 / 8         | app boots, auth present, protected routes, 404s, no console errors                                                                                                 |
-| `notifications/`, `settings/`, `integration/`, `manual/` | 6 / 23        | inbox+prefs, api-keys/avatar, cross-feature workflows, kuba onboarding script                                                                                      |
+| `auth/`                                                  | 3 / 44        | role-login matrix, sign-up complete, sign-out                                                                                                                                                                     |
+| `onboarding/`                                            | 1 / 24        | full first-run flow                                                                                                                                                                                               |
+| `ai/`                                                    | 5 / 31        | assignment AI, lesson-notes AI (+ form), playground, feedback                                                                                                                                                     |
+| `cross-role/`                                            | 2 / 11        | **RLS data isolation** (A cannot read B, per table) + route access control                                                                                                                                        |
+| `mobile/`                                                | 1 / 16        | responsive behaviour at phone viewports                                                                                                                                                                           |
+| `dashboard/`                                             | 3 / 8         | sidebar, topbar, dashboard states                                                                                                                                                                                 |
+| `demo/`                                                  | 2 / 11        | demo-account mutation guards + screenshot capture                                                                                                                                                                 |
+| `admin/`                                                 | 3 / 11        | debug dashboard, lockout widget, system logs                                                                                                                                                                      |
+| `smoke/`                                                 | 1 / 8         | app boots, auth present, protected routes, 404s, no console errors                                                                                                                                                |
+| `notifications/`, `settings/`, `integration/`, `manual/` | 6 / 23        | inbox+prefs, api-keys/avatar, cross-feature workflows, kuba onboarding script                                                                                                                                     |
 
 Run mechanics: `npx playwright test` (config auto-detects the local Supabase; see
 `reference/TESTING.md` and the local-E2E runbook memory — prod build + port 3100 for
@@ -306,11 +306,10 @@ Missing, both from the assignments feature branch (2026-07-20):
 
 Every list following
 [reference/LIST_TABLE_PATTERN.md](reference/LIST_TABLE_PATTERN.md) (songs today;
-lessons and assignments as they adopt it) ships the same seven behaviours, **per
-role that can reach it**: row click opens the panel and sets `selected=<id>`;
-panel shows the record's values; "Open full page" reaches the detail route;
-close clears only `selected`; a filter narrows and resets to page 1; a sortable
-header reorders and reverses on second click; role differences hold.
+lessons and assignments as they adopt it) ships the same behaviours, **per
+role that can reach it**: row click opens the detail page; a filter narrows and
+resets to page 1; a sortable header reorders and reverses on second click; role
+differences hold.
 
 Two selector rules, both learned by breaking:
 
@@ -318,11 +317,11 @@ Two selector rules, both learned by breaking:
   only `aria-label={title}` — `a:has-text("Title")` matches nothing and an
   assertion built on it passes vacuously whether the feature works or not.
   Use `getByRole('link', { name: title })`.
-- **Row links point at `?selected=`, not the detail route.** Any locator shaped
-  like `a[href*="/dashboard/songs/"]` silently stops matching once a list adopts
-  the panel. This is exactly how four specs broke on #694, and how
-  `student-full-journey.spec.ts` went quietly vacuous behind an `if (hasSongs)`
-  guard that could no longer find a row. Match on `a[href*="selected="]`.
+- **An unscoped `a[href*="/dashboard/songs/"]` also matches "New song" and nav
+  links.** Scope row locators to `.ui-datalist-linkrow`. (From #694 to
+  2026-12-16 rows pointed at `?selected=` instead; that is how four specs broke
+  on #694, and how `student-full-journey.spec.ts` went quietly vacuous behind an
+  `if (hasSongs)` guard.)
 
 Also: after the 2026-07-20 UX remediation, specs must assume **live filters** (no
 Filter/Apply buttons — fill/select auto-applies, debounced ~350 ms).

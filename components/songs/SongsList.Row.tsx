@@ -3,37 +3,28 @@ import { getTranslations } from 'next-intl/server';
 import { DataListActionCell, DataListRow, DataListTitle } from '@/components/shared/DataList';
 import type { Song } from '@/components/songs/types';
 import type { SongLearnerSummary } from '@/lib/services/song-detail-queries';
-import type { SongsListFilters } from '@/lib/services/songs-list-queries';
 
 import { AlbumThumb } from './AlbumThumb';
 import { SongRowCells } from './SongsList.Row.Cells';
 import { levelLabel } from './song-format.helpers';
-import { buildHref } from './songs-list.helpers';
 import { SONGS_TEMPLATE, titleMetaClass } from './songs-row.styles';
 
 export const SongRow = async ({
   song,
   untitledFallback,
-  filters,
   learnerSummary,
   action,
-  isCompact = false,
 }: {
   song: Song;
   untitledFallback: string;
-  /** Current list filters — the row link opens the panel via `?selected=`, keeping every other filter intact. */
-  filters: SongsListFilters;
   learnerSummary?: SongLearnerSummary;
   /** Student-only "want to learn" control; absent for every other viewer. */
   action?: React.ReactNode;
-  /** The detail panel is open, so the table drops the columns it repeats. */
-  isCompact?: boolean;
 }) => {
   const t = await getTranslations('Songs');
   const title = song.title || untitledFallback;
-  const isSelected = filters.selected === song.id;
   // Design "Song List Mobile" pairs artist with key on the collapsed row; level
-  // moves into the detail sheet, where there is room to label it.
+  // is on the song page.
   // A student has no learner trail, so the level moves into the meta line (design 1b).
   const mobileMeta = [
     song.author,
@@ -46,12 +37,9 @@ export const SongRow = async ({
 
   return (
     <DataListRow
-      template={SONGS_TEMPLATE(Boolean(action), isCompact)}
-      // Clicking the open row closes the panel — tabs and rows toggle, they
-      // do not trap.
-      href={buildHref({ selected: isSelected ? undefined : song.id }, filters)}
+      template={SONGS_TEMPLATE(Boolean(action))}
+      href={`/dashboard/songs/${song.id}`}
       label={title}
-      selected={isSelected}
       mobileMeta={mobileMeta || undefined}
       mobileSplit
       dense
@@ -81,12 +69,7 @@ export const SongRow = async ({
           </span>
         </span>
       </DataListTitle>
-      <SongRowCells
-        song={song}
-        learnerSummary={learnerSummary}
-        compact={isCompact}
-        isStudentView={Boolean(action)}
-      />
+      <SongRowCells song={song} learnerSummary={learnerSummary} isStudentView={Boolean(action)} />
       {action && <DataListActionCell testId="song-row-action">{action}</DataListActionCell>}
     </DataListRow>
   );

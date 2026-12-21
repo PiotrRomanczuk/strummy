@@ -1282,6 +1282,402 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log_2027_01: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_02: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_03: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_04: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_05: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_06: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_07: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_08: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_09: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_10: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_11: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_12: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
       audit_log_default: {
         Row: {
           action: Database["public"]["Enums"]["audit_action"]
@@ -6457,6 +6853,7 @@ export type Database = {
         Returns: undefined
       }
       current_profile_id: { Args: never; Returns: string }
+      current_user_has_credential: { Args: never; Returns: boolean }
       current_user_roles: {
         Args: never
         Returns: {
@@ -6464,6 +6861,10 @@ export type Database = {
           is_student: boolean
           is_teacher: boolean
         }[]
+      }
+      ensure_audit_partitions: {
+        Args: { months_ahead?: number }
+        Returns: undefined
       }
       ensure_teacher_student_link: {
         Args: { p_source?: string; p_student_id: string; p_teacher_id: string }
@@ -6595,6 +6996,19 @@ export type Database = {
           p_teacher_message?: string
         }
         Returns: string
+      }
+      settle_package_purchase: {
+        Args: {
+          p_actor_id?: string
+          p_method: string
+          p_paid_at: string
+          p_purchase_id: string
+          p_teacher_id?: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }

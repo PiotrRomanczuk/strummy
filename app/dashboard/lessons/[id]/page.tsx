@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 
 import { LessonDetail } from '@/components/lessons/LessonDetail';
@@ -15,28 +14,10 @@ import {
   getLessonHistory,
 } from '@/lib/services/lesson-detail-queries';
 import { getLessonTranscript } from '@/lib/services/lesson-transcript-queries';
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 /** Server actions on this page include the transcript draft (80–90 s on the free model). */
 export const maxDuration = 300;
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -74,7 +55,7 @@ export default async function LessonDetailPage({ params }: PageProps) {
   ]);
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <LessonDetail
         lesson={lesson}
         canEdit={canEdit}

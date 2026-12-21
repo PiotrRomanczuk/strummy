@@ -72,7 +72,7 @@ earlier on a scratch copy of the dev database (485 190 audit rows, 0 real addres
 
 ## E2E on test
 
-`.github/workflows/e2e-test.yml` runs every spec, nightly at 02:47 UTC and on dispatch, on the
+`.github/workflows/e2e-test.yml` runs every spec, daily at 12:00 Europe/Warsaw (uwh timer `strummy-e2e-test.timer`) and on dispatch, on the
 code of the `test` branch against StrummyTest, and posts the result as the commit status
 **E2E on StrummyTest** on the `test` commit — which is the head of a test → main PR. The suite
 runs unchanged; only the env differs (`e2e-env.sh`): dev's role logins exist on the copy with
