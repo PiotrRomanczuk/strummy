@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { cn } from '@/lib/utils';
 import { Display, LandingContainer, SectionKicker } from './Landing.primitives';
 import { LandingReveal } from './Landing.Reveal';
+import { LandingDrawnCheck } from './motion/LandingDrawnCheck';
 import { LandingInView } from './motion/LandingInView';
 
 const ROWS = [0, 1, 2, 3, 4] as const;
@@ -26,26 +27,6 @@ const STRUCK = cn(
   'box-decoration-clone bg-[linear-gradient(var(--danger),var(--danger))] bg-[length:0%_1px] bg-[position:0_58%] bg-no-repeat',
   'transition-[background-size,color] duration-500',
   'group-data-[inview=true]/inview:bg-[length:100%_1px] group-data-[inview=true]/inview:text-[var(--ink-4)]'
-);
-
-/** "After": a check mark that draws itself. */
-const DrawnCheck = ({ delay }: { delay: string }) => (
-  <svg viewBox="0 0 16 16" aria-hidden className="mt-0.5 size-4 text-[var(--success)]">
-    <path
-      d="M3 8.5l3.2 3.2L13 4.8"
-      pathLength={1}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn(
-        '[stroke-dasharray:1] [stroke-dashoffset:1] transition-[stroke-dashoffset] duration-500',
-        'group-data-[inview=true]/inview:[stroke-dashoffset:0]',
-        delay
-      )}
-    />
-  </svg>
 );
 
 type Tone = 'before' | 'after';
@@ -80,7 +61,12 @@ const TimelineRows = async ({ tone }: { tone: Tone }) => {
               {t(`${tone}${i}`)}
             </span>
           </span>
-          {isBefore ? null : <DrawnCheck delay={ROW_DELAY[i]} />}
+          {isBefore ? null : (
+            <LandingDrawnCheck
+              className="mt-0.5 size-4 text-[var(--success)]"
+              delay={ROW_DELAY[i]}
+            />
+          )}
         </li>
       ))}
     </ol>
