@@ -1,9 +1,6 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
-
-import { hoverLift, safeMotionProps } from '@/lib/animations/variants';
 import { cn } from '@/lib/utils';
 import { armBelowFold } from './motion/landing-reveal.helpers';
 
@@ -60,7 +57,18 @@ export const LandingEnter = ({ children, delay = 0, fade = true }: Props & { fad
   </div>
 );
 
-/** Subtle lift + scale on hover, for feature shots and cards. */
+/**
+ * Subtle lift + scale on hover, for feature shots and cards. Plain CSS: the
+ * markup is the same on the server and the client whatever the visitor's
+ * motion setting, so it cannot mismatch on hydration.
+ */
 export const LandingHoverLift = ({ children }: { children: ReactNode }) => (
-  <motion.div {...safeMotionProps(hoverLift)}>{children}</motion.div>
+  <div
+    className={cn(
+      'transition-[translate,scale] duration-300 ease-[cubic-bezier(0.3,1.4,0.6,1)]',
+      'motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]'
+    )}
+  >
+    {children}
+  </div>
 );
