@@ -1,5 +1,4 @@
 import '@/app/design-tokens.css';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { addDays, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from 'date-fns';
 import { redirect } from 'next/navigation';
 
@@ -11,25 +10,7 @@ import { CalendarPageAside } from '@/components/lessons/CalendarPage.Aside';
 import { isGoogleConnectOffered } from '@/lib/config/google-connect';
 import { CalendarPageHeader } from '@/components/lessons/CalendarPage.Header';
 import { MonthCalendar } from '@/components/lessons/MonthCalendar';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -102,7 +83,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
     : { isGoogleConnected: false, pendingConflictsCount: null, isWebhookEnabled: false };
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <div className="min-h-full bg-[var(--ivory)] px-4 pb-16 pt-7 text-[var(--ink)] md:px-8">
         <div className="mx-auto max-w-[1280px] space-y-5">
           <CalendarPageHeader canCreate={isStaff} />

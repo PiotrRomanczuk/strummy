@@ -36,4 +36,14 @@ describe('CRON_REGISTRY', () => {
       trigger: 'via-dispatcher',
     });
   });
+
+  it('shows the in-process audit_log partition job the dispatcher runs', () => {
+    expect(dispatcherJobNames()).toContain('ensure-audit-partitions');
+    expect(CRON_REGISTRY).toContainEqual({
+      path: '/api/cron/dispatcher#ensure-audit-partitions',
+      schedule: '0 6 * * *',
+      name: 'Audit Log Partitions',
+      trigger: 'via-dispatcher',
+    });
+  });
 });

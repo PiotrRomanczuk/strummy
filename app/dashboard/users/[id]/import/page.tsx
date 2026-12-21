@@ -1,6 +1,5 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
@@ -9,25 +8,7 @@ import { canReadStudent } from '@/lib/access/student-card-access';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentProfile } from '@/lib/services/student-detail-queries';
 import { createClient } from '@/lib/supabase/server';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -49,7 +30,7 @@ export default async function SongImportPage({ params }: PageProps) {
     profile.fullName ?? profile.email ?? (await getTranslations('SongImport'))('fallbackName');
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <SongImportForm studentId={id} studentName={studentName} />
     </div>
   );

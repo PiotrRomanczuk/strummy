@@ -3,7 +3,6 @@ import { getNewShapes } from '@/lib/services/chord-map-queries';
 import '@/app/design-tokens.css';
 
 import { notFound } from 'next/navigation';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
@@ -20,27 +19,7 @@ import { isPrivateDataAvailable } from '@/lib/private-data/config';
 import { findEntityByStrummySongId } from '@/lib/private-data/songs';
 import { SongDetail } from '@/components/songs/SongDetail';
 import type { Song, SongSection } from '@/components/songs/types';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 const SONG_COLUMNS =
   'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, tab_notation, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, recording_queued_at, recorded_at, created_at, updated_at';
@@ -130,7 +109,7 @@ export default async function SongDetailPage({ params }: PageProps) {
   ]);
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <SongDetail
         song={song}
         stats={stats}

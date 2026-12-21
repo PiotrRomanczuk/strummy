@@ -32,6 +32,7 @@ import {
   sendDailyReportOnce,
   sendWeeklyInsightsOnce,
 } from '@/lib/cron/owner-mails';
+import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
@@ -116,6 +117,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'prune-system-logs',
       fn: () => runPruneSystemLogs(authRequest).then((r) => r.json()),
     },
+    // audit_log is partitioned by month: create the coming months' partitions.
+    { name: 'ensure-audit-partitions', fn: ensureAuditPartitions },
     // inFakt: issue what is missing, record payments the webhook missed.
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
     {

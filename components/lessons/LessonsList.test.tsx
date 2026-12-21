@@ -383,23 +383,9 @@ describe('LessonsList — rows', () => {
     expect(rowLink(/^#7 Barre chords — /)).toBeInTheDocument();
   });
 
-  it('points the row link at ?selected= rather than the detail route', async () => {
+  it('points the row link at the lesson page', async () => {
     await renderList();
-    expect(rowLink(/Fingerstyle basics/)).toHaveAttribute(
-      'href',
-      '/dashboard/lessons?selected=today'
-    );
-  });
-
-  it('links the open row back to itself with selected cleared, so a click closes it', async () => {
-    await renderList({ selected: 'today' });
-    expect(rowLink(/Fingerstyle basics/)).toHaveAttribute('href', '/dashboard/lessons');
-  });
-
-  it('marks the selected row with aria-current and leaves the others unmarked', async () => {
-    await renderList({ selected: 'today' });
-    expect(rowLink(/Fingerstyle basics/)).toHaveAttribute('aria-current', 'true');
-    expect(rowLink(/Barre chords/)).not.toHaveAttribute('aria-current');
+    expect(rowLink(/Fingerstyle basics/)).toHaveAttribute('href', '/dashboard/lessons/today');
   });
 });
 
@@ -529,56 +515,6 @@ describe('LessonsList — mobile shape', () => {
   });
 });
 
-describe('LessonsList — detail panel', () => {
-  const lessons = [makeLesson({ id: 'lesson-1', title: 'Fingerstyle basics' })];
-
-  const renderWith = (selected?: string) =>
-    renderServerTree(
-      <LessonsList
-        {...baseProps}
-        lessons={lessons}
-        breakdown={{ total: 1, byStatus: { scheduled: 1 } }}
-        canCreate
-        showStudentColumn
-        showTeacherColumn={false}
-        selected={selected}
-      />
-    );
-
-  it('stays closed when nothing is selected', async () => {
-    await renderWith(undefined);
-    expect(screen.queryByRole('complementary', { name: /Lesson detail/ })).not.toBeInTheDocument();
-  });
-
-  it('opens, names itself after the lesson, and offers both exits', async () => {
-    await renderWith('lesson-1');
-
-    const panel = screen.getByRole('complementary', {
-      name: 'Lesson detail: Fingerstyle basics',
-    });
-    expect(within(panel).getByRole('link', { name: 'Open full page' })).toHaveAttribute(
-      'href',
-      '/dashboard/lessons/lesson-1'
-    );
-    // Close clears `selected` and nothing else.
-    expect(within(panel).getByRole('link', { name: 'Close' })).toHaveAttribute(
-      'href',
-      '/dashboard/lessons'
-    );
-  });
-
-  it('lists the songs attached to the lesson', async () => {
-    await renderWith('lesson-1');
-    const panel = screen.getByRole('complementary', { name: /Lesson detail/ });
-    expect(within(panel).getByText('Blackbird')).toBeInTheDocument();
-  });
-
-  it('ignores a selected id that is not on this page', async () => {
-    await renderWith('not-here');
-    expect(screen.queryByRole('complementary', { name: /Lesson detail/ })).not.toBeInTheDocument();
-  });
-});
-
 describe('LessonsList — sortable column headers', () => {
   const renderList = (props: Partial<React.ComponentProps<typeof LessonsList>> = {}) =>
     renderServerTree(
@@ -664,7 +600,7 @@ describe('LessonsList — status filter chips', () => {
     expect(hrefs).toContain('/dashboard/lessons?status=scheduled%2Ccompleted');
   });
 
-  it('carries the active status into the sort and row links', async () => {
+  it('carries the active status into the sort links', async () => {
     const { container } = await renderServerTree(
       <LessonsList
         {...baseProps}
@@ -679,7 +615,7 @@ describe('LessonsList — status filter chips', () => {
 
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/dashboard/lessons?status=scheduled&sort=title_asc');
-    expect(hrefs).toContain('/dashboard/lessons?status=scheduled&selected=lesson-1');
+    expect(hrefs).toContain('/dashboard/lessons/lesson-1');
   });
 });
 

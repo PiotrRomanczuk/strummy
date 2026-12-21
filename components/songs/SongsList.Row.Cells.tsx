@@ -11,19 +11,14 @@ import { formatAdded } from './songs-row.styles';
 
 /**
  * The desktop-only columns of a song row, in `SONGS_TEMPLATE` order.
- *
- * `compact` drops mastery and the added date — the two columns the open detail
- * panel repeats — so the title keeps its width beside the panel.
  */
 export const SongRowCells = async ({
   song,
   learnerSummary,
-  compact,
   isStudentView = false,
 }: {
   song: Song;
   learnerSummary?: SongLearnerSummary;
-  compact: boolean;
   /** Student: no learner columns (their data is staff-only). */
   isStudentView?: boolean;
 }) => {
@@ -43,12 +38,12 @@ export const SongRowCells = async ({
           {learnerSummary?.count ?? 0}
         </DataListCell>
       )}
-      {!compact && !isStudentView && (
+      {!isStudentView && (
         <DataListCell align="right">
           {learnerSummary ? <MasteryBar percent={learnerSummary.avgMastery} /> : '—'}
         </DataListCell>
       )}
-      {!compact && !isStudentView && (
+      {!isStudentView && (
         <DataListCell mono align="right">
           <span className="text-[11.5px] text-[var(--ink-4)]">
             {formatAdded(song.created_at, locale)}

@@ -133,9 +133,8 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
 >   carry a `scheduled_at` tiebreak, without which rows sharing a title could
 >   reshuffle between pages and a lesson appear twice or not at all.
 > - **Pagination** — server-side, `LESSONS_PAGE_SIZE = 60`, hidden at one page.
-> - **Row click** — sets `?selected=<id>` and opens the slide-in panel (lesson
->   facts + attached songs); it no longer navigates to `/dashboard/lessons/[id]`.
->   Clicking the open row closes it; "Open full page" reaches the detail route.
+> - **Row click** — opens `/dashboard/lessons/[id]` (the slide-in panel at
+>   `?selected=<id>` was removed 2026-12-16; old links redirect there).
 >
 > **Lessons-specific, and not drift from the standard:** `sort=` doubles as a
 > view switch. With no sort the list stays grouped by time bucket (Today / This

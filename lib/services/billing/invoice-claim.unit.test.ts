@@ -108,6 +108,36 @@ describe('syncPurchaseInvoice claim', () => {
     expect(second.fake.calls).toHaveLength(0);
   });
 
+  it.each([
+    ['"Wpłata"', { status: 'paid', payment_method: 'cash' }, 'POST', '/invoices/1001/paid.json'],
+    ['"Anuluj"', { status: 'cancelled' }, 'GET', '/invoices/1001.json'],
+  ])('acts on %s that lands while inFakt is issuing', async (_click, change, method, path) => {
+    const row: Row = { ...purchase(), status: 'pending', payment_method: null };
+    const fake = createFakeFetch([
+      { status: 201, body: documentFixture },
+      { status: 200, body: documentFixture },
+      { status: 204 },
+    ]);
+    const fetch: typeof fake.fetch = async (url, init) => {
+      if (init?.method === 'POST' && url.endsWith('/invoices.json')) Object.assign(row, change);
+      return fake.fetch(url, init);
+    };
+    const deps = {
+      admin: memoryAdmin(
+        {
+          package_purchases: [row],
+          billing_customers: [{ profile_id: 's1', infakt_client_id: '77' }],
+        },
+        () => false
+      ),
+      invoicing: { status: 'ready', client: buildInfaktClient(config, { fetch }) },
+    } as InvoiceDeps;
+
+    expect(await syncPurchaseInvoice(deps, 'p1')).toBe('synced');
+    expect(fake.calls.at(-1)).toMatchObject({ method, url: `${INFAKT_SANDBOX_URL}${path}` });
+    expect(row).toMatchObject({ ...change, invoice_status: 'issued', payment_url: null });
+  });
+
   it('releases the claim when it cannot issue, so "Ponów" can claim it again', async () => {
     const row = purchase();
     const fake = createFakeFetch([]);

@@ -11,6 +11,13 @@ const log = createLogger('invoice-reconcile');
 /** One dispatcher run stays well inside its 60 s budget. */
 const BATCH_SIZE = 50;
 
+/** PostgREST `or`: a live sale with an open invoice or payment, or a withdrawn one still payable. */
+const OWES_A_STEP = [
+  'status.eq.pending',
+  'and(status.eq.paid,invoice_status.in.(pending,failed))',
+  'and(status.eq.cancelled,payment_url.not.is.null)',
+].join(',');
+
 export type ReconcileReport = {
   success: boolean;
   skipped?: boolean;
@@ -30,7 +37,8 @@ const emptyCounts = (): Record<SyncOutcome, number> => ({
 /**
  * The daily catch-up behind the webhook (inFakt switches a webhook off after
  * 11 failed deliveries): every sale whose invoice still needs a step — not
- * issued yet, failed, or issued and unpaid — gets one sync, oldest first.
+ * issued yet, failed, paid here but not in inFakt, issued and unpaid, or
+ * withdrawn with a live payment link — gets one sync, oldest first.
  * A failure is recorded on its sale and does not fail the job.
  */
 export async function syncOpenPurchaseInvoices(
@@ -51,9 +59,8 @@ export async function syncOpenPurchaseInvoices(
   let query = deps.admin
     .from('package_purchases')
     .select('id')
-    .neq('status', 'cancelled')
     .neq('invoice_status', 'skipped')
-    .or('invoice_status.in.(pending,failed),status.eq.pending');
+    .or(OWES_A_STEP);
   if (scope.teacherId) query = query.eq('teacher_id', scope.teacherId);
   const { data, error } = await query.order('created_at', { ascending: true }).limit(BATCH_SIZE);
   if (error) {

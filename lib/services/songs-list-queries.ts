@@ -42,8 +42,6 @@ export type SongsListFilters = {
   difficulty?: DifficultyFilter;
   sort: SongsListSort;
   page: number;
-  /** Song id shown in the slide-in detail panel, if any. */
-  selected?: string;
 };
 
 export type SongsBreakdown = Record<SongListLevel | 'unset', number>;

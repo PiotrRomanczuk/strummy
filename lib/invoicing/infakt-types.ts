@@ -95,6 +95,8 @@ export interface InfaktClient {
   getDocument(ref: DocumentRef): Promise<InfaktResult<InfaktDocument>>;
   listDocuments(filter?: DocumentFilter): Promise<InfaktResult<InfaktDocument[]>>;
   createPaymentLink(ref: DocumentRef): Promise<InfaktResult<PaymentLink>>;
+  /** Turn the quick-payment link off; the document stays. */
+  deletePaymentLink(ref: DocumentRef): Promise<InfaktResult<null>>;
   /** `paidDate` is YYYY-MM-DD; inFakt defaults it to today. */
   markPaid(ref: DocumentRef, paidDate?: string): Promise<InfaktResult<null>>;
 }
