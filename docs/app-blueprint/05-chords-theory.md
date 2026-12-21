@@ -87,6 +87,14 @@ does not parse stays a code block, so a typo is visible.
 Keys and chord roots are written with English note names (`B`, `Bb`); the reader shows them in the
 user's naming (`H`, `B` in Polish).
 
+**Courses kept in the repo.** Course text is a directory of chapter files (`NN-name.md`: `title` and
+`excerpt` in the frontmatter, Markdown below) under `scripts/backfill/`; a course script lists the
+course's title, description and level and calls `theory-course-import.ts`, which writes them to
+`theoretical_courses` and `theoretical_lessons`. New rows are drafts unless `--publish` is given; a
+re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-scales-course.ts` (one
+course) and `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
+scales and arpeggios, blues, rock licks). Run with `--dry-run` first.
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all
