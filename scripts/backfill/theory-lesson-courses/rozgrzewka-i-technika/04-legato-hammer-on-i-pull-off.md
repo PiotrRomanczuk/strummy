@@ -20,4 +20,10 @@ Palec 1 trzyma próg 1 przez cały czas. Pracują po kolei palce 2, 3 i 4.
 - Oba dźwięki mają być **tak samo głośne**. Jeśli drugi jest cichszy, uderzaj mocniej i bliżej progu.
 - Przy pull-off palec **nie podnosi się prosto w górę**, tylko zsuwa w stronę podłogi.
 
-**Sprawdź się.** Zagraj `1h4p1` dziesięć razy z rzędu. Czy dziesiąty raz brzmi tak samo jak pierwszy?
+**Zadanie.** Zagraj `1h4p1` dziesięć razy z rzędu. Czy dziesiąty raz brzmi tak samo jak pierwszy?
+
+```check
+W zapisie 1h4p1 ile razy uderzasz kostką?
+---
+Raz, tylko pierwszy dźwięk. Próg 4 wbija palec (hammer-on), a powrót na próg 1 to pull-off.
+```

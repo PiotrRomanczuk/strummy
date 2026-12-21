@@ -20,4 +20,10 @@ W bluesie i rocku ten układ powtarza się co dwa takty: w nieparzystym gra rytm
 
 **Ćwiczenie bez tabów.** Nauczyciel gra jeden takt akordu A, ty odpowiadasz w następnym takcie trzema dźwiękami z pentatoniki a-moll (progi 5–8). Potem zamiana.
 
-**Sprawdź się.** Zagraj odpowiedź, która kończy się na dźwięku A. Czy brzmi jak zakończone zdanie?
+**Zadanie.** Zagraj odpowiedź, która kończy się na dźwięku A. Czy brzmi jak zakończone zdanie?
+
+```check
+Na jakim dźwięku akordu najlepiej zakończyć frazę?
+---
+Na prymie albo kwincie akordu. Potem cisza.
+```

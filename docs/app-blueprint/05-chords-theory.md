@@ -95,6 +95,12 @@ re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-sca
 course) and `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
 scales and arpeggios, blues, rock licks). Run with `--dry-run` first.
 
+**Interactivity review.** Every chapter is checked for what the student can play, hear or click
+instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,
+`strum` or `check`). A plain-text tab does not count. Enforced for the courses kept in the repo by
+`scripts/backfill/__tests__/theory-lesson-courses.test.ts` (`interactiveBlocks` in
+`theory-course-core.ts`); a chapter written in the app is not checked.
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all

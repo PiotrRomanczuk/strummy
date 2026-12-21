@@ -22,4 +22,10 @@ E |-----------3--0--------3--4--|
 
 **Ten sam pomysł działa na każdym akordzie.** Bas idzie zawsze na strunie pod akordem.
 
-**Sprawdź się.** Zagraj sam bas (dolna linia) cztery razy, potem dołóż akord.
+**Zadanie.** Zagraj sam bas (dolna linia) cztery razy, potem dołóż akord.
+
+```check
+Jakie dźwięki gra bas na strunie E pod akordem A?
+---
+G – E – G – Gis, czyli progi 3, 0, 3 i 4. Ostatni dźwięk prowadzi z powrotem do A.
+```

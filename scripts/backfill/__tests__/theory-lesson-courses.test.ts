@@ -2,6 +2,7 @@ import { chapterBlock } from '@/components/theory/reader/blocks/chapter-blocks.h
 
 import { LESSON_COURSES } from '../2026-12-theory-lesson-courses';
 import { SCALES_COURSE } from '../2026-12-theory-scales-course';
+import { interactiveBlocks } from '../theory-course-core';
 import { parseArgs, readChapters } from '../theory-course-import';
 
 const FENCE = /^```(\w*)\n([\s\S]*?)^```$/gm;
@@ -59,6 +60,28 @@ describe('the lesson-note theory courses', () => {
         expect((chapter.content.match(/^```/gm) ?? []).length % 2).toBe(0);
       }
     }
+  });
+});
+
+describe('interactivity of the courses kept in the repo', () => {
+  const all = [...LESSON_COURSES, SCALES_COURSE].flatMap((course) =>
+    readChapters(course.dir).map((chapter) => ({
+      where: `${course.title} / ${chapter.title}`,
+      chapter,
+    }))
+  );
+
+  it('finds named interactive blocks and ignores plain code blocks', () => {
+    const content =
+      'Tekst\n\n```\ne|--5--|\n```\n\n```check\nPytanie\n---\nOdpowiedź\n```\n\n```chord\nAm x02210\n```\n';
+    expect(interactiveBlocks(content)).toEqual(['check', 'chord']);
+    expect(interactiveBlocks('Sam tekst i ```kod w linii```.')).toEqual([]);
+  });
+
+  it('gives every chapter at least one block to play, hear or click', () => {
+    expect(all.length).toBe(31);
+    const without = all.filter(({ chapter }) => interactiveBlocks(chapter.content).length === 0);
+    expect(without.map(({ where }) => where)).toEqual([]);
   });
 });
 

@@ -25,4 +25,10 @@ e |--10b(12)-|    cały ton: D → E       (cel: brzmi jak próg 12)
 
 **Typowy błąd.** Za niskie podciągnięcie. Brzmi fałszywie, a ucho szybko się do tego przyzwyczaja. Dlatego zawsze sprawdzaj z dźwiękiem docelowym.
 
-**Sprawdź się.** Zagraj próg 9 na strunie G, potem podciągnij z progu 8. Nagraj oba i porównaj.
+**Zadanie.** Zagraj próg 9 na strunie G, potem podciągnij z progu 8. Nagraj oba i porównaj.
+
+```check
+Podciągasz strunę o cały ton z progu 8. Jak który próg ma zabrzmieć?
+---
+Jak próg 10 na tej samej strunie, czyli dwa progi wyżej.
+```

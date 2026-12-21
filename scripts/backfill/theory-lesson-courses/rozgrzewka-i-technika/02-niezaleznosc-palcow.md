@@ -22,4 +22,10 @@ Wszystkich kolejności jest 24. Nie trzeba ćwiczyć wszystkich jednego dnia —
 
 **Co jest najtrudniejsze.** Pary 2–3 i 3–4. Palec serdeczny i mały mają wspólne ścięgno, więc źle się rozdzielają. To normalne i mija z ćwiczeniem.
 
-**Sprawdź się.** Która z czterech kolejności idzie ci najgorzej? Tę ćwicz jutro jako pierwszą.
+**Zadanie.** Która z czterech kolejności idzie ci najgorzej? Tę ćwicz jutro jako pierwszą.
+
+```check
+Ile jest wszystkich kolejności czterech palców i ile nowych warto brać na tydzień?
+---
+Kolejności jest 24. Jedna nowa na tydzień wystarczy.
+```

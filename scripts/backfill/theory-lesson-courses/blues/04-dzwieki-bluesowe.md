@@ -21,4 +21,10 @@ A |--3h4--|      C → Cis, oktawę niżej
 
 „h" to hammer-on: drugi dźwięk wybijasz palcem lewej ręki, bez uderzenia kostką.
 
-**Sprawdź się.** Zagraj pozycję z rozdziału 3 i za każdym razem, gdy dochodzisz do struny G, dodaj C → Cis.
+**Zadanie.** Zagraj pozycję z rozdziału 3 i za każdym razem, gdy dochodzisz do struny G, dodaj C → Cis.
+
+```check
+Który dźwięk trzeba dodać do pentatoniki a-moll, żeby powstała skala bluesowa?
+---
+Es (ang. Eb), dźwięk między D a E. Przez Es się przechodzi, nie zatrzymuje się na nim.
+```

@@ -33,4 +33,10 @@ E |--3-----------------------|
 
 **Na co uważać.** Ręka stoi w miejscu, ruszają się tylko palce. Kciuk gra w stronę podłogi, pozostałe palce w stronę dłoni.
 
-**Sprawdź się.** Zagraj pierwszy wzór osiem razy bez patrzenia na prawą rękę.
+**Zadanie.** Zagraj pierwszy wzór osiem razy bez patrzenia na prawą rękę.
+
+```check
+Który palec prawej ręki gra strunę H?
+---
+Palec m, czyli środkowy.
+```

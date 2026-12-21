@@ -23,4 +23,10 @@ palec: 1  2  3  4
 
 Jeśli na progach 1–4 ręka się męczy, zacznij od progu 5. Tam pola są węższe.
 
-**Sprawdź się.** Zagraj wzór w górę i w dół, patrząc na lewą rękę. Czy któryś palec odrywa się od struny za wcześnie?
+**Zadanie.** Zagraj wzór w górę i w dół, patrząc na lewą rękę. Czy któryś palec odrywa się od struny za wcześnie?
+
+```check
+Kładziesz palec 3. Co robią w tym czasie palce 1 i 2?
+---
+Zostają na strunie. Wszystkie palce podnosisz dopiero przy zmianie struny.
+```

@@ -26,4 +26,10 @@ Riff + schemat z rozdziału 1 = cały blues w A.
 
 **W nutach** shuffle bywa zapisany na trzy sposoby, wszystkie brzmią tak samo: triole z pauzą w środku, metrum 12/8, albo zwykłe ósemki z dopiskiem „triplet feel" na początku.
 
-**Sprawdź się.** Zaklaszcz jeden takt shuffle z metronomem na 60 i licz na głos.
+**Zadanie.** Zaklaszcz jeden takt shuffle z metronomem na 60 i licz na głos.
+
+```check
+Liczysz „raz-i-a, dwa-i-a”. Na które sylaby wypadają dźwięki?
+---
+Na „raz” i na „a”. Na „i” jest cisza, dlatego pierwsza nuta jest długa, a druga krótka.
+```

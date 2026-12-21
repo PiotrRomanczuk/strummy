@@ -28,4 +28,10 @@ To ten sam układ co shuffle z kursu „Blues”, tylko **grany równo**, bez ku
 - akord D: struny D i G,
 - akord E: te same dwie struny co D, dwa progi wyżej.
 
-**Sprawdź się.** Zagraj riff cztery razy na A, dwa razy na D i dwa razy na A, nie gubiąc rytmu przy zmianie strun.
+**Zadanie.** Zagraj riff cztery razy na A, dwa razy na D i dwa razy na A, nie gubiąc rytmu przy zmianie strun.
+
+```check
+Motyw powtarza się przez cały utwór i po nim go rozpoznajesz. To riff czy zagrywka?
+---
+Riff. Zagrywka to krótka fraza, która pojawia się raz.
+```
