@@ -82,4 +82,13 @@ describe('LandingChordDiagram', () => {
     expect(screen.getByRole('img', { name: 'G' })).toBeInTheDocument();
     expect(container.querySelectorAll('circle')).toHaveLength(3);
   });
+
+  it('still shows the chord under reduced motion', () => {
+    mockReducedMotion.mockReturnValue(true);
+    const { container } = renderWithIntl(<LandingChordDiagram name="G" />);
+    mockReducedMotion.mockReturnValue(false);
+
+    expect(screen.getByRole('img', { name: 'G' })).toBeInTheDocument();
+    expect(container.querySelectorAll('circle')).toHaveLength(3);
+  });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -25,7 +26,7 @@ const Word = ({ word, index }: { word: string; index: number }) => (
 );
 
 /** The emphasised phrase gets a gold underline that draws itself like a string being tuned. */
-const Emphasis = ({ children, delay }: { children: React.ReactNode; delay: number }) => (
+const Emphasis = ({ children, delay }: { children: ReactNode; delay: number }) => (
   <motion.em
     className={cn(
       'italic text-[var(--gold-2)]',

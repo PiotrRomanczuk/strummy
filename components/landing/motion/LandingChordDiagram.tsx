@@ -15,7 +15,11 @@ const FINGERS = [
 
 const FINGER_STEP = 0.18;
 
-/** Small chord box whose fingers land one by one. Decorative: the chord name is its label. */
+/**
+ * Small chord box whose fingers land one by one. Decorative: the chord name is its label.
+ * Reduced motion is applied through `transition`, not `initial`: during hydration the flag
+ * still has its server value, and framer-motion reads `initial` only on mount.
+ */
 export const LandingChordDiagram = ({ name }: { name: string }) => {
   const isReduced = useReducedMotion();
 
@@ -39,10 +43,14 @@ export const LandingChordDiagram = ({ name }: { name: string }) => {
           {...finger}
           r="2.6"
           className="fill-[var(--gold)]"
-          initial={isReduced ? false : { scale: 0, opacity: 0 }}
+          initial={{ scale: 0, opacity: 0 }}
           whileInView={{ scale: 1, opacity: 1 }}
           viewport={{ once: true }}
-          transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.6 + i * FINGER_STEP }}
+          transition={
+            isReduced
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 18, delay: 0.6 + i * FINGER_STEP }
+          }
         />
       ))}
     </svg>

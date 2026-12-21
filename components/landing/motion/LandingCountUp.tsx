@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, useInView } from 'framer-motion';
 import { useLocale } from 'next-intl';
 
@@ -19,6 +19,10 @@ export const LandingCountUp = ({ value, suffix = '' }: { value: number; suffix?:
   const isReduced = useReducedMotion();
   const locale = useLocale();
   const [shown, setShown] = useState(value);
+  const formatter = useMemo(
+    () => new Intl.NumberFormat(locale, { useGrouping: 'always' }),
+    [locale]
+  );
 
   useEffect(() => {
     if (!isInView || isReduced) return;
@@ -32,7 +36,7 @@ export const LandingCountUp = ({ value, suffix = '' }: { value: number; suffix?:
 
   return (
     <span ref={ref} className="tabular-nums">
-      {new Intl.NumberFormat(locale, { useGrouping: 'always' }).format(shown)}
+      {formatter.format(shown)}
       {suffix}
     </span>
   );
