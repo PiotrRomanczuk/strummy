@@ -1,6 +1,6 @@
 ---
 created: 2026-07-31
-updated: 2026-08-06
+updated: 2026-12-22
 ---
 
 # Restarting a self-hosted Supabase stack (uwh)
@@ -263,3 +263,18 @@ new WebSocket(
 note it also governs password-recovery link lifetime). Those changes survive
 restarts. Anything the CLI cannot express needs the repair script, and will
 revert every time.
+
+## Account policy after a restart (2026-12-22)
+
+Password rules and the "Before User Created" hook (an account only for an
+address somebody already added as a profile) live in the auth container's
+environment, so a rebuilt container loses them. Re-apply after any restart, on
+a stack that has migration `20261222210000`:
+
+```bash
+python3 ~/ops/restore-gotrue-mail-urls.py dev --policy --check   # report only
+python3 ~/ops/restore-gotrue-mail-urls.py dev --policy
+```
+
+It changes only those four variables and refuses to run when the hook function
+is missing from the database.

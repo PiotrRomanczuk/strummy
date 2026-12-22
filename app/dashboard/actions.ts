@@ -11,6 +11,7 @@ import {
   resolveInviteDelivery,
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
+import { createExpectedProfile, removeExpectedProfile } from '@/lib/services/expected-profile';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import type { z } from 'zod';
 import {
@@ -191,6 +192,8 @@ export async function inviteUser(
   let authUserId = existingUser?.id;
 
   if (!authUserId) {
+    // The auth server refuses an address no profile is waiting for.
+    const expectedId = await createExpectedProfile(supabaseAdmin, { email, fullName, phone, role });
     const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
       email,
       {
@@ -200,6 +203,7 @@ export async function inviteUser(
     );
 
     if (inviteError) {
+      await removeExpectedProfile(supabaseAdmin, expectedId);
       logInviteFailed(email, currentUser.id, inviteError.message);
       throw new Error(`Failed to invite user: ${inviteError.message}`);
     }
