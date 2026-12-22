@@ -3418,6 +3418,8 @@
       "label": "Display",
       "intervals": "Show intervals",
       "intervalsHint": "R, b3, 5 instead of note names",
+      "namingH": "German/Polish names (H)",
+      "namingHHint": "H for B, B for Bb",
       "hideNonScale": "Hide non-scale notes",
       "positionOnly": "Selected position only",
       "positionOnlyHint": "Notes of one CAGED shape; the rest of the neck fades",

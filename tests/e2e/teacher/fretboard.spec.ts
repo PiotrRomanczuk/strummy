@@ -94,7 +94,9 @@ test.describe('Fretboard Explorer — board', { tag: ['@teacher', '@fretboard'] 
     await expect(cell(page, HIGH_E, 2)).toHaveAttribute('data-marker', 'root');
   });
 
-  test('sharp/flat toggle respells the keys, the board and the title', async ({ page }) => {
+  test('sharp/flat toggle respells the keys, notes outside a key and the title', async ({
+    page,
+  }) => {
     const cSharpKey = page.locator('[data-testid="fb-key-C#"]');
     await expect(cSharpKey).toHaveText('C#');
 
@@ -105,10 +107,12 @@ test.describe('Fretboard Explorer — board', { tag: ['@teacher', '@fretboard'] 
       'true'
     );
 
-    // A named C# on the board is respelled too; the note attribute stays canonical.
-    await page.locator('[data-testid="fb-scale-major"]').click();
+    // Notes outside a key follow the toggle; the note attribute stays canonical.
+    // (Scale notes follow their key instead: A major keeps its C#.)
+    await page.locator('[data-testid="fb-mode-off"]').click();
     await expect(cell(page, HIGH_E, 9)).toHaveAttribute('data-note', 'C#');
     await expect(cell(page, HIGH_E, 9)).toHaveText('Db');
+    await page.locator('[data-testid="fb-mode-scale"]').click();
 
     await cSharpKey.click();
     await expect(page.locator('[data-testid="fb-title"]')).toContainText('Db');

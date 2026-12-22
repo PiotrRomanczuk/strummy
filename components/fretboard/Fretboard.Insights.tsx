@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { formatNote, getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
+import { getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
 import { shareLink } from './fretboard.helpers';
 import { card, sectionLabel } from './fretboard.styles';
@@ -40,7 +40,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
           margin: '2px 0 10px',
         }}
       >
-        {t('diatonic.heading', { key: formatNote(fb.key, fb.useFlats) })}
+        {t('diatonic.heading', { key: fb.noteName(fb.key) })}
       </h2>
       {chords.length > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
@@ -86,7 +86,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                   color: 'var(--ink)',
                 }}
               >
-                {formatNote(chord.root, fb.useFlats)}
+                {fb.noteName(chord.root)}
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                   {chord.quality}
                 </span>

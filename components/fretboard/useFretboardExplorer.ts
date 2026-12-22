@@ -20,6 +20,7 @@ import {
 } from './fretboard.helpers';
 import { keepLangParam } from './fretboard-url.helpers';
 import { useFretboardPlayback, type FretboardPlayback } from './useFretboardPlayback';
+import { useFretboardNames, type FretboardNames } from './useFretboardNames';
 import { useFretboardPositions, type BoardPosition } from './useFretboardPositions';
 
 const DEFAULT_STATE: FretState = {
@@ -57,15 +58,13 @@ const LINKS: Record<FretboardVariant, FretboardLinks> = {
   public: { base: FRETBOARD_PATHS.public, quiz: '/sign-in?demo=true' },
 };
 
-export interface FretboardExplorerApi extends FretState {
+export interface FretboardExplorerApi extends FretState, FretboardNames {
   setKey: (note: NoteName) => void;
   setMode: (mode: FretMode) => void;
   setScaleKey: (key: string) => void;
   setChordKey: (key: string) => void;
   setCaged: (value: CagedSelection) => void;
   setStyle: (value: FretboardStyle) => void;
-  useFlats: boolean;
-  setUseFlats: (value: boolean) => void;
   showIntervals: boolean;
   setShowIntervals: (value: boolean) => void;
   hideNonScale: boolean;
@@ -100,7 +99,6 @@ export function useFretboardExplorer(
   const [chordKey, setChordKey] = useState(initial.chordKey);
   const [caged, setCaged] = useState<CagedSelection>(initial.caged);
   const [style, setStyle] = useState<FretboardStyle>(initial.style);
-  const [useFlats, setUseFlats] = useState(false);
   const [showIntervals, setShowIntervals] = useState(false);
   const [hideNonScale, setHideNonScale] = useState(false);
   const [highlightRoot, setHighlightRoot] = useState(true);
@@ -121,7 +119,12 @@ export function useFretboardExplorer(
     return [];
   }, [mode, key, scaleKey, chordKey]);
 
-  const board = useMemo(() => annotateBoard(key, activeNotes), [key, activeNotes]);
+  const names = useFretboardNames({ fbKey: key, mode, scaleKey, chordKey, activeNotes });
+  const { noteName, intervalName } = names;
+  const board = useMemo(
+    () => annotateBoard(key, activeNotes, { noteName, intervalName }),
+    [key, activeNotes, noteName, intervalName]
+  );
 
   const positions = useFretboardPositions({ key, mode, activeNotes, caged, setCaged });
   const playback = useFretboardPlayback(positions.run);
@@ -148,8 +151,7 @@ export function useFretboardExplorer(
     setCaged,
     style,
     setStyle,
-    useFlats,
-    setUseFlats,
+    ...names,
     showIntervals,
     setShowIntervals,
     hideNonScale,
