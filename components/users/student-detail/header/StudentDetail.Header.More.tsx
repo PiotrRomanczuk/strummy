@@ -16,6 +16,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { isModuleEnabled } from '@/lib/config/modules';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,6 +52,10 @@ export const HeaderMore = ({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const archive = useStudentStatusSave(studentId, setIsArchiveOpen);
   const base = `/dashboard/users/${studentId}`;
+  const hasSongs = isModuleEnabled('songs');
+  const hasSkills = isModuleEnabled('skills');
+  // With other modules off a teacher who cannot edit has nothing in the menu.
+  if (!isShadow && !hasSongs && !hasSkills && !canEditProfile && !canSeeAccount) return null;
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -62,23 +67,27 @@ export const HeaderMore = ({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          {isShadow && (
+          {isShadow && isModuleEnabled('lessons') && (
             <DropdownMenuItem asChild>
               <Link href={`/dashboard/lessons/new?studentId=${encodeURIComponent(studentId)}`}>
                 <Calendar aria-hidden="true" /> {t('detailScheduleLessonLink')}
               </Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem asChild>
-            <Link href={`${base}/import`}>
-              <Download aria-hidden="true" /> {t('detailImportSongsLink')}
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`${base}/chord-map`}>
-              <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
-            </Link>
-          </DropdownMenuItem>
+          {hasSongs && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/import`}>
+                <Download aria-hidden="true" /> {t('detailImportSongsLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {hasSkills && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/chord-map`}>
+                <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
           {canEditProfile && (
             <DropdownMenuItem asChild>
               <Link href={`${base}/edit`}>

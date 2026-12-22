@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { setStudentFeature } from '@/app/actions/student-features';
 import { Switch } from '@/components/ui/switch';
-import { STUDENT_FEATURES, type StudentFeature } from '@/lib/config/student-features';
+import { availableStudentFeatures, type StudentFeature } from '@/lib/config/student-features';
 
 import { OvCard, OvCardHead, OvRow } from './overview/StudentDetail.OverviewCard';
 
@@ -34,7 +34,7 @@ export const StudentFeaturesCard = ({ studentId, enabledFeatures }: Props) => {
   return (
     <OvCard testId="student-features">
       <OvCardHead title={t('detailFeaturesTitle')} sub={t('detailFeaturesEyebrow')} />
-      {STUDENT_FEATURES.map((feature) => (
+      {availableStudentFeatures().map((feature) => (
         <OvRow key={feature} className="items-start justify-between">
           <div className="min-w-0">
             <p>{t(`detailFeature.${feature}.name`)}</p>

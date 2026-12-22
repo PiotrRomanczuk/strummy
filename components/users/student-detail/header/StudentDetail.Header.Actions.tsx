@@ -3,6 +3,7 @@ import { Calendar, Mail } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
+import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentProfile } from '@/lib/services/student-detail-queries';
 
 import { InlineInviteButton } from '../../InlineInviteButton';
@@ -61,7 +62,7 @@ export const HeaderActions = async ({
       )}
       {profile.isShadow ? (
         <InviteShadowButton userId={profile.id} defaultEmail={profile.inviteEmail} />
-      ) : (
+      ) : !isModuleEnabled('lessons') ? null : (
         // Carry the student through so the teacher isn't asked to re-pick the
         // person whose page they're already on (LES-5).
         <Button asChild variant={isAtRisk ? 'destructive' : 'default'}>

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
 
@@ -35,7 +36,8 @@ export const StudentDetailHeader = async ({
 }: Props) => {
   const t = await getTranslations('Users');
   const name = profile.fullName ?? profile.email ?? t('detailStudentFallback');
-  const isAtRisk = SHOW_PRACTICE_FEATURES && health.status === 'at_risk';
+  const hasPractice = SHOW_PRACTICE_FEATURES && isModuleEnabled('practice');
+  const isAtRisk = hasPractice && health.status === 'at_risk';
 
   return (
     <div className="mb-6 flex flex-col gap-5 md:gap-6">
@@ -44,7 +46,7 @@ export const StudentDetailHeader = async ({
         <StudentHeaderIdentity
           profile={profile}
           preferences={preferences}
-          health={health}
+          health={hasPractice ? health : null}
           name={name}
         />
         <HeaderActions
