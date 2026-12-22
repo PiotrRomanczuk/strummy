@@ -43,6 +43,7 @@ interface PositionsInput {
   activeNotes: NoteName[];
   caged: CagedSelection;
   setCaged: (value: CagedSelection) => void;
+  initialPositionOnly?: boolean;
 }
 
 /** Display row (0 = high e) of a STANDARD_TUNING string index (0 = low E). */
@@ -73,8 +74,9 @@ export function useFretboardPositions({
   activeNotes,
   caged,
   setCaged,
+  initialPositionOnly = false,
 }: PositionsInput): FretboardPositions {
-  const [positionOnly, setPositionOnlyState] = useState(false);
+  const [positionOnly, setPositionOnlyState] = useState(initialPositionOnly);
   const positions = useMemo(() => buildPositions(key, mode, activeNotes), [key, mode, activeNotes]);
 
   // Focusing needs one shape; with none chosen, start from the first position

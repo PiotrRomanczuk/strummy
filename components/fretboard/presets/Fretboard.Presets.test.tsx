@@ -149,6 +149,23 @@ describe('Fretboard presets', () => {
     );
   });
 
+  it('restores the display switches a preset was saved with', async () => {
+    const user = userEvent.setup();
+    const lesson = {
+      ...blues,
+      id: 'p2',
+      name: 'Lekcja',
+      query: `${blues.query}&intervals=1&acc=flat`,
+    };
+    list.mockResolvedValue([lesson]);
+    render(<Fretboard />);
+
+    await user.click(await screen.findByRole('button', { name: 'Lekcja' }));
+    expect(screen.getByTestId('fb-toggle-intervals')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('fb-accidental-flat')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Lekcja' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('does not show presets on the public variant', () => {
     render(<Fretboard variant="public" />);
     expect(screen.queryByTestId('fb-save-preset')).not.toBeInTheDocument();

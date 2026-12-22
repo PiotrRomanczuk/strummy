@@ -363,6 +363,29 @@ describe('Fretboard', () => {
       const link = screen.getByTestId('fb-share-url').textContent ?? '';
       expect(link).toContain('key=C');
       expect(link).toContain('caged=G');
+
+      // The display switches travel too.
+      await user.click(screen.getByTestId('fb-toggle-intervals'));
+      await user.click(screen.getByTestId('fb-toggle-position-only'));
+      await user.click(screen.getByTestId('fb-accidental-flat'));
+      const shown = screen.getByTestId('fb-share-url').textContent ?? '';
+      expect(shown).toContain('intervals=1');
+      expect(shown).toContain('position=1');
+      expect(shown).toContain('acc=flat');
+    });
+
+    it('opens a link with the display it was sent with', () => {
+      mockUseSearchParams.mockReturnValue(
+        new URLSearchParams('key=F&mode=scale&scale=major&caged=E&position=1&intervals=1&names=h')
+      );
+      render(<Fretboard />);
+
+      expect(screen.getByTestId('fb-toggle-intervals')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('fb-toggle-position-only')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('fb-toggle-naming-h')).toHaveAttribute('aria-pressed', 'true');
+      // F major's E shape spans frets 0–4: C on low E, fret 8, fades.
+      expect(screen.getByTestId('fb-cell-5-8')).toHaveAttribute('data-outside-position', 'true');
+      expect(screen.getByTestId('fb-cell-5-1')).toHaveAttribute('data-outside-position', 'false');
     });
   });
 
