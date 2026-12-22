@@ -19,7 +19,7 @@ G |--5h6--|      C → Cis
 A |--3h4--|      C → Cis, oktawę niżej
 ```
 
-„h" to hammer-on: drugi dźwięk wybijasz palcem lewej ręki, bez uderzenia kostką.
+„h” to hammer-on: drugi dźwięk wybijasz palcem lewej ręki, bez uderzenia kostką.
 
 **Zadanie.** Zagraj pozycję z rozdziału 3 i za każdym razem, gdy dochodzisz do struny G, dodaj C → Cis.
 

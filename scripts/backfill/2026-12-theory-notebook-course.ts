@@ -5,8 +5,10 @@
  *
  * The course was written in the app and is published. These files are its text
  * with music blocks added (chord, strum, bars, fretboard, check), so an import
- * finds the course and its chapters by title and UPDATES them in place; it
- * creates nothing and leaves the publish flags as they are.
+ * finds the course and its chapters by title and UPDATES them in place, live
+ * for students at once. Where the course or a chapter title is missing (e.g.
+ * on dev), it is created as a draft. Do not pass --publish here: it resets the
+ * publish date of every chapter.
  *
  * Usage:
  *   npx tsx scripts/backfill/2026-12-theory-notebook-course.ts --owner <teacher e-mail> --dry-run

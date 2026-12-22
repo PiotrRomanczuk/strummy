@@ -14,7 +14,7 @@ W bluesie i rocku ten układ powtarza się co dwa takty: w nieparzystym gra rytm
 
 **Trzy rzeczy, które robią z dźwięków frazę:**
 
-1. **Początek po pauzie.** Zagrywka nie zaczyna się na „raz", tylko chwilę później.
+1. **Początek po pauzie.** Zagrywka nie zaczyna się na „raz”, tylko chwilę później.
 2. **Mało dźwięków.** Cztery, pięć — tyle, ile da się zaśpiewać na jednym oddechu.
 3. **Koniec na mocnym dźwięku.** Najlepiej na prymie albo kwincie akordu, i potem cisza.
 

@@ -7,11 +7,11 @@ excerpt: 'Półnuty, ćwierćnuty i ósemki, liczenie na głos i bicie wahadłow
 
 | Wartość    | Ile w takcie | Jak liczyć                     |
 | ---------- | ------------ | ------------------------------ |
-| półnuta    | 2            | „raz – – – trzy – – –"         |
-| ćwierćnuta | 4            | „raz, dwa, trzy, czte"         |
-| ósemka     | 8            | „raz-i, dwa-i, trzy-i, czte-i" |
+| półnuta    | 2            | „raz – – – trzy – – –”         |
+| ćwierćnuta | 4            | „raz, dwa, trzy, czte”         |
+| ósemka     | 8            | „raz-i, dwa-i, trzy-i, czte-i” |
 
-**Bicie ósemkami: ręka chodzi jak wahadło.** W dół na liczbę, w górę na „i". Ręka nie zatrzymuje się nigdy, nawet gdy nie uderza w struny.
+**Bicie ósemkami: ręka chodzi jak wahadło.** W dół na liczbę, w górę na „i”. Ręka nie zatrzymuje się nigdy, nawet gdy nie uderza w struny.
 
 ```strum
 4/4
@@ -25,7 +25,7 @@ D U D U D U D U
 D - D - D U - U
 ```
 
-**Metrum 6/8** liczy się do sześciu, z akcentem na „raz" i „cztery":
+**Metrum 6/8** liczy się do sześciu, z akcentem na „raz” i „cztery”:
 
 ```strum
 6/8

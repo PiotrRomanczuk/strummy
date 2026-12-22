@@ -25,7 +25,7 @@ A |-----0-----------|--------------|
 E |--0--------------|--------------|
 ```
 
-**Typowy błąd.** Przy przejściu na inną strunę ręka odruchowo uderza dwa razy w dół. Licz na głos „dół-góra-dół-góra" i nie przerywaj przy zmianie struny.
+**Typowy błąd.** Przy przejściu na inną strunę ręka odruchowo uderza dwa razy w dół. Licz na głos „dół-góra-dół-góra” i nie przerywaj przy zmianie struny.
 
 **Zadanie.** Zagraj wzór na pustych strunach z zamkniętymi oczami. Czy trafiasz w każdą strunę?
 

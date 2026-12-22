@@ -12,7 +12,7 @@ keys: A, E, G
 I I I I | IV IV I I | V IV I V
 ```
 
-Ostatni takt: **V**, gdy gramy formę od nowa (akord „ciągnie" do początku), **I**, gdy kończymy.
+Ostatni takt: **V**, gdy gramy formę od nowa (akord „ciągnie” do początku), **I**, gdy kończymy.
 
 Przełącz tonację nad schematem: stopnie zostają, zmieniają się nazwy akordów. W tonacji E stopień V to H (ang. B).
 
