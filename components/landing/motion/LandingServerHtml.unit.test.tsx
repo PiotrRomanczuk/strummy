@@ -6,7 +6,7 @@ import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 
-import { LandingEnter, LandingReveal } from '../Landing.Reveal';
+import { LandingEnter, LandingHoverLift, LandingReveal } from '../Landing.Reveal';
 import { LandingChordDiagram } from './LandingChordDiagram';
 import { LandingCountUp } from './LandingCountUp';
 import { LandingStaggerItem } from './LandingStagger';
@@ -42,6 +42,17 @@ describe('server HTML of the landing motion islands', () => {
     expect(markup).toContain(expected);
     expect(markup).not.toMatch(HIDING);
     expect(markup).not.toContain('data-reveal');
+  });
+
+  it('renders the hover lift without attributes that depend on the motion setting', () => {
+    const markup = html(<LandingHoverLift>Shot</LandingHoverLift>);
+
+    // framer-motion added tabindex on the server and dropped it on a reduced-motion client.
+    expect(markup).not.toContain('tabindex');
+    expect(markup).not.toContain('style=');
+    const lifts = markup.match(/(?:\S*:)?(?:hover|active):\S+/g) ?? [];
+    expect(lifts.length).toBeGreaterThan(0);
+    for (const cls of lifts) expect(cls).toMatch(/^motion-safe:/);
   });
 
   it('keeps every entrance behind motion-safe, so reduced motion gets the end state', () => {

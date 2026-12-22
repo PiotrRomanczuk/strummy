@@ -2,9 +2,8 @@ import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { formatNote, getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
+import { getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
-import { shareLink } from './fretboard.helpers';
 import { card, sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -40,7 +39,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
           margin: '2px 0 10px',
         }}
       >
-        {t('diatonic.heading', { key: formatNote(fb.key, fb.useFlats) })}
+        {t('diatonic.heading', { key: fb.noteName(fb.key) })}
       </h2>
       {chords.length > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
@@ -86,7 +85,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                   color: 'var(--ink)',
                 }}
               >
-                {formatNote(chord.root, fb.useFlats)}
+                {fb.noteName(chord.root)}
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                   {chord.quality}
                 </span>
@@ -106,17 +105,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
 const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   const [copied, setCopied] = useState(false);
-  const link = shareLink(
-    {
-      key: fb.key,
-      mode: fb.mode,
-      scaleKey: fb.scaleKey,
-      chordKey: fb.chordKey,
-      caged: fb.caged,
-      style: fb.style,
-    },
-    fb.links.base
-  );
+  const link = `${fb.links.base}${fb.query}`;
 
   const copy = async () => {
     try {

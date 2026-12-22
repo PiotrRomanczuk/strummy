@@ -4,6 +4,8 @@ import { ChapterContent } from './ChapterContent';
 import { ChapterReaderFinish } from './ChapterReader.Finish';
 import { ChapterReaderHeader } from './ChapterReader.Header';
 import { ChapterReaderNav } from './ChapterReader.Nav';
+import { ChapterQuestions } from '../questions/ChapterQuestions';
+import type { ChapterQuestion } from '../questions/theory-questions.types';
 import type { ChapterNav } from '../theory.types';
 import type { ChapterPosition } from './chapter-reader.helpers';
 
@@ -25,6 +27,8 @@ interface ChapterReaderProps {
    * null while that chapter is locked, and "finish and go on" is the way forward.
    */
   progress?: { isDone: boolean; next: ChapterNav | null; isNextOpen: boolean };
+  /** Student only: their questions under this chapter; shows the question card. */
+  questions?: ChapterQuestion[];
 }
 
 /**
@@ -40,10 +44,8 @@ export function ChapterReader({
   position,
   canEdit,
   progress,
+  questions,
 }: ChapterReaderProps) {
-  const t = useTranslations('Theory');
-  const hasContent = lesson.content.trim().length > 0;
-
   return (
     <article className="mx-auto max-w-3xl px-4 py-6 md:px-8 md:py-8">
       <header>
@@ -61,13 +63,7 @@ export function ChapterReader({
         </div>
       </header>
 
-      <div className="mt-4">
-        {hasContent ? (
-          <ChapterContent content={lesson.content} />
-        ) : (
-          <p className="text-sm italic text-[var(--ink-3)]">{t('chapterEmpty')}</p>
-        )}
-      </div>
+      <ChapterBody content={lesson.content} />
 
       {progress && (
         <ChapterReaderFinish
@@ -79,6 +75,10 @@ export function ChapterReader({
         />
       )}
 
+      {questions && (
+        <ChapterQuestions courseId={courseId} lessonId={lesson.id} questions={questions} />
+      )}
+
       <ChapterReaderNav
         courseId={courseId}
         prev={position.prev}
@@ -86,5 +86,20 @@ export function ChapterReader({
         isLast={position.isLast}
       />
     </article>
+  );
+}
+
+/** The chapter itself, or a line saying it has no text yet. */
+function ChapterBody({ content }: { content: string }) {
+  const t = useTranslations('Theory');
+
+  return (
+    <div className="mt-4">
+      {content.trim().length > 0 ? (
+        <ChapterContent content={content} />
+      ) : (
+        <p className="text-sm italic text-[var(--ink-3)]">{t('chapterEmpty')}</p>
+      )}
+    </div>
   );
 }

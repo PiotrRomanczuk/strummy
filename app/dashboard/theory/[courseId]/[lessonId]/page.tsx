@@ -12,7 +12,9 @@ import {
   type OutlineChapter,
 } from '@/components/theory/theory-progress.helpers';
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
+import { toChapterQuestion } from '@/components/theory/questions';
 import { getCourseOutline } from '@/lib/services/theory-progress';
+import { getLessonQuestions } from '@/lib/services/theory-questions';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 export default async function LessonPage({
@@ -33,10 +35,12 @@ export default async function LessonPage({
   // Staff read drafts and every chapter. A student reads published chapters in
   // order: the outline lists them all, RLS returns the text of the open ones only.
   const canEdit = isAdmin || isTeacher;
-  const [lesson, course, outlineRows] = await Promise.all([
+  const [lesson, course, outlineRows, questionRows] = await Promise.all([
     getTheoryLesson(lessonId),
     getTheoryCourse(courseId),
     canEdit ? [] : getCourseOutline(courseId),
+    // The student's own thread under this chapter; staff answer on the course page.
+    canEdit ? [] : getLessonQuestions(lessonId),
   ]);
 
   if (!course) notFound();
@@ -67,6 +71,7 @@ export default async function LessonPage({
       position={isNextOpen ? position : { ...position, next: null }}
       canEdit={canEdit}
       progress={progress}
+      questions={canEdit ? undefined : questionRows.map(toChapterQuestion)}
     />
   );
 }

@@ -113,7 +113,7 @@ describe('Fretboard', () => {
     expect(screen.getByTestId('fb-cell-0-5')).toHaveAttribute('data-root', 'false');
   });
 
-  it('sharp/flat toggle relabels the key button and board cells', async () => {
+  it('sharp/flat toggle relabels the key buttons and notes outside a key', async () => {
     const user = userEvent.setup();
     render(<Fretboard />);
 
@@ -121,15 +121,49 @@ describe('Fretboard', () => {
     expect(cSharpKey).toHaveTextContent('C#');
 
     await user.click(screen.getByTestId('fb-accidental-flat'));
-
     expect(cSharpKey).toHaveTextContent('Db');
 
-    // A labelled C# cell on the board is relabeled too (A blues has a b5 = D#,
-    // so switch to a scale that actually contains C#).
-    await user.selectOptions(screen.getByTestId('fb-scale-select'), 'major');
+    // With the overlay off no note belongs to a key: the toggle names them all.
+    await user.click(screen.getByTestId('fb-mode-off'));
     const cSharpCell = screen.getByTestId('fb-cell-0-9');
     expect(cSharpCell).toHaveAttribute('data-note', 'C#');
     expect(cSharpCell).toHaveTextContent('Db');
+  });
+
+  it('writes scale notes the way the key does', async () => {
+    const user = userEvent.setup();
+    render(<Fretboard />);
+    await user.selectOptions(screen.getByTestId('fb-scale-select'), 'major');
+
+    // A major has C#, whatever the toggle says.
+    await user.click(screen.getByTestId('fb-accidental-flat'));
+    expect(screen.getByTestId('fb-cell-0-9')).toHaveTextContent('C#');
+
+    // F major has Bb: high e, fret 6.
+    await user.click(screen.getByTestId('fb-key-F'));
+    expect(screen.getByTestId('fb-cell-0-6')).toHaveAttribute('data-note', 'A#');
+    expect(screen.getByTestId('fb-cell-0-6')).toHaveTextContent('Bb');
+  });
+
+  it('names intervals by scale degree: Lydian has a #4', async () => {
+    const user = userEvent.setup();
+    render(<Fretboard />);
+    await user.click(screen.getByTestId('fb-key-F'));
+    await user.selectOptions(screen.getByTestId('fb-scale-select'), 'lydian');
+
+    // B on the high e string, fret 7.
+    expect(screen.getByTestId('fb-cell-0-7')).toHaveAttribute('data-interval', '#4');
+    expect(screen.getByTestId('fb-scale-formula')).toHaveTextContent('R – 2 – 3 – #4 – 5 – 6 – 7');
+  });
+
+  it('switches to H names', async () => {
+    const user = userEvent.setup();
+    render(<Fretboard />);
+    await user.selectOptions(screen.getByTestId('fb-scale-select'), 'major');
+    await user.click(screen.getByTestId('fb-toggle-naming-h'));
+
+    // A major's second degree, B, is H: high e, fret 7.
+    expect(screen.getByTestId('fb-cell-0-7')).toHaveTextContent('H');
   });
 
   it('selecting a different scale updates the board overlay and info panel', async () => {
@@ -329,6 +363,29 @@ describe('Fretboard', () => {
       const link = screen.getByTestId('fb-share-url').textContent ?? '';
       expect(link).toContain('key=C');
       expect(link).toContain('caged=G');
+
+      // The display switches travel too.
+      await user.click(screen.getByTestId('fb-toggle-intervals'));
+      await user.click(screen.getByTestId('fb-toggle-position-only'));
+      await user.click(screen.getByTestId('fb-accidental-flat'));
+      const shown = screen.getByTestId('fb-share-url').textContent ?? '';
+      expect(shown).toContain('intervals=1');
+      expect(shown).toContain('position=1');
+      expect(shown).toContain('acc=flat');
+    });
+
+    it('opens a link with the display it was sent with', () => {
+      mockUseSearchParams.mockReturnValue(
+        new URLSearchParams('key=F&mode=scale&scale=major&caged=E&position=1&intervals=1&names=h')
+      );
+      render(<Fretboard />);
+
+      expect(screen.getByTestId('fb-toggle-intervals')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('fb-toggle-position-only')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('fb-toggle-naming-h')).toHaveAttribute('aria-pressed', 'true');
+      // F major's E shape spans frets 0–4: C on low E, fret 8, fades.
+      expect(screen.getByTestId('fb-cell-5-8')).toHaveAttribute('data-outside-position', 'true');
+      expect(screen.getByTestId('fb-cell-5-1')).toHaveAttribute('data-outside-position', 'false');
     });
   });
 

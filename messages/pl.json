@@ -1786,6 +1786,39 @@
       "bylineSuffix": " — założyciel, wciąż uczy",
       "photoAlt": "Piotr, założyciel Strummy, gra na gitarze akustycznej w parku"
     },
+    "gettingStarted": {
+      "kicker": "Jak zacząć",
+      "headlinePrefix": "Od zgłoszenia do pierwszej lekcji ",
+      "headlineEmphasis": "w trzech krokach",
+      "headlineSuffix": ".",
+      "subheadline": "Konta nauczycieli zakładam osobiście, żeby każda nowa pracownia zaczęła z działającą konfiguracją.",
+      "step1Title": "Zostaw kontakt",
+      "step1Body": "Krótki formularz: imię i e-mail są obowiązkowe, reszta pomaga mi zrozumieć, jak uczysz. Żadnej listy mailingowej.",
+      "step2Title": "Dostajesz konto nauczyciela",
+      "step2Body": "Czytam każde zgłoszenie i odpisuję osobiście, a potem zakładam Ci pracownię.",
+      "step3Title": "Dodaj uczniów i pierwszą lekcję",
+      "step3Body": "Wpisz uczniów i zaplanuj lekcje w Strummy albo zsynchronizuj je z Kalendarzem Google. Uczeń dostaje od Ciebie zaproszenie e-mailem.",
+      "note": "Za darmo w becie — bez karty."
+    },
+    "faq": {
+      "kicker": "Pytania",
+      "headlinePrefix": "Zanim zapytasz, ",
+      "headlineEmphasis": "krótkie odpowiedzi",
+      "headlineSuffix": ".",
+      "q1": "Ile to kosztuje?",
+      "a1": "W becie wszystko jest bezpłatne: nie podajesz karty i żadna funkcja nie jest zablokowana. Jeśli pojawią się płatne plany, zachowasz dostęp do funkcji, z których już korzystasz.",
+      "q2": "Jak przenieść moich uczniów?",
+      "a2": "Dodajesz ich w Strummy, po jednym. Lekcje możesz zsynchronizować z Kalendarzem Google, w obie strony.",
+      "q3": "Czy uczeń musi coś instalować?",
+      "a3": "Nie. Strummy działa w przeglądarce, na telefonie i komputerze. Uczeń dostaje od Ciebie zaproszenie e-mailem.",
+      "q4": "Co z niepełnoletnimi uczniami i rodzicami?",
+      "a4": "Konto ucznia zakładasz Ty, przez zaproszenie. Przy niepełnoletnim uczniu to Ty uzyskujesz zgodę rodzica, zanim wpiszesz jego dane. Rodzic może w każdej chwili poprosić o dane dziecka albo ich usunięcie.",
+      "q5": "Gdzie są moje dane i czy mogę je usunąć?",
+      "a5": "W bazie utrzymywanej w Warszawie, z codziennymi zaszyfrowanymi kopiami zapasowymi. Eksport albo usunięcie dostajesz po wiadomości e-mail; każdą prośbę rozpatruje człowiek.",
+      "q6": "Co znaczy „publiczna beta”?",
+      "a6": "Strummy tworzy i prowadzi jeden pracujący nauczyciel gitary. Funkcje się zmieniają i nie ma gwarancji dostępności, więc traktuj Strummy jako wygodną kopię swoich zapisków, a nie jedyną.",
+      "more": "Pełna informacja o becie →"
+    },
     "betaCard": {
       "badge": "Publiczna beta",
       "headline": "Za darmo w czasie bety. Wszystkie funkcje włączone.",
@@ -1946,6 +1979,14 @@
       "student_joined": {
         "label": "Dołączenie ucznia",
         "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
+      },
+      "theory_question_asked": {
+        "label": "Pytanie do teorii",
+        "description": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii."
+      },
+      "theory_question_answered": {
+        "label": "Odpowiedź na pytanie",
+        "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
       },
       "teacher_daily_summary": {
         "label": "Dzienne podsumowanie",
@@ -2601,6 +2642,14 @@
     "accessManagerGranted": "Nadano dostęp: {name}.",
     "accessManagerRevoked": "Odebrano dostęp: {name}.",
     "accessManagerError": "Nie udało się zmienić dostępu.",
+    "blockBarsKey": "Tonacja",
+    "blockBarsBar": "Takt {number}",
+    "blockStrumLabel": "Bicie: {pattern}",
+    "blockStrumDown": "dół",
+    "blockStrumUp": "góra",
+    "blockStrumAnd": "i",
+    "blockCheckTitle": "Sprawdź się",
+    "blockCheckReveal": "Pokaż odpowiedź",
     "chapterFinishLabel": "Koniec rozdziału",
     "chapterFinishHint": "Zaznacz, gdy zagrasz zadanie. Postęp widzi też nauczyciel.",
     "chapterComplete": "Oznacz jako ukończony",
@@ -2626,7 +2675,32 @@
     "accessUnlockLabel": "Odblokuj następny rozdział: {name}",
     "accessUnlocked": "Odblokowano następny rozdział: {name}.",
     "accessUnlockNone": "Wszystkie rozdziały są już otwarte: {name}.",
-    "accessUnlockError": "Nie udało się odblokować rozdziału."
+    "accessUnlockError": "Nie udało się odblokować rozdziału.",
+    "questionsTitle": "Pytanie do tego rozdziału",
+    "questionsHint": "Widzisz je tylko Ty i Twój nauczyciel. Odpowiedź pojawi się tutaj.",
+    "questionsLabel": "Twoje pytanie",
+    "questionsPlaceholder": "Co jest niejasne w tym rozdziale?",
+    "questionsSend": "Wyślij pytanie",
+    "questionsSent": "Pytanie wysłane. Odpowiedź pojawi się tutaj.",
+    "questionsWaiting": "Czeka na odpowiedź",
+    "questionsAnswerHeading": "Odpowiedź nauczyciela",
+    "questionsErrorLimit": "Masz już 5 pytań bez odpowiedzi w tym rozdziale. Poczekaj na odpowiedź.",
+    "questionsErrorInvalid": "Pytanie może mieć od 1 do 2000 znaków.",
+    "questionsErrorNotAllowed": "Nie możesz tego zrobić w tym rozdziale.",
+    "questionsError": "Nie udało się zapisać. Spróbuj ponownie.",
+    "courseQuestionsTitle": "Pytania uczniów",
+    "courseQuestionsEmpty": "Nikt jeszcze nie zadał pytania pod rozdziałem tego kursu.",
+    "courseQuestionsUnanswered": "{count, plural, =0 {Każde pytanie ma odpowiedź.} one {# pytanie bez odpowiedzi} few {# pytania bez odpowiedzi} many {# pytań bez odpowiedzi} other {# pytania bez odpowiedzi}}",
+    "courseQuestionsFilter": "Tylko bez odpowiedzi",
+    "courseQuestionsAllAnswered": "Każde pytanie ma odpowiedź.",
+    "courseQuestionsUnknownStudent": "Uczeń",
+    "courseQuestionsAnswerLabel": "Odpowiedź",
+    "courseQuestionsAnswerAction": "Odpowiedz",
+    "courseQuestionsAnswerSave": "Zapisz odpowiedź",
+    "courseQuestionsAnswerEdit": "Popraw odpowiedź",
+    "courseQuestionsCancel": "Anuluj",
+    "courseQuestionsAnswered": "Odpowiedź zapisana. Uczeń zobaczy ją pod rozdziałem.",
+    "courseQuestionsAnswerInvalid": "Odpowiedź może mieć od 1 do 4000 znaków."
   },
   "Skills": {
     "quizTitle": "Quiz akordów",
@@ -2846,6 +2920,14 @@
         "title": "Uczeń dołączył",
         "body": "{name} ustawił(a) hasło i może się już logować"
       },
+      "theory_question_asked": {
+        "title": "Nowe pytanie",
+        "body": "{student} pyta o rozdział „{chapter}”"
+      },
+      "theory_question_answered": {
+        "title": "Jest odpowiedź",
+        "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -2884,7 +2966,9 @@
         "resolveConflict": "Rozwiąż konflikt",
         "renewNow": "Odnów teraz",
         "viewLogs": "Zobacz logi",
-        "viewStudent": "Zobacz ucznia"
+        "viewStudent": "Zobacz ucznia",
+        "answerQuestion": "Odpowiedz",
+        "readAnswer": "Przeczytaj odpowiedź"
       }
     },
     "activityTitle": "Aktywność",
@@ -3048,6 +3132,10 @@
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
     "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
     "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
+    "notifPrefsTypeTheoryQuestionAskedLabel": "Pytanie do teorii",
+    "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
+    "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
+    "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",
@@ -3388,6 +3476,8 @@
       "label": "Wyświetlanie",
       "intervals": "Pokaż interwały",
       "intervalsHint": "R, b3, 5 zamiast nazw dźwięków",
+      "namingH": "Nazwy z H",
+      "namingHHint": "H zamiast B, B zamiast Bb",
       "hideNonScale": "Ukryj dźwięki spoza skali",
       "positionOnly": "Tylko wybrana pozycja",
       "positionOnlyHint": "Dźwięki jednego kształtu CAGED, reszta gryfu przygaszona",
@@ -3554,6 +3644,10 @@
       "done": "Gotowe",
       "notes": "Dźwięki",
       "sheetHint": "Ustawienia gryfu: tryb, skala lub akord, CAGED, wyświetlanie, styl i dźwięk. Zmiany widać od razu na gryfie."
+    },
+    "embed": {
+      "open": "Otwórz w gryfie →",
+      "theoryHeading": "W kursach teorii"
     },
     "presets": {
       "save": "Zapisz preset",

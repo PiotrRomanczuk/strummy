@@ -1786,6 +1786,39 @@
       "bylineSuffix": " — founder, still teaching",
       "photoAlt": "Piotr, Strummy's founder, playing acoustic guitar in a park"
     },
+    "gettingStarted": {
+      "kicker": "Getting started",
+      "headlinePrefix": "From your message to the first lesson ",
+      "headlineEmphasis": "in three steps",
+      "headlineSuffix": ".",
+      "subheadline": "I set up teacher accounts myself, so every new studio starts with a working setup.",
+      "step1Title": "Leave your details",
+      "step1Body": "A short form: name and email are required, the rest helps me understand how you teach. No mailing list.",
+      "step2Title": "You get a teacher account",
+      "step2Body": "I read every message and reply personally, then set up your studio.",
+      "step3Title": "Add students and a first lesson",
+      "step3Body": "Enter your students and book lessons in Strummy, or sync them with Google Calendar. Each student gets an email invitation from you.",
+      "note": "Free during the beta — no card."
+    },
+    "faq": {
+      "kicker": "Questions",
+      "headlinePrefix": "Before you ask, ",
+      "headlineEmphasis": "the short answers",
+      "headlineSuffix": ".",
+      "q1": "What does it cost?",
+      "a1": "Everything is free during the beta: no card on file and no feature gating. If paid tiers arrive, you keep access to the features you already use.",
+      "q2": "How do I move my students over?",
+      "a2": "You add them in Strummy, one by one. Lessons can sync with Google Calendar, both ways.",
+      "q3": "Does a student have to install anything?",
+      "a3": "No. Strummy runs in the browser, on a phone and on a computer. Each student gets an email invitation from you.",
+      "q4": "What about students under 18 and their parents?",
+      "a4": "You create the student account, by invitation. For a minor, you obtain the parent’s consent before entering the student’s details. A parent can ask for their child’s records, or their deletion, at any time.",
+      "q5": "Where is my data, and can I delete it?",
+      "a5": "In a database run in Warsaw, with nightly encrypted backups. You get an export or a deletion by email; a person handles every request.",
+      "q6": "What does “public beta” mean?",
+      "a6": "Strummy is built and run by one working guitar teacher. Features change and there is no uptime guarantee, so treat it as the convenient copy of your teaching records, not the only copy.",
+      "more": "The full beta notice →"
+    },
     "betaCard": {
       "badge": "Public beta",
       "headline": "Free while we're in beta. All features included.",
@@ -1946,6 +1979,14 @@
       "student_joined": {
         "label": "Student joined",
         "description": "An email when an invited student sets a password and can sign in."
+      },
+      "theory_question_asked": {
+        "label": "Theory question",
+        "description": "In the app, when a student asks a question under a theory chapter."
+      },
+      "theory_question_answered": {
+        "label": "Theory answer",
+        "description": "In the app, when your teacher answers your question under a theory chapter."
       },
       "teacher_daily_summary": {
         "label": "Daily summary",
@@ -2601,6 +2642,14 @@
     "accessManagerGranted": "Access granted: {name}.",
     "accessManagerRevoked": "Access revoked: {name}.",
     "accessManagerError": "Could not change access.",
+    "blockBarsKey": "Key",
+    "blockBarsBar": "Bar {number}",
+    "blockStrumLabel": "Strumming: {pattern}",
+    "blockStrumDown": "down",
+    "blockStrumUp": "up",
+    "blockStrumAnd": "&",
+    "blockCheckTitle": "Check yourself",
+    "blockCheckReveal": "Show the answer",
     "chapterFinishLabel": "End of the chapter",
     "chapterFinishHint": "Mark it when you have played the exercise. Your teacher sees your progress too.",
     "chapterComplete": "Mark as finished",
@@ -2626,7 +2675,32 @@
     "accessUnlockLabel": "Unlock the next chapter: {name}",
     "accessUnlocked": "Next chapter unlocked: {name}.",
     "accessUnlockNone": "Every chapter is already open: {name}.",
-    "accessUnlockError": "Could not unlock the chapter."
+    "accessUnlockError": "Could not unlock the chapter.",
+    "questionsTitle": "A question about this chapter",
+    "questionsHint": "Only you and your teacher see it. The answer will appear here.",
+    "questionsLabel": "Your question",
+    "questionsPlaceholder": "What is unclear in this chapter?",
+    "questionsSend": "Send the question",
+    "questionsSent": "Question sent. The answer will appear here.",
+    "questionsWaiting": "Waiting for an answer",
+    "questionsAnswerHeading": "Your teacher's answer",
+    "questionsErrorLimit": "You already have 5 questions without an answer in this chapter. Wait for an answer first.",
+    "questionsErrorInvalid": "A question can be 1 to 2000 characters long.",
+    "questionsErrorNotAllowed": "You cannot do that in this chapter.",
+    "questionsError": "Could not save. Try again.",
+    "courseQuestionsTitle": "Students' questions",
+    "courseQuestionsEmpty": "Nobody has asked a question under a chapter of this course yet.",
+    "courseQuestionsUnanswered": "{count, plural, =0 {Every question has an answer.} one {# question without an answer} other {# questions without an answer}}",
+    "courseQuestionsFilter": "Only without an answer",
+    "courseQuestionsAllAnswered": "Every question has an answer.",
+    "courseQuestionsUnknownStudent": "Student",
+    "courseQuestionsAnswerLabel": "Answer",
+    "courseQuestionsAnswerAction": "Answer",
+    "courseQuestionsAnswerSave": "Save the answer",
+    "courseQuestionsAnswerEdit": "Correct the answer",
+    "courseQuestionsCancel": "Cancel",
+    "courseQuestionsAnswered": "Answer saved. The student will see it under the chapter.",
+    "courseQuestionsAnswerInvalid": "An answer can be 1 to 4000 characters long."
   },
   "Skills": {
     "quizTitle": "Chord Quiz",
@@ -2835,6 +2909,14 @@
         "title": "Student joined",
         "body": "{name} set a password and can now sign in"
       },
+      "theory_question_asked": {
+        "title": "New Question",
+        "body": "{student} asked about \"{chapter}\""
+      },
+      "theory_question_answered": {
+        "title": "Question Answered",
+        "body": "Your question about \"{chapter}\" has an answer"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -2873,7 +2955,9 @@
         "resolveConflict": "Resolve Conflict",
         "renewNow": "Renew Now",
         "viewLogs": "View Logs",
-        "viewStudent": "View student"
+        "viewStudent": "View student",
+        "answerQuestion": "Answer",
+        "readAnswer": "Read Answer"
       }
     },
     "activityTitle": "Activity",
@@ -3037,6 +3121,10 @@
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
     "notifPrefsTypeStudentJoinedLabel": "Student joined",
     "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
+    "notifPrefsTypeTheoryQuestionAskedLabel": "Theory question",
+    "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
+    "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
+    "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",
@@ -3388,6 +3476,8 @@
       "label": "Display",
       "intervals": "Show intervals",
       "intervalsHint": "R, b3, 5 instead of note names",
+      "namingH": "German/Polish names (H)",
+      "namingHHint": "H for B, B for Bb",
       "hideNonScale": "Hide non-scale notes",
       "positionOnly": "Selected position only",
       "positionOnlyHint": "Notes of one CAGED shape; the rest of the neck fades",
@@ -3554,6 +3644,10 @@
       "done": "Done",
       "notes": "Notes",
       "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
+    },
+    "embed": {
+      "open": "Open in the fretboard →",
+      "theoryHeading": "In theory courses"
     },
     "presets": {
       "save": "Save preset",
