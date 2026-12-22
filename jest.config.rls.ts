@@ -69,6 +69,7 @@ const config: Config = {
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/student-private-note-queries.ts',
+    'lib/services/auth-account-queries.ts',
     'lib/services/theory-progress.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
@@ -111,6 +112,13 @@ const config: Config = {
     // Theory chapter progress readers: both the reads and their failed-read branches run.
     './lib/services/theory-progress.ts': {
       branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    // #4044: what stays uncovered is the auth server failing to answer.
+    './lib/services/auth-account-queries.ts': {
+      branches: 85,
       functions: 100,
       lines: 90,
       statements: 90,
