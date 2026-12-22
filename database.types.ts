@@ -6993,6 +6993,7 @@ export type Database = {
         Args: { p_song_id: string }
         Returns: boolean
       }
+      hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_admin_or_teacher: { Args: never; Returns: boolean }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
