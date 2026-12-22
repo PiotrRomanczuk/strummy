@@ -72,6 +72,7 @@ export function useCourseAccess(
     setConfirmingId,
     revokingId,
     notice,
+    setNotice,
     grant,
     revoke,
   };

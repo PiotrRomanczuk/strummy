@@ -5,10 +5,11 @@ import { LanguageToggle } from '@/components/layout/LanguageToggle';
 import { Button } from '@/components/ui/button';
 import { LandingMenu } from './Landing.Menu';
 import { Wordmark } from './Landing.primitives';
+import { LandingNavShell } from './motion/LandingNavShell';
 
 const LINK = 'text-[13px] text-[var(--ink-3)] no-underline hover:text-[var(--ink)]';
 
-/** Sticky, blurred top bar. Below 861px the links, language and sign-in move into `LandingMenu`. */
+/** Sticky, blurred top bar that shrinks once the page is scrolled. Below 861px the links, language and sign-in move into `LandingMenu`. */
 export const LandingNav = async () => {
   const t = await getTranslations('Landing.nav');
 
@@ -19,11 +20,8 @@ export const LandingNav = async () => {
   ];
 
   return (
-    <header
-      data-testid="landing-nav"
-      className="sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--ivory)]/90 backdrop-blur-md"
-    >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-5 min-[861px]:gap-6 min-[861px]:px-12">
+    <LandingNavShell>
+      <div className="mx-auto flex h-16 max-w-[1440px] transition-[height] duration-300 group-data-[scrolled=true]/nav:h-12 items-center gap-3 px-5 min-[861px]:gap-6 min-[861px]:px-12">
         <Wordmark />
         <div className="flex-1" />
         <nav className="hidden items-center gap-6 min-[861px]:flex">
@@ -47,6 +45,6 @@ export const LandingNav = async () => {
         </Button>
         <LandingMenu anchors={anchors} />
       </div>
-    </header>
+    </LandingNavShell>
   );
 };

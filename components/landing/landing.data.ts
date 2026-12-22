@@ -11,11 +11,11 @@ export type SampleStudent = {
 };
 
 export const SAMPLE_STUDENTS: SampleStudent[] = [
-  { name: 'Emma Johnson', avatar: 'EJ', color: '#c89523', health: 'excellent' },
-  { name: 'Carlos Reyes', avatar: 'CR', color: '#b84a3a', health: 'at_risk' },
-  { name: 'Lily Park', avatar: 'LP', color: '#3a7d3a', health: 'good' },
-  { name: "James O'Brien", avatar: 'JO', color: '#3a5a7d', health: 'needs_attention' },
-  { name: 'Maya Patel', avatar: 'MP', color: '#6d4fa0', health: 'excellent' },
+  { name: 'Ewa Jankowska', avatar: 'EJ', color: '#c89523', health: 'excellent' },
+  { name: 'Kuba Rogalski', avatar: 'KR', color: '#b84a3a', health: 'at_risk' },
+  { name: 'Lena Pawlak', avatar: 'LP', color: '#3a7d3a', health: 'good' },
+  { name: 'Jan Olszewski', avatar: 'JO', color: '#3a5a7d', health: 'needs_attention' },
+  { name: 'Maja Pawłowska', avatar: 'MP', color: '#6d4fa0', health: 'excellent' },
 ];
 
 export const HEALTH_COLOR: Record<SampleStudent['health'], string> = {

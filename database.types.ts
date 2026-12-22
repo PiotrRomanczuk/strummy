@@ -6110,6 +6110,89 @@ export type Database = {
           },
         ]
       }
+      theoretical_lesson_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          lesson_id: string
+          opened_at: string
+          opened_by: string | null
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id: string
+          opened_at?: string
+          opened_by?: string | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          opened_at?: string
+          opened_by?: string | null
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "theoretical_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "theoretical_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       theoretical_lessons: {
         Row: {
           content: string
@@ -6929,6 +7012,10 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: boolean
       }
+      is_theory_lesson_course_owner: {
+        Args: { p_lesson_id: string }
+        Returns: boolean
+      }
       jsonb_diff: { Args: { left_val: Json; right_val: Json }; Returns: Json }
       lesson_counts_toward_balance: {
         Args: {
@@ -7145,6 +7232,40 @@ export type Database = {
       teacher_update_student: {
         Args: { p_changes: Json; p_student_id: string }
         Returns: undefined
+      }
+      theory_complete_lesson: { Args: { p_lesson_id: string }; Returns: string }
+      theory_course_granted_to: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      theory_course_outline: {
+        Args: { p_course_id: string }
+        Returns: {
+          completed_at: string
+          excerpt: string
+          has_row: boolean
+          is_open: boolean
+          lesson_id: string
+          sort_order: number
+          title: string
+        }[]
+      }
+      theory_first_closed_lesson: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: string
+      }
+      theory_lesson_is_open: { Args: { p_lesson_id: string }; Returns: boolean }
+      theory_lesson_open_for: {
+        Args: { p_lesson_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      theory_uncomplete_lesson: {
+        Args: { p_lesson_id: string }
+        Returns: boolean
+      }
+      theory_unlock_next_lesson: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: string
       }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }

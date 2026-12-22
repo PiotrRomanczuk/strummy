@@ -69,6 +69,7 @@ const config: Config = {
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/student-private-note-queries.ts',
+    'lib/services/theory-progress.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -102,6 +103,13 @@ const config: Config = {
     },
     // Failure lines (a database error on write) are the uncovered rest.
     './app/actions/assignment-templates.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    // Theory chapter progress readers: both the reads and their failed-read branches run.
+    './lib/services/theory-progress.ts': {
       branches: 80,
       functions: 100,
       lines: 90,

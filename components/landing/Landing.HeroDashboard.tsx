@@ -5,6 +5,7 @@ import { getStatusEntry } from '@/lib/utils/status-dictionary';
 import { HERO_AGENDA } from './landing.data';
 import { HeroSidebar, HeroStatsRow, HeroTopbar } from './Landing.HeroDashboard.Chrome';
 import { SampleAvatar } from './Landing.primitives';
+import { LandingStaggerItem } from './motion/LandingStagger';
 
 const HeroAgenda = async () => {
   const t = await getTranslations('Landing.heroDashboard');
@@ -21,30 +22,33 @@ const HeroAgenda = async () => {
         </div>
         <span className="text-[11px] text-[var(--ink-4)]">{t('openCalendar')}</span>
       </div>
-      {HERO_AGENDA.map((lesson) => (
-        <div
-          key={lesson.time}
-          className="flex items-center gap-2.5 border-b border-[var(--rule)] py-2.5 last:border-0"
-        >
-          <span className="font-[family-name:var(--mono)] font-medium">{lesson.time}</span>
-          <SampleAvatar s={lesson.student} size={24} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[12.5px] font-medium">{lesson.student.name}</div>
-            <div className="truncate text-[11px] text-[var(--ink-4)]">
-              {lesson.song} · {lesson.key} · {lesson.minutes} min
+      <div>
+        {HERO_AGENDA.map((lesson, index) => (
+          <LandingStaggerItem
+            key={lesson.time}
+            index={index}
+            className="flex items-center gap-2.5 border-b border-[var(--rule)] py-2.5 last:border-0"
+          >
+            <span className="font-[family-name:var(--mono)] font-medium">{lesson.time}</span>
+            <SampleAvatar s={lesson.student} size={24} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[12.5px] font-medium">{lesson.student.name}</div>
+              <div className="truncate text-[11px] text-[var(--ink-4)]">
+                {lesson.song} · {lesson.key} · {lesson.minutes} min
+              </div>
             </div>
-          </div>
-          <StatusBadge
-            status={health(lesson.health)}
-            entry={getStatusEntry('health', lesson.health)}
-          />
-        </div>
-      ))}
+            <StatusBadge
+              status={health(lesson.health)}
+              entry={getStatusEntry('health', lesson.health)}
+            />
+          </LandingStaggerItem>
+        ))}
+      </div>
     </div>
   );
 };
 
-/** Static mock of the teacher dashboard, sized for the hero's browser frame. */
+/** Mock of the teacher dashboard (stat tiles count up, agenda rows enter in turn), sized for the hero's browser frame. */
 export const HeroDashboard = () => (
   <div className="flex w-full overflow-hidden bg-[var(--ivory)] text-left text-xs leading-snug text-[var(--ink)]">
     <HeroSidebar />

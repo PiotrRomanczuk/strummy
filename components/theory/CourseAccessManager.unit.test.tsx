@@ -12,6 +12,19 @@ jest.mock('@/app/dashboard/theory/actions', () => ({
   revokeCourseAccess: (...a: unknown[]) => mockRevoke(...a),
 }));
 
+const mockUnlock = jest.fn();
+const mockRefresh = jest.fn();
+jest.mock('@/app/dashboard/theory/progress-actions', () => ({
+  unlockNextTheoryChapter: (...a: unknown[]) => mockUnlock(...a),
+}));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), refresh: mockRefresh }),
+}));
+
+const progress = {
+  'p-1': { done: 2, total: 5, openUpTo: 4, openedByTeacher: 1, canUnlock: true },
+};
+
 const accessList = [
   {
     id: 'a-1',
@@ -26,7 +39,15 @@ const students = [
 ];
 
 const setup = () =>
-  renderPolish(<CourseAccessManager courseId="c-1" accessList={accessList} students={students} />);
+  renderPolish(
+    <CourseAccessManager
+      courseId="c-1"
+      accessList={accessList}
+      students={students}
+      progress={progress}
+      chapterCount={5}
+    />
+  );
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -92,5 +113,30 @@ describe('CourseAccessManager (pl)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tak' }));
     await waitFor(() => expect(mockRevoke).toHaveBeenCalled());
     expect(await screen.findByText('Nie udało się zmienić dostępu.')).toBeInTheDocument();
+  });
+
+  it('shows how far the student is and unlocks the next chapter', async () => {
+    mockUnlock.mockResolvedValue({ lessonId: 'l-5' });
+    setup();
+    expect(screen.getByText(/Ukończone 2 z 5 · otwarte do rozdziału 4/)).toBeInTheDocument();
+    expect(screen.getByText('+1 od nauczyciela')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Odblokuj następny rozdział: Anna Kowalska' })
+    );
+    expect(
+      await screen.findByText('Odblokowano następny rozdział: Anna Kowalska.')
+    ).toBeInTheDocument();
+    expect(mockUnlock).toHaveBeenCalledWith('c-1', 'p-1');
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it('says so when the chapter could not be unlocked', async () => {
+    mockUnlock.mockResolvedValue({ error: 'Not allowed' });
+    setup();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Odblokuj następny rozdział: Anna Kowalska' })
+    );
+    expect(await screen.findByText('Nie udało się odblokować rozdziału.')).toBeInTheDocument();
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

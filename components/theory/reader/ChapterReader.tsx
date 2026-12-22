@@ -1,8 +1,10 @@
 import { useTranslations } from 'next-intl';
 import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { ChapterContent } from './ChapterContent';
+import { ChapterReaderFinish } from './ChapterReader.Finish';
 import { ChapterReaderHeader } from './ChapterReader.Header';
 import { ChapterReaderNav } from './ChapterReader.Nav';
+import type { ChapterNav } from '../theory.types';
 import type { ChapterPosition } from './chapter-reader.helpers';
 
 interface ChapterReaderProps {
@@ -18,6 +20,11 @@ interface ChapterReaderProps {
   position: ChapterPosition;
   /** Teacher or admin: sees the "Draft" label and the "Edit" button. */
   canEdit: boolean;
+  /**
+   * Student only: the chapter's state and the one that follows. `position.next` is then
+   * null while that chapter is locked, and "finish and go on" is the way forward.
+   */
+  progress?: { isDone: boolean; next: ChapterNav | null; isNextOpen: boolean };
 }
 
 /**
@@ -32,6 +39,7 @@ export function ChapterReader({
   lesson,
   position,
   canEdit,
+  progress,
 }: ChapterReaderProps) {
   const t = useTranslations('Theory');
   const hasContent = lesson.content.trim().length > 0;
@@ -60,6 +68,16 @@ export function ChapterReader({
           <p className="text-sm italic text-[var(--ink-3)]">{t('chapterEmpty')}</p>
         )}
       </div>
+
+      {progress && (
+        <ChapterReaderFinish
+          courseId={courseId}
+          lessonId={lesson.id}
+          isDone={progress.isDone}
+          next={progress.next}
+          isNextOpen={progress.isNextOpen}
+        />
+      )}
 
       <ChapterReaderNav
         courseId={courseId}
