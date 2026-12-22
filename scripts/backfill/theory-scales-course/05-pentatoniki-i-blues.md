@@ -5,7 +5,7 @@ excerpt: 'Pięć dźwięków, które pasują prawie wszędzie: pentatonika molow
 
 # Pentatoniki i blues
 
-**Pentatonika** to skala pięciodźwiękowa (penta = pięć). Jest najpopularniejszą skalą gitarową: łatwo ją zagrać i trudno w niej „wpaść" w fałszywy dźwięk.
+**Pentatonika** to skala pięciodźwiękowa (penta = pięć). Jest najpopularniejszą skalą gitarową: łatwo ją zagrać i trudno w niej „wpaść” w fałszywy dźwięk.
 
 ## Pentatonika molowa
 
@@ -13,7 +13,7 @@ Powstaje z mola naturalnego po usunięciu dwóch dźwięków: drugiego (2) i sz�
 
 **R – b3 – 4 – 5 – b7**
 
-Od prymy A to dźwięki **A C D E G**. Zwróć uwagę: nie ma w niej półtonów, a dźwięki leżą w odstępach 3, 2, 2, 3 i 2 półtonów. Właśnie dlatego brzmi tak „bezpiecznie": usunięte zostały stopnie, które z podstawowymi akordami dają dysonans.
+Od prymy A to dźwięki **A C D E G**. Zwróć uwagę: nie ma w niej półtonów, a dźwięki leżą w odstępach 3, 2, 2, 3 i 2 półtonów. Właśnie dlatego brzmi tak „bezpiecznie”: usunięte zostały stopnie, które z podstawowymi akordami dają dysonans.
 
 ```fretboard
 ?key=A&mode=scale&scale=pentatonic_minor&intervals=1
@@ -49,7 +49,7 @@ To pentatonika molowa z dodanym jednym dźwiękiem: **b5**, zwanym **blue note**
 
 **R – b3 – 4 – b5 – 5 – b7**
 
-Od A: **A C D Eb E G**. Dźwięk Eb leży między 4 (D) a 5 (E), więc chromatycznie „ślizgasz się" z D przez Eb do E. Jest dysonansem i właśnie to daje bluesowy charakter. Nie zatrzymuj się na nim długo: używaj go jako przejścia.
+Od A: **A C D Eb E G**. Dźwięk Eb leży między 4 (D) a 5 (E), więc chromatycznie „ślizgasz się” z D przez Eb do E. Jest dysonansem i właśnie to daje bluesowy charakter. Nie zatrzymuj się na nim długo: używaj go jako przejścia.
 
 ```fretboard
 ?key=A&mode=scale&scale=blues&intervals=1

@@ -24,6 +24,20 @@ export interface ExistingLesson {
 export type ChapterAction =
   { kind: 'insert'; chapter: Chapter } | { kind: 'update'; id: string; chapter: Chapter };
 
+/**
+ * Blocks the reader turns into something to play, hear or click (owner rule, 2026-12-21: every theory
+ * chapter gets an interactivity review and ships with at least one of these).
+ */
+export const INTERACTIVE_BLOCKS = ['fretboard', 'bars', 'chord', 'strum', 'check'] as const;
+
+const NAMED_FENCE = /^```(\w+)[ \t]*$/gm;
+
+/** The interactive blocks a chapter's Markdown holds, in order (one entry per block). */
+export function interactiveBlocks(content: string): string[] {
+  const kinds: readonly string[] = INTERACTIVE_BLOCKS;
+  return [...content.matchAll(NAMED_FENCE)].map((m) => m[1]).filter((kind) => kinds.includes(kind));
+}
+
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const FIELD = /^(title|excerpt):\s*(.+)$/gm;
 

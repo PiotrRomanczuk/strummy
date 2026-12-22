@@ -5,7 +5,7 @@ excerpt: 'Zbudujesz skalę durową z formuły 1 – 1 – ½ – 1 – 1 – 1 �
 
 # Skala durowa
 
-Skala durowa to fundament: od niej liczymy interwały, na niej budujemy akordy. Ma 7 dźwięków i brzmi jasno, „wesoło".
+Skala durowa to fundament: od niej liczymy interwały, na niej budujemy akordy. Ma 7 dźwięków i brzmi jasno, „wesoło”.
 
 ## Formuła
 
@@ -53,11 +53,11 @@ Dźwięki skali numerujemy 1–7. Trzy z nich mają szczególne znaczenie:
 | 4       | **subdominanta**                                | F       |
 | 5       | **dominanta** (napięcie, chce wrócić do toniki) | G       |
 
-Pozostałe: 2 to supertonika, 3 medianta, 6 submedianta, 7 dźwięk prowadzący (leży półton pod prymą i „ciągnie" do niej). Akordy zbudowane na stopniach I, IV i V wystarczą do zagrania ogromnej liczby piosenek.
+Pozostałe: 2 to supertonika, 3 medianta, 6 submedianta, 7 dźwięk prowadzący (leży półton pod prymą i „ciągnie” do niej). Akordy zbudowane na stopniach I, IV i V wystarczą do zagrania ogromnej liczby piosenek.
 
 ## Dlaczego tonacje mają znaki
 
-Żeby zachować wzór 1 – 1 – ½ – 1 – 1 – 1 – ½, każda pryma inna niż C wymaga krzyżyków albo bemoli. Tonacje porządkuje **koło kwintowe**: idąc o kwintę w górę (C → G → D → A…), dodajesz po jednym krzyżyku, a w dół (C → F → B…) po jednym bemolu. Więcej o tym znajdziesz w kursie „Podstawy gitary", w rozdziale „Koło kwintowe i tonacje".
+Żeby zachować wzór 1 – 1 – ½ – 1 – 1 – 1 – ½, każda pryma inna niż C wymaga krzyżyków albo bemoli. Tonacje porządkuje **koło kwintowe**: idąc o kwintę w górę (C → G → D → A…), dodajesz po jednym krzyżyku, a w dół (C → F → B…) po jednym bemolu. Więcej o tym znajdziesz w kursie „Podstawy gitary”, w rozdziale „Koło kwintowe i tonacje”.
 
 ## Do przećwiczenia
 

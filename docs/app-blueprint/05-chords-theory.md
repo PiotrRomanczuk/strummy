@@ -89,6 +89,22 @@ does not parse stays a code block, so a typo is visible.
 Keys and chord roots are written with English note names (`B`, `Bb`); the reader shows them in the
 user's naming (`H`, `B` in Polish).
 
+**Courses kept in the repo.** Course text is a directory of chapter files (`NN-name.md`: `title` and
+`excerpt` in the frontmatter, Markdown below) under `scripts/backfill/`; a course script lists the
+course's title, description and level and calls `theory-course-import.ts`, which writes them to
+`theoretical_courses` and `theoretical_lessons`. New rows are drafts unless `--publish` is given; a
+re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-scales-course.ts` (one
+course), `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
+scales and arpeggios, blues, rock licks) and `2026-12-theory-notebook-course.ts` (the course first
+written in the app and already published: importing it updates its eight chapters in place). Run
+with `--dry-run` first.
+
+**Interactivity review.** Every chapter is checked for what the student can play, hear or click
+instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,
+`strum` or `check`). A plain-text tab does not count. Enforced for the courses kept in the repo by
+`scripts/backfill/theory-lesson-courses.test.ts` (`interactiveBlocks` in
+`theory-course-core.ts`); a chapter written in the app is not checked.
+
 ### Chapter progress
 
 Chapters of a course open in order for a student (`20261221120000_theory_lesson_progress.sql`).

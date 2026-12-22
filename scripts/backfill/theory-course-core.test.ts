@@ -5,7 +5,7 @@ import { fretboardQuery } from '@/components/theory/reader/chapter-content.helpe
 import { parseViewFromSearch } from '@/components/fretboard/fretboard-view.helpers';
 import { CHORD_DEFINITIONS, SCALE_DEFINITIONS } from '@/lib/music-theory';
 
-import { parseChapter, parseChapters, planChapters } from '../theory-course-core';
+import { parseChapter, parseChapters, planChapters } from './theory-course-core';
 
 const file = (name: string, head: string, body = '# Tytuł\n\nTreść') => ({
   name,
@@ -50,7 +50,7 @@ describe('theory course import', () => {
 });
 
 describe('the scales course files', () => {
-  const dir = join(__dirname, '..', 'theory-scales-course');
+  const dir = join(__dirname, 'theory-scales-course');
   const chapters = parseChapters(
     readdirSync(dir)
       .filter((f) => f.endsWith('.md'))
