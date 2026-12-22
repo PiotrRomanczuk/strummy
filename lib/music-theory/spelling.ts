@@ -1,3 +1,4 @@
+import { NOTE_TO_SEMITONE } from './chromatic';
 import { CHORD_DEFINITIONS } from './chords';
 import { getIntervalName, getNoteIndex, noteFromIndex, type NoteName } from './notes';
 import { SCALE_DEFINITIONS } from './scales';
@@ -75,22 +76,10 @@ export function prefersFlats(root: NoteName, kind: 'scale' | 'chord', key: strin
 export function spellNote(rootName: string, semitones: number, label: string): string {
   const degree = label === 'R' ? 1 : Number(label.replace(/\D/g, '')) || 1;
   const rootLetter = LETTERS.indexOf(rootName[0] as (typeof LETTERS)[number]);
-  const rootPitch = getNoteIndex(normalize(rootName));
+  const rootPitch = NOTE_TO_SEMITONE[rootName];
   const letter = (rootLetter + degree - 1) % 7;
   const target = (rootPitch + semitones) % 12;
   const diff = ((target - LETTER_PITCH[letter] + 18) % 12) - 6;
   const accidental = ACCIDENTALS[diff];
   return accidental === undefined ? noteFromIndex(target) : `${LETTERS[letter]}${accidental}`;
-}
-
-const FLAT_TO_SHARP: Record<string, NoteName> = {
-  Db: 'C#',
-  Eb: 'D#',
-  Gb: 'F#',
-  Ab: 'G#',
-  Bb: 'A#',
-};
-
-function normalize(name: string): NoteName {
-  return FLAT_TO_SHARP[name] ?? (name as NoteName);
 }

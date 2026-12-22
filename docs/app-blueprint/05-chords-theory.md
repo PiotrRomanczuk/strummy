@@ -75,6 +75,20 @@ nudge anywhere outside the quiz page itself (CHT-1).
 Authoring components live in `components/theory/` (course form, lesson form, access manager,
 chapter reader).
 
+**Music blocks in a chapter.** A chapter is Markdown; a fenced code block with one of these names
+is drawn by the reader instead of shown as text (`components/theory/reader/blocks/`). A block that
+does not parse stays a code block, so a typo is visible.
+
+| Block   | Body                                                                 | Draws                                                     |
+| ------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `bars`  | optional `keys: A, E, G`, then one degree per bar (`I I IV V`, `\|`) | a grid of bars; with keys, a switch that names the chords |
+| `chord` | one `Name shape` per line (`Am x02210`, `C 8-10-10-9-8-8`), up to 4  | chord diagrams side by side                               |
+| `strum` | optional metre (`4/4`), then `D`, `U` or `-` per slot                | arrows with the count; `-` is a move without a hit        |
+| `check` | question, a `---` line, answer                                       | a question whose answer shows on request                  |
+
+Keys and chord roots are written with English note names (`B`, `Bb`); the reader shows them in the
+user's naming (`H`, `B` in Polish).
+
 ### Chapter progress
 
 Chapters of a course open in order for a student (`20261221120000_theory_lesson_progress.sql`).
