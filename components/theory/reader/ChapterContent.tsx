@@ -1,5 +1,12 @@
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+import { FretboardEmbed } from '@/components/fretboard/embed/FretboardEmbed';
 import { cn } from '@/lib/utils';
+
+import { ChapterBlockView } from './blocks/ChapterBlockView';
+import { chapterBlock } from './blocks/chapter-blocks.helpers';
+import { blockSource, fretboardQuery } from './chapter-content.helpers';
 
 interface ChapterContentProps {
   /** Chapter body in Markdown. */
@@ -10,8 +17,10 @@ interface ChapterContentProps {
 /**
  * Chapter body, design v2 "t-read": a column of at most 640 px, serif headings,
  * code blocks in mono on the rule-2 tone. A code block (tablature) scrolls
- * sideways inside itself, so the page never does. No hooks, so it works in a
- * server component and in a client form preview alike.
+ * sideways inside itself, so the page never does. A ```fretboard block holding
+ * a board query (the share link's `?key=…`) becomes a playable board, and a
+ * ```bars, ```chord, ```strum or ```check block is drawn as music. No hooks
+ * here, so it works in a server component and in a client form preview alike.
  */
 export function ChapterContent({ content, className }: ChapterContentProps) {
   return (
@@ -27,16 +36,27 @@ export function ChapterContent({ content, className }: ChapterContentProps) {
         '[&_blockquote]:mb-3.5 [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--rule)] [&_blockquote]:pl-4 [&_blockquote]:italic',
         '[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-[var(--rule-2)] [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.9em]',
         '[&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg',
+        '[&_table]:mb-3.5 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-sm',
+        '[&_th]:border-b [&_th]:border-[var(--rule)] [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-[var(--ink)]',
+        '[&_td]:border-b [&_td]:border-[var(--rule-2)] [&_td]:px-2.5 [&_td]:py-1.5',
         className
       )}
     >
       <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
         components={{
-          pre: ({ children }) => (
-            <pre className="mb-3.5 max-w-full overflow-x-auto whitespace-pre rounded-lg bg-[var(--rule-2)] p-3 font-mono text-[13px] leading-normal text-[var(--ink)]">
-              {children}
-            </pre>
-          ),
+          pre: ({ node, children }) => {
+            const query = fretboardQuery(node);
+            if (query) return <FretboardEmbed query={query} />;
+            const source = blockSource(node);
+            const block = source ? chapterBlock(source.language, source.text) : null;
+            if (block) return <ChapterBlockView block={block} />;
+            return (
+              <pre className="mb-3.5 max-w-full overflow-x-auto whitespace-pre rounded-lg bg-[var(--rule-2)] p-3 font-mono text-[13px] leading-normal text-[var(--ink)]">
+                {children}
+              </pre>
+            );
+          },
         }}
       >
         {content}

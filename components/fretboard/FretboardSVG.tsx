@@ -11,7 +11,6 @@ import { FretboardNeck } from './FretboardSVG.Neck';
 interface FretboardSVGProps {
   board: AnnotatedCell[][];
   mode: FretMode;
-  useFlats: boolean;
   showIntervals: boolean;
   hideNonScale: boolean;
   highlightRoot: boolean;
@@ -33,7 +32,6 @@ interface FretboardSVGProps {
 export const FretboardSVG = ({
   board,
   mode,
-  useFlats,
   showIntervals,
   hideNonScale,
   highlightRoot,
@@ -76,7 +74,6 @@ export const FretboardSVG = ({
         geometry={geometry}
         tokens={tokens}
         mode={mode}
-        useFlats={useFlats}
         showIntervals={showIntervals}
         hideNonScale={hideNonScale}
         highlightRoot={highlightRoot}

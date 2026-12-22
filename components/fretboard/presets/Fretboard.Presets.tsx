@@ -10,13 +10,22 @@ import { FretboardPresetsAlert } from './Fretboard.Presets.Alert';
 import { FretboardPresetsChips } from './Fretboard.Presets.Chips';
 import { FretboardPresetsDelete } from './Fretboard.Presets.Delete';
 import { FretboardPresetsForm } from './Fretboard.Presets.Form';
-import { parseStateFromSearch, stateToSearch } from '../fretboard.helpers';
+import { parseStateFromSearch } from '../fretboard.helpers';
+import { parseViewFromSearch } from '../fretboard-view.helpers';
 import type { FretboardExplorerApi } from '../useFretboardExplorer';
 import { useFretboardPresets } from './useFretboardPresets';
 
 /** Moves the explorer to a saved view in place: no navigation, no reload. */
 const applyPreset = (fb: FretboardExplorerApi, query: string) => {
   const next = parseStateFromSearch(query, fb);
+  const view = parseViewFromSearch(query);
+  fb.setShowIntervals(view.showIntervals);
+  fb.setHideNonScale(view.hideNonScale);
+  fb.setHighlightRoot(view.highlightRoot);
+  fb.setUseFlats(view.flats);
+  fb.setNaming(view.naming);
+  // Before setCaged: turning the focus on may pick a shape; the preset's wins.
+  fb.setPositionOnly(view.positionOnly);
   fb.setKey(next.key);
   fb.setMode(next.mode);
   fb.setScaleKey(next.scaleKey);
@@ -33,7 +42,7 @@ const applyPreset = (fb: FretboardExplorerApi, query: string) => {
  */
 export const FretboardPresets = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard.presets');
-  const query = stateToSearch(fb);
+  const { query } = fb;
   const api = useFretboardPresets(query);
   const [isNaming, setIsNaming] = useState(false);
   const [name, setName] = useState('');

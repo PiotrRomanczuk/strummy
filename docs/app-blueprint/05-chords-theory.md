@@ -77,6 +77,36 @@ nudge anywhere outside the quiz page itself (CHT-1).
 Authoring components live in `components/theory/` (course form, lesson form, access manager,
 chapter reader).
 
+**Music blocks in a chapter.** A chapter is Markdown; a fenced code block with one of these names
+is drawn by the reader instead of shown as text (`components/theory/reader/blocks/`). A block that
+does not parse stays a code block, so a typo is visible.
+
+| Block   | Body                                                                 | Draws                                                     |
+| ------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `bars`  | optional `keys: A, E, G`, then one degree per bar (`I I IV V`, `\|`) | a grid of bars; with keys, a switch that names the chords |
+| `chord` | one `Name shape` per line (`Am x02210`, `C 8-10-10-9-8-8`), up to 4  | chord diagrams side by side                               |
+| `strum` | optional metre (`4/4`), then `D`, `U` or `-` per slot                | arrows with the count; `-` is a move without a hit        |
+| `check` | question, a `---` line, answer                                       | a question whose answer shows on request                  |
+
+Keys and chord roots are written with English note names (`B`, `Bb`); the reader shows them in the
+user's naming (`H`, `B` in Polish).
+
+**Courses kept in the repo.** Course text is a directory of chapter files (`NN-name.md`: `title` and
+`excerpt` in the frontmatter, Markdown below) under `scripts/backfill/`; a course script lists the
+course's title, description and level and calls `theory-course-import.ts`, which writes them to
+`theoretical_courses` and `theoretical_lessons`. New rows are drafts unless `--publish` is given; a
+re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-scales-course.ts` (one
+course), `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
+scales and arpeggios, blues, rock licks) and `2026-12-theory-notebook-course.ts` (the course first
+written in the app and already published: importing it updates its eight chapters in place). Run
+with `--dry-run` first.
+
+**Interactivity review.** Every chapter is checked for what the student can play, hear or click
+instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,
+`strum` or `check`). A plain-text tab does not count. Enforced for the courses kept in the repo by
+`scripts/backfill/theory-lesson-courses.test.ts` (`interactiveBlocks` in
+`theory-course-core.ts`); a chapter written in the app is not checked.
+
 ### Chapter progress
 
 Chapters of a course open in order for a student (`20261221120000_theory_lesson_progress.sql`).

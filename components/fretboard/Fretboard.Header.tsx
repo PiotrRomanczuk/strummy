@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { formatNote, getChordDisplayName, getScaleStepFormula } from '@/lib/music-theory';
+import { getChordDisplayName, getScaleStepFormula } from '@/lib/music-theory';
 
 import { FRETBOARD_STYLES } from './fretboard.constants';
 import { chordDescription, chordName, scaleName } from './fretboard.i18n';
@@ -18,7 +18,7 @@ export const FretboardHeader = ({ fb }: { fb: FretboardExplorerApi }) => {
   const Title = fb.variant === 'public' ? 'h2' : 'h1';
   const chordDisplay = getChordDisplayName(fb.key, fb.chordKey).replace(
     fb.key,
-    formatNote(fb.key, fb.useFlats)
+    fb.noteName(fb.key)
   );
 
   const subtitle =
@@ -58,7 +58,7 @@ export const FretboardHeader = ({ fb }: { fb: FretboardExplorerApi }) => {
             letterSpacing: '-0.02em',
           }}
         >
-          {formatNote(fb.key, fb.useFlats)}{' '}
+          {fb.noteName(fb.key)}{' '}
           <em style={{ fontStyle: 'italic', color: 'var(--gold-2)' }}>{subtitle}</em>
         </Title>
         <p

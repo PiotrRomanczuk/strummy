@@ -44,6 +44,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/backfill/2026-11-song-transcriptions.ts',
   'scripts/backfill/2026-12-song-genres-deezer.ts',
   'scripts/backfill/__tests__/shadow-dedup.integration.test.ts',
+  'scripts/backfill/theory-course-import.ts',
   'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
   'scripts/database/gen-types.sh',
@@ -93,6 +94,7 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
   'scripts/backfill/2026-11-song-techniques.ts': BACKFILL,
   'scripts/backfill/2026-11-song-transcriptions.ts': BACKFILL,
   'scripts/backfill/2026-12-song-genres-deezer.ts': BACKFILL,
+  'scripts/backfill/theory-course-import.ts': BACKFILL,
   'scripts/backfill/__tests__/shadow-dedup.integration.test.ts':
     'opt-in integration test; not guarded yet; classified in the task tracker (3037)',
   'scripts/ci/run-bruno.sh':

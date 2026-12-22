@@ -78,3 +78,13 @@ export {
   type FretWindow,
   type PositionNote,
 } from './positions';
+
+export {
+  scaleIntervalLabels,
+  chordIntervalLabels,
+  prefersFlats,
+  spellNote,
+  type IntervalLabels,
+} from './spelling';
+
+export { nameNotes, NOTE_NAMINGS, type NoteNaming } from './note-naming';
