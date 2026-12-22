@@ -18,6 +18,7 @@ import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIn
 import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { Constants, type Database } from '@/types/database.types';
+import { refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
 
@@ -249,6 +250,13 @@ async function createUser(
       if (reqIsAdmin || reqIsTeacher) {
         return Response.json({ error: 'Teachers can only create students' }, { status: 403 });
       }
+      // An account comes from the student accepting the invite, not from the teacher
+      if (email) {
+        return Response.json(
+          { error: 'Teachers add a student without an account and invite them' },
+          { status: 403 }
+        );
+      }
     }
 
     const supabase = await createTypedClient();
@@ -334,16 +342,8 @@ async function createUser(
     }
 
     // Real User Creation - create in auth.users (trigger creates profile)
-    // Check if email exists in profiles
-    const { data: existing } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('email', email)
-      .single();
-
-    if (existing) {
-      return Response.json({ error: 'User with this email already exists' }, { status: 409 });
-    }
+    const takenAddress = await refuseTakenAddress(supabaseAdmin, email);
+    if (takenAddress) return takenAddress;
 
     // Create user in auth.users - this triggers handle_new_user to create profile
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -370,7 +370,7 @@ async function createUser(
     // `profiles.id === userId` (that update would silently match 0 rows).
     const { data: newProfile, error: profileLookupError } = await supabaseAdmin
       .from('profiles')
-      .select('id')
+      .select('id, created_at, updated_at')
       .eq('user_id', userId)
       .single();
 
@@ -384,6 +384,9 @@ async function createUser(
         { status: 500 }
       );
     }
+
+    const claimedProfile = refuseClaimedProfile(newProfile, userId);
+    if (claimedProfile) return claimedProfile;
 
     const profileId = newProfile.id;
 
