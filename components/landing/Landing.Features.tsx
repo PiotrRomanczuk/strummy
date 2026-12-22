@@ -7,16 +7,28 @@ import { ScreenshotShot } from './Landing.frames';
 import { FeatureShotStudent } from './Landing.FeatureShot';
 import { Display, LandingContainer, SectionKicker } from './Landing.primitives';
 import { LandingHoverLift, LandingReveal } from './Landing.Reveal';
+import { LandingDrawnCheck } from './motion/LandingDrawnCheck';
+import { LandingInView } from './motion/LandingInView';
+import { LandingParallax } from './motion/LandingParallax';
 
 const SCREENS = ['lessons', 'songs', 'fretboard'] as const;
 const BULLETS = [0, 1, 2] as const;
+// The bullets tick themselves off one after another once the row is on screen.
+const BULLET_DELAY = [
+  'delay-[300ms] motion-reduce:delay-0',
+  'delay-[650ms] motion-reduce:delay-0',
+  'delay-[1000ms] motion-reduce:delay-0',
+];
 
 const FeatureRow = async ({ index, shot }: { index: 0 | 1 | 2 | 3; shot: ReactNode }) => {
   const t = await getTranslations('Landing.features');
 
   return (
     <LandingReveal>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 border-t border-[var(--rule)] py-7 min-[861px]:grid-cols-2 min-[861px]:gap-12 min-[861px]:py-10">
+      <LandingInView
+        amount={0.3}
+        className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 border-t border-[var(--rule)] py-7 min-[861px]:grid-cols-2 min-[861px]:gap-12 min-[861px]:py-10"
+      >
         {/* Text comes first in the DOM so a phone always reads text → picture. */}
         <div className={cn(index % 2 === 1 && 'min-[861px]:order-2')}>
           <div className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.14em] text-[var(--gold-2)]">
@@ -31,7 +43,12 @@ const FeatureRow = async ({ index, shot }: { index: 0 | 1 | 2 | 3; shot: ReactNo
           <ul className="mt-3.5 mb-0 grid list-none gap-2 p-0 text-sm text-[var(--ink-2)]">
             {BULLETS.map((b) => (
               <li key={b} className="flex items-center gap-2">
-                <span className="size-4 shrink-0 rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)]" />
+                <span className="grid size-4 shrink-0 place-items-center rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)]">
+                  <LandingDrawnCheck
+                    className="size-2.5 text-[var(--gold-2)]"
+                    delay={BULLET_DELAY[b]}
+                  />
+                </span>
                 {t(`feature${index}Bullet${b}`)}
               </li>
             ))}
@@ -45,8 +62,10 @@ const FeatureRow = async ({ index, shot }: { index: 0 | 1 | 2 | 3; shot: ReactNo
             </Link>
           )}
         </div>
-        <LandingHoverLift>{shot}</LandingHoverLift>
-      </div>
+        <LandingHoverLift>
+          <LandingParallax>{shot}</LandingParallax>
+        </LandingHoverLift>
+      </LandingInView>
     </LandingReveal>
   );
 };

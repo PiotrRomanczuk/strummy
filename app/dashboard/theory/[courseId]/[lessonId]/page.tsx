@@ -1,11 +1,18 @@
 import { notFound, redirect } from 'next/navigation';
-import { ChapterReader } from '@/components/theory';
+import { ChapterReader, type ChapterNav } from '@/components/theory';
+import { ChapterLocked } from '@/components/theory/reader/ChapterReader.Locked';
 import { ChapterNotFound } from '@/components/theory/reader/ChapterReader.NotFound';
 import {
   computeChapterPosition,
   type ChapterListItem,
 } from '@/components/theory/reader/chapter-reader.helpers';
+import {
+  resumeChapter,
+  toOutline,
+  type OutlineChapter,
+} from '@/components/theory/theory-progress.helpers';
 import { getTheoryLesson, getTheoryCourse } from '@/app/dashboard/theory/actions';
+import { getCourseOutline } from '@/lib/services/theory-progress';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 export default async function LessonPage({
@@ -23,38 +30,57 @@ export default async function LessonPage({
     redirect('/dashboard');
   }
 
-  const [lesson, course] = await Promise.all([
+  // Staff read drafts and every chapter. A student reads published chapters in
+  // order: the outline lists them all, RLS returns the text of the open ones only.
+  const canEdit = isAdmin || isTeacher;
+  const [lesson, course, outlineRows] = await Promise.all([
     getTheoryLesson(lessonId),
     getTheoryCourse(courseId),
+    canEdit ? [] : getCourseOutline(courseId),
   ]);
 
   if (!course) notFound();
 
-  // Staff read drafts; a student sees only published chapters, in the reader and in prev/next.
-  const canEdit = isAdmin || isTeacher;
-  const position = computeChapterPosition(
-    (course.lessons ?? []) as ChapterListItem[],
-    lessonId,
-    canEdit
-  );
+  const outline = toOutline(outlineRows);
+  const chapters: ChapterListItem[] = canEdit
+    ? ((course.lessons ?? []) as ChapterListItem[])
+    : outline.map((c) => ({ ...c, is_published: true }));
+  const position = computeChapterPosition(chapters, lessonId, canEdit);
+  const notFoundView = <ChapterNotFound href={`/dashboard/theory/${courseId}`} isCourse />;
 
-  if (!lesson || lesson.course_id !== courseId || !position.isFound) {
-    return <ChapterNotFound href={`/dashboard/theory/${courseId}`} isCourse />;
+  if (!position.isFound) return notFoundView;
+
+  const current = outline.find((c) => c.id === lessonId);
+  if (current?.state === 'locked') {
+    return <ChapterLocked courseId={courseId} resumeId={resumeChapter(outline)?.id ?? null} />;
   }
+  if (!lesson || lesson.course_id !== courseId) return notFoundView;
+
+  const progress = current && studentProgress(outline, current, position.next);
+  const isNextOpen = canEdit || progress?.isNextOpen === true;
 
   return (
     <ChapterReader
       courseId={courseId}
       courseTitle={course.title}
-      lesson={{
-        id: lesson.id,
-        title: lesson.title,
-        excerpt: lesson.excerpt,
-        content: lesson.content,
-        is_published: lesson.is_published,
-      }}
-      position={position}
+      lesson={lesson}
+      position={isNextOpen ? position : { ...position, next: null }}
       canEdit={canEdit}
+      progress={progress}
     />
   );
+}
+
+/** The student's state of this chapter and whether the one after it is open yet. */
+function studentProgress(
+  outline: OutlineChapter[],
+  current: OutlineChapter,
+  next: ChapterNav | null
+) {
+  const nextState = outline.find((c) => c.id === next?.id)?.state;
+  return {
+    isDone: current.state === 'done',
+    next,
+    isNextOpen: nextState !== undefined && nextState !== 'locked',
+  };
 }

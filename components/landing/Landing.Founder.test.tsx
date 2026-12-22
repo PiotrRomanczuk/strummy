@@ -24,3 +24,15 @@ describe('FounderStory and BetaCard', () => {
     expect(screen.getByRole('heading', { name: /Free while we.re in beta/ })).toBeInTheDocument();
   });
 });
+
+describe('FounderStory portrait', () => {
+  it('is unscaled at rest, so the crop is right without JavaScript', async () => {
+    await render(<FounderStory />);
+
+    const portrait = screen.getByRole('img');
+    expect(portrait.className).not.toMatch(/(^|\s)scale-/);
+    expect(portrait).toHaveClass(
+      'group-data-[inview=true]/inview:animate-[landing-settle_1.6s_ease-out]'
+    );
+  });
+});
