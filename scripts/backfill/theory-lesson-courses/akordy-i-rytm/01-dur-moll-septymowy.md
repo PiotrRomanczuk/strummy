@@ -9,7 +9,7 @@ Trzy najczęstsze rodzaje akordów różnią się **jednym dźwiękiem**.
 | -------------- | ------------------------------------------- | ------------------------------- |
 | durowy (A)     | 1., 3. i 5. stopień gamy                    | jasno, stabilnie                |
 | molowy (Am)    | to samo, ale 3. stopień obniżony o pół tonu | ciemniej                        |
-| septymowy (A7) | durowy + obniżony 7. stopień                | „niedokończony", chce iść dalej |
+| septymowy (A7) | durowy + obniżony 7. stopień                | „niedokończony”, chce iść dalej |
 
 **Zobacz to na trzech chwytach od A:**
 

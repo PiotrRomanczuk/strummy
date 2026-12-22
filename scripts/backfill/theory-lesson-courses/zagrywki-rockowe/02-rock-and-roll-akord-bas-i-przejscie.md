@@ -16,7 +16,7 @@ E |-----------3--0--------3--4--|
 ```
 
 - Na strunach D, G, H leży akord A (jeden palec w poprzek progu 2).
-- Na strunie E idzie bas: G – E – G – Gis. Ostatni dźwięk „wciąga" z powrotem do A.
+- Na strunie E idzie bas: G – E – G – Gis. Ostatni dźwięk „wciąga” z powrotem do A.
 
 **Przejście chromatyczne** to dwa sąsiednie progi tuż przed dźwiękiem docelowym (tu: 3 – 4 – i pusta struna A). To jeden z najbardziej rozpoznawalnych chwytów rock and rolla.
 

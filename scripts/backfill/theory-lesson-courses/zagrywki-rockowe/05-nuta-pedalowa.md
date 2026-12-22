@@ -22,7 +22,7 @@ A |--0--0--0--0--0--0--0--0--0--0--0--0--|
      A5          H/A         C/A
 ```
 
-Bas stoi w miejscu (A), a nad nim przesuwa się ten sam kształt dwóch palców. Zapis `H/A` czyta się „H na A": akord H z dźwiękiem A w basie.
+Bas stoi w miejscu (A), a nad nim przesuwa się ten sam kształt dwóch palców. Zapis `H/A` czyta się „H na A”: akord H z dźwiękiem A w basie.
 
 **Po co to.** Pedał daje napięcie: ucho słyszy, że coś się zmienia, ale coś stoi w miejscu. To jeden z podstawowych pomysłów rocka i metalu.
 
