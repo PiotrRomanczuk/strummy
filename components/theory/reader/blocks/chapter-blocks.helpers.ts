@@ -1,7 +1,6 @@
 import type { ChordVoicing } from '@/lib/music-theory/chord-voicings';
-import { NOTE_TO_SEMITONE } from '@/lib/music-theory/chromatic';
-import { formatNote, noteFromIndex } from '@/lib/music-theory/notes';
-import { getScaleNotes } from '@/lib/music-theory/scales';
+import { MAJOR_SCALE_INTERVALS, NOTE_TO_SEMITONE } from '@/lib/music-theory/chromatic';
+import { spellNote } from '@/lib/music-theory/spelling';
 
 /** What ChordDiagram draws: a chapter's chord has a name and a shape, nothing else. */
 export type DiagramVoicing = Pick<
@@ -24,7 +23,6 @@ export type ChapterBlock =
 export const BLOCK_KINDS = ['bars', 'chord', 'strum', 'check'] as const;
 
 const DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db']);
 const MAX_BARS = 48;
 const MAX_CHORDS = 4;
 const MAX_STROKES = 16;
@@ -40,7 +38,7 @@ function parseBars(text: string): ChapterBlock | null {
   const lines = linesOf(text);
   const keysLine = lines[0]?.match(/^keys?:\s*(.+)$/i);
   const written = keysLine ? keysLine[1].split(/[\s,]+/).filter(Boolean) : [];
-  if (written.some((key) => NOTE_TO_SEMITONE[key] === undefined)) return null;
+  if (written.some((key) => !Object.hasOwn(NOTE_TO_SEMITONE, key))) return null;
   const tokens = (keysLine ? lines.slice(1) : lines)
     .join(' ')
     .split(/[\s|]+/)
@@ -113,11 +111,9 @@ export function chapterBlock(language: string | null, text: string): ChapterBloc
   return kind ? PARSERS[kind](text) : null;
 }
 
-/** The chord on a degree of the major scale of `key`, written with flats in flat keys ("Bb", not "A#"). */
+/** The chord on a degree of the major scale of `key`, spelled by its degree ("Bb" in F, "Cb" in Gb). */
 export function degreeChord(key: string, degree: number): string {
-  const semitone = NOTE_TO_SEMITONE[key] ?? 0;
-  const root = noteFromIndex(semitone);
-  return formatNote(getScaleNotes(root, 'major')[degree], FLAT_KEYS.has(key));
+  return spellNote(key, MAJOR_SCALE_INTERVALS[degree], String(degree + 1));
 }
 
 export const degreeName = (degree: number): string => DEGREES[degree] ?? '';

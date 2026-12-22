@@ -19,6 +19,7 @@ describe('chapterBlock: bars', () => {
 
   it('stays a code block on an unknown key, an unknown degree or no bars', () => {
     expect(chapterBlock('bars', 'keys: X\nI IV')).toBeNull();
+    expect(chapterBlock('bars', 'keys: constructor\nI IV')).toBeNull();
     expect(chapterBlock('bars', 'I IV VIII')).toBeNull();
     expect(chapterBlock('bars', 'i iv')).toBeNull();
     expect(chapterBlock('bars', 'keys: A')).toBeNull();
@@ -116,5 +117,7 @@ describe('degreeChord', () => {
   it('writes flats in flat keys', () => {
     expect([0, 3, 4].map((degree) => degreeChord('F', degree))).toEqual(['F', 'Bb', 'C']);
     expect(degreeChord('Bb', 0)).toBe('Bb');
+    expect([0, 3, 4].map((degree) => degreeChord('Gb', degree))).toEqual(['Gb', 'Cb', 'Db']);
+    expect([0, 3, 4].map((degree) => degreeChord('Cb', degree))).toEqual(['Cb', 'Fb', 'Gb']);
   });
 });
