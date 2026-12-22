@@ -82,7 +82,7 @@ describe('strum', () => {
 
   it('leaves the count out when the metre does not say how to count the slots', () => {
     renderBlock('strum', 'D U D');
-    expect(screen.getByTestId('theory-strum')).toHaveTextContent('');
+    expect(screen.getByTestId('theory-strum')).not.toHaveTextContent(/\d/);
   });
 });
 
