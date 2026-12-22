@@ -16,6 +16,8 @@ type Props = {
   canEdit?: boolean;
   /** Admin, or a teacher who teaches this student (#1178). */
   canEditProfile?: boolean;
+  /** Admin: the sign-in account page. */
+  canSeeAccount?: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export const HeaderActions = async ({
   isAtRisk,
   canEdit = false,
   canEditProfile = false,
+  canSeeAccount = false,
 }: Props) => {
   if (!canEdit) return null;
   const t = await getTranslations('Users');
@@ -41,6 +44,7 @@ export const HeaderActions = async ({
         studentId={profile.id}
         isShadow={profile.isShadow}
         canEditProfile={canEditProfile}
+        canSeeAccount={canSeeAccount}
         isArchived={profile.studentStatus === 'archived'}
       />
       {canResend && (

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   Grid3x3,
+  KeyRound,
   Pencil,
   RotateCcw,
   Trash2,
@@ -32,11 +33,19 @@ type Props = {
   isShadow: boolean;
   /** Admin, or a teacher who teaches this student: edit, archive / restore (#1178). */
   canEditProfile: boolean;
+  /** Admin: the sign-in account page. */
+  canSeeAccount: boolean;
   isArchived: boolean;
 };
 
 /** The "More" menu of the student card header (design v2 1b). */
-export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: Props) => {
+export const HeaderMore = ({
+  studentId,
+  isShadow,
+  canEditProfile,
+  canSeeAccount,
+  isArchived,
+}: Props) => {
   const t = useTranslations('Users');
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -74,6 +83,13 @@ export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: 
             <DropdownMenuItem asChild>
               <Link href={`${base}/edit`}>
                 <Pencil aria-hidden="true" /> {t('detailEditLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {canSeeAccount && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/account`}>
+                <KeyRound aria-hidden="true" /> {t('detailAccountLink')}
               </Link>
             </DropdownMenuItem>
           )}

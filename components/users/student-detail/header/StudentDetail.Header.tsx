@@ -20,6 +20,7 @@ type Props = {
   /** Staff viewer: only then the header renders any action. */
   canEdit?: boolean;
   canEditProfile?: boolean;
+  canSeeAccount?: boolean;
 };
 
 /** Student header, design v2 1a / 1e: breadcrumb, identity, actions, banner, four tiles. */
@@ -30,6 +31,7 @@ export const StudentDetailHeader = async ({
   stats,
   canEdit = false,
   canEditProfile = false,
+  canSeeAccount = false,
 }: Props) => {
   const t = await getTranslations('Users');
   const name = profile.fullName ?? profile.email ?? t('detailStudentFallback');
@@ -50,6 +52,7 @@ export const StudentDetailHeader = async ({
           isAtRisk={isAtRisk}
           canEdit={canEdit}
           canEditProfile={canEditProfile}
+          canSeeAccount={canSeeAccount}
         />
       </div>
       {canEdit && profile.isShadow && <StudentHeaderShadowInfo profile={profile} />}
