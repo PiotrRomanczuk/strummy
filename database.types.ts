@@ -6193,6 +6193,92 @@ export type Database = {
           },
         ]
       }
+      theoretical_lesson_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          answered_by: string | null
+          body: string
+          created_at: string
+          id: string
+          lesson_id: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          lesson_id: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "theoretical_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       theoretical_lessons: {
         Row: {
           content: string
@@ -7233,6 +7319,14 @@ export type Database = {
         Args: { p_changes: Json; p_student_id: string }
         Returns: undefined
       }
+      theory_answer_question: {
+        Args: { p_answer: string; p_question_id: string }
+        Returns: boolean
+      }
+      theory_ask_question: {
+        Args: { p_body: string; p_lesson_id: string }
+        Returns: string
+      }
       theory_complete_lesson: { Args: { p_lesson_id: string }; Returns: string }
       theory_course_granted_to: {
         Args: { p_course_id: string; p_profile_id: string }
@@ -7415,6 +7509,8 @@ export type Database = {
         | "webhook_expiration_notice"
         | "admin_error_alert"
         | "student_joined"
+        | "theory_question_asked"
+        | "theory_question_answered"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -7716,6 +7812,8 @@ export const Constants = {
         "webhook_expiration_notice",
         "admin_error_alert",
         "student_joined",
+        "theory_question_asked",
+        "theory_question_answered",
       ],
       song_progress_status: [
         "to_learn",

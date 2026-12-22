@@ -27,6 +27,14 @@ jest.mock('@/lib/services/theory-progress', () => ({
   getCourseOutline: (id: string) => mockOutline(id),
   getProgressRows: (ids: string[]) => mockProgressRows(ids),
 }));
+const mockCourseQuestions = jest.fn();
+jest.mock('@/lib/services/theory-questions', () => ({
+  getCourseQuestions: (ids: string[]) => mockCourseQuestions(ids),
+}));
+jest.mock('@/app/dashboard/theory/question-actions', () => ({
+  answerTheoryQuestion: jest.fn(),
+  askTheoryQuestion: jest.fn(),
+}));
 jest.mock('@/app/dashboard/theory/progress-actions', () => ({
   unlockNextTheoryChapter: jest.fn(),
 }));
@@ -76,6 +84,7 @@ beforeEach(() => {
   mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true });
   mockOutline.mockResolvedValue([]);
   mockProgressRows.mockResolvedValue([]);
+  mockCourseQuestions.mockResolvedValue([]);
 });
 afterEach(() => __setMockLocale('en'));
 
@@ -159,5 +168,35 @@ describe('course detail page (pl)', () => {
     await renderPage();
     expect(mockProgressRows).toHaveBeenCalledWith(['l-0', 'l-1', 'l-2']);
     expect(mockOutline).not.toHaveBeenCalled();
+  });
+
+  it('shows the teacher the questions asked under the chapters, unanswered first', async () => {
+    mockGetCourse.mockResolvedValue(course(2, true));
+    mockCourseQuestions.mockResolvedValue([
+      {
+        id: 'q-1',
+        lesson_id: 'l-1',
+        profile_id: 'p-1',
+        body: 'Jak trzymać kostkę?',
+        answer: null,
+        answered_at: null,
+        created_at: '2026-12-21T10:00:00Z',
+        student: { full_name: 'Anna Kowalska' },
+      },
+    ]);
+    await renderPage();
+    expect(mockCourseQuestions).toHaveBeenCalledWith(['l-0', 'l-1']);
+    expect(screen.getByText('Pytania uczniów')).toBeInTheDocument();
+    expect(screen.getByText('1 pytanie bez odpowiedzi')).toBeInTheDocument();
+    expect(screen.getByText('Jak trzymać kostkę?')).toBeInTheDocument();
+    expect(screen.getByText('Anna Kowalska')).toBeInTheDocument();
+  });
+
+  it('gives a student no list of questions on the course page', async () => {
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: false, isStudent: true });
+    mockGetCourse.mockResolvedValue(course(2, true));
+    await renderPage();
+    expect(mockCourseQuestions).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pytania uczniów')).not.toBeInTheDocument();
   });
 });

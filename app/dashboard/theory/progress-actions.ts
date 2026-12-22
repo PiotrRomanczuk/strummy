@@ -1,36 +1,21 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import {
+  authorizeTheoryAction,
+  THEORY_NOT_ALLOWED,
+  type TheoryActionFailure,
+} from './theory-action-auth';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('theory-progress');
 
-const Ids = z.object({ courseId: z.string().uuid(), targetId: z.string().uuid() });
-
-type Failure = { error: string };
-
-const NOT_ALLOWED = 'Not allowed';
+const NOT_ALLOWED = THEORY_NOT_ALLOWED;
 const FAILED = 'Could not save progress';
 
-/** Who is calling, with the ids checked. Every action below starts here. */
-async function authorize(
-  courseId: unknown,
-  targetId: unknown,
-  role: 'student' | 'staff'
-): Promise<{ ids: z.infer<typeof Ids> } | Failure> {
-  const caller = await getUserWithRolesSSR();
-  if (!caller.user || !caller.profileId) return { error: 'Not authenticated' };
-  if (isDemoMutationBlocked(caller.isDevelopment)) return { error: NOT_ALLOWED };
-  const isAllowed = role === 'student' ? caller.isStudent : caller.isAdmin || caller.isTeacher;
-  if (!isAllowed) return { error: NOT_ALLOWED };
-  const parsed = Ids.safeParse({ courseId, targetId });
-  if (!parsed.success) return { error: 'Invalid id' };
-  return { ids: parsed.data };
-}
+type Failure = TheoryActionFailure;
+const authorize = authorizeTheoryAction;
 
 function refresh(courseId: string, lessonId?: string) {
   revalidatePath(`/dashboard/theory/${courseId}`);

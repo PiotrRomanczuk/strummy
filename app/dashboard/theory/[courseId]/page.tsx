@@ -11,6 +11,7 @@ import {
   type TheoryChapterRow,
 } from '@/components/theory';
 import { CourseDetailResume } from '@/components/theory/CourseDetail.Resume';
+import { CourseQuestions, toCourseQuestions } from '@/components/theory/questions';
 import {
   countDone,
   resumeChapter,
@@ -19,6 +20,7 @@ import {
 } from '@/components/theory/theory-progress.helpers';
 import { getTheoryCourse, getCourseAccess, getStudentsList } from '@/app/dashboard/theory/actions';
 import { getCourseOutline, getProgressRows } from '@/lib/services/theory-progress';
+import { getCourseQuestions } from '@/lib/services/theory-questions';
 
 export default async function CourseDetailPage({
   params,
@@ -41,7 +43,7 @@ export default async function CourseDetailPage({
     : [[], []];
 
   const staffLessons = (course.lessons ?? []) as TheoryChapterRow[];
-  const { outline, lessons, states, start, progress } = await loadChapters(
+  const { outline, lessons, states, start, progress, questions } = await loadChapters(
     courseId,
     isStaff,
     staffLessons
@@ -80,6 +82,7 @@ export default async function CourseDetailPage({
             isStaff={isStaff}
             states={states}
           />
+          {isStaff && <CourseQuestions courseId={courseId} questions={questions} />}
         </div>
         {isStaff && (
           <CourseAccessManager
@@ -106,15 +109,24 @@ export default async function CourseDetailPage({
 }
 
 /**
- * Staff see every chapter, with each student's progress. A student sees the
+ * Staff see every chapter, with each student's progress and the questions asked under them. A student sees the
  * published ones, each with its state: RLS hides locked chapters, so their
  * titles come from the outline.
  */
 async function loadChapters(courseId: string, isStaff: boolean, staffLessons: TheoryChapterRow[]) {
   if (isStaff) {
-    const rows = await getProgressRows(staffLessons.map((l) => l.id));
+    const ids = staffLessons.map((l) => l.id);
+    const [rows, asked] = await Promise.all([getProgressRows(ids), getCourseQuestions(ids)]);
     const progress = Object.fromEntries(summariseProgress(staffLessons, rows));
-    return { outline: [], lessons: staffLessons, states: undefined, start: null, progress };
+    const questions = toCourseQuestions(asked, staffLessons);
+    return {
+      outline: [],
+      lessons: staffLessons,
+      states: undefined,
+      start: null,
+      progress,
+      questions,
+    };
   }
   const outline = toOutline(await getCourseOutline(courseId));
   return {
@@ -123,5 +135,6 @@ async function loadChapters(courseId: string, isStaff: boolean, staffLessons: Th
     states: Object.fromEntries(outline.map((c) => [c.id, c.state])),
     start: countDone(outline) === 0 ? resumeChapter(outline) : null,
     progress: {},
+    questions: [],
   };
 }
