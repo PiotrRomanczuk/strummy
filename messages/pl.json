@@ -79,6 +79,11 @@
       "home": "Rodzina"
     }
   },
+  "ModulesHome": {
+    "title": "Panel",
+    "subtitle": "Włączone moduły aplikacji.",
+    "empty": "Żaden moduł nie jest włączony."
+  },
   "Sidebar": {
     "navAriaLabel": "Nawigacja panelu",
     "noMatches": "Brak wyników dla \"{query}\".",

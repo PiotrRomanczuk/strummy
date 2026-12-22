@@ -34,6 +34,10 @@ const requiredForProduction = ['CRON_SECRET'] as const;
 //   database, so it lives in Vercel env, not here. Without it (or when it does
 //   not name a teacher/admin) bookings answer 500 and Cal.com retries them.
 
+// NEXT_PUBLIC_ENABLED_MODULES: comma-separated modules to run (`users,songs`),
+//   `none` for the core only; unset = all, which is production. See
+//   lib/config/modules.ts.
+
 /**
  * Validate that required environment variables are set.
  * Logs warnings for missing optional vars; throws for missing required vars.

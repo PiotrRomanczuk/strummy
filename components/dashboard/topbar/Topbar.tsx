@@ -1,5 +1,6 @@
 import { MobileTitle } from '@/components/dashboard/mobile-nav';
 import { DatabaseStatus } from '@/components/debug/DatabaseStatus';
+import { isModuleEnabled } from '@/lib/config/modules';
 import { TopbarActions } from './Topbar.Actions';
 import { TopbarRoleSwitcher } from './Topbar.RoleSwitcher';
 import { TopbarSearch } from './Topbar.Search';
@@ -50,7 +51,7 @@ export async function Topbar({
           (the AI chat's Send, the user form's Save) landed on whatever sat
           above them (2026-10-27 nightly, iPhone SE + iPad Pro). */}
       <div className="hidden min-w-0 flex-1 md:flex">
-        {!isParent && <TopbarSearch canSearchStudents={isStaff} />}
+        {!isParent && isModuleEnabled('songs') && <TopbarSearch canSearchStudents={isStaff} />}
       </div>
       <div className="ml-auto flex min-w-0 items-center gap-3" data-testid="topbar-actions">
         {/* A switch between stacks, so it only exists where there are two. */}
@@ -67,7 +68,10 @@ export async function Topbar({
             />
           </div>
         )}
-        <TopbarActions canCreateLesson={isStaff} profileId={profileId} />
+        <TopbarActions
+          canCreateLesson={isStaff && isModuleEnabled('lessons')}
+          profileId={profileId}
+        />
       </div>
     </header>
   );

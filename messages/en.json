@@ -79,6 +79,11 @@
       "home": "Family"
     }
   },
+  "ModulesHome": {
+    "title": "Dashboard",
+    "subtitle": "Modules switched on in this app.",
+    "empty": "No module is switched on."
+  },
   "Sidebar": {
     "navAriaLabel": "Dashboard navigation",
     "noMatches": "No matches for \"{query}\".",

@@ -11,6 +11,7 @@ import {
   type AppLocale,
 } from '@/i18n/locales';
 import { cspScriptSrc } from '@/lib/config/csp-script-src';
+import { isRouteEnabled } from '@/lib/config/modules';
 
 /**
  * `?lang=pl` on any matched route. Campaign links are pasted into places that
@@ -83,7 +84,37 @@ const CSP_HEADER = [
 // localhost test stays green.
 const CSP_HEADER_HTTPS = `${CSP_HEADER}; upgrade-insecure-requests`;
 
+function setSecurityHeaders(request: NextRequest, response: NextResponse) {
+  const isHttps =
+    request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
+  response.headers.set('Content-Security-Policy', isHttps ? CSP_HEADER_HTTPS : CSP_HEADER);
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+}
+
+/** 404 for a switched-off module (lib/config/modules.ts), null when the path is on. */
+function blockDisabledModule(request: NextRequest): NextResponse | null {
+  const { pathname } = request.nextUrl;
+  if (isRouteEnabled(pathname)) return null;
+  log.info(`Module switched off: ${pathname}`);
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+  // No such route exists, so Next renders app/not-found.tsx with status 404.
+  const response = NextResponse.rewrite(new URL('/module-disabled', request.url));
+  setSecurityHeaders(request, response);
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  const blocked = blockDisabledModule(request);
+  if (blocked) return blocked;
+  // API routes are matched for the module check only: they authenticate
+  // themselves, so they skip the session, locale and header work below.
+  if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+
   log.info(`${request.method} ${request.nextUrl.pathname}`);
   log.debug('Request cookies', {
     cookies: request.cookies
@@ -279,14 +310,7 @@ export async function proxy(request: NextRequest) {
     });
   }
 
-  // Security headers
-  const isHttps =
-    request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-  response.headers.set('Content-Security-Policy', isHttps ? CSP_HEADER_HTTPS : CSP_HEADER);
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  setSecurityHeaders(request, response);
 
   return response;
 }
@@ -296,7 +320,7 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
+     * - api (API routes — matched separately below, for the module check)
      * - ingest (PostHog reverse proxy — see next.config.ts rewrites)
      * - monitoring (Sentry tunnelRoute — see next.config.ts). Excluded per
      *   Sentry's documented guidance, and because otherwise every browser
@@ -325,5 +349,10 @@ export const config = {
      * out in campaign links, so it must never silently fall out of the match.
      */
     '/fretboard',
+    /*
+     * API routes, for the module check only (lib/config/modules.ts). Machine
+     * endpoints are always on, so they never pay for the extra hop.
+     */
+    '/api/((?!auth/|cron/|health|oauth2/|webhooks/).*)',
   ],
 };
