@@ -3587,6 +3587,10 @@
       "notes": "Dźwięki",
       "sheetHint": "Ustawienia gryfu: tryb, skala lub akord, CAGED, wyświetlanie, styl i dźwięk. Zmiany widać od razu na gryfie."
     },
+    "embed": {
+      "open": "Otwórz w gryfie →",
+      "theoryHeading": "W kursach teorii"
+    },
     "presets": {
       "save": "Zapisz preset",
       "namePlaceholder": "Nazwa presetu",

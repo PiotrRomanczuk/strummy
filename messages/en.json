@@ -3587,6 +3587,10 @@
       "notes": "Notes",
       "sheetHint": "Fretboard settings: mode, scale or chord, CAGED, display, style and sound. Changes show on the neck right away."
     },
+    "embed": {
+      "open": "Open in the fretboard →",
+      "theoryHeading": "In theory courses"
+    },
     "presets": {
       "save": "Save preset",
       "namePlaceholder": "Preset name",
