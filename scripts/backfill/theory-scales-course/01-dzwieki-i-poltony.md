@@ -13,7 +13,7 @@ Po dźwięku **C** następuje kolejno:
 
 C – C# – D – D# – E – F – F# – G – G# – A – A# – H – i znów C, tylko wyżej.
 
-Tak liczymy w polskim interfejsie Strummy: dźwięki naturalne to **C D E F G A H**. Obniżone H nazywamy **B** (w angielskiej notacji naturalne H to „B", a nasze B to „Bb" — to częste źródło pomyłek, gdy czytasz zagraniczne tabulatury).
+Tak liczymy w polskim interfejsie Strummy: dźwięki naturalne to **C D E F G A H**. Obniżone H nazywamy **B** (w angielskiej notacji naturalne H to „B”, a nasze B to „Bb” — to częste źródło pomyłek, gdy czytasz zagraniczne tabulatury).
 
 Odległość między dwoma sąsiednimi dźwiękami z listy to **półton**. Dwunastu półtonów starcza, by wrócić do tego samego dźwięku — to **oktawa**. Dźwięk po oktawie nazywa się tak samo, ale brzmi wyżej.
 

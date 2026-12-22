@@ -14,7 +14,7 @@ Akordy otwarte to pierwszy zestaw chwytów, od którego zaczyna naukę każdy gi
 - **D** — struny: X X 0 2 3 2
 - **E** — struny: 0 2 2 1 0 0
 - **G** — struny: 3 2 0 0 3 3
-- **F** — struny: 1 3 3 2 1 1 (uproszczony wariant bez barre)
+- **F** — struny: X X 3 2 1 1 (uproszczony wariant bez barre)
 
 ```chord
 A x02220
@@ -25,7 +25,7 @@ D xx0232
 ```chord
 E 022100
 G 320033
-F 133211
+F xx3211
 ```
 
 ## Akordy molowe
@@ -62,7 +62,7 @@ Pierwsza z tych sekwencji na diagramach:
 C x32010
 G 320033
 Am x02210
-F 133211
+F xx3211
 ```
 
 Opanowanie tych kilkunastu chwytów otwiera drogę do zagrania większości piosenek na gitarę.

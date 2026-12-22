@@ -21,7 +21,7 @@ D xx0232
 ## Po co używać capo
 
 1. **Wygoda głosu** — piosenka w oryginalnej tonacji może być za wysoka/niska dla wokalisty; capo pozwala zmienić tonację bez zmiany chwytów.
-2. **Łatwiejsze chwyty** — trudny akord barre (np. F♯) można "oszukać" jako zwykłe C z capo na 4. progu.
+2. **Łatwiejsze chwyty** — trudny akord barre (np. F♯) można "oszukać" jako zwykłe D z capo na 4. progu.
 3. **Charakterystyczne brzmienie** — wysoko postawione capo daje jaśniejsze, "brzękliwe" brzmienie (mandolinowy efekt), często używane w balladach (np. "This is the Life" — capo 4, "Wonderwall" — capo 2).
 
 ## Tabela transpozycji (przykład dla chwytu C)

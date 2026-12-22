@@ -27,11 +27,11 @@ Najprościej mierzyć interwał liczbą półtonów, czyli progów na jednej str
 | 11      | 7          | septyma wielka |
 | 12      | R (oktawa) | oktawa         |
 
-Symbol z „b" oznacza interwał o półton mniejszy niż odpowiedni „zwykły". Tercja wielka (3) ma 4 półtony, a mała (b3) tylko 3. To właśnie ta jedna różnica decyduje, czy akord brzmi durowo, czy molowo.
+Symbol z „b” oznacza interwał o półton mniejszy niż odpowiedni „zwykły”. Tercja wielka (3) ma 4 półtony, a mała (b3) tylko 3. To właśnie ta jedna różnica decyduje, czy akord brzmi durowo, czy molowo.
 
 ## Jak brzmią interwały
 
-Część interwałów brzmi stabilnie i „spokojnie" (**konsonanse**): pryma, oktawa, kwinta, kwarta, tercje i seksty. Inne wnoszą napięcie i chcą się rozwiązać (**dysonanse**): sekundy, septymy i tryton. Muzyka żyje właśnie z przeplatania napięcia i odprężenia.
+Część interwałów brzmi stabilnie i „spokojnie” (**konsonanse**): pryma, oktawa, kwinta, kwarta, tercje i seksty. Inne wnoszą napięcie i chcą się rozwiązać (**dysonanse**): sekundy, septymy i tryton. Muzyka żyje właśnie z przeplatania napięcia i odprężenia.
 
 ## Interwały na gryfie
 
@@ -65,6 +65,6 @@ W skali bluesowej znajdziesz tryton (b5), jeden z najbardziej charakterystycznyc
 ## Do przećwiczenia
 
 1. Zagraj dźwięk A na strunie E (5. próg), a potem jego kwintę i oktawę, używając reguł z tego rozdziału.
-2. Zagraj tercję małą i wielką od tego samego dźwięku. Porównaj brzmienie: która jest „wesoła", a która „smutna"?
+2. Zagraj tercję małą i wielką od tego samego dźwięku. Porównaj brzmienie: która jest „wesoła”, a która „smutna”?
 3. Wybierz dowolny dźwięk, zagraj go razem z jego kwintą i oktawą na trzech sąsiednich strunach. Rozpoznajesz brzmienie power chordu?
 4. Zagraj dźwięk E (7. próg struny A) i dźwięk o 6 półtonów wyżej. Posłuchaj tego trytonu, a potem zagraj kwintę (7 półtonów) i porównaj, jak napięcie się rozwiązuje.

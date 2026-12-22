@@ -1,11 +1,11 @@
 import { chapterBlock } from '@/components/theory/reader/blocks/chapter-blocks.helpers';
 import { fretboardQuery } from '@/components/theory/reader/chapter-content.helpers';
 
-import { LESSON_COURSES } from '../2026-12-theory-lesson-courses';
-import { NOTEBOOK_COURSE } from '../2026-12-theory-notebook-course';
-import { SCALES_COURSE } from '../2026-12-theory-scales-course';
-import { interactiveBlocks } from '../theory-course-core';
-import { parseArgs, readChapters } from '../theory-course-import';
+import { LESSON_COURSES } from './2026-12-theory-lesson-courses';
+import { NOTEBOOK_COURSE } from './2026-12-theory-notebook-course';
+import { SCALES_COURSE } from './2026-12-theory-scales-course';
+import { interactiveBlocks } from './theory-course-core';
+import { parseArgs, readChapters } from './theory-course-import';
 
 const FENCE = /^```(\w*)\n([\s\S]*?)^```$/gm;
 const BLOCKS = ['bars', 'chord', 'strum', 'check'];

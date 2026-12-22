@@ -100,7 +100,7 @@ with `--dry-run` first.
 **Interactivity review.** Every chapter is checked for what the student can play, hear or click
 instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,
 `strum` or `check`). A plain-text tab does not count. Enforced for the courses kept in the repo by
-`scripts/backfill/__tests__/theory-lesson-courses.test.ts` (`interactiveBlocks` in
+`scripts/backfill/theory-lesson-courses.test.ts` (`interactiveBlocks` in
 `theory-course-core.ts`); a chapter written in the app is not checked.
 
 ### Access (RLS)
