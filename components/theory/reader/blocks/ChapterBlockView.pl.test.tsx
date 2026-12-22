@@ -59,6 +59,14 @@ describe('chord', () => {
     expect(within(figure).getAllByRole('img')).toHaveLength(3);
     expect(within(figure).getByText('Am')).toBeInTheDocument();
   });
+
+  it('names B as H and Bb as B in Polish', () => {
+    renderBlock('chord', 'B7 x21202\nBb x13331');
+    const figure = screen.getByTestId('theory-chords');
+    expect(within(figure).getByText('H7')).toBeInTheDocument();
+    expect(within(figure).getByText('B')).toBeInTheDocument();
+    expect(within(figure).queryByText('B7')).not.toBeInTheDocument();
+  });
 });
 
 describe('strum', () => {
