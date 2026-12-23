@@ -161,6 +161,24 @@ describeIfRls('lesson form actions on the real database', () => {
       }
     });
 
+    it('answers a failed insert with fixed text, not the database message, and writes nothing', async () => {
+      await actAs(fx.teacherA);
+      // Zod only wants a non-empty string; Postgres refuses the timestamp (22007), not RLS.
+      const bad = 'not-a-timestamp-rls';
+      const result = await createLessonAction({
+        studentId: fx.studentA1.id,
+        title: 'RLS zła data',
+        scheduledAt: bad,
+      });
+      expect(result).toEqual({ error: 'Failed to create lesson' });
+      const { count } = await fx.service
+        .from('lessons')
+        .select('id', { count: 'exact', head: true })
+        .eq('teacher_id', fx.teacherA.id)
+        .eq('title', 'RLS zła data');
+      expect(count).toBe(0);
+    });
+
     it("takes a new student's email: a shadow profile linked to the teacher, and the first lesson", async () => {
       await actAs(fx.teacherA);
       const lessonId = created(
