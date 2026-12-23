@@ -14,6 +14,7 @@ import type { Skill, StudentSkill } from '@/app/actions/student-skills';
 import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
+import type { StudentCollaborations } from '@/lib/services/teacher-student-assign';
 
 import { LessonsCard } from './StudentDetail.Lessons';
 import { StudentDetailOverview } from './overview/StudentDetail.Overview';
@@ -68,6 +69,8 @@ type Props = {
   billing?: StudentBilling | null;
   /** The viewer has an active link with this student: show "End collaboration". */
   canEndCollaboration?: boolean;
+  /** Admin only: the student's collaborations, to assign or end. */
+  collaborations?: StudentCollaborations | null;
   privateNote?: string | null;
   /** Staff only: the linked parent, or what the intake form knows about one. */
   parent?: StudentParent | null;
@@ -94,6 +97,7 @@ export const StudentDetailBody = ({
   billing,
   parent = null,
   canEndCollaboration = false,
+  collaborations = null,
   privateNote = null,
 }: Props) => {
   const t = useTranslations('Users');
@@ -125,6 +129,7 @@ export const StudentDetailBody = ({
           enabledFeatures={enabledFeatures}
           isAtRisk={isAtRisk}
           canEndCollaboration={canEndCollaboration}
+          collaborations={collaborations}
           privateNote={privateNote}
           parent={parent}
         />

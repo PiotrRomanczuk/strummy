@@ -8,9 +8,11 @@ import type { NextLesson, PracticeSessionRow } from '@/lib/services/student-heal
 import { availableStudentFeatures, type StudentFeature } from '@/lib/config/student-features';
 import { cn } from '@/lib/utils';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
+import type { StudentCollaborations } from '@/lib/services/teacher-student-assign';
 
 import { StudentActivity } from '../StudentDetail.Activity';
 import { StudentCollaborationCard } from '../StudentDetail.Collaboration';
+import { StudentCollaborationAdmin } from '../collaboration/StudentDetail.CollaborationAdmin';
 import { StudentFeaturesCard } from '../StudentDetail.Features';
 import { NextLessonCard } from '../StudentDetail.NextLesson';
 import { TeacherNoteCard } from '../StudentDetail.Note';
@@ -30,6 +32,8 @@ type Props = {
   enabledFeatures: StudentFeature[];
   isAtRisk: boolean;
   canEndCollaboration: boolean;
+  /** Admin only: assign the student to a teacher, end any collaboration. */
+  collaborations?: StudentCollaborations | null;
   parent: StudentParent | null;
   /** Teacher's "Goals / notes" from the student form (#3744). */
   privateNote?: string | null;
@@ -50,6 +54,7 @@ export const StudentDetailOverview = ({
   enabledFeatures,
   isAtRisk,
   canEndCollaboration,
+  collaborations = null,
   parent,
   privateNote = null,
 }: Props) => {
@@ -89,6 +94,9 @@ export const StudentDetailOverview = ({
             {canEdit && parent && <StudentParentCard studentId={studentId} parent={parent} />}
             {canEndCollaboration && <StudentCollaborationCard studentId={studentId} />}
           </OvCard>
+        )}
+        {collaborations && (
+          <StudentCollaborationAdmin studentId={studentId} collaborations={collaborations} />
         )}
       </div>
     </div>

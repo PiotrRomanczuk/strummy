@@ -24,6 +24,7 @@ import {
 import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
 import { createClient } from '@/lib/supabase/server';
 import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
+import { getStudentCollaborations } from '@/lib/services/teacher-student-assign';
 import { studentCardAccess } from '@/lib/access/student-card-access';
 import { getStudentPrivateNote } from '@/lib/services/student-private-note-queries';
 import { themeFontClass } from '@/components/shared/fonts.constants';
@@ -65,6 +66,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     canEditProfile,
     canEndCollaboration,
     privateNote,
+    collaborations,
   ] = await Promise.all([
     getStudentRepertoire(id),
     getStudentRecentLessons(id),
@@ -79,8 +81,12 @@ export default async function StudentDetailPage({ params }: PageProps) {
     (isAdmin || isTeacher) && isModuleEnabled('billing') ? getStudentBilling(id, profileId) : null,
     isAdmin || isTeacher ? getStudentParent(id) : null,
     canEditStudent({ profileId, isAdmin, isTeacher }, id),
-    isTeacher ? createClient().then((db) => hasActiveTeacherStudentLink(db, profileId, id)) : false,
+    // An admin assigns and ends in the admin card below; the teacher's own "End…" is for non-admins.
+    isTeacher && !isAdmin
+      ? createClient().then((db) => hasActiveTeacherStudentLink(db, profileId, id))
+      : false,
     isAdmin || isTeacher ? getStudentPrivateNote(id) : null,
+    isAdmin ? createClient().then((db) => getStudentCollaborations(db, id)) : null,
   ]);
 
   return (
@@ -103,6 +109,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
         billing={billing}
         parent={parent}
         canEndCollaboration={canEndCollaboration}
+        collaborations={collaborations}
         privateNote={privateNote}
       />
     </div>
