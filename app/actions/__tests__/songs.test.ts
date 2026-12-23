@@ -434,7 +434,7 @@ describe('bulkSoftDeleteSongs', () => {
     expect(result.deletedCount).toBe(1);
     expect(result.success).toBe(false);
     expect(result.errors).toEqual([
-      `Failed to delete song ${SONG_ID}: rpc exploded`,
+      `Failed to delete song ${SONG_ID}`,
       'song is referenced',
       'Failed to delete song song-3',
     ]);

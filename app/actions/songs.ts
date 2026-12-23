@@ -296,7 +296,8 @@ export async function bulkSoftDeleteSongs(songIds: string[]): Promise<BulkDelete
     });
 
     if (error) {
-      errors.push(`Failed to delete song ${songId}: ${error.message}`);
+      logger.error('Failed to delete song:', error);
+      errors.push(`Failed to delete song ${songId}`);
       continue;
     }
 

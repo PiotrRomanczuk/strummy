@@ -36,6 +36,12 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
       .maybeSingle();
     return data as { id: string; deleted_at: string | null } | null;
   };
+  const linkToLesson = async (lessonId: string, song: string) => {
+    const { error } = await fx.service
+      .from('lesson_songs')
+      .insert({ lesson_id: lessonId, song_id: song });
+    expect(error).toBeNull();
+  };
   const bulkDelete = async (ids: string) =>
     readResponse(await DELETE(apiRequest(`/api/song/bulk?ids=${ids}`, { method: 'DELETE' })));
 
@@ -58,7 +64,7 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
       '%s deletes nothing: the song and its lesson link stay',
       async (who) => {
         const song = await fx.seedSong(`del-${who}-${token}`);
-        await fx.service.from('lesson_songs').insert({ lesson_id: fx.lessonA.id, song_id: song });
+        await linkToLesson(fx.lessonA.id, song);
 
         const { data, error } = await fx[who].client.from('songs').delete().eq('id', song).select();
 
@@ -81,6 +87,39 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
     });
   });
 
+  describe('UPDATE of deleted_at on the table (songs_guard_deleted_at)', () => {
+    it('refuses a teacher who sets deleted_at directly; other columns still save', async () => {
+      const song = await fx.seedSong(`upd-teacher-${token}`);
+
+      const binned = await fx.teacherA.client
+        .from('songs')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', song);
+      const edited = await fx.teacherA.client
+        .from('songs')
+        .update({ author: `edited-${token}` })
+        .eq('id', song)
+        .select('author');
+
+      expect(binned.error?.code).toBe('42501');
+      expect(await row(song)).toEqual({ id: song, deleted_at: null });
+      expect(edited.data).toEqual([{ author: `edited-${token}` }]);
+    });
+
+    it('lets the admin restore a binned song', async () => {
+      const song = await fx.seedSong(`upd-admin-${token}`);
+      await updateRow(fx.service, 'songs', song, { deleted_at: new Date().toISOString() });
+
+      const { error } = await admin.client
+        .from('songs')
+        .update({ deleted_at: null })
+        .eq('id', song);
+
+      expect(error).toBeNull();
+      expect(await row(song)).toEqual({ id: song, deleted_at: null });
+    });
+  });
+
   describe('soft_delete_song_with_cascade', () => {
     const softDelete = (user: SeededUser, song: string) =>
       user.client.rpc('soft_delete_song_with_cascade', { song_uuid: song, user_uuid: user.userId });
@@ -97,7 +136,7 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
 
     it('refuses a song that a scheduled lesson uses', async () => {
       const song = await fx.seedSong(`soft-active-${token}`);
-      await fx.service.from('lesson_songs').insert({ lesson_id: fx.lessonB.id, song_id: song });
+      await linkToLesson(fx.lessonB.id, song);
 
       const { data } = await softDelete(fx.teacherA, song);
 
@@ -137,7 +176,7 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
     it('bins free songs, keeps the one in a scheduled lesson and counts what it did', async () => {
       const free = await fx.seedSong(`bulk-free-${token}`);
       const inLesson = await fx.seedSong(`bulk-lesson-${token}`);
-      await fx.service.from('lesson_songs').insert({ lesson_id: fx.lessonA.id, song_id: inLesson });
+      await linkToLesson(fx.lessonA.id, inLesson);
 
       await actAs(admin);
       const { status, json } = await bulkDelete(`${free},${inLesson}`);

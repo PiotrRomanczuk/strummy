@@ -12,3 +12,32 @@ drop policy if exists songs_delete_admin on public.songs;
 create policy songs_delete_admin on public.songs
   for delete to authenticated
   using ((select public.is_admin()));
+
+-- The bin has one door. songs_update_staff lets a teacher update any column,
+-- deleted_at included, which skipped the active-lesson check and the cascade
+-- of soft_delete_song_with_cascade. A signed-in caller who is not an admin may
+-- no longer change deleted_at directly; the definer function (it runs as its
+-- owner) and the service role still can. Invoker rights on purpose: the
+-- trigger has to see the role that sent the statement.
+create or replace function public.songs_guard_deleted_at()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+    if new.deleted_at is distinct from old.deleted_at
+       and current_user = 'authenticated'
+       and not (select public.is_admin()) then
+        raise exception 'a song is moved to or out of the bin through soft_delete_song_with_cascade'
+            using errcode = '42501';
+    end if;
+    return new;
+end;
+$$;
+
+revoke execute on function public.songs_guard_deleted_at() from public, anon;
+
+drop trigger if exists songs_guard_deleted_at on public.songs;
+create trigger songs_guard_deleted_at
+  before update of deleted_at on public.songs
+  for each row execute function public.songs_guard_deleted_at();
