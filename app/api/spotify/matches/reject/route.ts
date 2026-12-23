@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
+
+const BodySchema = z.object({ matchId: z.guid() });
 
 /** Reject a Spotify match. Admin only. */
 export async function POST(request: Request) {
@@ -9,12 +12,11 @@ export async function POST(request: Request) {
     const supabase = await createClient();
 
     try {
-      const body = await request.json();
-      const { matchId } = body;
-
-      if (!matchId) {
+      const parsed = BodySchema.safeParse(await request.json().catch(() => null));
+      if (!parsed.success) {
         return NextResponse.json({ error: 'matchId is required' }, { status: 400 });
       }
+      const { matchId } = parsed.data;
 
       // Update the match status to rejected
       const { error } = await supabase

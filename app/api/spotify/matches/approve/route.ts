@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import { songFieldsFromMatch } from '@/app/api/spotify/spotify-match.helpers';
+
+const BodySchema = z.object({ matchId: z.guid(), songId: z.guid() });
 
 /** Approve a Spotify match and copy its data to the song. Admin only. */
 export async function POST(request: Request) {
@@ -10,12 +13,11 @@ export async function POST(request: Request) {
     const supabase = await createTypedClient();
 
     try {
-      const body = await request.json();
-      const { matchId, songId } = body;
-
-      if (!matchId || !songId) {
+      const parsed = BodySchema.safeParse(await request.json().catch(() => null));
+      if (!parsed.success) {
         return NextResponse.json({ error: 'matchId and songId are required' }, { status: 400 });
       }
+      const { matchId, songId } = parsed.data;
 
       // Get the match details
       const { data: match, error: matchError } = await supabase

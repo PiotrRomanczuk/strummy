@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
+const StatusSchema = z.enum(['pending', 'approved', 'rejected', 'auto_applied']).catch('pending');
 const PageSchema = z.coerce.number().int().min(1).catch(1);
 const LimitSchema = z.coerce.number().int().min(1).catch(20);
 const MAX_LIMIT = 100;
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
     try {
       // Parse query parameters
       const url = new URL(request.url);
-      const status = url.searchParams.get('status') || 'pending';
+      const status = StatusSchema.parse(url.searchParams.get('status') ?? undefined);
       const page = PageSchema.parse(url.searchParams.get('page') ?? undefined);
       const limit = Math.min(
         LimitSchema.parse(url.searchParams.get('limit') ?? undefined),

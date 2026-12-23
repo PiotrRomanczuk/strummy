@@ -13,7 +13,7 @@ jest.mock('@/lib/auth/loadAuthedProfile', () => ({
 }));
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 
-const post = (body: BodyInit | object = { matchId: 'match-123' }) =>
+const post = (body: BodyInit | object = { matchId: '11111111-1111-4111-8111-111111111111' }) =>
   POST(
     new Request('http://localhost/api/spotify/matches/reject', {
       method: 'POST',
@@ -64,10 +64,13 @@ describe('POST /api/spotify/matches/reject', () => {
     expect(await response.json()).toEqual({ error: 'Failed to reject match' });
   });
 
-  it('answers 500 for malformed JSON without leaking the parser message', async () => {
+  it.each([
+    ['malformed JSON', '{not json'],
+    ['an id that is not a uuid', { matchId: 'match-1' }],
+  ])('answers 400 for %s', async (_case, body) => {
     useDatabase({});
-    const response = await post('{not json');
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: 'Failed to reject match' });
+    const response = await post(body);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'matchId is required' });
   });
 });

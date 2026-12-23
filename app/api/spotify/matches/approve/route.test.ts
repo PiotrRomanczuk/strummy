@@ -14,8 +14,8 @@ jest.mock('@/lib/auth/loadAuthedProfile', () => ({
 jest.mock('@/lib/supabase/typed-server', () => ({ createTypedClient: jest.fn() }));
 
 const MATCH = {
-  id: 'match-123',
-  song_id: 'song-456',
+  id: '11111111-1111-4111-8111-111111111111',
+  song_id: '22222222-2222-4222-8222-222222222222',
   track_id: 'track-1',
   url: 'https://open.spotify.com/track/abc123',
   duration_ms: 240000,
@@ -24,7 +24,12 @@ const MATCH = {
   cover_image_url: 'https://i.scdn.co/image/test.jpg',
 };
 
-const post = (body: unknown = { matchId: 'match-123', songId: 'song-456' }) =>
+const post = (
+  body: unknown = {
+    matchId: '11111111-1111-4111-8111-111111111111',
+    songId: '22222222-2222-4222-8222-222222222222',
+  }
+) =>
   POST(
     new Request('http://localhost/api/spotify/matches/approve', {
       method: 'POST',
@@ -50,8 +55,9 @@ describe('POST /api/spotify/matches/approve', () => {
 
   it('answers 400 when matchId or songId is missing', async () => {
     useDatabase({});
-    expect((await post({ songId: 'song-456' })).status).toBe(400);
-    expect((await post({ matchId: 'match-123' })).status).toBe(400);
+    expect((await post({ songId: '22222222-2222-4222-8222-222222222222' })).status).toBe(400);
+    expect((await post({ matchId: '11111111-1111-4111-8111-111111111111' })).status).toBe(400);
+    expect((await post({ matchId: 'match-1', songId: 'song-1' })).status).toBe(400);
   });
 
   it('answers 404 when the match does not exist', async () => {
