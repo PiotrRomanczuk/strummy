@@ -52,7 +52,7 @@
     <h2>Co zostało zrobione</h2>
     <ul>
       <li>
-        Migracja <code>20261223150000_anonymize_account.sql</code>: funkcja
+        Migracja <code>20261223170000_anonymize_account.sql</code>: funkcja
         <code>anonymize_account(p_profile_id, p_grace_days = 30)</code>, wywoływana tylko przez
         <code>service_role</code>. Na razie nic jej nie wywołuje — lista wniosków u admina i teksty
         przyjdą w PR 2.
@@ -123,7 +123,7 @@
 
     <h2>Jak sprawdzić</h2>
     <pre>
-bash scripts/e2e-remote/migrate-db.sh classify supabase/migrations/20261223150000_anonymize_account.sql
+bash scripts/e2e-remote/migrate-db.sh classify supabase/migrations/20261223170000_anonymize_account.sql
 RLS_TEST_DB_URL=postgresql://…:55322/postgres \
   npm run test:rls -- lib/testing/rls/__tests__/anonymize-account.rls.test.ts</pre>
     <p>Wynik: klasyfikacja <code>additive</code>; RLS 18 testów, wszystko na zielono.</p>
