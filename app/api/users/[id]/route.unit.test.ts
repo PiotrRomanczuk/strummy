@@ -48,14 +48,12 @@ function buildSupabaseMock(updateCalls: UpdateCall[]) {
     }),
     eq: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue({ data: returnedRow, error: null }),
-    // The active admins (lib/auth/last-active-admin.ts): someone else is one.
-    is: jest.fn().mockReturnThis(),
-    not: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockResolvedValue({ data: [{ id: 'another-admin' }], error: null }),
   };
 
   return {
     from: jest.fn().mockReturnValue(builder),
+    // is_last_active_admin (lib/auth/last-active-admin.ts): someone else is one.
+    rpc: jest.fn().mockResolvedValue({ data: false, error: null }),
   };
 }
 
@@ -206,13 +204,12 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     });
     // PUT ends in .select().single(), DELETE awaits .eq() directly.
     const outcome = () => ({ data: updateError ? null : { id: targetUserId }, error: updateError });
-    // The active admins, as isOnlyActiveAdmin reads them (lib/auth/last-active-admin.ts).
-    const adminsQuery: Record<string, unknown> = {
-      limit: async () => ({ data: activeAdmins, error: null }),
-    };
-    for (const step of ['eq', 'is', 'not']) adminsQuery[step] = () => adminsQuery;
+    // is_last_active_admin, as isOnlyActiveAdmin asks it (lib/auth/last-active-admin.ts).
+    const rpc = async (_fn: string, args: { p_profile_id: string }) => ({
+      data: activeAdmins.length === 1 && activeAdmins[0].id === args.p_profile_id,
+      error: null,
+    });
     const from = () => ({
-      select: () => adminsQuery,
       update: (payload: { is_active?: boolean }) => {
         steps.push(`profile:${payload.is_active}`);
         return {
@@ -223,7 +220,7 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
         };
       },
     });
-    (createClient as jest.Mock).mockResolvedValue({ from });
+    (createClient as jest.Mock).mockResolvedValue({ from, rpc });
   });
 
   it.each([

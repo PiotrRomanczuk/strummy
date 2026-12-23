@@ -24,11 +24,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 
 import { readRlsDbUrl } from '../catalog';
-import { createRlsUser, createServiceClient, isRlsTestEnvAvailable } from '..';
+import {
+  createRlsUser,
+  createServiceClient,
+  isRlsTestEnvAvailable,
+  readRlsEnv,
+  signInAs,
+} from '..';
 
 const url = readRlsDbUrl();
 const describeWithDb = url && isRlsTestEnvAvailable() ? describe : describe.skip;
@@ -173,6 +179,115 @@ describeWithDb('keep an active admin — dev database, rolled-back transactions'
         await attempt(db, 'update public.profiles set is_admin = false where id = $1', a())
       ).toBe('ok');
     });
+  });
+});
+
+describeWithDb('is_last_active_admin — the early answer the app asks for', () => {
+  let db: Client;
+  let service: SupabaseClient;
+  const people: Person[] = [];
+  let lastAdmin: Person;
+  let otherAdmin: Person;
+  let student: Person;
+
+  const make = async (role: 'admin' | 'student') => {
+    const person = await createRlsUser(service, role, 'is-last-admin', { is_development: false });
+    people.push(person);
+    return person;
+  };
+  /** The function's answer inside the open transaction, asked as `claims`. */
+  const ask = async (profileId: string, claims: Record<string, string>) => {
+    await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+    const { rows } = await db.query<{ last: boolean }>(
+      'select public.is_last_active_admin($1) as last',
+      [profileId]
+    );
+    return rows[0].last;
+  };
+  const asService = { role: 'service_role' };
+
+  beforeAll(async () => {
+    service = createServiceClient();
+    db = new Client({ connectionString: url ?? undefined, connectionTimeoutMillis: 10_000 });
+    await db.connect();
+    lastAdmin = await make('admin');
+    otherAdmin = await make('admin');
+    student = await make('student');
+  }, 60_000);
+
+  afterAll(async () => {
+    await db?.query('rollback').catch(() => undefined);
+    await db?.end().catch(() => undefined);
+    if (!service) return;
+    const failed: string[] = [];
+    for (const person of people) {
+      const { error } = await service.auth.admin.deleteUser(person.userId);
+      if (error) failed.push(`account ${person.userId}: ${error.message}`);
+    }
+    if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
+  }, 60_000);
+
+  describe('inside a rolled-back transaction where A is the only active admin', () => {
+    beforeEach(async () => {
+      await db.query('begin');
+      await db.query('update public.profiles set is_admin = false where is_admin and id <> $1', [
+        lastAdmin.id,
+      ]);
+    });
+
+    afterEach(() => db.query('rollback'));
+
+    it('is true for A and false for anyone who is not an active admin', async () => {
+      expect(await ask(lastAdmin.id, asService)).toBe(true);
+      expect(await ask(otherAdmin.id, asService)).toBe(false);
+      expect(await ask(student.id, asService)).toBe(false);
+    });
+
+    it('is false for A once another active admin exists', async () => {
+      await db.query('update public.profiles set is_admin = true where id = $1', [otherAdmin.id]);
+      expect(await ask(lastAdmin.id, asService)).toBe(false);
+    });
+
+    it.each([
+      ['banned', "update auth.users set banned_until = now() + interval '1 day' where id = $1"],
+      ['soft-deleted', 'update auth.users set deleted_at = now() where id = $1'],
+    ])('is true for A when the other admin’s account is %s', async (_label, sql) => {
+      await db.query('update public.profiles set is_admin = true where id = $1', [otherAdmin.id]);
+      await db.query(sql, [otherAdmin.userId]);
+      expect(await ask(lastAdmin.id, asService)).toBe(true);
+    });
+
+    it('answers a signed-in admin', async () => {
+      expect(await ask(lastAdmin.id, { role: 'authenticated', sub: lastAdmin.userId })).toBe(true);
+    });
+  });
+
+  it('is refused to anonymous callers and to a signed-in non-admin', async () => {
+    const env = readRlsEnv();
+    if (!env) throw new Error('RLS env missing');
+    const anon = createClient(env.supabaseUrl, env.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const asStudent = await signInAs(student.email, student.password);
+    for (const client of [anon, asStudent]) {
+      const { data, error } = await client.rpc('is_last_active_admin', {
+        p_profile_id: lastAdmin.id,
+      });
+      expect(data).toBeNull();
+      expect(error?.code).toBe('42501');
+    }
+  });
+
+  it('answers an admin session and the service role through the API', async () => {
+    const asAdmin = await signInAs(lastAdmin.email, lastAdmin.password);
+    for (const client of [asAdmin, service]) {
+      // The dev database has other admins, so nobody here is the last one.
+      const { data, error } = await client.rpc('is_last_active_admin', {
+        p_profile_id: lastAdmin.id,
+      });
+      expect(error).toBeNull();
+      expect(data).toBe(false);
+    }
   });
 });
 

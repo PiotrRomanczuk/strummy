@@ -44,11 +44,8 @@ const mockAdminSelectEq = jest.fn();
 // deleteUser resolves the target's AUTH id before banning: profiles.id and
 // auth.users.id are independent post-rebuild.
 const mockAdminTargetSingle = jest.fn();
-// The active admins, as isOnlyActiveAdmin reads them (lib/auth/last-active-admin.ts).
-const mockActiveAdmins = jest.fn();
-const activeAdminsQuery = {
-  eq: () => ({ is: () => ({ not: () => ({ limit: () => mockActiveAdmins() }) }) }),
-};
+// is_last_active_admin, as isOnlyActiveAdmin asks it (lib/auth/last-active-admin.ts).
+const mockIsLastAdmin = jest.fn();
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
@@ -58,12 +55,13 @@ jest.mock('@/lib/supabase/admin', () => ({
         updateUserById: (id: string, data: unknown) => mockUpdateUserById(id, data),
       },
     },
+    rpc: (fn: string, args: unknown) => mockIsLastAdmin(fn, args),
     from: () => ({
       update: mockAdminUpdate,
       select: () => ({
         eq: (field: string, value: string) => {
           mockAdminSelectEq(field, value);
-          return { single: () => mockAdminTargetSingle(), ...activeAdminsQuery };
+          return { single: () => mockAdminTargetSingle() };
         },
       }),
     }),
@@ -83,7 +81,7 @@ describe('deleteUser - Authorization & Self-Protection', () => {
     mockGetUserById.mockResolvedValue({ data: { user: { id: TARGET_AUTH_ID } } });
     mockUpdateUserById.mockResolvedValue({ error: null });
     mockAdminTargetSingle.mockResolvedValue({ data: { user_id: TARGET_AUTH_ID }, error: null });
-    mockActiveAdmins.mockResolvedValue({ data: [{ id: ADMIN_PROFILE_ID }], error: null });
+    mockIsLastAdmin.mockResolvedValue({ data: false, error: null });
   });
 
   it('rejects unauthenticated callers', async () => {
@@ -158,9 +156,12 @@ describe('deleteUser - Authorization & Self-Protection', () => {
   });
 
   it('refuses the last active admin before writing anything (OpenProject #4086)', async () => {
-    mockActiveAdmins.mockResolvedValue({ data: [{ id: TARGET_PROFILE_ID }], error: null });
+    mockIsLastAdmin.mockResolvedValue({ data: true, error: null });
 
     await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(LAST_ACTIVE_ADMIN);
+    expect(mockIsLastAdmin).toHaveBeenCalledWith('is_last_active_admin', {
+      p_profile_id: TARGET_PROFILE_ID,
+    });
     expect(mockAdminUpdate).not.toHaveBeenCalled();
     expect(mockUpdateUserById).not.toHaveBeenCalled();
   });

@@ -26,24 +26,20 @@ export function removesAdmin(change: { isAdmin?: boolean; isActive?: boolean }):
 }
 
 /**
- * True when `profileId` is the only active admin the caller can see. A failed
- * read answers false: the database still refuses the change itself.
+ * True when `profileId` is the only active admin, by the database's own
+ * definition (RPC is_last_active_admin: also an account that is banned or
+ * deleted does not count). `db` must be an admin's session or the admin client;
+ * anyone else is refused. A failed call answers false: the database still
+ * refuses the change itself.
  */
 export async function isOnlyActiveAdmin(
   db: SupabaseClient<Database>,
   profileId: string
 ): Promise<boolean> {
-  const { data, error } = await db
-    .from('profiles')
-    .select('id')
-    .eq('is_admin', true)
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .not('user_id', 'is', null)
-    .limit(2);
+  const { data, error } = await db.rpc('is_last_active_admin', { p_profile_id: profileId });
   if (error) {
-    log.error('Could not count the active admins', error);
+    log.error('Could not check whether this is the last active admin', error);
     return false;
   }
-  return data.length === 1 && data[0].id === profileId;
+  return data === true;
 }

@@ -7,6 +7,7 @@
  */
 import { PG_LAST_ACTIVE_ADMIN } from '@/lib/api/pg-error-codes';
 import { LAST_ACTIVE_ADMIN, removesAdmin } from '@/lib/auth/last-active-admin';
+import { BAN_FAILED } from './account-ban';
 import { keepAnActiveAdmin, LAST_ADMIN_REFUSED } from './last-admin-guard';
 
 type Outcome = { data: { id: string } | null; error: unknown };
@@ -56,6 +57,38 @@ describe('keepAnActiveAdmin', () => {
     );
     expect(await result).toEqual(saved({ id: 'x' }));
     expect(isOnlyAdmin).not.toHaveBeenCalled();
+  });
+
+  describe('when the sign-in ban fails (the database refuses to ban the last admin)', () => {
+    /** saveWithAccountBan when the ban step fails: the profile update never runs. */
+    const banFails = jest.fn(async (): Promise<Saved> => BAN_FAILED);
+    const runBanFailing = (answers: boolean[]) => {
+      const isOnlyAdmin = jest.fn(async () => answers.shift() ?? false);
+      const update = jest.fn(async (): Promise<Outcome> => ({ data: { id: 'x' }, error: null }));
+      const result = keepAnActiveAdmin({ removesAdmin: true, isOnlyAdmin }, update, banFails);
+      return { isOnlyAdmin, update, result };
+    };
+
+    it('asks again and answers 409 when the target is now the last active admin', async () => {
+      const { isOnlyAdmin, update, result } = runBanFailing([false, true]);
+      expect(await result).toBe(LAST_ADMIN_REFUSED);
+      expect(isOnlyAdmin).toHaveBeenCalledTimes(2);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('keeps the 500 when the target is still not the last active admin', async () => {
+      const { isOnlyAdmin, result } = runBanFailing([false, false]);
+      expect(await result).toBe(BAN_FAILED);
+      expect(isOnlyAdmin).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not ask again for a change that keeps the role', async () => {
+      const isOnlyAdmin = jest.fn(async () => true);
+      const update = jest.fn(async (): Promise<Outcome> => ({ data: null, error: null }));
+      const result = keepAnActiveAdmin({ removesAdmin: false, isOnlyAdmin }, update, banFails);
+      expect(await result).toBe(BAN_FAILED);
+      expect(isOnlyAdmin).not.toHaveBeenCalled();
+    });
   });
 
   it('passes a successful save and any other failure through unchanged', async () => {

@@ -1,4 +1,5 @@
 import { isLastActiveAdminError, LAST_ACTIVE_ADMIN } from '@/lib/auth/last-active-admin';
+import { BAN_FAILED } from './account-ban';
 
 type Update<T> = () => PromiseLike<{ data: T; error: unknown }>;
 type Saved<T> =
@@ -12,7 +13,10 @@ export const LAST_ADMIN_REFUSED = { data: null, error: LAST_ACTIVE_ADMIN, status
  *  - before anything is sent, when the change removes an admin and `isOnlyAdmin`
  *    says the target is the last one (no sign-in ban is set then);
  *  - after the save, when the database refused it (a concurrent change made the
- *    target the last admin). `save` has already undone its own steps by then.
+ *    target the last admin). `save` has already undone its own steps by then;
+ *  - when the sign-in ban failed: the database refuses to ban the last active
+ *    admin's account, and the auth server reports that only as a failure, so
+ *    `isOnlyAdmin` is asked again. Nothing was changed in either case.
  * `save` is `saveWithAccountBan` bound to the target; it gets the update wrapped.
  */
 export async function keepAnActiveAdmin<T>(
@@ -27,5 +31,9 @@ export async function keepAnActiveAdmin<T>(
     refused ||= isLastActiveAdminError(outcome.error);
     return outcome;
   });
-  return refused ? LAST_ADMIN_REFUSED : result;
+  if (refused) return LAST_ADMIN_REFUSED;
+  if (check.removesAdmin && result.error === BAN_FAILED.error && (await check.isOnlyAdmin())) {
+    return LAST_ADMIN_REFUSED;
+  }
+  return result;
 }
