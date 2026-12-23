@@ -1,7 +1,7 @@
 /**
  * RLS-real coverage for questions under a theory chapter: `theoretical_lesson_questions`,
  * `theory_ask_question` and `theory_answer_question`
- * (`20261221140100_theory_lesson_questions.sql`).
+ * (`20261221140100_theory_lesson_questions.sql`, `20261223090000_theory_ask_question_lock.sql`).
  *
  *   - a student asks only under a chapter of a granted course that is open for them;
  *   - the table is never written directly;
@@ -157,5 +157,21 @@ describeIfRls('theory chapter questions RLS', () => {
       expect(asked.error).toBeNull();
     }
     expect((await ask(fx.studentA1, chapters[0], 'one too many')).error?.code).toBe('TQ429');
+  });
+
+  it('the limit holds for questions sent at the same moment', async () => {
+    const cleared = await fx.service
+      .from('theoretical_lesson_questions')
+      .delete()
+      .eq('lesson_id', chapters[0])
+      .is('answer', null);
+    expect(cleared.error).toBeNull();
+
+    const results = await Promise.all(
+      Array.from({ length: 12 }, (_, i) => ask(fx.studentA1, chapters[0], `at once ${i}`))
+    );
+    const codes = results.map((r) => r.error?.code ?? 'ok');
+    expect(codes.filter((c) => c === 'ok')).toHaveLength(5);
+    expect(codes.filter((c) => c === 'TQ429')).toHaveLength(7);
   });
 });

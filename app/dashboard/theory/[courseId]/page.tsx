@@ -29,7 +29,7 @@ export default async function CourseDetailPage({
 }) {
   const { courseId } = await params;
 
-  const [course, { isAdmin, isTeacher }, t] = await Promise.all([
+  const [course, { isAdmin, isTeacher, profileId }, t] = await Promise.all([
     getTheoryCourse(courseId),
     getUserWithRolesSSR(),
     getTranslations('Theory'),
@@ -38,6 +38,9 @@ export default async function CourseDetailPage({
   if (!course) notFound();
 
   const isStaff = isAdmin || isTeacher;
+  // RLS shows the questions to the author and admins only; for another teacher
+  // the empty list would read as "nobody has asked".
+  const canSeeQuestions = isAdmin || (isTeacher && course.created_by === profileId);
   const [accessList, students] = isStaff
     ? await Promise.all([getCourseAccess(courseId), getStudentsList()])
     : [[], []];
@@ -46,6 +49,7 @@ export default async function CourseDetailPage({
   const { outline, lessons, states, start, progress, questions } = await loadChapters(
     courseId,
     isStaff,
+    canSeeQuestions,
     staffLessons
   );
 
@@ -82,7 +86,7 @@ export default async function CourseDetailPage({
             isStaff={isStaff}
             states={states}
           />
-          {isStaff && <CourseQuestions courseId={courseId} questions={questions} />}
+          {canSeeQuestions && <CourseQuestions courseId={courseId} questions={questions} />}
         </div>
         {isStaff && (
           <CourseAccessManager
@@ -109,14 +113,23 @@ export default async function CourseDetailPage({
 }
 
 /**
- * Staff see every chapter, with each student's progress and the questions asked under them. A student sees the
- * published ones, each with its state: RLS hides locked chapters, so their
- * titles come from the outline.
+ * Staff see every chapter with each student's progress; the course author and
+ * admins also the questions asked under them. A student sees the published
+ * ones, each with its state: RLS hides locked chapters, so their titles come
+ * from the outline.
  */
-async function loadChapters(courseId: string, isStaff: boolean, staffLessons: TheoryChapterRow[]) {
+async function loadChapters(
+  courseId: string,
+  isStaff: boolean,
+  canSeeQuestions: boolean,
+  staffLessons: TheoryChapterRow[]
+) {
   if (isStaff) {
     const ids = staffLessons.map((l) => l.id);
-    const [rows, asked] = await Promise.all([getProgressRows(ids), getCourseQuestions(ids)]);
+    const [rows, asked] = await Promise.all([
+      getProgressRows(ids),
+      canSeeQuestions ? getCourseQuestions(ids) : [],
+    ]);
     const progress = Object.fromEntries(summariseProgress(staffLessons, rows));
     const questions = toCourseQuestions(asked, staffLessons);
     return {

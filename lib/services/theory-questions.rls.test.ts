@@ -80,7 +80,7 @@ describeIfRls('theory chapter questions: actions, notices, readers', () => {
   it('a demo account is refused; a real one asks and the course author gets one notice', async () => {
     // Seeded accounts are development accounts: the demo guard stops their writes.
     await actAs(fx.studentA1);
-    await expect(askTheoryQuestion(courseId, lessonId, 'demo')).resolves.toEqual({
+    await expect(askTheoryQuestion(lessonId, 'demo')).resolves.toEqual({
       error: 'Not allowed',
     });
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
@@ -88,7 +88,7 @@ describeIfRls('theory chapter questions: actions, notices, readers', () => {
     }
 
     await actAs(fx.studentA1);
-    const asked = await askTheoryQuestion(courseId, lessonId, 'How long should I practise this?');
+    const asked = await askTheoryQuestion(lessonId, 'How long should I practise this?');
     if ('error' in asked) throw new Error(asked.error);
     questionId = asked.questionId;
 
@@ -104,21 +104,21 @@ describeIfRls('theory chapter questions: actions, notices, readers', () => {
 
   it('refuses a bad id, an empty text, a teacher asking and a student without access', async () => {
     await actAs(fx.studentA1);
-    await expect(askTheoryQuestion(courseId, 'nope', 'x')).resolves.toEqual({
+    await expect(askTheoryQuestion('nope', 'x')).resolves.toEqual({
       error: 'Invalid id',
     });
-    await expect(askTheoryQuestion(courseId, lessonId, '  ')).resolves.toEqual({
+    await expect(askTheoryQuestion(lessonId, '  ')).resolves.toEqual({
       error: 'Invalid text',
     });
-    await expect(answerTheoryQuestion(courseId, questionId, 'mine')).resolves.toEqual({
+    await expect(answerTheoryQuestion(questionId, 'mine')).resolves.toEqual({
       error: 'Not allowed',
     });
     await actAs(fx.teacherA);
-    await expect(askTheoryQuestion(courseId, lessonId, 'x')).resolves.toEqual({
+    await expect(askTheoryQuestion(lessonId, 'x')).resolves.toEqual({
       error: 'Not allowed',
     });
     await actAs(fx.studentB1);
-    await expect(askTheoryQuestion(courseId, lessonId, 'x')).resolves.toEqual({
+    await expect(askTheoryQuestion(lessonId, 'x')).resolves.toEqual({
       error: 'Not allowed',
     });
     expect(await notices(fx.teacherA.id)).toHaveLength(1);
@@ -144,18 +144,18 @@ describeIfRls('theory chapter questions: actions, notices, readers', () => {
 
   it('another teacher cannot answer; the author answers and the student is told once', async () => {
     await actAs(fx.teacherB);
-    await expect(answerTheoryQuestion(courseId, questionId, 'not mine')).resolves.toEqual({
+    await expect(answerTheoryQuestion(questionId, 'not mine')).resolves.toEqual({
       error: 'Not allowed',
     });
     await actAs(fx.teacherA);
-    await expect(answerTheoryQuestion(courseId, questionId, ' ')).resolves.toEqual({
+    await expect(answerTheoryQuestion(questionId, ' ')).resolves.toEqual({
       error: 'Invalid text',
     });
-    await expect(answerTheoryQuestion(courseId, questionId, 'Ten minutes a day.')).resolves.toEqual(
-      { isFirstAnswer: true }
-    );
+    await expect(answerTheoryQuestion(questionId, 'Ten minutes a day.')).resolves.toEqual({
+      isFirstAnswer: true,
+    });
     await expect(
-      answerTheoryQuestion(courseId, questionId, 'Ten minutes a day, every day.')
+      answerTheoryQuestion(questionId, 'Ten minutes a day, every day.')
     ).resolves.toEqual({ isFirstAnswer: false });
 
     const sent = await notices(fx.studentA1.id);
