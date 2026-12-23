@@ -27,6 +27,88 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      account_deletion_outcomes: {
+        Row: {
+          carried_out_at: string
+          carried_out_by: string | null
+          checked_items: string[]
+          created_at: string
+          external_copies: Json
+          finished_at: string | null
+          id: string
+          lessons_cancelled: number
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          carried_out_at?: string
+          carried_out_by?: string | null
+          checked_items?: string[]
+          created_at?: string
+          external_copies?: Json
+          finished_at?: string | null
+          id?: string
+          lessons_cancelled?: number
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          carried_out_at?: string
+          carried_out_by?: string | null
+          checked_items?: string[]
+          created_at?: string
+          external_copies?: Json
+          finished_at?: string | null
+          id?: string
+          lessons_cancelled?: number
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       agent_execution_logs: {
         Row: {
           agent_id: string
@@ -7012,6 +7094,10 @@ export type Database = {
       }
       can_access_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
       can_manage_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
+      carry_out_account_deletion: {
+        Args: { p_admin_id: string; p_profile_id: string }
+        Returns: Json
+      }
       check_and_record_auth_rate_limit: {
         Args: { p_identifier: string; p_operation: string; p_window_ms: number }
         Returns: number
