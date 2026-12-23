@@ -8,6 +8,9 @@ import { maskShadowEmail } from '@/lib/auth/shadow-email';
 import { z } from 'zod';
 import { logShadowUserCreated, logAdminUserCreated } from '@/lib/auth/auth-event-logger';
 import { logger } from '@/lib/logger';
+import { apiErrorResponse } from '@/lib/api/error-response';
+import { refineStartDate } from '@/schemas/StartDateSchema';
+import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
@@ -37,7 +40,8 @@ const CreateUserSchema = z
     // Normalised like GoTrue stores auth emails, so the signup claim matches it.
     inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
-  .merge(StudentIntakeFieldsSchema);
+  .merge(StudentIntakeFieldsSchema)
+  .superRefine(refineStartDate);
 
 // Every signed-in role may list: the handler narrows a teacher to their own
 // students and a student to their own profile.
@@ -60,8 +64,14 @@ async function listUsers({ user, profileId, roles }: AuthedProfile, request: Req
       return Response.json({ error: 'Invalid studentStatus' }, { status: 400 });
     }
     const activeFilter = url.searchParams.get('active');
-    const limit = parseInt(url.searchParams.get('limit') || '50');
-    const offset = parseInt(url.searchParams.get('offset') || '0');
+    const paging = UsersApiPagingSchema.safeParse({
+      limit: url.searchParams.get('limit') || undefined,
+      offset: url.searchParams.get('offset') || undefined,
+    });
+    if (!paging.success) {
+      return apiErrorResponse('Invalid limit or offset', 400);
+    }
+    const { limit, offset } = paging.data;
 
     // Student role: can only see their own profile
     if (isStudent && !isAdmin && !isTeacher) {
@@ -157,6 +167,7 @@ async function listUsers({ user, profileId, roles }: AuthedProfile, request: Req
       .range(offset, offset + limit - 1);
 
     if (error) {
+      logger.error('Error listing users:', error);
       return Response.json({ error: 'Internal server error' }, { status: 500 });
     }
 
@@ -302,7 +313,10 @@ async function createUser(
           notes: notes || null,
           is_admin: reqIsAdmin || false,
           is_teacher: reqIsTeacher || false,
-          is_student: reqIsStudent || true,
+          // Always a student: a profile added this way is a student card, even
+          // when the body says `isStudent: false` (pinned by a test; the real-user
+          // branch below does honour an explicit false).
+          is_student: true,
           is_shadow: true,
           invite_email: inviteEmailValue,
           ...studentColumns,
@@ -357,7 +371,7 @@ async function createUser(
 
     if (authError) {
       logger.error('Error creating auth user:', authError);
-      return Response.json({ error: authError.message }, { status: 500 });
+      return Response.json({ error: 'Could not create the account' }, { status: 500 });
     }
 
     const userId = authData.user.id;

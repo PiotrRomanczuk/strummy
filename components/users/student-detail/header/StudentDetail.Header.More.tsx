@@ -30,8 +30,13 @@ import { DeleteShadowDialog } from './DeleteShadowDialog';
 
 type Props = {
   studentId: string;
-  /** Profile without an account: "Delete profile" shows, scheduling moves into the menu. */
+  /** Profile without an account: scheduling moves into the menu. */
   isShadow: boolean;
+  /**
+   * An anonymised profile is kept with its lessons and billing, and the
+   * database refuses to delete it: no "Delete profile" then.
+   */
+  isAnonymized?: boolean;
   /** Admin, or a teacher who teaches this student: edit, archive / restore (#1178). */
   canEditProfile: boolean;
   /** Admin: the sign-in account page. */
@@ -43,6 +48,7 @@ type Props = {
 export const HeaderMore = ({
   studentId,
   isShadow,
+  isAnonymized = false,
   canEditProfile,
   canSeeAccount,
   isArchived,
@@ -54,6 +60,7 @@ export const HeaderMore = ({
   const base = `/dashboard/users/${studentId}`;
   const hasSongs = isModuleEnabled('songs');
   const hasSkills = isModuleEnabled('skills');
+  const canDelete = isShadow && !isAnonymized;
   // With other modules off a teacher who cannot edit has nothing in the menu.
   if (!isShadow && !hasSongs && !hasSkills && !canEditProfile && !canSeeAccount) return null;
 
@@ -110,7 +117,7 @@ export const HeaderMore = ({
               {isArchived ? t('restoreStudentButton') : t('archiveStudentButton')}
             </DropdownMenuItem>
           )}
-          {isShadow && (
+          {canDelete && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
@@ -134,7 +141,7 @@ export const HeaderMore = ({
           onConfirm={() => archive.save('archived')}
         />
       )}
-      {isShadow && (
+      {canDelete && (
         <DeleteShadowDialog
           userId={studentId}
           isOpen={isDeleteOpen}

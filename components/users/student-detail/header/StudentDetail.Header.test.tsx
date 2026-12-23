@@ -208,6 +208,18 @@ describe('StudentDetailHeader — profile without an account (1e)', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users'));
   });
 
+  it('offers no "Delete profile" for an anonymised profile: it is kept', async () => {
+    const anonymised = profile({
+      isShadow: true,
+      email: 'deleted-student-1@anonymized.invalid',
+      fullName: 'Usunięty użytkownik',
+    });
+    await renderHeader(anonymised, { canEdit: true, canEditProfile: true });
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Delete profile' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
   it('keeps scheduling reachable from the menu', async () => {
     await renderHeader(shadow(), { canEdit: true });
     await openMenu();

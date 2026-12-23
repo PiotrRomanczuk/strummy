@@ -3,6 +3,7 @@ import { Calendar, Mail } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
+import { isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
 import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentProfile } from '@/lib/services/student-detail-queries';
 
@@ -48,6 +49,7 @@ export const HeaderActions = async ({
       <HeaderMore
         studentId={profile.id}
         isShadow={profile.isShadow}
+        isAnonymized={isAnonymizedProfile(profile.id, profile.email)}
         canEditProfile={canEditProfile}
         canSeeAccount={canSeeAccount}
         isArchived={profile.studentStatus === 'archived'}

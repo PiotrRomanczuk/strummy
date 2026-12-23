@@ -16,12 +16,16 @@ jest.mock('@/lib/auth/loadAuthedProfile', () => ({
 const load = loadAuthedProfile as jest.MockedFunction<typeof loadAuthedProfile>;
 const user = { id: 'auth-1' } as User;
 
-function profileWith(roles: { isAdmin?: boolean; isTeacher?: boolean; isStudent?: boolean }) {
+function profileWith(
+  roles: { isAdmin?: boolean; isTeacher?: boolean; isStudent?: boolean },
+  isActive = true
+) {
   return {
     user,
     profileId: 'profile-1',
     roles: { isAdmin: false, isTeacher: false, isStudent: false, ...roles },
     flags: { isParent: false, isDevelopment: false },
+    isActive,
   };
 }
 
@@ -35,6 +39,11 @@ describe('canConnectGoogle', () => {
 
   it('refuses a student', async () => {
     load.mockResolvedValueOnce(profileWith({ isStudent: true }));
+    await expect(canConnectGoogle(user)).resolves.toBe(false);
+  });
+
+  it('refuses a deactivated teacher (OpenProject #4060)', async () => {
+    load.mockResolvedValueOnce(profileWith({ isTeacher: true }, false));
     await expect(canConnectGoogle(user)).resolves.toBe(false);
   });
 

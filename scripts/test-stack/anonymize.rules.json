@@ -1,6 +1,9 @@
 {
   "partitions": { "audit_log": "^audit_log_(\\d{4}_\\d{2}|default)$" },
   "tables": {
+    "account_deletion_outcomes": {
+      "truncate": true
+    },
     "agent_execution_logs": {
       "keep": [
         "agent_id",

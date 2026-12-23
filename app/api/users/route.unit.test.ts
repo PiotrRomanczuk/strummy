@@ -1039,3 +1039,133 @@ describe('Users API - the gate each method goes through', () => {
     expect(createAdminClient).not.toHaveBeenCalled();
   });
 });
+
+describe('Users API - input validation', () => {
+  const admin = { user: { id: 'admin-id' }, isAdmin: true, isDevelopment: false };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaller.mockResolvedValue(admin);
+  });
+
+  /** A list query that records `.or()` and `.range()` and answers an empty page. */
+  function mockListClient() {
+    const calls = { or: [] as string[], range: [] as number[][] };
+    const builder: Record<string, unknown> = {};
+    for (const name of ['select', 'order', 'eq', 'in']) builder[name] = jest.fn(() => builder);
+    builder.or = jest.fn((filter: string) => {
+      calls.or.push(filter);
+      return builder;
+    });
+    builder.range = jest.fn((from: number, to: number) => {
+      calls.range.push([from, to]);
+      return Promise.resolve({ data: [], error: null, count: 0 });
+    });
+    (createClient as jest.Mock).mockResolvedValue({ from: jest.fn(() => builder) });
+    return calls;
+  }
+
+  const list = (query: string) => GET(new NextRequest(`http://localhost:3000/api/users${query}`));
+
+  it.each([
+    'limit=0',
+    'limit=-1',
+    'limit=abc',
+    'limit=NaN',
+    'limit=1.5',
+    'limit=201',
+    'limit=99999999999',
+    'offset=-1',
+    'offset=abc',
+    'offset=1000001',
+  ])('answers 400 to ?%s and does not query', async (query) => {
+    const calls = mockListClient();
+    const response = await list(`?${query}`);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'Invalid limit or offset' });
+    expect(calls.range).toEqual([]);
+  });
+
+  it('defaults to 50 rows from 0 and accepts the upper bounds', async () => {
+    const calls = mockListClient();
+    expect((await list('')).status).toBe(200);
+    expect((await list('?limit=200&offset=1000000')).status).toBe(200);
+    expect((await list('?limit=&offset=')).status).toBe(200);
+    expect(calls.range).toEqual([
+      [0, 49],
+      [1000000, 1000199],
+      [0, 49],
+    ]);
+  });
+
+  it.each(['%', '_', '*', ',', '(', ')', '\\', '"', "'", 'a,id.gt.0', 'x%,is_admin.eq.true', '")'])(
+    'keeps search %p from adding syntax to the filter',
+    async (term) => {
+      const calls = mockListClient();
+      expect((await list(`?search=${encodeURIComponent(term)}`)).status).toBe(200);
+      const filter = calls.or[0];
+      // The only syntax in the filter is the two conditions the route writes itself.
+      expect(filter).toMatch(/^email\.ilike\.%[^%,()\\"*_]*%,full_name\.ilike\.%[^%,()\\"*_]*%$/);
+    }
+  );
+
+  it('answers 500 with fixed text when the list query fails', async () => {
+    const builder: Record<string, unknown> = {};
+    for (const name of ['select', 'order', 'or', 'eq', 'in']) builder[name] = () => builder;
+    builder.range = () =>
+      Promise.resolve({ data: null, error: { code: 'XX000', message: 'relation secret_z' } });
+    (createClient as jest.Mock).mockResolvedValue({ from: () => builder });
+    const response = await list('');
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'Internal server error' });
+  });
+
+  const post = (body: Record<string, unknown>) =>
+    POST(
+      new Request('http://localhost:3000/api/users', { method: 'POST', body: JSON.stringify(body) })
+    );
+
+  it.each([
+    ['month 13', '2026-13-01'],
+    ['30 February', '2026-02-30'],
+    ['year 1800', '1800-01-01'],
+  ])('answers 400 to a start date with %s', async (_label, startDate) => {
+    expect((await post({ full_name: 'Emma', startDate })).status).toBe(400);
+  });
+
+  it('keeps isStudent: false from making a shadow profile a non-student', async () => {
+    const insert = jest.fn((_rows: Record<string, unknown>[]) => Promise.resolve({ error: null }));
+    (createClient as jest.Mock).mockResolvedValue({
+      from: () => ({
+        insert,
+        select: () => ({
+          eq: () => ({ single: () => Promise.resolve({ data: { id: 's' }, error: null }) }),
+        }),
+      }),
+    });
+    expect((await post({ full_name: 'Emma', isStudent: false })).status).toBe(201);
+    expect(insert.mock.calls[0][0][0]).toMatchObject({ is_student: true, is_shadow: true });
+  });
+
+  it('answers fixed text when the auth server refuses to create the account', async () => {
+    mockCaller.mockResolvedValue({ ...admin, isTeacher: false });
+    (createClient as jest.Mock).mockResolvedValue({});
+    (createAdminClient as jest.Mock).mockReturnValue({
+      auth: {
+        admin: {
+          createUser: () =>
+            Promise.resolve({ data: { user: null }, error: { message: 'gotrue secret_q' } }),
+        },
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }),
+          ilike: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }),
+        }),
+      }),
+    });
+    const response = await post({ email: 'new@example.com', firstName: 'New' });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'Could not create the account' });
+  });
+});

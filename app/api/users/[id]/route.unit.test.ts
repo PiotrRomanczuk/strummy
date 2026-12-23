@@ -30,7 +30,7 @@ jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: jest.fn(), info: jest.fn(), warn: jest.fn() }),
 }));
 
-const targetUserId = '00000000-0000-0000-0000-0000000000aa';
+const targetUserId = '00000000-0000-4000-8000-0000000000aa';
 
 interface UpdateCall {
   payload: Record<string, unknown>;
@@ -378,9 +378,9 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
       expect(steps).toEqual(['ban', 'profile:false']);
     });
 
-    it('without the role still gets the role refusal (401)', async () => {
+    it('without the role still gets the role refusal (403)', async () => {
       signInDemo(teacher);
-      expect((await remove()).status).toBe(401);
+      expect((await remove()).status).toBe(403);
     });
   });
 
@@ -421,12 +421,18 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     });
   });
 
-  it('refuses DELETE to a teacher (401)', async () => {
+  it('refuses DELETE to a teacher (403: signed in, no permission)', async () => {
     (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
       user: { id: 'teacher-id' },
       isAdmin: false,
       isTeacher: true,
     });
+    expect((await remove()).status).toBe(403);
+    expect(steps).toEqual([]);
+  });
+
+  it('answers 401 to DELETE without a session', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null });
     expect((await remove()).status).toBe(401);
     expect(steps).toEqual([]);
   });
@@ -563,7 +569,99 @@ describe('PUT /api/users/[id] - teacher edits own student (#1178)', () => {
       isTeacher: false,
     });
     const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(403);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 to PUT without a session', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({ user: null });
+    const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
+    expect(res.status).toBe(401);
+  });
+
+  it('refuses an empty body with 400 and never calls the RPC', async () => {
+    const res = await PUT(makeRequest({}), { params: paramsPromise });
+    expect(res.status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 with fixed text when the RPC fails, never the database message', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'XX000', message: 'relation secret_x' } });
+    const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('secret_x');
+  });
+
+  it('keeps the database message out of the 403 too', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'row policy secret_y' } });
+    const res = await PUT(makeRequest({ full_name: 'X' }), { params: paramsPromise });
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(await res.json())).not.toContain('secret_y');
+  });
+});
+
+describe('/api/users/[id] - input validation', () => {
+  const admin = { user: { id: 'admin-auth' }, profileId: 'admin-profile', isAdmin: true };
+  const from = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue(admin);
+    (createClient as jest.Mock).mockResolvedValue({ from, rpc: jest.fn() });
+  });
+
+  it.each(['not-a-uuid', '1', "x'--", '00000000-0000-0000-0000-00000000000g'])(
+    'answers 400 to a bad id %p on GET, PUT and DELETE without touching the database',
+    async (id) => {
+      const params = { params: Promise.resolve({ id }) };
+      const get = await GET(new Request('http://localhost/api/users/x'), params);
+      const put = await PUT(makeRequest({ full_name: 'Ada' }), params);
+      const del = await DELETE(
+        new Request('http://localhost/api/users/x', { method: 'DELETE' }),
+        params
+      );
+      expect([get.status, put.status, del.status]).toEqual([400, 400, 400]);
+      expect(from).not.toHaveBeenCalled();
+    }
+  );
+
+  const put = (body: Record<string, unknown>) => PUT(makeRequest(body), { params: paramsPromise });
+
+  it.each([
+    ['empty name', { full_name: '' }],
+    ['blank name', { full_name: '   ' }],
+    ['256-character name', { full_name: 'a'.repeat(256) }],
+    ['negative rate', { lessonRate: -1 }],
+    ['rate above the cap', { lessonRate: 100001 }],
+    ['weekday 0', { lessonDayOfWeek: 0 }],
+    ['weekday 8', { lessonDayOfWeek: 8 }],
+    ['month 13', { startDate: '2026-13-01' }],
+    ['30 February', { startDate: '2026-02-30' }],
+    ['year 1800', { startDate: '1800-01-01' }],
+    ['year 2200', { startDate: '2200-01-01' }],
+  ])('answers 400 to %s', async (_label, body) => {
+    expect((await put(body)).status).toBe(400);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a 255-character name', { full_name: 'a'.repeat(255) }],
+    ['weekday 1', { lessonDayOfWeek: 1 }],
+    ['weekday 7', { lessonDayOfWeek: 7 }],
+    ['rate 0', { lessonRate: 0 }],
+    ['rate at the cap', { lessonRate: 100000 }],
+    ['a leap day', { startDate: '2028-02-29' }],
+    ['the first year', { startDate: '1900-01-01' }],
+    ['the last year', { startDate: '2100-12-31' }],
+  ])('accepts %s', async (_label, body) => {
+    const builder = {
+      update: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      single: jest.fn().mockResolvedValue({ data: { id: targetUserId }, error: null }),
+    };
+    from.mockReturnValue(builder);
+    (createAdminClient as jest.Mock).mockReturnValue({});
+    expect((await put(body)).status).toBe(200);
   });
 });
