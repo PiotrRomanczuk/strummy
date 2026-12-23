@@ -17,7 +17,7 @@ import {
   deactivateSongOfTheWeek,
   addSotwToRepertoire,
   searchSongsForSotw,
-} from '../song-of-the-week';
+} from './song-of-the-week';
 import { createMockQueryBuilder } from '@/lib/testing/integration-helpers';
 
 // ---------------------------------------------------------------------------
