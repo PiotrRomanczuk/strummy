@@ -21,6 +21,8 @@ export async function updateSongAction(
   const parsed = SongEditSchema.safeParse({
     ...readSongFormData(formData),
     id: String(formData.get('id') ?? ''),
+    // Absent (an older form) means published: the field only ever keeps a draft a draft.
+    is_draft: formData.get('is_draft') === 'true',
   });
   if (!parsed.success) return { errors: songIssuesToErrors(parsed.error.issues) };
 

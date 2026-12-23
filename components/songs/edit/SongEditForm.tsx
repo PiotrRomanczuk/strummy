@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import FormAlert from '@/components/shared/FormAlert';
@@ -42,6 +42,7 @@ type Song = {
   lyrics_with_chords: string | null;
   tab_notation: string | null;
   notes?: string | null;
+  is_draft?: boolean | null;
 };
 
 /** Edit form — the create form's Claude Design sections, prefilled with the song. */
@@ -71,7 +72,17 @@ export const SongEditForm = ({ song }: { song: Song }) => {
     coverImageUrl: song.cover_image_url,
   });
 
-  const { step, formRef, jumpTo, nextStep, onCreate } = useSongWizard(state.errors);
+  // A draft stays a draft with "Zapisz szkic" and is published by the main button;
+  // a published song has no way back to a draft from this form.
+  const isDraft = song.is_draft === true;
+  const isDraftRef = useRef<HTMLInputElement>(null);
+  const setDraft = (value: boolean) => {
+    if (isDraftRef.current) isDraftRef.current.value = String(value);
+  };
+  const { step, formRef, jumpTo, nextStep, onDraft, onCreate } = useSongWizard(
+    state.errors,
+    isDraft ? setDraft : undefined
+  );
   const cancelHref = `/dashboard/songs/${song.id}`;
 
   return (
@@ -86,6 +97,7 @@ export const SongEditForm = ({ song }: { song: Song }) => {
         isPending={pending}
         isEdit
         cancelHref={cancelHref}
+        onDraft={isDraft ? onDraft : undefined}
       />
       <SongFormHeader
         className="max-md:hidden"
@@ -96,9 +108,11 @@ export const SongEditForm = ({ song }: { song: Song }) => {
           </>
         }
         cancelHref={cancelHref}
-        submitLabel={t('editFormSaveButton')}
+        submitLabel={isDraft ? t('editFormPublishButton') : t('editFormSaveButton')}
         formId={FORM_ID}
         isPending={pending}
+        onDraft={isDraft ? () => setDraft(true) : undefined}
+        onSubmit={isDraft ? () => setDraft(false) : undefined}
       />
 
       <div className={wizardStepClass(1)} data-wizard-step="1">
@@ -112,6 +126,7 @@ export const SongEditForm = ({ song }: { song: Song }) => {
         className="items-start gap-5 md:grid md:grid-cols-[minmax(0,1fr)_300px]"
       >
         <input type="hidden" name="id" value={song.id} />
+        <input type="hidden" name="is_draft" ref={isDraftRef} defaultValue={String(isDraft)} />
         <div>
           <SongFormSections
             form={form}

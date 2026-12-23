@@ -48,7 +48,7 @@ export const SongWizardHeader = ({
         <span className="basis-1/3 text-center font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
           {isEdit ? t('wizardEditSong') : t('wizardNewSong')}
         </span>
-        {isEdit || !onDraft ? (
+        {!onDraft ? (
           <span className="basis-1/3" aria-hidden="true" />
         ) : (
           <Button

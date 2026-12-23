@@ -81,7 +81,7 @@ function applyFilters(
 export async function getSongsHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
-  profile: { isAdmin?: boolean } | null,
+  profile: { isAdmin?: boolean; isTeacher?: boolean } | null,
   query: SongQueryParams
 ): Promise<SongResult> {
   if (!user) {
@@ -106,6 +106,10 @@ export async function getSongsHandler(
 
   // Filter out soft-deleted songs
   dbQuery = dbQuery.is('deleted_at', null);
+
+  // The route reads with the service role, so RLS does not hide drafts here:
+  // a caller who is not staff gets published songs only (songs_select_active).
+  if (!profile?.isAdmin && !profile?.isTeacher) dbQuery = dbQuery.eq('is_draft', false);
 
   dbQuery = applyFilters(dbQuery, { level, key, author, search, category, ids });
   dbQuery = applySortAndPagination(dbQuery, validatedSortBy, sortOrder, page, limit);
