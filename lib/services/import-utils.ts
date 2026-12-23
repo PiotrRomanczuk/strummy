@@ -5,6 +5,9 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 // import { TablesInsert } from '@/types/database.types'; // Types are incorrect
 
+/** What a caller is told when the insert fails; the database's own text is only logged. */
+export const SHADOW_CREATE_FAILED = 'Failed to create the student profile';
+
 /**
  * Create a shadow student profile (no auth user yet).
  * Pass a supabaseClient (e.g. admin) for server-side/webhook contexts without a user session.
@@ -42,7 +45,7 @@ export async function createShadowStudent(
 
   if (error) {
     logger.error('Error creating shadow student:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: SHADOW_CREATE_FAILED };
   }
 
   return { success: true, profileId };

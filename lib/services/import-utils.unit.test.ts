@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createShadowStudent } from './import-utils';
+import { createShadowStudent, SHADOW_CREATE_FAILED } from './import-utils';
 
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 
@@ -25,5 +25,17 @@ describe('createShadowStudent', () => {
         user_id: null,
       })
     );
+  });
+
+  it('reports a failed insert with fixed text, not the database message', async () => {
+    const insert = jest.fn(() =>
+      Promise.resolve({ error: { code: '23505', message: 'duplicate key value violates "x"' } })
+    );
+    const client = { from: () => ({ insert }) } as unknown as SupabaseClient;
+
+    const result = await createShadowStudent('ola@example.com', 'Ola', 'Nowak', client);
+
+    expect(result).toEqual({ success: false, error: SHADOW_CREATE_FAILED });
+    expect(JSON.stringify(result)).not.toContain('duplicate key');
   });
 });
