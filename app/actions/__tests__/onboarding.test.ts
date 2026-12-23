@@ -210,6 +210,29 @@ describe('saveOnboarding', () => {
     expect(mockUpsert).toHaveBeenCalled();
   });
 
+  it('refuses a second save from the same student: onboarding runs once and writes nothing', async () => {
+    signInWith({ isStudent: true });
+    await expect(saveOnboarding(studentPayload)).resolves.toEqual({ ok: true });
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+
+    // The first save marked the profile done; the same student calls again.
+    profileState({ onboarding_completed: true, skill_level: 'novice' });
+    await expect(
+      saveOnboarding({
+        ...studentPayload,
+        student: { ...studentPayload.student!, skillLevel: 'advanced' },
+      })
+    ).resolves.toEqual({ error: 'Onboarding is already complete for this account' });
+    await expect(saveOnboarding(teacherPayload)).resolves.toEqual({
+      error: 'Onboarding is already complete for this account',
+    });
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(mockInsert).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
   it('writes names that the sign-up form put in the auth metadata', async () => {
     signInWith();
     mockSession.mockResolvedValue({

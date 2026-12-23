@@ -67,7 +67,7 @@ describeIfRls('setStudentFeature — only the student’s own teacher, on the re
     await actAs(fx.teacherB);
     await expect(
       setStudentFeature({ studentId: fx.studentA1.id, feature: FEATURE, isEnabled: true })
-    ).resolves.toEqual({ error: 'Could not save' });
+    ).resolves.toEqual({ error: 'Forbidden' });
     expect(await features(fx.studentA1.id)).toEqual([]);
   });
 
@@ -79,14 +79,35 @@ describeIfRls('setStudentFeature — only the student’s own teacher, on the re
     expect(await features(fx.studentA1.id)).toEqual([FEATURE]);
   });
 
-  it("teacher B cannot turn it off again: teacher A's feature stays", async () => {
+  it("teacher B cannot turn it off again: they get an error and teacher A's feature stays", async () => {
     await actAs(fx.teacherB);
-    await setStudentFeature({ studentId: fx.studentA1.id, feature: FEATURE, isEnabled: false });
+    await expect(
+      setStudentFeature({ studentId: fx.studentA1.id, feature: FEATURE, isEnabled: false })
+    ).resolves.toEqual({ error: 'Forbidden' });
     expect(await features(fx.studentA1.id)).toEqual([FEATURE]);
   });
 
   it('a student cannot turn off a feature the teacher turned on', async () => {
     await actAs(fx.studentA1);
+    await expect(
+      setStudentFeature({ studentId: fx.studentA1.id, feature: FEATURE, isEnabled: false })
+    ).resolves.toEqual({ error: 'Forbidden' });
+    expect(await features(fx.studentA1.id)).toEqual([FEATURE]);
+  });
+
+  it('teacher A is refused once the collaboration has ended, on and off', async () => {
+    const { error } = await fx.service
+      .from('teacher_student_links')
+      .update({ ended_at: new Date().toISOString() })
+      .eq('teacher_id', fx.teacherA.id)
+      .eq('student_id', fx.studentA1.id)
+      .is('ended_at', null);
+    expect(error).toBeNull();
+
+    await actAs(fx.teacherA);
+    await expect(
+      setStudentFeature({ studentId: fx.studentA1.id, feature: 'song-harmony', isEnabled: true })
+    ).resolves.toEqual({ error: 'Forbidden' });
     await expect(
       setStudentFeature({ studentId: fx.studentA1.id, feature: FEATURE, isEnabled: false })
     ).resolves.toEqual({ error: 'Forbidden' });
