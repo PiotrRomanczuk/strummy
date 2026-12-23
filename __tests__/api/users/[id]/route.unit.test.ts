@@ -291,6 +291,37 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     expect(steps).toEqual([]);
   });
 
+  describe('removing the admin role (#4053)', () => {
+    const actOnOwnProfile = () =>
+      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+        user: { id: 'admin-id' },
+        profileId: targetUserId,
+        isAdmin: true,
+      });
+
+    it('refuses an admin who removes their own (400), also beside other fields', async () => {
+      actOnOwnProfile();
+      for (const body of [{ isAdmin: false }, { isAdmin: false, full_name: 'Me' }]) {
+        const res = await put(body);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: 'You cannot remove your own admin role' });
+      }
+      expect(steps).toEqual([]);
+    });
+
+    it('lets an admin edit the rest of their own profile', async () => {
+      actOnOwnProfile();
+      const res = await put({ full_name: 'Me', isAdmin: true, isTeacher: false });
+      expect(res.status).toBe(200);
+      expect(steps).toEqual(['profile:undefined']);
+    });
+
+    it("removes another person's", async () => {
+      expect((await put({ isAdmin: false })).status).toBe(200);
+      expect(steps).toEqual(['profile:undefined']);
+    });
+  });
+
   it('refuses DELETE to a teacher (401)', async () => {
     (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
       user: { id: 'teacher-id' },

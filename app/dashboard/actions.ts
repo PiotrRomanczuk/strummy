@@ -12,6 +12,7 @@ import {
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
 import { createExpectedProfile, removeExpectedProfile } from '@/lib/services/expected-profile';
+import { addRoleToExistingAccount } from '@/lib/services/existing-account-role';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import type { z } from 'zod';
 import {
@@ -186,31 +187,29 @@ export async function inviteUser(
 
   const supabaseAdmin = createAdminClient();
 
-  const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-  const existingUser = existingUsers.users.find((u) => u.email === email);
+  // A person who already has an account keeps their other roles; no mail is sent.
+  const person = { email, fullName, phone, role };
+  const existingUserId = await addRoleToExistingAccount(supabaseAdmin, person, currentUser.id);
+  if (existingUserId) return { success: true, userId: existingUserId };
 
-  let authUserId = existingUser?.id;
-
-  if (!authUserId) {
-    // The auth server refuses an address no profile is waiting for.
-    const expectedId = await createExpectedProfile(supabaseAdmin, { email, fullName, phone, role });
-    const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      email,
-      {
-        // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
-        data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
-      }
-    );
-
-    if (inviteError) {
-      await removeExpectedProfile(supabaseAdmin, expectedId);
-      logInviteFailed(email, currentUser.id, inviteError.message);
-      throw new Error(`Failed to invite user: ${inviteError.message}`);
+  // The auth server refuses an address no profile is waiting for.
+  const expectedId = await createExpectedProfile(supabaseAdmin, person);
+  const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+    email,
+    {
+      // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
+      data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
     }
-    if (!authData.user) throw new Error('User creation failed');
-    authUserId = authData.user.id;
-    logInviteSent(email, currentUser.id, authUserId);
+  );
+
+  if (inviteError) {
+    await removeExpectedProfile(supabaseAdmin, expectedId);
+    logInviteFailed(email, currentUser.id, inviteError.message);
+    throw new Error(`Failed to invite user: ${inviteError.message}`);
   }
+  if (!authData.user) throw new Error('User creation failed');
+  const authUserId = authData.user.id;
+  logInviteSent(email, currentUser.id, authUserId);
 
   const updates: TablesUpdate<'profiles'> = {
     full_name: fullName,

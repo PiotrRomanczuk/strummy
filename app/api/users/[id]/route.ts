@@ -6,6 +6,7 @@ import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIn
 import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
 import { saveWithAccountBan } from './account-ban';
+import { ownProfileRefusal } from './own-profile-guard';
 
 const UpdateUserSchema = z
   .object({
@@ -161,10 +162,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // that enforces both in the database (#1178).
     if (!isAdmin) return teacherUpdate(supabase, id, body);
 
-    // Same guard as DELETE: the only admin must not lock themselves out.
-    if (body.isActive === false && id === profileId) {
-      return Response.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
-    }
+    const refusal = id === profileId ? ownProfileRefusal(body) : null;
+    if (refusal) return Response.json({ error: refusal }, { status: 400 });
 
     // Validate parentId if provided
     if (body.parentId !== undefined) {

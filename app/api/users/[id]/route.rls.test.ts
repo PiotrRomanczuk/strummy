@@ -129,4 +129,33 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
     expect((await setActive(admin.id, false)).status).toBe(400);
     expect(await isActive(admin.id)).toBe(true);
   }, 60_000);
+
+  it('refuses an admin removing their own admin role, not another admin’s (#4053)', async () => {
+    const put = async (id: string, body: Record<string, unknown>) =>
+      readResponse(
+        await PUT(apiRequest(`/api/users/${id}`, { method: 'PUT', body }), {
+          params: Promise.resolve({ id }),
+        })
+      );
+    const isAdmin = async (id: string) => {
+      const { data, error } = await service
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', id)
+        .single();
+      if (error) throw new Error(error.message);
+      return data.is_admin;
+    };
+
+    expect(await put(admin.id, { isAdmin: false })).toEqual({
+      status: 400,
+      json: { error: 'You cannot remove your own admin role' },
+    });
+    expect((await put(admin.id, { full_name: `RLS renamed ${token}` })).status).toBe(200);
+    expect(await isAdmin(admin.id)).toBe(true);
+
+    const other = await createPerson('admin');
+    expect((await put(other.id, { isAdmin: false })).status).toBe(200);
+    expect(await isAdmin(other.id)).toBe(false);
+  }, 60_000);
 });
