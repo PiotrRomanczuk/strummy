@@ -77,6 +77,14 @@ describeIfRls('Google Calendar sync — real database', () => {
       is_parent: true,
     });
     child = await createRlsUser(service, 'student', `gcal-c-${token}`, { parent_id: parent.id });
+    // An import writes lessons only for the teacher's own students (#4092).
+    for (const own of [student, child]) {
+      const { error } = await service.rpc('ensure_teacher_student_link', {
+        p_teacher_id: teacher.id,
+        p_student_id: own.id,
+      });
+      if (error) throw new Error(error.message);
+    }
 
     const env = readRlsEnv();
     if (!env) throw new Error('RLS env missing');

@@ -6,7 +6,8 @@ import { google } from 'googleapis';
 import { TablesInsert } from '@/types/database.types';
 import { generateMonthChunks, determineLessonStatus } from '@/lib/services/calendar-bulk-import';
 import { getBillingSettings } from '@/lib/services/billing/billing-queries';
-import { MANUAL_REASON_TEXT, resolveLessonStudent } from '@/lib/services/calendar-attendee';
+import { MANUAL_REASON_TEXT } from '@/lib/services/calendar-attendee';
+import { resolveImportStudent } from '@/lib/services/calendar-import-student';
 import { eventDurationMinutes, isGuitarLesson } from '@/lib/calendar/calendar-utils';
 
 const activeSyncs = new Map<string, AbortController>();
@@ -48,7 +49,8 @@ export async function POST(request: Request) {
         const { billingStartOn } = await getBillingSettings(profileId);
         const oauthClient = await getGoogleClient(user.id);
         const calendar = google.calendar({ version: 'v3', auth: oauthClient });
-        const teacherEmail = user.email || '';
+        // A teacher imports only students they teach (or new ones); an admin any student.
+        const teacher = { profileId, email: user.email || '', isAdmin: Boolean(isAdmin) };
 
         const chunks = generateMonthChunks(new Date(startDate), new Date(endDate));
 
@@ -110,11 +112,7 @@ export async function POST(request: Request) {
                 continue;
               }
 
-              const student = await resolveLessonStudent(
-                event.attendees,
-                teacherEmail,
-                adminClient
-              );
+              const student = await resolveImportStudent(adminClient, teacher, event.attendees);
 
               if (!student.ok) {
                 // A failed lookup is an error; anything else waits for the teacher.

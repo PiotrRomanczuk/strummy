@@ -6,10 +6,17 @@ import {
 } from './calendar-event-changes';
 import { logger } from '@/lib/logger';
 
-jest.mock('@/lib/logger', () => ({ logger: { info: jest.fn(), error: jest.fn() } }));
+jest.mock('@/lib/logger', () => ({
+  logger: { info: jest.fn(), error: jest.fn() },
+  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
+}));
+
+/** An admin needs no link: the lessons below follow their events. */
+const ADMIN = { profileId: 'teacher-1', isAdmin: true };
 
 const lesson = (overrides: Partial<ImportedLesson> = {}): ImportedLesson => ({
   id: 'lesson-1',
+  student_id: 'student-1',
   status: 'SCHEDULED',
   scheduled_at: '2026-12-01T17:00:00+00:00',
   duration_minutes: 60,
@@ -133,10 +140,15 @@ describe('applyLessonChange: edges', () => {
 
   it('leaves a COMPLETED lesson alone even when its event moved a year', async () => {
     const from = jest.fn();
-    const changed = await applyLessonChange({ from } as never, lesson({ status: 'COMPLETED' }), {
-      startTime: '2027-12-01T17:00:00Z',
-      durationMinutes: 60,
-    });
+    const changed = await applyLessonChange(
+      { from } as never,
+      lesson({ status: 'COMPLETED' }),
+      {
+        startTime: '2027-12-01T17:00:00Z',
+        durationMinutes: 60,
+      },
+      ADMIN
+    );
     expect(changed).toBe(false);
     expect(from).not.toHaveBeenCalled();
   });
@@ -145,10 +157,15 @@ describe('applyLessonChange: edges', () => {
     const query: Record<string, unknown> = {};
     for (const m of ['update', 'eq']) query[m] = () => query;
     query.then = (resolve: (r: unknown) => void) => resolve({ error: { message: 'rls denied' } });
-    const changed = await applyLessonChange({ from: () => query } as never, lesson(), {
-      startTime: '2026-12-03T17:00:00Z',
-      durationMinutes: 60,
-    });
+    const changed = await applyLessonChange(
+      { from: () => query } as never,
+      lesson(),
+      {
+        startTime: '2026-12-03T17:00:00Z',
+        durationMinutes: 60,
+      },
+      ADMIN
+    );
     expect(changed).toBe(false);
     expect((logger.error as jest.Mock).mock.calls[0][1]).toEqual({
       lessonId: 'lesson-1',
