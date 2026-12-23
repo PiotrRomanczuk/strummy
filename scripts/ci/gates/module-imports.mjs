@@ -55,6 +55,36 @@ export function readImports(text) {
   return { specs, bindings };
 }
 
+/** True for `{ type A, type B }`: every name of a braced clause is type-only. */
+function isTypeOnlyClause(clause) {
+  const braced = clause.match(/^\s*\{([^}]*)\}\s*$/);
+  if (!braced) return false;
+  const names = braced[1]
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+  return names.length > 0 && names.every((n) => /^type\s/.test(n));
+}
+
+/**
+ * Map { specifier -> 'value' | 'type' } of every import and re-export in the text,
+ * type-only ones included (readImports skips them). 'value' when at least one
+ * import of that specifier exists at run time.
+ */
+export function readImportKinds(text) {
+  const src = stripComments(text);
+  const kinds = new Map();
+  const add = (spec, kind) => {
+    if (kinds.get(spec) !== 'value') kinds.set(spec, kind);
+  };
+  for (const m of src.matchAll(FROM_IMPORT)) {
+    add(m[4], m[1] || isTypeOnlyClause(m[2]) ? 'type' : 'value');
+  }
+  for (const m of src.matchAll(BARE_IMPORT)) add(m[2], 'value');
+  for (const m of src.matchAll(CALL_IMPORT)) add(m[2], 'value');
+  return kinds;
+}
+
 /** True when the text mocks the Supabase client (jest.mock of lib/supabase or below). */
 export function mocksSupabase(file, text) {
   for (const m of stripComments(text).matchAll(MOCK_CALL)) {
