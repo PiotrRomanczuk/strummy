@@ -6,6 +6,7 @@ import {
   Archive,
   Calendar,
   ChevronDown,
+  Ellipsis,
   Download,
   Grid3x3,
   KeyRound,
@@ -69,8 +70,10 @@ export const HeaderMore = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" data-testid="header-more">
-            {t('detailMoreLabel')}
-            <ChevronDown aria-hidden="true" />
+            {/* Phone (design v2 1f): "···" beside the name; the label stays for screen readers. */}
+            <span className="max-md:sr-only">{t('detailMoreLabel')}</span>
+            <ChevronDown aria-hidden="true" className="max-md:hidden" />
+            <Ellipsis aria-hidden="true" className="md:hidden" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
