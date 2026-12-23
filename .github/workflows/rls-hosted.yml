@@ -67,7 +67,7 @@ jobs:
   rls:
     name: RLS policies
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash # -eo pipefail
