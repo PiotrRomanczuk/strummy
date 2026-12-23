@@ -5,6 +5,7 @@ import {
   filtersForTab,
   hasAnyFilter,
   inviteAddressFor,
+  nextLessonShort,
   queryFiltersFor,
   usersListHref,
 } from './users-list.helpers';
@@ -113,5 +114,13 @@ describe('queryFiltersFor', () => {
   it('leaves the inactive and unclaimed tabs as their URL sets them', () => {
     expect(queryFiltersFor({ active: 'false' })).toEqual({ active: 'false' });
     expect(queryFiltersFor({ role: 'shadow' })).toEqual({ role: 'shadow' });
+  });
+});
+
+describe('nextLessonShort', () => {
+  it('writes weekday and 24-hour studio time, without the Polish abbreviation dot', () => {
+    // 15:00 UTC on a winter Tuesday is 16:00 in Warsaw.
+    expect(nextLessonShort('2026-12-29T15:00:00Z', 'pl')).toBe('wt 16:00');
+    expect(nextLessonShort('2026-12-29T15:00:00Z', 'en')).toBe('Tue 16:00');
   });
 });

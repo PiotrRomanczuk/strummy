@@ -1677,7 +1677,16 @@
     "createInviteOpenProfile": "Otwórz profil ucznia →",
     "createInviteRetryFailed": "Nadal nie wysłano: {message}",
     "invitePasswordLinkSentLabel": "Wysłano link do hasła",
-    "deletionRequestsLink": "Prośby o usunięcie"
+    "deletionRequestsLink": "Prośby o usunięcie",
+    "listNewShort": "+ Nowy",
+    "listEditShort": "Edytuj",
+    "inviteInlineShort": "Zaproś",
+    "inviteInlineResendShort": "Ponów",
+    "phoneLine": {
+      "none": "Nieodebrany · bez konta",
+      "invited": "Zaproszone · bez logowania",
+      "deactivated": "Dezaktywowane"
+    }
   },
   "Validation": {
     "emailInvalid": "Wymagany jest prawidłowy adres e-mail",

@@ -1677,7 +1677,16 @@
     "createInviteOpenProfile": "Open student profile",
     "createInviteRetryFailed": "Still not sent: {message}",
     "invitePasswordLinkSentLabel": "Password link sent",
-    "deletionRequestsLink": "Deletion requests"
+    "deletionRequestsLink": "Deletion requests",
+    "listNewShort": "+ New",
+    "listEditShort": "Edit",
+    "inviteInlineShort": "Invite",
+    "inviteInlineResendShort": "Resend",
+    "phoneLine": {
+      "none": "Unclaimed · no account",
+      "invited": "Invited · not signed in",
+      "deactivated": "Deactivated"
+    }
   },
   "Validation": {
     "emailInvalid": "Valid email is required",

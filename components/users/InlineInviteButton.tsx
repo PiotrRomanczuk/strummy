@@ -14,9 +14,16 @@ type Props = {
    * invite_email onto a non-shadow profile -- dispatch straight to sendUserInvite.
    */
   isResend?: boolean;
+  /** People list on a phone (design v2 1d): "Zaproś" / "Ponów" in sans instead of the mono "ZAPROŚ →". */
+  isShortOnPhone?: boolean;
 };
 
-export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Props) => {
+export const InlineInviteButton = ({
+  userId,
+  inviteEmail,
+  isResend = false,
+  isShortOnPhone = false,
+}: Props) => {
   const t = useTranslations('Users');
   // 'password-link': the student opened an earlier invite but never set a
   // password, so they got a set-your-password link instead (sendUserInvite).
@@ -56,14 +63,27 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
         onClick={handleInvite}
         disabled={isPending}
         className={`inline-flex items-center border-0 bg-transparent p-0 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] max-md:min-h-11 ${
-          isPending ? 'cursor-wait text-[var(--ink-4)]' : 'cursor-pointer text-[var(--gold-2)]'
-        }`}
+          isShortOnPhone
+            ? 'max-md:px-2 max-md:font-[family-name:var(--sans)] max-md:text-[13px] max-md:font-semibold max-md:normal-case max-md:tracking-normal'
+            : ''
+        } ${isPending ? 'cursor-wait text-[var(--ink-4)]' : 'cursor-pointer text-[var(--gold-2)]'}`}
       >
-        {isPending
-          ? t('sendingLabel')
-          : isResend
-            ? t('inviteInlineResendButtonLabel')
-            : t('inviteInlineButtonLabel')}
+        {isPending ? (
+          t('sendingLabel')
+        ) : isShortOnPhone ? (
+          <>
+            <span className="md:hidden">
+              {isResend ? t('inviteInlineResendShort') : t('inviteInlineShort')}
+            </span>
+            <span className="max-md:hidden">
+              {isResend ? t('inviteInlineResendButtonLabel') : t('inviteInlineButtonLabel')}
+            </span>
+          </>
+        ) : isResend ? (
+          t('inviteInlineResendButtonLabel')
+        ) : (
+          t('inviteInlineButtonLabel')
+        )}
       </button>
       {error && (
         <span
