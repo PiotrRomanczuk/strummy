@@ -1,11 +1,13 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
+import { PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
+import { PROFILE_ANONYMIZED } from '@/lib/auth/shadow-rpc-errors';
 
 type Connect = () => ReturnType<typeof createAdminClient>;
 type Account = { userId: string | null; isActive: boolean };
 type ProfileUpdate<T> = () => PromiseLike<{ data: T; error: unknown }>;
-type Failure = { data: null; error: string; status: 404 | 500 };
+type Failure = { data: null; error: string; status: 404 | 409 | 500 };
 type SaveResult<T> = { data: T; error: null; status: 200 } | Failure;
 
 const BAN_FOREVER = '876000h'; // ~100 years; the auth server has no "forever"
@@ -18,6 +20,7 @@ const fail = (error: string, status: Failure['status'] = 500): Failure => ({
 });
 
 export const NOT_FOUND = fail('User not found', 404);
+export const ANONYMIZED = fail(PROFILE_ANONYMIZED, 409);
 export const SAVE_FAILED = fail('Could not save the profile');
 export const BAN_FAILED = fail('Could not block sign-in, the person was not deactivated');
 export const UNBAN_FAILED = fail(
@@ -63,7 +66,9 @@ async function runUpdate<T>(updateProfile: ProfileUpdate<T>): Promise<SaveResult
   try {
     const { data, error } = await updateProfile();
     if (!error) return { data, error: null, status: 200 };
-    if ((error as { code?: string }).code === NO_ROW) return NOT_FOUND;
+    const { code } = error as { code?: string };
+    if (code === NO_ROW) return NOT_FOUND;
+    if (code === PG_PROFILE_ANONYMIZED) return ANONYMIZED;
     logger.error('Could not update a profile:', error);
   } catch (error) {
     logger.error('Could not update a profile:', error);

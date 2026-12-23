@@ -6,6 +6,7 @@
  */
 import { logger } from '@/lib/logger';
 import {
+  ANONYMIZED,
   BAN_FAILED,
   NOT_FOUND,
   SAVE_FAILED,
@@ -67,6 +68,15 @@ describe('saveWithAccountBan', () => {
   it('keeps the ban when the update of a reactivation fails', async () => {
     updateProfile.mockResolvedValue({ data: null, error: failure });
     expect(await save(true)).toEqual(SAVE_FAILED);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 with fixed text when the database keeps an anonymised profile closed', async () => {
+    updateProfile.mockResolvedValue({ data: null, error: { code: 'AN409', message: 'db text' } });
+    const result = await save(true);
+    expect(result).toEqual(ANONYMIZED);
+    expect(result).toMatchObject({ status: 409 });
+    expect(JSON.stringify(result)).not.toContain('db text');
     expect(updateUserById).not.toHaveBeenCalled();
   });
 

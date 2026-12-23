@@ -64,7 +64,7 @@ test.describe('F12 own students', { tag: ['@flow'] }, () => {
     page,
     loginAs,
   }) => {
-    test.skip(!studentId, 'F12.1 did not create a student');
+    expect(studentId, 'F12.1 did not create a student').toBeTruthy();
     await loginAs('teacher');
     await page.goto('/dashboard/lessons/new');
     await expect(page.locator('#lesson-title')).toBeVisible({ timeout: 15_000 });
@@ -86,7 +86,7 @@ test.describe('F12 own students', { tag: ['@flow'] }, () => {
     page,
     loginAs,
   }) => {
-    test.skip(!studentId, 'F12.1 did not create a student');
+    expect(studentId, 'F12.1 did not create a student').toBeTruthy();
     await loginAs('teacher');
     await page.goto(`/dashboard/users/${studentId}`);
     const card = page.getByTestId('student-collaboration');
