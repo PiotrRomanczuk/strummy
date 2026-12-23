@@ -5,7 +5,7 @@
  *
  * Every refusal is checked by reading the row back with the service role.
  *
- * @see supabase/migrations/20261223150000_songs_delete_admin_only.sql
+ * @see supabase/migrations/20261223220000_songs_delete_admin_only.sql
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
