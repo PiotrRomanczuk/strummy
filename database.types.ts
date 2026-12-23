@@ -4940,6 +4940,8 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           duration_ms: number | null
+          exercise_key: string | null
+          exercise_topic: string | null
           gallery_images: string[] | null
           id: string
           is_draft: boolean
@@ -4974,6 +4976,8 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           duration_ms?: number | null
+          exercise_key?: string | null
+          exercise_topic?: string | null
           gallery_images?: string[] | null
           id?: string
           is_draft?: boolean
@@ -5008,6 +5012,8 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           duration_ms?: number | null
+          exercise_key?: string | null
+          exercise_topic?: string | null
           gallery_images?: string[] | null
           id?: string
           is_draft?: boolean
