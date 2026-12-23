@@ -162,7 +162,8 @@
      surface consistent with the rest of the palette. */
   --accent: hsl(42 40% 91%);
   --accent-foreground: hsl(0 0% 15%);
-  --destructive: hsl(0 84% 60%);
+  /* The design token --danger (#b84a3a): white text on it is 5.1:1. */
+  --destructive: #b84a3a;
   --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(40 10% 88%);
   --input: hsl(40 10% 88%);
@@ -215,8 +216,10 @@
   /* UIX-2 — see the light-theme note above. */
   --accent: #33302a;
   --accent-foreground: #e5e2e1;
-  --destructive: #ffb4ab;
-  --destructive-foreground: hsl(0 0% 100%);
+  /* The design token --danger in the dark theme (#e8806e); text on it is the
+     dark #3b201c (5.5:1), as the destructive Button already does. */
+  --destructive: #e8806e;
+  --destructive-foreground: #3b201c;
   --border: #504534;
   --input: #0e0e0e;
   --ring: #ffd183;

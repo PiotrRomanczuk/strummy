@@ -71,6 +71,8 @@ export const UsersListFilters = ({ filters, showRoleFilters = true, count = 0 }:
         fields={fields}
       />
       <FilterChipRow
+        // One scrollable line on a phone: four tabs used to wrap onto a second row.
+        className="max-md:!flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:[&>*]:shrink-0 max-md:[&>*]:whitespace-nowrap"
         chips={tabs.map((tab) => ({
           key: tab,
           href: usersListHref(filtersForTab(filters, tab)),

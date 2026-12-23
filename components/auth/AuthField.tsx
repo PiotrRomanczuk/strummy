@@ -25,16 +25,31 @@ interface AuthFieldProps extends Omit<React.ComponentProps<'input'>, 'id' | 'cla
   /** Validation message under the field (announced as an alert). */
   error?: string;
   className?: string;
+  /** Layout classes for the input itself (e.g. `text-ellipsis`). */
+  inputClassName?: string;
 }
 
 /** Labelled text input of the account screens: v2 `Input`, mono label, error line. */
-export function AuthField({ id, label, error, className, ...props }: AuthFieldProps) {
+export function AuthField({
+  id,
+  label,
+  error,
+  className,
+  inputClassName,
+  ...props
+}: AuthFieldProps) {
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <Label htmlFor={id} className={AUTH_LABEL}>
         {label}
       </Label>
-      <Input id={id} name={id} aria-invalid={!!error} className={AUTH_INPUT} {...props} />
+      <Input
+        id={id}
+        name={id}
+        aria-invalid={!!error}
+        className={cn(AUTH_INPUT, inputClassName)}
+        {...props}
+      />
       <AuthFieldError message={error} />
     </div>
   );

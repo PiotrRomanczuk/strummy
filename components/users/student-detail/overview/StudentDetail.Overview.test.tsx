@@ -59,3 +59,35 @@ describe('StudentDetailOverview — assigning teachers (OpenProject #4087, #4091
     expect(screen.getByTestId('student-collaboration')).toBeInTheDocument();
   });
 });
+
+describe('StudentDetailOverview — anonymised profile (OpenProject #4106)', () => {
+  const parent = { linked: null, suggestedName: null, suggestedEmail: null };
+
+  it('has no "schedule now", no parent card and no teacher assignment', () => {
+    renderPolish(
+      <StudentDetailOverview
+        {...base}
+        isAnonymized
+        parent={parent}
+        collaborations={collaborations}
+      />
+    );
+    expect(screen.queryByTestId('student-next-lesson')).not.toBeInTheDocument();
+    expect(screen.queryByText('Zaplanuj teraz')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rodzic lub opiekun')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Przypisz' })).not.toBeInTheDocument();
+    // Ending an existing collaboration stays possible.
+    expect(
+      screen.getByRole('button', { name: 'Zakończ współpracę: Anna Nowak' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps all of them for a normal profile', () => {
+    renderPolish(
+      <StudentDetailOverview {...base} parent={parent} collaborations={collaborations} />
+    );
+    expect(screen.getByTestId('student-next-lesson')).toBeInTheDocument();
+    expect(screen.getByText('Rodzic lub opiekun')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Przypisz' })).toBeInTheDocument();
+  });
+});

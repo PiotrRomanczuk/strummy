@@ -16,6 +16,7 @@ import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 import type { StudentCollaborations } from '@/lib/services/teacher-student-assign';
+import { isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
 import { StudentDetailBody } from './StudentDetail.Body';
 import { StudentDetailHeader } from './header/StudentDetail.Header';
 import { attendancePct, practiceStreak } from './practice/student-detail-stats.helpers';
@@ -117,6 +118,7 @@ export const StudentDetail = ({
         canEndCollaboration={canEndCollaboration}
         collaborations={collaborations}
         privateNote={privateNote}
+        isAnonymized={isAnonymizedProfile(profile.id, profile.email)}
         isAtRisk={
           SHOW_PRACTICE_FEATURES && isModuleEnabled('practice') && health.status === 'at_risk'
         }

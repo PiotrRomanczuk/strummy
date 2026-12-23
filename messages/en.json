@@ -1602,6 +1602,7 @@
     "detailBreadcrumbStudents": "Students",
     "detailBreadcrumbAria": "Breadcrumb",
     "detailMoreLabel": "More",
+    "detailAnonymizedInfo": "This profile was anonymised. Lessons and billing stay; personal data was removed.",
     "detailShadowInfo": "{name} has no account yet. After the invite they set a password and see their lessons.",
     "detailDeleteProfileLabel": "Delete profile",
     "detailDeleteProfileTitle": "Delete this profile?",

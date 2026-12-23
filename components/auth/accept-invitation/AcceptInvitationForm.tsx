@@ -37,6 +37,9 @@ export default function AcceptInvitationForm() {
           value={form.invitee.email}
           autoComplete="username"
           readOnly
+          // A long address ends in an ellipsis instead of being cut off.
+          inputClassName="text-ellipsis"
+          title={form.invitee.email}
           data-testid="invite-email"
         />
       )}
