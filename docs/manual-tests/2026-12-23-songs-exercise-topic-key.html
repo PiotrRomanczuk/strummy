@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Temat i klucz ćwiczenia w tabeli utworów</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Temat i klucz ćwiczenia w tabeli utworów</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>feature/exercise-topic-field</code> · <strong>Zadanie:</strong> OpenProject #4035
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        Migracja <code>20261223100000_songs_exercise_topic_key.sql</code> dodaje do
+        <code>songs</code> dwie puste kolumny: <code>exercise_topic</code> (temat z zamkniętej listy
+        ośmiu wartości) i <code>exercise_key</code> (stały klucz ćwiczenia ładowanego z repo,
+        unikalny, najwyżej 80 znaków).
+      </li>
+      <li>
+        Ta sama lista tematów i reguła klucza są w <code>schemas/ExerciseTopicSchema.ts</code>.
+      </li>
+      <li>
+        „Duplikuj utwór” kopiuje temat, ale nie klucz. Bez tego kopia ćwiczenia z kluczem kończyłaby
+        się błędem.
+      </li>
+      <li>
+        Obie kolumny są oznaczone jako „zostaje” w regułach anonimizacji kopii testowej (nie
+        zawierają danych osób).
+      </li>
+    </ul>
+    <p>
+      <strong>W aplikacji nic się jeszcze nie zmienia:</strong> żaden ekran nie czyta ani nie
+      zapisuje tych pól. Korzystać z nich będą skrypt ładujący ćwiczenia (#4065) i filtr tematu w
+      wybieraku (#4066).
+    </p>
+
+    <h2>Tematy</h2>
+    <p>
+      <code>warmup</code>, <code>scales</code>, <code>chords_rhythm</code>, <code>blues</code>,
+      <code>licks</code>, <code>etudes</code>, <code>technique</code>, <code>styles</code>. Nowa
+      wartość wymaga nowej migracji i wpisu w schemacie.
+    </p>
+
+    <h2>Jak sprawdzić ręcznie (baza dev)</h2>
+    <pre>
+-- kolumny, ograniczenia, indeksy
+\d public.songs
+
+-- zły temat i zły klucz są odrzucane (błąd 23514)
+update public.songs set exercise_topic = 'riffs' where id = '&lt;id&gt;';
+update public.songs set exercise_key = 'Zły Klucz' where id = '&lt;id&gt;';
+
+-- ten sam klucz na dwóch wierszach jest odrzucany (błąd 23505)
+update public.songs set exercise_key = 'proba-1' where id = '&lt;id 1&gt;';
+update public.songs set exercise_key = 'proba-1' where id = '&lt;id 2&gt;';</pre>
+    <p>Po próbie ustaw oba pola z powrotem na <code>null</code>.</p>
+    <table>
+      <tr>
+        <th>Krok w aplikacji</th>
+        <th>Oczekiwany wynik</th>
+      </tr>
+      <tr>
+        <td>Lista utworów, karta utworu, formularz utworu</td>
+        <td>Bez zmian</td>
+      </tr>
+      <tr>
+        <td>„Duplikuj” na dowolnym utworze</td>
+        <td>Powstaje szkic „Copy of …”, jak dotąd</td>
+      </tr>
+    </table>
+
+    <h2>Sprawdzone automatycznie</h2>
+    <ul>
+      <li>
+        Migracja uruchomiona na bazie dev trzy razy z rzędu bez błędu;
+        <code>migrate-db.sh classify</code>: <code>additive</code>.
+      </li>
+      <li>
+        <code>npm run test:rls -- songs-exercise-fields</code> na bazie dev: 18 z 18 (każdy temat
+        przyjęty, obcy odrzucony; zły i za długi klucz odrzucony; klucz unikalny także wobec
+        usuniętego wiersza; nauczyciel zapisuje, uczeń czyta i nie może zmienić).
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>eslint</code> na zmienionych plikach,
+        <code>check:lint-baseline</code>: bez błędów. Testy akcji utworów i reguł anonimizacji: 53 z
+        53.
+      </li>
+    </ul>
+
+    <h2>Znane uwagi</h2>
+    <ul>
+      <li>
+        Sześć linii w <code>database.types.ts</code> dopisałem ręcznie w kolejności generatora, bo
+        generator nie uruchomił się na tym komputerze. Zgodność sprawdza zadanie CI
+        <code>types-drift</code>.
+      </li>
+      <li>
+        Trwałe usunięcie utworu (operacja zbiorcza) kasuje wiersz razem z kluczem, więc skrypt
+        ładujący wstawiłby takie ćwiczenie ponownie. Do uwzględnienia w #4065.
+      </li>
+    </ul>
+  </body>
+</html>
