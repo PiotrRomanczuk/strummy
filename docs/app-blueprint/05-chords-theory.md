@@ -134,13 +134,14 @@ A student asks the course author about a chapter, under the chapter
 (`20261221140100_theory_lesson_questions.sql`). `theoretical_lesson_questions` holds one row per
 question with at most one answer. The student asks through `theory_ask_question` — only under a
 chapter of a granted course that is open for them, and with at most five of their questions
-under one chapter waiting for an answer. The course author or an admin answers, or corrects the
+under one chapter waiting for an answer (parallel requests queue on an advisory lock,
+`20261223090000_theory_ask_question_lock.sql`). The course author or an admin answers, or corrects the
 answer, through `theory_answer_question`.
 
 The student's thread and field are the card under the chapter
 (`components/theory/questions/ChapterQuestions.tsx`); the author's list of every question of a
 course, with a "without an answer" filter and the answer in place, is on the course page
-(`CourseQuestions.tsx`). Actions: `app/dashboard/theory/question-actions.ts`.
+(`CourseQuestions.tsx`), shown to the author and admins only. Actions: `app/dashboard/theory/question-actions.ts`.
 
 Both sides are told in the app only, never by e-mail (owner decision 2026-12-21): the author
 when a student asks (`theory_question_asked`), the student for the first answer

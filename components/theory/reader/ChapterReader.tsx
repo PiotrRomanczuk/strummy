@@ -75,9 +75,7 @@ export function ChapterReader({
         />
       )}
 
-      {questions && (
-        <ChapterQuestions courseId={courseId} lessonId={lesson.id} questions={questions} />
-      )}
+      {questions && <ChapterQuestions lessonId={lesson.id} questions={questions} />}
 
       <ChapterReaderNav
         courseId={courseId}

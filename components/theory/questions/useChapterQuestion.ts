@@ -8,7 +8,7 @@ import { questionErrorKey } from './theory-questions.helpers';
 import type { QuestionNotice } from './theory-questions.types';
 
 /** The student's question form: send, then a visible result and a fresh thread. */
-export function useChapterQuestion(courseId: string, lessonId: string) {
+export function useChapterQuestion(lessonId: string) {
   const t = useTranslations('Theory');
   const router = useRouter();
   const [text, setText] = useState('');
@@ -19,7 +19,7 @@ export function useChapterQuestion(courseId: string, lessonId: string) {
     if (!text.trim()) return;
     startTransition(async () => {
       try {
-        const result = await askTheoryQuestion(courseId, lessonId, text);
+        const result = await askTheoryQuestion(lessonId, text);
         if ('error' in result) {
           setNotice({ tone: 'error', text: t(questionErrorKey(result.error, 'question')) });
           return;
