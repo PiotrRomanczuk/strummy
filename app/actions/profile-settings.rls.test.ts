@@ -77,6 +77,54 @@ describeIfRls('profile settings actions on the real database', () => {
     expect(revalidatedPaths).toContain('/dashboard/settings');
   });
 
+  describe('the picture address rule follows the upload switch', () => {
+    const NAME = 'NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED';
+    const saved = process.env[NAME];
+    const EXTERNAL = 'https://cdn.example.com/rls-me.png';
+    const storedAvatar = async () => {
+      const { data } = await service
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', owner.id)
+        .single();
+      return data?.avatar_url ?? null;
+    };
+    const save = (fields: Record<string, string>) =>
+      updateProfileNameAction({}, form({ full_name: 'RLS Ada', ...fields }));
+
+    afterEach(async () => {
+      if (saved === undefined) delete process.env[NAME];
+      else process.env[NAME] = saved;
+      await service.from('profiles').update({ avatar_url: null }).eq('id', owner.id);
+    });
+
+    it('stores an external https address only while uploading is off', async () => {
+      await actAs(owner);
+      delete process.env[NAME];
+      expect(await save({ avatar_url: EXTERNAL })).toMatchObject({
+        fieldErrors: { avatar_url: expect.any(String) },
+      });
+      expect(await storedAvatar()).toBeNull();
+
+      process.env[NAME] = 'false';
+      expect(await save({ avatar_url: EXTERNAL })).toEqual({ saved: true });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+    });
+
+    it('lets an unchanged stored external address through while uploading is on', async () => {
+      await actAs(owner);
+      await service.from('profiles').update({ avatar_url: EXTERNAL }).eq('id', owner.id);
+      delete process.env[NAME];
+
+      expect(await save({ avatar_url: EXTERNAL, first_name: 'Ada' })).toEqual({ saved: true });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+      expect(await save({ avatar_url: 'https://cdn.example.com/other.png' })).toMatchObject({
+        fieldErrors: { avatar_url: expect.any(String) },
+      });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+    });
+  });
+
   it('persists the language for the signed-in owner only', async () => {
     const before = await profileOf(other);
     await actAs(owner);

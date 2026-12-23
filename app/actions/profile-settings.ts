@@ -10,6 +10,9 @@ import { PhoneSchema } from '@/schemas/shared/phone';
 import { ACTION_UNAUTHORIZED, authorizeAction, runAction } from '@/lib/auth/action-auth';
 import { logger } from '@/lib/logger';
 import { LOCALES, LOCALE_COOKIE, type AppLocale } from '@/i18n/locales';
+import { AVATAR_URL_MAX_LENGTH } from '@/schemas/shared/avatar-url';
+import { isAvatarChangeAllowed } from '@/lib/storage/avatar-change';
+import { storedAvatarUrl } from '@/lib/storage/avatar-stored';
 
 /** Messages are not here: the action maps each failed field to a translated text. */
 const ProfileUpdateSchema = z.object({
@@ -17,7 +20,9 @@ const ProfileUpdateSchema = z.object({
   first_name: z.string().max(100).optional(),
   last_name: z.string().max(100).optional(),
   phone: PhoneSchema,
-  avatar_url: z.union([z.string().url(), z.literal('')]).optional(),
+  // The address rule (own storage or any https, by the upload switch) is applied
+  // in saveProfile, where the stored value is known: an unchanged one always passes.
+  avatar_url: z.string().max(AVATAR_URL_MAX_LENGTH).optional(),
 });
 
 export type ProfileSettingsField = 'full_name' | 'phone' | 'avatar_url';
@@ -95,6 +100,12 @@ async function saveProfile(
   userId: string,
   parsedData: z.infer<typeof ProfileUpdateSchema>
 ): Promise<ProfileSettingsState> {
+  if (
+    parsedData.avatar_url !== undefined &&
+    !isAvatarChangeAllowed(parsedData.avatar_url, await storedAvatarUrl(userId))
+  ) {
+    return validationState(t, [{ path: ['avatar_url'] } as z.ZodIssue]);
+  }
   const supabase = await createClient();
   const updates: Record<string, unknown> = { full_name: parsedData.full_name };
   if (parsedData.first_name !== undefined) updates.first_name = parsedData.first_name;

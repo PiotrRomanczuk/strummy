@@ -6,10 +6,12 @@
  */
 import { updateProfileNameAction, updateLocaleAction } from './profile-settings';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { storedAvatarUrl } from '@/lib/storage/avatar-stored';
 import { __setMockLocale } from '@/lib/testing/__mocks__/next-intl-server';
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+jest.mock('@/lib/storage/avatar-stored', () => ({ storedAvatarUrl: jest.fn() }));
 
 const mockCookieSet = jest.fn();
 jest.mock('next/headers', () => ({
@@ -70,7 +72,7 @@ describe('updateProfileNameAction', () => {
     signedOut();
     const data = form('Ada Lovelace');
     data.set('phone', 'not a phone');
-    data.set('avatar_url', 'not-a-url');
+    data.set('avatar_url', `https://cdn.example.com/${'a'.repeat(500)}`);
     const result = await updateProfileNameAction({}, data);
     expect(result.fieldErrors).toEqual({
       phone: 'Valid phone number required',
@@ -78,6 +80,54 @@ describe('updateProfileNameAction', () => {
     });
     expect(result.error).toBe('Valid phone number required');
     expect(mockRoles).not.toHaveBeenCalled();
+  });
+
+  describe('the picture address rule follows the upload switch', () => {
+    const NAME = 'NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED';
+    const saved = process.env[NAME];
+    const withAvatar = (url: string) => {
+      const data = form('Ada Lovelace');
+      data.set('avatar_url', url);
+      return data;
+    };
+    const REFUSED = {
+      error: 'Enter a valid URL',
+      fieldErrors: { avatar_url: 'Enter a valid URL' },
+    };
+    beforeEach(() => {
+      signedIn();
+      jest.mocked(storedAvatarUrl).mockResolvedValue(null);
+    });
+    afterEach(() => {
+      if (saved === undefined) delete process.env[NAME];
+      else process.env[NAME] = saved;
+    });
+
+    it('refuses an external https address while uploading is on', async () => {
+      delete process.env[NAME];
+      const result = await updateProfileNameAction({}, withAvatar('https://cdn.example.com/a.png'));
+      expect(result).toEqual(REFUSED);
+    });
+
+    it.each([
+      ['plain http', 'http://cdn.example.com/a.png'],
+      ['javascript:', 'javascript:alert(1)'],
+      ['credentials', 'https://x:y@cdn.example.com/a.png'],
+      ['not a URL', 'not-a-url'],
+    ])('refuses %s while uploading is off', async (_label, url) => {
+      process.env[NAME] = 'false';
+      expect(await updateProfileNameAction({}, withAvatar(url))).toEqual(REFUSED);
+    });
+
+    it('refuses a changed address that differs from the stored one', async () => {
+      delete process.env[NAME];
+      jest.mocked(storedAvatarUrl).mockResolvedValue('https://cdn.example.com/old.png');
+      const result = await updateProfileNameAction(
+        {},
+        withAvatar('https://cdn.example.com/new.png')
+      );
+      expect(result).toEqual(REFUSED);
+    });
   });
 
   it('words the refusals in Polish when the language is Polish', async () => {

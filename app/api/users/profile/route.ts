@@ -12,6 +12,7 @@ import {
   deriveFullName,
 } from '@/schemas/shared/profile-name';
 import { allowedAvatarOrigins } from '@/lib/storage/avatar-origins';
+import { isAvatarUploadEnabled } from '@/lib/storage/avatar-upload-flag';
 import { LOCALES } from '@/i18n/locales';
 import type { TablesUpdate } from '@/types/database.types';
 
@@ -27,7 +28,7 @@ const ProfileUpdateSchema = () =>
       last_name: LastNameSchema.optional(),
       full_name: FullNameSchema.optional(),
       phone: PhoneSchema,
-      avatar_url: avatarUrlSchema(allowedAvatarOrigins()).optional(),
+      avatar_url: avatarUrlSchema(allowedAvatarOrigins(), isAvatarUploadEnabled()).optional(),
       locale: z.enum(LOCALES).optional(),
     })
     .strict();

@@ -315,6 +315,49 @@ describe('Users Profile API - PUT', () => {
     });
   });
 
+  describe('avatar_url while uploading is switched off', () => {
+    const EXTERNAL = 'https://cdn.example.com/me.png';
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED = 'false';
+    });
+    afterEach(() => {
+      delete process.env.NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED;
+    });
+
+    it.each([EXTERNAL, GOOD_AVATAR])('accepts the https address %s', async (avatar_url) => {
+      signedIn();
+      wireUpdate();
+      expect((await put({ avatar_url })).status).toBe(200);
+      expect(sent()).toEqual({ avatar_url });
+    });
+
+    it.each([null, ''])('clears the picture for %p', async (avatar_url) => {
+      signedIn();
+      wireUpdate();
+      expect((await put({ avatar_url })).status).toBe(200);
+      expect(sent()).toEqual({ avatar_url: null });
+    });
+
+    it.each([
+      ['plain http', 'http://cdn.example.com/me.png'],
+      ['javascript:', 'javascript:alert(1)'],
+      ['data:', 'data:image/png;base64,AAAA'],
+      ['credentials in URL', 'https://x:y@cdn.example.com/me.png'],
+      ['not a URL', 'just text'],
+      ['over-long', `${EXTERNAL}?${'a'.repeat(500)}`],
+    ])('rejects %s', async (_label, avatar_url) => {
+      signedIn();
+      expect((await put({ avatar_url })).status).toBe(400);
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('refuses an address outside the project storage while uploading is on', async () => {
+    signedIn();
+    expect((await put({ avatar_url: 'https://cdn.example.com/me.png' })).status).toBe(400);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   describe('locale', () => {
     it.each(['en', 'pl'])('accepts %s', async (locale) => {
       signedIn();
