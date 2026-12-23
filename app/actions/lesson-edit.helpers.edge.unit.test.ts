@@ -75,7 +75,11 @@ describe('resolveStudent: e-mail matches', () => {
       new Error('Profile lookup by email failed: ada@example.com')
     );
     const result = await resolveStudent(undefined, 'ada@example.com');
-    expect(result).toEqual({ ok: false, error: 'Could not look up the student — try again' });
+    expect(result).toEqual({
+      ok: false,
+      error: 'Could not look up the student — try again',
+      serverError: true,
+    });
     expect(createShadowStudent).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();
   });
@@ -112,6 +116,7 @@ describe('resolveStudent: new shadow student names', () => {
     await expect(resolveStudent(undefined, 'new@example.com')).resolves.toEqual({
       ok: false,
       error,
+      serverError: true,
     });
   });
 });

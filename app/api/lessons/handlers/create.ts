@@ -8,6 +8,14 @@ import { logger } from '@/lib/logger';
 import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 import type { UserProfile, SupabaseClient } from './types';
 
+type StudentFailure = Extract<Awaited<ReturnType<typeof resolveStudent>>, { ok: false }>;
+
+/** A lookup or shadow creation that failed on our side is a 500 with fixed text. */
+function resolvedStudentFailure(resolved: StudentFailure): { status: number; error: string } {
+  if (resolved.serverError) return { error: 'Failed to create the student', status: 500 };
+  return { error: resolved.error, status: resolved.ambiguous ? 409 : 400 };
+}
+
 /**
  * `actorProfileId` is the caller's profiles.id. teacher_id holds a profile id,
  * which differs from the auth id for any account created from a shadow
@@ -36,9 +44,7 @@ export async function createLessonHandler(
       // A teacher's new student is linked to them first: only an admin's lesson starts a link.
       const linkTeacherId = profile.isAdmin ? undefined : actorProfileId;
       const resolved = await resolveStudent(undefined, rawBody.student_email, linkTeacherId);
-      if (!resolved.ok) {
-        return { error: resolved.error, status: resolved.ambiguous ? 409 : 400 };
-      }
+      if (!resolved.ok) return resolvedStudentFailure(resolved);
       rawBody.student_id = resolved.studentId;
     }
 

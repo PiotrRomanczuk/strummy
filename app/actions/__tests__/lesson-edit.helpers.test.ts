@@ -102,6 +102,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not look up the student — try again',
+      serverError: true,
     });
     expect(mockCreateShadow).not.toHaveBeenCalled();
   });
@@ -139,6 +140,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 
@@ -156,6 +158,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com', TEACHER_ID)).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 
@@ -174,6 +177,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 
@@ -183,6 +187,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 });

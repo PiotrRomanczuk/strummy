@@ -4,8 +4,10 @@ import { findProfileByEmail, normalizeEmail } from '@/lib/services/profile-email
 import { logger } from '@/lib/logger';
 import { linkNewShadowOrRollBack } from '@/lib/services/shadow-profile';
 
+/** `serverError`: the lookup or the new profile failed on our side, not because of the input. */
 export type ResolveStudentResult =
-  { ok: true; studentId: string } | { ok: false; error: string; ambiguous?: boolean };
+  | { ok: true; studentId: string }
+  | { ok: false; error: string; ambiguous?: boolean; serverError?: boolean };
 
 /**
  * Resolve a lesson form's student selection to a profile id.
@@ -39,7 +41,7 @@ export async function resolveStudent(
     match = await findProfileByEmail(admin, normalized);
   } catch (error) {
     logger.error('Lesson form: student lookup by email failed', { error });
-    return { ok: false, error: 'Could not look up the student — try again' };
+    return { ok: false, error: 'Could not look up the student — try again', serverError: true };
   }
 
   if (match?.is_student) return { ok: true, studentId: match.id };
@@ -57,10 +59,10 @@ export async function resolveStudent(
   // fallback is actually guarding against.
   const created = await createShadowStudent(normalized, firstName || 'New', rest.join(' '), admin);
   if (!created.success || !created.profileId) {
-    return { ok: false, error: 'Could not create student' };
+    return { ok: false, error: 'Could not create student', serverError: true };
   }
   if (linkTeacherId && !(await linkNewShadowOrRollBack(admin, linkTeacherId, created.profileId))) {
-    return { ok: false, error: 'Could not create student' };
+    return { ok: false, error: 'Could not create student', serverError: true };
   }
   return { ok: true, studentId: created.profileId };
 }
