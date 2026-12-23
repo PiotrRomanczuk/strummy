@@ -160,7 +160,6 @@
     "route:app/api/lessons/songs/[id]/route.ts#PUT",
     "route:app/api/lessons/songs/route.ts#POST",
     "route:app/api/lessons/templates/route.ts#POST",
-    "route:app/api/repertoire/bulk/route.ts#POST",
     "route:app/api/song/[id]/videos/route.ts#POST",
     "route:app/api/song/[id]/videos/upload-url/route.ts#POST",
     "route:app/api/song/bulk/route.ts#DELETE",
