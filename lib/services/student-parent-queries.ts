@@ -18,7 +18,8 @@ export type StudentParent = {
 
 /**
  * The student's parent as the teacher sees it on the student page. Read with
- * the teacher's session: `profiles_select_staff` covers both rows, and the
+ * the teacher's session: `profiles_select_staff` covers both rows (a student
+ * they teach or taught, and that student's parent), and the
  * signed-in check is the same admin/teacher-gated RPC the student header uses.
  */
 export async function getStudentParent(studentId: string): Promise<StudentParent> {

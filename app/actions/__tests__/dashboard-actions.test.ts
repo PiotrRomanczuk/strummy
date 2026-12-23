@@ -135,6 +135,10 @@ const mockAdminInsert = jest.fn();
 const mockAdminInsertSingle = jest.fn(() =>
   Promise.resolve({ data: { id: 'new-shadow-profile-id' } as unknown, error: null as unknown })
 );
+// What a bare awaited `insert(row)` resolves to (the shadow profile insert
+// does not chain `.select()`: the id is made before the insert).
+const mockAdminInsertResult = jest.fn(() => ({ error: null as unknown }));
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const mockAdminRpc = jest.fn((_fn: string, _args: unknown) => Promise.resolve({ error: null }));
 
 // The shadow-profile address lookup and the teacher–student relation are the
@@ -193,7 +197,10 @@ jest.mock('@/lib/supabase/admin', () => ({
       },
       insert: (row: unknown) => {
         mockAdminInsert(row);
-        return { select: () => ({ single: () => mockAdminInsertSingle() }) };
+        // Awaitable on its own, and still chainable with `.select().single()`.
+        return Object.assign(Promise.resolve(mockAdminInsertResult()), {
+          select: () => ({ single: () => mockAdminInsertSingle() }),
+        });
       },
       select: (fields: string) => {
         mockAdminSelect(fields);
@@ -456,13 +463,15 @@ describe('createShadowUser - Authorization Tests', () => {
 
     const result = await createShadowUser('  Shadow@Example.com ');
 
-    expect(result).toEqual({ success: true, userId: 'new-shadow-profile-id' });
     // The other insert is the auth_events log line (logShadowUserCreated).
     const profileRows = mockAdminInsert.mock.calls
       .map(([inserted]) => inserted as Record<string, unknown>)
       .filter((inserted) => 'is_shadow' in inserted);
     expect(profileRows).toHaveLength(1);
     const row = profileRows[0];
+    // The id is made before the insert: the one returned is the one inserted.
+    expect(row.id).toEqual(expect.stringMatching(UUID_PATTERN));
+    expect(result).toEqual({ success: true, userId: row.id });
     expect(row).toEqual(
       expect.objectContaining({
         email: 'shadow@example.com',
@@ -486,11 +495,13 @@ describe('createShadowUser - Authorization Tests', () => {
 
     const result = await createShadowUser('shadow@example.com');
 
-    expect(result.userId).toBe('new-shadow-profile-id');
-    expect(mockAdminInsert).toHaveBeenCalledWith(expect.objectContaining({ is_shadow: true }));
+    expect(result.userId).toEqual(expect.stringMatching(UUID_PATTERN));
+    expect(mockAdminInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ is_shadow: true, id: result.userId })
+    );
     expect(mockAdminRpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
       p_teacher_id: 'teacher-profile',
-      p_student_id: 'new-shadow-profile-id',
+      p_student_id: result.userId,
       p_source: 'created',
     });
     expectNoExistingProfileTouched();
@@ -520,8 +531,8 @@ describe('createShadowUser - Authorization Tests', () => {
     mockSingle.mockResolvedValue({
       data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
     });
-    mockAdminInsertSingle.mockResolvedValueOnce({
-      data: null,
+    // The profile insert is awaited directly, so its error comes from insert().
+    mockAdminInsertResult.mockReturnValueOnce({
       error: { message: 'duplicate key value violates unique constraint' },
     });
 

@@ -11,7 +11,7 @@ const log = createLogger('shadow-profile');
 /** Refusal for an address some profile already holds; it says nothing about that profile. */
 export const SHADOW_ADDRESS_TAKEN = 'A profile with this email address already exists';
 
-/** Refusal when the new student could not be linked to its teacher; nothing is left behind. */
+/** Refusal when the new student could not be created or linked; nothing is left behind. */
 export const SHADOW_LINK_FAILED = 'Failed to create the student profile';
 
 /** Remove the profile this call just created (it has no account, lessons or links yet). */
@@ -63,7 +63,7 @@ export async function createShadowProfileFor(
   const displayName = address.split('@')[0] || 'New';
   const created = await createShadowStudent(address, displayName, '', admin);
   if (!created.success || !created.profileId) {
-    throw new Error(`Failed to create the student profile: ${created.error ?? 'unknown error'}`);
+    throw new Error(SHADOW_LINK_FAILED);
   }
 
   if (

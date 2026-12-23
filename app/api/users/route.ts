@@ -5,20 +5,15 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { randomUUID } from 'crypto';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
-import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { z } from 'zod';
-import {
-  logShadowUserCreated,
-  logAdminUserCreated,
-  logShadowInviteEmailSet,
-  logShadowInviteSent,
-} from '@/lib/auth/auth-event-logger';
+import { logShadowUserCreated, logAdminUserCreated } from '@/lib/auth/auth-event-logger';
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { Constants, type Database } from '@/types/database.types';
 import { refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
+import { setShadowInviteEmail } from './shadow-invite-email';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
 
@@ -43,11 +38,6 @@ const CreateUserSchema = z
     inviteEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('')),
   })
   .merge(StudentIntakeFieldsSchema);
-
-const PatchUserSchema = z.object({
-  userId: z.string().uuid(),
-  inviteEmail: z.string().trim().toLowerCase().email('Invalid invite email'),
-});
 
 // Every signed-in role may list: the handler narrows a teacher to their own
 // students and a student to their own profile.
@@ -207,6 +197,18 @@ export async function POST(request: Request) {
   return withApiAuth(request, { requiredRole: ['admin', 'teacher'], blockDemo: true }, createUser);
 }
 
+/** The shadow profile just inserted, or its known fields when the read fails: an
+ * error for a student who does exist would invite a retry and a duplicate. */
+async function readNewShadow(
+  supabase: Awaited<ReturnType<typeof createTypedClient>>,
+  id: string,
+  email: string
+) {
+  const { data, error } = await supabase.from('profiles').select().eq('id', id).single();
+  if (error) logger.error('Could not read back the new shadow profile:', error);
+  return data ?? { id, email, is_shadow: true };
+}
+
 async function createUser(
   { user, profileId: callerProfileId, roles }: AuthedProfile,
   request: Request
@@ -289,25 +291,23 @@ async function createUser(
       const inviteEmailValue = inviteEmail?.trim() || null;
       const studentColumns = toProfileColumns(parsed.data);
 
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .insert([
-          {
-            id: newId,
-            email: finalEmail,
-            full_name: finalFullName || null,
-            phone: phone || null,
-            notes: notes || null,
-            is_admin: reqIsAdmin || false,
-            is_teacher: reqIsTeacher || false,
-            is_student: reqIsStudent || true,
-            is_shadow: true,
-            invite_email: inviteEmailValue,
-            ...studentColumns,
-          },
-        ])
-        .select()
-        .single();
+      // No .select() on the insert: a teacher reads a student through that link,
+      // and it does not exist yet while the insert statement returns its row.
+      const { error: profileError } = await supabase.from('profiles').insert([
+        {
+          id: newId,
+          email: finalEmail,
+          full_name: finalFullName || null,
+          phone: phone || null,
+          notes: notes || null,
+          is_admin: reqIsAdmin || false,
+          is_teacher: reqIsTeacher || false,
+          is_student: reqIsStudent || true,
+          is_shadow: true,
+          invite_email: inviteEmailValue,
+          ...studentColumns,
+        },
+      ]);
 
       if (profileError) {
         logger.error('Shadow profile insert error:', {
@@ -315,11 +315,10 @@ async function createUser(
           message: profileError.message,
           details: profileError.details,
         });
-        return Response.json(
-          { error: profileError.message || 'Internal server error' },
-          { status: 500 }
-        );
+        return Response.json({ error: 'Could not create the student' }, { status: 500 });
       }
+
+      const profileData = await readNewShadow(supabase, newId, finalEmail);
 
       logShadowUserCreated(finalEmail, user.id, newId);
 
@@ -436,121 +435,7 @@ async function createUser(
   }
 }
 
-/**
- * PATCH /api/users — Set invite_email on a shadow profile.
- * When the student later signs up with this email, the handle_new_user
- * trigger will auto-link them to this shadow profile.
- */
+/** PATCH /api/users — an admin sets invite_email on a shadow profile (./shadow-invite-email). */
 export async function PATCH(request: Request) {
-  return withApiAuth(
-    request,
-    { requiredRole: ['admin', 'teacher'], blockDemo: true },
-    setShadowInviteEmail
-  );
-}
-
-async function setShadowInviteEmail({ user }: AuthedProfile, request: Request) {
-  try {
-    const rawBody = await request.json();
-    const parsed = PatchUserSchema.safeParse(rawBody);
-    if (!parsed.success) {
-      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
-    }
-
-    const { userId, inviteEmail } = parsed.data;
-    const supabase = await createTypedClient();
-
-    // Verify the profile exists and is a shadow user
-    const { data: profile, error: fetchError } = await supabase
-      .from('profiles')
-      .select('id, is_shadow')
-      .eq('id', userId)
-      .single();
-
-    if (fetchError || !profile) {
-      return Response.json({ error: 'Profile not found' }, { status: 404 });
-    }
-
-    if (!profile.is_shadow) {
-      return Response.json(
-        { error: 'invite_email can only be set on shadow profiles' },
-        { status: 400 }
-      );
-    }
-
-    // Check no other profile already uses this email
-    // Two exact lookups: inside an .or() filter a `,` or `)` in the address
-    // would change which rows match.
-    const lookups = await Promise.all(
-      (['email', 'invite_email'] as const).map((column) =>
-        supabase.from('profiles').select('id').eq(column, inviteEmail).neq('id', userId).limit(1)
-      )
-    );
-    const existing = lookups.flatMap((result) => result.data ?? [])[0] ?? null;
-
-    if (existing) {
-      return Response.json(
-        { error: 'This email is already associated with another user' },
-        { status: 409 }
-      );
-    }
-
-    const { data: updated, error: updateError } = await supabase
-      .from('profiles')
-      .update({ invite_email: inviteEmail })
-      .eq('id', userId)
-      .select()
-      .single();
-
-    if (updateError) {
-      logger.error('Error setting invite_email:', updateError);
-      return Response.json({ error: 'Internal server error' }, { status: 500 });
-    }
-
-    // TODO(phase-0.1): remove try/catch once bucket-A tables are restored to prod
-    try {
-      await logShadowInviteEmailSet(inviteEmail, user.id, userId);
-    } catch (logError) {
-      logger.error('Failed to log shadow_invite_email_set', logError);
-    }
-
-    // Set-and-send: dispatch the Supabase invite so the student can claim this
-    // shadow profile. The handle_new_user trigger matches invite_email on signup
-    // and transfers all references (ADR-0002). A shadow WITH invite_email is
-    // exactly who we invite — no is_shadow rejection here (spec 06 §6.1).
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      'http://localhost:3000';
-
-    // Scope: the read and the update above ran on the caller's client, so RLS
-    // already limited them to a profile the caller may edit (404 / 500 return
-    // before this line otherwise). The admin client is needed only because
-    // the session client cannot send an auth invite.
-    const supabaseAdmin = createAdminClient();
-    const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
-      redirectTo: `${baseUrl}/accept-invitation`,
-      data: await inviteMetadataFor(supabaseAdmin, user.id),
-    });
-
-    if (inviteError) {
-      logger.error('Failed to send shadow invite:', inviteError);
-      return Response.json(
-        { error: `Invite email saved but sending failed: ${inviteError.message}` },
-        { status: 502 }
-      );
-    }
-
-    // TODO(phase-0.1): remove try/catch once bucket-A tables are restored to prod
-    try {
-      await logShadowInviteSent(inviteEmail, user.id, userId);
-    } catch (logError) {
-      logger.error('Failed to log shadow_invite_sent', logError);
-    }
-
-    return Response.json(updated, { status: 200 });
-  } catch (error) {
-    logger.error('Error in PATCH /api/users:', error);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  return withApiAuth(request, { requiredRole: ['admin'], blockDemo: true }, setShadowInviteEmail);
 }
