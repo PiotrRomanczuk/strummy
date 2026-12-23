@@ -122,12 +122,13 @@ describe('StudentCollaborationAdmin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
     await screen.findByRole('alert');
     expect(screen.getByRole('combobox')).toHaveTextContent('Jan Kowal');
-    expect(screen.getByRole('button', { name: 'Przypisz' })).toBeEnabled();
+    // The button stays disabled until the pending transition settles.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Przypisz' })).toBeEnabled());
 
     mockAssign.mockResolvedValueOnce({ status: 'assigned' });
     fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
     await screen.findByRole('status');
-    expect(screen.getByRole('combobox')).not.toHaveTextContent('Jan Kowal');
+    await waitFor(() => expect(screen.getByRole('combobox')).not.toHaveTextContent('Jan Kowal'));
     expect(screen.getByRole('button', { name: 'Przypisz' })).toBeDisabled();
   });
 
