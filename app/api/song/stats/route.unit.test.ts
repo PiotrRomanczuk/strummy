@@ -9,7 +9,7 @@
  * - AFTER: Uses withApiAuth wrapper
  */
 
-import { GET } from '../route';
+import { GET } from './route';
 import * as supabaseServer from '@/lib/supabase/server';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
@@ -83,7 +83,7 @@ describe('GET /api/song/stats - Security (STRUMMY-262)', () => {
     await GET(new Request('http://localhost/api/song/stats'));
 
     const { withApiAuth } = jest.requireMock('@/lib/auth/withApiAuth');
-    expect(withApiAuth.mock.calls[0][1]).toEqual({ requiredRole: 'admin' });
+    expect(withApiAuth.mock.calls[0][1]).toEqual({ requiredRole: 'admin', allowApiKey: true });
   });
 
   it('should use withApiAuth for role checking (not getUserWithRolesSSR)', async () => {

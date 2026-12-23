@@ -142,3 +142,43 @@ export async function findOrCreateSong(
 
   return { songId, matchStatus, matchedTitle, matchScore, songCreated };
 }
+
+/**
+ * Puts a song into a student's repertoire without touching what is already
+ * there: an existing entry keeps its status and history (an import must not
+ * turn a mastered song back into "to learn"); one the student had removed
+ * becomes active again. `kept` = nothing changed.
+ */
+export async function addToRepertoire(
+  supabase: SupabaseClient,
+  studentId: string,
+  songId: string,
+  teacherId: string
+): Promise<'added' | 'kept' | 'failed'> {
+  const { data: inserted, error } = await supabase
+    .from('student_repertoire')
+    .upsert(
+      {
+        student_id: studentId,
+        song_id: songId,
+        current_status: 'to_learn',
+        assigned_by: teacherId,
+        is_active: true,
+        priority: 'normal',
+      },
+      { onConflict: 'student_id,song_id', ignoreDuplicates: true }
+    )
+    .select('id');
+  if (error) return 'failed';
+  if (inserted && inserted.length > 0) return 'added';
+
+  const { data: revived, error: reviveError } = await supabase
+    .from('student_repertoire')
+    .update({ is_active: true })
+    .eq('student_id', studentId)
+    .eq('song_id', songId)
+    .eq('is_active', false)
+    .select('id');
+  if (reviveError) return 'failed';
+  return revived && revived.length > 0 ? 'added' : 'kept';
+}

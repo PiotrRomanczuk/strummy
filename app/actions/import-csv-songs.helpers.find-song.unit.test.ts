@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { findOrCreateSong } from './import-csv-songs.helpers';
+import { addToRepertoire, findOrCreateSong } from './import-csv-songs.helpers';
 
 type Similar = { id: string; title: string; similarity: number };
 
@@ -103,5 +103,54 @@ describe('findOrCreateSong', () => {
 
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(again).toMatchObject({ songId: 's1', matchStatus: 'matched', songCreated: false });
+  });
+});
+
+describe('addToRepertoire', () => {
+  type Answer = { data: { id: string }[] | null; error: { code: string } | null };
+
+  function repertoire(upsert: Answer, revive: Answer = { data: [], error: null }) {
+    const update = jest.fn(() => {
+      const chain = { eq: () => chain, select: () => Promise.resolve(revive) };
+      return chain;
+    });
+    const upsertFn = jest.fn(() => ({ select: () => Promise.resolve(upsert) }));
+    const client = {
+      from: jest.fn(() => ({ upsert: upsertFn, update })),
+    } as unknown as SupabaseClient;
+    return { client, upsertFn, update };
+  }
+
+  it('adds a new entry as "to learn" without overwriting an existing one', async () => {
+    const { client, upsertFn, update } = repertoire({ data: [{ id: 'r1' }], error: null });
+
+    expect(await addToRepertoire(client, 'student', 'song', 'teacher')).toBe('added');
+    expect(upsertFn).toHaveBeenCalledWith(
+      expect.objectContaining({ student_id: 'student', song_id: 'song', assigned_by: 'teacher' }),
+      { onConflict: 'student_id,song_id', ignoreDuplicates: true }
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each([[[]], [null]])('keeps an entry the student already has (%p)', async (rows) => {
+    const { client, update } = repertoire({ data: rows, error: null });
+
+    expect(await addToRepertoire(client, 'student', 'song', 'teacher')).toBe('kept');
+    expect(update).toHaveBeenCalledWith({ is_active: true });
+  });
+
+  it('counts an entry the student had removed as added again', async () => {
+    const { client } = repertoire({ data: [], error: null }, { data: [{ id: 'r1' }], error: null });
+
+    expect(await addToRepertoire(client, 'student', 'song', 'teacher')).toBe('added');
+  });
+
+  it('fails when the insert or the reactivation is refused', async () => {
+    const refused = { data: null, error: { code: '42501' } };
+
+    expect(await addToRepertoire(repertoire(refused).client, 's', 'g', 't')).toBe('failed');
+    expect(
+      await addToRepertoire(repertoire({ data: [], error: null }, refused).client, 's', 'g', 't')
+    ).toBe('failed');
   });
 });

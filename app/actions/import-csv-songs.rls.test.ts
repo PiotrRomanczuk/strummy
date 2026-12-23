@@ -61,7 +61,8 @@ describeIfRls('importCsvSongs — keeps what the student already has', () => {
     });
 
     expect(result).toMatchObject({ success: true });
-    expect(result.summary?.errors).toBe(0);
+    // One added: the entry the student already had is kept, not counted.
+    expect(result.summary).toMatchObject({ errors: 0, repertoireAdded: 1 });
 
     const { data: kept } = await fx.service
       .from('student_repertoire')
@@ -84,5 +85,59 @@ describeIfRls('importCsvSongs — keeps what the student already has', () => {
       .eq('student_id', fx.studentA1.id)
       .eq('song_id', created![0].id);
     expect(added).toEqual([{ current_status: 'to_learn' }]);
+  });
+
+  it('puts a song the student had removed back, with its old status', async () => {
+    const { error } = await fx.service
+      .from('student_repertoire')
+      .update({ is_active: false })
+      .eq('student_id', fx.studentA1.id)
+      .eq('song_id', masteredSong);
+    expect(error).toBeNull();
+    await actAs(fx.teacherA);
+
+    const result = await importCsvSongs({
+      studentId: fx.studentA1.id,
+      repertoireOnly: true,
+      rows: [{ date: '', title: rlsSongTitle(`import-mastered-${token}`), author: 'RLS fixture' }],
+    });
+
+    expect(result.summary).toMatchObject({ errors: 0, repertoireAdded: 1 });
+    const { data } = await fx.service
+      .from('student_repertoire')
+      .select('current_status, is_active')
+      .eq('student_id', fx.studentA1.id)
+      .eq('song_id', masteredSong)
+      .single();
+    expect(data).toEqual({ current_status: 'mastered', is_active: true });
+  });
+
+  it('fails the row when the repertoire write is refused', async () => {
+    // A real teacher does not see a demo student's rows, so the insert is refused.
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { is_development: true });
+    const other = await fx.seedSong(`import-refused-${token}`);
+    try {
+      await actAs(fx.teacherA);
+
+      const result = await importCsvSongs({
+        studentId: fx.studentA1.id,
+        repertoireOnly: true,
+        rows: [{ date: '', title: rlsSongTitle(`import-refused-${token}`), author: 'RLS fixture' }],
+      });
+
+      expect(result.summary).toMatchObject({ errors: 1, repertoireAdded: 0 });
+      expect(result.results?.[0]).toMatchObject({
+        success: false,
+        error: 'Failed to add the song to the repertoire',
+      });
+      const { data } = await fx.service
+        .from('student_repertoire')
+        .select('id')
+        .eq('student_id', fx.studentA1.id)
+        .eq('song_id', other);
+      expect(data).toEqual([]);
+    } finally {
+      await updateRow(fx.service, 'profiles', fx.studentA1.id, { is_development: false });
+    }
   });
 });

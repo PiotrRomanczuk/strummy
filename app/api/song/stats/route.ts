@@ -4,7 +4,7 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
-  return withApiAuth(request, { requiredRole: 'admin' }, async () => {
+  return withApiAuth(request, { requiredRole: 'admin', allowApiKey: true }, async () => {
     try {
       const adminClient = createAdminClient();
 

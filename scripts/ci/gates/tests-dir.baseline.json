@@ -3,7 +3,6 @@
   "items": [
     "__tests__/api/lessons/handlers.integration.test.ts",
     "__tests__/api/notifications/unsubscribe.test.ts",
-    "__tests__/api/song/export.integration.test.ts",
     "__tests__/api/song/handlers.integration.test.ts",
     "__tests__/api/users/[id]/route.unit.test.ts",
     "__tests__/app/actions/assign-song-to-students.test.ts",
@@ -135,7 +134,6 @@
     "app/api/song/from-spotify/__tests__/route.unit.test.ts",
     "app/api/song/from-spotify/__tests__/spotify-mapper.unit.test.ts",
     "app/api/song/search/__tests__/search.unit.test.ts",
-    "app/api/song/stats/__tests__/route.unit.test.ts",
     "app/api/students/__tests__/health.integration.test.ts",
     "app/api/webhooks/calcom/__tests__/route.integration.test.ts",
     "app/auth/__tests__/actions.test.ts",
