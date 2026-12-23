@@ -1,4 +1,6 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { logger } from '@/lib/logger';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
 import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
@@ -8,37 +10,15 @@ type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 // Store active sync sessions
 const activeSyncs = new Map<string, AbortController>();
 
-/** A signed-in admin or teacher, or the 401/403 to answer with. */
-async function requireStaff() {
-  const supabase = await createTypedClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
-  }
-
-  const { data: profile } = await supabase
-    // `profiles`, not the `user_overview` view: that view selects
-    // `profiles.id AS user_id` and never exposes the auth linkage, so
-    // filtering it by an auth id matched nothing and this guard 403'd
-    // every caller, admins included.
-    .from('profiles')
-    .select('is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile?.is_admin && !profile?.is_teacher) {
-    return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 });
-  }
-  return { supabase, user };
+/** Stream a sync of songs against Spotify as server-sent events. Admin only. */
+export async function POST(request: Request) {
+  return withApiAuth(request, { requiredRole: 'admin' }, ({ user }) =>
+    streamSync(request, user.id)
+  );
 }
 
-export async function POST(request: Request) {
-  const staff = await requireStaff();
-  if (staff instanceof Response) return staff;
-  const { supabase, user } = staff;
+async function streamSync(request: Request, userId: string) {
+  const supabase = await createTypedClient();
 
   // Parse request body
   const body = await request.json();
@@ -55,7 +35,7 @@ export async function POST(request: Request) {
   };
 
   // Create abort controller for this sync session
-  const syncId = `${user.id}-${Date.now()}`;
+  const syncId = `${userId}-${Date.now()}`;
   const abortController = new AbortController();
   activeSyncs.set(syncId, abortController);
 
@@ -84,7 +64,8 @@ export async function POST(request: Request) {
         const { data: songs, error } = await queryBuilder;
 
         if (error) {
-          sendEvent({ type: 'error', error: error.message });
+          logger.error('Spotify sync stream: failed to load songs:', error);
+          sendEvent({ type: 'error', error: 'Failed to load songs' });
           controller.close();
           activeSyncs.delete(syncId);
           return;
@@ -209,12 +190,13 @@ export async function POST(request: Request) {
 
               if (updateError) {
                 results.failed++;
-                results.errors.push(`Failed to update ${song.title}: ${updateError.message}`);
+                logger.error('Spotify sync stream: song update failed:', updateError);
+                results.errors.push(`Failed to update ${song.title}`);
                 sendEvent({
                   type: 'song_failed',
                   songId: song.id,
                   title: song.title,
-                  error: updateError.message,
+                  error: 'Failed to update song',
                 });
               } else {
                 results.updated++;
@@ -247,12 +229,13 @@ export async function POST(request: Request) {
                 });
 
                 if (insertError) {
+                  logger.error('Spotify sync stream: storing a pending match failed:', insertError);
                   results.failed++;
                   sendEvent({
                     type: 'song_failed',
                     songId: song.id,
                     title: song.title,
-                    error: insertError.message,
+                    error: 'Failed to store pending match',
                   });
                 } else {
                   results.pending++;
@@ -284,14 +267,14 @@ export async function POST(request: Request) {
               });
             }
           } catch (e: unknown) {
-            const errorMessage = e instanceof Error ? e.message : 'Unknown error';
+            logger.error('Spotify sync stream: song processing failed:', e);
             results.failed++;
-            results.errors.push(`Error updating ${song.title}: ${errorMessage}`);
+            results.errors.push(`Error updating ${song.title}`);
             sendEvent({
               type: 'song_failed',
               songId: song.id,
               title: song.title,
-              error: errorMessage,
+              error: 'Error updating song',
             });
           }
         }
@@ -312,10 +295,8 @@ export async function POST(request: Request) {
         controller.close();
         activeSyncs.delete(syncId);
       } catch (error) {
-        sendEvent({
-          type: 'error',
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
+        logger.error('Spotify sync stream failed:', error);
+        sendEvent({ type: 'error', error: 'Sync failed' });
         controller.close();
         activeSyncs.delete(syncId);
       }
@@ -336,23 +317,22 @@ export async function POST(request: Request) {
 
 // Cancel endpoint
 export async function DELETE(request: Request) {
-  const staff = await requireStaff();
-  if (staff instanceof Response) return staff;
+  return withApiAuth(request, { requiredRole: 'admin' }, async ({ user }) => {
+    const url = new URL(request.url);
+    const syncId = url.searchParams.get('syncId');
 
-  const url = new URL(request.url);
-  const syncId = url.searchParams.get('syncId');
+    if (!syncId) {
+      return new Response(JSON.stringify({ error: 'syncId required' }), { status: 400 });
+    }
 
-  if (!syncId) {
-    return new Response(JSON.stringify({ error: 'syncId required' }), { status: 400 });
-  }
+    // A sync id is `<auth id>-<timestamp>` (see POST): callers stop only their own.
+    const controller = syncId.startsWith(`${user.id}-`) ? activeSyncs.get(syncId) : undefined;
+    if (controller) {
+      controller.abort();
+      activeSyncs.delete(syncId);
+      return new Response(JSON.stringify({ success: true, message: 'Sync cancelled' }));
+    }
 
-  // A sync id is `<auth id>-<timestamp>` (see POST): callers stop only their own.
-  const controller = syncId.startsWith(`${staff.user.id}-`) ? activeSyncs.get(syncId) : undefined;
-  if (controller) {
-    controller.abort();
-    activeSyncs.delete(syncId);
-    return new Response(JSON.stringify({ success: true, message: 'Sync cancelled' }));
-  }
-
-  return new Response(JSON.stringify({ error: 'Sync not found' }), { status: 404 });
+    return new Response(JSON.stringify({ error: 'Sync not found' }), { status: 404 });
+  });
 }

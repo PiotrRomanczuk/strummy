@@ -1,97 +1,56 @@
+/**
+ * @jest-environment node
+ */
 import { POST } from './route';
-import { createClient } from '@/lib/supabase/server';
+import { createTypedClient } from '@/lib/supabase/typed-server';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
-import { NextRequest } from 'next/server';
+import { callAs, expectRoleTable } from '@/lib/testing/api-auth-as';
+import { fakeSupabase } from '@/lib/testing/query-chain-mock';
 
-// Mock dependencies
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(),
+jest.mock('@/lib/auth/api-auth', () => ({ authenticateRequest: jest.fn() }));
+jest.mock('@/lib/auth/loadAuthedProfile', () => ({
+  ...jest.requireActual('@/lib/auth/loadAuthedProfile'),
+  loadAuthedProfile: jest.fn(),
 }));
+jest.mock('@/lib/supabase/typed-server', () => ({ createTypedClient: jest.fn() }));
 
-// Route now delegates matching to the AI-enhanced search service instead of
-// calling the raw Spotify search client directly (see enhanced-spotify-search.ts).
+// Route delegates matching to the AI-enhanced search service
+// (see enhanced-spotify-search.ts).
 jest.mock('@/lib/services/enhanced-spotify-search', () => ({
   searchSongsWithAI: jest.fn(),
 }));
 
-describe('Spotify Sync API', () => {
-  const mockSupabase = {
-    auth: {
-      getUser: jest.fn(),
-    },
-    from: jest.fn(),
-    select: jest.fn(),
-    eq: jest.fn(),
-    single: jest.fn(),
-    is: jest.fn(),
-    update: jest.fn(),
-  };
+const sync = () => POST(new Request('http://localhost/api/spotify/sync', { method: 'POST' }));
 
+function useDatabase(script: Parameters<typeof fakeSupabase>[0]) {
+  const fake = fakeSupabase(script);
+  jest.mocked(createTypedClient).mockResolvedValue(fake.client as never);
+  return fake;
+}
+
+describe('Spotify Sync API', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (createClient as jest.Mock).mockResolvedValue(mockSupabase);
-
-    // Setup chainable mocks
-    mockSupabase.from.mockReturnValue(mockSupabase);
-    mockSupabase.select.mockReturnValue(mockSupabase);
-    mockSupabase.eq.mockReturnValue(mockSupabase);
-    mockSupabase.single.mockReturnValue(mockSupabase);
-    mockSupabase.is.mockReturnValue(mockSupabase);
-    mockSupabase.update.mockReturnValue(mockSupabase);
+    callAs('admin');
   });
 
-  it('returns 401 if not authenticated', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: null }, error: null });
-
-    const res = await POST(
-      new NextRequest('http://localhost/api/spotify/sync', { method: 'POST' })
-    );
-    expect(res.status).toBe(401);
+  describe('role table: admin only', () => {
+    expectRoleTable(sync, { allowed: ['admin'], mutating: true });
   });
 
-  it('returns 403 if not admin or teacher', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });
-    mockSupabase.single.mockResolvedValue({
-      data: { is_admin: false, is_teacher: false },
-      error: null,
-    });
+  it('answers a song query failure with fixed text, not the driver message', async () => {
+    useDatabase({ songs: [{ error: { message: 'column "secret" does not exist' } }] });
 
-    const res = await POST(
-      new NextRequest('http://localhost/api/spotify/sync', { method: 'POST' })
-    );
-    expect(res.status).toBe(403);
+    const res = await sync();
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'Failed to load songs' });
   });
 
   it('syncs songs successfully', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });
-
-    const profileBuilder = {
-      select: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ data: { is_admin: true }, error: null }),
-    };
-
     const song1 = { id: '1', title: 'Song 1', author: 'Artist 1' };
     const song2 = { id: '2', title: 'Song 2', author: 'Artist 2' };
-
-    const songsBuilder = {
-      select: jest.fn().mockReturnThis(),
-      is: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockResolvedValue({
-        data: [song1, song2],
-        error: null,
-      }),
-    };
-
-    const updateBuilder = {
-      update: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockResolvedValue({ error: null }),
-    };
-
-    mockSupabase.from
-      .mockReturnValueOnce(profileBuilder)
-      .mockReturnValueOnce(songsBuilder)
-      .mockReturnValue(updateBuilder);
+    const { calls } = useDatabase({ songs: [{ data: [song1, song2] }, { data: null }] });
 
     // Song 1 gets a high-confidence AI match (>= 85) so it's updated directly.
     // Song 2 gets no match at all, so it's skipped.
@@ -132,9 +91,7 @@ describe('Spotify Sync API', () => {
       },
     ]);
 
-    const res = await POST(
-      new NextRequest('http://localhost/api/spotify/sync', { method: 'POST' })
-    );
+    const res = await sync();
     const data = await res.json();
 
     expect(res.status).toBe(200);
@@ -142,11 +99,9 @@ describe('Spotify Sync API', () => {
     expect(data.updated).toBe(1);
     expect(data.skipped).toBe(1);
     expect(searchSongsWithAI).toHaveBeenCalledTimes(1);
-    expect(updateBuilder.update).toHaveBeenCalledTimes(1);
-    expect(updateBuilder.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cover_image_url: 'https://image.url/1',
-      })
+    expect(calls('songs', 'update')).toHaveLength(1);
+    expect(calls('songs', 'update')[0][0]).toEqual(
+      expect.objectContaining({ cover_image_url: 'https://image.url/1' })
     );
   });
 });
