@@ -149,6 +149,7 @@ export const SongEditForm = ({ song }: { song: Song }) => {
         formId={FORM_ID}
         isPending={pending}
         isEdit
+        submitLabel={isDraft ? t('editFormPublishButton') : undefined}
         onCreate={onCreate}
       />
     </div>

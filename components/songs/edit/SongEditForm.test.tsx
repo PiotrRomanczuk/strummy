@@ -112,6 +112,12 @@ describe('SongEditForm', () => {
       expect(screen.getByRole('button', { name: 'Draft' })).toBeInTheDocument();
     });
 
+    it('names the phone wizard\'s last button "Publish", because that is what it does', () => {
+      renderWithIntl(<SongEditForm song={draft} />);
+      for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+      expect(screen.getByTestId('song-save-mobile')).toHaveTextContent('Publish');
+    });
+
     it('is published by the main button', async () => {
       renderWithIntl(<SongEditForm song={draft} />);
       fireEvent.click(screen.getByTestId('song-save'));

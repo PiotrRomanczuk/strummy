@@ -51,7 +51,10 @@ export async function GET(request: NextRequest) {
       const { searchParams } = new URL(request.url);
       const queryParams = parseQueryParams(searchParams);
 
-      const result = await getSongsHandler(supabase, user, profile, queryParams);
+      // The service role skips songs_select_active: drafts are for staff.
+      const result = await getSongsHandler(supabase, user, profile, queryParams, {
+        publishedOnly: !roles.isAdmin && !roles.isTeacher,
+      });
 
       if ('error' in result) {
         return NextResponse.json({ error: result.error }, { status: result.status });

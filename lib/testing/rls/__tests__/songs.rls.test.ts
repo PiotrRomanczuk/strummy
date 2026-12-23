@@ -190,6 +190,48 @@ describeIfRls('songs RLS — a draft is for staff, and for the student it was gi
     expect(await visibleTo(fx.studentB1.client)).toEqual([]);
   });
 
+  it('a student cannot give themselves a draft through add_song_to_my_repertoire', async () => {
+    const taken = await fx.studentB1.client.rpc('add_song_to_my_repertoire', {
+      p_song_id: drafts.loose,
+    });
+    expect(taken.error).not.toBeNull();
+    const { data } = await fx.service
+      .from('student_repertoire')
+      .select('id')
+      .eq('student_id', fx.studentB1.id)
+      .eq('song_id', drafts.loose);
+    expect(data).toEqual([]);
+    expect(await visibleTo(fx.studentB1.client)).toEqual([]);
+
+    // A draft the teacher already gave comes back as the existing entry.
+    const own = await fx.studentA1.client.rpc('add_song_to_my_repertoire', {
+      p_song_id: drafts.inRepertoire,
+    });
+    expect(own.error).toBeNull();
+    expect(own.data).toMatchObject({ song_id: drafts.inRepertoire, added_by_student: false });
+  });
+
+  it("a draft's sections are readable only where the draft is", async () => {
+    const seeded = await fx.service.from('song_sections').insert([
+      { song_id: drafts.loose, section_type: 'verse', order_position: 1 },
+      { song_id: drafts.inRepertoire, section_type: 'verse', order_position: 1 },
+    ]);
+    expect(seeded.error).toBeNull();
+    const sectionsFor = async (client: SupabaseClient) => {
+      const { data } = await client
+        .from('song_sections')
+        .select('song_id')
+        .in('song_id', [drafts.loose, drafts.inRepertoire]);
+      return (data ?? []).map((row) => row.song_id).sort();
+    };
+
+    expect(await sectionsFor(fx.studentA1.client)).toEqual([drafts.inRepertoire]);
+    expect(await sectionsFor(fx.studentB1.client)).toEqual([]);
+    expect(await sectionsFor(fx.teacherB.client)).toEqual(
+      [drafts.loose, drafts.inRepertoire].sort()
+    );
+  });
+
   it('a published song is visible to every student again', async () => {
     const published = await fx.service
       .from('songs')
