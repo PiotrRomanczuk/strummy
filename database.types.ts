@@ -6976,11 +6976,12 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      anonymize_account: {
-        Args: { p_grace_days?: number; p_profile_id: string }
-        Returns: Json
-      }
+      anonymize_account: { Args: { p_profile_id: string }; Returns: Json }
       anonymize_name_pattern: { Args: { p_term: string }; Returns: string }
+      anonymize_patterns: {
+        Args: { p_own: string[]; p_parent: string[]; p_phone: string }
+        Returns: Record<string, unknown>
+      }
       anonymize_phone_pattern: { Args: { p_phone: string }; Returns: string }
       anonymize_scrub_jsonb: {
         Args: { p_patterns: string[]; p_replacements: string[]; p_value: Json }
