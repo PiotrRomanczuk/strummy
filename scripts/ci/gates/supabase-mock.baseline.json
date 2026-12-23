@@ -2,7 +2,7 @@
   "count": 188,
   "items": [
     "__tests__/api/notifications/unsubscribe.test.ts",
-    "__tests__/api/song/export.integration.test.ts",
+    "app/api/song/export/route.integration.test.ts",
     "__tests__/api/users/[id]/route.unit.test.ts",
     "__tests__/app/actions/assign-song-to-students.test.ts",
     "__tests__/app/actions/calendar-disconnect.test.ts",
@@ -93,7 +93,7 @@
     "app/api/song/__tests__/route-apikey.unit.test.ts",
     "app/api/song/from-spotify/__tests__/route.unit.test.ts",
     "app/api/song/search/__tests__/search.unit.test.ts",
-    "app/api/song/stats/__tests__/route.unit.test.ts",
+    "app/api/song/stats/route.unit.test.ts",
     "app/api/spotify/features/route.test.ts",
     "app/api/spotify/matches/action/route.test.ts",
     "app/api/spotify/matches/approve/route.test.ts",

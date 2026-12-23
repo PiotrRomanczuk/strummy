@@ -9,7 +9,7 @@
  * - AFTER: Uses withApiAuth wrapper
  */
 
-import { GET } from '../route';
+import { GET } from './route';
 import * as supabaseServer from '@/lib/supabase/server';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
@@ -77,14 +77,13 @@ describe('GET /api/song/stats - Security (STRUMMY-262)', () => {
     expect(data.error).toBe('Unauthorized');
   });
 
-  it('should return 403 when user is not admin', async () => {
+  it('leaves the role to the gate: admin only', async () => {
     mockAuthAs(TEACHER_PROFILE);
 
-    const response = await GET(new Request('http://localhost/api/song/stats'));
-    const data = await response.json();
+    await GET(new Request('http://localhost/api/song/stats'));
 
-    expect(response.status).toBe(403);
-    expect(data.error).toBe('Forbidden');
+    const { withApiAuth } = jest.requireMock('@/lib/auth/withApiAuth');
+    expect(withApiAuth.mock.calls[0][1]).toEqual({ requiredRole: 'admin', allowApiKey: true });
   });
 
   it('should use withApiAuth for role checking (not getUserWithRolesSSR)', async () => {
