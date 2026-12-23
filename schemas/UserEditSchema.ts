@@ -8,7 +8,7 @@ export const UserEditSchema = z
     firstName: z.string().optional(),
     lastName: z.string().optional(),
     phone: z.string().max(50).optional(),
-    goals: z.string().max(5000).optional(),
+    goals: z.string().max(5000).nullable().optional(),
     isAdmin: z.boolean().optional(),
     isTeacher: z.boolean().optional(),
     isStudent: z.boolean().optional(),

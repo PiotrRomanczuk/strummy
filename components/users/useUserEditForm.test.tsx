@@ -120,3 +120,29 @@ describe('useUserEditForm', () => {
     expect(result.current.errors.fullName).toBeUndefined();
   });
 });
+
+describe('useUserEditForm: clearing a field', () => {
+  it('sends null for a text field that had a value and was emptied', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const user = makeUser({ parentName: 'Guardian', parentEmail: 'g@example.test', goals: 'Goal' });
+    const { result } = renderHook(() => useUserEditForm(user), { wrapper });
+    act(() => {
+      result.current.setField('parentName', '');
+      result.current.setField('parentEmail', '  ');
+      result.current.setField('goals', '');
+      result.current.setField('lessonTime', '');
+    });
+    await act(() => result.current.save());
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body).toMatchObject({
+      parentName: null,
+      parentEmail: null,
+      goals: null,
+      lessonTimeLocal: null,
+    });
+    // untouched and never-filled fields are not cleared
+    expect(body.lessonRate).toBe(120);
+    expect(body).not.toHaveProperty('startDate');
+  });
+});

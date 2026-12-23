@@ -31,21 +31,43 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** True for an empty value or something shaped like an e-mail address. */
 export const isEmptyOrEmail = (v: string): boolean => !v.trim() || EMAIL_PATTERN.test(v.trim());
 
-/** camelCase intake payload the API schemas accept — shared by create + edit. */
-export function studentIntakePayload(v: StudentFormValues) {
+/**
+ * A text value for the API: the trimmed text, `null` when the field had a value
+ * and was cleared (edit only — `initial` is the value the form opened with), or
+ * `undefined` (leave the stored value alone, and nothing to store on create).
+ */
+export const trimmedOrCleared = (v: string, initial?: string): string | null | undefined => {
+  const t = v.trim();
+  if (t !== '') return t;
+  return initial !== undefined && initial.trim() !== '' ? null : undefined;
+};
+
+export const rateOrCleared = (v: string, initial?: string): number | null | undefined => {
+  const rate = rateOrUndefined(v);
+  if (rate !== undefined) return rate;
+  return v.trim() === '' && initial !== undefined && initial.trim() !== '' ? null : undefined;
+};
+
+/**
+ * camelCase intake payload the API schemas accept — shared by create + edit.
+ * Pass `initial` (the values the form opened with) on edit so a field that was
+ * filled and has been emptied is sent as `null` and gets cleared; without it
+ * (create) an empty field is simply left out.
+ */
+export function studentIntakePayload(v: StudentFormValues, initial?: StudentFormValues) {
   return {
-    instrument: trimmedOrUndefined(v.instrument),
+    instrument: trimmedOrCleared(v.instrument, initial?.instrument),
     skillLevel: v.skillLevel,
-    startDate: trimmedOrUndefined(v.startDate),
-    avatarColor: trimmedOrUndefined(v.avatarColor),
-    parentName: trimmedOrUndefined(v.parentName),
-    parentEmail: trimmedOrUndefined(v.parentEmail),
+    startDate: trimmedOrCleared(v.startDate, initial?.startDate),
+    avatarColor: trimmedOrCleared(v.avatarColor, initial?.avatarColor),
+    parentName: trimmedOrCleared(v.parentName, initial?.parentName),
+    parentEmail: trimmedOrCleared(v.parentEmail, initial?.parentEmail),
     lessonDayOfWeek: v.lessonDay,
-    lessonTimeLocal: trimmedOrUndefined(v.lessonTime),
+    lessonTimeLocal: trimmedOrCleared(v.lessonTime, initial?.lessonTime),
     lessonDurationMinutes: v.lessonDuration,
-    lessonRate: rateOrUndefined(v.lessonRate),
+    lessonRate: rateOrCleared(v.lessonRate, initial?.lessonRate),
     billingCycle: v.billingCycle,
-    goals: trimmedOrUndefined(v.goals),
+    goals: trimmedOrCleared(v.goals, initial?.goals),
   };
 }
 

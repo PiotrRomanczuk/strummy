@@ -38,6 +38,8 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
   const router = useRouter();
   const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(() => toValues(user));
+  // What the form opened with: a field emptied since then is sent as null (cleared).
+  const [initial] = useState<StudentFormValues>(() => toValues(user));
   const [isAdmin, setIsAdmin] = useState(user.isAdmin);
   const [isTeacher, setIsTeacher] = useState(user.isTeacher);
   const [isStudent, setIsStudent] = useState(user.isStudent);
@@ -85,7 +87,7 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
           phone: values.phone,
           ...(canManageAccount ? { isAdmin, isTeacher, isStudent, isActive } : {}),
           studentStatus,
-          ...(isStudent ? studentIntakePayload(values) : {}),
+          ...(isStudent ? studentIntakePayload(values, initial) : {}),
         }),
       });
       // The API's own text is English and may name internals: show ours.
@@ -100,6 +102,7 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
   }, [
     user.id,
     values,
+    initial,
     canManageAccount,
     isAdmin,
     isTeacher,
