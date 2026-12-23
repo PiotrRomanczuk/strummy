@@ -177,7 +177,22 @@ async function importRepertoireOnly(
           },
           { onConflict: 'student_id,song_id', ignoreDuplicates: true }
         );
-        if (upsertError) throw new Error('Failed to add the song to the repertoire');
+        if (upsertError) {
+          results.push({
+            rowIndex,
+            date: '',
+            title: row.title,
+            author,
+            success: false,
+            error: 'Failed to add the song to the repertoire',
+            matchStatus: match.matchStatus,
+            lessonCreated: false,
+            songCreated: match.songCreated,
+            isRepertoire: true,
+          });
+          errorCount++;
+          continue;
+        }
         repertoireAdded++;
       } else if (validateOnly) {
         repertoireAdded++;
