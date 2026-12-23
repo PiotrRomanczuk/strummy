@@ -6976,6 +6976,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      anonymize_account: {
+        Args: { p_grace_days?: number; p_profile_id: string }
+        Returns: Json
+      }
+      anonymize_name_pattern: { Args: { p_term: string }; Returns: string }
+      anonymize_phone_pattern: { Args: { p_phone: string }; Returns: string }
+      anonymize_scrub_jsonb: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_value: Json }
+        Returns: Json
+      }
+      anonymize_scrub_text: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_text: string }
+        Returns: string
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
