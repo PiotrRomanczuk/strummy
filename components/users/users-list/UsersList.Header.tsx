@@ -13,13 +13,13 @@ type Props = { title: string; count: number; isAdmin: boolean };
 export const UsersListHeader = ({ title, count, isAdmin }: Props) => {
   const t = useTranslations('Users');
   const newStudent = (
-    <Button asChild className="max-md:hidden">
+    <Button asChild className="max-[860px]:hidden">
       <Link href="/dashboard/users/new">{t('listNewStudentButton')}</Link>
     </Button>
   );
   // Design v2 1d: on a phone "+ Nowy" sits on the title's line; the subtitle count moves to the tab.
   const newOnPhone = (
-    <Button asChild className="ml-auto md:hidden">
+    <Button asChild className="ml-auto min-[861px]:hidden">
       <Link href="/dashboard/users/new">{t('listNewShort')}</Link>
     </Button>
   );
@@ -37,11 +37,11 @@ export const UsersListHeader = ({ title, count, isAdmin }: Props) => {
       <ListPageHeader
         eyebrow={t('listEyebrow')}
         title={title}
-        subtitle={<span className="max-md:hidden">{t('listCountShown', { count })}</span>}
+        subtitle={<span className="max-[860px]:hidden">{t('listCountShown', { count })}</span>}
         titleExtra={newOnPhone}
-        className="max-md:[&>div:first-child]:w-full"
+        className="max-[860px]:[&>div:first-child]:w-full"
         extraActions={isAdmin ? <InviteTeacherButton actions={adminActions} /> : newStudent}
-        actionsClassName={isAdmin ? 'contents' : 'max-md:hidden'}
+        actionsClassName={isAdmin ? 'contents' : 'max-[860px]:hidden'}
       />
     </div>
   );

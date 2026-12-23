@@ -42,11 +42,11 @@ export const UsersListRowAction = ({ userId, inviteTo, isShadow, isAdmin }: Prop
           variant="link"
           size="sm"
           asChild
-          className="max-md:px-2 max-md:text-[13px] max-md:font-semibold"
+          className="max-[860px]:px-2 max-[860px]:text-[13px] max-[860px]:font-semibold"
         >
           <Link href={`/dashboard/users/${userId}/edit`}>
-            <span className="md:hidden">{t('listEditShort')}</span>
-            <span className="max-md:hidden">{t('listEditLink')}</span>
+            <span className="min-[861px]:hidden">{t('listEditShort')}</span>
+            <span className="max-[860px]:hidden">{t('listEditLink')}</span>
           </Link>
         </Button>
       )}
