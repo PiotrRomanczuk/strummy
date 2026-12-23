@@ -6,7 +6,9 @@ import { toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { UserEditSchema, type UserEditInput } from '@/schemas/UserEditSchema';
 import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
+import { isOnlyActiveAdmin, removesAdmin } from '@/lib/auth/last-active-admin';
 import { saveWithAccountBan } from './account-ban';
+import { keepAnActiveAdmin } from './last-admin-guard';
 import { ownProfileRefusal } from './own-profile-guard';
 
 /**
@@ -177,8 +179,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return Response.json({ error: 'No updatable fields provided' }, { status: 400 });
     }
 
-    const { data, error, status } = await saveWithAccountBan(id, body.isActive, () =>
-      supabase.from('profiles').update(updatePayload).eq('id', id).select().single()
+    const { data, error, status } = await keepAnActiveAdmin(
+      { removesAdmin: removesAdmin(body), isOnlyAdmin: () => isOnlyActiveAdmin(supabase, id) },
+      () => supabase.from('profiles').update(updatePayload).eq('id', id).select().single(),
+      (update) => saveWithAccountBan(id, body.isActive, update)
     );
     if (error) return Response.json({ error }, { status });
 
@@ -217,11 +221,14 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     const supabase = await createTypedClient();
 
-    const { error, status } = await saveWithAccountBan(id, false, () =>
-      supabase
-        .from('profiles')
-        .update({ is_active: false, deleted_at: new Date().toISOString() })
-        .eq('id', id)
+    const { error, status } = await keepAnActiveAdmin(
+      { removesAdmin: true, isOnlyAdmin: () => isOnlyActiveAdmin(supabase, id) },
+      () =>
+        supabase
+          .from('profiles')
+          .update({ is_active: false, deleted_at: new Date().toISOString() })
+          .eq('id', id),
+      (update) => saveWithAccountBan(id, false, update)
     );
     if (error) return Response.json({ error }, { status });
 

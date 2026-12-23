@@ -14,7 +14,9 @@
  * @see app/dashboard/actions.ts
  */
 
-import { deleteUser } from '../../dashboard/actions';
+import { deleteUser } from './actions';
+import { PG_LAST_ACTIVE_ADMIN } from '@/lib/api/pg-error-codes';
+import { LAST_ACTIVE_ADMIN } from '@/lib/auth/last-active-admin';
 
 // The caller comes from the action gate (lib/auth/action-auth.ts), which reads
 // the session and profile (by `user_id`) through getUserWithRolesSSR.
@@ -42,6 +44,11 @@ const mockAdminSelectEq = jest.fn();
 // deleteUser resolves the target's AUTH id before banning: profiles.id and
 // auth.users.id are independent post-rebuild.
 const mockAdminTargetSingle = jest.fn();
+// The active admins, as isOnlyActiveAdmin reads them (lib/auth/last-active-admin.ts).
+const mockActiveAdmins = jest.fn();
+const activeAdminsQuery = {
+  eq: () => ({ is: () => ({ not: () => ({ limit: () => mockActiveAdmins() }) }) }),
+};
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
@@ -56,7 +63,7 @@ jest.mock('@/lib/supabase/admin', () => ({
       select: () => ({
         eq: (field: string, value: string) => {
           mockAdminSelectEq(field, value);
-          return { single: () => mockAdminTargetSingle() };
+          return { single: () => mockAdminTargetSingle(), ...activeAdminsQuery };
         },
       }),
     }),
@@ -76,6 +83,7 @@ describe('deleteUser - Authorization & Self-Protection', () => {
     mockGetUserById.mockResolvedValue({ data: { user: { id: TARGET_AUTH_ID } } });
     mockUpdateUserById.mockResolvedValue({ error: null });
     mockAdminTargetSingle.mockResolvedValue({ data: { user_id: TARGET_AUTH_ID }, error: null });
+    mockActiveAdmins.mockResolvedValue({ data: [{ id: ADMIN_PROFILE_ID }], error: null });
   });
 
   it('rejects unauthenticated callers', async () => {
@@ -147,5 +155,28 @@ describe('deleteUser - Authorization & Self-Protection', () => {
     const result = await deleteUser(TARGET_PROFILE_ID);
 
     expect(result.warning).toMatch(/may still sign in/);
+  });
+
+  it('refuses the last active admin before writing anything (OpenProject #4086)', async () => {
+    mockActiveAdmins.mockResolvedValue({ data: [{ id: TARGET_PROFILE_ID }], error: null });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(LAST_ACTIVE_ADMIN);
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+  });
+
+  it('answers the database refusal with the fixed text, not the database message', async () => {
+    mockAdminUpdateEq.mockResolvedValue({
+      error: { code: PG_LAST_ACTIVE_ADMIN, message: 'last_active_admin: internal text' },
+    });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(LAST_ACTIVE_ADMIN);
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+  });
+
+  it('does not pass any other database message on', async () => {
+    mockAdminUpdateEq.mockResolvedValue({ error: { code: '23514', message: 'internal text' } });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^Failed to deactivate user$/);
   });
 });

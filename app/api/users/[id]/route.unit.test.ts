@@ -10,6 +10,8 @@ import { DELETE, GET, PUT } from '@/app/api/users/[id]/route';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { PG_LAST_ACTIVE_ADMIN } from '@/lib/api/pg-error-codes';
+import { LAST_ACTIVE_ADMIN } from '@/lib/auth/last-active-admin';
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
@@ -25,6 +27,7 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() },
+  createLogger: () => ({ error: jest.fn(), info: jest.fn(), warn: jest.fn() }),
 }));
 
 const targetUserId = '00000000-0000-0000-0000-0000000000aa';
@@ -45,6 +48,10 @@ function buildSupabaseMock(updateCalls: UpdateCall[]) {
     }),
     eq: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue({ data: returnedRow, error: null }),
+    // The active admins (lib/auth/last-active-admin.ts): someone else is one.
+    is: jest.fn().mockReturnThis(),
+    not: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockResolvedValue({ data: [{ id: 'another-admin' }], error: null }),
   };
 
   return {
@@ -162,6 +169,7 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
   const steps: string[] = [];
   const updateUserById = jest.fn();
   let updateError: { message: string; code?: string } | null;
+  let activeAdmins: { id: string }[];
 
   function setAccount(account: { user_id: string | null; is_active: boolean } | null) {
     const builder = {
@@ -185,6 +193,7 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     jest.clearAllMocks();
     steps.length = 0;
     updateError = null;
+    activeAdmins = [{ id: 'admin-profile-id' }];
     setAccount({ user_id: authUserId, is_active: true });
     updateUserById.mockImplementation(async (_id: string, attrs: { ban_duration: string }) => {
       steps.push(attrs.ban_duration === 'none' ? 'unban' : 'ban');
@@ -197,7 +206,13 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     });
     // PUT ends in .select().single(), DELETE awaits .eq() directly.
     const outcome = () => ({ data: updateError ? null : { id: targetUserId }, error: updateError });
+    // The active admins, as isOnlyActiveAdmin reads them (lib/auth/last-active-admin.ts).
+    const adminsQuery: Record<string, unknown> = {
+      limit: async () => ({ data: activeAdmins, error: null }),
+    };
+    for (const step of ['eq', 'is', 'not']) adminsQuery[step] = () => adminsQuery;
     const from = () => ({
+      select: () => adminsQuery,
       update: (payload: { is_active?: boolean }) => {
         steps.push(`profile:${payload.is_active}`);
         return {
@@ -369,6 +384,43 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     it('without the role still gets the role refusal (401)', async () => {
       signInDemo(teacher);
       expect((await remove()).status).toBe(401);
+    });
+  });
+
+  describe('the last active admin (OpenProject #4086)', () => {
+    const lastAdmin = { error: LAST_ACTIVE_ADMIN };
+    const calls: [string, () => Promise<Response>][] = [
+      ['DELETE', remove],
+      ['PUT isActive:false', () => put({ isActive: false })],
+      ['PUT isAdmin:false', () => put({ isAdmin: false })],
+      ['PUT every role false', () => put({ isAdmin: false, isTeacher: false, isStudent: false })],
+    ];
+
+    it.each(calls)(
+      '%s is refused (409) before any ban when the target is the only one',
+      async (_n, call) => {
+        activeAdmins = [{ id: targetUserId }];
+        const res = await call();
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual(lastAdmin);
+        expect(steps).toEqual([]);
+      }
+    );
+
+    it.each(calls)('%s answers the database refusal with 409 and fixed text', async (_n, call) => {
+      updateError = { code: PG_LAST_ACTIVE_ADMIN, message: 'last_active_admin: secret db detail' };
+      const res = await call();
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual(lastAdmin);
+      // A deactivation set the ban first; it is lifted again, the profile is still active.
+      expect(steps.filter((step) => step === 'ban').length).toBe(
+        steps.filter((step) => step === 'unban').length
+      );
+    });
+
+    it('does not ask who the admins are for an edit that keeps the role', async () => {
+      activeAdmins = [{ id: targetUserId }];
+      expect((await put({ full_name: 'Ada', isAdmin: true })).status).toBe(200);
     });
   });
 
