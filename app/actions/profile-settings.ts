@@ -10,14 +10,22 @@ import { PhoneSchema } from '@/schemas/shared/phone';
 import { ACTION_UNAUTHORIZED, authorizeAction, runAction } from '@/lib/auth/action-auth';
 import { logger } from '@/lib/logger';
 import { LOCALES, LOCALE_COOKIE, type AppLocale } from '@/i18n/locales';
+import { AVATAR_URL_MAX_LENGTH } from '@/schemas/shared/avatar-url';
+import { isAvatarChangeAllowed } from '@/lib/storage/avatar-change';
+import { FirstNameSchema, FullNameSchema, LastNameSchema } from '@/schemas/shared/profile-name';
+import { resolveFullName } from '@/lib/services/profile-self-name';
+import { storedAvatarUrl } from '@/lib/storage/avatar-stored';
 
 /** Messages are not here: the action maps each failed field to a translated text. */
 const ProfileUpdateSchema = z.object({
-  full_name: z.string().min(1).max(120),
-  first_name: z.string().max(100).optional(),
-  last_name: z.string().max(100).optional(),
+  // The same name rules as the self route; with no full_name, first/last give it.
+  full_name: FullNameSchema.optional(),
+  first_name: FirstNameSchema.optional(),
+  last_name: LastNameSchema.optional(),
   phone: PhoneSchema,
-  avatar_url: z.union([z.string().url(), z.literal('')]).optional(),
+  // The address rule (own storage or any https, by the upload switch) is applied
+  // in saveProfile, where the stored value is known: an unchanged one always passes.
+  avatar_url: z.string().max(AVATAR_URL_MAX_LENGTH).optional(),
 });
 
 export type ProfileSettingsField = 'full_name' | 'phone' | 'avatar_url';
@@ -75,7 +83,7 @@ export async function updateProfileNameAction(
 ): Promise<ProfileSettingsState> {
   const t = await getTranslations('Settings');
   const parsed = ProfileUpdateSchema.safeParse({
-    full_name: String(formData.get('full_name') ?? '').trim(),
+    full_name: opt(formData.get('full_name')),
     first_name: opt(formData.get('first_name')),
     last_name: opt(formData.get('last_name')),
     phone: opt(formData.get('phone')),
@@ -87,6 +95,9 @@ export async function updateProfileNameAction(
   }
 
   const { data } = parsed;
+  if (!data.full_name && data.first_name === undefined && data.last_name === undefined) {
+    return validationState(t, [{ path: ['full_name'] } as z.ZodIssue]);
+  }
   return runAction({ write: true }, ({ user }) => saveProfile(t, user.id, data), notSignedIn(t));
 }
 
@@ -96,7 +107,17 @@ async function saveProfile(
   parsedData: z.infer<typeof ProfileUpdateSchema>
 ): Promise<ProfileSettingsState> {
   const supabase = await createClient();
-  const updates: Record<string, unknown> = { full_name: parsedData.full_name };
+  if (
+    parsedData.avatar_url !== undefined &&
+    !isAvatarChangeAllowed(parsedData.avatar_url, await storedAvatarUrl(supabase, userId))
+  ) {
+    return validationState(t, [{ path: ['avatar_url'] } as z.ZodIssue]);
+  }
+  const name = await resolveFullName(supabase, userId, parsedData);
+  if (name.error === 'invalid') return validationState(t, [{ path: ['full_name'] } as z.ZodIssue]);
+  if (name.error) return { error: t('errSaveFailed') };
+  const updates: Record<string, unknown> = {};
+  if (name.fullName !== undefined) updates.full_name = name.fullName;
   if (parsedData.first_name !== undefined) updates.first_name = parsedData.first_name;
   if (parsedData.last_name !== undefined) updates.last_name = parsedData.last_name;
   if (parsedData.phone !== undefined) updates.phone = parsedData.phone;

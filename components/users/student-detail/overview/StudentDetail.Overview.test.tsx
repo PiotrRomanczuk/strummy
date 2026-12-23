@@ -1,0 +1,61 @@
+import { screen } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { renderPolish } from '@/lib/testing/intl-test-utils';
+
+import { StudentDetailOverview } from './StudentDetail.Overview';
+
+jest.mock('@/app/actions/teacher-student-links', () => ({
+  assignStudentToTeacher: jest.fn(),
+  endCollaboration: jest.fn(),
+}));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}));
+
+const base = {
+  studentId: 's1',
+  lessons: [],
+  practiceHistory: [],
+  practiceSessions: [],
+  now: Date.parse('2026-12-23T12:00:00Z'),
+  nextLesson: null,
+  canEdit: true,
+  enabledFeatures: [],
+  isAtRisk: false,
+  canEndCollaboration: false,
+  parent: null,
+};
+const collaborations = {
+  loadFailed: false,
+  links: [
+    {
+      id: 'l1',
+      teacherId: 't1',
+      teacherName: 'Anna Nowak',
+      createdAt: '2026-12-01T10:00:00Z',
+      endedAt: null,
+    },
+  ],
+  teachers: [{ id: 't2', name: 'Jan Kowal' }],
+};
+
+describe('StudentDetailOverview — assigning teachers (OpenProject #4087, #4091)', () => {
+  it('an admin sees the teachers card with assign and end controls', () => {
+    renderPolish(<StudentDetailOverview {...base} collaborations={collaborations} />);
+    expect(screen.getByTestId('student-collaboration-admin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Przypisz' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Zakończ współpracę: Anna Nowak' })
+    ).toBeInTheDocument();
+  });
+
+  it('a teacher (no collaborations loaded) sees none of them', () => {
+    renderPolish(<StudentDetailOverview {...base} canEndCollaboration />);
+    expect(screen.queryByTestId('student-collaboration-admin')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Przypisz' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    // Their own "End…" row is still there.
+    expect(screen.getByTestId('student-collaboration')).toBeInTheDocument();
+  });
+});
