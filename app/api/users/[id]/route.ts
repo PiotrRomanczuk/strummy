@@ -1,11 +1,11 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
+import { saveWithAccountBan } from './account-ban';
 
 const UpdateUserSchema = z
   .object({
@@ -127,7 +127,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
+    const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
 
     if (!user || (!isAdmin && !isTeacher)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -161,6 +161,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // that enforces both in the database (#1178).
     if (!isAdmin) return teacherUpdate(supabase, id, body);
 
+    // Same guard as DELETE: the only admin must not lock themselves out.
+    if (body.isActive === false && id === profileId) {
+      return Response.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
+    }
+
     // Validate parentId if provided
     if (body.parentId !== undefined) {
       if (body.parentId === id) {
@@ -188,31 +193,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return Response.json({ error: 'No updatable fields provided' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .update(updatePayload)
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (error) {
-      return Response.json({ error: error.message }, { status: 500 });
-    }
-
-    // Lifting/applying the auth ban mirrors the is_active transition so a
-    // reactivated user can sign in again (and a deactivated one cannot).
-    if (body.isActive !== undefined) {
-      const { error: banError } = await createAdminClient().auth.admin.updateUserById(id, {
-        ban_duration: body.isActive ? 'none' : '876000h',
-      });
-      if (banError) {
-        logger.error('Error toggling auth ban on isActive change:', banError);
-        return Response.json(
-          { ...data, warning: 'Profile updated but auth ban toggle failed' },
-          { status: 200 }
-        );
-      }
-    }
+    const { data, error, status } = await saveWithAccountBan(id, body.isActive, () =>
+      supabase.from('profiles').update(updatePayload).eq('id', id).select().single()
+    );
+    if (error) return Response.json({ error }, { status });
 
     return Response.json(data, { status: 200 });
   } catch (error) {
@@ -223,8 +207,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
 /**
  * Soft-delete (deactivate) a Profile. Sets is_active=false + deleted_at via the
- * cookie-bound client (RLS admits admin) and bans the auth user via the admin
- * client. NEVER hard-deletes — FKs to lessons/assignments/repertoire are kept
+ * cookie-bound client (RLS admits admin) and bans the sign-in account first
+ * (account-ban.ts). NEVER hard-deletes — FKs to lessons/assignments/repertoire are kept
  * (MASTER_SPEC ledger D-09). Reactivate via PUT with isActive=true.
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -246,26 +230,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     const supabase = await createTypedClient();
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_active: false, deleted_at: new Date().toISOString() })
-      .eq('id', id);
-
-    if (error) {
-      return Response.json({ error: error.message }, { status: 500 });
-    }
-
-    const { error: banError } = await createAdminClient().auth.admin.updateUserById(id, {
-      ban_duration: '876000h',
-    });
-
-    if (banError) {
-      logger.error('Error banning deactivated auth user:', banError);
-      return Response.json(
-        { success: true, warning: 'Profile deactivated but login ban failed' },
-        { status: 200 }
-      );
-    }
+    const { error, status } = await saveWithAccountBan(id, false, () =>
+      supabase
+        .from('profiles')
+        .update({ is_active: false, deleted_at: new Date().toISOString() })
+        .eq('id', id)
+    );
+    if (error) return Response.json({ error }, { status });
 
     return Response.json({ success: true }, { status: 200 });
   } catch (error) {

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Deactivating a person blocks their sign-in — manual test</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: #1c1b19;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-top: 32px;
+      }
+      code {
+        background: #f2efe8;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd6c8;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .meta {
+        color: #6b665c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Deactivating a person blocks their sign-in</h1>
+    <p class="meta">
+      <strong>Date</strong>: 2026-12-23 · <strong>Branch</strong>: feature/module-registry ·
+      OpenProject #1476
+    </p>
+
+    <h2>What was done</h2>
+    <ul>
+      <li>
+        An admin who deactivates a person (<code>DELETE /api/users/[id]</code>, or
+        <code>PUT</code> with <code>isActive: false</code>) now also blocks that person's sign-in
+        account. Reactivating (<code>isActive: true</code>) unblocks it.
+      </li>
+      <li>
+        If the block cannot be set, the request fails with an error and the profile stays as it was.
+        It no longer answers "success" with a warning.
+      </li>
+      <li>A profile without a sign-in account is deactivated as before.</li>
+      <li>
+        An admin cannot deactivate their own profile through <code>PUT</code> (400), as was already
+        the case for <code>DELETE</code>.
+      </li>
+      <li>An unknown id answers 404 on <code>PUT</code> and <code>DELETE</code>.</li>
+      <li>
+        New module <code>app/api/users/[id]/account-ban.ts</code> keeps the block and the profile in
+        step; a teacher's edit path is unchanged.
+      </li>
+    </ul>
+
+    <h2>How to test by hand (dev stack)</h2>
+    <ol>
+      <li>
+        Run the app against the dev stack (<code>npm run dev</code>) and sign in as the admin role
+        account.
+      </li>
+      <li>
+        Create a student with a sign-in account and set a password for it (invite link from the dev
+        mailbox).
+      </li>
+      <li>In a private window sign in as that student: it works. Sign out.</li>
+      <li>
+        As admin open the student's card → menu → deactivate (or
+        <code>DELETE /api/users/&lt;profile id&gt;</code>).
+      </li>
+      <li>
+        In the private window sign in as the student again. <strong>Expected:</strong> sign-in is
+        refused.
+      </li>
+      <li>
+        As admin restore the student (<code>PUT</code> with <code>isActive: true</code>).
+        <strong>Expected:</strong> the student signs in again.
+      </li>
+      <li>
+        As admin send <code>PUT /api/users/&lt;own profile id&gt;</code> with
+        <code>{"isActive": false}</code>. <strong>Expected:</strong> 400, still signed in.
+      </li>
+      <li>
+        <code>DELETE /api/users/00000000-0000-4000-8000-000000000000</code>.
+        <strong>Expected:</strong> 404.
+      </li>
+    </ol>
+
+    <h2>Automated checks run</h2>
+    <table>
+      <tr>
+        <th>Check</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td>893 suites, 10 732 passed, 1 skipped</td>
+      </tr>
+      <tr>
+        <td><code>npm run typecheck</code></td>
+        <td>clean</td>
+      </tr>
+      <tr>
+        <td><code>npm run check:lint-baseline</code></td>
+        <td>673 warnings, baseline 758</td>
+      </tr>
+      <tr>
+        <td><code>npm run check:gates</code></td>
+        <td>pass</td>
+      </tr>
+      <tr>
+        <td>Real dev database: <code>app/api/users/[id]/route.rls.test.ts</code></td>
+        <td>
+          5 of 5: sign-in refused after deactivation (both methods), works after reactivation,
+          profile without an account, own profile refused, unknown id 404
+        </td>
+      </tr>
+      <tr>
+        <td>New unit tests against the previous route</td>
+        <td>9 fail, as they should</td>
+      </tr>
+    </table>
+
+    <h2>Not covered</h2>
+    <ul>
+      <li>
+        No browser session was used: the change is in the API only, so there are no screenshots.
+      </li>
+      <li>The auth server failing in the middle of a request is tested with fakes only.</li>
+      <li>People deactivated before this change are not re-blocked by it.</li>
+    </ul>
+  </body>
+</html>
