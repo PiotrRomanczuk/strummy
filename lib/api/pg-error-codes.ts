@@ -14,3 +14,5 @@ export const PG_RAISE_EXCEPTION = 'P0001';
 export const PG_PROFILE_ANONYMIZED = 'AN409';
 export const PGRST_NO_ROWS = 'PGRST116';
 export const PGRST_TIMEOUT = 'PGRST301';
+/** Trigger function keep_an_active_admin: the change would leave no active admin. */
+export const PG_LAST_ACTIVE_ADMIN = 'AL409';
