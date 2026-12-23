@@ -4,10 +4,11 @@
  *
  * Policies (baseline; `song_status_history` last rewritten in `20260727137000_*`,
  * `song_sections` in `20260802160100_song_sections_table.sql`):
- *   - requests and status history belong to one student: they write and read their own, staff read all;
+ *   - a student files and reads their own requests and reads their own status history (the
+ *     trigger writes it); staff read those of their own students;
  *   - song of the week and song sections are shared content every signed-in user reads; only
  *     staff (sections) or admins (song of the week) write. They have no owner to hide rows from;
- *   - Spotify match candidates are staff-only.
+ *   - Spotify match candidates are the admin's (`20261223235000_*`): nobody else reads or writes them.
  *
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
  */
@@ -242,20 +243,24 @@ describeIfRls('song side tables RLS', () => {
       search_query: 'rls',
     };
 
-    it('a teacher proposes a match; a student neither sees nor proposes one', async () => {
-      const { error } = await fx.teacherA.client
-        .from('spotify_matches')
-        .insert({ ...match, song_id: songId });
-      expect(error).toBeNull();
-      const read = await fx.studentA1.client
-        .from('spotify_matches')
-        .select('id')
-        .eq('song_id', songId);
-      expect(read.data).toEqual([]);
-      const insert = await fx.studentA1.client
-        .from('spotify_matches')
-        .insert({ ...match, song_id: songId, track_id: 'rls-student-track' });
-      expect(insert.error).not.toBeNull();
-    });
+    it.each(['teacherA', 'studentA1'] as const)(
+      '%s neither proposes nor sees a match',
+      async (who) => {
+        const insert = await fx[who].client
+          .from('spotify_matches')
+          .insert({ ...match, song_id: songId, track_id: `rls-${who}-track` });
+        expect(insert.error?.code).toBe('42501');
+        const read = await fx[who].client
+          .from('spotify_matches')
+          .select('id')
+          .eq('song_id', songId);
+        expect(read.data).toEqual([]);
+        const { data } = await fx.service
+          .from('spotify_matches')
+          .select('id')
+          .eq('song_id', songId);
+        expect(data).toEqual([]);
+      }
+    );
   });
 });
