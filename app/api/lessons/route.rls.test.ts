@@ -19,6 +19,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  createRlsUser,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
@@ -43,6 +44,7 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = `RLS api lesson ${token}`;
   const createdLessonIds: string[] = [];
+  let untaught: { id: string; userId: string } | undefined;
 
   const pairCount = async (teacherId: string, studentId: string) => {
     const { count } = await fx.service
@@ -66,6 +68,7 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     }
     keyA = await seedApiKey(fx.service, fx.teacherA.userId, `lessons-a-${token}`);
     keyB = await seedApiKey(fx.service, fx.teacherB.userId, `lessons-b-${token}`);
+    untaught = await createRlsUser(fx.service, 'student', `untaught-${token}`);
   }, 60_000);
 
   afterAll(async () => {
@@ -74,6 +77,7 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       await fx.service.from('lessons').delete().in('id', createdLessonIds);
     }
     await deleteApiKeys(fx.service, [keyA?.id, keyB?.id].filter(Boolean) as string[]);
+    if (untaught) await fx.service.auth.admin.deleteUser(untaught.userId);
     await fx.cleanup();
   });
 
@@ -172,6 +176,22 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       const { status } = await readResponse(await postLesson(keyB.key, byEmail));
       expect(status).toBe(403);
       expect(await pairCount(fx.teacherB.id, fx.studentA1.id)).toBe(0);
+    });
+
+    it("teacher B's API key cannot book a student nobody teaches (403, no lesson, no link)", async () => {
+      actAsAnonymous();
+      const studentId = untaught?.id ?? '';
+      const { status, json } = await readResponse(
+        await postLesson(keyB.key, lessonFor(fx.teacherB.id, studentId))
+      );
+      expect(status).toBe(403);
+      expect(json.error).toBe('You can only create lessons for your own students');
+      expect(await pairCount(fx.teacherB.id, studentId)).toBe(0);
+      const { count } = await fx.service
+        .from('teacher_student_links')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', studentId);
+      expect(count).toBe(0);
     });
 
     it('teacher B cannot write a lesson in teacher A’s name (403)', async () => {

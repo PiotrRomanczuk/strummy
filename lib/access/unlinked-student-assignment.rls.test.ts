@@ -120,12 +120,14 @@ describeIfRls('a student without an active link is assigned by an admin', () => 
     expect(await activeLinks(fx.teacherB.id, studentId())).toHaveLength(0);
   });
 
-  it("re-sending an old lesson's teacher and student does not reopen the ended link", async () => {
+  it("re-sending an old lesson's teacher and student is refused and does not reopen the link", async () => {
     const { error } = await fx.teacherB.client
       .from('lessons')
       .update({ teacher_id: fx.teacherB.id, student_id: formerB.id, notes: 'po zakończeniu' })
       .eq('id', oldLessonB);
-    expect(error).toBeNull();
+    // Refused outright: after the collaboration ended only a soft delete passes
+    // (lib/access/ended-collaboration-lessons.rls.test.ts).
+    expect(error?.code).toBe('42501');
     expect(await activeLinks(fx.teacherB.id, formerB.id)).toHaveLength(0);
   });
 
