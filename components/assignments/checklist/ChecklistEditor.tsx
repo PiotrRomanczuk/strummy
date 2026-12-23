@@ -4,15 +4,12 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { FieldMessage, Label } from '@/components/ui/label';
+import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 import { ChecklistEditorItem } from './ChecklistEditor.Item';
+import { useChecklistEditor } from './useChecklistEditor';
 
-export const CHECKLIST_MAX_ITEMS = 20;
-
-const newId = (): string =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `c-${Math.random().toString(36).slice(2)}`;
+export { CHECKLIST_MAX_ITEMS } from './useChecklistEditor';
 
 type Props = {
   items: ChecklistItem[];
@@ -20,26 +17,15 @@ type Props = {
   disabled?: boolean;
   /** Ids of steps to flag as empty (set by the form after a failed submit). */
   invalidIds?: string[];
+  /** Exercises a step can link to; without them no step offers to add one. */
+  exercises?: SongOption[];
 };
 
 /** Teacher-facing checklist authoring: add / edit / reorder / remove sub-tasks. */
-export const ChecklistEditor = ({ items, onChange, disabled, invalidIds = [] }: Props) => {
+export const ChecklistEditor = (props: Props) => {
+  const { items, disabled, invalidIds = [], exercises } = props;
   const t = useTranslations('Assignments');
-  const setText = (id: string, text: string) =>
-    onChange(items.map((i) => (i.id === id ? { ...i, text } : i)));
-  const remove = (id: string) => onChange(items.filter((i) => i.id !== id));
-  const isFull = items.length >= CHECKLIST_MAX_ITEMS;
-  const add = () => {
-    if (isFull) return;
-    onChange([...items, { id: newId(), text: '', done: false }]);
-  };
-  const move = (index: number, dir: -1 | 1) => {
-    const j = index + dir;
-    if (j < 0 || j >= items.length) return;
-    const copy = [...items];
-    [copy[index], copy[j]] = [copy[j], copy[index]];
-    onChange(copy);
-  };
+  const edit = useChecklistEditor(props);
 
   return (
     <div className="mt-4 flex flex-col gap-1.5">
@@ -53,10 +39,12 @@ export const ChecklistEditor = ({ items, onChange, disabled, invalidIds = [] }: 
           isLast={index === items.length - 1}
           disabled={disabled}
           isInvalid={invalidIds.includes(item.id)}
-          onTextChange={setText}
-          onMoveUp={(i) => move(i, -1)}
-          onMoveDown={(i) => move(i, 1)}
-          onRemove={remove}
+          onTextChange={edit.setText}
+          onMoveUp={(i) => edit.move(i, -1)}
+          onMoveDown={(i) => edit.move(i, 1)}
+          onRemove={edit.remove}
+          exercises={exercises}
+          onExerciseChange={edit.setExercise}
         />
       ))}
       <Button
@@ -64,13 +52,13 @@ export const ChecklistEditor = ({ items, onChange, disabled, invalidIds = [] }: 
         variant="secondary"
         size="sm"
         className="mt-1 self-start"
-        onClick={add}
-        disabled={disabled || isFull}
+        onClick={edit.add}
+        disabled={disabled || edit.isFull}
       >
         {t('checklistEditorAddItemButton')}
       </Button>
       <FieldMessage className="mt-0">
-        {isFull ? t('checklistEditorMaxItems') : t('checklistEditorLimitHint')}
+        {edit.isFull ? t('checklistEditorMaxItems') : t('checklistEditorLimitHint')}
       </FieldMessage>
     </div>
   );

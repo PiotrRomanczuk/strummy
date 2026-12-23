@@ -15,6 +15,7 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }
 jest.mock('@/lib/services/assignment-template-queries', () => ({
   getAssignmentTemplate: jest.fn(),
 }));
+jest.mock('@/lib/services/lesson-form-data', () => ({ getSongOptions: async () => [] }));
 jest.mock('@/components/assignments/templates/TemplateEdit', () => ({
   TemplateEdit: () => null,
 }));

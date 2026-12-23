@@ -58,6 +58,20 @@ describe('TemplateEdit', () => {
     );
   });
 
+  it('refuses to save a blank step instead of dropping it with its exercise link', () => {
+    const blank = { id: 'c0', text: ' ', done: false, song_id: 'ex1' };
+    renderWithIntl(
+      <TemplateEdit mode="edit" teacherId="t-1" initial={{ ...INITIAL, checklist: [blank] }} />
+    );
+    save();
+    expect(mockUpdate).not.toHaveBeenCalled();
+    const input = screen.getByLabelText('Checklist item 1');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'Warm up' } });
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
   it('shows the delete fallback when deleting is rejected', async () => {
     mockDelete.mockRejectedValue(new Error('network'));
     renderWithIntl(<TemplateEdit mode="edit" teacherId="t-1" initial={INITIAL} />);

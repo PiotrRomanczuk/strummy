@@ -21,6 +21,8 @@ export type SongOption = {
   level?: string | null;
   /** Musical key, shown as "Eagles · Bm" on the song cards. */
   musicalKey?: string | null;
+  /** `songs.category`; tells the exercises apart from the songs. */
+  category?: string | null;
 };
 
 export type LessonEditData = {
@@ -109,7 +111,7 @@ export async function getSongOptions(): Promise<SongOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('songs')
-    .select('id, title, author, level, key')
+    .select('id, title, author, level, key, category')
     .is('deleted_at', null)
     .order('title', { ascending: true });
   if (error) {
@@ -122,6 +124,7 @@ export async function getSongOptions(): Promise<SongOption[]> {
     author: (row.author as string) ?? null,
     level: (row.level as string | null) ?? null,
     musicalKey: (row.key as string | null) ?? null,
+    category: (row.category as string | null) ?? null,
   }));
 }
 

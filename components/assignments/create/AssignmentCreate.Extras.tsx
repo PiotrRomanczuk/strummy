@@ -2,12 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
+import { exerciseOptions } from '@/components/assignments/checklist/checklist-exercise.helpers';
 import { ChecklistEditor } from '@/components/assignments/checklist/ChecklistEditor';
 import { ChordDrillEditor } from '@/components/assignments/chord-drill/ChordDrillEditor';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
+import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 
 import { AssignmentCreateSection } from './AssignmentCreate.Section';
@@ -22,6 +24,8 @@ type Props = {
   invalidStepIds: string[];
   chordIds: string[];
   templates?: AssignmentTemplateRow[];
+  /** The song library; checklist steps link to its exercises. */
+  songs: SongOption[];
   alsoSaveAsTemplate: boolean;
   disabled: boolean;
   onTitle: (v: string) => void;
@@ -66,6 +70,7 @@ export const AssignmentCreateExtras = (props: Props) => {
         onChange={props.onChecklist}
         disabled={disabled}
         invalidIds={props.invalidStepIds}
+        exercises={exerciseOptions(props.songs)}
       />
       <ChordDrillEditor selected={chordIds} onChange={props.onChordIds} disabled={disabled} />
       {mode === 'create' && (
