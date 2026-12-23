@@ -2,10 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FieldMessage } from '@/components/ui/label';
+import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
+import { ChecklistEditorControls } from './ChecklistEditor.Controls';
+import { ChecklistEditorExercise } from './ChecklistEditor.Exercise';
 
 type Props = {
   item: ChecklistItem;
@@ -19,6 +21,8 @@ type Props = {
   onMoveUp: (index: number) => void;
   onMoveDown: (index: number) => void;
   onRemove: (id: string) => void;
+  exercises?: SongOption[];
+  onExerciseChange: (id: string, songId: string | null) => void;
 };
 
 /** Single editable row within ChecklistEditor: text input + reorder/remove controls. */
@@ -33,12 +37,14 @@ export const ChecklistEditorItem = ({
   onMoveUp,
   onMoveDown,
   onRemove,
+  exercises,
+  onExerciseChange,
 }: Props) => {
   const t = useTranslations('Assignments');
   const errorId = `step-error-${item.id}`;
 
   return (
-    <div>
+    <div data-checklist-item>
       <div className="flex items-center gap-1.5">
         <span className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground">
           {index + 1}
@@ -55,43 +61,27 @@ export const ChecklistEditorItem = ({
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? errorId : undefined}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onMoveUp(index)}
-          disabled={disabled || isFirst}
-          aria-label={t('checklistEditorMoveUpAriaLabel')}
-        >
-          ↑
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onMoveDown(index)}
-          disabled={disabled || isLast}
-          aria-label={t('checklistEditorMoveDownAriaLabel')}
-        >
-          ↓
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="text-destructive"
-          onClick={() => onRemove(item.id)}
+        <ChecklistEditorControls
+          isFirst={isFirst}
+          isLast={isLast}
           disabled={disabled}
-          aria-label={t('checklistEditorRemoveAriaLabel')}
-        >
-          ×
-        </Button>
+          onMoveUp={() => onMoveUp(index)}
+          onMoveDown={() => onMoveDown(index)}
+          onRemove={() => onRemove(item.id)}
+        />
       </div>
       {isInvalid && (
         <FieldMessage tone="error" id={errorId} role="alert" className="mt-1 ml-[26px]">
           {t('checklistEditorEmptyStepError')}
         </FieldMessage>
       )}
+      <ChecklistEditorExercise
+        step={index + 1}
+        songId={item.song_id}
+        exercises={exercises}
+        disabled={disabled}
+        onChange={(songId) => onExerciseChange(item.id, songId)}
+      />
     </div>
   );
 };

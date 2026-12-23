@@ -22,6 +22,8 @@ type Props = {
   /** False for a single-choice select; defaults to the multi-select picker. */
   isMultiple?: boolean;
   onToggle: (index: number, id: string) => void;
+  /** Wording for a list that does not hold songs. */
+  labels?: { list: string; noMatch: string };
 };
 
 const MAX_HEIGHT = 264;
@@ -49,6 +51,7 @@ export const SongPickerList = ({
   disabled,
   isMultiple = true,
   onToggle,
+  labels,
 }: Props) => {
   const t = useTranslations('Songs');
   return (
@@ -57,7 +60,7 @@ export const SongPickerList = ({
       id={listId}
       role="listbox"
       aria-multiselectable={isMultiple}
-      aria-label={t('pickerListAriaLabel')}
+      aria-label={labels?.list ?? t('pickerListAriaLabel')}
       style={{
         maxHeight: MAX_HEIGHT,
         overflowY: 'auto',
@@ -68,7 +71,7 @@ export const SongPickerList = ({
     >
       {isLibraryEmpty && <div style={emptyStyle}>{emptyLibraryHint}</div>}
       {!isLibraryEmpty && songs.length === 0 && (
-        <div style={emptyStyle}>{t('pickerNoMatch', { query })}</div>
+        <div style={emptyStyle}>{labels?.noMatch ?? t('pickerNoMatch', { query })}</div>
       )}
       {songs.map((song, index) => (
         <SongPickerOption

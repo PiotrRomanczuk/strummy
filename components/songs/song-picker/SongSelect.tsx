@@ -1,14 +1,12 @@
 'use client';
 
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { SongOption } from '@/lib/services/lesson-form-data';
 
-import { SongPickerList } from './SongPicker.List';
-import { SongPickerSearch } from './SongPicker.Search';
-import { useSongPicker } from './useSongPicker';
+import type { SongSelectKind } from './song-select.constants';
+import { SongSelectPanel } from './SongSelect.Panel';
 
 type Props = {
   songs: SongOption[];
@@ -24,73 +22,10 @@ type Props = {
   style?: CSSProperties;
   /** Label of the "no song" row; omit when a song is mandatory. */
   clearLabel?: string;
-};
-
-type PanelProps = Pick<Props, 'songs' | 'value' | 'onChange' | 'clearLabel'> & {
-  onDone: () => void;
-};
-
-/** Search box + listbox inside the popover. Mounted only while open, so the
- * query starts empty every time. */
-const SongSelectPanel = ({ songs, value, onChange, clearLabel, onDone }: PanelProps) => {
-  const t = useTranslations('Songs');
-  const reactId = useId();
-  const listId = `${reactId}-list`;
-  const picker = useSongPicker({
-    songs,
-    selectedIds: value ? [value] : [],
-    // The picker toggles: picking another song yields [value, next], picking
-    // the current one yields [] — both collapse to a single choice.
-    onChange: (ids) => {
-      const next = ids.find((id) => id !== value) ?? '';
-      // Re-picking the current song only clears it where "no song" is allowed.
-      if (next || clearLabel) onChange(next);
-      onDone();
-    },
-  });
-  const active = picker.filtered[picker.activeIndex];
-
-  return (
-    <div className="flex flex-col gap-2">
-      <SongPickerSearch
-        value={picker.query}
-        listId={listId}
-        hintId={`${reactId}-hint`}
-        activeOptionId={active ? `${reactId}-opt-${picker.activeIndex}` : undefined}
-        placeholder={t('pickerSearchPlaceholder', { count: songs.length })}
-        onChange={picker.updateQuery}
-        onKeyDown={picker.handleKeyDown}
-      />
-      <SongPickerList
-        listRef={picker.listRef}
-        listId={listId}
-        optionIdPrefix={`${reactId}-opt-`}
-        songs={picker.filtered}
-        isLibraryEmpty={songs.length === 0}
-        emptyLibraryHint={t('pickerDefaultEmptyHint')}
-        query={picker.query}
-        selectedIds={picker.selectedSet}
-        activeIndex={picker.activeIndex}
-        isMultiple={false}
-        onToggle={(index, id) => {
-          picker.setActiveIndex(index);
-          picker.toggle(id);
-        }}
-      />
-      {clearLabel && value && (
-        <button
-          type="button"
-          className="self-start text-xs text-muted-foreground underline"
-          onClick={() => {
-            onChange('');
-            onDone();
-          }}
-        >
-          {clearLabel}
-        </button>
-      )}
-    </div>
-  );
+  /** Adds level pills above the list, narrowing it before the search. */
+  hasLevelFilter?: boolean;
+  /** What the list holds; picks the wording of the panel. */
+  kind?: SongSelectKind;
 };
 
 /**
@@ -109,6 +44,8 @@ export const SongSelect = ({
   className,
   style,
   clearLabel,
+  hasLevelFilter,
+  kind,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -132,6 +69,8 @@ export const SongSelect = ({
           value={value}
           onChange={onChange}
           clearLabel={clearLabel}
+          hasLevelFilter={hasLevelFilter}
+          kind={kind}
           onDone={() => setIsOpen(false)}
         />
       </PopoverContent>

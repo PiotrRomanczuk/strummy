@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { formStyles as s } from '@/components/shared/form.styles';
@@ -12,7 +12,8 @@ import {
   deleteAssignmentTemplate,
   updateAssignmentTemplate,
 } from '@/app/actions/assignment-templates';
-import { sanitizeChecklist, type ChecklistItem } from '@/schemas/AssignmentSchema';
+import type { SongOption } from '@/lib/services/lesson-form-data';
+import { blankStepIds, sanitizeChecklist, type ChecklistItem } from '@/schemas/AssignmentSchema';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,23 +30,34 @@ type Props = {
   mode: 'create' | 'edit';
   teacherId: string;
   initial?: { id: string; title: string; description: string | null; checklist: ChecklistItem[] };
+  /** Exercises a checklist step can link to. */
+  exercises?: SongOption[];
 };
 
 // eslint-disable-next-line max-lines-per-function -- template form (inline styles)
-export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
+export const TemplateEdit = ({ mode, teacherId, initial, exercises }: Props) => {
   const router = useRouter();
   const t = useTranslations('Assignments');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [checklist, setChecklist] = useState<ChecklistItem[]>(initial?.checklist ?? []);
   const [error, setError] = useState('');
+  const [invalidIds, setInvalidIds] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSaving) return;
     if (!title.trim()) {
       setError(t('templateEditTitleRequiredError'));
+      return;
+    }
+    // Sanitizing drops blank steps, and an exercise link with them: ask first.
+    const blank = blankStepIds(checklist);
+    setInvalidIds(blank);
+    if (blank.length > 0) {
+      formRef.current?.querySelector<HTMLInputElement>(`[id="step-${blank[0]}"]`)?.focus();
       return;
     }
     setIsSaving(true);
@@ -90,7 +102,7 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
 
   return (
     <div style={s.page}>
-      <form style={s.shell} onSubmit={handleSubmit}>
+      <form ref={formRef} style={s.shell} onSubmit={handleSubmit}>
         <div style={s.eyebrow}>
           {mode === 'edit' ? t('templateEditEyebrowEdit') : t('templateEditEyebrowNew')}
         </div>
@@ -126,7 +138,16 @@ export const TemplateEdit = ({ mode, teacherId, initial }: Props) => {
           />
         </div>
 
-        <ChecklistEditor items={checklist} onChange={setChecklist} disabled={isSaving} />
+        <ChecklistEditor
+          items={checklist}
+          onChange={(items) => {
+            setChecklist(items);
+            setInvalidIds([]);
+          }}
+          invalidIds={invalidIds}
+          disabled={isSaving}
+          exercises={exercises}
+        />
 
         <div style={s.actions}>
           <button type="submit" style={s.primary} disabled={isSaving} className="max-md:min-h-11">
