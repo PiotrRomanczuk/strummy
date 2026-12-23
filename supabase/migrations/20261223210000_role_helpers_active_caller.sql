@@ -114,3 +114,21 @@ as $function$
        )
   );
 $function$;
+
+-- Grants, repeated here so this file alone states who may call each function
+-- (the same as 20261208090500, 20261208090300 and 20261223150000).
+revoke all on function public.is_admin() from public, anon;
+revoke all on function public.is_teacher() from public, anon;
+revoke all on function public.is_admin_or_teacher() from public, anon;
+revoke all on function public.is_student() from public, anon;
+revoke all on function public.is_parent() from public, anon;
+revoke all on function public.current_profile_id() from public, anon;
+revoke all on function public.staff_may_read_profile(uuid, boolean) from public, anon;
+
+grant execute on function public.is_admin() to authenticated, service_role;
+grant execute on function public.is_teacher() to authenticated, service_role;
+grant execute on function public.is_admin_or_teacher() to authenticated, service_role;
+grant execute on function public.is_student() to authenticated, service_role;
+grant execute on function public.is_parent() to authenticated, service_role;
+grant execute on function public.current_profile_id() to authenticated, service_role;
+grant execute on function public.staff_may_read_profile(uuid, boolean) to authenticated, service_role;

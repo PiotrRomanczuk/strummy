@@ -12,9 +12,9 @@
  *  - an API key the person created.
  * Reactivation restores all of it.
  *
- * The auth server is real everywhere; only the "ban fails" test makes
- * `auth.admin.updateUserById` answer with an error (`failBan`), because the real
- * one cannot be made to fail on demand outside the last-admin case.
+ * The auth server is real everywhere. A ban that fails cannot be produced on
+ * demand with the real one, so that case lives in the unit test
+ * (`app/dashboard/actions.delete-user.test.ts`).
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
@@ -42,23 +42,6 @@ import { GET as getLessons } from '@/app/api/lessons/route';
 import { PUT as putUser } from '@/app/api/users/[id]/route';
 import { updateProfileNameAction } from '@/app/actions/profile-settings';
 import { deleteUser } from '@/app/dashboard/actions';
-
-let failBan = false;
-jest.mock('@/lib/supabase/admin', () => {
-  const actual = jest.requireActual('@/lib/supabase/admin');
-  return {
-    ...actual,
-    createAdminClient: (...args: unknown[]) => {
-      const client = actual.createAdminClient(...args);
-      const updateUserById = client.auth.admin.updateUserById.bind(client.auth.admin);
-      client.auth.admin.updateUserById = (id: string, attributes: unknown) =>
-        failBan
-          ? Promise.resolve({ data: { user: null }, error: { message: 'ban refused' } })
-          : updateUserById(id, attributes);
-      return client;
-    },
-  };
-});
 
 type Person = Awaited<ReturnType<typeof createRlsUser>>;
 type Role = 'student' | 'teacher';
@@ -119,7 +102,6 @@ describeIfRls('a deactivated account loses access at once (#4060, #4059)', () =>
   }, 60_000);
 
   afterAll(async () => {
-    failBan = false;
     const failed: string[] = [];
     if (songIds.length > 0) {
       const { error } = await service.from('songs').delete().in('id', songIds);
@@ -256,22 +238,6 @@ describeIfRls('a deactivated account loses access at once (#4060, #4059)', () =>
   }, 60_000);
 
   describe('deleteUser', () => {
-    it('answers a failed ban with an error and changes nothing', async () => {
-      const person = await make('student', 'ban-fails');
-      await actAs(admin);
-      failBan = true;
-      try {
-        await expect(deleteUser(person.id)).rejects.toThrow(
-          'Could not block sign-in, the person was not deactivated'
-        );
-      } finally {
-        failBan = false;
-      }
-      expect(await profileOf(person.id)).toMatchObject({ is_active: true, deleted_at: null });
-      expect(await bannedUntil(person.userId)).toBeNull();
-      expect(await canSignIn(person)).toBe(true);
-    }, 60_000);
-
     it('refuses an unknown profile id with an error, not a success', async () => {
       await actAs(admin);
       await expect(deleteUser('00000000-0000-4000-8000-000000000000')).rejects.toThrow(
