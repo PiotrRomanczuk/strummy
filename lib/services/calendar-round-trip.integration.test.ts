@@ -21,9 +21,10 @@ jest.mock('@/lib/ai/retry', () => ({
   withRetry: (fn: () => unknown) => fn(),
   AI_PROVIDER_RETRY_CONFIG: {},
 }));
-jest.mock('@/lib/logger', () => ({
-  logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
-}));
+jest.mock('@/lib/logger', () => {
+  const logger = { error: jest.fn(), warn: jest.fn(), info: jest.fn() };
+  return { logger, createLogger: () => logger };
+});
 
 /** One client for the sync and for the Google token lookup it triggers. */
 const rows: Record<string, Record<string, unknown>> = {

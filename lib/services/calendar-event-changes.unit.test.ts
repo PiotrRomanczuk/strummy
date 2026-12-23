@@ -5,10 +5,17 @@ import {
   type ImportedLesson,
 } from './calendar-event-changes';
 
-jest.mock('@/lib/logger', () => ({ logger: { info: jest.fn(), error: jest.fn() } }));
+jest.mock('@/lib/logger', () => ({
+  logger: { info: jest.fn(), error: jest.fn() },
+  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
+}));
+
+/** An admin needs no link: the lessons below follow their events. */
+const ADMIN = { profileId: 'teacher-1', isAdmin: true };
 
 const lesson = (overrides: Partial<ImportedLesson> = {}): ImportedLesson => ({
   id: 'lesson-1',
+  student_id: 'student-1',
   status: 'SCHEDULED',
   scheduled_at: '2026-12-01T17:00:00+00:00',
   duration_minutes: 60,
@@ -85,7 +92,7 @@ describe('applyLessonChange', () => {
     const { client, calls } = admin({ error: null });
     const event = { startTime: '2026-12-03T18:00:00+01:00', durationMinutes: 60 };
 
-    expect(await applyLessonChange(client, lesson(), event)).toBe(true);
+    expect(await applyLessonChange(client, lesson(), event, ADMIN)).toBe(true);
     expect(calls).toContainEqual(['eq', ['status', 'SCHEDULED']]);
   });
 
@@ -93,8 +100,44 @@ describe('applyLessonChange', () => {
     const { client, calls } = admin({ error: null });
     const event = { startTime: '2026-12-01T18:00:00+01:00', durationMinutes: 60 };
 
-    expect(await applyLessonChange(client, lesson(), event)).toBe(false);
+    expect(await applyLessonChange(client, lesson(), event, ADMIN)).toBe(false);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('applyLessonChange: a teacher', () => {
+  const TEACHER = { profileId: 'teacher-1', isAdmin: false };
+  const moved = { startTime: '2026-12-03T18:00:00+01:00', durationMinutes: 60 };
+  const withLink = (isActive: boolean, error: { message: string } | null = null) => {
+    const { client, calls } = admin({ error: null });
+    const rpc = jest.fn(async () => ({ data: error ? null : isActive, error }));
+    return { client: { ...(client as object), rpc } as never, calls, rpc };
+  };
+
+  it('moves the lesson of an active collaboration', async () => {
+    const { client, calls, rpc } = withLink(true);
+    expect(await applyLessonChange(client, lesson(), moved, TEACHER)).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('teacher_teaches_student', {
+      _teacher_id: 'teacher-1',
+      _student_id: 'student-1',
+    });
+    expect(calls[0][0]).toBe('update');
+  });
+
+  it.each([
+    ['after the collaboration ended', false, null],
+    ['when the relation lookup fails', true, { message: 'timeout' }],
+  ])('keeps the lesson where it is %s', async (_case, isActive, error) => {
+    const { client, calls } = withLink(isActive, error);
+    expect(await applyLessonChange(client, lesson(), moved, TEACHER)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('does not ask about the relation when nothing moved', async () => {
+    const { client, rpc } = withLink(false);
+    const same = { startTime: '2026-12-01T18:00:00+01:00', durationMinutes: 60 };
+    expect(await applyLessonChange(client, lesson(), same, TEACHER)).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

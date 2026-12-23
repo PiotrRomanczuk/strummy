@@ -1,25 +1,27 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import {
-  MANUAL_REASON_TEXT,
-  resolveLessonStudent,
-  type CalendarAttendee,
-} from '@/lib/services/calendar-attendee';
+import { MANUAL_REASON_TEXT, type CalendarAttendee } from '@/lib/services/calendar-attendee';
+import { resolveImportStudent } from '@/lib/services/calendar-import-student';
 import { TablesInsert } from '@/types/database.types';
 import { getCalendarEventsInRangeAdmin } from '@/lib/google';
 import { eventDurationMinutes, isGuitarLesson } from '@/lib/calendar/calendar-utils';
 import { logger } from '@/lib/logger';
-import { applyLessonChange, cancelLessonsForEvents } from '@/lib/services/calendar-event-changes';
+import {
+  cancelLessonsForEvents,
+  followImportedLesson,
+} from '@/lib/services/calendar-event-changes';
 
 const LOOKBACK_DAYS = 14;
 const LOOKAHEAD_DAYS = 30;
+const IMPORTED_LESSON_COLUMNS =
+  'id, status, scheduled_at, duration_minutes, updated_at, teacher_id, student_id, deleted_at';
 
 export interface ImportEvent {
   googleEventId: string;
   title: string;
   notes?: string;
   startTime: string;
-  /** Everyone on the event; resolveLessonStudent picks the student. */
+  /** Everyone on the event; resolveImportStudent picks the student. */
   attendees: CalendarAttendee[];
   /** Event length; null when it is not a plausible lesson length. */
   durationMinutes?: number | null;
@@ -31,46 +33,46 @@ export interface ImportEvent {
 /** `success` = a new lesson; `updated` = an imported lesson followed its moved event. */
 type ImportResult = { eventId: string; success: boolean; updated?: boolean; error?: string };
 type Admin = ReturnType<typeof createAdminClient>;
+/** Whose calendar this is; `isAdmin` unset = not an admin (fails closed). */
+type SyncTeacher = { profileId: string; email: string; isAdmin?: boolean | null };
 
 async function importEvent(
   supabase: Admin,
-  teacher: { profileId: string; email: string },
+  syncTeacher: SyncTeacher,
   event: ImportEvent
 ): Promise<ImportResult> {
+  const teacher = { ...syncTeacher, isAdmin: syncTeacher.isAdmin === true };
   const eventId = event.googleEventId;
   const { data: existing } = await supabase
     .from('lessons')
-    .select('id, status, scheduled_at, duration_minutes, updated_at, teacher_id, deleted_at')
+    .select(IMPORTED_LESSON_COLUMNS)
     .eq('google_event_id', eventId)
     .single();
   if (existing) {
-    // google_event_id is unique, so this is the event's only lesson; it
-    // follows the event only while it is this teacher's and not deleted.
-    const isFollowing = existing.teacher_id === teacher.profileId && existing.deleted_at === null;
-    const updated =
-      isFollowing &&
-      (await applyLessonChange(supabase, existing, {
-        startTime: event.startTime,
-        durationMinutes: event.durationMinutes ?? null,
-        updatedAt: event.updatedAt,
-      }));
+    const state = {
+      startTime: event.startTime,
+      durationMinutes: event.durationMinutes ?? null,
+      updatedAt: event.updatedAt,
+    };
+    const updated = await followImportedLesson(supabase, existing, state, teacher);
     return { eventId, success: false, updated, error: 'Already imported' };
   }
 
-  let studentId = event.manualStudentId;
-  if (!studentId) {
-    const match = await resolveLessonStudent(event.attendees, teacher.email, supabase);
-    if (!match.ok) {
-      logger.info('[WebhookSync] Event left for the teacher to assign', {
-        eventId,
-        reason: match.reason,
-        error: match.error,
-      });
-      return { eventId, success: false, error: MANUAL_REASON_TEXT[match.reason] };
-    }
-    studentId = match.studentId;
+  const match = await resolveImportStudent(
+    supabase,
+    teacher,
+    event.attendees,
+    event.manualStudentId
+  );
+  if (!match.ok) {
+    logger.info('[WebhookSync] Event left for the teacher to assign', {
+      eventId,
+      reason: match.reason,
+      error: match.error,
+    });
+    return { eventId, success: false, error: MANUAL_REASON_TEXT[match.reason] };
   }
-
+  const { studentId } = match;
   const lessonData: TablesInsert<'lessons'> = {
     student_id: studentId,
     teacher_id: teacher.profileId,
@@ -100,10 +102,7 @@ async function importEvent(
  * insert fail its foreign key. `teacher.email` keeps the teacher out of the
  * attendee match.
  */
-export async function syncGoogleEventsForUser(
-  teacher: { profileId: string; email: string },
-  events: ImportEvent[]
-) {
+export async function syncGoogleEventsForUser(teacher: SyncTeacher, events: ImportEvent[]) {
   const supabase = createAdminClient();
   const results: ImportResult[] = [];
   for (const event of events) {
@@ -130,7 +129,7 @@ export async function fetchAndSyncRecentEvents(userId: string) {
     // Look up teacher email to exclude from attendees
     const { data: teacherProfile } = await admin
       .from('profiles')
-      .select('id, email')
+      .select('id, email, is_admin')
       .eq('user_id', userId)
       .single();
     if (!teacherProfile) {
@@ -161,7 +160,7 @@ export async function fetchAndSyncRecentEvents(userId: string) {
     }));
 
     const result = await syncGoogleEventsForUser(
-      { profileId: teacherProfile.id, email: teacherEmail },
+      { profileId: teacherProfile.id, email: teacherEmail, isAdmin: teacherProfile.is_admin },
       importEvents
     );
     const imported = result.results.filter((r) => r.success).length;

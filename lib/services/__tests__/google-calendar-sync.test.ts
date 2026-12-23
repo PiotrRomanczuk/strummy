@@ -8,6 +8,11 @@ jest.mock('@/lib/google', () => ({
 
 jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() },
+  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
+}));
+// The relation check has its own tests; here every student is the teacher's.
+jest.mock('@/lib/access/teacher-student-check', () => ({
+  mayTeachStudentAs: jest.fn().mockResolvedValue(true),
 }));
 
 const mockResolveStudent = jest.fn();
