@@ -134,6 +134,33 @@ describeIfRls('lesson form actions on the real database', () => {
       expect(count).toBe(0);
     });
 
+    it('refuses an existing student with no link typed by email: no lesson, no link', async () => {
+      const student = await createRlsUser(fx.service, 'student', `lessons-unl-${Date.now()}`, {
+        is_development: false,
+      });
+      try {
+        await actAs(fx.teacherA);
+        await expect(
+          createLessonAction({
+            studentEmail: student.email.toUpperCase(),
+            scheduledAt: '2030-04-18T15:00:00.000Z',
+          })
+        ).resolves.toEqual({ error: 'You can only schedule lessons with your own students' });
+        const { count: lessons } = await fx.service
+          .from('lessons')
+          .select('id', { count: 'exact', head: true })
+          .eq('student_id', student.id);
+        expect(lessons).toBe(0);
+        const { count: links } = await fx.service
+          .from('teacher_student_links')
+          .select('id', { count: 'exact', head: true })
+          .eq('student_id', student.id);
+        expect(links).toBe(0);
+      } finally {
+        await fx.service.auth.admin.deleteUser(student.userId);
+      }
+    });
+
     it("takes a new student's email: a shadow profile linked to the teacher, and the first lesson", async () => {
       await actAs(fx.teacherA);
       const lessonId = created(

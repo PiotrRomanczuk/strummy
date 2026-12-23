@@ -9,10 +9,12 @@
  * collaboration ended, with old lessons of A's) and `untaught` (no link ever).
  * Each test writes only rows recorded here for cleanup.
  */
+import { createClient } from '@supabase/supabase-js';
 import {
   createRlsUser,
   createSignedInRlsUser,
   describeIfRls,
+  readRlsEnv,
   seedTwoTeachers,
   type SeededUser,
   type TwoTeacherFixture,
@@ -20,6 +22,14 @@ import {
 
 type Student = Omit<SeededUser, 'client'>;
 type LessonRow = Record<string, unknown>;
+
+const anonClient = () => {
+  const env = readRlsEnv();
+  if (!env) throw new Error('RLS test env not available');
+  return createClient(env.supabaseUrl, env.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+};
 
 const COLUMNS = 'teacher_id, student_id, scheduled_at, status, notes, deleted_at';
 const DELETED_AT = '2029-01-01T00:00:00+00:00';
@@ -29,7 +39,7 @@ describeIfRls('lesson edits after a collaboration ended', () => {
   const users: Student[] = [];
   const lessonIds: string[] = [];
   const tag = `end-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-  let former: Student;
+  let former: SeededUser;
   let untaught: Student;
   const ids = { old: '', deleted: '', drop: '', adminDeleted: '', active: '' };
 
@@ -69,7 +79,7 @@ describeIfRls('lesson edits after a collaboration ended', () => {
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
-    former = await createRlsUser(fx.service, 'student', `former-${tag}`);
+    former = await createSignedInRlsUser(fx.service, 'student', `former-${tag}`);
     untaught = await createRlsUser(fx.service, 'student', `untaught-${tag}`);
     users.push(former, untaught);
     // Server code (service role) starts the collaboration through the first lesson.
@@ -172,6 +182,22 @@ describeIfRls('lesson edits after a collaboration ended', () => {
       .select('id', { count: 'exact', head: true })
       .eq('student_id', studentId());
     expect(count).toBe(0);
+  });
+
+  it.each([
+    ['the student of an active lesson', () => fx.studentA1.client, () => ids.active],
+    ['the former student', () => former.client, () => ids.old],
+    ['an anonymous visitor', () => anonClient(), () => ids.active],
+  ])('%s cannot update a lesson; the row stays as it was', async (_who, client, id) => {
+    const before = await readLesson(id());
+    const { data, error } = await client()
+      .from('lessons')
+      .update({ notes: 'nie moje', status: 'CANCELLED' })
+      .eq('id', id())
+      .select('id');
+    // Refused or filtered out by RLS: either way no row comes back changed.
+    expect(error === null ? data : []).toEqual([]);
+    expect(await readLesson(id())).toEqual(before);
   });
 
   it('an admin restores a lesson of an ended collaboration, and the link stays ended', async () => {
