@@ -1602,6 +1602,7 @@
     "detailBreadcrumbStudents": "Uczniowie",
     "detailBreadcrumbAria": "Okruszki",
     "detailMoreLabel": "Więcej",
+    "detailAnonymizedInfo": "Ten profil został zanonimizowany. Lekcje i rozliczenia zostają, dane osobowe usunięto.",
     "detailShadowInfo": "{name} nie ma jeszcze konta. Po zaproszeniu ustawi hasło i zobaczy swoje lekcje.",
     "detailDeleteProfileLabel": "Usuń profil",
     "detailDeleteProfileTitle": "Usunąć ten profil?",

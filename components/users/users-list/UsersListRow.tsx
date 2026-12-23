@@ -51,7 +51,7 @@ const AccountBadge = ({ state }: { state: AccountState }) => {
 
 const PersonCell = ({ row: r, name }: { row: UserListRow; name: string }) => (
   <DataListTitle>
-    <span className="flex min-w-0 items-center gap-3 not-italic">
+    <span className="flex min-w-0 items-center gap-3 not-italic max-md:whitespace-normal">
       <span
         aria-hidden="true"
         className={cn(
@@ -62,8 +62,9 @@ const PersonCell = ({ row: r, name }: { row: UserListRow; name: string }) => (
         {initialsFor(r.fullName, r.email)}
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-2 text-[13.5px] font-medium">
-          <span className="truncate">{name}</span>
+        {/* On a phone the badge and the action share the line: the name wraps instead of being cut to a few letters. */}
+        <span className="flex items-center gap-2 text-[13.5px] font-medium max-md:flex-wrap max-md:gap-y-1">
+          <span className="max-md:[overflow-wrap:anywhere] md:truncate">{name}</span>
           {r.isShadow && <ShadowBadge />}
         </span>
         <span className="block truncate font-mono text-[11px] text-[var(--ink-4)] max-md:hidden">

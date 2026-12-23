@@ -37,6 +37,8 @@ type Props = {
   parent: StudentParent | null;
   /** Teacher's "Goals / notes" from the student form (#3744). */
   privateNote?: string | null;
+  /** Anonymised profile: no "schedule", no parent card, no teacher assignment. */
+  isAnonymized?: boolean;
 };
 
 /**
@@ -57,6 +59,7 @@ export const StudentDetailOverview = ({
   collaborations = null,
   parent,
   privateNote = null,
+  isAnonymized = false,
 }: Props) => {
   const hasLessons = isModuleEnabled('lessons');
   const hasPracticeData = isModuleEnabled('practice');
@@ -82,21 +85,27 @@ export const StudentDetailOverview = ({
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-4">
-        {hasLessons && (
+        {hasLessons && !isAnonymized && (
           <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
         )}
         <TeacherNoteCard lessons={hasLessons ? lessons : []} goals={privateNote} />
         {canEdit && hasFeatures && (
           <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
         )}
-        {((canEdit && parent) || canEndCollaboration) && (
+        {((canEdit && parent && !isAnonymized) || canEndCollaboration) && (
           <OvCard className="divide-y divide-[var(--rule-2)]">
-            {canEdit && parent && <StudentParentCard studentId={studentId} parent={parent} />}
+            {canEdit && parent && !isAnonymized && (
+              <StudentParentCard studentId={studentId} parent={parent} />
+            )}
             {canEndCollaboration && <StudentCollaborationCard studentId={studentId} />}
           </OvCard>
         )}
         {collaborations && (
-          <StudentCollaborationAdmin studentId={studentId} collaborations={collaborations} />
+          <StudentCollaborationAdmin
+            studentId={studentId}
+            collaborations={collaborations}
+            canAssign={!isAnonymized}
+          />
         )}
       </div>
     </div>

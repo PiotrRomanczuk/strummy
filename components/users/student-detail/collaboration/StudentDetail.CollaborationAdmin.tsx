@@ -26,7 +26,12 @@ const Feedback = ({ feedback }: { feedback: CollaborationFeedback }) => {
   );
 };
 
-type Props = { studentId: string; collaborations: StudentCollaborations };
+type Props = {
+  studentId: string;
+  collaborations: StudentCollaborations;
+  /** False for an anonymised profile: it takes no new teacher. */
+  canAssign?: boolean;
+};
 
 /**
  * Admin only (OpenProject #4087, #4091): who teaches this student, now and
@@ -34,7 +39,11 @@ type Props = { studentId: string; collaborations: StudentCollaborations };
  * teacher's collaboration. A teacher never gets this card: the page loads its
  * data for admins only.
  */
-export const StudentCollaborationAdmin = ({ studentId, collaborations }: Props) => {
+export const StudentCollaborationAdmin = ({
+  studentId,
+  collaborations,
+  canAssign = true,
+}: Props) => {
   const t = useTranslations('Users');
   const { isPending, feedback, assign, end } = useCollaborationAdmin(studentId);
   const { links, teachers, loadFailed } = collaborations;
@@ -58,11 +67,13 @@ export const StudentCollaborationAdmin = ({ studentId, collaborations }: Props) 
       {links.map((link) => (
         <CollaborationLinkRow key={link.id} link={link} isPending={isPending} onEnd={end} />
       ))}
-      <AssignTeacherRow
-        teachers={teachers.filter((teacher) => !activeIds.has(teacher.id))}
-        isPending={isPending}
-        onAssign={assign}
-      />
+      {canAssign && (
+        <AssignTeacherRow
+          teachers={teachers.filter((teacher) => !activeIds.has(teacher.id))}
+          isPending={isPending}
+          onAssign={assign}
+        />
+      )}
       {feedback && <Feedback feedback={feedback} />}
     </OvCard>
   );

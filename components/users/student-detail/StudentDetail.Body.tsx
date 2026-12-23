@@ -74,6 +74,8 @@ type Props = {
   privateNote?: string | null;
   /** Staff only: the linked parent, or what the intake form knows about one. */
   parent?: StudentParent | null;
+  /** Anonymised profile: no scheduling, parent or teacher assignment. */
+  isAnonymized?: boolean;
 };
 
 /**
@@ -99,6 +101,7 @@ export const StudentDetailBody = ({
   canEndCollaboration = false,
   collaborations = null,
   privateNote = null,
+  isAnonymized = false,
 }: Props) => {
   const t = useTranslations('Users');
   const tabDefs = visibleTabs(Boolean(billing));
@@ -132,6 +135,7 @@ export const StudentDetailBody = ({
           collaborations={collaborations}
           privateNote={privateNote}
           parent={parent}
+          isAnonymized={isAnonymized}
         />
       )}
 

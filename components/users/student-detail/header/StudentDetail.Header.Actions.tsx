@@ -20,6 +20,8 @@ type Props = {
   canEditProfile?: boolean;
   /** Admin: the sign-in account page. */
   canSeeAccount?: boolean;
+  /** Anonymised profile: nothing to invite or schedule. */
+  isAnonymized?: boolean;
 };
 
 /**
@@ -33,10 +35,12 @@ export const HeaderActions = async ({
   canEdit = false,
   canEditProfile = false,
   canSeeAccount = false,
+  isAnonymized = false,
 }: Props) => {
   if (!canEdit) return null;
   const t = await getTranslations('Users');
-  const canResend = !profile.isShadow && !profile.hasSignedIn && Boolean(profile.email);
+  const canResend =
+    !isAnonymized && !profile.isShadow && !profile.hasSignedIn && Boolean(profile.email);
 
   return (
     // On a phone the buttons keep their text (`min-w-fit`) and wrap onto the next
@@ -62,7 +66,7 @@ export const HeaderActions = async ({
           </a>
         </Button>
       )}
-      {profile.isShadow ? (
+      {isAnonymized ? null : profile.isShadow ? (
         <InviteShadowButton userId={profile.id} defaultEmail={profile.inviteEmail} />
       ) : !isModuleEnabled('lessons') ? null : (
         // Carry the student through so the teacher isn't asked to re-pick the

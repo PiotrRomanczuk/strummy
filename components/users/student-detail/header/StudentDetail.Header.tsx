@@ -8,7 +8,11 @@ import type { StudentHealth } from '@/lib/services/student-health.helpers';
 import { StudentAttentionBanner } from '../StudentDetail.About';
 import { HeaderActions } from './StudentDetail.Header.Actions';
 import { StudentHeaderBreadcrumb, StudentHeaderIdentity } from './StudentDetail.Header.Identity';
-import { StudentHeaderShadowInfo } from './StudentDetail.Header.ShadowInfo';
+import { isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
+import {
+  StudentHeaderAnonymizedInfo,
+  StudentHeaderShadowInfo,
+} from './StudentDetail.Header.ShadowInfo';
 import { StudentHeaderTiles, type StudentHeaderStats } from './StudentDetail.Header.Tiles';
 
 export type { StudentHeaderStats };
@@ -38,6 +42,7 @@ export const StudentDetailHeader = async ({
   const name = profile.fullName ?? profile.email ?? t('detailStudentFallback');
   const hasPractice = SHOW_PRACTICE_FEATURES && isModuleEnabled('practice');
   const isAtRisk = hasPractice && health.status === 'at_risk';
+  const isAnonymized = isAnonymizedProfile(profile.id, profile.email);
 
   return (
     <div className="mb-6 flex flex-col gap-5 md:gap-6">
@@ -48,6 +53,7 @@ export const StudentDetailHeader = async ({
           preferences={preferences}
           health={hasPractice ? health : null}
           name={name}
+          isAnonymized={isAnonymized}
         />
         <HeaderActions
           profile={profile}
@@ -55,9 +61,13 @@ export const StudentDetailHeader = async ({
           canEdit={canEdit}
           canEditProfile={canEditProfile}
           canSeeAccount={canSeeAccount}
+          isAnonymized={isAnonymized}
         />
       </div>
-      {canEdit && profile.isShadow && <StudentHeaderShadowInfo profile={profile} />}
+      {canEdit && isAnonymized && <StudentHeaderAnonymizedInfo />}
+      {canEdit && profile.isShadow && !isAnonymized && (
+        <StudentHeaderShadowInfo profile={profile} />
+      )}
       {isAtRisk && <StudentAttentionBanner profile={profile} health={health} />}
       <StudentHeaderTiles stats={stats} isAtRisk={isAtRisk} />
     </div>

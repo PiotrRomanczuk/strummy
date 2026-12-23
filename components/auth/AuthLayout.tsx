@@ -63,7 +63,7 @@ function AuthLayout({
   return (
     <div className="relative flex min-h-screen w-full flex-col bg-[var(--ivory)] font-[family-name:var(--sans)] text-[var(--ink)]">
       <StaffLines />
-      <header className="relative z-10 flex items-center justify-between px-4 py-2 sm:px-8 sm:py-5">
+      <header className="relative z-10 flex flex-wrap items-center justify-between px-4 py-2 sm:flex-nowrap sm:px-8 sm:py-5">
         <Link
           href="/"
           className="flex min-h-11 items-center gap-2.5 no-underline"
@@ -76,11 +76,16 @@ function AuthLayout({
             Strummy
           </span>
         </Link>
-        {headerSlot}
+        {headerSlot && (
+          // On a phone the status takes its own line under the logo instead of overlapping it.
+          <div className="flex min-w-0 justify-center max-sm:order-last max-sm:basis-full">
+            {headerSlot}
+          </div>
+        )}
         <Link
           href={backHref}
           prefetch={backPrefetch}
-          className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"
+          className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[var(--ink-3)] no-underline hover:text-[var(--ink)]"
           data-testid="auth-back-link"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

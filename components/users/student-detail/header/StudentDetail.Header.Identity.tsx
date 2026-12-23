@@ -20,6 +20,8 @@ type Props = {
   health: StudentHealth | null;
   /** Display name, already resolved with its fallbacks. */
   name: string;
+  /** Anonymised profile: no marker address, no "unclaimed" badge. */
+  isAnonymized?: boolean;
 };
 
 const MetaItem = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
@@ -41,7 +43,13 @@ const IdentityAvatar = ({ profile, name }: { profile: StudentProfile; name: stri
 );
 
 /** Avatar in the student's colour, title, health badge, meta line and the "about" chips. */
-export const StudentHeaderIdentity = async ({ profile, preferences, health, name }: Props) => {
+export const StudentHeaderIdentity = async ({
+  profile,
+  preferences,
+  health,
+  name,
+  isAnonymized = false,
+}: Props) => {
   const [t, locale] = await Promise.all([getTranslations('Users'), getLocale()]);
   const rawLevel = profile.skillLevel ?? preferences?.skillLevel ?? null;
   const level = rawLevel ? labelFor(LEVEL_KEYS, rawLevel, t) : null;
@@ -53,7 +61,7 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
       {SHOW_PRACTICE_FEATURES && health && (
         <HealthBadge status={health.status} label={t(HEALTH_LABEL_KEY[health.status])} />
       )}
-      {profile.isShadow && <ShadowBadge />}
+      {profile.isShadow && !isAnonymized && <ShadowBadge />}
     </>
   );
   const meta = (
@@ -69,7 +77,7 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
             {t('detailSince', { date: formatDate(since, locale) })}
           </MetaItem>
         )}
-        {profile.email && (
+        {profile.email && !isAnonymized && (
           <MetaItem icon={<Mail size={14} aria-hidden="true" />}>{profile.email}</MetaItem>
         )}
         {profile.phone && (

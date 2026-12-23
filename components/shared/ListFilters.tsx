@@ -88,8 +88,11 @@ export const FilterChipRow = ({
   label,
   chips,
   align = 'start',
+  className,
 }: {
   label?: string;
+  /** Extra layout classes for the row (never colour). */
+  className?: string;
   chips: FilterChip[];
   /** `end` pushes the row to the right of the bar (used for sort). */
   align?: 'start' | 'end';
@@ -98,6 +101,7 @@ export const FilterChipRow = ({
 
   return (
     <div
+      className={className}
       style={{
         display: 'flex',
         gap: 8,
