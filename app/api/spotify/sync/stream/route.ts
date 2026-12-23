@@ -1,4 +1,5 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
+import { spotifyFillFor } from '@/lib/services/song-spotify-fill';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
@@ -156,32 +157,11 @@ async function streamSync(request: Request, userId: string) {
 
             if (match.confidence >= 85 && track) {
               // High confidence match - auto-update
-              const updateData: {
-                spotify_link_url: string;
-                duration_ms: number;
-                release_year: number | null;
-                author?: string;
-                cover_image_url?: string;
-                updated_at: string;
-              } = {
-                spotify_link_url: track.external_urls.spotify,
-                duration_ms: track.duration_ms,
-                release_year: track.album.release_date
-                  ? parseInt(track.album.release_date.split('-')[0])
-                  : null,
+              // Only the fields the song does not have yet: a sync never replaces entered data.
+              const updateData = {
+                ...spotifyFillFor(song, track),
                 updated_at: new Date().toISOString(),
               };
-
-              // Set author from Spotify artist
-              const artistName = track.artists?.[0]?.name;
-              if (artistName) {
-                updateData.author = artistName;
-              }
-
-              const imageUrl = track.album.images[0]?.url;
-              if (imageUrl) {
-                updateData.cover_image_url = imageUrl;
-              }
 
               const { error: updateError } = await supabase
                 .from('songs')

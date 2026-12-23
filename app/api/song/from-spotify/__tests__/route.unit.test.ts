@@ -6,6 +6,7 @@ import { POST } from '../route';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTrack, getAudioFeatures } from '@/lib/spotify';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 
 jest.mock('@/lib/supabase/admin');
 jest.mock('@/lib/spotify');
@@ -28,12 +29,22 @@ jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
     async (
       _req: Request,
-      _options: unknown,
+      options: { requiredRole?: string | string[] },
       handler: (authed: AuthedProfile, req: Request) => Promise<Response>
     ) => {
+      const { NextResponse } = await import('next/server');
       if (!_authedProfile) {
-        const { NextResponse } = await import('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      // Enforce the route's requiredRole the way the real wrapper does.
+      const wanted = [options.requiredRole ?? []].flat();
+      const { isAdmin, isTeacher, isStudent } = _authedProfile.roles;
+      const held = { admin: isAdmin, teacher: isTeacher, student: isStudent } as Record<
+        string,
+        boolean
+      >;
+      if (wanted.length > 0 && !wanted.some((role) => held[role])) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       return handler(_authedProfile, _req);
     }
@@ -177,7 +188,18 @@ describe('POST /api/song/from-spotify', () => {
 
       expect(res.status).toBe(403);
       const body = await res.json();
-      expect(body.error).toContain('Only teachers and admins');
+      expect(body.error).toBe('Forbidden');
+    });
+
+    it('declares admin-or-teacher and the API-key opt-in to the wrapper', async () => {
+      mockAuthAs(null);
+      await POST(makeRequest({ spotify_url: SPOTIFY_URL }));
+
+      expect(withApiAuth).toHaveBeenCalledWith(
+        expect.anything(),
+        { requiredRole: ['admin', 'teacher'], allowApiKey: true },
+        expect.any(Function)
+      );
     });
 
     it('allows admin users', async () => {
