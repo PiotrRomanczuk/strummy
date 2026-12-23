@@ -10,7 +10,6 @@ import { useChapterQuestion } from './useChapterQuestion';
 import type { ChapterQuestion } from './theory-questions.types';
 
 interface ChapterQuestionsProps {
-  courseId: string;
   lessonId: string;
   /** The student's own questions under this chapter, oldest first. */
   questions: ChapterQuestion[];
@@ -21,9 +20,9 @@ interface ChapterQuestionsProps {
  * questions with the teacher's answers, and a field to ask the next one. Only
  * the student and the course author see the thread.
  */
-export function ChapterQuestions({ courseId, lessonId, questions }: ChapterQuestionsProps) {
+export function ChapterQuestions({ lessonId, questions }: ChapterQuestionsProps) {
   const t = useTranslations('Theory');
-  const q = useChapterQuestion(courseId, lessonId);
+  const q = useChapterQuestion(lessonId);
   const fieldId = `question-${lessonId}`;
 
   return (

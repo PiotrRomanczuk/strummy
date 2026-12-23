@@ -18,7 +18,7 @@ interface CourseQuestionsItemProps {
 export function CourseQuestionsItem({ courseId, question }: CourseQuestionsItemProps) {
   const t = useTranslations('Theory');
   const format = useFormatter();
-  const a = useQuestionAnswer(courseId, question.id, question.answer);
+  const a = useQuestionAnswer(question.id, question.answer);
   const student = question.studentName ?? t('courseQuestionsUnknownStudent');
 
   return (

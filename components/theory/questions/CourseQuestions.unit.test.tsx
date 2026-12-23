@@ -71,7 +71,7 @@ describe('CourseQuestions', () => {
     await userEvent.type(screen.getByLabelText('Odpowiedź'), 'Za gryfem.');
     await userEvent.click(screen.getByRole('button', { name: 'Odpowiedz' }));
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
-    expect(mockAnswer).toHaveBeenCalledWith('c-1', '1', 'Za gryfem.');
+    expect(mockAnswer).toHaveBeenCalledWith('1', 'Za gryfem.');
     const item = screen.getByText('Pytanie 1').closest('li') as HTMLElement;
     expect(within(item).getByRole('status')).toHaveTextContent('Odpowiedź zapisana');
   });
