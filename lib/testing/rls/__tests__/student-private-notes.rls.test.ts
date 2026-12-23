@@ -45,6 +45,10 @@ describeIfRls('student_private_notes RLS', () => {
   afterAll(async () => {
     // The parent link goes first so deleting the parent does not trip on the child.
     await fx?.service.from('profiles').update({ parent_id: null }).eq('id', fx.studentA1.id);
+    // Accounts made outside the fixture are not in cleanup(); delete them by id.
+    for (const user of [parent]) {
+      if (user) await fx?.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 

@@ -4,7 +4,14 @@ import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
+import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
+
+/** Fixed refusal texts: database messages are logged, never returned. */
+export const LESSON_NOT_YOUR_STUDENT = 'You can only schedule lessons with your own students';
+const LESSON_UPDATE_FAILED = 'Failed to update lesson';
+/** Postgres insufficient_privilege: RLS or the lesson pair guard refused the write. */
+const RLS_VIOLATION = '42501';
 
 const ALLOWED_UPDATE_FIELDS = [
   'student_id',
@@ -14,6 +21,17 @@ const ALLOWED_UPDATE_FIELDS = [
   'scheduled_at',
   'status',
 ];
+
+/** A teacher moving a lesson to a student without an active link gets 403 (migration 20261223160000). */
+function updateFailure(error: { code?: string; message: string }): {
+  status: number;
+  error: string;
+} {
+  if (error.code === 'PGRST116') return { error: 'Lesson not found', status: 404 };
+  if (error.code === RLS_VIOLATION) return { error: LESSON_NOT_YOUR_STUDENT, status: 403 };
+  logger.error('Lesson update failed', { code: error.code, error: error.message });
+  return { error: LESSON_UPDATE_FAILED, status: 500 };
+}
 
 export async function updateLessonHandler(
   supabase: SupabaseClient,
@@ -57,19 +75,11 @@ export async function updateLessonHandler(
         .eq('id', id)
         .select()
         .single();
-      if (result.error) {
-        return result.error.code === 'PGRST116'
-          ? { error: 'Lesson not found', status: 404 }
-          : { error: result.error.message, status: 500 };
-      }
+      if (result.error) return updateFailure(result.error);
       data = result.data;
     } else {
       const result = await supabase.from('lessons').select().eq('id', id).single();
-      if (result.error) {
-        return result.error.code === 'PGRST116'
-          ? { error: 'Lesson not found', status: 404 }
-          : { error: result.error.message, status: 500 };
-      }
+      if (result.error) return updateFailure(result.error);
       data = result.data;
     }
 

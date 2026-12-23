@@ -62,7 +62,8 @@ Enforced: by review; **planned gate** (admin client in a file without `server-on
 
 **13. One teacher–student relation.** "Teaches" is an active `teacher_student_links` row. Application code asks the database with the same function the policies use and does not re-implement it.
 Use: `lib/access/teacher-student-check.ts` (`teachesStudent`, over `teacher_teaches_student()`).
-Enforced: by review; RLS suites with two teachers (rule 20).
+A link is started by a teacher only for a student they create (`ensure_teacher_student_link`, the profile trigger); a student without an active link is assigned to a teacher by an admin. A teacher's lesson never creates or reopens a link: the lessons insert policy (`may_teach_student()`, `mayTeachStudentAs`) needs an active link, and moving a lesson to another student needs one for the new pair (owner decision 2026-12-23, migration `20261223160000`). Server code writing lessons with the service role checks `mayTeachStudentAs` itself, because the lesson trigger still links on its behalf.
+Enforced: by review; RLS suites with two teachers (rule 20), `lib/access/unlinked-student-assignment.rls.test.ts`.
 
 **14. Account id is not profile id.** `auth.users.id` differs from `profiles.id`; domain columns hold profile ids and are filtered by `profileId`.
 Use: `lib/auth/loadAuthedProfile.ts` (`profileId`).

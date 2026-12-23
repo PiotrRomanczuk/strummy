@@ -8,6 +8,14 @@ import { logger } from '@/lib/logger';
 import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 import type { UserProfile, SupabaseClient } from './types';
 
+type StudentFailure = Extract<Awaited<ReturnType<typeof resolveStudent>>, { ok: false }>;
+
+/** A lookup or shadow creation that failed on our side is a 500 with fixed text. */
+function resolvedStudentFailure(resolved: StudentFailure): { status: number; error: string } {
+  if (resolved.serverError) return { error: 'Failed to create the student', status: 500 };
+  return { error: resolved.error, status: resolved.ambiguous ? 409 : 400 };
+}
+
 /**
  * `actorProfileId` is the caller's profiles.id. teacher_id holds a profile id,
  * which differs from the auth id for any account created from a shadow
@@ -33,10 +41,10 @@ export async function createLessonHandler(
     // the strict UUID schema below ever sees it.
     const rawBody = (body ?? {}) as Record<string, unknown>;
     if (!rawBody.student_id && typeof rawBody.student_email === 'string') {
-      const resolved = await resolveStudent(undefined, rawBody.student_email);
-      if (!resolved.ok) {
-        return { error: resolved.error, status: resolved.ambiguous ? 409 : 400 };
-      }
+      // A teacher's new student is linked to them first: only an admin's lesson starts a link.
+      const linkTeacherId = profile.isAdmin ? undefined : actorProfileId;
+      const resolved = await resolveStudent(undefined, rawBody.student_email, linkTeacherId);
+      if (!resolved.ok) return resolvedStudentFailure(resolved);
       rawBody.student_id = resolved.studentId;
     }
 
@@ -69,6 +77,7 @@ export async function createLessonHandler(
 
       // The route writes with the service role (API keys have no session), so
       // the lessons insert policy (may_teach_student) does not run: ask it here.
+      // A teacher needs an active link; an unlinked student is assigned by an admin.
       const actor = { profileId: actorProfileId, isAdmin: profile.isAdmin };
       if (!(await mayTeachStudentAs(supabase, actor, lessonData.student_id))) {
         return { error: 'You can only create lessons for your own students', status: 403 };
@@ -78,7 +87,7 @@ export async function createLessonHandler(
     const { data, error } = await insertLessonRecord(supabase, lessonData);
     if (error) {
       logger.error('Supabase insert error:', error);
-      return { error: error.message, status: 500 };
+      return { error: 'Failed to create lesson', status: 500 };
     }
 
     if (song_ids && song_ids.length > 0) {

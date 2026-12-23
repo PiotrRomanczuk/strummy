@@ -3,7 +3,12 @@ import type { Database } from '@/types/database.types';
 import { createShadowStudent } from '@/lib/services/import-utils';
 import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { linkStudentToTeacher } from '@/lib/services/teacher-students';
-import { createShadowProfileFor, SHADOW_ADDRESS_TAKEN, SHADOW_LINK_FAILED } from './shadow-profile';
+import {
+  createShadowProfileFor,
+  linkNewShadowOrRollBack,
+  SHADOW_ADDRESS_TAKEN,
+  SHADOW_LINK_FAILED,
+} from './shadow-profile';
 
 jest.mock('server-only', () => ({}));
 jest.mock('@/lib/services/import-utils', () => ({ createShadowStudent: jest.fn() }));
@@ -130,5 +135,21 @@ describe('createShadowProfileFor', () => {
       error: rollbackError,
       profileId: 'new-1',
     });
+  });
+});
+
+describe('linkNewShadowOrRollBack', () => {
+  it('links the new profile and keeps it', async () => {
+    const { admin, from } = adminWithDelete();
+    expect(await linkNewShadowOrRollBack(admin, 'teacher-1', 'new-1')).toBe(true);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('deletes only the account-less profile it created when the link fails', async () => {
+    mockLink.mockResolvedValue({ error: { message: 'x' } });
+    const { admin, eq, is } = adminWithDelete();
+    expect(await linkNewShadowOrRollBack(admin, 'teacher-1', 'new-1')).toBe(false);
+    expect(eq).toHaveBeenCalledWith('id', 'new-1');
+    expect(is).toHaveBeenCalledWith('user_id', null);
   });
 });

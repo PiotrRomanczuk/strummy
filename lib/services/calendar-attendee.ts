@@ -34,6 +34,7 @@ export type ManualReason =
   | 'parent_with_several_children'
   | 'several_unknown'
   | 'not_a_student'
+  | 'not_your_student'
   | 'lookup_failed';
 
 export type LessonStudent =
@@ -47,6 +48,7 @@ export const MANUAL_REASON_TEXT: Record<ManualReason, string> = {
   parent_with_several_children: 'A parent with several children attends — assign by hand',
   several_unknown: 'Several unknown attendees — assign the lesson by hand',
   not_a_student: 'The attendee is not a student or a parent',
+  not_your_student: 'The student is not yours — an admin assigns them to a teacher',
   lookup_failed: 'Could not look up the attendee',
 };
 

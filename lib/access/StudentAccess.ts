@@ -19,8 +19,8 @@ import { getTeacherStudentIds } from './teacher-student-check';
  *
  * Backed by the `teacher_students` Postgres view — a Teacher *teaches* a
  * Student iff an active `teacher_student_links` row exists between them
- * (created when the teacher adds the student or gives a first lesson, ended
- * by "End collaboration"; migration 20261203130000, CONTEXT.md: Teaches).
+ * (created when the teacher adds a new student, or by an admin; ended by
+ * "End collaboration"; migrations 20261203130000, 20261223160000, CONTEXT.md: Teaches).
  *
  * The expensive read (`teacher_students` query) is memoized per request
  * via `React.cache`, keyed by user id.
