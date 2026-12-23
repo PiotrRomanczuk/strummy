@@ -180,6 +180,30 @@ describeIfRls('song content — author or admin changes and removes', () => {
     });
   });
 
+  it('an author who no longer may attach there still removes their own file', async () => {
+    // Seeded by the service role: teacher B never taught student A1, as if the student had moved on.
+    const id = await seed('drive_files', {
+      ...fileRow(fx.teacherB.userId),
+      entity_type: 'profile',
+      entity_id: fx.studentA1.id,
+    });
+
+    const renamed = await fx.teacherB.client
+      .from('drive_files')
+      .update({ title: 'still here' })
+      .eq('id', id)
+      .select('id');
+    const removed = await fx.teacherB.client
+      .from('drive_files')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id);
+
+    expect(renamed.error?.code).toBe('42501');
+    expect(removed.error).toBeNull();
+    expect(await read('drive_files', id)).toMatchObject({ title: 'before' });
+    expect((await read('drive_files', id))?.deleted_at).not.toBeNull();
+  });
+
   describe('song_exercises and deleteSongExercise', () => {
     it('a teacher adds one signed as themselves; another teacher removes nothing', async () => {
       const { data, error } = await fx.teacherA.client

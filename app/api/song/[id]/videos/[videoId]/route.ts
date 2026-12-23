@@ -11,11 +11,12 @@ const log = createLogger('SongVideoAPI');
 
 type RouteParams = { params: Promise<{ id: string; videoId: string }> };
 
-/** Staff only (the gate also refuses a demo account); API keys stay accepted. */
-const STAFF_WITH_KEY: WithApiAuthOptions = {
-  allowApiKey: true,
-  requiredRole: ['admin', 'teacher'],
-};
+/**
+ * API keys stay accepted and the gate refuses a demo account. The role is
+ * checked in the handler, not in the gate option: these endpoints answer with
+ * an error code (`forbidden`), which the gate's own 403 does not carry.
+ */
+const WITH_KEY: WithApiAuthOptions = { allowApiKey: true };
 
 /**
  * The video's Drive file and author, read BEFORE anything is changed: RLS
@@ -38,18 +39,19 @@ async function loadVideo(songId: string, videoId: string) {
  * Update video title, order, etc. Its uploader or an admin.
  */
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  return withApiAuth(request, STAFF_WITH_KEY, async ({ user, roles }) => {
+  return withApiAuth(request, WITH_KEY, async ({ user, roles }) => {
     try {
       const { id: songId, videoId } = await params;
+      if (!roles.isAdmin && !roles.isTeacher) return productionErrorResponse('forbidden');
+
+      const body = await request.json();
+      const updates = UpdateSongVideoInputSchema.parse(body);
 
       const existing = await loadVideo(songId, videoId);
       if (!existing) return productionErrorResponse('notFound');
       if (!mayChangeAuthored(existing.uploaded_by, user.id, roles.isAdmin)) {
         return productionErrorResponse('forbidden');
       }
-
-      const body = await request.json();
-      const updates = UpdateSongVideoInputSchema.parse(body);
 
       const supabase = await createClient();
       const { data: video, error } = await supabase
@@ -85,9 +87,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
  * Delete video from DB and Google Drive. Its uploader or an admin.
  */
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
-  return withApiAuth(_request, STAFF_WITH_KEY, async ({ user, roles }) => {
+  return withApiAuth(_request, WITH_KEY, async ({ user, roles }) => {
     try {
       const { id: songId, videoId } = await params;
+      if (!roles.isAdmin && !roles.isTeacher) return productionErrorResponse('forbidden');
 
       const video = await loadVideo(songId, videoId);
       if (!video) {

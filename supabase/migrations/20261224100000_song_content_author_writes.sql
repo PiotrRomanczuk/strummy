@@ -94,6 +94,7 @@ as $$
     when 'assignment' then exists (
       select 1 from public.assignments a
        where a.id = p_entity_id
+         and a.deleted_at is null
          and public.teacher_teaches_student(public.current_profile_id(), a.student_id)
     )
     when 'profile' then public.teacher_teaches_student(public.current_profile_id(), p_entity_id)
@@ -133,7 +134,25 @@ create policy drive_files_update_staff on public.drive_files
     or (
       (select public.is_teacher())
       and uploaded_by = (select auth.uid())
-      and public.may_attach_drive_file(entity_type::text, entity_id)
+      -- Removing one's own file (deleted_at set) is always allowed: the author
+      -- may have stopped teaching the student since. A live row has to sit
+      -- where the author may attach.
+      and (deleted_at is not null or public.may_attach_drive_file(entity_type::text, entity_id))
+    )
+  );
+
+-- A file is removed by setting deleted_at, and Postgres checks an updated row
+-- against the SELECT policies too: with "deleted_at is null" as the only staff
+-- rule no one could ever remove a file (the update was refused). The author
+-- and the admin keep seeing a removed row; every reader filters deleted_at.
+drop policy if exists drive_files_select_staff on public.drive_files;
+create policy drive_files_select_staff on public.drive_files
+  for select to authenticated
+  using (
+    (select public.is_admin())
+    or (
+      (select public.is_teacher())
+      and (deleted_at is null or uploaded_by = (select auth.uid()))
     )
   );
 
