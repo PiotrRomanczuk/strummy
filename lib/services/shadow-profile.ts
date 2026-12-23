@@ -20,6 +20,24 @@ async function rollBackShadowProfile(admin: SupabaseClient<Database>, profileId:
   if (error) log.error('Could not roll back the unlinked shadow profile', { error, profileId });
 }
 
+/**
+ * Link a profile this request just created to its teacher. Without the link
+ * the teacher could not schedule, invite or see the student (a student without
+ * an active link is assigned only by an admin), and a retry would be refused as
+ * a taken address — so on failure the new profile is rolled back.
+ */
+export async function linkNewShadowOrRollBack(
+  admin: SupabaseClient<Database>,
+  teacherId: string,
+  profileId: string
+): Promise<boolean> {
+  const { error } = await linkStudentToTeacher(admin, teacherId, profileId);
+  if (!error) return true;
+  log.error('Could not link the new student to its teacher', { error });
+  await rollBackShadowProfile(admin, profileId);
+  return false;
+}
+
 /** The signed-in teacher or admin creating the profile (a PROFILE id). */
 export type ShadowCreator = { profileId: string; isTeacher: boolean };
 
@@ -48,16 +66,11 @@ export async function createShadowProfileFor(
     throw new Error(`Failed to create the student profile: ${created.error ?? 'unknown error'}`);
   }
 
-  if (creator.isTeacher) {
-    const { error } = await linkStudentToTeacher(admin, creator.profileId, created.profileId);
-    // Without the link the teacher could not invite or see the student they
-    // just created, and a retry would be refused as a taken address — so the
-    // new profile is rolled back and the creation reported as failed.
-    if (error) {
-      log.error('Could not link the new student to its teacher', { error });
-      await rollBackShadowProfile(admin, created.profileId);
-      throw new Error(SHADOW_LINK_FAILED);
-    }
+  if (
+    creator.isTeacher &&
+    !(await linkNewShadowOrRollBack(admin, creator.profileId, created.profileId))
+  ) {
+    throw new Error(SHADOW_LINK_FAILED);
   }
   return created.profileId;
 }

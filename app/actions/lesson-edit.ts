@@ -63,7 +63,9 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
     return { error: 'Teachers can only create lessons for themselves' };
   }
 
-  const resolved = await resolveStudent(values.studentId, values.studentEmail);
+  // A teacher's new student is linked to them before the lesson (an admin's lesson links itself).
+  const linkTeacherId = isAdmin ? undefined : profileId;
+  const resolved = await resolveStudent(values.studentId, values.studentEmail, linkTeacherId);
   if (!resolved.ok) return { error: resolved.error, ambiguous: resolved.ambiguous };
 
   const parsed = LessonInputSchema.safeParse({
@@ -84,10 +86,11 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
   // `insertLessonRecord` → `prepareLessonForDb` strips song_ids; songs are linked separately below.
   const { data, error } = await insertLessonRecord(supabase, parsed.data);
   if (error || !data) {
-    // The insert policy refuses a student another teacher teaches (may_teach_student).
+    // The insert policy refuses a student the teacher has no active link with
+    // (may_teach_student); such a student is assigned by an admin.
     if (error?.code === RLS_VIOLATION) return { error: NOT_YOUR_STUDENT };
     log.error('Failed to insert lesson', { error });
-    return { error: error?.message ?? 'Failed to create lesson' };
+    return { error: 'Failed to create lesson' };
   }
 
   if (values.songIds && values.songIds.length > 0) {
@@ -143,7 +146,7 @@ export async function updateLessonAction(
   if (error || !data) {
     if (error?.code === 'PGRST116') return { error: 'Lesson not found' };
     log.error('Failed to update lesson', { error });
-    return { error: error?.message ?? 'Failed to update lesson' };
+    return { error: 'Failed to update lesson' };
   }
 
   if (values.songIds) await handleLessonSongsUpdate(supabase, lessonId, values.songIds);

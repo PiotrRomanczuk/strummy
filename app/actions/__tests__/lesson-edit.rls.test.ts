@@ -134,7 +134,7 @@ describeIfRls('lesson form actions on the real database', () => {
       expect(count).toBe(0);
     });
 
-    it("takes a new student's email: a shadow profile and the first lesson", async () => {
+    it("takes a new student's email: a shadow profile linked to the teacher, and the first lesson", async () => {
       await actAs(fx.teacherA);
       const lessonId = created(
         await createLessonAction({
@@ -152,6 +152,13 @@ describeIfRls('lesson form actions on the real database', () => {
         teacher_id: fx.teacherA.id,
         student_id: shadow?.id,
       });
+      const { data: links } = await fx.service
+        .from('teacher_student_links')
+        .select('source')
+        .eq('teacher_id', fx.teacherA.id)
+        .eq('student_id', shadow?.id ?? '')
+        .is('ended_at', null);
+      expect(links).toEqual([{ source: 'created' }]);
     });
 
     it('lets an admin create a lesson on behalf of a teacher', async () => {
@@ -164,6 +171,45 @@ describeIfRls('lesson form actions on the real database', () => {
         })
       );
       expect(await lessonRow(lessonId)).toMatchObject({ teacher_id: fx.teacherA.id });
+    });
+
+    it("assigns an unlinked student to a teacher through an admin's lesson; the teacher alone could not", async () => {
+      const student = await createRlsUser(fx.service, 'student', `lessons-assign-${Date.now()}`, {
+        is_development: false,
+      });
+      try {
+        await actAs(fx.teacherA);
+        await expect(
+          createLessonAction({ studentId: student.id, scheduledAt: '2030-04-16T15:00:00.000Z' })
+        ).resolves.toEqual({ error: 'You can only schedule lessons with your own students' });
+
+        await actAs(admin);
+        created(
+          await createLessonAction({
+            studentId: student.id,
+            teacherId: fx.teacherA.id,
+            scheduledAt: '2030-04-16T15:00:00.000Z',
+          })
+        );
+        const { data: links } = await fx.service
+          .from('teacher_student_links')
+          .select('source')
+          .eq('teacher_id', fx.teacherA.id)
+          .eq('student_id', student.id)
+          .is('ended_at', null);
+        expect(links).toEqual([{ source: 'lesson' }]);
+
+        await actAs(fx.teacherA);
+        created(
+          await createLessonAction({
+            studentId: student.id,
+            scheduledAt: '2030-04-17T15:00:00.000Z',
+          })
+        );
+      } finally {
+        await fx.service.from('lessons').delete().eq('student_id', student.id);
+        await fx.service.auth.admin.deleteUser(student.userId);
+      }
     });
 
     it.each([
@@ -190,14 +236,14 @@ describeIfRls('lesson form actions on the real database', () => {
       expect(count).toBe(0);
     });
 
-    it('passes on the database refusal for a student that does not exist', async () => {
+    it('refuses a student that does not exist with fixed text', async () => {
       await actAs(fx.teacherA);
       const result = await createLessonAction({
         studentId: '00000000-0000-4000-8000-000000000000',
         title: 'RLS ghost student',
         scheduledAt: '2030-04-12T15:00:00.000Z',
       });
-      expect(result).toEqual({ error: expect.any(String) });
+      expect(result).toEqual({ error: 'You can only schedule lessons with your own students' });
       const { count } = await fx.service
         .from('lessons')
         .select('id', { count: 'exact', head: true })
@@ -268,11 +314,11 @@ describeIfRls('lesson form actions on the real database', () => {
       expect(await lessonRow(lessonId)).toMatchObject({ notes: null, status: 'SCHEDULED' });
     });
 
-    it('passes on the database refusal for a date it cannot parse', async () => {
+    it('refuses a date the database cannot parse with fixed text', async () => {
       const lessonId = await seededLesson();
       await actAs(fx.teacherA);
       const result = await updateLessonAction(lessonId, { scheduledAt: 'po południu' });
-      expect(result).toEqual({ error: expect.stringContaining('po południu') });
+      expect(result).toEqual({ error: 'Failed to update lesson' });
       expect(Date.parse((await lessonRow(lessonId)).scheduled_at as string)).toBe(
         Date.parse('2030-04-10T15:00:00Z')
       );

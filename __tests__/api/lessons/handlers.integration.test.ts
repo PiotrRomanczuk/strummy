@@ -165,7 +165,8 @@ describe('Lesson Handlers — Integration', () => {
         }
       );
 
-      expect(resolveStudent).toHaveBeenCalledWith(undefined, 'new-student@example.com');
+      // A teacher's new student is linked to the teacher before the lesson.
+      expect(resolveStudent).toHaveBeenCalledWith(undefined, 'new-student@example.com', TEACHER_ID);
       expect(result.status).toBe(201);
     });
 

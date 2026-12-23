@@ -378,7 +378,7 @@ describe('Lesson API - Main Route', () => {
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Database error');
+      expect(data.error).toBe('Failed to create lesson');
     });
 
     it('should set default status to SCHEDULED if not provided', async () => {

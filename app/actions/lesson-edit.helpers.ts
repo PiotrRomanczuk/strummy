@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createShadowStudent } from '@/lib/services/import-utils';
 import { findProfileByEmail, normalizeEmail } from '@/lib/services/profile-email-lookup';
 import { logger } from '@/lib/logger';
+import { linkNewShadowOrRollBack } from '@/lib/services/shadow-profile';
 
 export type ResolveStudentResult =
   { ok: true; studentId: string } | { ok: false; error: string; ambiguous?: boolean };
@@ -14,14 +15,18 @@ export type ResolveStudentResult =
  *   `invite_email` (a student the teacher already invited), normalised.
  *   A match that is not a student is refused rather than reused or duplicated.
  *   An unmatched email creates a shadow profile inline (`is_shadow = true`,
- *   `user_id = null`).
+ *   `user_id = null`). With `linkTeacherId` (a teacher scheduling their own
+ *   new student) the new profile is linked to that teacher first: a lesson
+ *   no longer starts a collaboration for a teacher. An admin's lesson makes
+ *   the link itself, so admins pass nothing.
  *
  * Profile match/insert run on the admin client because `insert_profile_admin_only`
  * blocks teachers from inserting profiles under RLS.
  */
 export async function resolveStudent(
   studentId: string | undefined,
-  email: string | undefined
+  email: string | undefined,
+  linkTeacherId?: string
 ): Promise<ResolveStudentResult> {
   if (studentId) return { ok: true, studentId };
 
@@ -52,7 +57,10 @@ export async function resolveStudent(
   // fallback is actually guarding against.
   const created = await createShadowStudent(normalized, firstName || 'New', rest.join(' '), admin);
   if (!created.success || !created.profileId) {
-    return { ok: false, error: created.error ?? 'Could not create student' };
+    return { ok: false, error: 'Could not create student' };
+  }
+  if (linkTeacherId && !(await linkNewShadowOrRollBack(admin, linkTeacherId, created.profileId))) {
+    return { ok: false, error: 'Could not create student' };
   }
   return { ok: true, studentId: created.profileId };
 }
