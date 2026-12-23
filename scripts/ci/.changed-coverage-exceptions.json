@@ -7,7 +7,6 @@
     "app/actions/import-csv-songs.ts": "Writes songs, lessons and repertoire on the real database: app/dashboard/users/[id]/chord-map/own-student.rls.test.tsx (80.5% lines on the dev stack, 2026-12-15); the rest is a failed song or lesson insert that a valid row cannot cause; locked in jest.config.rls.ts",
     "app/actions/lesson-edit.ts": "Server actions writing lessons; tested against the dev database only (app/actions/__tests__/lesson-edit.rls.test.ts, lib/access/lesson-access.rls.test.ts), not with a Supabase stub.",
     "app/actions/practice.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (94% lines there, #2897); the mocked unit suite covers only part of it.",
-    "lib/storage/avatar-stored.ts": "One own-row read of profiles.avatar_url; exercised under a real session in app/actions/profile-settings.rls.test.ts (no Supabase stub for a query module).",
     "app/actions/profile-settings.ts": "Database writes (saveProfile, updateLocaleAction) are covered by app/actions/profile-settings.rls.test.ts on the real stack; validation and translated messages by profile-settings.test.ts.",
     "app/actions/song-links.ts": "Tested on the real database in app/actions/song-links.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
     "app/actions/tasks.ts": "Covered 90% (lines) by app/actions/tasks.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",

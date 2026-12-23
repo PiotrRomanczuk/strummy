@@ -11,11 +11,35 @@ import { __setMockLocale } from '@/lib/testing/__mocks__/next-intl-server';
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+// The client is built but never queried here: the stored-address read is mocked below.
+// A hand-built client; `db` sets what the one write (or name read) answers.
+const db: { rows: unknown; error: unknown; stored: unknown; updates: unknown[] } = {
+  rows: [{ id: 'p1' }],
+  error: null,
+  stored: { first_name: 'Old', last_name: 'Doe' },
+  updates: [],
+};
+jest.mock('@supabase/ssr', () => ({
+  createServerClient: jest.fn(() => ({
+    from: () => {
+      const query = {
+        update: (values: unknown) => (db.updates.push(values), query),
+        select: (columns: string) =>
+          columns === 'id' ? Promise.resolve({ data: db.rows, error: db.error }) : query,
+        eq: () => query,
+        single: async () => ({ data: db.stored, error: null }),
+      };
+      return query;
+    },
+  })),
+}));
 jest.mock('@/lib/storage/avatar-stored', () => ({ storedAvatarUrl: jest.fn() }));
 
 const mockCookieSet = jest.fn();
 jest.mock('next/headers', () => ({
-  cookies: jest.fn(() => Promise.resolve({ set: mockCookieSet })),
+  cookies: jest.fn(() =>
+    Promise.resolve({ set: mockCookieSet, get: () => undefined, getAll: () => [] })
+  ),
 }));
 
 const mockRoles = getUserWithRolesSSR as jest.MockedFunction<typeof getUserWithRolesSSR>;
@@ -43,6 +67,12 @@ const form = (fullName: string) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  Object.assign(db, {
+    rows: [{ id: 'p1' }],
+    error: null,
+    stored: { first_name: 'Old', last_name: 'Doe' },
+    updates: [],
+  });
 });
 
 describe('updateProfileNameAction', () => {
@@ -56,6 +86,74 @@ describe('updateProfileNameAction', () => {
     signedIn(true);
     const result = await updateProfileNameAction({}, form('Ada Lovelace'));
     expect(result).toEqual({ error: 'This action is not available on test accounts' });
+  });
+
+  describe('the name is stored the way the self route stores it', () => {
+    const named = (fields: Record<string, string>) => {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(fields)) data.set(key, value);
+      return data;
+    };
+
+    it.each([
+      ['no name at all', {}],
+      ['a blank name', { full_name: '  ' }],
+      ['a name over 120', { full_name: 'a'.repeat(121) }],
+      [
+        'a name made of two halves over 120',
+        { first_name: 'a'.repeat(100), last_name: 'b'.repeat(100) },
+      ],
+    ])('marks the name field for %s', async (_label, fields) => {
+      signedIn();
+      const result = await updateProfileNameAction({}, named(fields));
+      expect(result.fieldErrors).toEqual({ full_name: 'Name is required' });
+    });
+
+    it('does not mark the name field for a first name over 100', async () => {
+      signedIn();
+      const result = await updateProfileNameAction(
+        {},
+        named({ full_name: 'Ada', first_name: 'a'.repeat(101) })
+      );
+      expect(result.fieldErrors).toEqual({});
+      expect(result.error).toBeTruthy();
+    });
+  });
+
+  describe('what is written', () => {
+    const save = (fields: Record<string, string>) => {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(fields)) data.set(key, value);
+      return updateProfileNameAction({}, data);
+    };
+
+    it('writes the name and phone', async () => {
+      signedIn();
+      const result = await save({ full_name: 'Ada', phone: '+48123456789' });
+      expect(result).toEqual({ saved: true });
+      expect(db.updates).toEqual([{ full_name: 'Ada', phone: '+48123456789' }]);
+    });
+
+    it('derives the name from one half and the stored other half', async () => {
+      signedIn();
+      expect(await save({ first_name: 'Ada' })).toEqual({ saved: true });
+      expect(db.updates).toEqual([{ full_name: 'Ada Doe', first_name: 'Ada' }]);
+    });
+
+    it('keeps an explicit full_name beside the halves', async () => {
+      signedIn();
+      await save({ full_name: 'Dr Ada', first_name: 'Ada', last_name: 'L' });
+      expect(db.updates).toEqual([{ full_name: 'Dr Ada', first_name: 'Ada', last_name: 'L' }]);
+    });
+
+    it.each([
+      ['a database error', { error: { message: 'x', code: '42' }, rows: null }],
+      ['no row matched', { rows: [] }],
+    ])('says the save failed on %s', async (_label, state) => {
+      signedIn();
+      Object.assign(db, state);
+      expect(await save({ full_name: 'Ada' })).toEqual({ error: 'Could not save. Try again.' });
+    });
   });
 
   it('rejects an empty name before looking at the session', async () => {
@@ -152,6 +250,14 @@ describe('updateLocaleAction', () => {
     const result = await updateLocaleAction('pl');
     expect(result).toEqual({});
     expect(mockCookieSet).toHaveBeenCalledWith('NEXT_LOCALE', 'pl', expect.any(Object));
+  });
+
+  it('persists the language of a signed-in user, and says so when nothing was saved', async () => {
+    signedIn();
+    expect(await updateLocaleAction('pl')).toEqual({});
+    expect(db.updates).toEqual([{ locale: 'pl' }]);
+    db.rows = [];
+    expect(await updateLocaleAction('pl')).toEqual({ error: 'Could not save. Try again.' });
   });
 
   it('refuses an unknown language without touching the cookie', async () => {

@@ -37,10 +37,15 @@ describeIfRls('profile settings actions on the real database', () => {
   const profileOf = async (user: Login) => {
     const { data } = await service
       .from('profiles')
-      .select('full_name, first_name, locale')
+      .select('full_name, first_name, last_name, locale')
       .eq('id', user.id)
       .single();
-    return data as { full_name: string; first_name: string | null; locale: string };
+    return data as {
+      full_name: string;
+      first_name: string | null;
+      last_name: string | null;
+      locale: string;
+    };
   };
 
   beforeAll(async () => {
@@ -75,6 +80,32 @@ describeIfRls('profile settings actions on the real database', () => {
     });
     expect(await profileOf(other)).toEqual(before);
     expect(revalidatedPaths).toContain('/dashboard/settings');
+  });
+
+  it('stores the name the way the self route does: kept as sent, or derived from the halves', async () => {
+    await actAs(owner);
+    const withName = (fields: Record<string, string>) => updateProfileNameAction({}, form(fields));
+
+    expect(await withName({ full_name: 'RLS Dr Ada', first_name: 'Ada', last_name: 'L' })).toEqual({
+      saved: true,
+    });
+    expect(await profileOf(owner)).toMatchObject({ full_name: 'RLS Dr Ada', last_name: 'L' });
+
+    expect(await withName({ first_name: 'Grace', last_name: 'Hopper' })).toEqual({ saved: true });
+    expect(await profileOf(owner)).toMatchObject({ full_name: 'Grace Hopper' });
+
+    // One half: the other is read from the stored row.
+    expect(await withName({ first_name: 'Ada' })).toEqual({ saved: true });
+    expect(await profileOf(owner)).toMatchObject({
+      full_name: 'Ada Hopper',
+      first_name: 'Ada',
+      last_name: 'Hopper',
+    });
+
+    expect(await withName({ full_name: 'a'.repeat(121) })).toMatchObject({
+      fieldErrors: { full_name: expect.any(String) },
+    });
+    expect((await profileOf(owner)).full_name).toBe('Ada Hopper');
   });
 
   describe('the picture address rule follows the upload switch', () => {
