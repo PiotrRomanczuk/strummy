@@ -62,7 +62,7 @@ const parseInvite = (email: string, fullName: string, role: string, phone?: stri
   );
 
 export async function sendUserInvite(rawUserId: string) {
-  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const currentUser = caller.user;
   const supabase = await createClient();
@@ -153,7 +153,7 @@ export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
   const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
-  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
   await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
@@ -180,7 +180,7 @@ export async function inviteUser(
   rawPhone?: string
 ) {
   const { user: currentUser } = await requireActionCaller(
-    { roles: ['admin'] },
+    { roles: ['admin'], write: true },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
   );
   const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
@@ -249,7 +249,7 @@ export async function inviteUser(
 
 export async function createShadowUser(rawEmail: string) {
   const caller = await requireActionCaller(
-    { roles: ['admin', 'teacher'] },
+    { roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: 'Unauthorized',
       forbidden: 'Unauthorized: Only teachers and admins can create shadow users',
@@ -282,7 +282,7 @@ export async function deleteUser(rawUserId: string) {
   // These only coincided for pre-rebuild accounts, so the self-deactivation
   // guard below compares the caller's own profiles.id against `userId`
   // instead of the raw auth id.
-  const caller = await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
+  const caller = await requireActionCaller({ roles: ['admin'], write: true }, ADMIN_ONLY);
   const userId = parseOrThrow(
     ProfileIdSchema,
     rawUserId,
@@ -392,7 +392,7 @@ export async function getAuthEvents(rawFilters: AuthEventFilters = {}): Promise<
 
 export async function deleteShadowUser(rawUserId: string) {
   await requireActionCaller(
-    { roles: ['admin', 'teacher'] },
+    { roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: AUTH_REQUIRED,
       forbidden: 'Unauthorized: Only admins and teachers can delete shadow profiles',

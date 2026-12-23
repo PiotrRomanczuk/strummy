@@ -1,31 +1,13 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { z } from 'zod';
+import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
-import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
+import { toProfileColumns } from '@/schemas/StudentIntakeSchema';
+import { UserEditSchema, type UserEditInput } from '@/schemas/UserEditSchema';
 import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
 import { saveWithAccountBan } from './account-ban';
 import { ownProfileRefusal } from './own-profile-guard';
-
-const UpdateUserSchema = z
-  .object({
-    full_name: z.string().optional(),
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
-    phone: z.string().max(50).optional(),
-    goals: z.string().max(5000).optional(),
-    isAdmin: z.boolean().optional(),
-    isTeacher: z.boolean().optional(),
-    isStudent: z.boolean().optional(),
-    isParent: z.boolean().optional(),
-    isActive: z.boolean().optional(),
-    parentId: z.string().uuid().nullable().optional(),
-    studentStatus: z.enum(['active', 'archived']).optional(),
-  })
-  .merge(StudentIntakeFieldsSchema);
-
-type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
 
 /**
  * Build a true PATCH update payload from a parsed user-update body.
@@ -33,7 +15,7 @@ type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
  * silently clobbering columns (notably role flags) on partial updates.
  * Always sets updated_at. See STRUM-253.
  */
-function buildUserUpdatePayload(body: UpdateUserInput): TablesUpdate<'profiles'> {
+function buildUserUpdatePayload(body: UserEditInput): TablesUpdate<'profiles'> {
   const payload: TablesUpdate<'profiles'> = {
     updated_at: new Date().toISOString(),
   };
@@ -67,7 +49,7 @@ function buildUserUpdatePayload(body: UpdateUserInput): TablesUpdate<'profiles'>
 async function teacherUpdate(
   supabase: Awaited<ReturnType<typeof createTypedClient>>,
   id: string,
-  body: UpdateUserInput
+  body: UserEditInput
 ): Promise<Response> {
   if (ADMIN_ONLY_KEYS.some((key) => body[key] !== undefined)) {
     return Response.json({ error: 'Only an admin can change this field' }, { status: 403 });
@@ -128,22 +110,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
+    const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
 
     if (!user || (!isAdmin && !isTeacher)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (isDemoMutationBlocked(isDevelopment)) {
+      return Response.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
+    }
 
     const { id } = await params;
 
-    let body: z.infer<typeof UpdateUserSchema>;
+    let body: UserEditInput;
     try {
       const text = await request.text();
       if (!text) {
         return Response.json({ error: 'Empty request body' }, { status: 400 });
       }
       const parsed = JSON.parse(text);
-      const result = UpdateUserSchema.safeParse(parsed);
+      const result = UserEditSchema.safeParse(parsed);
       if (!result.success) {
         return Response.json(
           { error: 'Invalid request body', details: result.error.issues },
@@ -212,10 +197,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { user, profileId, isAdmin } = await getUserWithRolesSSR();
+    const { user, profileId, isAdmin, isDevelopment } = await getUserWithRolesSSR();
 
     if (!user || !isAdmin) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (isDemoMutationBlocked(isDevelopment)) {
+      return Response.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
 
     const { id } = await params;

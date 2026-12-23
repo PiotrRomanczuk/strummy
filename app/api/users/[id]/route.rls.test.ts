@@ -13,6 +13,7 @@ import '@/tests/helpers/no-log-persist';
 import { randomUUID } from 'node:crypto';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import {
   actAs,
   createRlsUser,
@@ -157,5 +158,90 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
     const other = await createPerson('admin');
     expect((await put(other.id, { isAdmin: false })).status).toBe(200);
     expect(await isAdmin(other.id)).toBe(false);
+  }, 60_000);
+});
+
+// Anyone can sign in to the demo studio (#4055).
+describeIfRls('/api/users/[id] — a demo account changes nobody', () => {
+  const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const demoWrites = process.env.DEMO_WRITES_ENABLED;
+  const accountIds: string[] = [];
+  let service: SupabaseClient;
+  let demoAdmin: Person;
+  let demoTeacher: Person;
+  /** Per test: a student of the demo teacher, with an account. */
+  let target: Person;
+
+  const createPerson = async (role: 'admin' | 'teacher' | 'student') => {
+    const created = await createRlsUser(service, role, `demo-${token}`, { is_development: true });
+    accountIds.push(created.userId);
+    return created;
+  };
+  const context = () => ({ params: Promise.resolve({ id: target.id }) });
+  const put = async (body: Record<string, unknown>) =>
+    readResponse(
+      await PUT(apiRequest(`/api/users/${target.id}`, { method: 'PUT', body }), context())
+    );
+  const remove = async () =>
+    readResponse(
+      await DELETE(apiRequest(`/api/users/${target.id}`, { method: 'DELETE' }), context())
+    );
+  const snapshot = async () => {
+    const profile = await service.from('profiles').select('*').eq('id', target.id).single();
+    const account = await service.auth.admin.getUserById(target.userId);
+    if (profile.error || account.error) throw new Error('could not read the target');
+    return { profile: profile.data, account: account.data.user };
+  };
+
+  beforeAll(async () => {
+    service = createServiceClient();
+    demoAdmin = await createPerson('admin');
+    demoTeacher = await createPerson('teacher');
+  }, 60_000);
+
+  beforeEach(async () => {
+    delete process.env.DEMO_WRITES_ENABLED;
+    target = await createPerson('student');
+    await seedRow(service, 'teacher_student_links', {
+      teacher_id: demoTeacher.id,
+      student_id: target.id,
+      source: 'manual',
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    if (demoWrites === undefined) delete process.env.DEMO_WRITES_ENABLED;
+    else process.env.DEMO_WRITES_ENABLED = demoWrites;
+    if (!service) return;
+    const failed: string[] = [];
+    // The profile and its links go with the account.
+    for (const id of accountIds) {
+      const { error } = await service.auth.admin.deleteUser(id);
+      if (error) failed.push(`account ${id}: ${error.message}`);
+    }
+    if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
+  }, 60_000);
+
+  it.each<[string, () => Person, () => ReturnType<typeof put>]>([
+    ['PUT by a demo admin', () => demoAdmin, () => put({ full_name: 'Changed', isAdmin: true })],
+    ['PUT isActive:false by a demo admin', () => demoAdmin, () => put({ isActive: false })],
+    ["PUT by the student's demo teacher", () => demoTeacher, () => put({ full_name: 'Changed' })],
+    ['DELETE by a demo admin', () => demoAdmin, remove],
+  ])(
+    '%s is refused (403)',
+    async (_case, caller, call) => {
+      const before = await snapshot();
+      await actAs(caller());
+      expect(await call()).toEqual({ status: 403, json: { error: TEST_ACCOUNT_MUTATION_ERROR } });
+      expect(await snapshot()).toEqual(before);
+    },
+    60_000
+  );
+
+  it('DEMO_WRITES_ENABLED=true lets the demo teacher edit their student', async () => {
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    await actAs(demoTeacher);
+    expect((await put({ full_name: `RLS demo renamed ${token}` })).status).toBe(200);
+    expect((await snapshot()).profile.full_name).toBe(`RLS demo renamed ${token}`);
   }, 60_000);
 });

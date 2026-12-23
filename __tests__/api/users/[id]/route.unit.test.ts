@@ -322,6 +322,56 @@ describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => 
     });
   });
 
+  describe('a demo account (#4055)', () => {
+    const demoWrites = process.env.DEMO_WRITES_ENABLED;
+    const signInDemo = (roles: { isAdmin: boolean; isTeacher: boolean }) =>
+      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+        user: { id: 'demo-id' },
+        profileId: 'demo-profile-id',
+        isDevelopment: true,
+        ...roles,
+      });
+    const admin = { isAdmin: true, isTeacher: false };
+    const teacher = { isAdmin: false, isTeacher: true };
+
+    beforeEach(() => {
+      delete process.env.DEMO_WRITES_ENABLED;
+    });
+    afterEach(() => {
+      if (demoWrites === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = demoWrites;
+    });
+
+    it.each([
+      ['PUT by an admin', admin, () => put({ isActive: false })],
+      ['PUT by a teacher', teacher, () => put({ full_name: 'X' })],
+      ['PUT with a body that would not parse', admin, () => put({ studentStatus: 'bogus' })],
+      ['DELETE by an admin', admin, remove],
+    ])('%s is refused (403) before any client is made', async (_n, roles, call) => {
+      signInDemo(roles);
+      const res = await call();
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({
+        error: 'This action is not available on test accounts',
+      });
+      expect(createClient).not.toHaveBeenCalled();
+      expect(createAdminClient).not.toHaveBeenCalled();
+      expect(steps).toEqual([]);
+    });
+
+    it('may write with DEMO_WRITES_ENABLED=true', async () => {
+      process.env.DEMO_WRITES_ENABLED = 'true';
+      signInDemo(admin);
+      expect((await remove()).status).toBe(200);
+      expect(steps).toEqual(['ban', 'profile:false']);
+    });
+
+    it('without the role still gets the role refusal (401)', async () => {
+      signInDemo(teacher);
+      expect((await remove()).status).toBe(401);
+    });
+  });
+
   it('refuses DELETE to a teacher (401)', async () => {
     (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
       user: { id: 'teacher-id' },
