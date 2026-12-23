@@ -2,6 +2,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 
+type Connect = () => ReturnType<typeof createAdminClient>;
 type Account = { userId: string | null; isActive: boolean };
 type ProfileUpdate<T> = () => PromiseLike<{ data: T; error: unknown }>;
 type Failure = { data: null; error: string; status: 404 | 500 };
@@ -28,9 +29,9 @@ export const UNBAN_FAILED = fail(
  * the auth server knows only the latter. `userId` is null for a shadow
  * profile, which has no account.
  */
-async function readAccount(profileId: string): Promise<Account | Failure> {
+async function readAccount(profileId: string, connect: Connect): Promise<Account | Failure> {
   try {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await connect()
       .from('profiles')
       .select('user_id, is_active')
       .eq('id', profileId)
@@ -44,10 +45,10 @@ async function readAccount(profileId: string): Promise<Account | Failure> {
 }
 
 /** Returns whether the account is now in the wanted state. */
-async function setBan({ userId }: Account, isBanned: boolean): Promise<boolean> {
+async function setBan({ userId }: Account, isBanned: boolean, connect: Connect): Promise<boolean> {
   if (!userId) return true;
   try {
-    const { error } = await createAdminClient().auth.admin.updateUserById(userId, {
+    const { error } = await connect().auth.admin.updateUserById(userId, {
       ban_duration: isBanned ? BAN_FOREVER : 'none',
     });
     if (!error) return true;
@@ -75,13 +76,13 @@ async function runUpdate<T>(updateProfile: ProfileUpdate<T>): Promise<SaveResult
  * confirmed to be still active: a lost response does not prove that the update
  * did not happen, and an inactive person must stay banned.
  */
-async function undoBan(profileId: string): Promise<void> {
-  const now = await readAccount(profileId);
+async function undoBan(profileId: string, connect: Connect): Promise<void> {
+  const now = await readAccount(profileId, connect);
   if ('error' in now) {
     logger.error('Ban kept after a failed deactivation: profile state unknown', undefined, {
       profileId,
     });
-  } else if (now.isActive && !(await setBan(now, false))) {
+  } else if (now.isActive && !(await setBan(now, false, connect))) {
     logger.error(
       'Ban not lifted after a failed deactivation: profile active but banned',
       undefined,
@@ -106,26 +107,28 @@ async function undoBan(profileId: string): Promise<void> {
  * Two concurrent requests for the same person are not serialised.
  *
  * Uses the admin client (bans exist only there), so the caller MUST have
- * checked that the signed-in user is an admin.
+ * checked that the signed-in user is an admin. `connect` exists so a test can
+ * hand in an auth server that fails; callers leave it out.
  */
 export async function saveWithAccountBan<T>(
   profileId: string,
   isActive: boolean | undefined,
-  updateProfile: ProfileUpdate<T>
+  updateProfile: ProfileUpdate<T>,
+  connect: Connect = createAdminClient
 ): Promise<SaveResult<T>> {
   if (isActive === undefined) return runUpdate(updateProfile);
 
-  const account = await readAccount(profileId);
+  const account = await readAccount(profileId, connect);
   if ('error' in account) return account;
 
-  if (!isActive && !(await setBan(account, true))) return BAN_FAILED;
+  if (!isActive && !(await setBan(account, true, connect))) return BAN_FAILED;
 
   const result = await runUpdate(updateProfile);
   if (result.error !== null) {
-    if (!isActive) await undoBan(profileId);
+    if (!isActive) await undoBan(profileId, connect);
     return result;
   }
 
-  if (isActive && !(await setBan(account, false))) return UNBAN_FAILED;
+  if (isActive && !(await setBan(account, false, connect))) return UNBAN_FAILED;
   return result;
 }
