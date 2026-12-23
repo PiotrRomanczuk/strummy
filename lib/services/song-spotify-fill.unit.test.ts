@@ -44,7 +44,7 @@ describe('spotifyFillFor', () => {
     expect(fill.release_year).toBeUndefined();
   });
 
-  it.each([null, undefined, '', 'soon', '0000'])(
+  it.each([null, undefined, '', 'soon', '0000', '1899', '2101-01-01'])(
     'never writes a release year Spotify does not have (%p)',
     (release_date) => {
       const fill = spotifyFillFor({}, { ...track, album: { ...track.album, release_date } });
@@ -52,6 +52,15 @@ describe('spotifyFillFor', () => {
       expect('release_year' in fill).toBe(false);
     }
   );
+
+  it.each([
+    ['1900', 1900],
+    ['2100-12-31', 2100],
+  ])('accepts the edge year %s', (release_date, year) => {
+    const fill = spotifyFillFor({}, { ...track, album: { ...track.album, release_date } });
+
+    expect(fill.release_year).toBe(year);
+  });
 
   it('leaves out what the track lacks: artist, cover, length', () => {
     const bare: SpotifyTrackFields = {
