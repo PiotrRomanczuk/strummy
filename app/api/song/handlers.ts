@@ -82,7 +82,10 @@ export async function getSongsHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
   profile: { isAdmin?: boolean } | null,
-  query: SongQueryParams
+  query: SongQueryParams,
+  // Set only by a caller that reads with the service role: RLS hides drafts
+  // from a student by itself, and the in-app list must show the ones given to them.
+  opts: { publishedOnly?: boolean } = {}
 ): Promise<SongResult> {
   if (!user) {
     return { error: 'Unauthorized', status: 401 };
@@ -106,6 +109,8 @@ export async function getSongsHandler(
 
   // Filter out soft-deleted songs
   dbQuery = dbQuery.is('deleted_at', null);
+
+  if (opts.publishedOnly) dbQuery = dbQuery.eq('is_draft', false);
 
   dbQuery = applyFilters(dbQuery, { level, key, author, search, category, ids });
   dbQuery = applySortAndPagination(dbQuery, validatedSortBy, sortOrder, page, limit);

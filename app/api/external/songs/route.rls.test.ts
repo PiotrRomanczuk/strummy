@@ -42,6 +42,7 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
   const keys: Record<'admin' | 'teacher' | 'student' | 'roleless', SeededApiKey> = {} as never;
   let liveSong: string;
   let deletedSong: string;
+  let draftSong: string;
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const createdIds: string[] = [];
 
@@ -71,6 +72,8 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
     keys.roleless = await seedApiKey(fx.service, roleless.userId, `ext-songs-n-${token}`);
     liveSong = await fx.seedSong(`ext-live-${token}`);
     deletedSong = await fx.seedSong(`ext-deleted-${token}`);
+    draftSong = await fx.seedSong(`ext-draft-${token}`);
+    await updateRow(fx.service, 'songs', draftSong, { is_draft: true });
     await updateRow(fx.service, 'songs', deletedSong, { deleted_at: new Date().toISOString() });
   }, 60_000);
 
@@ -113,6 +116,13 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
         expect(titles(json)).not.toContain(deletedSong);
       }
     );
+
+    it('a student gets no drafts; staff do', async () => {
+      actAsAnonymous();
+      expect(titles((await list(keys.student.key)).json)).not.toContain(draftSong);
+      expect(titles((await list(keys.teacher.key)).json)).toContain(draftSong);
+      expect(titles((await list(keys.admin.key)).json)).toContain(draftSong);
+    });
 
     it('a cookie session reads the same list', async () => {
       await actAs(fx.studentA1);
@@ -158,6 +168,12 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
   describe('GET /api/external/songs/[id]', () => {
     const getOne = (id: string, bearer?: string) =>
       call(GET_ONE(apiRequest(`/api/external/songs/${id}`, { bearer }), one(id)));
+
+    it('a draft is not found for a student and is served to a teacher', async () => {
+      actAsAnonymous();
+      expect((await getOne(draftSong, keys.student.key)).status).toBe(404);
+      expect((await getOne(draftSong, keys.teacher.key)).status).toBe(200);
+    });
 
     it('refuses anonymous (401) and a roleless profile (403)', async () => {
       actAsAnonymous();

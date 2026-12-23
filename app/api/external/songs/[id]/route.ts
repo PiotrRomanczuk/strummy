@@ -32,9 +32,11 @@ async function handled(label: string, run: () => Promise<Response>): Promise<Res
   }
 }
 
-async function findSong(id: string, includeDeleted: boolean) {
+async function findSong(id: string, includeDeleted: boolean, includeDrafts = true) {
   let query = createAdminClient().from('songs').select('*').eq('id', id);
   if (!includeDeleted) query = query.is('deleted_at', null);
+  // Drafts are for staff (songs_select_active); the service role does not apply that policy.
+  if (!includeDrafts) query = query.eq('is_draft', false);
   return query.maybeSingle();
 }
 
@@ -42,7 +44,11 @@ async function readSong({ roles }: AuthedProfile, rawId: string): Promise<Respon
   const parsed = parseId(rawId, 'Song');
   if (!parsed.ok) return parsed.response;
 
-  const { data: song, error } = await findSong(parsed.id, roles.isAdmin);
+  const { data: song, error } = await findSong(
+    parsed.id,
+    roles.isAdmin,
+    roles.isAdmin || roles.isTeacher
+  );
   if (error) return dbErrorResponse(error, '[External API] Song GET');
   if (!song) return apiErrorResponse('Song not found', 404);
 

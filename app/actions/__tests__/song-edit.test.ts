@@ -125,6 +125,7 @@ describe('updateSongAction', () => {
 
     expect(result).toBeUndefined();
     expect(mockUpdate).toHaveBeenCalledWith({
+      is_draft: false,
       title: 'Wonderwall',
       author: 'Oasis',
       level: 'beginner',
@@ -166,6 +167,7 @@ describe('updateSongAction', () => {
     await updateSongAction(emptyState, formData);
 
     expect(mockUpdate).toHaveBeenCalledWith({
+      is_draft: false,
       title: 'Minimal',
       author: 'Anon',
       level: 'advanced',
@@ -257,6 +259,16 @@ describe('updateSongAction', () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+  it('keeps a draft a draft when the form says so, and publishes it otherwise', async () => {
+    const fields = { id: SONG_ID, title: 'Song', author: 'Author', level: 'beginner', key: 'Am' };
+
+    await updateSongAction(emptyState, buildFormData({ ...fields, is_draft: 'true' }));
+    await updateSongAction(emptyState, buildFormData({ ...fields, is_draft: 'false' }));
+
+    expect(mockUpdate.mock.calls[0][0]).toMatchObject({ is_draft: true });
+    expect(mockUpdate.mock.calls[1][0]).toMatchObject({ is_draft: false });
+  });
+
   it('reports a failed save when no row was updated (binned or unknown song)', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue(TEACHER);
     mockUpdateResult = { data: [], error: null };
