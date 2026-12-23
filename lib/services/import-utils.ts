@@ -1,8 +1,12 @@
+import { randomUUID } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 // import { TablesInsert } from '@/types/database.types'; // Types are incorrect
+
+/** What a caller is told when the insert fails; the database's own text is only logged. */
+export const SHADOW_CREATE_FAILED = 'Failed to create the student profile';
 
 /**
  * Create a shadow student profile (no auth user yet).
@@ -21,7 +25,12 @@ export async function createShadowStudent(
   // The address also goes to invite_email: the "to invite" card and
   // sendUserInvite read it there, like for Cal.com shadows (OP 1498).
   const address = normalizeEmail(email);
+  // The id is made here so the insert need not return the row: the link that
+  // lets a teacher read it is added right after (20261223150000 allows the
+  // read inside the insert only for older code).
+  const profileId = randomUUID();
   const profileData = {
+    id: profileId,
     email: address,
     invite_email: address || null,
     full_name: fullName,
@@ -32,12 +41,12 @@ export async function createShadowStudent(
     user_id: null, // Shadow profile
   };
 
-  const { data, error } = await supabase.from('profiles').insert(profileData).select('id').single();
+  const { error } = await supabase.from('profiles').insert(profileData);
 
   if (error) {
     logger.error('Error creating shadow student:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: SHADOW_CREATE_FAILED };
   }
 
-  return { success: true, profileId: data.id.toString() };
+  return { success: true, profileId };
 }

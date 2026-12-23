@@ -8,6 +8,8 @@
  * the profile trigger must link it before any lesson exists.
  */
 
+import { randomUUID } from 'node:crypto';
+
 import { RLS_EMAIL_DOMAIN, createSignedInRlsUser, describeIfRls, seedTwoTeachers } from '../index';
 import type { SeededUser, TwoTeacherFixture } from '../index';
 
@@ -37,18 +39,18 @@ describeIfRls('teacher_student_links', () => {
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     admin = await createSignedInRlsUser(fx.service, 'admin', `links-admin-${tag}`);
-    const { data, error } = await fx.teacherA.client
-      .from('profiles')
-      .insert({
-        email: `rls-links-shadow-${tag}@${RLS_EMAIL_DOMAIN}`,
-        full_name: `RLS links shadow ${tag}`,
-        is_student: true,
-        is_shadow: true,
-      })
-      .select('id')
-      .single();
-    if (error || !data) throw new Error(`shadow insert failed: ${error?.message ?? 'no row'}`);
-    shadowId = data.id;
+    // Not read back in the insert: the link that shows the row to the teacher
+    // is made by an AFTER INSERT trigger (profiles_select_staff, 20261223150000).
+    const newId = randomUUID();
+    const { error } = await fx.teacherA.client.from('profiles').insert({
+      id: newId,
+      email: `rls-links-shadow-${tag}@${RLS_EMAIL_DOMAIN}`,
+      full_name: `RLS links shadow ${tag}`,
+      is_student: true,
+      is_shadow: true,
+    });
+    if (error) throw new Error(`shadow insert failed: ${error.message}`);
+    shadowId = newId;
   }, 60_000);
 
   afterAll(async () => {
