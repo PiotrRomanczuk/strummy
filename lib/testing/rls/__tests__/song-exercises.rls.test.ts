@@ -16,7 +16,7 @@ const EXERCISE = {
   note: 'slowly',
 };
 
-describeIfRls('song_exercises RLS — staff read and write, students nothing', () => {
+describeIfRls('song_exercises RLS — staff read, the author writes, students nothing', () => {
   let fx: TwoTeacherFixture;
   let songId: string;
   let exerciseId: string;
@@ -31,7 +31,7 @@ describeIfRls('song_exercises RLS — staff read and write, students nothing', (
     await fx?.cleanup();
   });
 
-  it('a teacher saves an exercise, another teacher reads and changes it', async () => {
+  it('a teacher saves an exercise; another teacher reads it but cannot change it', async () => {
     const saved = await fx.teacherA.client
       .from('song_exercises')
       .insert({ song_id: songId, ...EXERCISE })
@@ -53,12 +53,25 @@ describeIfRls('song_exercises RLS — staff read and write, students nothing', (
       source: 'backing',
     });
 
-    const changed = await fx.teacherB.client
+    const foreign = await fx.teacherB.client
       .from('song_exercises')
       .update({ tempo_percent: 80 })
       .eq('id', exerciseId)
       .select('tempo_percent');
-    expect(changed.data).toEqual([{ tempo_percent: 80 }]);
+    expect(foreign.data ?? []).toEqual([]);
+    const kept = await fx.service
+      .from('song_exercises')
+      .select('tempo_percent, created_by')
+      .eq('id', exerciseId)
+      .single();
+    expect(kept.data).toEqual({ tempo_percent: 60, created_by: fx.teacherA.id });
+
+    const own = await fx.teacherA.client
+      .from('song_exercises')
+      .update({ tempo_percent: 80 })
+      .eq('id', exerciseId)
+      .select('tempo_percent');
+    expect(own.data).toEqual([{ tempo_percent: 80 }]);
   });
 
   it('refuses a second exercise with the same name on the same part, and values out of range', async () => {
@@ -101,8 +114,15 @@ describeIfRls('song_exercises RLS — staff read and write, students nothing', (
     expect(remove.data ?? []).toEqual([]);
   });
 
-  it('a teacher deletes the exercise', async () => {
-    const removed = await fx.teacherB.client
+  it('only the teacher who saved the exercise deletes it', async () => {
+    const foreign = await fx.teacherB.client
+      .from('song_exercises')
+      .delete()
+      .eq('id', exerciseId)
+      .select('id');
+    expect(foreign.data ?? []).toEqual([]);
+
+    const removed = await fx.teacherA.client
       .from('song_exercises')
       .delete()
       .eq('id', exerciseId)

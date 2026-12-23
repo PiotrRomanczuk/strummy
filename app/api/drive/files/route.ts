@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
-import {
-  CreateDriveFileInputSchema,
-  ListDriveFilesQuerySchema,
-} from '@/schemas/DriveFileSchema';
+import { withApiAuth, type ApiAuthed, type WithApiAuthOptions } from '@/lib/auth/withApiAuth';
+import { mayAttachToEntity } from '@/lib/access/drive-file-entity-access';
+import { CreateDriveFileInputSchema, ListDriveFilesQuerySchema } from '@/schemas/DriveFileSchema';
 import { setFilePublicReadable, getFileMetadata } from '@/lib/services/google-drive';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('DriveFilesAPI');
+
+/** Staff only; the gate also refuses a demo account on POST. */
+const STAFF: WithApiAuthOptions = { requiredRole: ['admin', 'teacher'] };
 
 /**
  * GET /api/drive/files
@@ -22,7 +20,9 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
 
     // Auth check
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -41,7 +41,9 @@ export async function GET(request: NextRequest) {
     // Build query
     let dbQuery = supabase
       .from('drive_files')
-      .select('id, uploaded_by, entity_type, entity_id, google_drive_file_id, google_drive_folder_id, file_type, filename, title, description, mime_type, file_size_bytes, metadata, visibility, display_order, created_at, updated_at, deleted_at')
+      .select(
+        'id, uploaded_by, entity_type, entity_id, google_drive_file_id, google_drive_folder_id, file_type, filename, title, description, mime_type, file_size_bytes, metadata, visibility, display_order, created_at, updated_at, deleted_at'
+      )
       .is('deleted_at', null)
       .order('display_order', { ascending: true })
       .order('created_at', { ascending: false });
@@ -63,17 +65,14 @@ export async function GET(request: NextRequest) {
     const { data: files, error } = await dbQuery;
 
     if (error) {
-      log.error('Error fetching files', { error, query });
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      log.error('Error fetching files', { code: error.code, query });
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
 
     return NextResponse.json({ files });
   } catch (error) {
     if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Invalid query parameters', details: (error as Error).message },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid query parameters' }, { status: 400 });
     }
     log.error('Unexpected error listing files', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -85,36 +84,21 @@ export async function GET(request: NextRequest) {
  * Register an uploaded file (after client-side Drive upload)
  */
 export async function POST(request: NextRequest) {
+  return withApiAuth(request, STAFF, (authed) => registerFile(authed, request));
+}
+
+async function registerFile({ user, profileId, roles }: ApiAuthed, request: NextRequest) {
   try {
-    const supabase = await createClient();
-
-    // Auth check
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Verify staff role. Matched on user_id, not id: since migration
-    // 20260727110000 the profile id is independent of the auth id, so `.eq('id',
-    // user.id)` found nothing for any account created after it and 403'd them.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin, is_teacher, is_development')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!profile?.is_admin && !profile?.is_teacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    // Demo accounts are read-only.
-    if (isDemoMutationBlocked(Boolean(profile?.is_development))) {
-      return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-    }
-
     // Validate request body
     const body = await request.json();
     const input = CreateDriveFileInputSchema.parse(body);
+
+    // A teacher attaches a file only where the student is theirs; an admin anywhere.
+    const supabase = await createClient();
+    const viewer = { profileId, isAdmin: roles.isAdmin, isTeacher: roles.isTeacher };
+    if (!(await mayAttachToEntity(supabase, viewer, input.entity_type, input.entity_id))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     // Make the file publicly readable for streaming
     try {
@@ -188,8 +172,8 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      log.error('Error saving file metadata', { error, input });
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      log.error('Error saving file metadata', { code: error.code, fileType: input.file_type });
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
 
     log.info('File registered successfully', {
@@ -201,10 +185,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ file }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: (error as Error).message },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid request data' }, { status: 400 });
     }
     log.error('Unexpected error registering file', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

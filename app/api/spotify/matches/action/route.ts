@@ -3,7 +3,7 @@ import { createTypedClient } from '@/lib/supabase/typed-server';
 import { getTrack } from '@/lib/spotify';
 import type { SpotifyApiTrack } from '@/types/spotify';
 import { z } from 'zod';
-import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import {
   songFieldsFromMatch,
@@ -17,43 +17,15 @@ const ActionSchema = z.object({
   overrideSpotifyId: z.string().optional(),
 });
 
+/** Approve or reject one pending Spotify match. Admin only. */
 export async function POST(request: Request) {
+  return withApiAuth(request, { requiredRole: 'admin' }, ({ profileId }) =>
+    runMatchAction(request, profileId)
+  );
+}
+
+async function runMatchAction(request: Request, profileId: string) {
   const supabase = await createTypedClient();
-
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  // Check permissions
-  const { data: profile } = await supabase
-    // `profiles`, not the `user_overview` view: that view selects
-    // `profiles.id AS user_id` and never exposes the auth linkage, so
-    // filtering it by an auth id matched nothing and this guard 403'd
-    // every caller, admins included.
-    .from('profiles')
-    .select('id, is_admin, is_teacher')
-    .eq('user_id', user.id)
-    .single();
-
-  if (!profile || (!profile.is_admin && !profile.is_teacher)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-
-  // Check if user is a test/development account
-  const { data: devProfile } = await supabase
-    .from('profiles')
-    .select('is_development')
-    .eq('user_id', user.id)
-    .single();
-
-  if (devProfile?.is_development) {
-    return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-  }
 
   try {
     const body = await request.json();
@@ -106,10 +78,7 @@ export async function POST(request: Request) {
 
       if (updateError) {
         logger.error('❌ Update error:', updateError);
-        return NextResponse.json(
-          { error: `Failed to update song: ${updateError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to update song' }, { status: 500 });
       }
 
       // Mark match as approved
@@ -129,7 +98,7 @@ export async function POST(request: Request) {
         .from('spotify_matches')
         .update({
           status: 'approved',
-          reviewed_by: profile.id, // FK → profiles, not the auth id (#1079)
+          reviewed_by: profileId, // FK → profiles, not the auth id (#1079)
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', matchId)
@@ -138,10 +107,7 @@ export async function POST(request: Request) {
 
       if (approveError) {
         logger.error('❌ Approve error:', approveError);
-        return NextResponse.json(
-          { error: `Failed to mark as approved: ${approveError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to mark as approved' }, { status: 500 });
       }
 
       return NextResponse.json({
@@ -149,13 +115,13 @@ export async function POST(request: Request) {
         action: 'approved',
         message: `Successfully updated "${match.songs.title}" with Spotify data`,
       });
-    } else if (action === 'reject') {
+    } else {
       // Mark match as rejected
       const { error: rejectError } = await supabase
         .from('spotify_matches')
         .update({
           status: 'rejected',
-          reviewed_by: profile.id, // FK → profiles, not the auth id (#1079)
+          reviewed_by: profileId, // FK → profiles, not the auth id (#1079)
           reviewed_at: new Date().toISOString(),
         })
         .eq('id', matchId)
@@ -164,10 +130,7 @@ export async function POST(request: Request) {
 
       if (rejectError) {
         logger.error('❌ Reject error:', rejectError);
-        return NextResponse.json(
-          { error: `Failed to mark as rejected: ${rejectError.message}` },
-          { status: 500 }
-        );
+        return NextResponse.json({ error: 'Failed to mark as rejected' }, { status: 500 });
       }
 
       return NextResponse.json({
