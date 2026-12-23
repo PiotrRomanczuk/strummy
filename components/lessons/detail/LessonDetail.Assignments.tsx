@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { DesignCard, DesignCardHeader } from '@/components/shared/DesignCard';
+import { isModuleEnabled } from '@/lib/config/modules';
 import { cn } from '@/lib/utils';
 import type { LessonAssignment } from '@/lib/services/lesson-detail-queries';
 
@@ -12,6 +13,7 @@ const ADD_LINK = 'text-[12.5px] text-[var(--gold-ink)] hover:underline max-md:py
 
 /** "+ Dodaj": new assignment for this lesson's student (desktop card and phone section). */
 export const LessonAddAssignmentLink = async ({ studentId }: { studentId?: string }) => {
+  if (!isModuleEnabled('assignments')) return null;
   const t = await getTranslations('Lessons');
   return (
     <Link

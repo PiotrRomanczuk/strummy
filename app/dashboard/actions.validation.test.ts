@@ -6,6 +6,7 @@
  * before any database client is made, so a refused value never reaches a query.
  * Only the session is faked: a signed-in admin who is also a teacher.
  */
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import {
   createShadowUser,
@@ -90,6 +91,45 @@ describe('getAuthEvents: filters', () => {
     ['an over-long search', { email: 'x'.repeat(300) }],
   ])('returns an empty list for %s', async (_case, filters) => {
     await expect(getAuthEvents(filters as AuthEventFilters)).resolves.toEqual([]);
+  });
+});
+
+// #4055. No database client is faked here, so a call that got past the gate
+// would fail with another message.
+describe('a demo account that holds every role', () => {
+  const signInDemo = async () => {
+    const caller = await getUserWithRolesSSR();
+    jest.mocked(getUserWithRolesSSR).mockResolvedValue({ ...caller, isDevelopment: true });
+  };
+  const demoWrites = process.env.DEMO_WRITES_ENABLED;
+  beforeEach(async () => {
+    delete process.env.DEMO_WRITES_ENABLED;
+    await signInDemo();
+  });
+  afterEach(() => {
+    if (demoWrites === undefined) delete process.env.DEMO_WRITES_ENABLED;
+    else process.env.DEMO_WRITES_ENABLED = demoWrites;
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['sendUserInvite', () => sendUserInvite(VALID_ID)],
+    ['inviteShadowUser', () => inviteShadowUser(VALID_ID, 'ann@example.com')],
+    ['inviteUser', () => inviteUser('ann@example.com', 'Ann', 'teacher')],
+    ['createShadowUser', () => createShadowUser('ann@example.com')],
+    ['deleteUser', () => deleteUser(VALID_ID)],
+    ['deleteShadowUser', () => deleteShadowUser(VALID_ID)],
+  ])('%s is refused', async (_action, call) => {
+    await expect(call()).rejects.toThrow(TEST_ACCOUNT_MUTATION_ERROR);
+  });
+
+  it('is refused before the arguments are read', async () => {
+    await expect(sendUserInvite('not-a-uuid')).rejects.toThrow(TEST_ACCOUNT_MUTATION_ERROR);
+    await expect(inviteUser('ann', 'Ann', 'teacher')).rejects.toThrow(TEST_ACCOUNT_MUTATION_ERROR);
+  });
+
+  it('passes the gate with DEMO_WRITES_ENABLED=true', async () => {
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    await expect(sendUserInvite('not-a-uuid')).rejects.toThrow('User not found');
   });
 });
 

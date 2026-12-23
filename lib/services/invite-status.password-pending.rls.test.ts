@@ -15,6 +15,7 @@ import {
   RLS_EMAIL_DOMAIN,
   RLS_TEST_PASSWORD,
   rlsUserMetadata,
+  seedExpectedInvitee,
   seedRow,
   seedTwoTeachers,
   type TwoTeacherFixture,
@@ -51,6 +52,7 @@ describeIfRls('an opened invite without a chosen password', () => {
   /** Invite a student of teacher A and open the link, choosing no password. */
   const openInvite = async (name: string, flag: object): Promise<Invitee> => {
     const email = `rls-invite-${name}-${tag}@${RLS_EMAIL_DOMAIN}`;
+    await seedExpectedInvitee(fx.service, email);
     const link = await fx.service.auth.admin.generateLink({
       type: 'invite',
       email,

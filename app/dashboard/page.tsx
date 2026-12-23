@@ -3,7 +3,9 @@ import '@/app/design-tokens.css';
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 
+import { hasModuleSelection } from '@/lib/config/modules';
 import { ForbiddenNotice } from '@/components/dashboard/ForbiddenNotice';
+import { ModulesHome } from '@/components/dashboard/ModulesHome';
 import { AdminDashboard } from '@/components/dashboard/admin/AdminDashboard';
 import { ParentView } from '@/components/dashboard/parent';
 import { StudentDashboard } from '@/components/dashboard/student/StudentDashboard';
@@ -190,6 +192,9 @@ export default async function DashboardPage({
       content
     );
   const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
+  if (user && hasModuleSelection()) {
+    return withNotice(<ModulesHome {...{ isAdmin, isTeacher, isStudent, isParent }} />);
+  }
   const activeView = resolveActiveView(
     typeof view === 'string' ? view : undefined,
     isAdmin,

@@ -9,7 +9,14 @@
  */
 
 import '@/tests/helpers/no-log-persist';
-import { actAs, createRlsUser, createServiceClient, describeIfRls, signInAs } from '../index';
+import {
+  actAs,
+  createRlsUser,
+  createServiceClient,
+  describeIfRls,
+  seedExpectedInvitee,
+  signInAs,
+} from '../index';
 import { readRlsEnv } from '../env';
 import type { OnboardingSavePayload, TeacherStudioData } from '@/types/onboarding';
 
@@ -173,6 +180,7 @@ describeIfRls('onboarding — roles and invite credentials on the real database'
 
       // A pending invite: made by GoTrue, never opened, so never signed in.
       const invitedEmail = `rls-onb-rpc-inv-${token}@guitarcrm.local`;
+      await seedExpectedInvitee(service, invitedEmail);
       const link = await service.auth.admin.generateLink({ type: 'invite', email: invitedEmail });
       if (link.error || !link.data.user) throw new Error(`invite failed: ${link.error?.message}`);
       userIds.push(link.data.user.id);
@@ -211,6 +219,7 @@ describeIfRls('onboarding — roles and invite credentials on the real database'
     it('ignores an opened invite until the student chooses a password', async () => {
       const teacher = await account('rpc-t2', { is_teacher: true });
       const email = `rls-onb-rpc-open-${token}@guitarcrm.local`;
+      await seedExpectedInvitee(service, email);
       const link = await service.auth.admin.generateLink({
         type: 'invite',
         email,

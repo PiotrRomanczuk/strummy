@@ -61,7 +61,7 @@ const STATS: StudentHeaderStats = {
   lessonsCompleted: 23,
 };
 
-type Role = { canEdit?: boolean; canEditProfile?: boolean };
+type Role = { canEdit?: boolean; canEditProfile?: boolean; canSeeAccount?: boolean };
 
 const renderHeader = (p: StudentProfile, role: Role = {}) =>
   render(
@@ -72,6 +72,7 @@ const renderHeader = (p: StudentProfile, role: Role = {}) =>
       stats={STATS}
       canEdit={role.canEdit}
       canEditProfile={role.canEditProfile}
+      canSeeAccount={role.canSeeAccount}
     />
   );
 
@@ -118,6 +119,19 @@ describe('StudentDetailHeader actions', () => {
     );
     expect(screen.getByRole('menuitem', { name: 'Archive' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Delete profile' })).not.toBeInTheDocument();
+  });
+
+  it('links the sign-in account for an admin only', async () => {
+    const { unmount } = await renderHeader(profile(), { canEdit: true, canSeeAccount: true });
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/student-1/account'
+    );
+    unmount();
+    await renderHeader(profile(), { canEdit: true, canEditProfile: true });
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Account' })).not.toBeInTheDocument();
   });
 
   it('gives a teacher who teaches the student Edit too (#1178)', async () => {

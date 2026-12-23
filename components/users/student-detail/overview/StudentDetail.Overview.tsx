@@ -1,10 +1,12 @@
 'use client';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isModuleEnabled } from '@/lib/config/modules';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import type { NextLesson, PracticeSessionRow } from '@/lib/services/student-health-queries';
-import type { StudentFeature } from '@/lib/config/student-features';
+import { availableStudentFeatures, type StudentFeature } from '@/lib/config/student-features';
+import { cn } from '@/lib/utils';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 
 import { StudentActivity } from '../StudentDetail.Activity';
@@ -33,7 +35,10 @@ type Props = {
   privateNote?: string | null;
 };
 
-/** "Overview" tab of design v2 1a: what is happening (left) and what to do / settings (right). */
+/**
+ * "Overview" tab of design v2 1a: what is happening (left) and what to do /
+ * settings (right). A card fed by a switched-off module is left out (#4049).
+ */
 export const StudentDetailOverview = ({
   studentId,
   lessons,
@@ -48,18 +53,37 @@ export const StudentDetailOverview = ({
   parent,
   privateNote = null,
 }: Props) => {
+  const hasLessons = isModuleEnabled('lessons');
+  const hasPracticeData = isModuleEnabled('practice');
+  const hasPractice = SHOW_PRACTICE_FEATURES && hasPracticeData;
+  const hasFeatures = availableStudentFeatures().length > 0;
+  const hasActivity = hasLessons || hasPracticeData;
   return (
-    <div className="grid grid-cols-1 items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div
+      className={cn(
+        'grid grid-cols-1 items-start gap-[18px]',
+        // Nothing to report on the left (other modules are off): one column, not an empty half.
+        hasActivity ? 'min-[900px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'max-w-[640px]'
+      )}
+    >
+      {hasActivity && (
+        <div className="flex min-w-0 flex-col gap-4">
+          {hasPractice && <StudentPracticeMinutes days={practiceHistory} isAtRisk={isAtRisk} />}
+          <StudentActivity
+            sessions={hasPracticeData ? practiceSessions : []}
+            lessons={hasLessons ? lessons : []}
+            now={now}
+          />
+        </div>
+      )}
       <div className="flex min-w-0 flex-col gap-4">
-        {SHOW_PRACTICE_FEATURES && (
-          <StudentPracticeMinutes days={practiceHistory} isAtRisk={isAtRisk} />
+        {hasLessons && (
+          <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
         )}
-        <StudentActivity sessions={practiceSessions} lessons={lessons} now={now} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
-        <TeacherNoteCard lessons={lessons} goals={privateNote} />
-        {canEdit && <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />}
+        <TeacherNoteCard lessons={hasLessons ? lessons : []} goals={privateNote} />
+        {canEdit && hasFeatures && (
+          <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
+        )}
         {((canEdit && parent) || canEndCollaboration) && (
           <OvCard className="divide-y divide-[var(--rule-2)]">
             {canEdit && parent && <StudentParentCard studentId={studentId} parent={parent} />}

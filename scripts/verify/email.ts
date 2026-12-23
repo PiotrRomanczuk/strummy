@@ -32,6 +32,9 @@ async function runLocal(reporter: Reporter, email: string): Promise<void> {
     });
 
     await reporter.step(`inviteUserByEmail(${email})`, async () => {
+      // The auth server refuses an address no profile waits for (migration 20261222210000).
+      const waiting = await admin.from('profiles').insert({ invite_email: email, is_shadow: true });
+      if (waiting.error) throw new Error(waiting.error.message);
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
       if (error) throw new Error(error.message);
       userId = data?.user?.id;

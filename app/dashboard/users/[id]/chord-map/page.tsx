@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ChordMap } from '@/components/chord-map';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 import { canReadStudent } from '@/lib/access/student-card-access';
+import { isModuleEnabled } from '@/lib/config/modules';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getChordMapCatalogue, getKnownShapes } from '@/lib/services/chord-map-queries';
 import { getStudentProfile } from '@/lib/services/student-detail-queries';
@@ -18,6 +19,8 @@ type PageProps = { params: Promise<{ id: string }> };
  * Only the student's own teacher (or an admin); any other id is a 404.
  */
 export default async function StudentChordMapPage({ params }: PageProps) {
+  // The page lives under the student, but the work belongs to another module.
+  if (!isModuleEnabled('skills')) notFound();
   const { id } = await params;
   const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
 
