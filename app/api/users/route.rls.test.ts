@@ -5,10 +5,10 @@
  * GET runs on the caller's cookie client, so RLS plus the handler's own
  * teacher filter decide what a teacher lists. POST creates a shadow student
  * with the caller's client (the DB links it to the creating teacher). PATCH
- * reads and updates on the caller's client before the admin client sends the
- * invite, so a profile another teacher owns must stop it before that point.
+ * (set a shadow's invite address) is for admins: teachers do it through the
+ * Server Action, so the gate refuses them before any lookup.
  * Real route handlers, real sessions (`actAs`); every write is read back.
- * No test here sends an invite e-mail: PATCH is only called where it must fail.
+ * No test here sends an invite e-mail: the one send is replaced by a fake.
  * POST with an address creates an account: admins only, and never for an
  * address a profile already holds or waits for.
  *
@@ -30,8 +30,15 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
-import { refuseClaimedProfile } from './create-user-guards';
+import { ADDRESS_TAKEN, refuseClaimedProfile } from './create-user-guards';
 import { GET, PATCH, POST } from './route';
+
+// The logger writes auth_events rows; a test run leaves none behind.
+jest.mock('@/lib/auth/auth-event-logger', () => ({
+  ...jest.requireActual('@/lib/auth/auth-event-logger'),
+  logShadowInviteEmailSet: jest.fn(),
+  logShadowInviteSent: jest.fn(),
+}));
 
 type UserList = { data?: { id: string }[]; error?: string };
 
@@ -54,15 +61,20 @@ describeIfRls('/api/users — gate and teacher isolation on the real database', 
         })
       )
     );
-  const setInvite = async (userId: string) =>
-    readResponse(
-      await PATCH(
-        apiRequest('/api/users', {
-          method: 'PATCH',
-          body: { userId, inviteEmail: `rls-users-${token}@${RLS_EMAIL_DOMAIN}` },
-        })
-      )
+  const freeAddress = `rls-users-${token}@${RLS_EMAIL_DOMAIN}`;
+  const setInvite = async (userId: string, inviteEmail = freeAddress) =>
+    readResponse<{ id?: string; invite_email?: string; error?: string }>(
+      await PATCH(apiRequest('/api/users', { method: 'PATCH', body: { userId, inviteEmail } }))
     );
+  const inviteEmailOf = async (id: string) => {
+    const { data, error } = await fx.service
+      .from('profiles')
+      .select('invite_email')
+      .eq('id', id)
+      .single();
+    if (error) throw new Error(error.message);
+    return data.invite_email as string | null;
+  };
   const profilesNamed = async (fullName: string) => {
     const { data } = await fx.service.from('profiles').select('id').eq('full_name', fullName);
     return (data ?? []).map((row: { id: string }) => row.id);
@@ -129,19 +141,74 @@ describeIfRls('/api/users — gate and teacher isolation on the real database', 
     });
   });
 
-  describe("PATCH — teacher A cannot touch teacher B's student", () => {
+  describe('PATCH — only an admin sets an invite address', () => {
+    let admin: Awaited<ReturnType<typeof createRlsUser>>;
+    let shadowOfA: string;
+    // The real admin client and database; only the invite e-mail (GoTrue's send) is faked.
+    let inviteUserByEmail: jest.SpyInstance;
+
+    beforeAll(async () => {
+      inviteUserByEmail = jest
+        .spyOn(Object.getPrototypeOf(fx.service.auth.admin), 'inviteUserByEmail')
+        .mockResolvedValue({ data: { user: null }, error: null });
+      admin = await createRlsUser(fx.service, 'admin', `users-patch-${token}`, {
+        is_development: false,
+      });
+      await actAs(fx.teacherA);
+      const { json } = await createShadow(`RLS users own ${token}`);
+      if (!json.id) throw new Error(`seed own shadow failed: ${json.error}`);
+      shadowOfA = json.id;
+      createdProfiles.push(shadowOfA);
+    }, 60_000);
+
+    afterAll(async () => {
+      inviteUserByEmail?.mockRestore();
+      if (!admin) return;
+      const { error } = await fx.service.auth.admin.deleteUser(admin.userId);
+      if (error) throw new Error(`delete admin: ${error.message}`);
+    });
+
+    beforeEach(() => inviteUserByEmail.mockClear());
+
+    it("refuses teacher A an address held by B's student exactly like a free one", async () => {
+      await actAs(fx.teacherA);
+      const taken = await setInvite(shadowOfA, fx.studentB1.email);
+      const free = await setInvite(shadowOfA);
+      expect(taken).toEqual(free);
+      expect(taken.status).toBe(403);
+      expect(await inviteEmailOf(shadowOfA)).toBeNull();
+      const { data: studentB1 } = await fx.service
+        .from('profiles')
+        .select('email, invite_email')
+        .eq('id', fx.studentB1.id)
+        .single();
+      expect(studentB1).toEqual({ email: fx.studentB1.email, invite_email: null });
+      expect(inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
     it("refuses teacher A on B's shadow and leaves the row unchanged", async () => {
       await actAs(fx.teacherA);
-      const { status } = await setInvite(shadowOfB);
-      // Teacher A cannot even read B's student (profiles_select_staff), so the
-      // handler stops at the lookup, long before the invite.
-      expect(status).toBe(404);
-      const { data } = await fx.service
-        .from('profiles')
-        .select('invite_email')
-        .eq('id', shadowOfB)
-        .single();
-      expect(data?.invite_email ?? null).toBeNull();
+      expect((await setInvite(shadowOfB)).status).toBe(403);
+      expect(await inviteEmailOf(shadowOfB)).toBeNull();
+    });
+
+    it("refuses an admin B's student's address with the generic answer (409)", async () => {
+      await actAs(admin);
+      const { status, json } = await setInvite(shadowOfA, fx.studentB1.email.toUpperCase());
+      expect(status).toBe(409);
+      expect(json).toEqual({ error: ADDRESS_TAKEN });
+      expect(await inviteEmailOf(shadowOfA)).toBeNull();
+      expect(inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('lets an admin set a free address and sends the invite to it (200)', async () => {
+      await actAs(admin);
+      const { status, json } = await setInvite(shadowOfA);
+      expect(status).toBe(200);
+      expect(json).toMatchObject({ id: shadowOfA, invite_email: freeAddress });
+      expect(await inviteEmailOf(shadowOfA)).toBe(freeAddress);
+      expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+      expect(inviteUserByEmail.mock.calls[0][0]).toBe(freeAddress);
     });
   });
 
@@ -225,7 +292,7 @@ describeIfRls('/api/users — gate and teacher isolation on the real database', 
         full_name: 'Taken',
       });
       expect(status).toBe(409);
-      expect(json.error).toMatch(/already waiting/);
+      expect(json.error).toBe(ADDRESS_TAKEN);
       expect(await profileOf(waitingOfA)).toEqual(before);
       expect(await accounts(address('waiting'))).toEqual([]);
     });

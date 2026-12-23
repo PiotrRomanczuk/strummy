@@ -479,6 +479,23 @@ describe('Users API - POST endpoint', () => {
     });
   });
 
+  it('answers fixed text when the shadow insert fails, not the database message', async () => {
+    const insert = mockShadowClient();
+    insert.mockResolvedValueOnce({
+      error: { code: '42501', message: 'new row violates row-level security policy' },
+    } as never);
+
+    const response = await POST(
+      new Request('http://localhost:3000/api/users', {
+        method: 'POST',
+        body: JSON.stringify({ full_name: 'Emma', isStudent: true }),
+      })
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'Could not create the student' });
+  });
+
   it('should create a shadow user when email is empty', async () => {
     mockShadowClient({
       data: {
@@ -852,24 +869,28 @@ describe('Users API - POST endpoint', () => {
   });
 });
 
-describe('Users API - PATCH: the invite address must be free', () => {
+describe('Users API - PATCH: an admin sets a free invite address', () => {
   const SHADOW_ID = '11111111-1111-4111-8111-111111111111';
   const rows = (...ids: string[]) => ({ data: ids.map((id) => ({ id })), error: null });
+  type Result = { data?: unknown; error: unknown };
+  type Mocks = { byEmail?: Result; byInvite?: Result; read?: Result; saved?: Result };
 
   /** The caller's client finds the shadow; only the admin client sees who holds the address. */
-  const mockClients = ({ byEmail = rows(), byInvite = rows() }: Record<string, unknown> = {}) => {
+  const mockClients = ({ byEmail = rows(), byInvite = rows(), read, saved }: Mocks = {}) => {
     const update = jest.fn(() => ({
       eq: () => ({
-        select: () => ({ single: () => Promise.resolve({ data: { id: SHADOW_ID }, error: null }) }),
+        select: () => ({
+          single: () => Promise.resolve(saved ?? { data: { id: SHADOW_ID }, error: null }),
+        }),
       }),
     }));
-    const sendInvite = jest.fn(() => Promise.resolve({ error: { message: 'smtp down' } }));
+    const sendInvite = jest.fn(() => Promise.resolve({ error: null as unknown }));
     (createClient as jest.Mock).mockResolvedValue({
       from: () => ({
         select: () => ({
           eq: () => ({
-            single: () =>
-              Promise.resolve({ data: { id: SHADOW_ID, is_shadow: true }, error: null }),
+            maybeSingle: () =>
+              Promise.resolve(read ?? { data: { id: SHADOW_ID, is_shadow: true }, error: null }),
           }),
         }),
         update,
@@ -890,17 +911,19 @@ describe('Users API - PATCH: the invite address must be free', () => {
     });
     return { update, sendInvite };
   };
-  const patch = () =>
-    PATCH(
+  const patch = async () => {
+    const response = await PATCH(
       new Request('http://localhost:3000/api/users', {
         method: 'PATCH',
         body: JSON.stringify({ userId: SHADOW_ID, inviteEmail: 'taken@example.com' }),
       })
     );
+    return { status: response.status, body: (await response.json()) as { error?: string } };
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockCaller.mockResolvedValue({ user: { id: 'teacher-auth-id' }, isTeacher: true });
+    mockCaller.mockResolvedValue({ user: { id: 'admin-auth-id' }, isAdmin: true });
   });
 
   it.each([
@@ -910,7 +933,10 @@ describe('Users API - PATCH: the invite address must be free', () => {
   ])('refuses an address another profile holds as its %s (409)', async (_column, held) => {
     const { update, sendInvite } = mockClients(held);
 
-    expect((await patch()).status).toBe(409);
+    expect(await patch()).toEqual({
+      status: 409,
+      body: { error: 'A profile with this address already exists' },
+    });
     expect(update).not.toHaveBeenCalled();
     expect(sendInvite).not.toHaveBeenCalled();
   });
@@ -918,10 +944,44 @@ describe('Users API - PATCH: the invite address must be free', () => {
   it('accepts the address this shadow already waits for', async () => {
     const { update, sendInvite } = mockClients({ byInvite: rows(SHADOW_ID) });
 
-    await patch();
-
+    expect((await patch()).status).toBe(200);
     expect(update).toHaveBeenCalledWith({ invite_email: 'taken@example.com' });
     expect(sendInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a teacher before any service-role lookup (403)', async () => {
+    mockCaller.mockResolvedValue({ user: { id: 'teacher-auth-id' }, isTeacher: true });
+    mockClients({ byEmail: rows('someone-else') });
+
+    expect((await patch()).status).toBe(403);
+    expect(createClient).not.toHaveBeenCalled();
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the profile read fails', { read: { data: null, error: { message: 'db: relation x' } } }, 500],
+    ['the update fails', { saved: { data: null, error: { message: 'db: relation x' } } }, 500],
+  ])('answers fixed text when %s', async (_case, failure, status) => {
+    mockClients(failure);
+
+    expect(await patch()).toEqual({ status, body: { error: 'Internal server error' } });
+  });
+
+  it('answers 404 for a profile the caller cannot find', async () => {
+    const { update } = mockClients({ read: { data: null, error: null } });
+
+    expect(await patch()).toEqual({ status: 404, body: { error: 'Profile not found' } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('answers fixed text when the invite cannot be sent, without the mail error', async () => {
+    const { sendInvite } = mockClients();
+    sendInvite.mockResolvedValueOnce({ error: { message: 'smtp down at mail.internal' } });
+
+    expect(await patch()).toEqual({
+      status: 502,
+      body: { error: 'Invite email saved but sending failed' },
+    });
   });
 });
 
@@ -943,13 +1003,16 @@ describe('Users API - the gate each method goes through', () => {
     expect(gateOptionsOf()).toEqual({ requiredRole: ['admin', 'teacher', 'student'] });
   });
 
-  it.each([
-    ['POST', POST],
-    ['PATCH', PATCH],
-  ])('%s needs admin or teacher and refuses demo accounts', async (method, handler) => {
+  it('POST needs admin or teacher and refuses demo accounts', async () => {
     mockCaller.mockResolvedValue({ user: null });
-    await handler(request(method));
+    await POST(request('POST'));
     expect(gateOptionsOf()).toEqual({ requiredRole: ['admin', 'teacher'], blockDemo: true });
+  });
+
+  it('PATCH needs admin and refuses demo accounts', async () => {
+    mockCaller.mockResolvedValue({ user: null });
+    await PATCH(request('PATCH'));
+    expect(gateOptionsOf()).toEqual({ requiredRole: ['admin'], blockDemo: true });
   });
 
   it('answers 403, not 401, to a signed-in caller without a role', async () => {

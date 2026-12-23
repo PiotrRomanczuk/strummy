@@ -6,6 +6,9 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 const refuse = (error: string, status: number) => Response.json({ error }, { status });
 
+/** The one answer to a taken address, whichever profile holds it and how. */
+export const ADDRESS_TAKEN = 'A profile with this address already exists';
+
 /** An `ilike` pattern that matches only `text` itself: `_` is common in addresses. */
 const literalPattern = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -46,13 +49,7 @@ export async function refuseTakenAddress(
     logger.error('Could not check whether the address is taken:', error);
     return refuse('Internal server error', 500);
   }
-  if (isTaken(byEmail.data)) return refuse('User with this email already exists', 409);
-  if (isTaken(byInvite.data)) {
-    return refuse(
-      'A profile with this address is already waiting — send the invite from its card',
-      409
-    );
-  }
+  if (isTaken(byEmail.data) || isTaken(byInvite.data)) return refuse(ADDRESS_TAKEN, 409);
   return null;
 }
 
@@ -74,5 +71,5 @@ export function refuseClaimedProfile(
     profileId: profile.id,
     userId,
   });
-  return refuse('A profile with this address already exists', 409);
+  return refuse(ADDRESS_TAKEN, 409);
 }
