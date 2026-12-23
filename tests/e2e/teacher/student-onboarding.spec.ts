@@ -9,7 +9,7 @@ import { adminClient, getStudentId } from '../../helpers/seed-ids';
  *
  * Tests the three UI pieces that complete the v1 onboarding workflow:
  *  A7.1 — Users list: "+ New student" button visible
- *  A7.2 — Create student form: renders, validates, submits
+ *  A7.2 — Create student form: renders, validates (submitting: F02.1 / F12.1)
  *  A7.3 — Student detail: "Import songs" link visible
  *  A7.4 — Song import page: loads, parses textarea, shows preview
  *  A7.5 — Shadow row in users list: shows "Invite →" inline button
@@ -91,33 +91,9 @@ test.describe('Student Onboarding UI', { tag: ['@admin', '@onboarding'] }, () =>
     await expect(page).toHaveURL('/dashboard/users/new');
   });
 
-  test('A7.2 create form submits and redirects to student profile', async ({ page }) => {
-    test.setTimeout(30_000);
-
-    await page.goto('/dashboard/users/new');
-    await page.waitForLoadState('networkidle');
-
-    const ts = Date.now();
-    TOKENS.push(ts);
-    // Target fields by placeholder rather than input index. The form has one
-    // "Student name" field (not first/last) and two email inputs, so nth(0)/
-    // nth(1) landed on typed inputs — hence "Malformed value" — and the bare
-    // email locator matched twice.
-    await page.getByPlaceholder('e.g. Emma Johnson').fill(`E2EFirst E2ELast${ts}`);
-    await page.getByTestId('student-email-input').fill(`e2e-shadow-${ts}@noreply-test.invalid`);
-
-    await page.getByTestId('create-student-submit').click();
-
-    // Should redirect to /dashboard/users/<uuid>
-    await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-
-    const url = new URL(page.url());
-    const createdId = url.pathname.split('/').pop() ?? '';
-    if (createdId) CREATED_IDS.push(createdId);
-
-    // Student detail page renders their name
-    await expect(page.locator(`text=E2EFirst`).first()).toBeVisible({ timeout: 10_000 });
-  });
+  // Submitting the form is not repeated here: F12.1 (teacher, asserts the
+  // teacher-student link and the list) and F02.1 (admin, with an e-mail, so the
+  // invite) in tests/flows already create a student end to end.
 
   // ── A7.3 ─────────────────────────────────────────────────────────────────
   test('A7.3 student detail page shows "Import songs" link', async ({ page }) => {

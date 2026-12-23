@@ -10,6 +10,8 @@ export const PG_CHECK_VIOLATION = '23514';
 export const PG_INSUFFICIENT_PRIVILEGE = '42501';
 export const PG_UNDEFINED_COLUMN = '42703';
 export const PG_RAISE_EXCEPTION = 'P0001';
+/** Trigger profiles_anonymized_stays_closed: an anonymised profile cannot be reopened. */
+export const PG_PROFILE_ANONYMIZED = 'AN409';
 export const PGRST_NO_ROWS = 'PGRST116';
 export const PGRST_TIMEOUT = 'PGRST301';
 /** Trigger function keep_an_active_admin: the change would leave no active admin. */
