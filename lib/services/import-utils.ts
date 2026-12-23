@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -21,7 +22,12 @@ export async function createShadowStudent(
   // The address also goes to invite_email: the "to invite" card and
   // sendUserInvite read it there, like for Cal.com shadows (OP 1498).
   const address = normalizeEmail(email);
+  // The id is made here so the insert need not return the row: the link that
+  // lets a teacher read it is added right after (20261223150000 allows the
+  // read inside the insert only for older code).
+  const profileId = randomUUID();
   const profileData = {
+    id: profileId,
     email: address,
     invite_email: address || null,
     full_name: fullName,
@@ -32,12 +38,12 @@ export async function createShadowStudent(
     user_id: null, // Shadow profile
   };
 
-  const { data, error } = await supabase.from('profiles').insert(profileData).select('id').single();
+  const { error } = await supabase.from('profiles').insert(profileData);
 
   if (error) {
     logger.error('Error creating shadow student:', error);
     return { success: false, error: error.message };
   }
 
-  return { success: true, profileId: data.id.toString() };
+  return { success: true, profileId };
 }

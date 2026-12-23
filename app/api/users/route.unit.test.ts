@@ -442,29 +442,54 @@ describe('Users API - POST endpoint', () => {
     mockCaller.mockResolvedValue(mockAdminUser);
   });
 
-  it('should create a shadow user when email is empty', async () => {
-    const mockSupabase = {
-      from: jest.fn(() => ({
-        insert: jest.fn(() => ({
-          select: jest.fn(() => ({
-            single: jest.fn(() =>
-              Promise.resolve({
-                data: {
-                  id: 'new-shadow-id',
-                  email: 'shadow_new-shadow-id@placeholder.com',
-                  full_name: 'Shadow Student',
-                  is_shadow: true,
-                  is_student: true,
-                },
-                error: null,
-              })
-            ),
-          })),
-        })),
-      })),
-    };
+  /**
+   * The caller's client: an insert that returns nothing to `.select()` from (a
+   * teacher cannot read the row yet), then the read of the new profile.
+   */
+  const mockShadowClient = (
+    read: { data: unknown; error: unknown } = {
+      data: { id: 'shadow-id', is_shadow: true },
+      error: null,
+    }
+  ) => {
+    const insert = jest.fn((_rows: Record<string, unknown>[]) => Promise.resolve({ error: null }));
+    (createClient as jest.Mock).mockResolvedValue({
+      from: () => ({
+        insert,
+        select: () => ({ eq: () => ({ single: () => Promise.resolve(read) }) }),
+      }),
+    });
+    return insert;
+  };
 
-    (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+  it('answers 201 with the new id when the created shadow cannot be read back', async () => {
+    const insert = mockShadowClient({ data: null, error: { message: 'connection reset' } });
+
+    const response = await POST(
+      new Request('http://localhost:3000/api/users', {
+        method: 'POST',
+        body: JSON.stringify({ full_name: 'Emma', isStudent: true }),
+      })
+    );
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      id: insert.mock.calls[0][0][0].id,
+      is_shadow: true,
+    });
+  });
+
+  it('should create a shadow user when email is empty', async () => {
+    mockShadowClient({
+      data: {
+        id: 'new-shadow-id',
+        email: 'shadow_new-shadow-id@placeholder.com',
+        full_name: 'Shadow Student',
+        is_shadow: true,
+        is_student: true,
+      },
+      error: null,
+    });
 
     const bodyData = JSON.stringify({
       firstName: 'Shadow',
@@ -489,17 +514,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('invites the student right away when the shadow has an invite e-mail', async () => {
-    (createClient as jest.Mock).mockResolvedValue({
-      from: jest.fn(() => ({
-        insert: jest.fn(() => ({
-          select: jest.fn(() => ({
-            single: jest.fn(() =>
-              Promise.resolve({ data: { id: 'shadow-id', is_shadow: true }, error: null })
-            ),
-          })),
-        })),
-      })),
-    });
+    mockShadowClient();
     mockSendUserInvite.mockResolvedValue({ success: true });
     const req = {
       url: 'http://localhost:3000/api/users',
@@ -522,17 +537,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('still creates the shadow when the invite fails to send', async () => {
-    (createClient as jest.Mock).mockResolvedValue({
-      from: jest.fn(() => ({
-        insert: jest.fn(() => ({
-          select: jest.fn(() => ({
-            single: jest.fn(() =>
-              Promise.resolve({ data: { id: 'shadow-id', is_shadow: true }, error: null })
-            ),
-          })),
-        })),
-      })),
-    });
+    mockShadowClient();
     mockSendUserInvite.mockRejectedValue(new Error('smtp down'));
     const req = {
       url: 'http://localhost:3000/api/users',
@@ -553,16 +558,7 @@ describe('Users API - POST endpoint', () => {
   });
 
   it('should persist student intake fields on the shadow profile', async () => {
-    const insertMock = jest.fn(() => ({
-      select: jest.fn(() => ({
-        single: jest.fn(() =>
-          Promise.resolve({ data: { id: 'shadow-id', is_shadow: true }, error: null })
-        ),
-      })),
-    }));
-    (createClient as jest.Mock).mockResolvedValue({
-      from: jest.fn(() => ({ insert: insertMock })),
-    });
+    const insertMock = mockShadowClient();
 
     const bodyData = JSON.stringify({
       email: '',
@@ -593,7 +589,7 @@ describe('Users API - POST endpoint', () => {
     const response = await POST(req);
     expect(response.status).toBe(201);
 
-    const insertedRows = insertMock.mock.calls[0][0] as Record<string, unknown>[];
+    const insertedRows = insertMock.mock.calls[0][0];
     expect(insertedRows[0]).toMatchObject({
       full_name: 'Emma Johnson',
       invite_email: 'emma@example.com',
@@ -853,6 +849,79 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(201);
     const body = await response.json();
     expect(body.linkError).toMatch(/not linked/);
+  });
+});
+
+describe('Users API - PATCH: the invite address must be free', () => {
+  const SHADOW_ID = '11111111-1111-4111-8111-111111111111';
+  const rows = (...ids: string[]) => ({ data: ids.map((id) => ({ id })), error: null });
+
+  /** The caller's client finds the shadow; only the admin client sees who holds the address. */
+  const mockClients = ({ byEmail = rows(), byInvite = rows() }: Record<string, unknown> = {}) => {
+    const update = jest.fn(() => ({
+      eq: () => ({
+        select: () => ({ single: () => Promise.resolve({ data: { id: SHADOW_ID }, error: null }) }),
+      }),
+    }));
+    const sendInvite = jest.fn(() => Promise.resolve({ error: { message: 'smtp down' } }));
+    (createClient as jest.Mock).mockResolvedValue({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            single: () =>
+              Promise.resolve({ data: { id: SHADOW_ID, is_shadow: true }, error: null }),
+          }),
+        }),
+        update,
+      }),
+    });
+    (createAdminClient as jest.Mock).mockReturnValue({
+      auth: { admin: { inviteUserByEmail: sendInvite } },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            limit: () => Promise.resolve(byEmail),
+            single: () => Promise.resolve({ data: null, error: null }),
+            maybeSingle: () => Promise.resolve({ data: null, error: null }),
+          }),
+          ilike: () => ({ limit: () => Promise.resolve(byInvite) }),
+        }),
+      }),
+    });
+    return { update, sendInvite };
+  };
+  const patch = () =>
+    PATCH(
+      new Request('http://localhost:3000/api/users', {
+        method: 'PATCH',
+        body: JSON.stringify({ userId: SHADOW_ID, inviteEmail: 'taken@example.com' }),
+      })
+    );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaller.mockResolvedValue({ user: { id: 'teacher-auth-id' }, isTeacher: true });
+  });
+
+  it.each([
+    ['e-mail', { byEmail: rows('someone-else') }],
+    ['invite address', { byInvite: rows('someone-else') }],
+    ['invite address beside this shadow', { byInvite: rows(SHADOW_ID, 'someone-else') }],
+  ])('refuses an address another profile holds as its %s (409)', async (_column, held) => {
+    const { update, sendInvite } = mockClients(held);
+
+    expect((await patch()).status).toBe(409);
+    expect(update).not.toHaveBeenCalled();
+    expect(sendInvite).not.toHaveBeenCalled();
+  });
+
+  it('accepts the address this shadow already waits for', async () => {
+    const { update, sendInvite } = mockClients({ byInvite: rows(SHADOW_ID) });
+
+    await patch();
+
+    expect(update).toHaveBeenCalledWith({ invite_email: 'taken@example.com' });
+    expect(sendInvite).toHaveBeenCalledTimes(1);
   });
 });
 

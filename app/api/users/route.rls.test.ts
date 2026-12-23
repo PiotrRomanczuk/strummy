@@ -133,10 +133,9 @@ describeIfRls('/api/users — gate and teacher isolation on the real database', 
     it("refuses teacher A on B's shadow and leaves the row unchanged", async () => {
       await actAs(fx.teacherA);
       const { status } = await setInvite(shadowOfB);
-      // The RLS update matches no row, so the handler stops before the
-      // invite (502 would mean it got that far). Today that stop is a 500;
-      // mapping it to 404/403 belongs to the error-shape work.
-      expect([403, 404, 500]).toContain(status);
+      // Teacher A cannot even read B's student (profiles_select_staff), so the
+      // handler stops at the lookup, long before the invite.
+      expect(status).toBe(404);
       const { data } = await fx.service
         .from('profiles')
         .select('invite_email')

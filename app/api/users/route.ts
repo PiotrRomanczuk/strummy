@@ -207,6 +207,18 @@ export async function POST(request: Request) {
   return withApiAuth(request, { requiredRole: ['admin', 'teacher'], blockDemo: true }, createUser);
 }
 
+/** The shadow profile just inserted, or its known fields when the read fails: an
+ * error for a student who does exist would invite a retry and a duplicate. */
+async function readNewShadow(
+  supabase: Awaited<ReturnType<typeof createTypedClient>>,
+  id: string,
+  email: string
+) {
+  const { data, error } = await supabase.from('profiles').select().eq('id', id).single();
+  if (error) logger.error('Could not read back the new shadow profile:', error);
+  return data ?? { id, email, is_shadow: true };
+}
+
 async function createUser(
   { user, profileId: callerProfileId, roles }: AuthedProfile,
   request: Request
@@ -289,25 +301,23 @@ async function createUser(
       const inviteEmailValue = inviteEmail?.trim() || null;
       const studentColumns = toProfileColumns(parsed.data);
 
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .insert([
-          {
-            id: newId,
-            email: finalEmail,
-            full_name: finalFullName || null,
-            phone: phone || null,
-            notes: notes || null,
-            is_admin: reqIsAdmin || false,
-            is_teacher: reqIsTeacher || false,
-            is_student: reqIsStudent || true,
-            is_shadow: true,
-            invite_email: inviteEmailValue,
-            ...studentColumns,
-          },
-        ])
-        .select()
-        .single();
+      // No .select() on the insert: a teacher reads a student through that link,
+      // and it does not exist yet while the insert statement returns its row.
+      const { error: profileError } = await supabase.from('profiles').insert([
+        {
+          id: newId,
+          email: finalEmail,
+          full_name: finalFullName || null,
+          phone: phone || null,
+          notes: notes || null,
+          is_admin: reqIsAdmin || false,
+          is_teacher: reqIsTeacher || false,
+          is_student: reqIsStudent || true,
+          is_shadow: true,
+          invite_email: inviteEmailValue,
+          ...studentColumns,
+        },
+      ]);
 
       if (profileError) {
         logger.error('Shadow profile insert error:', {
@@ -320,6 +330,8 @@ async function createUser(
           { status: 500 }
         );
       }
+
+      const profileData = await readNewShadow(supabase, newId, finalEmail);
 
       logShadowUserCreated(finalEmail, user.id, newId);
 
@@ -478,22 +490,13 @@ async function setShadowInviteEmail({ user }: AuthedProfile, request: Request) {
       );
     }
 
-    // Check no other profile already uses this email
-    // Two exact lookups: inside an .or() filter a `,` or `)` in the address
-    // would change which rows match.
-    const lookups = await Promise.all(
-      (['email', 'invite_email'] as const).map((column) =>
-        supabase.from('profiles').select('id').eq(column, inviteEmail).neq('id', userId).limit(1)
-      )
-    );
-    const existing = lookups.flatMap((result) => result.data ?? [])[0] ?? null;
-
-    if (existing) {
-      return Response.json(
-        { error: 'This email is already associated with another user' },
-        { status: 409 }
-      );
-    }
+    // Scope: the read above ran on the caller's client, so RLS already limited
+    // `userId` to a profile the caller may see. The admin client is needed for
+    // the address check (a teacher does not see other teachers' students) and
+    // to send the auth invite below.
+    const supabaseAdmin = createAdminClient();
+    const takenAddress = await refuseTakenAddress(supabaseAdmin, inviteEmail, userId);
+    if (takenAddress) return takenAddress;
 
     const { data: updated, error: updateError } = await supabase
       .from('profiles')
@@ -523,11 +526,8 @@ async function setShadowInviteEmail({ user }: AuthedProfile, request: Request) {
       process.env.NEXT_PUBLIC_SITE_URL ||
       'http://localhost:3000';
 
-    // Scope: the read and the update above ran on the caller's client, so RLS
-    // already limited them to a profile the caller may edit (404 / 500 return
-    // before this line otherwise). The admin client is needed only because
-    // the session client cannot send an auth invite.
-    const supabaseAdmin = createAdminClient();
+    // The update above also ran on the caller's client: a profile the caller
+    // may not edit has returned a 500 before this line.
     const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
       redirectTo: `${baseUrl}/accept-invitation`,
       data: await inviteMetadataFor(supabaseAdmin, user.id),
