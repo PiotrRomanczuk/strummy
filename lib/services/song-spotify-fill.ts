@@ -33,7 +33,8 @@ const isBlank = (value: string | null | undefined): boolean =>
 
 function releaseYear(date: string | null | undefined): number | undefined {
   const year = date ? Number.parseInt(date.split('-')[0], 10) : Number.NaN;
-  return Number.isInteger(year) && year > 0 ? year : undefined;
+  // The range songs_release_year_check accepts: a year outside it would fail the whole update.
+  return Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : undefined;
 }
 
 export function spotifyFillFor(
