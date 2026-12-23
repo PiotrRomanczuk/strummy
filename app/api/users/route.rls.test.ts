@@ -17,6 +17,8 @@
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
+import { randomUUID } from 'node:crypto';
+
 import {
   actAs,
   actAsAnonymous,
@@ -30,6 +32,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
+import { PROFILE_ANONYMIZED } from '@/lib/auth/shadow-rpc-errors';
 import { ADDRESS_TAKEN, refuseClaimedProfile } from './create-user-guards';
 import { GET, PATCH, POST } from './route';
 
@@ -198,6 +201,25 @@ describeIfRls('/api/users — gate and teacher isolation on the real database', 
       expect(status).toBe(409);
       expect(json).toEqual({ error: ADDRESS_TAKEN });
       expect(await inviteEmailOf(shadowOfA)).toBeNull();
+      expect(inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('refuses an admin an anonymised profile with fixed text and sends nothing (409)', async () => {
+      const id = randomUUID();
+      createdProfiles.push(id);
+      await seedRow(fx.service, 'profiles', {
+        id,
+        email: `deleted-${id}@anonymized.invalid`,
+        full_name: 'Usunięty użytkownik',
+        is_shadow: true,
+        is_student: true,
+        is_active: false,
+        deleted_at: new Date().toISOString(),
+      });
+      await actAs(admin);
+      const { status, json } = await setInvite(id, `rls-users-anon-${token}@${RLS_EMAIL_DOMAIN}`);
+      expect({ status, json }).toEqual({ status: 409, json: { error: PROFILE_ANONYMIZED } });
+      expect(await inviteEmailOf(id)).toBeNull();
       expect(inviteUserByEmail).not.toHaveBeenCalled();
     });
 

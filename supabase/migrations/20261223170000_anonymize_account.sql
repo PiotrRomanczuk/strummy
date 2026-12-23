@@ -79,9 +79,13 @@
 -- (no e-mail); that row is deleted later in the same call with the
 -- student's other notifications.
 --
--- Sign-up: an anonymised profile has deleted_at set and can never be claimed
--- by a new account, so hook_before_user_created and handle_new_user skip
--- profiles with deleted_at (redefined below, otherwise unchanged).
+-- Sign-up: an anonymised profile can never be claimed by a new account.
+-- hook_before_user_created and handle_new_user skip profiles with deleted_at
+-- and profiles carrying the anonymisation address (redefined below, otherwise
+-- unchanged). The address alone is enough: the trigger
+-- profiles_anonymized_stays_closed refuses every update that would reopen
+-- such a profile (clearing deleted_at, setting user_id or invite_email,
+-- changing the address), so an admin "reactivate" cannot undo it either.
 --
 -- Additive: new functions and redefinitions only. The DML lives inside
 -- function bodies.
@@ -231,10 +235,67 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- An anonymised profile stays closed.
+-- ---------------------------------------------------------------------------
+
+-- The address anonymize_account writes, and the test for it. One definition,
+-- used by the function, the trigger and both sign-up functions.
+create or replace function public.anonymized_profile_email(p_profile_id uuid)
+returns text
+language sql
+immutable
+set search_path = pg_catalog
+as $$
+  select 'deleted-' || p_profile_id::text || '@anonymized.invalid'
+$$;
+
+create or replace function public.is_anonymized_profile_email(p_email text)
+returns boolean
+language sql
+immutable
+set search_path = pg_catalog
+as $$
+  select coalesce(lower(p_email) ~ '^deleted-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@anonymized\.invalid$', false)
+$$;
+
+-- Refuses every update that would let anyone sign in to an anonymised
+-- profile again. Names, flags and the numbers may still change; deleting the
+-- row is not affected (BEFORE UPDATE only). SECURITY DEFINER so the helper is
+-- callable whoever updates profiles; it reads nothing but OLD and NEW.
+create or replace function public.profiles_anonymized_stays_closed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if public.is_anonymized_profile_email(old.email::text)
+     and (new.deleted_at is null
+          or new.user_id is not null
+          or new.invite_email is not null
+          or new.email is distinct from old.email) then
+    raise exception 'profile_anonymized: an anonymised profile cannot be reopened'
+      using errcode = 'AN409';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_profiles_anonymized_stays_closed on public.profiles;
+create trigger trg_profiles_anonymized_stays_closed
+  before update on public.profiles
+  for each row execute function public.profiles_anonymized_stays_closed();
+
+revoke all on function public.anonymized_profile_email(uuid) from public, anon, authenticated;
+revoke all on function public.is_anonymized_profile_email(text) from public, anon, authenticated;
+revoke all on function public.profiles_anonymized_stays_closed() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Sign-up never claims an anonymised (or otherwise deleted) profile.
 -- ---------------------------------------------------------------------------
 
--- Same function as 20261222210000, plus `p.deleted_at is null`.
+-- Same function as 20261222210000, plus `p.deleted_at is null` and the
+-- anonymisation address.
 create or replace function public.hook_before_user_created(event jsonb)
 returns jsonb
 language plpgsql
@@ -252,6 +313,7 @@ begin
       from public.profiles p
      where p.user_id is null
        and p.deleted_at is null
+       and not public.is_anonymized_profile_email(p.email::text)
        and (lower(p.invite_email::text) = v_email or lower(p.email::text) = v_email)
   ) then
     return '{}'::jsonb;
@@ -268,8 +330,9 @@ $$;
 revoke all on function public.hook_before_user_created(jsonb) from public, anon, authenticated;
 grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin;
 
--- Same function as 20261203131000, plus `deleted_at is null` in every claim:
--- (a), (b) and the unique-violation fallback of (c). An account created for
+-- Same function as 20261203131000, plus `deleted_at is null` and the
+-- anonymisation address in every claim: (a), (b) and the unique-violation
+-- fallback of (c). An account created for
 -- the address of a deleted profile (only possible through
 -- auth.admin.createUser, which skips the hook) then fails on the unique
 -- e-mail instead of taking the profile over.
@@ -302,6 +365,7 @@ begin
                   where lower(s.invite_email) = lower(new.email)
                     and s.is_shadow and s.user_id is null
                     and s.deleted_at is null
+                    and not public.is_anonymized_profile_email(s.email::text)
                   order by s.created_at desc limit 1);
   if found then return new; end if;
 
@@ -314,7 +378,8 @@ begin
          first_name   = coalesce(p.first_name, v_first),
          last_name    = coalesce(p.last_name, v_last),
          full_name    = coalesce(p.full_name, v_full)
-   where p.email = new.email and p.user_id is null and p.deleted_at is null;
+   where p.email = new.email and p.user_id is null and p.deleted_at is null
+     and not public.is_anonymized_profile_email(p.email::text);
   if found then return new; end if;
 
   -- (c) Nothing to claim: mint a fresh profile.
@@ -330,7 +395,8 @@ begin
            first_name   = coalesce(p.first_name, v_first),
            last_name    = coalesce(p.last_name, v_last),
            full_name    = coalesce(p.full_name, v_full)
-     where p.email = new.email and p.user_id is null and p.deleted_at is null;
+     where p.email = new.email and p.user_id is null and p.deleted_at is null
+     and not public.is_anonymized_profile_email(p.email::text);
     if not found then raise; end if;
   end;
   return new;
@@ -356,9 +422,10 @@ as $$
 declare
   c_term constant interval := interval '30 days';
   v profiles%rowtype;
-  v_marker text := 'deleted-' || p_profile_id || '@anonymized.invalid';
+  v_marker text := public.anonymized_profile_email(p_profile_id);
   v_auth uuid;
   v_auth_since timestamptz;
+  v_auth_email text;
   v_emails text[];
   v_parent_terms text[];
   v_pat text[];
@@ -405,13 +472,16 @@ begin
   end if;
 
   v_auth := v.user_id;
-  select u.created_at into v_auth_since from auth.users u where u.id = v_auth;
+  select u.created_at, lower(btrim(u.email)) into v_auth_since, v_auth_email
+  from auth.users u where u.id = v_auth;
 
-  -- The person's own addresses: held by no other profile and no other auth
-  -- account (an invite_email may be the parent's).
+  -- The person's own addresses (the profile's, the invite address and the
+  -- auth account's current one, which differs after an address change): held
+  -- by no other profile and no other auth account (an invite_email may be the
+  -- parent's).
   v_emails := array(
     select distinct e
-    from unnest(array[lower(v.email::text), lower(btrim(v.invite_email))]) e
+    from unnest(array[lower(v.email::text), lower(btrim(v.invite_email)), v_auth_email]) e
     where e is not null and e <> ''
       and not exists (select 1 from profiles o
                       where o.id <> v.id and (lower(o.email::text) = e or lower(o.invite_email) = e))
@@ -442,7 +512,10 @@ begin
   v_lesson_songs := array(select id from lesson_songs where lesson_id = any(v_lessons));
   v_questions := array(select id from theoretical_lesson_questions where profile_id = v.id);
   v_requests := array(select id from song_requests where student_id = v.id);
-  v_purchases := array(select id from package_purchases where student_id = v.id or payer_id = v.id);
+  -- Only the person's own purchases: one they merely paid for is about
+  -- another student, so its notifications, e-mails and AI chats are not
+  -- this person's (the payer's terms in its text are replaced below).
+  v_purchases := array(select id from package_purchases where student_id = v.id);
   v_entities := array[v.id] || v_lessons || v_assignments || v_lesson_songs
                 || v_questions || v_requests || v_purchases;
 
@@ -685,11 +758,14 @@ begin
   end if;
   v_counts := v_counts || jsonb_build_object('auth_users', n);
 
-  -- The auth server's own log of the account: entries whose actor or subject
-  -- is the account id or one of the person's addresses, matched exactly on
-  -- those JSON fields. The table belongs to the auth server and has no index
-  -- but its key, so the cheap text test on the quoted value runs first and
-  -- the scan starts at the account's creation.
+  -- The auth server's own log of the account: entries whose actor_id or
+  -- traits.user_id is the account id, or whose actor_username or
+  -- traits.user_email is one of the person's addresses, compared exactly.
+  -- Entries that name them only in other fields are not deleted. The table
+  -- belongs to the auth server and has no index but its key, so this reads
+  -- the whole table; the created_at bound (the account's creation) and the
+  -- text test on the quoted value only narrow the rows the JSON fields are
+  -- compared on.
   n := 0;
   if v_auth is not null then
     delete from auth.audit_log_entries a

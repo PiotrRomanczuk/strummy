@@ -20,11 +20,16 @@
  * Needs the RLS env AND RLS_TEST_DB_URL (`lib/testing/rls/catalog.ts`): the
  * search by value and the auth schema are not reachable through PostgREST.
  * The direct connection reads, holds one row lock for the rollback test and
- * calls the auth hook; it writes nothing. Everything written goes through the
- * service client and is deleted by id in afterAll, also when a test fails.
+ * calls the auth hook; it writes only inside one transaction that it rolls
+ * back (the sign-up test with the anonymisation trigger switched off).
+ * Everything else written goes through the service client and is deleted by
+ * id in afterAll, also when a test fails.
+ *
+ * The main student also changed the address of their auth account, so the
+ * account's current address differs from the profile's.
  */
 
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
@@ -34,6 +39,7 @@ import {
   createRlsUser,
   isRlsTestEnvAvailable,
   readRlsEnv,
+  RLS_EMAIL_DOMAIN,
   RLS_TEST_PASSWORD,
   rlsUserMetadata,
   seedRow,
@@ -148,6 +154,8 @@ describeWithDb(
       phoneInText: '',
       parentName: `Bożena${T} Nowak${T}`,
       parentEmail: `parent-${T}@guitarcrm.local`,
+      // The auth account's address after the student changed it.
+      newEmail: `anon-new-${T}@${RLS_EMAIL_DOMAIN}`,
     };
     // The phone as a teacher would type it in a note: dashes, no country code.
     const digits = person.phone.replace(/\D/g, '').slice(-9);
@@ -217,6 +225,13 @@ describeWithDb(
       accounts.push(seeded.userId);
       profiles.push(seeded.id);
       student = { ...seeded, client: await signInAs(seeded.email, seeded.password) };
+      // The student changes the address of their sign-in account; the profile
+      // keeps the old one.
+      const { error: moveErr } = await service.auth.admin.updateUserById(seeded.userId, {
+        email: person.newEmail,
+        email_confirm: true,
+      });
+      if (moveErr) throw new Error(`change auth e-mail: ${moveErr.message}`);
       await service.from('profiles').update({ invite_email: seeded.email }).eq('id', student.id);
       const teacher = fx.teacherA.id;
       const quote = `${person.full} (${student.email}, tel. ${person.phoneInText}) i mama ${person.parentName}, ${person.parentEmail}`;
@@ -280,7 +295,7 @@ describeWithDb(
         student_id: student.id,
         delta: 1,
         reason: 'manual',
-        note: `Gratis dla ${person.first}`,
+        note: `Gratis dla ${person.first}, nowy adres ${person.newEmail}`,
       });
       // The lesson song already put the song into the repertoire (trigger).
       const { error: repErr } = await service.from('student_repertoire').upsert(
@@ -361,6 +376,12 @@ describeWithDb(
           metadata: { name: person.full },
         });
       }
+      // A record under the new address only (no account id on it).
+      await loose('auth_events', {
+        event_type: 'password_reset_requested',
+        success: true,
+        user_email: person.newEmail,
+      });
       // The student's own AI chat goes; the teacher's AI work about them stays.
       const own = await seedRow(service, 'ai_conversations', {
         profile_id: student.id,
@@ -442,6 +463,23 @@ describeWithDb(
         notification_type: 'lesson_recap',
         title: `Cześć ${person.first}`,
         body: 'Twoja lekcja',
+      });
+      // The same teacher's notification and pending e-mail about ANOTHER student.
+      ids.otherNotice = await loose('in_app_notifications', {
+        profile_id: teacher,
+        notification_type: 'lesson_recap',
+        title: `Inny uczeń ${T}: lekcja zakończona`,
+        body: 'Lekcja zapisana',
+        entity_type: 'lesson',
+        entity_id: fx.lessonA.id,
+      });
+      ids.otherMail = await loose('notification_queue', {
+        notification_type: 'lesson_reminder_24h',
+        recipient_profile_id: teacher,
+        template_data: { studentName: `Inny ${T}` },
+        entity_type: 'lesson',
+        entity_id: fx.lessonA.id,
+        scheduled_for: daysAgo(-6),
       });
     }, 120_000);
 
@@ -538,6 +576,8 @@ describeWithDb(
         ['anonymize_patterns', { p_own: [person.first], p_parent: [], p_phone: null }],
         ['anonymize_scrub_text', { p_text: 'x', p_patterns: [], p_replacements: [] }],
         ['anonymize_scrub_jsonb', { p_value: {}, p_patterns: [], p_replacements: [] }],
+        ['anonymized_profile_email', { p_profile_id: randomUUID() }],
+        ['is_anonymized_profile_email', { p_email: 'x' }],
       ];
       it.each(
         helpers.flatMap(([fn, args]) => [
@@ -587,9 +627,14 @@ describeWithDb(
     describe('anonymises a student whose term has passed', () => {
       let result: Row;
       let elapsedMs = 0;
+      let calledAt = '';
+      const others: Record<string, Row | null> = {};
 
       beforeAll(async () => {
         await setRequest(student.id, daysAgo(31));
+        others.notice = await one('in_app_notifications', ids.otherNotice);
+        others.mail = await one('notification_queue', ids.otherMail);
+        calledAt = (await db.query<{ t: string }>('select now()::text as t')).rows[0].t;
         const started = Date.now();
         const { data, error } = await rpc(service, student.id);
         elapsedMs = Date.now() - started;
@@ -637,7 +682,7 @@ describeWithDb(
           notification_log_others: 1,
           notification_queue_cancelled: 1,
           system_logs: 1,
-          auth_events: 2,
+          auth_events: 3,
           user_history: 1,
         });
       });
@@ -651,6 +696,7 @@ describeWithDb(
           person.parentEmail,
           person.phone,
           person.phoneInText,
+          person.newEmail,
         ];
         expect(await columnsContaining(db, values)).toEqual([]);
         // The search itself works: it finds a student who was not anonymised.
@@ -690,7 +736,7 @@ describeWithDb(
           checklist: [{ id: 'c1', text: '[uczeń]: zwrotka', done: false }],
         });
         expect(await one('lesson_credit_entries', ids.credit, 'note')).toEqual({
-          note: 'Gratis dla [uczeń]',
+          note: 'Gratis dla [uczeń], nowy adres [uczeń]',
         });
         const { data: repertoire } = await service
           .from('student_repertoire')
@@ -777,6 +823,32 @@ describeWithDb(
           status: 'cancelled',
           template_data: { studentName: '[uczeń]' },
         });
+      });
+
+      it("leaves the same teacher's notification and pending e-mail about another student", async () => {
+        expect(await one('in_app_notifications', ids.otherNotice)).toEqual(others.notice);
+        expect(await one('notification_queue', ids.otherMail)).toEqual(others.mail);
+        expect(others.mail).toMatchObject({ status: 'pending' });
+      });
+
+      it('queues nothing new for the people involved while it runs', async () => {
+        const people = [
+          fx.teacherA.id,
+          fx.teacherB.id,
+          student.id,
+          fx.studentA1.id,
+          fx.studentB1.id,
+        ];
+        const count = async (table: string, column: string) =>
+          (
+            await db.query<{ n: number }>(
+              `select count(*)::int as n from public.${table}
+                where created_at >= $1::timestamptz and ${column} = any($2::uuid[])`,
+              [calledAt, people]
+            )
+          ).rows[0].n;
+        expect(await count('notification_queue', 'recipient_profile_id')).toBe(0);
+        expect(await count('in_app_notifications', 'profile_id')).toBe(0);
       });
 
       it("keeps the lesson recording with its name replaced; deletes the profile's own file", async () => {
@@ -880,6 +952,39 @@ describeWithDb(
         expect(link?.every((l) => l.ended_at === null)).toBe(true);
       });
 
+      describe('the anonymised profile stays closed, also for the service role', () => {
+        const refused = async (values: () => Row) => {
+          const before = await profileOf(student.id);
+          const { error } = await service.from('profiles').update(values()).eq('id', student.id);
+          expect(error?.code).toBe('AN409');
+          expect(error?.message).toContain('profile_anonymized');
+          expect(await profileOf(student.id)).toEqual(before);
+        };
+
+        it.each([
+          [
+            'clearing deleted_at (what an admin "reactivate" sends)',
+            () => ({ is_active: true, deleted_at: null }),
+          ],
+          [
+            'setting invite_email',
+            () => ({ invite_email: `anon-reopen-${T}@${RLS_EMAIL_DOMAIN}` }),
+          ],
+          ['setting user_id', () => ({ user_id: fx.studentA1.userId })],
+          ['changing the e-mail', () => ({ email: `anon-reopen-${T}@${RLS_EMAIL_DOMAIN}` })],
+        ])('refuses %s', async (_what, values) => {
+          await refused(values);
+        });
+
+        it('still accepts a new deactivation stamp', async () => {
+          const { error } = await service
+            .from('profiles')
+            .update({ is_active: false, deleted_at: new Date().toISOString() })
+            .eq('id', student.id);
+          expect(error).toBeNull();
+        });
+      });
+
       describe('a new account for the marker address claims nothing', () => {
         const marker = () => `deleted-${student.id}@anonymized.invalid`;
 
@@ -912,6 +1017,40 @@ describeWithDb(
           if (data.user) accounts.push(data.user.id);
           expect(error).not.toBeNull();
           expect(await profileOf(student.id)).toMatchObject({ user_id: null, is_shadow: true });
+        });
+
+        it('the address alone is enough: with deleted_at cleared behind the trigger, the hook and handle_new_user still refuse', async () => {
+          await db.query('begin');
+          try {
+            await db.query(`set local lock_timeout = '5s'`);
+            await db.query(
+              'alter table public.profiles disable trigger trg_profiles_anonymized_stays_closed'
+            );
+            await db.query('update public.profiles set deleted_at = null where id = $1', [
+              student.id,
+            ]);
+            const { rows } = await db.query<{ r: Row }>(
+              'select public.hook_before_user_created($1::jsonb) as r',
+              [JSON.stringify({ user: { email: marker() } })]
+            );
+            expect(rows[0].r).toMatchObject({ error: { http_code: 403 } });
+            await db.query('savepoint signup');
+            await expect(
+              db.query(
+                `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+                 values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, '{}', now(), now())`,
+                [randomUUID(), marker()]
+              )
+            ).rejects.toMatchObject({ code: '23505' });
+            await db.query('rollback to savepoint signup');
+            const { rows: now } = await db.query<{ user_id: string | null }>(
+              'select user_id from public.profiles where id = $1',
+              [student.id]
+            );
+            expect(now[0].user_id).toBeNull();
+          } finally {
+            await db.query('rollback');
+          }
         });
       });
     });
@@ -1006,6 +1145,23 @@ describeWithDb(
           amount_cents: 40_000,
           currency: 'PLN',
         });
+        // About the sibling's purchase: the sibling's name shares the child's surname.
+        n.purchaseNotice = await loose('in_app_notifications', {
+          profile_id: fx.teacherA.id,
+          notification_type: 'lesson_recap',
+          title: `Pakiet ${siblingName} opłacony`,
+          body: 'Zakup zapisany',
+          entity_type: 'package_purchase',
+          entity_id: n.paidForSibling,
+        });
+        n.purchaseMail = await loose('notification_queue', {
+          notification_type: 'lesson_reminder_24h',
+          recipient_profile_id: sibling.id,
+          template_data: { studentName: siblingName },
+          entity_type: 'package_purchase',
+          entity_id: n.paidForSibling,
+          scheduled_for: daysAgo(-6),
+        });
       }, 60_000);
 
       it('refuses a profile that is a parent by its flag', async () => {
@@ -1036,6 +1192,8 @@ describeWithDb(
           before.sibling = await profileOf(sibling.id);
           before.lookAlike = await profileOf(lookAlike.id);
           before.parentOwn = await one('in_app_notifications', n.parentOwn);
+          before.purchaseNotice = await one('in_app_notifications', n.purchaseNotice);
+          before.purchaseMail = await one('notification_queue', n.purchaseMail);
           before.parentLog = await gotrueEntries(db, parent.userId);
           before.lookAlikeLog = await gotrueEntries(db, lookAlike.userId);
           await setRequest(child.id, daysAgo(31));
@@ -1080,6 +1238,14 @@ describeWithDb(
           );
         });
 
+        it('leaves the notification and pending e-mail of a purchase the child only paid for', async () => {
+          expect(await one('in_app_notifications', n.purchaseNotice)).toEqual(
+            before.purchaseNotice
+          );
+          expect(await one('notification_queue', n.purchaseMail)).toEqual(before.purchaseMail);
+          expect(before.purchaseMail).toMatchObject({ status: 'pending' });
+        });
+
         it('leaves the account whose address contains the child’s', async () => {
           expect(await profileOf(lookAlike.id)).toEqual(before.lookAlike);
           expect(await gotrueEntries(db, lookAlike.userId)).toBe(before.lookAlikeLog);
@@ -1089,6 +1255,60 @@ describeWithDb(
           });
         });
       });
+    });
+
+    describe('a deactivated shadow profile that is NOT anonymised', () => {
+      const address = `anon-deact-${T}@${RLS_EMAIL_DOMAIN}`;
+      let shadow = '';
+      const hook = async () =>
+        (
+          await db.query<{ r: Row }>('select public.hook_before_user_created($1::jsonb) as r', [
+            JSON.stringify({ user: { email: address } }),
+          ])
+        ).rows[0].r;
+      const createAccount = async () => {
+        const { data, error } = await service.auth.admin.createUser({
+          email: address,
+          password: RLS_TEST_PASSWORD,
+          email_confirm: true,
+          user_metadata: rlsUserMetadata(),
+        });
+        if (data.user) accounts.push(data.user.id);
+        if (error || !data.user) throw new Error(`createUser(${address}): ${error?.message}`);
+        return data.user.id;
+      };
+
+      beforeAll(async () => {
+        shadow = await seedRow(service, 'profiles', {
+          is_shadow: true,
+          is_student: true,
+          is_development: true,
+          full_name: `Deact ${T}`,
+          invite_email: address,
+          is_active: false,
+          deleted_at: new Date().toISOString(),
+        });
+        profiles.push(shadow);
+      });
+
+      // Documents a side effect of the deleted_at conditions: deactivation
+      // closes the profile to sign-up, reactivation opens it again.
+      it('cannot be claimed while deactivated, and can be after reactivation', async () => {
+        expect(await hook()).toMatchObject({ error: { http_code: 403 } });
+        const first = await createAccount(); // service role: no hook
+        expect(await profileOf(shadow)).toMatchObject({ user_id: null, is_shadow: true });
+        const { error: delErr } = await service.auth.admin.deleteUser(first);
+        if (delErr) throw new Error(delErr.message);
+
+        const { error } = await service
+          .from('profiles')
+          .update({ is_active: true, deleted_at: null })
+          .eq('id', shadow);
+        expect(error).toBeNull();
+        expect(await hook()).toEqual({});
+        const second = await createAccount();
+        expect(await profileOf(shadow)).toMatchObject({ user_id: second, is_shadow: false });
+      }, 60_000);
     });
 
     describe('edge cases: shadow profile, short name, substrings, metacharacters, Polish letters, common words', () => {
