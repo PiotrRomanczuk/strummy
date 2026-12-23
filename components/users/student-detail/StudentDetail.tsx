@@ -15,6 +15,7 @@ import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import type { StudentParent } from '@/lib/services/student-parent-queries';
+import type { StudentCollaborations } from '@/lib/services/teacher-student-assign';
 import { StudentDetailBody } from './StudentDetail.Body';
 import { StudentDetailHeader } from './header/StudentDetail.Header';
 import { attendancePct, practiceStreak } from './practice/student-detail-stats.helpers';
@@ -44,6 +45,8 @@ type Props = {
   billing?: StudentBilling | null;
   /** The viewer teaches this student (active link) and may end the collaboration. */
   canEndCollaboration?: boolean;
+  /** Admin only: every collaboration of the student, and the teachers to assign. */
+  collaborations?: StudentCollaborations | null;
   /** Staff only — the "Parent or guardian" card. */
   parent?: StudentParent | null;
   /** Teacher's "Goals / notes" (staff only); null when none or not staff. */
@@ -68,6 +71,7 @@ export const StudentDetail = ({
   billing = null,
   parent = null,
   canEndCollaboration = false,
+  collaborations = null,
   privateNote = null,
 }: Props) => {
   const now = new Date();
@@ -111,6 +115,7 @@ export const StudentDetail = ({
         billing={billing}
         parent={parent}
         canEndCollaboration={canEndCollaboration}
+        collaborations={collaborations}
         privateNote={privateNote}
         isAtRisk={
           SHOW_PRACTICE_FEATURES && isModuleEnabled('practice') && health.status === 'at_risk'
