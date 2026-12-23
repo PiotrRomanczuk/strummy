@@ -7,7 +7,7 @@
  * an admin who is not the last one can still be demoted and deactivated, and
  * nobody but an admin changes roles. The refusal of the last admin is proven
  * on the database in lib/testing/rls/__tests__/last-active-admin.rls.test.ts,
- * its 409 answer in ./last-admin-guard.unit.test.ts.
+ * its 409 answer in lib/auth/last-admin-guard.unit.test.ts.
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';

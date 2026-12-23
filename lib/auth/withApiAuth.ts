@@ -39,8 +39,9 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * - Resolves a cookie session, a session JWT or an API key (`authenticateRequest`).
  *   An API key is refused with 403 unless the route sets `allowApiKey: true`.
  * - Loads the caller's Profile (roles + flags) once, memoized per request.
- * - 401 unauthenticated · 403 no Profile, missing role, API key not accepted, or a
- *   demo account on a mutating method (see `blockDemo`).
+ * - 401 unauthenticated, or a deactivated Profile (also with a token or an API key
+ *   issued before the deactivation) · 403 no Profile, missing role, API key not
+ *   accepted, or a demo account on a mutating method (see `blockDemo`).
  * - Anything the gate or the handler throws becomes a logged 500
  *   `{ error: 'Internal server error' }`; Next's redirect/notFound errors pass through.
  *
@@ -111,6 +112,7 @@ async function admit(request: Request, options: WithApiAuthOptions): Promise<Gat
   const forceRemote = parseForceRemoteFromCookieHeader(request.headers.get('cookie'));
   const authed = await loadAuthedProfile(auth.user, { forceRemote });
   if (!authed) return refuse('Profile not found', 403);
+  if (!authed.isActive) return refuse('Unauthorized', 401);
   if (!hasAnyRole(authed, options.requiredRole)) return refuse('Forbidden', 403);
 
   const blocksDemo = options.blockDemo ?? MUTATING_METHODS.has(request.method.toUpperCase());

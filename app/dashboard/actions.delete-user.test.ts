@@ -36,14 +36,16 @@ const session = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+// The admin client as deleteUser drives it through saveWithAccountBan
+// (lib/auth/account-ban.ts): read the target's sign-in account, ban it, then
+// update the profile; a failed update reads the account again before lifting
+// the ban.
+const mockAdminUpdate = jest.fn();
 const mockAdminUpdateEq = jest.fn();
-const mockAdminUpdate = jest.fn(() => ({ eq: mockAdminUpdateEq }));
-const mockGetUserById = jest.fn();
+const mockUpdateResult = jest.fn();
 const mockUpdateUserById = jest.fn();
 const mockAdminSelectEq = jest.fn();
-// deleteUser resolves the target's AUTH id before banning: profiles.id and
-// auth.users.id are independent post-rebuild.
-const mockAdminTargetSingle = jest.fn();
+const mockReadAccount = jest.fn();
 // is_last_active_admin, as isOnlyActiveAdmin asks it (lib/auth/last-active-admin.ts).
 const mockIsLastAdmin = jest.fn();
 
@@ -51,17 +53,24 @@ jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     auth: {
       admin: {
-        getUserById: (id: string) => mockGetUserById(id),
         updateUserById: (id: string, data: unknown) => mockUpdateUserById(id, data),
       },
     },
     rpc: (fn: string, args: unknown) => mockIsLastAdmin(fn, args),
     from: () => ({
-      update: mockAdminUpdate,
+      update: (values: unknown) => {
+        mockAdminUpdate(values);
+        return {
+          eq: (field: string, value: string) => {
+            mockAdminUpdateEq(field, value);
+            return { select: () => ({ single: () => mockUpdateResult() }) };
+          },
+        };
+      },
       select: () => ({
         eq: (field: string, value: string) => {
           mockAdminSelectEq(field, value);
-          return { single: () => mockAdminTargetSingle() };
+          return { maybeSingle: () => mockReadAccount() };
         },
       }),
     }),
@@ -77,10 +86,12 @@ describe('deleteUser - Authorization & Self-Protection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSession.mockResolvedValue(session());
-    mockAdminUpdateEq.mockResolvedValue({ error: null });
-    mockGetUserById.mockResolvedValue({ data: { user: { id: TARGET_AUTH_ID } } });
+    mockUpdateResult.mockResolvedValue({ data: { id: TARGET_PROFILE_ID }, error: null });
     mockUpdateUserById.mockResolvedValue({ error: null });
-    mockAdminTargetSingle.mockResolvedValue({ data: { user_id: TARGET_AUTH_ID }, error: null });
+    mockReadAccount.mockResolvedValue({
+      data: { user_id: TARGET_AUTH_ID, is_active: true },
+      error: null,
+    });
     mockIsLastAdmin.mockResolvedValue({ data: false, error: null });
   });
 
@@ -121,11 +132,9 @@ describe('deleteUser - Authorization & Self-Protection', () => {
   });
 
   it('bans the target AUTH id, never the profile id', async () => {
-    // Regression guard for the fail-open gap: this used to call
-    // auth.admin.getUserById(userId) with a profiles.id. Post-rebuild the id
-    // spaces are independent, so the lookup missed for every account whose
-    // profile id != user id, the ban was silently skipped, and the
-    // "deactivated" user could still sign in.
+    // auth.admin takes an auth.users id; `userId` is a profiles.id. The two id
+    // spaces are independent, so the ban must go to the account read from
+    // profiles.user_id.
     const result = await deleteUser(TARGET_PROFILE_ID);
 
     expect(result.success).toBe(true);
@@ -137,22 +146,64 @@ describe('deleteUser - Authorization & Self-Protection', () => {
     expect(mockUpdateUserById).not.toHaveBeenCalledWith(TARGET_PROFILE_ID, expect.anything());
   });
 
+  it('bans before it deactivates: no ban, no deactivation', async () => {
+    const order: string[] = [];
+    mockUpdateUserById.mockImplementation(async () => {
+      order.push('ban');
+      return { error: null };
+    });
+    mockUpdateResult.mockImplementation(async () => {
+      order.push('profile');
+      return { data: { id: TARGET_PROFILE_ID }, error: null };
+    });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).resolves.toEqual({ success: true });
+    expect(order).toEqual(['ban', 'profile']);
+  });
+
   it('skips the ban for a shadow profile with no auth account, without reporting failure', async () => {
-    mockAdminTargetSingle.mockResolvedValue({ data: { user_id: null }, error: null });
+    mockReadAccount.mockResolvedValue({ data: { user_id: null, is_active: true }, error: null });
 
-    const result = await deleteUser(TARGET_PROFILE_ID);
-
-    expect(result.success).toBe(true);
+    await expect(deleteUser(TARGET_PROFILE_ID)).resolves.toEqual({ success: true });
     expect(mockAdminUpdate).toHaveBeenCalledWith(expect.objectContaining({ is_active: false }));
     expect(mockUpdateUserById).not.toHaveBeenCalled();
   });
 
-  it('warns the caller when the ban fails instead of reporting a clean success', async () => {
+  // OpenProject #4059: no ban means no deactivation, and the answer is an error.
+  it('answers a failed ban with an error and leaves the profile untouched', async () => {
     mockUpdateUserById.mockResolvedValue({ error: { message: 'ban failed' } });
 
-    const result = await deleteUser(TARGET_PROFILE_ID);
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(
+      /^Could not block sign-in, the person was not deactivated$/
+    );
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+  });
 
-    expect(result.warning).toMatch(/may still sign in/);
+  it('treats a failed read of the sign-in account as an error, not as "no account"', async () => {
+    mockReadAccount.mockResolvedValue({ data: null, error: { message: 'internal text' } });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^Could not save the profile$/);
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+  });
+
+  it('answers an unknown profile with an error', async () => {
+    mockReadAccount.mockResolvedValue({ data: null, error: null });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^User not found$/);
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+  });
+
+  it('lifts the ban again when the profile update fails', async () => {
+    mockUpdateResult.mockResolvedValue({ data: null, error: { code: '23514', message: 'x' } });
+
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^Could not save the profile$/);
+    expect(
+      mockUpdateUserById.mock.calls.map(([id, { ban_duration }]) => [id, ban_duration])
+    ).toEqual([
+      [TARGET_AUTH_ID, '876000h'],
+      [TARGET_AUTH_ID, 'none'],
+    ]);
   });
 
   it('refuses the last active admin before writing anything (OpenProject #4086)', async () => {
@@ -167,17 +218,20 @@ describe('deleteUser - Authorization & Self-Protection', () => {
   });
 
   it('answers the database refusal with the fixed text, not the database message', async () => {
-    mockAdminUpdateEq.mockResolvedValue({
+    mockUpdateResult.mockResolvedValue({
+      data: null,
       error: { code: PG_LAST_ACTIVE_ADMIN, message: 'last_active_admin: internal text' },
     });
 
     await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(LAST_ACTIVE_ADMIN);
-    expect(mockUpdateUserById).not.toHaveBeenCalled();
   });
 
   it('does not pass any other database message on', async () => {
-    mockAdminUpdateEq.mockResolvedValue({ error: { code: '23514', message: 'internal text' } });
+    mockUpdateResult.mockResolvedValue({
+      data: null,
+      error: { code: '23514', message: 'internal text' },
+    });
 
-    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^Failed to deactivate user$/);
+    await expect(deleteUser(TARGET_PROFILE_ID)).rejects.toThrow(/^Could not save the profile$/);
   });
 });

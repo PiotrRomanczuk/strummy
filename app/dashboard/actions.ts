@@ -24,12 +24,10 @@ import {
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
-import {
-  isLastActiveAdminError,
-  isOnlyActiveAdmin,
-  LAST_ACTIVE_ADMIN,
-} from '@/lib/auth/last-active-admin';
+import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
+import { saveWithAccountBan } from '@/lib/auth/account-ban';
+import { keepAnActiveAdmin } from '@/lib/auth/last-admin-guard';
 import type { TablesUpdate } from '@/types/database.types';
 
 // Every export of this file is a server action, so each one establishes its
@@ -277,16 +275,17 @@ export async function createShadowUser(rawEmail: string) {
 }
 
 /**
- * Soft-delete (deactivate) a Profile. Sets is_active=false + deleted_at and
- * bans the auth user indefinitely. NEVER hard-deletes the profile or auth user —
- * lesson/assignment/repertoire FKs are preserved (MASTER_SPEC ledger D-09).
- * Reactivation is the admin PUT /api/users/[id] with isActive=true.
+ * Soft-delete (deactivate) a Profile: bans the sign-in account, then sets
+ * is_active=false + deleted_at — the same steps and guarantees as DELETE
+ * /api/users/[id] (`saveWithAccountBan`: no ban means no deactivation, a failed
+ * profile update lifts the ban again). Every failure throws fixed text; nothing
+ * answers success unless both steps happened. NEVER hard-deletes the profile or
+ * auth user — lesson/assignment/repertoire FKs are preserved (MASTER_SPEC ledger
+ * D-09). Reactivation is the admin PUT /api/users/[id] with isActive=true.
  */
 export async function deleteUser(rawUserId: string) {
-  // `userId` is a profiles.id (target), while `user.id` is an auth id (caller).
-  // These only coincided for pre-rebuild accounts, so the self-deactivation
-  // guard below compares the caller's own profiles.id against `userId`
-  // instead of the raw auth id.
+  // `userId` is a profiles.id (target), while `user.id` is an auth id (caller):
+  // the self-deactivation guard compares the caller's own profiles.id.
   const caller = await requireActionCaller({ roles: ['admin'], write: true }, ADMIN_ONLY);
   const userId = parseOrThrow(
     ProfileIdSchema,
@@ -296,48 +295,21 @@ export async function deleteUser(rawUserId: string) {
 
   if (caller.profileId === userId) throw new Error('You cannot deactivate your own account');
 
+  // The admin client: the caller was checked to be an admin above, and the ban
+  // exists only there. The database refuses the last active admin too (#4086).
   const supabaseAdmin = createAdminClient();
-  // The database refuses it too (OpenProject #4086); this answers before any write.
-  if (await isOnlyActiveAdmin(supabaseAdmin, userId)) throw new Error(LAST_ACTIVE_ADMIN);
-
-  // Resolve the target's AUTH id before mutating: auth.admin takes an
-  // auth.users id, but `userId` is a profiles.id. Post-rebuild these are
-  // independent id spaces, so passing the profile id made getUserById miss,
-  // silently skipping the ban — the account stayed able to sign in.
-  const { data: targetProfile } = await supabaseAdmin
-    .from('profiles')
-    .select('user_id')
-    .eq('id', userId)
-    .single();
-
-  const { error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .update({ is_active: false, deleted_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (profileError) {
-    logger.error('Error deactivating profile:', profileError);
-    const lastAdmin = isLastActiveAdminError(profileError);
-    throw new Error(lastAdmin ? LAST_ACTIVE_ADMIN : 'Failed to deactivate user');
-  }
-
-  // A shadow profile has no auth account yet — nothing to ban, and that is not
-  // a failure. Anything else MUST be banned or deactivation is cosmetic.
-  if (!targetProfile?.user_id) {
-    return { success: true };
-  }
-
-  const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(targetProfile.user_id, {
-    ban_duration: '876000h', // ~100 years = indefinite
-  });
-
-  if (banError) {
-    logger.error('Error banning auth user:', banError);
-    return {
-      success: true,
-      warning: 'Profile deactivated but login ban failed — user may still sign in',
-    };
-  }
+  const { error } = await keepAnActiveAdmin(
+    { removesAdmin: true, isOnlyAdmin: () => isOnlyActiveAdmin(supabaseAdmin, userId) },
+    () =>
+      supabaseAdmin
+        .from('profiles')
+        .update({ is_active: false, deleted_at: new Date().toISOString() })
+        .eq('id', userId)
+        .select('id')
+        .single(),
+    (update) => saveWithAccountBan(userId, false, update)
+  );
+  if (error) throw new Error(error);
 
   return { success: true };
 }

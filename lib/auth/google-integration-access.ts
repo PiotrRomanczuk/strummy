@@ -11,6 +11,6 @@ import { hasRole, loadAuthedProfile } from '@/lib/auth/loadAuthedProfile';
  */
 export async function canConnectGoogle(user: User): Promise<boolean> {
   const profile = await loadAuthedProfile(user);
-  if (!profile) return false;
+  if (!profile?.isActive) return false;
   return hasRole(profile.roles, 'admin') || hasRole(profile.roles, 'teacher');
 }
