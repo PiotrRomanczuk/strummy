@@ -137,3 +137,108 @@ describeIfRls('songs RLS — teacher/admin see all; student sees only lesson-lin
     });
   });
 });
+
+describeIfRls('songs RLS — a draft is for staff, and for the student it was given to', () => {
+  let fx: TwoTeacherFixture;
+  const drafts = { loose: '', inRepertoire: '', inLesson: '' };
+
+  const visibleTo = async (client: SupabaseClient) => {
+    const { data } = await client.from('songs').select('id').in('id', Object.values(drafts));
+    return (data ?? []).map((row) => row.id).sort();
+  };
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    for (const key of Object.keys(drafts) as (keyof typeof drafts)[]) {
+      drafts[key] = await fx.seedSong(`draft-${key}`);
+    }
+    const marked = await fx.service
+      .from('songs')
+      .update({ is_draft: true })
+      .in('id', Object.values(drafts));
+    if (marked.error) throw new Error(`mark drafts failed: ${marked.error.message}`);
+    const given = await fx.service.from('student_repertoire').insert({
+      student_id: fx.studentA1.id,
+      song_id: drafts.inRepertoire,
+      assigned_by: fx.teacherA.id,
+    });
+    const taught = await fx.service
+      .from('lesson_songs')
+      .insert({ lesson_id: fx.lessonA.id, song_id: drafts.inLesson });
+    if (given.error || taught.error) {
+      throw new Error(`seed links failed: ${given.error?.message ?? taught.error?.message}`);
+    }
+  }, 30_000);
+
+  afterAll(async () => {
+    await fx?.cleanup();
+  });
+
+  it('both teachers see every draft', async () => {
+    const all = Object.values(drafts).sort();
+    expect(await visibleTo(fx.teacherA.client)).toEqual(all);
+    expect(await visibleTo(fx.teacherB.client)).toEqual(all);
+  });
+
+  it('a student sees only the drafts in their repertoire or lessons', async () => {
+    expect(await visibleTo(fx.studentA1.client)).toEqual(
+      [drafts.inRepertoire, drafts.inLesson].sort()
+    );
+  });
+
+  it('another student sees none of them', async () => {
+    expect(await visibleTo(fx.studentB1.client)).toEqual([]);
+  });
+
+  it('a student cannot give themselves a draft through add_song_to_my_repertoire', async () => {
+    const taken = await fx.studentB1.client.rpc('add_song_to_my_repertoire', {
+      p_song_id: drafts.loose,
+    });
+    expect(taken.error).not.toBeNull();
+    const { data } = await fx.service
+      .from('student_repertoire')
+      .select('id')
+      .eq('student_id', fx.studentB1.id)
+      .eq('song_id', drafts.loose);
+    expect(data).toEqual([]);
+    expect(await visibleTo(fx.studentB1.client)).toEqual([]);
+
+    // A draft the teacher already gave comes back as the existing entry.
+    const own = await fx.studentA1.client.rpc('add_song_to_my_repertoire', {
+      p_song_id: drafts.inRepertoire,
+    });
+    expect(own.error).toBeNull();
+    expect(own.data).toMatchObject({ song_id: drafts.inRepertoire, added_by_student: false });
+  });
+
+  it("a draft's sections are readable only where the draft is", async () => {
+    const seeded = await fx.service.from('song_sections').insert([
+      { song_id: drafts.loose, section_type: 'verse', order_position: 1 },
+      { song_id: drafts.inRepertoire, section_type: 'verse', order_position: 1 },
+    ]);
+    expect(seeded.error).toBeNull();
+    const sectionsFor = async (client: SupabaseClient) => {
+      const { data } = await client
+        .from('song_sections')
+        .select('song_id')
+        .in('song_id', [drafts.loose, drafts.inRepertoire]);
+      return (data ?? []).map((row) => row.song_id).sort();
+    };
+
+    expect(await sectionsFor(fx.studentA1.client)).toEqual([drafts.inRepertoire]);
+    expect(await sectionsFor(fx.studentB1.client)).toEqual([]);
+    expect(await sectionsFor(fx.teacherB.client)).toEqual(
+      [drafts.loose, drafts.inRepertoire].sort()
+    );
+  });
+
+  it('a published song is visible to every student again', async () => {
+    const published = await fx.service
+      .from('songs')
+      .update({ is_draft: false })
+      .eq('id', drafts.loose);
+    expect(published.error).toBeNull();
+
+    expect(await visibleTo(fx.studentB1.client)).toEqual([drafts.loose]);
+  });
+});

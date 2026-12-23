@@ -19,7 +19,7 @@ export default async function EditSongPage({ params }: PageProps) {
   const { data, error } = await supabase
     .from('songs')
     .select(
-      'id, title, author, level, key, capo_fret, tempo, time_signature, release_year, chords, strumming_pattern, category, youtube_url, spotify_link_url, ultimate_guitar_link, tiktok_short_url, cover_image_url, lyrics_with_chords, tab_notation, notes'
+      'id, title, author, level, key, capo_fret, tempo, time_signature, release_year, chords, strumming_pattern, category, youtube_url, spotify_link_url, ultimate_guitar_link, tiktok_short_url, cover_image_url, lyrics_with_chords, tab_notation, notes, is_draft'
     )
     .eq('id', id)
     .is('deleted_at', null)

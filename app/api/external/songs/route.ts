@@ -30,7 +30,7 @@ const isSongKey = (value: string): value is SongKey =>
  */
 
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, EXTERNAL_SONG_READ, async () => {
+  return withApiAuth(request, EXTERNAL_SONG_READ, async ({ roles }) => {
     try {
       const { searchParams } = new URL(request.url);
 
@@ -44,9 +44,11 @@ export async function GET(request: NextRequest) {
       // Admin client: an API-key caller has no session, so a user client would
       // run as anon and see nothing. The gate admits only a profile with a role;
       // every role reads the shared library (songs_select_active), so the scope
-      // repeated by hand is "live rows only" — the `deleted_at` filter below.
+      // repeated by hand is "live rows only" and "no drafts for a student".
       const supabase = createAdminClient();
       let query = supabase.from('songs').select('*', { count: 'exact' }).is('deleted_at', null);
+      // Drafts are for staff (songs_select_active); the service role does not apply that policy.
+      if (!roles.isAdmin && !roles.isTeacher) query = query.eq('is_draft', false);
 
       // Reject unknown enum values outright: they can never match a row, so a
       // 400 is more useful to an API consumer than a silent empty result.
