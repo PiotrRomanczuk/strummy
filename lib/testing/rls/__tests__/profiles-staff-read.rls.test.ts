@@ -5,13 +5,16 @@
  * read is unchanged.
  *
  * Fixture: seedTwoTeachers (A–A1, B–B1, one lesson each) plus, for teacher A, a
- * student whose collaboration has ended, a parent for A1 and one for B1, and an
- * admin.
+ * student whose collaboration has ended (with a parent), a parent for A1 and
+ * one for B1, a student taught by both A and B, a student with no teacher, an
+ * admin, and an admin who also teaches.
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
 import { randomUUID } from 'node:crypto';
+
+import { createClient } from '@supabase/supabase-js';
 
 import { getStudentParent } from '@/lib/services/student-parent-queries';
 import { createShadowStudent } from '@/lib/services/import-utils';
@@ -19,6 +22,7 @@ import {
   actAs,
   createSignedInRlsUser,
   describeIfRls,
+  readRlsEnv,
   RLS_EMAIL_DOMAIN,
   seedTwoTeachers,
   updateRow,
@@ -33,6 +37,10 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
   let formerStudent: SeededUser;
   let parentOfA1: SeededUser;
   let parentOfB1: SeededUser;
+  let parentOfFormer: SeededUser;
+  let sharedStudent: SeededUser;
+  let unlinkedStudent: SeededUser;
+  let adminTeacher: SeededUser;
   const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const authUids: string[] = [];
   const shadowIds: string[] = [];
@@ -68,8 +76,13 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
     formerStudent = await make('student', 'former');
     parentOfA1 = await make('student', 'parent-a', { is_student: false, is_parent: true });
     parentOfB1 = await make('student', 'parent-b', { is_student: false, is_parent: true });
+    parentOfFormer = await make('student', 'parent-f', { is_student: false, is_parent: true });
+    sharedStudent = await make('student', 'shared');
+    unlinkedStudent = await make('student', 'unlinked');
+    adminTeacher = await make('admin', 'admin-teacher', { is_teacher: true });
     await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parentOfA1.id });
     await updateRow(fx.service, 'profiles', fx.studentB1.id, { parent_id: parentOfB1.id });
+    await updateRow(fx.service, 'profiles', formerStudent.id, { parent_id: parentOfFormer.id });
     const { error } = await fx.service.from('teacher_student_links').insert({
       teacher_id: fx.teacherA.id,
       student_id: formerStudent.id,
@@ -77,6 +90,12 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
       ended_at: '2026-06-01T00:00:00Z',
     });
     if (error) throw new Error(`ended link: ${error.message}`);
+    // A separate insert: a batch sends every column it names, null where a row leaves it out.
+    const { error: sharedError } = await fx.service.from('teacher_student_links').insert([
+      { teacher_id: fx.teacherA.id, student_id: sharedStudent.id },
+      { teacher_id: fx.teacherB.id, student_id: sharedStudent.id },
+    ]);
+    if (sharedError) throw new Error(`shared links: ${sharedError.message}`);
   }, 60_000);
 
   afterAll(async () => {
@@ -102,6 +121,18 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
     it('a student whose link has ended', async () => {
       expect(await visibleTo(fx.teacherA, [formerStudent])).toEqual(idsOf(formerStudent));
       expect(await visibleTo(fx.teacherB, [formerStudent])).toEqual([]);
+    });
+
+    it('a student they share with another teacher, as does the other teacher', async () => {
+      expect(await visibleTo(fx.teacherA, [sharedStudent])).toEqual(idsOf(sharedStudent));
+      expect(await visibleTo(fx.teacherB, [sharedStudent])).toEqual(idsOf(sharedStudent));
+      expect(await visibleTo(fx.teacherA, [fx.teacherB])).toEqual([]);
+      expect(await visibleTo(fx.teacherB, [fx.teacherA])).toEqual([]);
+    });
+
+    it('the parent of a student whose link has ended', async () => {
+      expect(await visibleTo(fx.teacherA, [parentOfFormer])).toEqual(idsOf(parentOfFormer));
+      expect(await visibleTo(fx.teacherB, [parentOfFormer])).toEqual([]);
     });
 
     it("the parent of their own student, also on the student page's parent block", async () => {
@@ -142,16 +173,35 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
       ["the parent of another teacher's student", () => parentOfB1],
       ['another teacher', () => fx.teacherB],
       ['an admin', () => admin],
+      ['a student nobody teaches', () => unlinkedStudent],
     ])('%s', async (_who, person) => {
       expect(await visibleTo(fx.teacherA, [person()])).toEqual([]);
     });
 
     it('anyone else when listing every profile', async () => {
+      // Its own snapshot of A's links, taken now: other tests here add and remove shadows.
+      const { data: links, error: linksError } = await fx.service
+        .from('teacher_student_links')
+        .select('student_id')
+        .eq('teacher_id', fx.teacherA.id);
+      expect(linksError).toBeNull();
+      const students = (links ?? []).map((row: { student_id: string }) => row.student_id);
+      const { data: children, error: childrenError } = await fx.service
+        .from('profiles')
+        .select('parent_id')
+        .in('id', students)
+        .not('parent_id', 'is', null);
+      expect(childrenError).toBeNull();
+      const parents = (children ?? []).map((row: { parent_id: string }) => row.parent_id);
+      const expected = [...new Set([fx.teacherA.id, ...students, ...parents])].sort();
+      expect(expected).toEqual(
+        expect.arrayContaining(idsOf(fx.studentA1, formerStudent, parentOfA1, parentOfFormer))
+      );
+
       const { data, error } = await fx.teacherA.client.from('profiles').select('id');
       expect(error).toBeNull();
       const ids = (data ?? []).map((row: { id: string }) => row.id).sort();
-      const shadows = shadowIds.map((id) => ({ id }) as SeededUser);
-      expect(ids).toEqual(idsOf(fx.teacherA, fx.studentA1, formerStudent, parentOfA1, ...shadows));
+      expect(ids).toEqual(expected);
     });
 
     it("the parent block of another teacher's student", async () => {
@@ -227,18 +277,49 @@ describeIfRls('profiles — which profiles a teacher reads', () => {
   });
 
   describe('everyone else', () => {
+    const everyone = () => [
+      admin,
+      adminTeacher,
+      fx.teacherA,
+      fx.teacherB,
+      fx.studentA1,
+      fx.studentB1,
+      formerStudent,
+      sharedStudent,
+      unlinkedStudent,
+      parentOfA1,
+      parentOfB1,
+      parentOfFormer,
+    ];
+
     it('an admin reads every profile', async () => {
-      const everyone = [
-        admin,
-        fx.teacherA,
-        fx.teacherB,
-        fx.studentA1,
-        fx.studentB1,
-        formerStudent,
-        parentOfA1,
-        parentOfB1,
-      ];
-      expect(await visibleTo(admin, everyone)).toEqual(idsOf(...everyone));
+      expect(await visibleTo(admin, everyone())).toEqual(idsOf(...everyone()));
+    });
+
+    it('an admin who also teaches reads every profile', async () => {
+      expect(await visibleTo(adminTeacher, everyone())).toEqual(idsOf(...everyone()));
+    });
+
+    it('an anonymous caller reads no profile', async () => {
+      const env = readRlsEnv();
+      if (!env) throw new Error('RLS env missing');
+      const anon = createClient(env.supabaseUrl, env.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data, error } = await anon
+        .from('profiles')
+        .select('id')
+        .in('id', idsOf(...everyone()));
+      expect({ data, error }).toEqual({ data: [], error: null });
+    });
+
+    it('a student asking the read rule about a profile being added gets false', async () => {
+      const { data, error } = await fx.studentA1.client.rpc('staff_may_read_profile', {
+        p_profile_id: fx.studentB1.id,
+        p_is_being_added: true,
+      });
+      expect(error).toBeNull();
+      expect(data).toBe(false);
     });
 
     it('a student reads themselves and their teacher', async () => {
