@@ -152,10 +152,9 @@ describeIfRls('lessons RLS — teacher isolation + student own-only', () => {
   });
 
   /**
-   * may_teach_student (migration 20261125200000): a teacher gives lessons to
-   * their own students and to students nobody teaches yet, never to another
-   * teacher's student. A lesson is what makes a teacher "teach" a student, so
-   * without this any teacher could take over any student profile id.
+   * may_teach_student (migrations 20261125200000, 20261223160000): a teacher
+   * gives lessons only to students they have an active link with. A student
+   * without one is assigned by an admin (unlinked-student-assignment.rls.test.ts).
    */
   describe('lessons only with own students', () => {
     const lessonFor = (studentId: string) => ({
@@ -190,13 +189,13 @@ describeIfRls('lessons RLS — teacher isolation + student own-only', () => {
       expect(data?.student_id).toBe(fx.studentA1.id);
     });
 
-    it('teacher A gives a further lesson to an own student and a first one to a new student', async () => {
+    it('teacher A gives a further lesson to an own student, not to an unlinked newcomer', async () => {
       const newcomer = await createRlsUser(fx.service, 'student', `newcomer-${Date.now()}`);
       try {
-        for (const studentId of [fx.studentA1.id, newcomer.id]) {
-          const { error } = await fx.teacherA.client.from('lessons').insert(lessonFor(studentId));
-          expect(error).toBeNull();
-        }
+        const own = await fx.teacherA.client.from('lessons').insert(lessonFor(fx.studentA1.id));
+        expect(own.error).toBeNull();
+        const other = await fx.teacherA.client.from('lessons').insert(lessonFor(newcomer.id));
+        expect(other.error?.code).toBe('42501');
       } finally {
         await fx.service.auth.admin.deleteUser(newcomer.userId);
       }
