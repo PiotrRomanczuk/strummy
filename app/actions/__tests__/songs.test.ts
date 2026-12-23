@@ -520,6 +520,28 @@ describe('duplicateSongAction', () => {
     expect(result).toEqual({ success: false, error: 'Failed to duplicate song' });
   });
 
+  it('keeps the topic of a copied exercise and drops its key', async () => {
+    tableResults.songs = [
+      {
+        data: {
+          id: SONG_ID,
+          title: 'Spider',
+          exercise_topic: 'warmup',
+          exercise_key: 'spider-1234',
+        },
+        error: null,
+      },
+      { data: { id: 'copy-id' }, error: null },
+    ];
+    tableResults.song_sections = [{ data: [], error: null }];
+
+    expect(await duplicateSongAction(SONG_ID)).toEqual({ success: true, id: 'copy-id' });
+    expect(spy.insert).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ exercise_topic: 'warmup', exercise_key: null })
+    );
+  });
+
   it('duplicates song with correct title, returns new id, and duplicates sections', async () => {
     const NEW_SONG_ID = 'new-song-id';
     // 1: fetch source, 2: insert copy, 3: fetch sections, 4: insert sections
