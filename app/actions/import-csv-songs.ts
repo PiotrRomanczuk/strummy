@@ -164,6 +164,8 @@ async function importRepertoireOnly(
       }
 
       if (!validateOnly && match.songId) {
+        // An entry the student already has keeps its status and history:
+        // an import must not turn a mastered song back into "to learn".
         const { error: upsertError } = await supabase.from('student_repertoire').upsert(
           {
             student_id: studentId,
@@ -173,9 +175,10 @@ async function importRepertoireOnly(
             is_active: true,
             priority: 'normal',
           },
-          { onConflict: 'student_id,song_id' }
+          { onConflict: 'student_id,song_id', ignoreDuplicates: true }
         );
-        if (!upsertError) repertoireAdded++;
+        if (upsertError) throw new Error('Failed to add the song to the repertoire');
+        repertoireAdded++;
       } else if (validateOnly) {
         repertoireAdded++;
       }

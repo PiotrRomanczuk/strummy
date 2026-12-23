@@ -80,7 +80,7 @@ export async function findOrCreateSong(
   author: string,
   validateOnly: boolean,
   songCache: Map<string, SongCacheEntry>,
-  counters: { songsMatched: number; songsCreated: number },
+  counters: { songsMatched: number; songsCreated: number }
 ): Promise<SongMatchResult> {
   const titleLower = title.toLowerCase().trim();
 
@@ -101,11 +101,11 @@ export async function findOrCreateSong(
   let matchScore: number | undefined;
   let songCreated = false;
 
-  const { data: similar } = await supabase.rpc('find_similar_songs', {
+  const { data: similar } = (await supabase.rpc('find_similar_songs', {
     search_title: title,
     threshold: 0.3,
     max_results: 1,
-  }) as { data: SimilarSong[] | null };
+  })) as { data: SimilarSong[] | null };
 
   if (similar && similar.length > 0) {
     const best = similar[0];
@@ -119,7 +119,8 @@ export async function findOrCreateSong(
   if (!songId && !validateOnly) {
     const { data: newSong, error: songError } = await supabase
       .from('songs')
-      .insert({ title, author })
+      // Title and author only: a draft until a teacher completes it.
+      .insert({ title, author, is_draft: true })
       .select('id')
       .single();
 
@@ -127,7 +128,7 @@ export async function findOrCreateSong(
       return {
         matchStatus: 'new',
         songCreated: false,
-        error: `Failed to create song: ${songError?.message}`,
+        error: 'Failed to create song',
       };
     }
     songId = newSong.id;
