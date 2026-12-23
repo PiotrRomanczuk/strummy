@@ -13,6 +13,7 @@ import '@/tests/helpers/no-log-persist';
 import { randomUUID } from 'node:crypto';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PROFILE_ANONYMIZED } from '@/lib/auth/shadow-rpc-errors';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import {
   actAs,
@@ -34,6 +35,7 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
   let admin: Person;
   let person: Person;
   let shadowId: string | undefined;
+  let anonymizedId: string | undefined;
 
   const createPerson = async (role: 'admin' | 'student') => {
     const created = await createRlsUser(service, role, `ban-${token}`, { is_development: false });
@@ -79,9 +81,10 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
   afterAll(async () => {
     if (!service) return;
     const failed: string[] = [];
-    if (shadowId) {
-      const { error } = await service.from('profiles').delete().eq('id', shadowId);
-      if (error) failed.push(`profile ${shadowId}: ${error.message}`);
+    for (const id of [shadowId, anonymizedId]) {
+      if (!id) continue;
+      const { error } = await service.from('profiles').delete().eq('id', id);
+      if (error) failed.push(`profile ${id}: ${error.message}`);
     }
     // The profile goes with its account.
     for (const id of accountIds) {
@@ -117,6 +120,23 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
     });
     expect((await remove(shadowId)).status).toBe(200);
     expect(await isActive(shadowId)).toBe(false);
+  }, 60_000);
+
+  it('refuses to reactivate an anonymised profile with fixed text (409)', async () => {
+    const id = randomUUID();
+    anonymizedId = await seedRow(service, 'profiles', {
+      id,
+      email: `deleted-${id}@anonymized.invalid`,
+      full_name: 'Usunięty użytkownik',
+      is_shadow: true,
+      is_student: true,
+      is_active: false,
+      deleted_at: new Date().toISOString(),
+    });
+    expect(await setActive(id, true)).toEqual({ status: 409, json: { error: PROFILE_ANONYMIZED } });
+    expect(await isActive(id)).toBe(false);
+    // Deactivating it again is still allowed.
+    expect((await remove(id)).status).toBe(200);
   }, 60_000);
 
   it('answers 404 for a profile that does not exist', async () => {
