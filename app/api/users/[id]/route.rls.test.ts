@@ -21,7 +21,10 @@ import {
   createServiceClient,
   describeIfRls,
   seedRow,
+  seedTwoTeachers,
   signInAs,
+  updateRow,
+  type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
 import { DELETE, PUT } from './route';
@@ -263,5 +266,105 @@ describeIfRls('/api/users/[id] — a demo account changes nobody', () => {
     await actAs(demoTeacher);
     expect((await put({ full_name: `RLS demo renamed ${token}` })).status).toBe(200);
     expect((await snapshot()).profile.full_name).toBe(`RLS demo renamed ${token}`);
+  }, 60_000);
+});
+
+// A teacher edits only their own student's card; a student edits nobody here.
+describeIfRls('/api/users/[id] — teacher and student on the real database', () => {
+  let fx: TwoTeacherFixture;
+  let admin: Person;
+
+  const put = async (id: string, body: Record<string, unknown>) =>
+    readResponse(
+      await PUT(apiRequest(`/api/users/${id}`, { method: 'PUT', body }), {
+        params: Promise.resolve({ id }),
+      })
+    );
+  const remove = async (id: string) =>
+    readResponse(
+      await DELETE(apiRequest(`/api/users/${id}`, { method: 'DELETE' }), {
+        params: Promise.resolve({ id }),
+      })
+    );
+  const snapshot = async (id: string) => {
+    const profile = await fx.service.from('profiles').select('*').eq('id', id).single();
+    const note = await fx.service
+      .from('student_private_notes')
+      .select('notes')
+      .eq('profile_id', id);
+    if (profile.error || note.error) throw new Error('could not read the target');
+    return { profile: profile.data, note: note.data };
+  };
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    // Fixture users are demo accounts, which the route refuses before any role check.
+    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+    }
+    admin = await createRlsUser(fx.service, 'admin', `users-id-${Date.now().toString(36)}`, {
+      is_development: false,
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    if (!fx) return;
+    // The private notes go with the students' profiles.
+    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
+    await fx.cleanup();
+  }, 60_000);
+
+  it.each<[string, () => Promise<Awaited<ReturnType<typeof put>>>, number]>([
+    [
+      "PUT on another teacher's student",
+      () => put(fx.studentB1.id, { full_name: 'Not yours' }),
+      403,
+    ],
+    ['PUT of a role flag on their own student', () => put(fx.studentA1.id, { isAdmin: true }), 403],
+    ['PUT isActive on their own student', () => put(fx.studentA1.id, { isActive: false }), 403],
+    ['DELETE of their own student', () => remove(fx.studentA1.id), 401],
+  ])(
+    'a teacher: %s is refused and the row is unchanged',
+    async (_case, call, status) => {
+      const before = [await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)];
+      await actAs(fx.teacherA);
+      expect((await call()).status).toBe(status);
+      expect([await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)]).toEqual(before);
+    },
+    60_000
+  );
+
+  it.each<[string, () => Promise<Awaited<ReturnType<typeof put>>>]>([
+    ['PUT on their own profile', () => put(fx.studentA1.id, { full_name: 'Self edit' })],
+    ['PUT on another student', () => put(fx.studentB1.id, { full_name: 'Other edit' })],
+    ['DELETE of another student', () => remove(fx.studentB1.id)],
+  ])(
+    'a student: %s is refused (401) and the row is unchanged',
+    async (_case, call) => {
+      const before = [await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)];
+      await actAs(fx.studentA1);
+      expect((await call()).status).toBe(401);
+      expect([await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)]).toEqual(before);
+    },
+    60_000
+  );
+
+  it("a teacher's goals on their own student land in the private note, not on the profile", async () => {
+    await actAs(fx.teacherA);
+    expect(await put(fx.studentA1.id, { goals: 'Teacher goals via the route' })).toEqual({
+      status: 200,
+      json: { id: fx.studentA1.id },
+    });
+    const after = await snapshot(fx.studentA1.id);
+    expect(after.note).toEqual([{ notes: 'Teacher goals via the route' }]);
+    expect(after.profile.notes).toBeNull();
+  }, 60_000);
+
+  it("an admin's goals land in the private note, not on the profile", async () => {
+    await actAs(admin);
+    expect((await put(fx.studentB1.id, { goals: 'Admin goals via the route' })).status).toBe(200);
+    const after = await snapshot(fx.studentB1.id);
+    expect(after.note).toEqual([{ notes: 'Admin goals via the route' }]);
+    expect(after.profile.notes).toBeNull();
   }, 60_000);
 });

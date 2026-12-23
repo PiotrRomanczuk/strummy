@@ -59,13 +59,15 @@ export const ADMIN_ONLY_KEYS = [
 export type TeacherStudentChanges = StudentIntakeFields & {
   full_name?: string;
   phone?: string;
-  goals?: string;
+  goals?: string | null;
   studentStatus?: 'active' | 'archived';
 };
 
 /** Maps a validated PUT body to the snake_case columns the RPC accepts. */
-export function toTeacherChanges(body: TeacherStudentChanges): Record<string, string | number> {
-  const changes: Record<string, string | number> = { ...toProfileColumns(body) };
+export function toTeacherChanges(
+  body: TeacherStudentChanges
+): Record<string, string | number | null> {
+  const changes: Record<string, string | number | null> = { ...toProfileColumns(body) };
   if (body.full_name !== undefined) changes.full_name = body.full_name;
   if (body.phone !== undefined) changes.phone = body.phone;
   if (body.studentStatus !== undefined) changes.student_status = body.studentStatus;

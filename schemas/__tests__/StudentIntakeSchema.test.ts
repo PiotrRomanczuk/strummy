@@ -109,3 +109,48 @@ describe('toProfileColumns', () => {
     });
   });
 });
+
+describe('clearing a field (null)', () => {
+  const CLEARABLE = [
+    'instrument',
+    'startDate',
+    'avatarColor',
+    'parentName',
+    'parentEmail',
+    'lessonTimeLocal',
+    'lessonRate',
+  ] as const;
+
+  it('the schema accepts null for every clearable field', () => {
+    const input = Object.fromEntries(CLEARABLE.map((k) => [k, null]));
+    expect(StudentIntakeFieldsSchema.safeParse(input).success).toBe(true);
+  });
+
+  it('toProfileColumns turns null into a null column, and goals into an empty note', () => {
+    expect(
+      toProfileColumns({
+        instrument: null,
+        startDate: null,
+        avatarColor: null,
+        parentName: null,
+        parentEmail: null,
+        lessonTimeLocal: null,
+        lessonRate: null,
+        goals: null,
+      })
+    ).toEqual({
+      instrument: null,
+      start_date: null,
+      avatar_color: null,
+      parent_name: null,
+      parent_email: null,
+      lesson_time_local: null,
+      lesson_rate: null,
+      notes: '',
+    });
+  });
+
+  it('absent fields stay absent', () => {
+    expect(toProfileColumns({})).toEqual({});
+  });
+});
