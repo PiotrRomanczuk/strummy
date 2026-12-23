@@ -8,7 +8,9 @@ import { getServerForceRemote } from '@/lib/supabase/provider-preference';
  * Resolves the cookie-bound user and loads their Profile via the shared loader
  * (`loadAuthedProfile`), which is memoized per request. Returns a flat shape
  * with the empty-roles default when there is no user or no Profile, so existing
- * callers that destructure `{ user, isAdmin, ... }` keep working.
+ * callers that destructure `{ user, isAdmin, ... }` keep working. A deactivated
+ * Profile answers as no user at all: a session issued before the deactivation
+ * must not pass any check built on this (the action gate among them).
  *
  * For new code, prefer `loadAuthedProfile(user)` directly.
  */
@@ -37,6 +39,7 @@ export async function getUserWithRolesSSR() {
   if (!authed) {
     return { ...empty, user };
   }
+  if (!authed.isActive) return empty;
 
   return {
     user: authed.user,

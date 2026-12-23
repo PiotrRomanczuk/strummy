@@ -31,16 +31,17 @@ const { redirect } = jest.requireActual<typeof import('next/navigation')>('next/
 const USER = { id: 'auth-id-1' } as User;
 const KEY_NOT_ACCEPTED = { error: 'API keys are not accepted on this endpoint' };
 
-type Who = Partial<AuthedProfile['roles']> & { isDevelopment?: boolean };
+type Who = Partial<AuthedProfile['roles']> & { isDevelopment?: boolean; isActive?: boolean };
 
 function signedIn(who: Who = {}, via: AuthResult['via'] = 'session') {
-  const { isDevelopment = false, ...roles } = who;
+  const { isDevelopment = false, isActive = true, ...roles } = who;
   jest.mocked(authenticateRequest).mockResolvedValue({ user: USER, status: 200, via });
   jest.mocked(loadAuthedProfile).mockResolvedValue({
     user: USER,
     profileId: 'profile-1',
     roles: { isAdmin: false, isTeacher: false, isStudent: false, ...roles },
     flags: { isParent: false, isDevelopment },
+    isActive,
   });
 }
 
@@ -135,6 +136,33 @@ describe('API keys', () => {
   ])('do not concern %s', async (_label, via) => {
     signedIn({ isTeacher: true }, via);
     expect((await call()).status).toBe(200);
+  });
+});
+
+// OpenProject #4060: a token or an API key issued before the deactivation.
+describe('a deactivated profile', () => {
+  const unauthorized = { error: 'Unauthorized' };
+
+  it.each<[string, AuthResult['via'], WithApiAuthOptions]>([
+    ['a session', 'session', {}],
+    ['an API key', 'api-key', { allowApiKey: true }],
+  ])('is refused with 401 and fixed text, with %s', async (_label, via, options) => {
+    signedIn({ isAdmin: true, isTeacher: true, isActive: false }, via);
+    const response = await call('GET', options);
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual(unauthorized);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('is refused before the role check: 401, not 403', async () => {
+    signedIn({ isStudent: true, isActive: false });
+    expect((await call('GET', { requiredRole: 'admin' })).status).toBe(401);
+  });
+
+  it('is refused on a write too', async () => {
+    signedIn({ isTeacher: true, isActive: false });
+    expect((await call('POST')).status).toBe(401);
+    expect(handler).not.toHaveBeenCalled();
   });
 });
 

@@ -53,6 +53,7 @@ const signedIn = (isDevelopment = false) => {
     profileId: 'profile-1',
     roles: { isAdmin: false, isTeacher: false, isStudent: true },
     flags: { isParent: false, isDevelopment },
+    isActive: true,
   } as AuthedProfile);
 };
 

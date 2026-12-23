@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 
-import { loadAuthedProfile } from '../loadAuthedProfile';
+import { isActiveProfile, loadAuthedProfile } from '../loadAuthedProfile';
 
 /**
  * Guards the auth-id vs profile-id distinction.
@@ -21,10 +21,12 @@ const PROFILE_ID = 'bbbbbbbb-1111-4000-a000-000000000002';
 /** Records which column was filtered, and answers only for `user_id`. */
 function mockClient(row: Record<string, unknown> | null) {
   const filters: Array<{ column: string; value: unknown }> = [];
+  const selected: string[] = [];
   const client = {
     from: () => ({
-      select: () => ({
+      select: (columns: string) => ({
         eq: (column: string, value: unknown) => {
+          selected.push(columns);
           filters.push({ column, value });
           return {
             // maybeSingle semantics: an unmatched filter is "no row", never
@@ -38,7 +40,7 @@ function mockClient(row: Record<string, unknown> | null) {
       }),
     }),
   };
-  return { client, filters };
+  return { client, filters, selected };
 }
 
 /** A client whose lookup fails outright (network / PostgREST error). */
@@ -151,5 +153,59 @@ describe('loadAuthedProfile', () => {
     await loadAuthedProfile(user, { forceRemote: true });
 
     expect(mockCreateAdminClient).toHaveBeenCalledWith({ forceRemote: true });
+  });
+
+  // OpenProject #4060: the gates refuse a deactivated person on this flag, so a
+  // token issued before the deactivation stops working at once.
+  describe('isActive', () => {
+    const row = (overrides: Record<string, unknown>) => ({
+      id: PROFILE_ID,
+      is_admin: false,
+      is_teacher: true,
+      is_student: false,
+      is_parent: false,
+      is_development: false,
+      is_active: true,
+      deleted_at: null,
+      ...overrides,
+    });
+
+    it('reads is_active and deleted_at in the same lookup as the roles', async () => {
+      const { client, selected } = mockClient(row({}));
+      mockCreateAdminClient.mockReturnValue(client);
+
+      await loadAuthedProfile(user);
+
+      expect(selected).toHaveLength(1);
+      expect(selected[0].split(',').map((c) => c.trim())).toEqual(
+        expect.arrayContaining(['is_active', 'deleted_at'])
+      );
+    });
+
+    it.each([
+      ['an active profile', {}, true],
+      ['a deactivated profile', { is_active: false, deleted_at: '2026-12-23T10:00:00Z' }, false],
+      ['a profile with is_active false only', { is_active: false }, false],
+      ['a soft-deleted profile', { deleted_at: '2026-12-23T10:00:00Z' }, false],
+    ])('is %s -> %s', async (_name, overrides, expected) => {
+      const { client } = mockClient(row(overrides));
+      mockCreateAdminClient.mockReturnValue(client);
+
+      const result = await loadAuthedProfile(user);
+
+      expect(result?.isActive).toBe(expected);
+      expect(result?.profileId).toBe(PROFILE_ID);
+    });
+  });
+});
+
+describe('isActiveProfile', () => {
+  it.each([
+    [{ is_active: true, deleted_at: null }, true],
+    [{ is_active: false, deleted_at: null }, false],
+    [{ is_active: true, deleted_at: '2026-12-23T10:00:00Z' }, false],
+    [{ is_active: false, deleted_at: '2026-12-23T10:00:00Z' }, false],
+  ])('%o -> %s', (row, expected) => {
+    expect(isActiveProfile(row)).toBe(expected);
   });
 });

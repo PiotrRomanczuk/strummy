@@ -65,6 +65,20 @@ export async function actAs(user: { email: string; password: string }): Promise<
   jar = signedIn;
 }
 
+/** The session app code runs with now, to come back to with {@link resumeSession}. */
+export function currentSession(): ReadonlyMap<string, string> {
+  return new Map(jar);
+}
+
+/**
+ * Run app code with a session saved by {@link currentSession}, without signing
+ * in again: the tokens it holds were issued before, as a browser keeps them.
+ */
+export function resumeSession(saved: ReadonlyMap<string, string>): void {
+  pointAppAtRlsStack(requireEnv());
+  jar = new Map(saved);
+}
+
 /** Run app code with no session at all — an anonymous visitor. */
 export function actAsAnonymous(): void {
   pointAppAtRlsStack(requireEnv());

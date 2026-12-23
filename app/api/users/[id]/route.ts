@@ -7,8 +7,8 @@ import { UserEditSchema, type UserEditInput } from '@/schemas/UserEditSchema';
 import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
 import { isOnlyActiveAdmin, removesAdmin } from '@/lib/auth/last-active-admin';
-import { saveWithAccountBan } from './account-ban';
-import { keepAnActiveAdmin } from './last-admin-guard';
+import { saveWithAccountBan } from '@/lib/auth/account-ban';
+import { keepAnActiveAdmin } from '@/lib/auth/last-admin-guard';
 import { ownProfileRefusal } from './own-profile-guard';
 
 /**
@@ -196,7 +196,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 /**
  * Soft-delete (deactivate) a Profile. Sets is_active=false + deleted_at via the
  * cookie-bound client (RLS admits admin) and bans the sign-in account first
- * (account-ban.ts). NEVER hard-deletes — FKs to lessons/assignments/repertoire are kept
+ * (lib/auth/account-ban.ts). NEVER hard-deletes — FKs to lessons/assignments/repertoire are kept
  * (MASTER_SPEC ledger D-09). Reactivate via PUT with isActive=true.
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
