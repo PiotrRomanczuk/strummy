@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { CreateSongVideoInputSchema } from '@/schemas/SongVideoSchema';
 import { setFilePublicReadable, getVideoMetadata } from '@/lib/services/google-drive';
-import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { withApiAuth, type WithApiAuthOptions } from '@/lib/auth/withApiAuth';
 import { createLogger } from '@/lib/logger';
 import { productionErrorResponse } from '@/lib/api/production-error-response';
 
 const log = createLogger('SongVideosAPI');
+
+/** Staff only (the gate also refuses a demo account on POST); API keys stay accepted. */
+const STAFF_WITH_KEY: WithApiAuthOptions = {
+  allowApiKey: true,
+  requiredRole: ['admin', 'teacher'],
+};
 
 /**
  * GET /api/song/[id]/videos
@@ -44,23 +49,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
  * Register an uploaded video (after client-side Drive upload)
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, { allowApiKey: true }, async ({ user, roles, flags }) => {
+  return withApiAuth(request, STAFF_WITH_KEY, async ({ user }) => {
     try {
       const { id: songId } = await params;
-      const supabase = await createClient();
-
-      if (!roles.isAdmin && !roles.isTeacher) {
-        return productionErrorResponse('forbidden');
-      }
-
-      // Before parsing the body: a demo account is refused whatever it sends,
-      // and answering 400 first leaked payload feedback to a blocked caller.
-      if (isDemoMutationBlocked(flags.isDevelopment)) {
-        return productionErrorResponse('demoAccount');
-      }
 
       const body = await request.json();
       const input = CreateSongVideoInputSchema.parse(body);
+      const supabase = await createClient();
 
       // Make the video publicly readable for streaming
       try {
