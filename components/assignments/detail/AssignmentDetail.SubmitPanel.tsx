@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import type { AssignmentDetail } from '@/lib/services/assignment-detail-queries';
+import { getChecklistExercises } from '@/lib/services/checklist-exercises';
 import { assignmentStatusLabel } from '@/lib/services/assignments-queries';
 import type { AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { AssignmentStatusActions } from '../status/AssignmentStatusActions';
@@ -27,7 +28,10 @@ export const AssignmentSubmitPanel = async ({
   canAct,
   effectiveStatus,
 }: Props) => {
-  const t = await getTranslations('Assignments');
+  const [t, exercises] = await Promise.all([
+    getTranslations('Assignments'),
+    getChecklistExercises(assignment.checklist),
+  ]);
   const isStudentSubmitter = canAct && !canManage;
   const isTerminal = effectiveStatus === 'completed' || effectiveStatus === 'cancelled';
   const hasWorkItems = Boolean(assignment.chordDrill) || assignment.checklist.length > 0;
@@ -50,6 +54,7 @@ export const AssignmentSubmitPanel = async ({
           assignmentId={assignment.id}
           items={assignment.checklist}
           canToggle={canAct}
+          exercises={exercises}
         />
       )}
 

@@ -1,7 +1,9 @@
 import {
   ChecklistItemSchema,
   ChecklistSchema,
+  applyChecklistToggle,
   checklistProgress,
+  sanitizeChecklist,
   type ChecklistItem,
 } from '@/schemas/AssignmentSchema';
 
@@ -14,6 +16,42 @@ describe('ChecklistItemSchema', () => {
   it('rejects empty text and empty id', () => {
     expect(ChecklistItemSchema.safeParse({ id: 'x', text: '' }).success).toBe(false);
     expect(ChecklistItemSchema.safeParse({ id: '', text: 'ok' }).success).toBe(false);
+  });
+
+  it('accepts a uuid song_id', () => {
+    const song_id = '123e4567-e89b-42d3-a456-426614174000';
+    expect(ChecklistItemSchema.parse({ id: 'x', text: 'Ex', song_id }).song_id).toBe(song_id);
+  });
+
+  it.each([null, 'nope', 42])('reads a song_id of %p as no link, not as a bad item', (bad) => {
+    const parsed = ChecklistItemSchema.parse({ id: 'x', text: 'Ex', song_id: bad });
+    expect(parsed.song_id).toBeUndefined();
+    expect(parsed.text).toBe('Ex');
+  });
+
+  it('keeps the rest of the list when one item has a bad song_id', () => {
+    const list = ChecklistSchema.parse([
+      { id: 'a', text: 'One', done: true, song_id: null },
+      { id: 'b', text: 'Two', done: false },
+    ]);
+    expect(list.map((i) => i.text)).toEqual(['One', 'Two']);
+    expect(JSON.parse(JSON.stringify(list))[0]).toEqual({ id: 'a', text: 'One', done: true });
+  });
+
+  it('keeps song_id absent when not given', () => {
+    expect('song_id' in ChecklistItemSchema.parse({ id: 'x', text: 'Ex' })).toBe(false);
+  });
+
+  it('keeps song_id through sanitizeChecklist and applyChecklistToggle', () => {
+    const song_id = '123e4567-e89b-42d3-a456-426614174000';
+    const items: ChecklistItem[] = [{ id: 'x', text: ' Ex ', done: false, song_id }];
+    expect(sanitizeChecklist(items)[0]).toEqual({ id: 'x', text: 'Ex', done: false, song_id });
+    expect(applyChecklistToggle(items, 'x', true)[0]).toEqual({
+      id: 'x',
+      text: ' Ex ',
+      done: true,
+      song_id,
+    });
   });
 
   it('rejects text over 200 chars', () => {
