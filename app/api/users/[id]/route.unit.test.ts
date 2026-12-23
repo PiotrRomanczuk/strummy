@@ -610,7 +610,7 @@ describe('/api/users/[id] - input validation', () => {
     (createClient as jest.Mock).mockResolvedValue({ from, rpc: jest.fn() });
   });
 
-  it.each(['not-a-uuid', '1', "x'--", '00000000-0000-0000-0000-0000000000aa'])(
+  it.each(['not-a-uuid', '1', "x'--", '00000000-0000-0000-0000-00000000000g'])(
     'answers 400 to a bad id %p on GET, PUT and DELETE without touching the database',
     async (id) => {
       const params = { params: Promise.resolve({ id }) };

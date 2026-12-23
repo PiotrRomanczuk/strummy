@@ -322,7 +322,7 @@ describeIfRls('/api/users/[id] — teacher and student on the real database', ()
     ],
     ['PUT of a role flag on their own student', () => put(fx.studentA1.id, { isAdmin: true }), 403],
     ['PUT isActive on their own student', () => put(fx.studentA1.id, { isActive: false }), 403],
-    ['DELETE of their own student', () => remove(fx.studentA1.id), 401],
+    ['DELETE of their own student', () => remove(fx.studentA1.id), 403],
   ])(
     'a teacher: %s is refused and the row is unchanged',
     async (_case, call, status) => {
@@ -339,11 +339,11 @@ describeIfRls('/api/users/[id] — teacher and student on the real database', ()
     ['PUT on another student', () => put(fx.studentB1.id, { full_name: 'Other edit' })],
     ['DELETE of another student', () => remove(fx.studentB1.id)],
   ])(
-    'a student: %s is refused (401) and the row is unchanged',
+    'a student: %s is refused (403) and the row is unchanged',
     async (_case, call) => {
       const before = [await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)];
       await actAs(fx.studentA1);
-      expect((await call()).status).toBe(401);
+      expect((await call()).status).toBe(403);
       expect([await snapshot(fx.studentA1.id), await snapshot(fx.studentB1.id)]).toEqual(before);
     },
     60_000

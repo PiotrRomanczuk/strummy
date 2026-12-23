@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 
-import { UUIDPattern } from '@/schemas/CommonSchema';
+import { z } from 'zod';
+
+/**
+ * Shape only (8-4-4-4-12 hex), as Postgres reads a `uuid`: seeded system rows such as
+ * `00000000-0000-0000-0000-000000000001` carry no RFC version digit and must pass.
+ */
+const IdShape = z.guid();
 
 type ParsedId = { ok: true; id: string } | { ok: false; response: NextResponse };
 
@@ -28,7 +34,7 @@ export function parseId(id: string | null | undefined, resource: string): Parsed
     };
   }
 
-  if (!UUIDPattern.safeParse(id).success) {
+  if (!IdShape.safeParse(id).success) {
     return {
       ok: false,
       response: NextResponse.json(
