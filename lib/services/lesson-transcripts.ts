@@ -108,7 +108,7 @@ export async function ingestTranscript(
 
   const matched = await findNearbyLesson(admin, student.id, input.started_at, owner);
   if (!matched) {
-    // Same rule as the lessons insert policy: own student, or nobody's yet.
+    // Same rule as the lessons insert policy: an active link, or an admin.
     const actor = { profileId: input.teacherProfileId, isAdmin: input.isAdmin === true };
     if (!(await mayTeachStudentAs(admin, actor, student.id))) return { error: 'not_your_student' };
   }

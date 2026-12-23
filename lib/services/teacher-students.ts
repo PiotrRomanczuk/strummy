@@ -3,9 +3,9 @@ import { getTeacherStudentIds, teachesStudent } from '@/lib/access/teacher-stude
 
 /**
  * "Own student" = an active row in `teacher_student_links` (migration
- * 20261203130000). A link exists from the moment a teacher adds the student or
- * gives them a first lesson, until the collaboration is ended — lessons are no
- * longer required. Reading the relation lives in one place,
+ * 20261203130000). A link exists from the moment a teacher adds a new student
+ * (or an admin assigns one, also through an admin's lesson) until the
+ * collaboration is ended; a teacher's lesson never creates one (20261223160000). Reading the relation lives in one place,
  * `lib/access/teacher-student-check.ts`; this module writes it.
  */
 
