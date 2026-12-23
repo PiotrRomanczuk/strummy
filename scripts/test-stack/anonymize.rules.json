@@ -673,6 +673,8 @@
         "created_at",
         "deleted_at",
         "duration_ms",
+        "exercise_key",
+        "exercise_topic",
         "gallery_images",
         "id",
         "is_draft",

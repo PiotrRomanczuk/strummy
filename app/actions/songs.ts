@@ -419,6 +419,8 @@ export async function duplicateSongAction(songId: string): Promise<DuplicateSong
       title: `Copy of ${source.title}`,
       is_draft: true,
       deleted_at: null,
+      // The key belongs to the row the repo's exercise loader wrote; a copy is a new exercise.
+      exercise_key: null,
       recording_queued_at: null,
       recorded_at: null,
     })
