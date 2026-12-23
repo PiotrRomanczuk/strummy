@@ -31,6 +31,15 @@ Stages 4–7 loop until the table is green.
 
 List what belongs to the module: `app/api/<module>/**`, Server Actions, pages under `app/dashboard/<module>/**`, components, tables and database functions, cron jobs, integrations. Write down what is deliberately left out.
 
+### Module boundaries
+
+Modules touch each other: a lesson holds songs, a lesson has a price, a rule about who teaches whom is enforced where lessons are written. One module is reviewed at a time, so the boundary has to be written down:
+
+- A module **owns** its tables, its operations and its rules. The role table lists only the operations it owns.
+- A place where another module's code has to obey this module's rule is a **contact point**: it is listed in the state document (rule, file, owning module of that file) and is fixed in the current review only when the rule would otherwise not hold. Example: the users module owns "who teaches whom", so the lesson write and the calendar import that could break it were fixed with it.
+- Everything else found in a neighbouring module (prices, song data, payments) becomes a task for that module's own review. It is not decided and not changed now.
+- Questions about a neighbouring module are not put to the owner during this review.
+
 ### 1. Role table
 
 Rows are operations in the user's words ("Invite", "End a collaboration"), not route names. Columns are roles. A cell says: yes / no / own rows only. The table is the **specification**: where the code does something else, either the code is wrong or the table needs a decision. The owner approves it.
