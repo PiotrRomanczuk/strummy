@@ -1,5 +1,5 @@
 {
-  "count": 183,
+  "count": 182,
   "items": [
     "action:app/actions/account.ts#cancelAccountDeletion",
     "action:app/actions/account.ts#requestAccountDeletion",
@@ -182,7 +182,6 @@
     "route:app/api/spotify/sync/stream/route.ts#POST",
     "route:app/api/student/lessons/route.ts#POST",
     "route:app/api/users/[id]/route.ts#DELETE",
-    "route:app/api/users/[id]/route.ts#PUT",
-    "route:app/api/users/profile/route.ts#PUT"
+    "route:app/api/users/[id]/route.ts#PUT"
   ]
 }
