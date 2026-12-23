@@ -33,11 +33,12 @@ jest.mock('@/lib/supabase/server', () => ({
 /**
  * The admin client backs the invite gate: sign-up is refused unless a profile
  * is already waiting for that address. Shaped as the query chain the action
- * actually builds — .from().select().eq().is().limit(), once per column — so a change to that
- * chain fails here rather than silently returning undefined.
+ * actually builds — .from().select().eq().is().is().limit(), once per column — so a change to
+ * that chain fails here rather than silently returning undefined.
  */
 const mockAdminLimit = jest.fn();
 const mockAdminEq = jest.fn();
+const mockAdminIs = jest.fn();
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
@@ -45,7 +46,11 @@ jest.mock('@/lib/supabase/admin', () => ({
       select: () => ({
         eq: (column: string, value: string) => {
           mockAdminEq(column, value);
-          return { is: () => ({ limit: mockAdminLimit }) };
+          const is = (isColumn: string, isValue: null) => {
+            mockAdminIs(isColumn, isValue);
+            return { is, limit: mockAdminLimit };
+          };
+          return { is };
         },
       }),
     }),
@@ -216,6 +221,19 @@ describe('Auth Actions', () => {
 
       expect(mockSignUp).toHaveBeenCalled();
       expect(result.error).toBeUndefined();
+    });
+
+    it('counts only a profile with no account that is not deleted or anonymised', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({
+        data: { user: { id: 'user-1', identities: [{ id: 'i-1' }] }, session: null },
+        error: null,
+      });
+
+      await signUp(...validArgs);
+
+      expect(mockAdminIs).toHaveBeenCalledWith('user_id', null);
+      expect(mockAdminIs).toHaveBeenCalledWith('deleted_at', null);
     });
 
     it('matches the invited address whatever its capitalisation', async () => {

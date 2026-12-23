@@ -26,6 +26,7 @@ export const GUARD_NAMES = [
 ];
 
 export const ADDRESS_CONSUMERS: readonly string[] = [
+  'lib/testing/rls/__tests__/anonymize-account.rls.test.ts',
   'lib/testing/rls/__tests__/audit-log-partitions.rls.test.ts',
   'lib/testing/rls/__tests__/calcom-webhook.rls.test.ts',
   'lib/testing/rls/__tests__/default-privileges.rls.test.ts',
