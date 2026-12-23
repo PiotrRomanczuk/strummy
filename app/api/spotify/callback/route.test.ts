@@ -10,13 +10,27 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() },
 }));
 
+const mockGetUserWithRolesSSR = jest.fn();
+jest.mock('@/lib/getUserWithRolesSSR', () => ({
+  getUserWithRolesSSR: () => mockGetUserWithRolesSSR(),
+}));
+
 global.fetch = jest.fn();
 
 const SECRET_TOKEN = 'AQD-super-secret-refresh-token';
 const originalEnv = process.env;
 
-function callback(query: string) {
-  return GET(new Request(`https://strummy.test/api/spotify/callback${query}`));
+const STATE = 'state-from-authorize';
+
+/** The admin's browser coming back from Spotify: `state` in the URL and in the cookie. */
+function callback(query: string, opts: { state?: string | null; cookie?: string | null } = {}) {
+  const state = opts.state === undefined ? STATE : opts.state;
+  const cookie = opts.cookie === undefined ? STATE : opts.cookie;
+  const url = new URL(`https://strummy.test/api/spotify/callback${query}`);
+  if (state !== null) url.searchParams.set('state', state);
+  const headers = new Headers();
+  if (cookie !== null) headers.set('cookie', `other=1; spotify_oauth_state=${cookie}`);
+  return GET(new Request(url, { headers }));
 }
 
 function loggedText() {
@@ -29,6 +43,7 @@ function loggedText() {
 describe('GET /api/spotify/callback', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetUserWithRolesSSR.mockResolvedValue({ isAdmin: true });
     process.env = {
       ...originalEnv,
       SPOTIFY_CLIENT_ID: 'cid',
@@ -105,6 +120,36 @@ describe('GET /api/spotify/callback', () => {
 
     expect(new URL(res.headers.get('location') as string).search).toBe('?error=no_refresh_token');
     expect(res.cookies.get('spotify_refresh_token_once')).toBeUndefined();
+  });
+
+  it.each([
+    ['no state in the URL', { state: null }],
+    ['no state cookie (a link opened in another browser)', { cookie: null }],
+    ['a state that differs from the cookie', { state: 'forged' }],
+  ])('refuses %s before any token exchange', async (_case, opts) => {
+    const res = await callback('?code=abc', opts);
+
+    expect(new URL(res.headers.get('location') as string).search).toBe('?error=invalid_state');
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(res.cookies.get('spotify_refresh_token_once')).toBeUndefined();
+  });
+
+  it.each([
+    ['a teacher', { isAdmin: false, isTeacher: true }],
+    ['a signed-out caller', { isAdmin: false, user: null }],
+  ])('refuses %s even with a matching state', async (_who, roles) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(roles);
+
+    const res = await callback('?code=abc');
+
+    expect(new URL(res.headers.get('location') as string).search).toBe('?error=forbidden');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('spends the state: the cookie is cleared on the way back', async () => {
+    const res = await callback('?error=access_denied');
+
+    expect(res.cookies.get('spotify_oauth_state')?.value).toBe('');
   });
 
   it('passes through an OAuth error from Spotify without calling the token endpoint', async () => {
