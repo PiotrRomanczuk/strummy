@@ -8,9 +8,9 @@
  *   - reschedule → tr_notify_lesson_rescheduled (in_app_notifications),
  *   - status CANCELLED → tr_notify_lesson_cancelled (in_app_notifications),
  *   - status COMPLETED → tr_notify_lesson_completed (notification_queue),
- *   - tr_notify_song_mastery is not covered here: its body reads a column songs
- *     no longer has, so marking a lesson song mastered fails before and after
- *     this migration (tracked separately; the body is deliberately unchanged).
+ *   - lesson song status 'mastered' → tr_notify_song_mastery (in_app_notifications);
+ *     until `20261223100000_song_mastery_notification_author.sql` its body read
+ *     songs.artist, a column that does not exist, and the update itself failed.
  * Notifications go to the student and cascade away with its profile.
  *
  * ## Running this suite
@@ -46,6 +46,39 @@ describeIfRls('notification triggers fire for a signed-in teacher', () => {
 
   afterAll(async () => {
     await fx?.cleanup();
+  });
+
+  it('marks a lesson song mastered and tells the student which song', async () => {
+    const songId = await fx.seedSong('mastery');
+    const added = await fx.teacherA.client
+      .from('lesson_songs')
+      .insert({ lesson_id: fx.lessonA.id, song_id: songId })
+      .select('id')
+      .single();
+    expect(added.error).toBeNull();
+
+    const marked = await fx.teacherA.client
+      .from('lesson_songs')
+      .update({ status: 'mastered' })
+      .eq('id', added.data!.id)
+      .select('status')
+      .single();
+    expect(marked.error).toBeNull();
+    expect(marked.data?.status).toBe('mastered');
+
+    const { data: song } = await fx.service
+      .from('songs')
+      .select('title, author')
+      .eq('id', songId)
+      .single();
+    const { data: notes, error } = await fx.service
+      .from('in_app_notifications')
+      .select('body')
+      .eq('profile_id', fx.studentA1.id)
+      .eq('notification_type', 'song_mastery_achievement');
+    expect(error).toBeNull();
+    expect(notes).toHaveLength(1);
+    expect(notes![0].body).toContain(`"${song!.title}" by ${song!.author ?? 'Unknown Artist'}`);
   });
 
   it('notifies the student of a reschedule', async () => {

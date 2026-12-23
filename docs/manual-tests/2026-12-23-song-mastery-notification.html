@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manual test — marking a lesson song mastered (2026-12-23)</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 780px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        color: #1c1c1c;
+      }
+      code,
+      pre {
+        font-family: ui-monospace, monospace;
+        background: #f4f1ea;
+        border-radius: 4px;
+      }
+      code {
+        padding: 0 0.25rem;
+      }
+      pre {
+        padding: 0.75rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #d8d2c4;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      .ok {
+        color: #1d6b3a;
+        font-weight: 600;
+      }
+      .bad {
+        color: #a12a2a;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Marking a lesson song mastered</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-23 · <strong>Branch</strong>:
+      <code>fix/song-mastery-trigger-author</code> · <strong>Task</strong>: OpenProject #3124
+    </p>
+
+    <h2>What changed</h2>
+    <ul>
+      <li>
+        <code>supabase/migrations/20261223100000_song_mastery_notification_author.sql</code> — the
+        trigger function <code>tr_notify_song_mastery</code> reads <code>songs.author</code>. It
+        read <code>songs.artist</code>, a column that does not exist, so setting a lesson song to
+        <em>mastered</em> failed with <code>42703</code> and the status change was rolled back. The
+        unused lookup of the student's name is gone; search path and grants are unchanged.
+      </li>
+      <li>
+        <code>lib/testing/rls/__tests__/definer-triggers-notify.rls.test.ts</code> — new case: a
+        teacher marks a song of its own lesson mastered through its own session; the student gets
+        one <code>song_mastery_achievement</code>
+        notification naming the song and its author.
+      </li>
+    </ul>
+
+    <h2>Automated check (dev database)</h2>
+    <table>
+      <tr>
+        <th>Step</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td>New test, before the migration was applied to the dev stack</td>
+        <td>
+          <span class="bad">fails</span> — <code>column "artist" does not exist</code> (42703) on
+          the update
+        </td>
+      </tr>
+      <tr>
+        <td>Same test, after applying the migration to the dev stack</td>
+        <td><span class="ok">4 of 4 pass</span></td>
+      </tr>
+      <tr>
+        <td><code>migrate-db.sh classify</code></td>
+        <td><span class="ok">additive</span> (no approval needed)</td>
+      </tr>
+    </table>
+    <pre>
+npx jest --config jest.config.rls.ts lib/testing/rls/__tests__/definer-triggers-notify.rls.test.ts</pre>
+
+    <h2>How to test by hand (dev stack)</h2>
+    <ol>
+      <li>
+        Sign in as the teacher account of the dev stack and open a lesson that has a song attached
+        (or attach one).
+      </li>
+      <li>Change the song's status to <em>mastered</em> in the lesson's song list.</li>
+      <li>
+        Expected: the status is saved and stays after a reload. Before the fix the request ended
+        with an error and the status did not change.
+      </li>
+      <li>Sign in as that lesson's student and open the notification bell.</li>
+      <li>
+        Expected: one notification “Song Mastered!” with the song's title and author and the count
+        of mastered songs.
+      </li>
+    </ol>
+
+    <h2>Not covered</h2>
+    <ul>
+      <li>
+        No browser run and no screenshots: the change is one database function, checked through the
+        teacher's session against the dev database.
+      </li>
+      <li>The notification text is still English (tracked separately).</li>
+      <li>
+        Production and the test database get the function when this migration reaches their
+        branches.
+      </li>
+    </ul>
+  </body>
+</html>
