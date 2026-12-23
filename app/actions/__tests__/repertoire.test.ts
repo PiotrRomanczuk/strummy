@@ -753,6 +753,26 @@ describe('repertoire write failures', () => {
   });
 });
 
+describe('updateRepertoireEntryAction — a write the database refused', () => {
+  it.each([[[]], [null]])('reports a refusal when no row was updated (%p)', async (rows) => {
+    asTeacherOnce();
+    const builder = createMockQueryBuilder({
+      id: REPERTOIRE_ID,
+      student_id: studentCtx.userId,
+    });
+    builder.eq = jest
+      .fn()
+      .mockReturnValueOnce(builder)
+      .mockReturnValue({ select: () => Promise.resolve({ data: rows, error: null }) });
+    buildClient(studentCtx.user, { student_repertoire: builder });
+
+    const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
+
+    expect(result).toEqual({ error: 'You cannot change this repertoire entry' });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
 describe('addSongToNextLessonAction — insert failure', () => {
   it('surfaces a failed lesson_songs insert', async () => {
     const lessonsQb = withGt(
