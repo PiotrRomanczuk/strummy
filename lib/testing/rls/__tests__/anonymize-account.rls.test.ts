@@ -1,5 +1,5 @@
 /**
- * `public.anonymize_account` (migration 20261223150000, OpenProject #1882):
+ * `public.anonymize_account` (migration 20261223170000, OpenProject #1882):
  * a student's deletion request carried out as an anonymisation.
  *
  * Seeds a student with a teacher link, a lesson whose notes and summary quote
