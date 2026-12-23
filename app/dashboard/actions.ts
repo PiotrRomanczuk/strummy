@@ -24,6 +24,11 @@ import {
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
+import {
+  isLastActiveAdminError,
+  isOnlyActiveAdmin,
+  LAST_ACTIVE_ADMIN,
+} from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import type { TablesUpdate } from '@/types/database.types';
 
@@ -289,11 +294,11 @@ export async function deleteUser(rawUserId: string) {
     'Failed to deactivate user: invalid profile id'
   );
 
-  if (caller.profileId === userId) {
-    throw new Error('You cannot deactivate your own account');
-  }
+  if (caller.profileId === userId) throw new Error('You cannot deactivate your own account');
 
   const supabaseAdmin = createAdminClient();
+  // The database refuses it too (OpenProject #4086); this answers before any write.
+  if (await isOnlyActiveAdmin(supabaseAdmin, userId)) throw new Error(LAST_ACTIVE_ADMIN);
 
   // Resolve the target's AUTH id before mutating: auth.admin takes an
   // auth.users id, but `userId` is a profiles.id. Post-rebuild these are
@@ -312,7 +317,8 @@ export async function deleteUser(rawUserId: string) {
 
   if (profileError) {
     logger.error('Error deactivating profile:', profileError);
-    throw new Error(`Failed to deactivate user: ${profileError.message}`);
+    const lastAdmin = isLastActiveAdminError(profileError);
+    throw new Error(lastAdmin ? LAST_ACTIVE_ADMIN : 'Failed to deactivate user');
   }
 
   // A shadow profile has no auth account yet — nothing to ban, and that is not

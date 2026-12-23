@@ -6976,6 +6976,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      an_active_admin_remains: { Args: { p_except: string }; Returns: boolean }
       anonymize_account: { Args: { p_profile_id: string }; Returns: Json }
       anonymize_name_pattern: { Args: { p_term: string }; Returns: string }
       anonymize_patterns: {
@@ -7114,6 +7115,7 @@ export type Database = {
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }
+      is_last_active_admin: { Args: { p_profile_id: string }; Returns: boolean }
       is_notification_enabled: {
         Args: {
           p_notification_type: Database["public"]["Enums"]["notification_type"]
