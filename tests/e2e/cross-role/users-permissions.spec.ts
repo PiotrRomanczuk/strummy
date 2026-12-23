@@ -11,7 +11,8 @@ import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids'
  * seeded teacher teaches the seeded student (the users-management spec relies
  * on it), so "own student" needs no seeding. Other teachers' students:
  * teacher-isolation.spec.ts. The admin side (roles, deactivation, sign-in):
- * F11.2 / F11.4 in tests/flows.
+ * F11.2 / F11.4 in tests/flows. The one allowed path checked here: an admin on a
+ * person's sign-in account page.
  *
  * Only the shadow profile in the last test is created here; it is deleted by
  * its id and by the run's token, also when the test fails.
@@ -83,6 +84,29 @@ test.describe('Users: who opens what', { tag: ['@security', '@cross-role', '@use
       await expectSentToDashboard(page, path);
       await expect(page.getByTestId('user-edit-card-access')).toHaveCount(0);
     }
+  });
+
+  test("an admin opens a person's sign-in account page and sees the account", async ({
+    page,
+    loginAs,
+  }) => {
+    test.setTimeout(90_000);
+    const { data: person, error } = await adminClient()
+      .from('profiles')
+      .select('email, user_id')
+      .eq('id', studentId)
+      .single();
+    if (error || !person?.email || !person.user_id) {
+      throw new Error(`read the seeded student failed: ${error?.message}`);
+    }
+
+    await loginAs('admin');
+    await page.goto(`/dashboard/users/${studentId}/account`);
+    // The allowed path: the page stays, and shows what the auth server returned.
+    await expect(page.getByTestId('auth-account')).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/dashboard/users/${studentId}/account$`));
+    await expect(page.getByText(person.user_id).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(person.email).filter({ visible: true }).first()).toBeVisible();
   });
 
   test('a teacher deletes their own student that has no account', async ({ page, loginAs }) => {
