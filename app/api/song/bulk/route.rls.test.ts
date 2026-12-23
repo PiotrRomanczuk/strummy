@@ -106,6 +106,21 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
       expect(edited.data).toEqual([{ author: `edited-${token}` }]);
     });
 
+    it('refuses a teacher who restores a binned song', async () => {
+      const song = await fx.seedSong(`upd-restore-${token}`);
+      await updateRow(fx.service, 'songs', song, { deleted_at: new Date().toISOString() });
+
+      // songs_select_active hides a binned row from a teacher, so the update matches nothing.
+      const { data } = await fx.teacherA.client
+        .from('songs')
+        .update({ deleted_at: null })
+        .eq('id', song)
+        .select('id');
+
+      expect(data ?? []).toEqual([]);
+      expect((await row(song))?.deleted_at).not.toBeNull();
+    });
+
     it('lets the admin restore a binned song', async () => {
       const song = await fx.seedSong(`upd-admin-${token}`);
       await updateRow(fx.service, 'songs', song, { deleted_at: new Date().toISOString() });

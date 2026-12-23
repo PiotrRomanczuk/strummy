@@ -28,7 +28,7 @@ begin
     if new.deleted_at is distinct from old.deleted_at
        and current_user = 'authenticated'
        and not (select public.is_admin()) then
-        raise exception 'a song is moved to or out of the bin through soft_delete_song_with_cascade'
+        raise exception 'a song goes to the bin through soft_delete_song_with_cascade; only an admin restores it'
             using errcode = '42501';
     end if;
     return new;
