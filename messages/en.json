@@ -1655,7 +1655,8 @@
     "createInviteRetrying": "Sending…",
     "createInviteOpenProfile": "Open student profile",
     "createInviteRetryFailed": "Still not sent: {message}",
-    "invitePasswordLinkSentLabel": "Password link sent"
+    "invitePasswordLinkSentLabel": "Password link sent",
+    "deletionRequestsLink": "Deletion requests"
   },
   "Validation": {
     "emailInvalid": "Valid email is required",
@@ -3247,11 +3248,11 @@
     "notifPrefsTypeAdminErrorAlertDescription": "Critical system error notifications (admin only)",
     "dangerZoneCardEyebrow": "Account",
     "dangerZoneCardTitle": "Danger zone",
-    "dangerZoneDescription": "Deleting your account removes your profile and the records attached to it after a 30-day grace period, during which you can cancel.",
+    "dangerZoneDescription": "You can ask for your account to be deleted. An administrator carries out the request by hand, no sooner than 30 days after you make it. Until then you can withdraw it here.",
     "dangerZoneDeleteButton": "Delete account",
     "dangerZoneDeletingButton": "Requesting...",
-    "dangerZoneDeleteConfirm": "Your account will be permanently deleted after 30 days unless you cancel before then. Until then you can keep using Strummy as usual.",
-    "dangerZoneScheduledMessage": "Your account is scheduled for deletion on {date}. You can cancel this at any time before then.",
+    "dangerZoneDeleteConfirm": "Your request is recorded today. An administrator carries it out by hand no sooner than 30 days from now. Until then you can keep using Strummy and withdraw the request here.",
+    "dangerZoneScheduledMessage": "Your deletion request is recorded. An administrator carries it out by hand no sooner than {date}. Until then you can withdraw it.",
     "dangerZoneCancelButton": "Cancel deletion",
     "dangerZoneCancellingButton": "Cancelling...",
     "railEyebrow": "Account",
@@ -3280,7 +3281,8 @@
     "disconnect": "Disconnect",
     "tabBilling": "Payments",
     "tabBillingSub": "Price list, rules",
-    "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted."
+    "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted.",
+    "dangerZoneWhatHappens": "What carrying it out means: your sign-in account is deleted and you can no longer sign in. Your name, e-mail and phone number, and your parent's, are replaced by placeholders, and your future scheduled lessons are cancelled. Lessons, notes, assignments and payments stay in the studio's records in this anonymised form. Your own data that the records do not need (for example AI chats, notifications and preferences) is deleted. This cannot be undone. A teacher's, administrator's or parent's account is handled individually by an administrator."
   },
   "AI": {
     "historySubtitle": "Every AI result with the model used. Star entries or delete them.",
@@ -6052,5 +6054,70 @@
     "error": "Error",
     "empty": "No log entries yet.",
     "emptyFiltered": "No log entries match these filters. Clear the filters to see all."
+  },
+  "DeletionRequests": {
+    "eyebrow": "People",
+    "title": "Deletion requests",
+    "subtitle": "{count, plural, =0 {No requests} one {# request} other {# requests}}",
+    "overdueTitle": "Past the 30-day term",
+    "overdueBody": "{count, plural, one {# request has} other {# requests have}} passed the 30-day term and {count, plural, one {is} other {are}} still open.",
+    "loadFailed": "The requests could not be loaded. Refresh the page to try again.",
+    "emptyTitle": "No deletion requests",
+    "emptyBody": "When someone asks in Settings for their account to be deleted, the request appears here.",
+    "colPerson": "Person",
+    "colRequested": "Requested",
+    "colTerm": "30-day term",
+    "colState": "State",
+    "termLeft": "{days, plural, one {# day left} other {# days left}}",
+    "termPast": "{days, plural, =0 {Term ended today} one {# day past the term} other {# days past the term}}",
+    "state": {
+      "waiting": "Waiting",
+      "due": "Ready",
+      "manual": "Manual handling",
+      "done": "Carried out"
+    },
+    "manual": {
+      "teacher_or_admin": "Teacher or administrator account: handle by hand.",
+      "not_a_student": "Not a student account: handle by hand.",
+      "is_parent": "Also a parent account: handle by hand."
+    },
+    "availableFrom": "From {date}",
+    "carryOut": "Carry out",
+    "confirmTitle": "Carry out this deletion request?",
+    "confirmBody": "This cannot be undone. The sign-in account is deleted. The person's and their parent's name, e-mail and phone are replaced by placeholders in the profile, lessons, notes, transcripts, assignments and billing; audit entries keep only who and when; profile history is deleted; future scheduled lessons are cancelled. The profile can never be reopened or claimed again.",
+    "confirmTypeLabel": "Type {word} to confirm",
+    "confirmWord": "DELETE",
+    "confirmCancel": "Cancel",
+    "confirmSubmit": "Carry out",
+    "confirmWorking": "Working…",
+    "result": {
+      "doneTitle": "Request carried out",
+      "alreadyDone": "This request had already been carried out. Nothing changed.",
+      "lessonsCancelled": "{count, plural, =0 {No future lessons were cancelled.} one {# future lesson was cancelled.} other {# future lessons were cancelled.}}",
+      "checklistTitle": "Copies outside Strummy: remove them by hand",
+      "recurringWarning": "In the calendar, remove the student from the whole recurring series, not only the listed events. Otherwise the calendar import creates the person again.",
+      "calendar": "Google Calendar events: {ids}",
+      "calcom": "Cal.com bookings: {ids}",
+      "infakt": "inFakt client: {id}",
+      "transcripts": "Recording transcripts at the provider: {ids}",
+      "drive": "Google Drive files: {ids}",
+      "avatar": "Profile photo file: {url}",
+      "emails": "E-mails already sent to or about the person (your mailbox and the mail provider's log)",
+      "close": "Close"
+    },
+    "errors": {
+      "profile_not_found": "This profile no longer exists.",
+      "teacher_or_admin": "This is a teacher or administrator account. Handle the request by hand.",
+      "not_a_student": "This is not a student account. Handle the request by hand.",
+      "is_parent": "This profile is also a parent. Handle the request by hand.",
+      "no_deletion_request": "This person has no open deletion request. It may have been withdrawn.",
+      "grace_period_not_over": "The 30-day term is not over yet. Nothing was changed.",
+      "busy": "The database is busy. Try again in a moment.",
+      "failed": "The request could not be carried out. Nothing was changed. Try again later.",
+      "invalid": "Invalid request.",
+      "unauthorized": "Your session has ended. Sign in again.",
+      "forbidden": "Only an administrator can do this.",
+      "demo": "Demo accounts cannot change data."
+    }
   }
 }

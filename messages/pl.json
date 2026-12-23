@@ -1655,7 +1655,8 @@
     "createInviteRetrying": "Wysyłanie…",
     "createInviteOpenProfile": "Otwórz profil ucznia →",
     "createInviteRetryFailed": "Nadal nie wysłano: {message}",
-    "invitePasswordLinkSentLabel": "Wysłano link do hasła"
+    "invitePasswordLinkSentLabel": "Wysłano link do hasła",
+    "deletionRequestsLink": "Prośby o usunięcie"
   },
   "Validation": {
     "emailInvalid": "Wymagany jest prawidłowy adres e-mail",
@@ -3258,11 +3259,11 @@
     "notifPrefsTypeAdminErrorAlertDescription": "Powiadomienia o krytycznych błędach systemu (tylko administrator)",
     "dangerZoneCardEyebrow": "Konto",
     "dangerZoneCardTitle": "Strefa zagrożenia",
-    "dangerZoneDescription": "Usunięcie konta usuwa Twój profil i powiązane dane po 30-dniowym okresie karencji, w trakcie którego możesz to anulować.",
+    "dangerZoneDescription": "Możesz poprosić o usunięcie konta. Prośbę wykonuje ręcznie administrator, nie wcześniej niż 30 dni po jej złożeniu. Do tego czasu możesz ją tutaj wycofać.",
     "dangerZoneDeleteButton": "Usuń konto",
     "dangerZoneDeletingButton": "Wysyłanie...",
-    "dangerZoneDeleteConfirm": "Konto zostanie trwale usunięte po 30 dniach, chyba że wcześniej to anulujesz. Do tego czasu możesz normalnie korzystać ze Strummy.",
-    "dangerZoneScheduledMessage": "Twoje konto zostanie usunięte {date}. Możesz to anulować w dowolnym momencie wcześniej.",
+    "dangerZoneDeleteConfirm": "Twoja prośba zostanie dziś zapisana. Administrator wykona ją ręcznie nie wcześniej niż za 30 dni. Do tego czasu możesz normalnie korzystać ze Strummy i wycofać prośbę tutaj.",
+    "dangerZoneScheduledMessage": "Twoja prośba o usunięcie konta jest zapisana. Administrator wykona ją ręcznie nie wcześniej niż {date}. Do tego czasu możesz ją wycofać.",
     "dangerZoneCancelButton": "Anuluj usunięcie",
     "dangerZoneCancellingButton": "Anulowanie...",
     "railEyebrow": "Konto",
@@ -3291,7 +3292,8 @@
     "disconnect": "Rozłącz",
     "tabBilling": "Płatności",
     "tabBillingSub": "Cennik, rozliczenia",
-    "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane."
+    "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane.",
+    "dangerZoneWhatHappens": "Co oznacza jej wykonanie: konto logowania zostaje usunięte i nie zalogujesz się już. Twoje imię i nazwisko, e-mail i numer telefonu, a także dane rodzica, zostają zastąpione oznaczeniami zastępczymi, a Twoje przyszłe zaplanowane lekcje są odwoływane. Lekcje, notatki, zadania i płatności zostają w dokumentacji szkoły w tej zanonimizowanej postaci. Twoje dane, których ta dokumentacja nie potrzebuje (np. rozmowy z AI, powiadomienia, ustawienia), są usuwane. Tego nie da się cofnąć. Konto nauczyciela, administratora lub rodzica administrator obsługuje indywidualnie."
   },
   "AI": {
     "historySubtitle": "Każdy wynik AI razem z użytym modelem. Oznaczaj wpisy gwiazdką albo usuwaj je.",
@@ -6052,5 +6054,70 @@
     "error": "Błąd",
     "empty": "Brak wpisów w dziennikach.",
     "emptyFiltered": "Żaden wpis nie pasuje do tych filtrów. Wyczyść filtry, aby zobaczyć wszystkie."
+  },
+  "DeletionRequests": {
+    "eyebrow": "Osoby",
+    "title": "Prośby o usunięcie konta",
+    "subtitle": "{count, plural, =0 {Brak próśb} one {# prośba} few {# prośby} many {# próśb} other {# prośby}}",
+    "overdueTitle": "Po terminie 30 dni",
+    "overdueBody": "{count, plural, one {# prośba minęła} few {# prośby minęły} many {# próśb minęło} other {# prośby minęły}} 30-dniowy termin i nadal {count, plural, one {czeka} other {czekają}} na wykonanie.",
+    "loadFailed": "Nie udało się wczytać próśb. Odśwież stronę, aby spróbować ponownie.",
+    "emptyTitle": "Brak próśb o usunięcie konta",
+    "emptyBody": "Gdy ktoś w Ustawieniach poprosi o usunięcie konta, prośba pojawi się tutaj.",
+    "colPerson": "Osoba",
+    "colRequested": "Złożona",
+    "colTerm": "Termin 30 dni",
+    "colState": "Stan",
+    "termLeft": "{days, plural, one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dni}}",
+    "termPast": "{days, plural, =0 {termin minął dziś} one {# dzień po terminie} few {# dni po terminie} many {# dni po terminie} other {# dni po terminie}}",
+    "state": {
+      "waiting": "Czeka",
+      "due": "Do wykonania",
+      "manual": "Obsługa ręczna",
+      "done": "Wykonana"
+    },
+    "manual": {
+      "teacher_or_admin": "Konto nauczyciela lub administratora: obsłuż ręcznie.",
+      "not_a_student": "To nie jest konto ucznia: obsłuż ręcznie.",
+      "is_parent": "To także konto rodzica: obsłuż ręcznie."
+    },
+    "availableFrom": "Od {date}",
+    "carryOut": "Wykonaj",
+    "confirmTitle": "Wykonać tę prośbę o usunięcie konta?",
+    "confirmBody": "Tego nie da się cofnąć. Konto logowania zostanie usunięte. Imię i nazwisko, e-mail i telefon osoby oraz jej rodzica zostaną zastąpione oznaczeniami zastępczymi w profilu, lekcjach, notatkach, transkrypcjach, zadaniach i rozliczeniach; wpisy dziennika zmian zachowają tylko kto i kiedy; historia profilu zostanie usunięta; przyszłe zaplanowane lekcje zostaną odwołane. Profilu nie będzie można już nigdy otworzyć ani przejąć.",
+    "confirmTypeLabel": "Wpisz {word}, aby potwierdzić",
+    "confirmWord": "USUŃ",
+    "confirmCancel": "Anuluj",
+    "confirmSubmit": "Wykonaj",
+    "confirmWorking": "Wykonywanie…",
+    "result": {
+      "doneTitle": "Prośba wykonana",
+      "alreadyDone": "Ta prośba była już wykonana. Nic się nie zmieniło.",
+      "lessonsCancelled": "{count, plural, =0 {Nie odwołano żadnej przyszłej lekcji.} one {Odwołano # przyszłą lekcję.} few {Odwołano # przyszłe lekcje.} many {Odwołano # przyszłych lekcji.} other {Odwołano # przyszłej lekcji.}}",
+      "checklistTitle": "Kopie poza Strummy: usuń je ręcznie",
+      "recurringWarning": "W kalendarzu usuń ucznia z całej serii cyklicznej, nie tylko z wymienionych wydarzeń. Inaczej import kalendarza utworzy tę osobę ponownie.",
+      "calendar": "Wydarzenia w Kalendarzu Google: {ids}",
+      "calcom": "Rezerwacje w Cal.com: {ids}",
+      "infakt": "Kontrahent w inFakt: {id}",
+      "transcripts": "Transkrypcje nagrań u dostawcy: {ids}",
+      "drive": "Pliki na Dysku Google: {ids}",
+      "avatar": "Plik zdjęcia profilowego: {url}",
+      "emails": "Wysłane już e-maile do tej osoby lub o niej (Twoja skrzynka i dziennik dostawcy poczty)",
+      "close": "Zamknij"
+    },
+    "errors": {
+      "profile_not_found": "Ten profil już nie istnieje.",
+      "teacher_or_admin": "To konto nauczyciela lub administratora. Obsłuż prośbę ręcznie.",
+      "not_a_student": "To nie jest konto ucznia. Obsłuż prośbę ręcznie.",
+      "is_parent": "Ten profil jest także rodzicem. Obsłuż prośbę ręcznie.",
+      "no_deletion_request": "Ta osoba nie ma otwartej prośby o usunięcie. Mogła ją wycofać.",
+      "grace_period_not_over": "Termin 30 dni jeszcze nie minął. Nic nie zostało zmienione.",
+      "busy": "Baza danych jest zajęta. Spróbuj ponownie za chwilę.",
+      "failed": "Nie udało się wykonać prośby. Nic nie zostało zmienione. Spróbuj później.",
+      "invalid": "Nieprawidłowe żądanie.",
+      "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",
+      "forbidden": "Tylko administrator może to zrobić.",
+      "demo": "Konta demo nie mogą zmieniać danych."
+    }
   }
 }
