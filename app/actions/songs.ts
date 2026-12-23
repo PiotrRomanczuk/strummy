@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { assertNotTestAccount } from '@/lib/auth/test-account-guard';
+import { assertNotTestAccount, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { SongStatusEnum } from '@/schemas/LessonSchema';
 import { logger } from '@/lib/logger';
 
@@ -227,7 +227,9 @@ export type DeleteSongResult = { success: true } | { success: false; error: stri
  * same path as bulkSoftDeleteSongs, for the song detail page's delete button.
  */
 export async function deleteSong(songId: string): Promise<DeleteSongResult> {
-  const { isAdmin, isTeacher, user } = await getUserWithRolesSSR();
+  const { isAdmin, isTeacher, user, isDevelopment } = await getUserWithRolesSSR();
+  const blocked = guardTestAccountMutation(isDevelopment);
+  if (blocked) return blocked;
 
   if (!isAdmin && !isTeacher) {
     return { success: false, error: 'Unauthorized' };
@@ -245,7 +247,7 @@ export async function deleteSong(songId: string): Promise<DeleteSongResult> {
 
   if (error) {
     logger.error('Failed to delete song:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to delete song' };
   }
 
   const result = data as { success: boolean; error?: string };
