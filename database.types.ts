@@ -6976,6 +6976,25 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      anonymize_account: { Args: { p_profile_id: string }; Returns: Json }
+      anonymize_name_pattern: { Args: { p_term: string }; Returns: string }
+      anonymize_patterns: {
+        Args: { p_own: string[]; p_parent: string[]; p_phone: string }
+        Returns: Record<string, unknown>
+      }
+      anonymize_phone_pattern: { Args: { p_phone: string }; Returns: string }
+      anonymize_scrub_jsonb: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_value: Json }
+        Returns: Json
+      }
+      anonymize_scrub_text: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_text: string }
+        Returns: string
+      }
+      anonymized_profile_email: {
+        Args: { p_profile_id: string }
+        Returns: string
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
@@ -7088,6 +7107,10 @@ export type Database = {
       hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_admin_or_teacher: { Args: never; Returns: boolean }
+      is_anonymized_profile_email: {
+        Args: { p_email: string }
+        Returns: boolean
+      }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }

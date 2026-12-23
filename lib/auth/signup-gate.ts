@@ -40,10 +40,17 @@ async function findClaimableProfile(email: string): Promise<boolean> {
   // capitalises "Jan@…" must not turn an invited student away.
   const needle = normalizeEmail(email);
   // Two exact lookups: the address is untrusted form input, and inside an
-  // `.or()` filter a `,` or `)` in it would change which rows match.
+  // `.or()` filter a `,` or `)` in it would change which rows match. A deleted
+  // or anonymised profile waits for nobody (same rule as the auth hook).
   const lookups = await Promise.all(
     (['invite_email', 'email'] as const).map((column) =>
-      admin.from('profiles').select('id').eq(column, needle).is('user_id', null).limit(1)
+      admin
+        .from('profiles')
+        .select('id')
+        .eq(column, needle)
+        .is('user_id', null)
+        .is('deleted_at', null)
+        .limit(1)
     )
   );
   const error = lookups.find((result) => result.error)?.error;

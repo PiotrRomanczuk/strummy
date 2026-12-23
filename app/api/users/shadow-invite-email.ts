@@ -6,6 +6,8 @@ import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { logShadowInviteEmailSet, logShadowInviteSent } from '@/lib/auth/auth-event-logger';
 import { createLogger } from '@/lib/logger';
+import { PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
+import { PROFILE_ANONYMIZED } from '@/lib/auth/shadow-rpc-errors';
 import { refuseTakenAddress } from './create-user-guards';
 
 const log = createLogger('api-users-invite-email');
@@ -86,6 +88,7 @@ export async function setShadowInviteEmail({ user }: AuthedProfile, request: Req
       .eq('id', userId)
       .select()
       .single();
+    if (updateError?.code === PG_PROFILE_ANONYMIZED) return refuse(PROFILE_ANONYMIZED, 409);
     if (updateError) {
       log.error('Error setting invite_email', { error: updateError, userId });
       return refuse('Internal server error', 500);

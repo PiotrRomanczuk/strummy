@@ -101,7 +101,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   });
 
   test('F02.2 the invite email is sent on create', async () => {
-    test.skip(!profileId, 'F02.1 did not create a profile');
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
     // No second click: adding a student with an e-mail sends the invite.
     const mail = await waitForEmail(EMAIL, 20_000, createdAt - 2_000);
     // The subject is the stack's GoTrue setting, not app code: a stack built
@@ -117,7 +117,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   test('F02.3 the student signs up from the invite and is linked to the shadow', async ({
     browser,
   }) => {
-    test.skip(!inviteLink, 'F02.2 did not find the invite mail');
+    expect(inviteLink, 'F02.2 did not find the invite mail').toBeTruthy();
     test.setTimeout(150_000);
 
     // The student follows the link from the mail F02.2 found.
@@ -172,7 +172,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   test('F02.4 the student sees their level and goals captured in onboarding', async ({
     browser,
   }) => {
-    test.skip(!studentStorage, 'F02.3 did not reach the onboarding page');
+    expect(studentStorage, 'F02.3 did not reach the onboarding page').toBeTruthy();
     test.setTimeout(90_000);
     const context = await browser.newContext({ storageState: studentStorage! });
     const page = await context.newPage();
@@ -238,7 +238,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   });
 
   test('F02.5 the role checkbox saves (novice skill level)', async ({ page, loginAs }) => {
-    test.skip(!profileId, 'F02.1 did not create a profile');
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
     const db = adminClient();
     await db.from('profiles').update({ skill_level: 'novice' }).eq('id', profileId!);
 
@@ -253,7 +253,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     page,
     loginAs,
   }) => {
-    test.skip(!profileId, 'F02.1 did not create a profile');
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
     test.setTimeout(60_000);
     // A teacher "teaches" a student once they share a lesson (teacher_students).
     const db = adminClient();
