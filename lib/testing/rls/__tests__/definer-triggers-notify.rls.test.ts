@@ -9,7 +9,7 @@
  *   - status CANCELLED → tr_notify_lesson_cancelled (in_app_notifications),
  *   - status COMPLETED → tr_notify_lesson_completed (notification_queue),
  *   - lesson song status 'mastered' → tr_notify_song_mastery (in_app_notifications);
- *     until `20261223100000_song_mastery_notification_author.sql` its body read
+ *     until `20261223110000_song_mastery_notification_author.sql` its body read
  *     songs.artist, a column that does not exist, and the update itself failed.
  * Notifications go to the student and cascade away with its profile.
  *

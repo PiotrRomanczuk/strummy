@@ -56,7 +56,7 @@
     <h2>What changed</h2>
     <ul>
       <li>
-        <code>supabase/migrations/20261223100000_song_mastery_notification_author.sql</code> — the
+        <code>supabase/migrations/20261223110000_song_mastery_notification_author.sql</code> — the
         trigger function <code>tr_notify_song_mastery</code> reads <code>songs.author</code>. It
         read <code>songs.artist</code>, a column that does not exist, so setting a lesson song to
         <em>mastered</em> failed with <code>42703</code> and the status change was rolled back. The
