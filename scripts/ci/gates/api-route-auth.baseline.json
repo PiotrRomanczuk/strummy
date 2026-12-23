@@ -32,7 +32,6 @@
     "app/api/notifications/dashboard/route.ts",
     "app/api/oauth2/callback/route.ts",
     "app/api/repertoire/bulk/route.ts",
-    "app/api/song/user-test-song/route.ts",
     "app/api/spotify/callback/route.ts",
     "app/api/spotify/features/route.ts",
     "app/api/spotify/matches/[songId]/route.ts",

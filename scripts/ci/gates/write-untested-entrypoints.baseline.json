@@ -166,8 +166,6 @@
     "route:app/api/song/bulk/route.ts#DELETE",
     "route:app/api/song/bulk/route.ts#POST",
     "route:app/api/song/create/route.ts#POST",
-    "route:app/api/song/favorites/route.ts#DELETE",
-    "route:app/api/song/favorites/route.ts#POST",
     "route:app/api/song/from-spotify/route.ts#POST",
     "route:app/api/song/route.ts#DELETE",
     "route:app/api/song/route.ts#POST",

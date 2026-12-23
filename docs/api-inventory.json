@@ -1226,24 +1226,6 @@
       "orphan": true
     },
     {
-      "file": "app/api/song/admin-favorites/route.ts",
-      "domain": "song",
-      "path": "/api/song/admin-favorites",
-      "methods": ["GET"],
-      "auth": {
-        "requiresUser": true,
-        "requiresAdminClient": false,
-        "requiresCronSecret": false,
-        "requiresApiKey": false,
-        "requiresServiceRole": false,
-        "roleChecks": ["admin"]
-      },
-      "schemas": [],
-      "lines": 49,
-      "callers": 0,
-      "orphan": true
-    },
-    {
       "file": "app/api/song/admin-songs/route.ts",
       "domain": "song",
       "path": "/api/song/admin-songs",
@@ -1314,24 +1296,6 @@
       "lines": 135,
       "callers": 2,
       "orphan": false
-    },
-    {
-      "file": "app/api/song/favorites/route.ts",
-      "domain": "song",
-      "path": "/api/song/favorites",
-      "methods": ["GET", "POST", "DELETE"],
-      "auth": {
-        "requiresUser": true,
-        "requiresAdminClient": false,
-        "requiresCronSecret": false,
-        "requiresApiKey": false,
-        "requiresServiceRole": false,
-        "roleChecks": []
-      },
-      "schemas": ["UserFavoriteSchema"],
-      "lines": 199,
-      "callers": 0,
-      "orphan": true
     },
     {
       "file": "app/api/song/from-spotify/debug/route.ts",
@@ -1478,24 +1442,6 @@
       "orphan": false
     },
     {
-      "file": "app/api/song/student-songs/route.ts",
-      "domain": "song",
-      "path": "/api/song/student-songs",
-      "methods": ["GET"],
-      "auth": {
-        "requiresUser": true,
-        "requiresAdminClient": false,
-        "requiresCronSecret": false,
-        "requiresApiKey": false,
-        "requiresServiceRole": false,
-        "roleChecks": []
-      },
-      "schemas": ["SongSchema"],
-      "lines": 86,
-      "callers": 1,
-      "orphan": false
-    },
-    {
       "file": "app/api/song/update/route.ts",
       "domain": "song",
       "path": "/api/song/update",
@@ -1509,42 +1455,6 @@
         "roleChecks": []
       },
       "schemas": ["SongSchema"],
-      "lines": 81,
-      "callers": 0,
-      "orphan": true
-    },
-    {
-      "file": "app/api/song/user-songs/route.ts",
-      "domain": "song",
-      "path": "/api/song/user-songs",
-      "methods": ["GET"],
-      "auth": {
-        "requiresUser": true,
-        "requiresAdminClient": false,
-        "requiresCronSecret": false,
-        "requiresApiKey": false,
-        "requiresServiceRole": false,
-        "roleChecks": []
-      },
-      "schemas": [],
-      "lines": 171,
-      "callers": 0,
-      "orphan": true
-    },
-    {
-      "file": "app/api/song/user-test-song/route.ts",
-      "domain": "song",
-      "path": "/api/song/user-test-song",
-      "methods": ["GET"],
-      "auth": {
-        "requiresUser": true,
-        "requiresAdminClient": false,
-        "requiresCronSecret": false,
-        "requiresApiKey": false,
-        "requiresServiceRole": false,
-        "roleChecks": []
-      },
-      "schemas": [],
       "lines": 81,
       "callers": 0,
       "orphan": true
