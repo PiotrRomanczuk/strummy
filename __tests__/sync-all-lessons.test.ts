@@ -162,15 +162,11 @@ describe('Sync All Lessons', () => {
 
     // 3. createShadowUser inserts a shadow profile (no sign-in account) per
     // new address, through createShadowStudent.
-    const idFor: Record<string, string> = {
-      [student1Email]: 'student-1-id',
-      [student2Email]: 'student-2-id',
-    };
-    const mockInsertProfile = jest.fn((row: { email: string }) => ({
-      select: () => ({
-        single: () => Promise.resolve({ data: { id: idFor[row.email] }, error: null }),
-      }),
-    }));
+    // The id is made before the insert (the row is not read back), so the
+    // tests learn it from the inserted row.
+    const mockInsertProfile = jest.fn((_row: { email: string; id: string }) =>
+      Promise.resolve({ error: null })
+    );
 
     // upsert lesson mock (syncSingleEvent logic)
     const mockSelectLesson = jest.fn().mockResolvedValue({ data: null }); // No existing lesson
@@ -214,10 +210,12 @@ describe('Sync All Lessons', () => {
 
     // Verify createShadowUser made a shadow profile for both students, and no
     // sign-in account
+    const idFor: Record<string, string> = {};
     for (const email of [student1Email, student2Email]) {
       expect(mockInsertProfile).toHaveBeenCalledWith(
         expect.objectContaining({ email, is_shadow: true, user_id: null })
       );
+      idFor[email] = mockInsertProfile.mock.calls.find(([row]) => row.email === email)![0].id;
     }
     expect(mockAdminSupabase.auth.admin.generateLink).not.toHaveBeenCalled();
 
@@ -226,13 +224,13 @@ describe('Sync All Lessons', () => {
     expect(mockInsertLesson).toHaveBeenCalledWith(
       expect.objectContaining({
         google_event_id: 'event-1',
-        student_id: 'student-1-id',
+        student_id: idFor[student1Email],
       })
     );
     expect(mockInsertLesson).toHaveBeenCalledWith(
       expect.objectContaining({
         google_event_id: 'event-2',
-        student_id: 'student-2-id',
+        student_id: idFor[student2Email],
       })
     );
   });

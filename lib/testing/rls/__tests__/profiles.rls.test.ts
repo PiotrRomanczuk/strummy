@@ -1,10 +1,9 @@
 /**
  * RLS-real coverage for the profiles soft-delete + role-scoping predicate
  * (STRUM-p2, spec 04 / 10). Proves against a real Supabase branch that:
- *   - a teacher sees active students but NOT deactivated ones
- *   - a teacher sees only students they actually teach, not every other
- *     teacher's active students (confirmed IDOR, 2026-07-15 — see
- *     20260715120003_scope_teacher_profile_visibility_to_own_students.sql)
+ *   - a teacher sees their own students, active and deactivated
+ *   - a teacher does not see another teacher's students
+ *     (20261223150000_profiles_select_staff_own_students.sql)
  *   - an admin sees everyone, including deactivated profiles
  *   - a user sees their own profile (active or not)
  *   - a student sees their own teacher's profile but not an unrelated teacher's
@@ -95,13 +94,10 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
     expect(data?.id).toBe(activeStudent.id);
   });
 
-  // Canonical staff read (profiles_select_staff, 20260718090300 "MINIMAL
-  // SIMPLIFICATION", re-asserted by 20260727130000): ANY teacher reads ALL
-  // profiles — including deactivated ones and other teachers' students. The
-  // legacy is_active / teacher_teaches_student scoping these tests encoded
-  // was dropped with the stale policy set; narrow again when multi-teacher
-  // per-teacher scoping lands.
-  it('teacher CAN see a deactivated student (blanket staff read — canon)', async () => {
+  // profiles_select_staff (20261223150000): a teacher reads the students they
+  // are linked to, deactivated ones included, and nobody else's. The full
+  // matrix is in profiles-staff-read.rls.test.ts.
+  it('teacher CAN see their own deactivated student', async () => {
     const { data } = await teacher.client
       .from('profiles')
       .select('id')
@@ -110,13 +106,14 @@ describeIfRls('profiles RLS — soft-delete scoping + self-edit', () => {
     expect(data?.id).toBe(deactivatedStudent.id);
   });
 
-  it("teacher CAN see another teacher's student (blanket staff read — canon)", async () => {
-    const { data } = await teacher.client
+  it("teacher CANNOT see another teacher's student (no row, no error)", async () => {
+    const { data, error } = await teacher.client
       .from('profiles')
       .select('id')
       .eq('id', otherTeachersStudent.id)
       .maybeSingle();
-    expect(data?.id).toBe(otherTeachersStudent.id);
+    expect(error).toBeNull();
+    expect(data).toBeNull();
   });
 
   it('admin sees ALL profiles including the deactivated student', async () => {
