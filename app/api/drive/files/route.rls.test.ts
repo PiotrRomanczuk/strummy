@@ -139,6 +139,47 @@ describeIfRls('song content — author or admin changes and removes', () => {
     });
   });
 
+  describe('drive_files — where a file may be attached', () => {
+    const attach = (who: 'teacherA' | 'teacherB', entity_type: string, entity_id: string) =>
+      fx[who].client
+        .from('drive_files')
+        .insert({ ...fileRow(fx[who].userId), entity_type, entity_id })
+        .select('id')
+        .maybeSingle();
+    const filesOn = async (entityId: string) => {
+      const { data } = await fx.service.from('drive_files').select('id').eq('entity_id', entityId);
+      (data ?? []).forEach((row) => fileIds.push(row.id));
+      return (data ?? []).length;
+    };
+
+    it("a teacher attaches to their own student's lesson and profile, not to another teacher's", async () => {
+      expect((await attach('teacherA', 'lesson', fx.lessonA.id)).error).toBeNull();
+      expect((await attach('teacherA', 'profile', fx.studentA1.id)).error).toBeNull();
+
+      expect((await attach('teacherB', 'lesson', fx.lessonA.id)).error?.code).toBe('42501');
+      expect((await attach('teacherB', 'profile', fx.studentA1.id)).error?.code).toBe('42501');
+
+      expect(await filesOn(fx.lessonA.id)).toBe(1);
+      expect(await filesOn(fx.studentA1.id)).toBe(1);
+    });
+
+    it("the author cannot move their file onto another teacher's lesson", async () => {
+      const id = await seed('drive_files', fileRow(fx.teacherA.userId));
+
+      const moved = await fx.teacherA.client
+        .from('drive_files')
+        .update({ entity_type: 'lesson', entity_id: fx.lessonB.id })
+        .eq('id', id)
+        .select('id');
+
+      expect(moved.error?.code).toBe('42501');
+      expect(await read('drive_files', id)).toMatchObject({
+        entity_type: 'song',
+        entity_id: songId,
+      });
+    });
+  });
+
   describe('song_exercises and deleteSongExercise', () => {
     it('a teacher adds one signed as themselves; another teacher removes nothing', async () => {
       const { data, error } = await fx.teacherA.client

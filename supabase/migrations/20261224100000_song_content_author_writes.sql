@@ -1,7 +1,8 @@
 -- Exercises, videos and files of a song are added by any teacher, but changed
 -- and removed only by the person who added them, or by an admin (owner
 -- decision 2026-12-23). The update and delete policies let every teacher
--- change or delete another teacher's entry. A row without an author
+-- change or delete another teacher's entry. A file is attached to a lesson, an
+-- assignment or a profile only by a teacher of that student. A row without an author
 -- (song_exercises loaded by the pipeline, an account that was deleted) is the
 -- admin's. Same policy names, stricter checks.
 --
@@ -69,6 +70,54 @@ create policy song_videos_delete on public.song_videos
 
 -- drive_files ------------------------------------------------------------------
 
+-- Where a teacher may put a file: on a song (the library is shared), on a
+-- lesson that is theirs or whose student they teach, on an assignment or a
+-- profile of a student they teach. Invoker rights: the lookups run under the
+-- caller's own policies, so a lesson or assignment the caller cannot read is a no.
+create or replace function public.may_attach_drive_file(p_entity_type text, p_entity_id uuid)
+returns boolean
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select case p_entity_type
+    when 'song' then true
+    when 'lesson' then exists (
+      select 1 from public.lessons l
+       where l.id = p_entity_id
+         and l.deleted_at is null
+         and (
+           l.teacher_id = public.current_profile_id()
+           or public.teacher_teaches_student(public.current_profile_id(), l.student_id)
+         )
+    )
+    when 'assignment' then exists (
+      select 1 from public.assignments a
+       where a.id = p_entity_id
+         and public.teacher_teaches_student(public.current_profile_id(), a.student_id)
+    )
+    when 'profile' then public.teacher_teaches_student(public.current_profile_id(), p_entity_id)
+    else false
+  end;
+$$;
+
+revoke all on function public.may_attach_drive_file(text, uuid) from public, anon;
+grant execute on function public.may_attach_drive_file(text, uuid) to authenticated, service_role;
+
+drop policy if exists drive_files_insert_staff on public.drive_files;
+create policy drive_files_insert_staff on public.drive_files
+  for insert to authenticated
+  with check (
+    uploaded_by = (select auth.uid())
+    and (
+      (select public.is_admin())
+      or (
+        (select public.is_teacher())
+        and public.may_attach_drive_file(entity_type::text, entity_id)
+      )
+    )
+  );
+
 drop policy if exists drive_files_update_staff on public.drive_files;
 create policy drive_files_update_staff on public.drive_files
   for update to authenticated
@@ -81,7 +130,11 @@ create policy drive_files_update_staff on public.drive_files
   )
   with check (
     (select public.is_admin())
-    or ((select public.is_teacher()) and uploaded_by = (select auth.uid()))
+    or (
+      (select public.is_teacher())
+      and uploaded_by = (select auth.uid())
+      and public.may_attach_drive_file(entity_type::text, entity_id)
+    )
   );
 
 drop policy if exists drive_files_delete_staff on public.drive_files;

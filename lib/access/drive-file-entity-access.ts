@@ -12,8 +12,8 @@ type Client = SupabaseClient<Database>;
 /**
  * Whether the caller may attach a file to a lesson or an assignment: an admin
  * anywhere, a teacher only where the student is theirs (the lesson is theirs,
- * or they teach the student of the lesson / assignment). Other entity types
- * (a song: any teacher adds; a profile) are not decided here and pass.
+ * or they teach the student of the lesson / assignment / profile). A song is
+ * shared: any teacher adds. The database says the same (may_attach_drive_file).
  * Fails closed: an entity that cannot be read, or whose lookup errors, is a no.
  */
 export async function mayAttachToEntity(
@@ -40,5 +40,7 @@ export async function mayAttachToEntity(
     if (error || !data?.student_id) return false;
     return canActOnStudent(client, actor, data.student_id);
   }
-  return true;
+  // A file on a profile is shown to that student: only their teacher puts it there.
+  if (entityType === 'profile') return canActOnStudent(client, actor, entityId);
+  return entityType === 'song';
 }

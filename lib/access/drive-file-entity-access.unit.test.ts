@@ -91,7 +91,21 @@ describe('mayAttachToEntity', () => {
     expect(canActOnStudent).not.toHaveBeenCalled();
   });
 
-  it.each(['song', 'profile'])('does not decide for a %s', async (entity) => {
-    expect(await mayAttachToEntity(db(), teacher, entity, 'x')).toBe(true);
+  it('lets any teacher attach to a song', async () => {
+    expect(await mayAttachToEntity(db(), teacher, 'song', 'x')).toBe(true);
+  });
+
+  it.each([true, false])(
+    'asks who teaches the student for a profile file (%s)',
+    async (teaches) => {
+      jest.mocked(canActOnStudent).mockResolvedValue(teaches);
+
+      expect(await mayAttachToEntity(db(), teacher, 'profile', 's3')).toBe(teaches);
+      expect(canActOnStudent).toHaveBeenCalledWith(expect.anything(), expect.anything(), 's3');
+    }
+  );
+
+  it('refuses an entity type it does not know', async () => {
+    expect(await mayAttachToEntity(db(), teacher, 'invoice', 'x')).toBe(false);
   });
 });

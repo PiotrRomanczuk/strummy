@@ -58,12 +58,14 @@ export async function PATCH(request: NextRequest) {
         .eq('id', videoId)
         .eq('song_id', songId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) {
         log.error('Error updating video', { error, videoId });
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
       }
+      // No row: the video does not exist, or it is another teacher's (RLS changes nothing).
+      if (!video) return NextResponse.json({ error: 'Video not found' }, { status: 404 });
 
       return NextResponse.json({ video });
     } catch (error) {
@@ -91,15 +93,20 @@ export async function DELETE(request: NextRequest) {
       }
 
       const supabase = await createClient();
-      const { error } = await supabase
+      const { data: removed, error } = await supabase
         .from('song_videos')
         .delete()
         .eq('id', videoId)
-        .eq('song_id', songId);
+        .eq('song_id', songId)
+        .select('id');
 
       if (error) {
         log.error('Error deleting video', { error, videoId });
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      }
+      // Nothing removed: the video does not exist, or it is another teacher's.
+      if (!removed || removed.length === 0) {
+        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
       }
 
       return NextResponse.json({ success: true });
