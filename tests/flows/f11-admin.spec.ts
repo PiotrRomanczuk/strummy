@@ -5,7 +5,8 @@ import { openNav } from '../helpers/dashboard';
 import { adminClient } from '../helpers/seed-ids';
 
 /**
- * F11 — Admin: users list, edit, deactivate, lock/unlock, invite a teacher.
+ * F11 — Admin: users list, edit, deactivate (and the sign-in it blocks), lock/unlock,
+ * invite a teacher.
  *
  * Every step works on a throwaway student created in `beforeAll` (auth user +
  * the profile the `handle_new_user` trigger mints for it) and deleted by id in
