@@ -3313,7 +3313,7 @@
     "tabBilling": "Płatności",
     "tabBillingSub": "Cennik, rozliczenia",
     "billingSub": "Ustal cennik karnetów i dzień, od którego odbyte lekcje są rozliczane.",
-    "dangerZoneWhatHappens": "Co oznacza jej wykonanie: konto logowania zostaje usunięte i nie zalogujesz się już. W Twoim profilu imię i nazwisko zostaje zastąpione napisem „Usunięty użytkownik”, a e-mail, numer telefonu oraz imię i e-mail rodzica są usuwane. W Twojej dokumentacji (lekcje, notatki, transkrypcje, zadania i płatności) zapisane Twoje imię i nazwisko, e-mail i telefon oraz imię i nazwisko i e-mail rodzica zostają zastąpione znacznikami [uczeń] i [rodzic]. Własne konto rodzica nie jest zmieniane. Twoje przyszłe zaplanowane lekcje są odwoływane. Twoje własne notatki (notatki z ćwiczeń, notatki i cele w repertuarze, notatki do próśb o utwory, notatki prywatne) są usuwane; notatki nauczyciela zostają, z zastąpionymi imionami. Twoje dane, których dokumentacja nie potrzebuje (np. rozmowy z AI, powiadomienia, ustawienia), są usuwane. Kopie poza Strummy (wydarzenia w kalendarzu, faktury, wysłane już e-maile) administrator usuwa ręcznie. Tego nie da się cofnąć. Konto nauczyciela, administratora lub rodzica administrator obsługuje indywidualnie."
+    "dangerZoneWhatHappens": "Co oznacza jej wykonanie: konto logowania zostaje usunięte i nie zalogujesz się już. W Twoim profilu imię i nazwisko zostaje zastąpione napisem „Usunięty użytkownik”, a e-mail, numer telefonu oraz imię i e-mail rodzica są usuwane. W Twojej dokumentacji (lekcje, notatki, transkrypcje, zadania i płatności) zapisane Twoje imię i nazwisko, e-mail i telefon oraz imię i nazwisko i e-mail rodzica zostają zastąpione znacznikami [uczeń] i [rodzic], w takiej postaci, w jakiej zostały zapisane; inne formy imienia lub nazwiska w swobodnym tekście mogą pozostać. Własne konto rodzica nie jest zmieniane. Twoje przyszłe zaplanowane lekcje są odwoływane. Twoje własne notatki (notatki z ćwiczeń, notatki i cele w repertuarze, notatki do próśb o utwory, notatki prywatne) są usuwane; notatki nauczyciela zostają, z imionami zastąpionymi w ten sam sposób. Twoje dane, których dokumentacja nie potrzebuje (np. rozmowy z AI, powiadomienia, ustawienia), są usuwane. Wydarzenia w kalendarzu, pliki i nagrania poza Strummy administrator usuwa ręcznie; faktury są przechowywane, tak jak wymaga tego prawo; wysłanych już e-maili nie da się wycofać. Tego nie da się cofnąć. Konto nauczyciela, administratora lub rodzica administrator obsługuje indywidualnie."
   },
   "AI": {
     "historySubtitle": "Każdy wynik AI razem z użytym modelem. Oznaczaj wpisy gwiazdką albo usuwaj je.",
@@ -6104,7 +6104,7 @@
     "availableFrom": "Od {date}",
     "carryOut": "Wykonaj",
     "confirmTitle": "Wykonać tę prośbę o usunięcie konta?",
-    "confirmBody": "Tego nie da się cofnąć. Konto logowania zostanie usunięte. W profilu imię i nazwisko zostanie zastąpione napisem „Usunięty użytkownik”, a e-mail, telefon oraz imię i e-mail rodzica zostaną usunięte. W lekcjach, notatkach, transkrypcjach, zadaniach i rozliczeniach zapisane imię, nazwisko, e-mail i telefon osoby oraz jej rodzica zostaną zastąpione znacznikami [uczeń] / [rodzic]; własne notatki ucznia zostaną usunięte; wpisy dziennika zmian zachowają tylko informację, kto i kiedy; historia profilu zostanie usunięta; przyszłe zaplanowane lekcje zostaną odwołane. Profilu nie będzie można już nigdy otworzyć ani przejąć.",
+    "confirmBody": "Tego nie da się cofnąć. Konto logowania zostanie usunięte. W profilu imię i nazwisko zostanie zastąpione napisem „Usunięty użytkownik”, a e-mail, telefon oraz imię i e-mail rodzica zostaną usunięte. W lekcjach, notatkach, transkrypcjach, zadaniach i rozliczeniach zapisane imię, nazwisko, e-mail i telefon osoby oraz zapisane imię, nazwisko i e-mail jej rodzica zostaną zastąpione znacznikami [uczeń] / [rodzic], w takiej postaci, w jakiej zostały zapisane; inne formy imienia lub nazwiska w swobodnym tekście mogą pozostać. Własne notatki ucznia zostaną usunięte; wpisy dziennika zmian zachowają tylko informację, kto i kiedy; historia profilu zostanie usunięta; przyszłe zaplanowane lekcje zostaną odwołane. Profilu nie będzie można już nigdy otworzyć ani przejąć.",
     "confirmTypeLabel": "Wpisz {word}, aby potwierdzić",
     "confirmWord": "USUŃ",
     "confirmCancel": "Anuluj",
@@ -6133,7 +6133,7 @@
       "checklistErrors": {
         "not_found": "Ten zapis już nie istnieje albo lista kontrolna jest już zamknięta. Odśwież stronę.",
         "not_complete": "Zaznacz wszystkie pozycje, zanim zamkniesz listę kontrolną.",
-        "failed": "Nie udało się zapisać zaznaczenia. Spróbuj ponownie.",
+        "failed": "Nie udało się zapisać zmiany, być może dlatego, że ktoś inny zmienił w tym czasie tę listę kontrolną. Lista została odświeżona: sprawdź ją i spróbuj ponownie.",
         "lost": "Nie przyszła żadna odpowiedź. Odśwież stronę, aby zobaczyć, co zostało zapisane.",
         "invalid": "Nieprawidłowe żądanie.",
         "unauthorized": "Sesja wygasła. Zaloguj się ponownie.",

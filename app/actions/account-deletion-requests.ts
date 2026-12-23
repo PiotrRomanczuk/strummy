@@ -20,8 +20,10 @@ import { createClient } from '@/lib/supabase/server';
 const InputSchema = z.object({ profileId: z.string().uuid() });
 const ChecklistSchema = z.object({
   profileId: z.string().uuid(),
-  checked: z.array(z.enum(CHECKLIST_KEYS)).max(CHECKLIST_KEYS.length),
-  finish: z.boolean(),
+  change: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('tick'), key: z.enum(CHECKLIST_KEYS), isChecked: z.boolean() }),
+    z.object({ kind: z.literal('finish') }),
+  ]),
 });
 
 const deniedKey = (error: string): { error: 'unauthorized' | 'forbidden' | 'demo' } => ({
@@ -68,21 +70,24 @@ export async function carryOutDeletionRequest(
 }
 
 /**
- * Admin only: save which checklist items are done, or (`finish`) close the
- * checklist once every item is ticked. Runs on the admin's own session: the
- * table's policy and column grant decide it, no service role needed.
+ * Admin only: save ONE checklist change, a tick (key, isChecked) or `finish`
+ * (closes the checklist once every item is ticked). The server merges it into
+ * the stored row, so a stale screen or a second admin cannot wipe earlier
+ * ticks; a row changed meanwhile answers `failed`. Runs on the admin's own
+ * session: the table's policy and column grant decide it, no service role.
  */
 export async function updateDeletionChecklist(
   input: unknown
 ): Promise<{ outcome: DeletionOutcome } | { error: ChecklistError }> {
   const parsed = ChecklistSchema.safeParse(input);
   if (!parsed.success) return { error: 'invalid' };
-  const { profileId, checked, finish } = parsed.data;
+  const { profileId, change } = parsed.data;
   return runAction(
     { roles: ['admin'], write: true },
     async () => {
-      const saved = await saveChecklist(createClient, profileId, checked, finish);
-      if ('outcome' in saved && finish) revalidatePath(DELETION_REQUESTS_PATH);
+      const saved = await saveChecklist(createClient, profileId, change);
+      // The list carries each done request's record: keep it fresh for a reopen.
+      if ('outcome' in saved) revalidatePath(DELETION_REQUESTS_PATH);
       return saved;
     },
     deniedKey

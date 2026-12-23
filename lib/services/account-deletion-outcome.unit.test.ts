@@ -49,6 +49,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   checked_items: [],
   finished_at: null,
   admin: [{ full_name: 'Admin Person' }],
+  updated_at: '2026-12-23T10:00:00.123456+00:00',
   ...over,
 });
 
@@ -79,23 +80,48 @@ describe('outcome parsing', () => {
 });
 
 describe('saveChecklist', () => {
-  it('saves the ticks on the stored row, only while it is not finished', async () => {
+  const tick = (key: 'calendar' | 'infakt' | 'emails', isChecked = true) =>
+    ({ kind: 'tick', key, isChecked }) as const;
+  const VERSION = '2026-12-23T10:00:00.123456+00:00';
+
+  it('merges ONE tick into the row just read and writes only if it is unchanged', async () => {
     const { make, calls } = fakeDb([
-      { data: row() },
-      { data: row({ checked_items: ['calendar'] }) },
+      { data: row({ checked_items: ['calendar', 'infakt'] }) },
+      { data: row({ checked_items: ['calendar', 'infakt', 'emails'] }) },
     ]);
-    const saved = await saveChecklist(make, ID, ['calendar'], false);
-    expect(saved).toMatchObject({ outcome: { checkedItems: ['calendar'], finishedAt: null } });
-    expect(calls).toContain('update([{"checked_items":["calendar"]}])');
+    const saved = await saveChecklist(make, ID, tick('emails'));
+    expect(saved).toMatchObject({
+      outcome: { checkedItems: ['calendar', 'infakt', 'emails'], finishedAt: null },
+    });
+    expect(calls).toContain('update([{"checked_items":["calendar","infakt","emails"]}])');
+    expect(calls).toContain(`eq(["updated_at","${VERSION}"])`);
     expect(calls).toContain('is(["finished_at",null])');
     expect(logInfo).not.toHaveBeenCalled();
   });
 
-  it('refuses to finish before every present item is ticked', async () => {
-    const { make, calls } = fakeDb([{ data: row() }]);
-    expect(await saveChecklist(make, ID, ['calendar', 'emails'], true)).toEqual({
-      error: 'not_complete',
-    });
+  it('a stale screen cannot wipe earlier ticks: reopened, one more tick keeps them', async () => {
+    // The screen still shows nothing ticked; the row has two ticks already.
+    const { make, calls } = fakeDb([
+      { data: row({ checked_items: ['calendar', 'infakt'] }) },
+      { data: row({ checked_items: ['calendar', 'infakt', 'emails'] }) },
+    ]);
+    await saveChecklist(make, ID, tick('emails'));
+    const update = calls.find((c) => c.startsWith('update('))!;
+    expect(update).toContain('"calendar","infakt","emails"');
+  });
+
+  it('unticks one key and leaves the others', async () => {
+    const { make, calls } = fakeDb([
+      { data: row({ checked_items: ['calendar', 'infakt'] }) },
+      { data: row({ checked_items: ['infakt'] }) },
+    ]);
+    await saveChecklist(make, ID, tick('calendar', false));
+    expect(calls).toContain('update([{"checked_items":["infakt"]}])');
+  });
+
+  it('refuses to finish before every present item is ticked in the stored row', async () => {
+    const { make, calls } = fakeDb([{ data: row({ checked_items: ['calendar', 'emails'] }) }]);
+    expect(await saveChecklist(make, ID, { kind: 'finish' })).toEqual({ error: 'not_complete' });
     expect(calls.some((c) => c.startsWith('update('))).toBe(false);
   });
 
@@ -105,30 +131,35 @@ describe('saveChecklist', () => {
       checked_items: ['calendar', 'infakt', 'emails'],
       finished_at: '2026-12-24T09:00:00Z',
     });
-    const { make, calls } = fakeDb([{ data: row() }, { data: finished }]);
-    const saved = await saveChecklist(make, ID, ['emails', 'infakt', 'calendar'], true);
+    const { make, calls } = fakeDb([
+      { data: row({ checked_items: ['emails', 'infakt', 'calendar'] }) },
+      { data: finished },
+    ]);
+    const saved = await saveChecklist(make, ID, { kind: 'finish' });
     expect(saved).toMatchObject({ outcome: { finishedAt: '2026-12-24T09:00:00Z' } });
     const update = calls.find((c) => c.startsWith('update('))!;
     expect(update).toContain('"checked_items":["calendar","infakt","emails"]');
     expect(update).toContain('"external_copies":{}');
+    expect(calls).toContain(`eq(["updated_at","${VERSION}"])`);
     expect(logInfo).toHaveBeenCalledWith('Deletion checklist finished', { profileId: ID });
   });
 
   it.each([
-    ['no row', [{ data: null }]],
-    ['a finished row', [{ data: row({ finished_at: '2026-12-24T09:00:00Z' }) }]],
-    ['no row updated (finished meanwhile, or RLS)', [{ data: row() }, { data: null }]],
-  ])('reports not_found for %s', async (_what, results) => {
-    const { make } = fakeDb(results as Result[]);
-    expect(await saveChecklist(make, ID, [], false)).toEqual({ error: 'not_found' });
+    ['no row', { data: null }],
+    ['a finished row', { data: row({ finished_at: '2026-12-24T09:00:00Z' }) }],
+    ['a row without its version', { data: row({ updated_at: null }) }],
+  ])('reports not_found for %s', async (_what, result) => {
+    const { make } = fakeDb([result as Result]);
+    expect(await saveChecklist(make, ID, tick('emails'))).toEqual({ error: 'not_found' });
   });
 
   it.each([
-    ['the read', [{ error: { code: '42501' } }]],
-    ['the update', [{ data: row() }, { error: { code: '42501' } }]],
-  ])('reports failed and logs when %s fails', async (_what, results) => {
+    ['the read fails', [{ error: { code: '42501' } }]],
+    ['the update fails', [{ data: row() }, { error: { code: '42501' } }]],
+    ['the row changed since the read (another admin)', [{ data: row() }, { data: null }]],
+  ])('reports failed and logs when %s', async (_what, results) => {
     const { make } = fakeDb(results as Result[]);
-    expect(await saveChecklist(make, ID, [], false)).toEqual({ error: 'failed' });
+    expect(await saveChecklist(make, ID, tick('emails'))).toEqual({ error: 'failed' });
     expect(logError).toHaveBeenCalled();
   });
 });

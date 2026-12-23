@@ -106,18 +106,13 @@ describe('DeletionRequests checklist of a done request', () => {
     await user.click(within(panel).getByRole('checkbox', { name: /inFakt/ }));
     expect(mockUpdate).toHaveBeenLastCalledWith({
       profileId: ID,
-      checked: ['calendar', 'infakt'],
-      finish: false,
+      change: { kind: 'tick', key: 'infakt', isChecked: true },
     });
     await user.click(within(panel).getByRole('checkbox', { name: /E-mails already sent/ }));
     const finish = within(panel).getByRole('button', { name: 'Mark the checklist as finished' });
     await waitFor(() => expect(finish).toBeEnabled());
     await user.click(finish);
-    expect(mockUpdate).toHaveBeenLastCalledWith({
-      profileId: ID,
-      checked: ['calendar', 'infakt', 'emails'],
-      finish: true,
-    });
+    expect(mockUpdate).toHaveBeenLastCalledWith({ profileId: ID, change: { kind: 'finish' } });
     expect(
       await within(panel).findByText(/Checklist finished on Dec 24, 2026/)
     ).toBeInTheDocument();
@@ -132,13 +127,44 @@ describe('DeletionRequests checklist of a done request', () => {
     const box = within(panel).getByRole('checkbox', { name: /inFakt/ });
     await user.click(box);
     expect(await within(panel).findByRole('alert')).toHaveTextContent(
-      'The tick could not be saved.'
+      'someone else changed this checklist meanwhile. The list was reloaded'
     );
     expect(box).not.toBeChecked();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
     await user.click(box);
     expect(await within(panel).findByRole('alert')).toHaveTextContent('No answer came back.');
     expect(box).not.toBeChecked();
     expect(box).toBeEnabled();
+  });
+
+  it('shows the fresh record from the list: reopened after ticks, the ticks are there', async () => {
+    const list = (outcome: DeletionOutcome) => ({
+      requests: [doneRow(outcome)],
+      overdueCount: 0,
+      openTruncated: false,
+      doneTruncated: false,
+    });
+    const view = renderWithIntl(<DeletionRequests list={list(OUTCOME)} />);
+    const { user, panel } = await reopen();
+    // Another save (or another admin) stored infakt; the page re-reads the list.
+    view.rerender(
+      <DeletionRequests list={list({ ...OUTCOME, checkedItems: ['calendar', 'infakt'] })} />
+    );
+    expect(within(panel).getByRole('checkbox', { name: /inFakt/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    const again = await reopen();
+    expect(within(again.panel).getByRole('checkbox', { name: /inFakt/ })).toBeChecked();
+    expect(within(again.panel).getByRole('checkbox', { name: /Google Calendar/ })).toBeChecked();
+    // One more tick sends only that change, never the list the screen holds.
+    mockUpdate.mockResolvedValueOnce({
+      outcome: { ...OUTCOME, checkedItems: ['calendar', 'infakt', 'emails'] },
+    });
+    await again.user.click(within(again.panel).getByRole('checkbox', { name: /E-mails/ }));
+    expect(mockUpdate).toHaveBeenCalledWith({
+      profileId: ID,
+      change: { kind: 'tick', key: 'emails', isChecked: true },
+    });
+    expect(mockRefresh).toHaveBeenCalled();
   });
 
   it('disables the boxes while a save runs', async () => {

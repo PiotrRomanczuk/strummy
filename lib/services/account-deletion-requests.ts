@@ -1,7 +1,11 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { DELETION_GRACE_PERIOD_DAYS } from '@/lib/auth/account-deletion.constants';
+import {
+  ANONYMIZED_EMAIL_LIKE,
+  DELETION_GRACE_PERIOD_DAYS,
+  isAnonymizedProfile,
+} from '@/lib/auth/account-deletion.constants';
 import { authorizeAction } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
@@ -37,10 +41,6 @@ export const OPEN_LIMIT = 200;
 export const DONE_LIMIT = 50;
 const COLUMNS =
   'id, full_name, email, deletion_requested_at, is_admin, is_teacher, is_student, is_parent';
-const ANONYMIZED_EMAIL_LIKE = 'deleted-%@anonymized.invalid';
-
-/** The address `anonymize_account` gives a profile (migration 20261223170000). */
-export const anonymizedEmailFor = (profileId: string) => `deleted-${profileId}@anonymized.invalid`;
 
 /**
  * Same order as the function's refusals. `user_roles` is not read: it is a
@@ -64,7 +64,7 @@ function toRequest(
   const requestedAt = row.deletion_requested_at as string;
   const due = new Date(new Date(requestedAt).getTime() + DELETION_GRACE_PERIOD_DAYS * DAY_MS);
   const daysLeft = Math.ceil((due.getTime() - now.getTime()) / DAY_MS);
-  const isDone = row.email === anonymizedEmailFor(row.id);
+  const isDone = isAnonymizedProfile(row.id, row.email);
   const manualReason = isDone ? null : manualReasonOf(row, hasChildren);
   const state = isDone ? 'done' : manualReason ? 'manual' : daysLeft > 0 ? 'waiting' : 'due';
   return {

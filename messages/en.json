@@ -3302,7 +3302,7 @@
     "tabBilling": "Payments",
     "tabBillingSub": "Price list, rules",
     "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted.",
-    "dangerZoneWhatHappens": "What carrying it out means: your sign-in account is deleted and you can no longer sign in. In your profile, your name is replaced by \"Deleted user\" and your e-mail, phone number and your parent's name and e-mail are cleared. In your records (lessons, notes, transcripts, assignments and payments), the name, e-mail and phone number recorded for you, and the name and e-mail recorded for your parent, are replaced by the markers [uczeń] (student) and [rodzic] (parent). A parent's own account is not changed. Your future scheduled lessons are cancelled. Your own notes (practice notes, repertoire notes and goals, song-request notes, private notes) are deleted; your teacher's notes stay, with the names replaced. Your own data that the records do not need (for example AI chats, notifications and preferences) is deleted. Copies outside Strummy (calendar events, invoices, e-mails already sent) are removed by hand by the administrator. This cannot be undone. A teacher's, administrator's or parent's account is handled individually by an administrator."
+    "dangerZoneWhatHappens": "What carrying it out means: your sign-in account is deleted and you can no longer sign in. In your profile, your name is replaced by \"Usunięty użytkownik\" (Deleted user) and your e-mail, phone number and your parent's name and e-mail are cleared. In your records (lessons, notes, transcripts, assignments and payments), the name, e-mail and phone number recorded for you, and the name and e-mail recorded for your parent, are replaced by the markers [uczeń] (student) and [rodzic] (parent), in the form in which they are recorded; other forms of a name in free text may remain. A parent's own account is not changed. Your future scheduled lessons are cancelled. Your own notes (practice notes, repertoire notes and goals, song-request notes, private notes) are deleted; your teacher's notes stay, with the names replaced in the same way. Your own data that the records do not need (for example AI chats, notifications and preferences) is deleted. Calendar events, files and recordings outside Strummy are removed by hand by the administrator; invoices are kept as the law requires; e-mails already sent cannot be recalled. This cannot be undone. A teacher's, administrator's or parent's account is handled individually by an administrator."
   },
   "AI": {
     "historySubtitle": "Every AI result with the model used. Star entries or delete them.",
@@ -6104,7 +6104,7 @@
     "availableFrom": "From {date}",
     "carryOut": "Carry out",
     "confirmTitle": "Carry out this deletion request?",
-    "confirmBody": "This cannot be undone. The sign-in account is deleted. In the profile, the name becomes \"Deleted user\" and the e-mail, phone, parent name and parent e-mail are cleared. In lessons, notes, transcripts, assignments and billing, the person's and their parent's recorded name, e-mail and phone are replaced by markers; the student's own notes are deleted; audit entries keep only who and when; profile history is deleted; future scheduled lessons are cancelled. The profile can never be reopened or claimed again.",
+    "confirmBody": "This cannot be undone. The sign-in account is deleted. In the profile, the name becomes \"Usunięty użytkownik\" (Deleted user; stored this way in every language) and the e-mail, phone, parent name and parent e-mail are cleared. In lessons, notes, transcripts, assignments and billing, the person's recorded name, e-mail and phone and their parent's recorded name and e-mail are replaced by markers, in the form in which they are recorded; other forms of a name in free text may remain. The student's own notes are deleted; audit entries keep only who and when; profile history is deleted; future scheduled lessons are cancelled. The profile can never be reopened or claimed again.",
     "confirmTypeLabel": "Type {word} to confirm",
     "confirmWord": "DELETE",
     "confirmCancel": "Cancel",
@@ -6133,7 +6133,7 @@
       "checklistErrors": {
         "not_found": "This record no longer exists or the checklist is already finished. Refresh the page.",
         "not_complete": "Tick every item before finishing the checklist.",
-        "failed": "The tick could not be saved. Try again.",
+        "failed": "The change could not be saved, possibly because someone else changed this checklist meanwhile. The list was reloaded: check it and try again.",
         "lost": "No answer came back. Refresh the page to see what was saved.",
         "invalid": "Invalid request.",
         "unauthorized": "Your session has ended. Sign in again.",

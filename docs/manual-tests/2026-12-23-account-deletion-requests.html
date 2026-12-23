@@ -80,6 +80,15 @@
       <li>RLS na dev po przeglądzie: pakiet akcji 10 testów (zapis wyniku z id administratora, powtórka zwraca zapis, odmowy <code>is_parent</code> i <code>teacher_or_admin</code> z bazy, anonim/nauczyciele/uczeń bez odczytu i zapisu tabeli, drugi administrator czyta i zamyka listę, wycofanie i ponowna prośba liczą termin od nowa) + <code>anonymize-account</code> 62; wszystkie zielone.</li>
     </ul>
 
+    <h2>Po drugim przeglądzie (zmiany bez nowych zrzutów)</h2>
+    <ul>
+      <li>Zaznaczenia na liście kontrolnej: ekran wysyła jedną zmianę (pozycja, zaznaczona/odznaczona), serwer dopisuje ją do wiersza odczytanego w tej chwili i zapisuje tylko, jeśli wiersz się w międzyczasie nie zmienił (<code>updated_at</code>); inaczej nic nie zapisuje i odpowiada „Nie udało się zapisać zmiany, być może dlatego, że ktoś inny zmienił w tym czasie tę listę kontrolną. Lista została odświeżona…”. Zamknięcie listy korzysta z zaznaczeń zapisanych w bazie. Po każdym zapisie lista jest odczytywana ponownie, więc ponowne otwarcie pokazuje aktualne zaznaczenia.</li>
+      <li>Profilu po anonimizacji nie można usunąć: jego lekcje, zadania i rozliczenia zostają. Zapis wyniku ma <code>on delete restrict</code> (migracja <code>20261223190000</code>), a nowa migracja <code>20261223200000</code> odmawia usunięcia takiego profilu z sesji zalogowanego użytkownika (kod <code>AN410</code>) i w funkcji <code>teacher_delete_shadow_student</code>. Akcja „Usuń profil” podaje stały tekst, a w menu „Więcej” na karcie takiego profilu tej pozycji nie ma. Usunąć go może tylko rola serwisowa (sprzątanie testów), po usunięciu zapisu wyniku.</li>
+      <li>Teksty EN i PL (ustawienia i okno potwierdzenia): wydarzenia w kalendarzu, pliki i nagrania poza Strummy administrator usuwa ręcznie; faktury są przechowywane, jak wymaga prawo; wysłanych e-maili nie da się wycofać; imiona są zastępowane w postaci, w jakiej są zapisane, inne formy w swobodnym tekście mogą zostać; okno nie mówi już o telefonie rodzica; po angielsku nazwa profilu to „Usunięty użytkownik” (Deleted user).</li>
+      <li><strong>Nie zrobiono nowych zrzutów.</strong> Zrzuty powyżej nie pokazują nowych tekstów, nowego komunikatu błędu ani karty profilu po anonimizacji bez „Usuń profil”; te stany sprawdzają tylko testy komponentów i RLS.</li>
+      <li>RLS na dev po drugim przeglądzie: akcje 10, nowy pakiet listy kontrolnej 7 (prawdziwe identyfikatory kopii: wydarzenie, rezerwacja, zdjęcie; CHECK przez PostgREST; <code>not_an_admin</code>; ponowne otwarcie zachowuje zaznaczenia; drugi administrator między odczytem a zapisem dostaje <code>failed</code>; dwóch naraz), nowy pakiet usuwania profilu po anonimizacji 5, <code>anonymize-account</code> 62 oraz pakiety <code>app/dashboard</code> i <code>app/api/users</code>: 178 testów, wszystkie zielone, bez pozostawionych wierszy.</li>
+    </ul>
+
     <h2>Sprawdzone automatycznie</h2>
     <ul>
       <li>Jest: serwisy, akcja i komponenty (patrz PR); RLS na dev: nowy pakiet (5 testów) i <code>anonymize-account</code> (62), wszystkie zielone.</li>

@@ -90,6 +90,13 @@ export type CarryOutError =
   | 'forbidden'
   | 'demo';
 
-/** Saving the admin's ticks or finishing the checklist. */
+/** One change to a stored checklist: a single tick, or closing it. */
+export type ChecklistChange =
+  { kind: 'tick'; key: ChecklistKey; isChecked: boolean } | { kind: 'finish' };
+
+/**
+ * Saving one tick or finishing the checklist. `failed` also covers "the row
+ * changed meanwhile" (another admin): nothing was written, reload and retry.
+ */
 export type ChecklistError =
   'not_found' | 'not_complete' | 'failed' | 'invalid' | 'unauthorized' | 'forbidden' | 'demo';

@@ -13,12 +13,19 @@
 --
 -- What a row holds: the profile id (which is anonymised already), the admin's
 -- profile id, when, the number of lessons cancelled, the outside ids and which
--- checklist items the admin has ticked. No name, e-mail or other personal
--- data. The outside ids are kept only so the admin can still find and remove
+-- checklist items the admin has ticked. No name or e-mail. The outside ids
+-- include the avatar file's URL, which is personal data: they are kept only
+-- until the checklist is finished, so the admin can still find and remove
 -- those copies by hand; finishing the checklist (finished_at) empties them
 -- (CHECK below), and the rest of the row stays as the record of who carried
 -- out the erasure and when. Once finished, the row may also be deleted
 -- outright (service role) if the record is not wanted.
+--
+-- profile_id is `on delete restrict`: the anonymised profile is kept (its
+-- lessons, assignments and billing stay, owner's decision), so deleting it
+-- must not silently take its record along. Migration 20261223200000 refuses
+-- deleting an anonymised profile from a signed-in session at all; the
+-- service role deletes this row first when it really removes one (tests).
 --
 -- Who may do what:
 --   * read: admins (policy), service role;
@@ -31,8 +38,8 @@
 --     "finished" imply "outside ids gone";
 --   * delete: nobody but the service role.
 --
--- Additive: a new table, a new function, policies with the drop-then-create
--- idiom.
+-- Additive: a new table, a new function, policies and the profile_id
+-- constraint with the drop-then-create idiom.
 
 create table if not exists public.account_deletion_outcomes (
   id uuid primary key default gen_random_uuid(),
@@ -47,7 +54,7 @@ create table if not exists public.account_deletion_outcomes (
   updated_at timestamptz not null default now(),
   constraint account_deletion_outcomes_profile_id_key unique (profile_id),
   constraint account_deletion_outcomes_profile_id_fkey
-    foreign key (profile_id) references public.profiles (id) on delete cascade,
+    foreign key (profile_id) references public.profiles (id) on delete restrict,
   constraint account_deletion_outcomes_carried_out_by_fkey
     foreign key (carried_out_by) references public.profiles (id) on delete set null,
   constraint account_deletion_outcomes_lessons_cancelled_check check (lessons_cancelled >= 0),
@@ -59,6 +66,14 @@ create table if not exists public.account_deletion_outcomes (
   constraint account_deletion_outcomes_finished_check
     check (finished_at is null or external_copies = '{}'::jsonb)
 );
+
+-- A database that got this table with the earlier `on delete cascade` ends
+-- with restrict too; on a fresh one this replaces the constraint just made.
+alter table public.account_deletion_outcomes
+  drop constraint if exists account_deletion_outcomes_profile_id_fkey;
+alter table public.account_deletion_outcomes
+  add constraint account_deletion_outcomes_profile_id_fkey
+    foreign key (profile_id) references public.profiles (id) on delete restrict;
 
 create index if not exists ix_account_deletion_outcomes_carried_out_by
   on public.account_deletion_outcomes (carried_out_by);

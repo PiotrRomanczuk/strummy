@@ -12,9 +12,11 @@
  * teacher_student_links), a student who is also a parent and a teacher, both
  * 31 days old, and a student who withdraws and asks again. Cleanup deletes
  * exactly these by id, also when a test fails: the links, auth accounts (gone
- * already for the anonymised one) and the profile rows, the anonymised one
- * included (it has no account left to cascade from); its stored outcome row
- * goes with it (on delete cascade) and is checked.
+ * already for the anonymised one), the stored outcome rows (the profile
+ * reference is `on delete restrict`, so they go first) and the profile rows,
+ * the anonymised one included (it has no account left to cascade from). Only
+ * the service role may delete an anonymised profile (migration
+ * 20261223200000); nothing is left behind, which is checked.
  *
  * @see app/actions/account-deletion-requests.ts
  * @see lib/services/account-deletion-requests.ts
@@ -109,13 +111,15 @@ describeIfRls('account-deletion requests — only an admin reads and carries the
     }
     const ids = users.map((u) => u.id);
     if (ids.length > 0) {
+      const outcomes = await service
+        .from('account_deletion_outcomes')
+        .delete()
+        .in('profile_id', ids);
+      if (outcomes.error) failures.push(`account_deletion_outcomes: ${outcomes.error.message}`);
       const { error } = await service.from('profiles').delete().in('id', ids);
       if (error) failures.push(`profiles: ${error.message}`);
-      const { data: left } = await service
-        .from('account_deletion_outcomes')
-        .select('id')
-        .in('profile_id', ids);
-      if ((left ?? []).length > 0) failures.push('account_deletion_outcomes: rows left');
+      const { data: left } = await service.from('profiles').select('id').in('id', ids);
+      if ((left ?? []).length > 0) failures.push('profiles: rows left');
     }
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
   }, 60_000);
@@ -285,7 +289,7 @@ describeIfRls('account-deletion requests — only an admin reads and carries the
     for (const who of [teacher, student]) {
       await actAs(who);
       await expect(
-        updateDeletionChecklist({ profileId: due.id, checked: ['emails'], finish: true })
+        updateDeletionChecklist({ profileId: due.id, change: { kind: 'finish' } })
       ).resolves.toEqual({ error: 'forbidden' });
     }
     const after = (
@@ -296,23 +300,23 @@ describeIfRls('account-deletion requests — only an admin reads and carries the
 
   it('another admin reads the record, ticks and finishes it; nobody but the service deletes it', async () => {
     await actAs(admin2);
+    const emails = { kind: 'tick', key: 'emails', isChecked: true } as const;
     await expect(
-      updateDeletionChecklist({ profileId: due.id, checked: [], finish: true })
+      updateDeletionChecklist({ profileId: due.id, change: { kind: 'finish' } })
     ).resolves.toEqual({ error: 'not_complete' });
     await expect(
-      updateDeletionChecklist({ profileId: due.id, checked: ['emails'], finish: false })
+      updateDeletionChecklist({ profileId: due.id, change: emails })
     ).resolves.toMatchObject({ outcome: { checkedItems: ['emails'], finishedAt: null } });
     const finished = await updateDeletionChecklist({
       profileId: due.id,
-      checked: ['emails'],
-      finish: true,
+      change: { kind: 'finish' },
     });
     expect(finished).toMatchObject({ outcome: { checkedItems: ['emails'] } });
     if (!('outcome' in finished)) throw new Error('not finished');
     expect(finished.outcome.finishedAt).not.toBeNull();
     // A finished checklist is not changed again.
     await expect(
-      updateDeletionChecklist({ profileId: due.id, checked: [], finish: false })
+      updateDeletionChecklist({ profileId: due.id, change: { ...emails, isChecked: false } })
     ).resolves.toEqual({ error: 'not_found' });
 
     const client = await signInAs(admin2.email, admin2.password);

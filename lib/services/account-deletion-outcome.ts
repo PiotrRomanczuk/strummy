@@ -6,8 +6,8 @@ import type { Database } from '@/types/database.types';
 
 import { checklistKeysOf, knownChecklistKeys } from './account-deletion-checklist';
 import type {
+  ChecklistChange,
   ChecklistError,
-  ChecklistKey,
   DeletionOutcome,
   ExternalCopies,
 } from './account-deletion.types';
@@ -55,50 +55,73 @@ export function outcomeOf(raw: unknown): DeletionOutcome | null {
   };
 }
 
-/**
- * Saves the admin's ticks; with `finish`, also closes the checklist, which
- * empties the outside ids (they are no longer needed). Runs on the admin's
- * own client (`makeClient`): RLS lets only an admin update, and only these
- * columns are granted. Finishing needs every present item ticked; a
- * finished checklist is not changed again.
- */
-export async function saveChecklist(
-  makeClient: () => Promise<SupabaseClient<Database>>,
-  profileId: string,
-  checked: ChecklistKey[],
-  finish: boolean
-): Promise<{ outcome: DeletionOutcome } | { error: ChecklistError }> {
-  const db = await makeClient();
+type Db = SupabaseClient<Database>;
+
+/** Reads the row with its version (updated_at), which the write below must still match. */
+async function readForChange(db: Db, profileId: string) {
   const read = await db
     .from('account_deletion_outcomes')
-    .select(OUTCOME_COLUMNS)
+    .select(`${OUTCOME_COLUMNS}, updated_at`)
     .eq('profile_id', profileId)
     .maybeSingle();
   if (read.error) {
     log.error('Could not read the deletion outcome', { profileId, code: read.error.code });
-    return { error: 'failed' };
+    return { error: 'failed' as const };
   }
-  const current = outcomeOf(read.data);
-  if (!current || current.finishedAt) return { error: 'not_found' };
-  const ticks = knownChecklistKeys(checked);
-  if (finish && !checklistKeysOf(current.externalCopies).every((key) => ticks.includes(key))) {
-    return { error: 'not_complete' };
+  const outcome = outcomeOf(read.data);
+  const version = asObject(read.data).updated_at;
+  if (!outcome || outcome.finishedAt || typeof version !== 'string') {
+    return { error: 'not_found' as const };
   }
-  const change = finish
-    ? { checked_items: ticks, finished_at: new Date().toISOString(), external_copies: {} }
-    : { checked_items: ticks };
+  return { outcome, version };
+}
+
+/** The columns to write for one change, from the row just read; null = refused. */
+function columnsFor(current: DeletionOutcome, change: ChecklistChange) {
+  if (change.kind === 'finish') {
+    const ticks = current.checkedItems;
+    const isComplete = checklistKeysOf(current.externalCopies).every((k) => ticks.includes(k));
+    if (!isComplete) return null;
+    return { checked_items: ticks, finished_at: new Date().toISOString(), external_copies: {} };
+  }
+  const rest = current.checkedItems.filter((key) => key !== change.key);
+  return { checked_items: knownChecklistKeys(change.isChecked ? [...rest, change.key] : rest) };
+}
+
+/**
+ * Applies ONE change to the stored checklist: a tick (key, isChecked) merged
+ * into the row as it is now, or `finish`, which closes it once every present
+ * item is ticked in the stored row and empties the outside ids. The write is
+ * conditional on the row's updated_at: if another admin changed it between
+ * the read and the write, nothing is written and the answer is `failed`, so
+ * no tick is ever lost. Runs on the admin's own client (`makeClient`): RLS
+ * lets only an admin update, and only these columns are granted. Returns the
+ * row as stored, so the screen shows the fresh state.
+ */
+export async function saveChecklist(
+  makeClient: () => Promise<Db>,
+  profileId: string,
+  change: ChecklistChange
+): Promise<{ outcome: DeletionOutcome } | { error: ChecklistError }> {
+  const db = await makeClient();
+  const read = await readForChange(db, profileId);
+  if ('error' in read) return read;
+  const columns = columnsFor(read.outcome, change);
+  if (!columns) return { error: 'not_complete' };
   const { data, error } = await db
     .from('account_deletion_outcomes')
-    .update(change)
+    .update(columns)
     .eq('profile_id', profileId)
+    .eq('updated_at', read.version)
     .is('finished_at', null)
     .select(OUTCOME_COLUMNS)
     .maybeSingle();
   const outcome = outcomeOf(data);
   if (error || !outcome) {
+    // No row: it changed (or was finished) since the read.
     log.error('Could not save the deletion checklist', { profileId, code: error?.code });
-    return { error: error ? 'failed' : 'not_found' };
+    return { error: 'failed' };
   }
-  if (finish) log.info('Deletion checklist finished', { profileId });
+  if (change.kind === 'finish') log.info('Deletion checklist finished', { profileId });
   return { outcome };
 }

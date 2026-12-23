@@ -106,26 +106,27 @@ describe('carryOutDeletionRequest', () => {
 });
 
 describe('updateDeletionChecklist', () => {
-  const input = { profileId: ID, checked: ['calendar'], finish: false };
+  const tick = { kind: 'tick', key: 'calendar', isChecked: true };
+  const input = { profileId: ID, change: tick };
+  const finish = { profileId: ID, change: { kind: 'finish' } };
 
   beforeEach(() => mockSave.mockResolvedValue({ outcome: OUTCOME }));
 
-  it("saves the ticks on the admin's own session, without refreshing the page", async () => {
+  it("sends ONE change to the admin's own session and refreshes the list's record", async () => {
     await expect(updateDeletionChecklist(input)).resolves.toEqual({ outcome: OUTCOME });
-    expect(mockSave).toHaveBeenCalledWith(expect.any(Function), ID, ['calendar'], false);
-    expect(mockRevalidate).not.toHaveBeenCalled();
+    expect(mockSave).toHaveBeenCalledWith(expect.any(Function), ID, tick);
+    expect(mockRevalidate).toHaveBeenCalledWith('/dashboard/users/deletion-requests');
   });
 
-  it('refreshes the list once the checklist is finished', async () => {
-    await updateDeletionChecklist({ ...input, finish: true });
+  it('finishes with no list of ticks from the screen', async () => {
+    await updateDeletionChecklist(finish);
+    expect(mockSave).toHaveBeenCalledWith(expect.any(Function), ID, { kind: 'finish' });
     expect(mockRevalidate).toHaveBeenCalledWith('/dashboard/users/deletion-requests');
   });
 
   it('passes a refusal through and refreshes nothing', async () => {
     mockSave.mockResolvedValue({ error: 'not_complete' });
-    await expect(updateDeletionChecklist({ ...input, finish: true })).resolves.toEqual({
-      error: 'not_complete',
-    });
+    await expect(updateDeletionChecklist(finish)).resolves.toEqual({ error: 'not_complete' });
     expect(mockRevalidate).not.toHaveBeenCalled();
   });
 
@@ -139,9 +140,11 @@ describe('updateDeletionChecklist', () => {
   });
 
   it.each([
-    [{ ...input, checked: ['nonsense'] }],
-    [{ ...input, finish: 'yes' }],
-    [{ checked: [], finish: false }],
+    [{ profileId: ID, change: { ...tick, key: 'nonsense' } }],
+    [{ profileId: ID, change: { ...tick, isChecked: 'yes' } }],
+    [{ profileId: ID, change: { kind: 'other' } }],
+    [{ profileId: ID, checked: ['calendar'], finish: false }],
+    [{ change: tick }],
   ])('rejects bad input %p', async (bad) => {
     await expect(updateDeletionChecklist(bad)).resolves.toEqual({ error: 'invalid' });
     expect(mockRoles).not.toHaveBeenCalled();

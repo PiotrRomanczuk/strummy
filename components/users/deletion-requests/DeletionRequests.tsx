@@ -12,7 +12,7 @@ import type { DeletionRequestList } from '@/lib/services/account-deletion.types'
 import { DeletionRequestsConfirm } from './DeletionRequests.Confirm';
 import { DeletionRequestsResult } from './DeletionRequests.Result';
 import { DeletionRequestsRow } from './DeletionRequests.Row';
-import { DELETION_REQUESTS_TEMPLATE } from './deletion-requests.helpers';
+import { DELETION_REQUESTS_TEMPLATE, freshPanel } from './deletion-requests.helpers';
 import { useCarryOutDeletion } from './useCarryOutDeletion';
 
 /** Read failure, the overdue alert and the note that open requests were cut. */
@@ -50,6 +50,7 @@ export const DeletionRequests = ({ list }: { list: DeletionRequestList | null })
   const t = useTranslations('DeletionRequests');
   const flow = useCarryOutDeletion();
   const requests = list?.requests ?? [];
+  const panel = freshPanel(flow.panel, requests);
   const columns = [t('colPerson'), t('colRequested'), t('colTerm'), t('colState'), ''].map(
     (label) => ({ label })
   );
@@ -64,7 +65,7 @@ export const DeletionRequests = ({ list }: { list: DeletionRequestList | null })
         />
       </div>
       <ListAlerts list={list} />
-      {flow.panel && <DeletionRequestsResult panel={flow.panel} onClose={flow.dismiss} />}
+      {panel && <DeletionRequestsResult panel={panel} onClose={flow.dismiss} />}
       <DataList
         columns={columns}
         template={DELETION_REQUESTS_TEMPLATE}

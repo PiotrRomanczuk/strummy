@@ -1,4 +1,4 @@
-import { PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
+import { PG_ANONYMIZED_PROFILE_KEPT, PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
 
 /**
  * Caller-facing text for the shadow-student RPCs (teacher_set_shadow_invite_email,
@@ -11,10 +11,15 @@ export const SHADOW_NOT_UNCLAIMED = 'Only unclaimed (shadow) profiles can be cha
 export const PROFILE_ANONYMIZED =
   'This profile was anonymised and cannot be reactivated or invited';
 
+/** An anonymised profile is kept with its lessons and billing: the database refuses to delete it. */
+export const ANONYMIZED_PROFILE_KEPT =
+  'This profile was anonymised and is kept with its lessons and billing; it cannot be deleted';
+
 type RpcError = { message?: string | null; code?: string | null };
 
 export function shadowRpcMessage(error: RpcError, fallback: string): string {
   if (error.code === PG_PROFILE_ANONYMIZED) return PROFILE_ANONYMIZED;
+  if (error.code === PG_ANONYMIZED_PROFILE_KEPT) return ANONYMIZED_PROFILE_KEPT;
   const text = error.message ?? '';
   if (text.includes('not your student')) return SHADOW_NOT_YOURS;
   if (text.includes('not an unclaimed student')) return SHADOW_NOT_UNCLAIMED;

@@ -11,10 +11,10 @@ jest.mock('@/lib/logger', () => ({
 const mockRoles = jest.fn();
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: () => mockRoles() }));
 
+import { anonymizedEmailFor, isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
 import {
   DONE_LIMIT,
   OPEN_LIMIT,
-  anonymizedEmailFor,
   listDeletionRequests,
   readDeletionRequests,
 } from './account-deletion-requests';
@@ -85,6 +85,15 @@ const answers = (open: unknown[], done: unknown[], count: number, more: Result[]
   { count },
   ...more,
 ];
+
+describe('isAnonymizedProfile', () => {
+  it('is true only for the marker address of that very profile', () => {
+    expect(isAnonymizedProfile('p1', anonymizedEmailFor('p1'))).toBe(true);
+    expect(isAnonymizedProfile('p1', anonymizedEmailFor('p2'))).toBe(false);
+    expect(isAnonymizedProfile('p1', 'p1@example.com')).toBe(false);
+    expect(isAnonymizedProfile('p1', null)).toBe(false);
+  });
+});
 
 describe('listDeletionRequests', () => {
   it('classifies each request and takes the overdue count from its own query', async () => {
