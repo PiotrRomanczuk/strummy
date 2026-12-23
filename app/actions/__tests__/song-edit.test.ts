@@ -37,7 +37,10 @@ jest.mock('@/lib/logger', () => ({
   },
 }));
 
-type UpdateResult = { error: { message: string; code: string } | null };
+type UpdateResult = {
+  data?: { id: string }[] | null;
+  error: { message: string; code: string } | null;
+};
 
 const mockUpdate = jest.fn();
 const mockEq = jest.fn();
@@ -52,7 +55,9 @@ jest.mock('@/lib/supabase/server', () => ({
           return {
             eq: (field: string, value: string) => {
               mockEq(field, value);
-              return Promise.resolve(mockUpdateResult);
+              // The action reads the row back: no row means nothing was saved.
+              const rows = { data: [{ id: value }], ...mockUpdateResult };
+              return { is: () => ({ select: () => Promise.resolve(rows) }) };
             },
           };
         },
@@ -250,6 +255,18 @@ describe('updateSongAction', () => {
       code: '42501',
     });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+  it('reports a failed save when no row was updated (binned or unknown song)', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(TEACHER);
+    mockUpdateResult = { data: [], error: null };
+
+    const result = await updateSongAction(
+      emptyState,
+      buildFormData({ id: SONG_ID, title: 'Song', author: 'Author', level: 'beginner', key: 'Am' })
+    );
+
+    expect(result).toEqual({ errors: { _form: 'save_failed' } });
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

@@ -54,9 +54,13 @@ export async function deleteSongExercise(exerciseId: string): Promise<DeleteResu
   if (!isAdmin && !isTeacher) return { error: 'forbidden' };
 
   const supabase = await createClient();
-  const { error } = await supabase.from('song_exercises').delete().eq('id', exerciseId);
-  if (error) {
-    logger.error('[song-exercises] delete failed', { exerciseId, error });
+  const { data: removed, error } = await supabase
+    .from('song_exercises')
+    .delete()
+    .eq('id', exerciseId)
+    .select('id');
+  if (error || !removed || removed.length === 0) {
+    logger.error('[song-exercises] delete failed', { exerciseId, code: error?.code });
     return { error: 'failed' };
   }
   revalidatePath('/dashboard/exercises');
