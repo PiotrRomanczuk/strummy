@@ -10,9 +10,10 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
 const literalPattern = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 /**
- * An account may only be created for an address no profile holds yet, as its
- * own e-mail or as the address it is invited under. Returns the refusal, or
- * null when the address is free.
+ * An account may only be created (and an invite address only set) for an
+ * address no profile holds yet, as its own e-mail or as the address it is
+ * invited under. `exceptProfileId` is the profile the address is meant for: it
+ * may hold it already. Returns the refusal, or null when the address is free.
  *
  * Needs the admin client: the caller's client does not see every profile, and
  * a profile it cannot see would look like a free address. Only a fixed message
@@ -20,20 +21,24 @@ const literalPattern = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${
  */
 export async function refuseTakenAddress(
   supabaseAdmin: AdminClient,
-  email: string
+  email: string,
+  exceptProfileId?: string
 ): Promise<Response | null> {
   const address = email.trim().toLowerCase();
+  const isTaken = (rows: { id: string }[] | null) =>
+    (rows ?? []).some((row) => row.id !== exceptProfileId);
   // Both ignore letter case, like the claim in handle_new_user: `email` is
   // citext, `invite_email` is text and some older values are not lower-cased.
   // Two lookups, not an .or() filter: a `,` or `)` in the address would change
   // which rows match.
   const [byEmail, byInvite] = await Promise.all([
-    supabaseAdmin.from('profiles').select('id').eq('email', address).limit(1),
+    // Two rows are enough: at most one of them is `exceptProfileId`.
+    supabaseAdmin.from('profiles').select('id').eq('email', address).limit(2),
     supabaseAdmin
       .from('profiles')
       .select('id')
       .ilike('invite_email', literalPattern(address))
-      .limit(1),
+      .limit(2),
   ]);
 
   const error = byEmail.error ?? byInvite.error;
@@ -41,8 +46,8 @@ export async function refuseTakenAddress(
     logger.error('Could not check whether the address is taken:', error);
     return refuse('Internal server error', 500);
   }
-  if (byEmail.data?.length) return refuse('User with this email already exists', 409);
-  if (byInvite.data?.length) {
+  if (isTaken(byEmail.data)) return refuse('User with this email already exists', 409);
+  if (isTaken(byInvite.data)) {
     return refuse(
       'A profile with this address is already waiting — send the invite from its card',
       409

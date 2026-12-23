@@ -9,9 +9,8 @@
  * the page's own reads end up empty for the wrong teacher and the wrong
  * student — and full for the right teacher, so the empties mean something.
  *
- * Not asserted: the profile row itself and its parent fields. Every teacher
- * still reads every profile (`profiles_select_staff`, pinned as a known gap
- * in core-tables.rls.test.ts and profiles.rls.test.ts).
+ * Not asserted here: the profile row itself and its parent. Who reads those
+ * (`profiles_select_staff`) is in profiles-staff-read.rls.test.ts.
  *
  * @see app/dashboard/users/[id]/page.tsx
  */

@@ -14,13 +14,12 @@
  * `20260616000000_security_invoker_teacher_lesson_trends` migration applied to
  * that branch.
  *
- * ## Known isolation gaps surfaced here (flagged for security review)
- * `profiles`, `practice_sessions`, and `student_repertoire` grant SELECT to ANY
- * teacher/admin (`is_admin_or_teacher()` / "Teachers can read all profiles"),
- * so they enforce **student-own-only** but NOT teacher-isolation. `assignments`
- * IS teacher-scoped (`teacher_id = current_profile_id()`, 20260718090500). The
- * teacher-cross-tenant tests below assert the CURRENT behavior and are
- * labelled accordingly.
+ * ## Teacher isolation
+ * All four tables are scoped to the teacher's own students: `assignments` by
+ * `teacher_id`, `practice_sessions` and `student_repertoire` by an active link
+ * (`teacher_teaches_student()`), `profiles` by an active or ended link
+ * (`staff_may_read_profile()`, 20261223150000 — the full matrix is in
+ * profiles-staff-read.rls.test.ts).
  *
  * ## Identity space
  * Every `fx.<user>.id` below is a PROFILE id (profiles.id) — the correct space
@@ -85,15 +84,13 @@ describeIfRls('core-table RLS — teacher isolation + student-own-only', () => {
       expect(ids).toEqual([fx.studentA1.id]);
     });
 
-    // CURRENT behavior: teachers can read ALL profiles (no teacher-isolation).
-    // Flagged as a gap in the file header — assert reality so the suite is honest.
-    it('teacher A can read another tenant student profile (KNOWN gap: profiles not teacher-isolated)', async () => {
-      const { data } = await fx.teacherA.client
+    it("teacher A sees their own student, not teacher B's (teacher-isolation)", async () => {
+      const { data, error } = await fx.teacherA.client
         .from('profiles')
         .select('id')
-        .eq('id', fx.studentB1.id)
-        .maybeSingle();
-      expect(data?.id).toBe(fx.studentB1.id);
+        .in('id', [fx.studentA1.id, fx.studentB1.id]);
+      expect(error).toBeNull();
+      expect(data).toEqual([{ id: fx.studentA1.id }]);
     });
   });
 

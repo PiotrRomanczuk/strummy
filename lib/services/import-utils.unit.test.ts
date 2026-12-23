@@ -4,9 +4,7 @@ import { createShadowStudent } from './import-utils';
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 
 function clientCapturingInsert() {
-  const insert = jest.fn(() => ({
-    select: () => ({ single: () => Promise.resolve({ data: { id: 'p1' }, error: null }) }),
-  }));
+  const insert = jest.fn((_row: { id: string }) => Promise.resolve({ error: null }));
   return { insert, client: { from: () => ({ insert }) } as unknown as SupabaseClient };
 }
 
@@ -16,7 +14,9 @@ describe('createShadowStudent', () => {
 
     const result = await createShadowStudent(' Ola@Example.com ', 'Ola', 'Nowak', client);
 
-    expect(result).toEqual({ success: true, profileId: 'p1' });
+    // The id comes from the inserted row, not from reading it back.
+    expect(result).toEqual({ success: true, profileId: insert.mock.calls[0][0].id });
+    expect(result.profileId).toMatch(/^[0-9a-f-]{36}$/);
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'ola@example.com',
