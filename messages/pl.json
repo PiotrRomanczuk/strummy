@@ -2080,6 +2080,14 @@
         "label": "Dołączenie ucznia",
         "description": "E-mail, gdy zaproszony uczeń ustawi hasło i może się zalogować."
       },
+      "theory_question_asked": {
+        "label": "Pytanie do teorii",
+        "description": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii."
+      },
+      "theory_question_answered": {
+        "label": "Odpowiedź na pytanie",
+        "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
+      },
       "teacher_daily_summary": {
         "label": "Dzienne podsumowanie",
         "description": "Codzienne podsumowanie lekcji i aktywności uczniów."
@@ -2308,6 +2316,9 @@
     "chordDrillAwaitingResult": "Oczekiwanie na wynik ucznia.",
     "checklistProgressDoneTitle": "{done}/{total} wykonano",
     "checklistProgressSummary": "{done} / {total} wykonano · {pct}%",
+    "checklistExerciseShow": "Ćwiczenie: {title}",
+    "checklistExerciseOpen": "Otwórz ćwiczenie",
+    "checklistExerciseTempo": "{tempo} BPM",
     "checklistEditorLabel": "Lista kontrolna (opcjonalnie)",
     "checklistEditorStepPlaceholder": "Krok {step} — np. Naucz się riffu wprowadzającego",
     "checklistEditorItemAriaLabel": "Pozycja listy kontrolnej {step}",
@@ -2731,6 +2742,14 @@
     "accessManagerGranted": "Nadano dostęp: {name}.",
     "accessManagerRevoked": "Odebrano dostęp: {name}.",
     "accessManagerError": "Nie udało się zmienić dostępu.",
+    "blockBarsKey": "Tonacja",
+    "blockBarsBar": "Takt {number}",
+    "blockStrumLabel": "Bicie: {pattern}",
+    "blockStrumDown": "dół",
+    "blockStrumUp": "góra",
+    "blockStrumAnd": "i",
+    "blockCheckTitle": "Sprawdź się",
+    "blockCheckReveal": "Pokaż odpowiedź",
     "chapterFinishLabel": "Koniec rozdziału",
     "chapterFinishHint": "Zaznacz, gdy zagrasz zadanie. Postęp widzi też nauczyciel.",
     "chapterComplete": "Oznacz jako ukończony",
@@ -2756,7 +2775,32 @@
     "accessUnlockLabel": "Odblokuj następny rozdział: {name}",
     "accessUnlocked": "Odblokowano następny rozdział: {name}.",
     "accessUnlockNone": "Wszystkie rozdziały są już otwarte: {name}.",
-    "accessUnlockError": "Nie udało się odblokować rozdziału."
+    "accessUnlockError": "Nie udało się odblokować rozdziału.",
+    "questionsTitle": "Pytanie do tego rozdziału",
+    "questionsHint": "Widzisz je tylko Ty i Twój nauczyciel. Odpowiedź pojawi się tutaj.",
+    "questionsLabel": "Twoje pytanie",
+    "questionsPlaceholder": "Co jest niejasne w tym rozdziale?",
+    "questionsSend": "Wyślij pytanie",
+    "questionsSent": "Pytanie wysłane. Odpowiedź pojawi się tutaj.",
+    "questionsWaiting": "Czeka na odpowiedź",
+    "questionsAnswerHeading": "Odpowiedź nauczyciela",
+    "questionsErrorLimit": "Masz już 5 pytań bez odpowiedzi w tym rozdziale. Poczekaj na odpowiedź.",
+    "questionsErrorInvalid": "Pytanie może mieć od 1 do 2000 znaków.",
+    "questionsErrorNotAllowed": "Nie możesz tego zrobić w tym rozdziale.",
+    "questionsError": "Nie udało się zapisać. Spróbuj ponownie.",
+    "courseQuestionsTitle": "Pytania uczniów",
+    "courseQuestionsEmpty": "Nikt jeszcze nie zadał pytania pod rozdziałem tego kursu.",
+    "courseQuestionsUnanswered": "{count, plural, =0 {Każde pytanie ma odpowiedź.} one {# pytanie bez odpowiedzi} few {# pytania bez odpowiedzi} many {# pytań bez odpowiedzi} other {# pytania bez odpowiedzi}}",
+    "courseQuestionsFilter": "Tylko bez odpowiedzi",
+    "courseQuestionsAllAnswered": "Każde pytanie ma odpowiedź.",
+    "courseQuestionsUnknownStudent": "Uczeń",
+    "courseQuestionsAnswerLabel": "Odpowiedź",
+    "courseQuestionsAnswerAction": "Odpowiedz",
+    "courseQuestionsAnswerSave": "Zapisz odpowiedź",
+    "courseQuestionsAnswerEdit": "Popraw odpowiedź",
+    "courseQuestionsCancel": "Anuluj",
+    "courseQuestionsAnswered": "Odpowiedź zapisana. Uczeń zobaczy ją pod rozdziałem.",
+    "courseQuestionsAnswerInvalid": "Odpowiedź może mieć od 1 do 4000 znaków."
   },
   "Skills": {
     "quizTitle": "Quiz akordów",
@@ -2976,6 +3020,14 @@
         "title": "Uczeń dołączył",
         "body": "{name} ustawił(a) hasło i może się już logować"
       },
+      "theory_question_asked": {
+        "title": "Nowe pytanie",
+        "body": "{student} pyta o rozdział „{chapter}”"
+      },
+      "theory_question_answered": {
+        "title": "Jest odpowiedź",
+        "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -3014,7 +3066,9 @@
         "resolveConflict": "Rozwiąż konflikt",
         "renewNow": "Odnów teraz",
         "viewLogs": "Zobacz logi",
-        "viewStudent": "Zobacz ucznia"
+        "viewStudent": "Zobacz ucznia",
+        "answerQuestion": "Odpowiedz",
+        "readAnswer": "Przeczytaj odpowiedź"
       }
     },
     "activityTitle": "Aktywność",
@@ -3178,6 +3232,10 @@
     "notifPrefsTypeStudentWelcomeDescription": "Wiadomość powitalna dla nowych uczniów",
     "notifPrefsTypeStudentJoinedLabel": "Uczeń dołączył",
     "notifPrefsTypeStudentJoinedDescription": "Gdy zaproszony uczeń ustawi hasło i może się logować",
+    "notifPrefsTypeTheoryQuestionAskedLabel": "Pytanie do teorii",
+    "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
+    "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
+    "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",

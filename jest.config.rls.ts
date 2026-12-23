@@ -70,7 +70,10 @@ const config: Config = {
     'lib/services/assignments-list-db.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
+    'lib/services/checklist-exercises.ts',
     'lib/services/theory-progress.ts',
+    'lib/services/theory-questions.ts',
+    'lib/services/theory-question-notify.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -109,6 +112,19 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    // Questions under a theory chapter: readers and in-app notices, through the real actions.
+    './lib/services/theory-questions.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/theory-question-notify.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     // Theory chapter progress readers: both the reads and their failed-read branches run.
     './lib/services/theory-progress.ts': {
       branches: 80,
@@ -129,6 +145,12 @@ const config: Config = {
       functions: 100,
       lines: 85,
       statements: 85,
+    },
+    // The rest is the failed-read log line, which a real database does not produce on demand.
+    './lib/services/checklist-exercises.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
     },
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {

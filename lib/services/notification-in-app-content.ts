@@ -170,6 +170,27 @@ export function generateInAppContent(
       actionLabel: 'View Student',
     }),
 
+    // Theory questions. The link goes to the place where the thread is shown.
+    theory_question_asked: (d) => ({
+      title: 'New Question',
+      body: `${d.studentName || 'A student'} asked about "${d.lessonTitle || 'a chapter'}"`,
+      icon: '❓',
+      variant: 'info' as const,
+      actionUrl: d.courseId ? `/dashboard/theory/${d.courseId}#questions` : '/dashboard/theory',
+      actionLabel: 'Answer',
+    }),
+    theory_question_answered: (d) => ({
+      title: 'Question Answered',
+      body: `Your question about "${d.lessonTitle || 'a chapter'}" has an answer`,
+      icon: '💬',
+      variant: 'success' as const,
+      actionUrl:
+        d.courseId && d.lessonId
+          ? `/dashboard/theory/${d.courseId}/${d.lessonId}#questions`
+          : '/dashboard/theory',
+      actionLabel: 'Read Answer',
+    }),
+
     // Digest notifications
     teacher_daily_summary: (d) => ({
       title: 'Daily Summary',
@@ -247,6 +268,8 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_rescheduled: 7,
     student_welcome: 7,
     student_joined: 6,
+    theory_question_asked: 6,
+    theory_question_answered: 6,
     webhook_expiration_notice: 7,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,

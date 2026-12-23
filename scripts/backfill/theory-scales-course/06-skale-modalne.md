@@ -5,7 +5,7 @@ excerpt: 'Mody to skala durowa grana od innego stopnia. Poznasz dorycką, frygij
 
 # Skale modalne
 
-**Mod** (tryb) to skala durowa, w której za prymę uznajesz inny stopień. Dźwięki zostają te same, zmienia się dźwięk „domowy", a razem z nim cały charakter skali.
+**Mod** (tryb) to skala durowa, w której za prymę uznajesz inny stopień. Dźwięki zostają te same, zmienia się dźwięk „domowy”, a razem z nim cały charakter skali.
 
 ## Siedem modów z jednej skali
 
@@ -27,9 +27,9 @@ Joński i eolski już znasz. Zajmijmy się czterema pozostałymi, które najczę
 
 Każdy mod porównujesz z najbliższą skalą durową albo molową od tej samej prymy. Jedna zmiana wystarcza do rozpoznania.
 
-- **Dorycki** to mol naturalny z podwyższoną szóstką: **6 zamiast b6**. Brzmi molowo, ale mniej ponuro, „funkowo" i jazzowo. Typowy w groovie na jednym akordzie molowym.
+- **Dorycki** to mol naturalny z podwyższoną szóstką: **6 zamiast b6**. Brzmi molowo, ale mniej ponuro, „funkowo” i jazzowo. Typowy w groovie na jednym akordzie molowym.
 - **Frygijski** to mol z obniżoną drugą: **b2**. Półton nad prymą daje hiszpański, flamenco, czasem metalowy klimat.
-- **Lidyjski** to dur z podwyższoną czwórką: **#4**. Brzmi marząco, otwarcie i „kosmicznie", często używany w muzyce filmowej.
+- **Lidyjski** to dur z podwyższoną czwórką: **#4**. Brzmi marząco, otwarcie i „kosmicznie”, często używany w muzyce filmowej.
 - **Miksolidyjski** to dur z obniżoną siódemką: **b7**. Brzmi bluesowo i rockowo, pasuje do akordów dominantowych (G7).
 
 ## Dorycki
@@ -66,11 +66,11 @@ G miksolidyjski (G A H C D E F) ma dźwięki C-dur, ale prymą jest G. Zagraj go
 
 ## Jak używać modów
 
-Skalę modalną gra się na podkładzie, który ustala jej prymę, najlepiej na jednym akordzie lub krótkim ostinato. Jeśli akordy ciągle wracają do D, to myślisz „D dorycki", choć dźwięki są te same co w C-dur. Dlatego mody pomagają nie w zapamiętywaniu nowych dźwięków, ale w świadomym słuchaniu, który z nich jest „domem".
+Skalę modalną gra się na podkładzie, który ustala jej prymę, najlepiej na jednym akordzie lub krótkim ostinato. Jeśli akordy ciągle wracają do D, to myślisz „D dorycki”, choć dźwięki są te same co w C-dur. Dlatego mody pomagają nie w zapamiętywaniu nowych dźwięków, ale w świadomym słuchaniu, który z nich jest „domem”.
 
 ## Do przećwiczenia
 
 1. Zagraj C-dur w pozycji, a potem w tej samej pozycji zacznij i skończ na D: usłyszysz D dorycki.
-2. Zagraj akord Dm jako podkład i improwizuj skalą doryckią, podkreślając dźwięk H.
+2. Zagraj akord Dm jako podkład i improwizuj skalą dorycką, podkreślając dźwięk H.
 3. Zagraj F-dur, potem F lidyjski, i znajdź różnicę (B → H).
 4. Zagraj E frygijski na pustej strunie E jako burdonie i szukaj półtonu E–F.

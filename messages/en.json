@@ -2080,6 +2080,14 @@
         "label": "Student joined",
         "description": "An email when an invited student sets a password and can sign in."
       },
+      "theory_question_asked": {
+        "label": "Theory question",
+        "description": "In the app, when a student asks a question under a theory chapter."
+      },
+      "theory_question_answered": {
+        "label": "Theory answer",
+        "description": "In the app, when your teacher answers your question under a theory chapter."
+      },
       "teacher_daily_summary": {
         "label": "Daily summary",
         "description": "A daily summary of lessons and student activity."
@@ -2308,6 +2316,9 @@
     "chordDrillAwaitingResult": "Awaiting the student’s result.",
     "checklistProgressDoneTitle": "{done}/{total} done",
     "checklistProgressSummary": "{done} / {total} done · {pct}%",
+    "checklistExerciseShow": "Exercise: {title}",
+    "checklistExerciseOpen": "Open exercise",
+    "checklistExerciseTempo": "{tempo} BPM",
     "checklistEditorLabel": "Checklist (optional)",
     "checklistEditorStepPlaceholder": "Step {step} — e.g. Learn the intro riff",
     "checklistEditorItemAriaLabel": "Checklist item {step}",
@@ -2731,6 +2742,14 @@
     "accessManagerGranted": "Access granted: {name}.",
     "accessManagerRevoked": "Access revoked: {name}.",
     "accessManagerError": "Could not change access.",
+    "blockBarsKey": "Key",
+    "blockBarsBar": "Bar {number}",
+    "blockStrumLabel": "Strumming: {pattern}",
+    "blockStrumDown": "down",
+    "blockStrumUp": "up",
+    "blockStrumAnd": "&",
+    "blockCheckTitle": "Check yourself",
+    "blockCheckReveal": "Show the answer",
     "chapterFinishLabel": "End of the chapter",
     "chapterFinishHint": "Mark it when you have played the exercise. Your teacher sees your progress too.",
     "chapterComplete": "Mark as finished",
@@ -2756,7 +2775,32 @@
     "accessUnlockLabel": "Unlock the next chapter: {name}",
     "accessUnlocked": "Next chapter unlocked: {name}.",
     "accessUnlockNone": "Every chapter is already open: {name}.",
-    "accessUnlockError": "Could not unlock the chapter."
+    "accessUnlockError": "Could not unlock the chapter.",
+    "questionsTitle": "A question about this chapter",
+    "questionsHint": "Only you and your teacher see it. The answer will appear here.",
+    "questionsLabel": "Your question",
+    "questionsPlaceholder": "What is unclear in this chapter?",
+    "questionsSend": "Send the question",
+    "questionsSent": "Question sent. The answer will appear here.",
+    "questionsWaiting": "Waiting for an answer",
+    "questionsAnswerHeading": "Your teacher's answer",
+    "questionsErrorLimit": "You already have 5 questions without an answer in this chapter. Wait for an answer first.",
+    "questionsErrorInvalid": "A question can be 1 to 2000 characters long.",
+    "questionsErrorNotAllowed": "You cannot do that in this chapter.",
+    "questionsError": "Could not save. Try again.",
+    "courseQuestionsTitle": "Students' questions",
+    "courseQuestionsEmpty": "Nobody has asked a question under a chapter of this course yet.",
+    "courseQuestionsUnanswered": "{count, plural, =0 {Every question has an answer.} one {# question without an answer} other {# questions without an answer}}",
+    "courseQuestionsFilter": "Only without an answer",
+    "courseQuestionsAllAnswered": "Every question has an answer.",
+    "courseQuestionsUnknownStudent": "Student",
+    "courseQuestionsAnswerLabel": "Answer",
+    "courseQuestionsAnswerAction": "Answer",
+    "courseQuestionsAnswerSave": "Save the answer",
+    "courseQuestionsAnswerEdit": "Correct the answer",
+    "courseQuestionsCancel": "Cancel",
+    "courseQuestionsAnswered": "Answer saved. The student will see it under the chapter.",
+    "courseQuestionsAnswerInvalid": "An answer can be 1 to 4000 characters long."
   },
   "Skills": {
     "quizTitle": "Chord Quiz",
@@ -2965,6 +3009,14 @@
         "title": "Student joined",
         "body": "{name} set a password and can now sign in"
       },
+      "theory_question_asked": {
+        "title": "New Question",
+        "body": "{student} asked about \"{chapter}\""
+      },
+      "theory_question_answered": {
+        "title": "Question Answered",
+        "body": "Your question about \"{chapter}\" has an answer"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -3003,7 +3055,9 @@
         "resolveConflict": "Resolve Conflict",
         "renewNow": "Renew Now",
         "viewLogs": "View Logs",
-        "viewStudent": "View student"
+        "viewStudent": "View student",
+        "answerQuestion": "Answer",
+        "readAnswer": "Read Answer"
       }
     },
     "activityTitle": "Activity",
@@ -3167,6 +3221,10 @@
     "notifPrefsTypeStudentWelcomeDescription": "Welcome message for new students",
     "notifPrefsTypeStudentJoinedLabel": "Student joined",
     "notifPrefsTypeStudentJoinedDescription": "When an invited student sets their password and can sign in",
+    "notifPrefsTypeTheoryQuestionAskedLabel": "Theory question",
+    "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
+    "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
+    "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",

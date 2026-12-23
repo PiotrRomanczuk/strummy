@@ -100,6 +100,9 @@ export function getNotificationSubject(
       locale === 'pl'
         ? `${data.studentName || 'Uczeń'} dołączył do Strummy`
         : `${data.studentName || 'Your student'} joined Strummy`,
+    // In-app only: these subjects are never mailed, the map just has to be complete.
+    theory_question_asked: () => 'New Question',
+    theory_question_answered: () => 'Question Answered',
     teacher_daily_summary: (data) => `Daily Summary - ${data.date}`,
     weekly_progress_digest: () => 'Your Weekly Progress Report',
     calendar_conflict_alert: () => 'Calendar Conflict Detected',

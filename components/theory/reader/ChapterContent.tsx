@@ -4,7 +4,9 @@ import remarkGfm from 'remark-gfm';
 import { FretboardEmbed } from '@/components/fretboard/embed/FretboardEmbed';
 import { cn } from '@/lib/utils';
 
-import { fretboardQuery } from './chapter-content.helpers';
+import { ChapterBlockView } from './blocks/ChapterBlockView';
+import { chapterBlock } from './blocks/chapter-blocks.helpers';
+import { blockSource, fretboardQuery } from './chapter-content.helpers';
 
 interface ChapterContentProps {
   /** Chapter body in Markdown. */
@@ -16,7 +18,8 @@ interface ChapterContentProps {
  * Chapter body, design v2 "t-read": a column of at most 640 px, serif headings,
  * code blocks in mono on the rule-2 tone. A code block (tablature) scrolls
  * sideways inside itself, so the page never does. A ```fretboard block holding
- * a board query (the share link's `?key=…`) becomes a playable board. No hooks
+ * a board query (the share link's `?key=…`) becomes a playable board, and a
+ * ```bars, ```chord, ```strum or ```check block is drawn as music. No hooks
  * here, so it works in a server component and in a client form preview alike.
  */
 export function ChapterContent({ content, className }: ChapterContentProps) {
@@ -45,6 +48,9 @@ export function ChapterContent({ content, className }: ChapterContentProps) {
           pre: ({ node, children }) => {
             const query = fretboardQuery(node);
             if (query) return <FretboardEmbed query={query} />;
+            const source = blockSource(node);
+            const block = source ? chapterBlock(source.language, source.text) : null;
+            if (block) return <ChapterBlockView block={block} />;
             return (
               <pre className="mb-3.5 max-w-full overflow-x-auto whitespace-pre rounded-lg bg-[var(--rule-2)] p-3 font-mono text-[13px] leading-normal text-[var(--ink)]">
                 {children}
