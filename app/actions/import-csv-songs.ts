@@ -10,7 +10,12 @@ import {
   type CsvSongImportResult,
   type CsvSongImportRowResult,
 } from '@/schemas/CsvSongImportSchema';
-import { parseEuropeanDate, groupRowsByDate, findOrCreateSong } from './import-csv-songs.helpers';
+import {
+  addToRepertoire,
+  findOrCreateSong,
+  groupRowsByDate,
+  parseEuropeanDate,
+} from './import-csv-songs.helpers';
 import { getBillingSettings } from '@/lib/services/billing/billing-queries';
 import { determineLessonStatus } from '@/lib/services/calendar-bulk-import';
 
@@ -164,18 +169,25 @@ async function importRepertoireOnly(
       }
 
       if (!validateOnly && match.songId) {
-        const { error: upsertError } = await supabase.from('student_repertoire').upsert(
-          {
-            student_id: studentId,
-            song_id: match.songId,
-            current_status: 'to_learn',
-            assigned_by: teacherId,
-            is_active: true,
-            priority: 'normal',
-          },
-          { onConflict: 'student_id,song_id' }
-        );
-        if (!upsertError) repertoireAdded++;
+        const outcome = await addToRepertoire(supabase, studentId, match.songId, teacherId);
+        if (outcome === 'failed') {
+          results.push({
+            rowIndex,
+            date: '',
+            title: row.title,
+            author,
+            success: false,
+            error: 'Failed to add the song to the repertoire',
+            matchStatus: match.matchStatus,
+            lessonCreated: false,
+            songCreated: match.songCreated,
+            isRepertoire: true,
+          });
+          errorCount++;
+          continue;
+        }
+        // Only what this import put (back) into the repertoire counts as added.
+        if (outcome === 'added') repertoireAdded++;
       } else if (validateOnly) {
         repertoireAdded++;
       }

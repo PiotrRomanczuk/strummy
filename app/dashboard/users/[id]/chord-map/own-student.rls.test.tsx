@@ -121,7 +121,8 @@ describeIfRls('teacher pages of one student: own students only', () => {
         rows: [rows[3]],
         repertoireOnly: true,
       });
-      expect(repertoire.summary).toMatchObject({ songsCreated: 0, repertoireAdded: 1 });
+      // Already in the repertoire from the first import: kept as it is, not counted again.
+      expect(repertoire.summary).toMatchObject({ songsCreated: 0, repertoireAdded: 0 });
     } finally {
       const ids = await songIds();
       if (ids.length > 0) {
