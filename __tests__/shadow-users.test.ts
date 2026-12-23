@@ -129,11 +129,7 @@ describe('Shadow Users', () => {
 
     // A shadow profile is inserted (is_shadow, no user_id); no sign-in account
     // is created and no existing profile is upserted.
-    const mockAdminInsert = jest.fn(() => ({
-      select: () => ({
-        single: () => Promise.resolve({ data: { id: 'new-shadow-id' }, error: null }),
-      }),
-    }));
+    const mockAdminInsert = jest.fn((_row: unknown) => Promise.resolve({ error: null }));
     const mockAdminUpsert = jest.fn();
     mockAdminSupabase.from.mockReturnValue({ insert: mockAdminInsert, upsert: mockAdminUpsert });
 
@@ -142,20 +138,22 @@ describe('Shadow Users', () => {
     // Act
     const result = await createShadowUser(email);
 
-    // Assert
+    // Assert: the id is made before the insert, so the one returned is the one inserted
     expect(mockAdminInsert).toHaveBeenCalledWith(
       expect.objectContaining({ email, is_student: true, is_shadow: true, user_id: null })
     );
+    const insertedId = (mockAdminInsert.mock.calls[0][0] as { id: string }).id;
+    expect(insertedId).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/i));
     expect(mockAdminUpsert).not.toHaveBeenCalled();
     expect(mockAdminSupabase.auth.admin.generateLink).not.toHaveBeenCalled();
     expect(mockAdminSupabase.auth.admin.createUser).not.toHaveBeenCalled();
     expect(mockAdminSupabase.rpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
       p_teacher_id: 'teacher-profile',
-      p_student_id: 'new-shadow-id',
+      p_student_id: insertedId,
       p_source: 'created',
     });
 
-    expect(result).toEqual({ success: true, userId: 'new-shadow-id' });
+    expect(result).toEqual({ success: true, userId: insertedId });
   });
 });
 
@@ -268,11 +266,7 @@ describe('Shadow Users', () => {
     });
 
     // Mock admin client for creating user/profile and lessons
-    const mockAdminInsert = jest.fn(() => ({
-      select: () => ({
-        single: () => Promise.resolve({ data: { id: 'new-shadow-id' }, error: null }),
-      }),
-    }));
+    const mockAdminInsert = jest.fn((_row: unknown) => Promise.resolve({ error: null }));
     const mockAdminUpsert = jest.fn();
     const mockAdminSelect = jest.fn().mockReturnThis();
     const mockAdminEq = jest.fn().mockReturnThis();
