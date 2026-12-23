@@ -39,7 +39,12 @@ test.describe('Student song of the week', { tag: ['@student', '@songs'] }, () =>
 
     // The service role is not an admin session, so `set_song_of_the_week` would
     // refuse it: do what the RPC does, by hand — retire the live pick, add ours.
-    const { data: active } = await db.from('song_of_the_week').select('id').eq('is_active', true);
+    // Only the student pick: the test needs that one, and the others are not ours to touch.
+    const { data: active } = await db
+      .from('song_of_the_week')
+      .select('id')
+      .eq('is_active', true)
+      .eq('category', 'student');
     previouslyActive = (active ?? []).map((row) => row.id);
     if (previouslyActive.length > 0) {
       const { error } = await db
@@ -59,14 +64,27 @@ test.describe('Student song of the week', { tag: ['@student', '@songs'] }, () =>
 
   test.afterAll(async () => {
     const db = adminClient();
+    // The dev stack is shared: a failed restore would silently leave the real pick off.
+    const failures: string[] = [];
+    const check = (step: string, error: { message: string } | null) => {
+      if (error) failures.push(`${step}: ${error.message}`);
+    };
     if (songId) {
-      await db.from('student_repertoire').delete().eq('song_id', songId);
-      await db.from('song_of_the_week').delete().eq('song_id', songId);
+      check(
+        'repertoire',
+        (await db.from('student_repertoire').delete().eq('song_id', songId)).error
+      );
+      check('pick', (await db.from('song_of_the_week').delete().eq('song_id', songId)).error);
     }
     if (previouslyActive.length > 0) {
-      await db.from('song_of_the_week').update({ is_active: true }).in('id', previouslyActive);
+      const restored = await db
+        .from('song_of_the_week')
+        .update({ is_active: true })
+        .in('id', previouslyActive);
+      check('restoring the previous pick', restored.error);
     }
     await purgeByToken('songs', 'title', token);
+    expect(failures, 'song-of-the-week cleanup').toEqual([]);
   });
 
   test('S1 the pick is on the dashboard and one tap puts it in the repertoire', async ({
