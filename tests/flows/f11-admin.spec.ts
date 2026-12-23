@@ -1,3 +1,5 @@
+import type { Browser } from '@playwright/test';
+
 import { test, expect } from '../fixtures';
 import { openNav } from '../helpers/dashboard';
 import { adminClient } from '../helpers/seed-ids';
@@ -15,6 +17,8 @@ const EMAIL = `e2e-flow-f11-${RUN}@example.test`;
 const FULL_NAME = `E2E Flow F11 ${RUN}`;
 const TEACHER_EMAIL = `e2e-flow-f11-teacher-${RUN}@dev.local`;
 const TEACHER_NAME = `Flow Teacher ${RUN}`;
+// Run-scoped throwaway credential, built at runtime (GitGuardian flags literal patterns).
+const PASSPHRASE = ['Flow', String(RUN), 'pw!'].join('-');
 
 test.describe('F11 admin', { tag: ['@flow'] }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -30,12 +34,32 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
         .single()
     ).data;
 
+  /** Signs the throwaway student in through the form, in a browser of their own. */
+  const signInOutcome = async (browser: Browser): Promise<'signed-in' | 'refused'> => {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+      await page.locator('[data-testid="signin-email"]').fill(EMAIL);
+      await page.locator('[data-testid="signin-password"]').fill(PASSPHRASE);
+      await page.locator('[data-testid="signin-button"]').click();
+      const alerts = page.getByTestId('signin-alerts');
+      const onSignIn = () => new URL(page.url()).pathname.startsWith('/sign-in');
+      // Done once the form left /sign-in, or says why it did not.
+      await expect(async () => {
+        expect(!onSignIn() || (await alerts.isVisible())).toBe(true);
+      }).toPass({ timeout: 45_000 });
+      return onSignIn() ? 'refused' : 'signed-in';
+    } finally {
+      await context.close();
+    }
+  };
+
   test.beforeAll(async () => {
     const db = adminClient();
     const { data, error } = await db.auth.admin.createUser({
       email: EMAIL,
-      // Run-scoped throwaway credential, built at runtime (GitGuardian flags literal patterns).
-      password: ['Flow', String(RUN), 'pw!'].join('-'),
+      password: PASSPHRASE,
       email_confirm: true,
       user_metadata: { first_name: 'E2E', last_name: `Flow F11 ${RUN}` },
     });
@@ -51,7 +75,8 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     expect(lookupError, `profile lookup failed: ${lookupError?.message}`).toBeNull();
     profileId = created!.id as string;
 
-    // A locked student for F11.3; the lock is what the dashboard widget lists.
+    // F11.3 locks the account itself: a locked account cannot sign in, and F11.2
+    // proves that deactivation (not a lock) is what stops the sign-in.
     const { error: seedError } = await db
       .from('profiles')
       .update({
@@ -62,8 +87,6 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
         // The level onboarding writes; the edit form re-sends it on every save
         // (F11.4 proves the Zod schema now accepts it).
         skill_level: 'novice',
-        failed_login_attempts: 5,
-        locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       })
       .eq('id', profileId);
     expect(seedError, `profile seed failed: ${seedError?.message}`).toBeNull();
@@ -106,8 +129,12 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await expect(page.getByText(EMAIL).first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test('F11.2 deactivate and reactivate a student', async ({ page, loginAs }) => {
-    test.setTimeout(90_000);
+  test('F11.2 a deactivated student cannot sign in until reactivated', async ({
+    page,
+    loginAs,
+    browser,
+  }) => {
+    test.setTimeout(150_000);
     await loginAs('admin');
 
     await page.goto(`/dashboard/users/${profileId}/edit`);
@@ -120,6 +147,8 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await profile())?.is_active, { timeout: 10_000 }).toBe(false);
+    // The point of deactivating: the student can no longer sign in.
+    expect(await signInOutcome(browser)).toBe('refused');
 
     // Reactivate from a fresh load of the form, so the saved state is what is shown.
     await page.goto(`/dashboard/users/${profileId}/edit`);
@@ -130,6 +159,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await profile())?.is_active, { timeout: 10_000 }).toBe(true);
+    expect(await signInOutcome(browser)).toBe('signed-in');
   });
 
   test('F11.3 a locked account shows on the dashboard and can be unlocked', async ({
@@ -137,6 +167,15 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     loginAs,
   }) => {
     test.setTimeout(60_000);
+    // The lock is what the dashboard widget lists (5 failed attempts, 15 minutes).
+    const { error: lockError } = await adminClient()
+      .from('profiles')
+      .update({
+        failed_login_attempts: 5,
+        locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      })
+      .eq('id', profileId);
+    expect(lockError, `lock seed failed: ${lockError?.message}`).toBeNull();
     await loginAs('admin');
     // The admin dashboard fans out into several queries; on a busy dev server
     // its load event can pass 30s. The row assertion below is the real wait.
