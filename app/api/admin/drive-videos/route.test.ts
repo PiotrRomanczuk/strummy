@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { NextRequest } from 'next/server';
-import { asCaller, describeStaffRefusals } from '@/lib/testing/api-auth-as';
+import { asCaller, describeStaffRefusals } from '@/lib/testing/api-staff-refusals';
 import { DELETE, GET, PATCH } from './route';
 
 jest.mock('server-only', () => ({}));
