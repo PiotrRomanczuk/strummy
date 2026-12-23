@@ -7224,6 +7224,10 @@ export type Database = {
           strum_sixteenths: number
         }[]
       }
+      staff_may_read_profile: {
+        Args: { p_is_being_added: boolean; p_profile_id: string }
+        Returns: boolean
+      }
       student_complete_chord_drill: {
         Args: { p_assignment_id: string; p_score: number; p_total: number }
         Returns: {
