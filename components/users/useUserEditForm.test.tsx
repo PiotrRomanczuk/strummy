@@ -145,4 +145,29 @@ describe('useUserEditForm: clearing a field', () => {
     expect(body.lessonRate).toBe(120);
     expect(body).not.toHaveProperty('startDate');
   });
+
+  it('clears a field that was filled and saved earlier in the same visit', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser({ goals: null })), { wrapper });
+    act(() => result.current.setField('goals', 'Play a song'));
+    await act(() => result.current.save());
+    act(() => result.current.setField('goals', ''));
+    await act(() => result.current.save());
+
+    const first = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    const second = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(first.goals).toBe('Play a song');
+    expect(second.goals).toBeNull();
+  });
+
+  it('does not move the comparison point when a save fails', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser({ goals: 'Goal' })), { wrapper });
+    act(() => result.current.setField('goals', ''));
+    await act(() => result.current.save());
+    await act(() => result.current.save());
+
+    const second = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(second.goals).toBeNull();
+  });
 });

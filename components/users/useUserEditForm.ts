@@ -38,8 +38,9 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
   const router = useRouter();
   const t = useTranslations('Users');
   const [values, setValues] = useState<StudentFormValues>(() => toValues(user));
-  // What the form opened with: a field emptied since then is sent as null (cleared).
-  const [initial] = useState<StudentFormValues>(() => toValues(user));
+  // What is stored now (the opening values, then each successful save): a field
+  // emptied since then is sent as null (cleared).
+  const [initial, setInitial] = useState<StudentFormValues>(() => toValues(user));
   const [isAdmin, setIsAdmin] = useState(user.isAdmin);
   const [isTeacher, setIsTeacher] = useState(user.isTeacher);
   const [isStudent, setIsStudent] = useState(user.isStudent);
@@ -92,6 +93,8 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
       });
       // The API's own text is English and may name internals: show ours.
       if (!res.ok) throw new Error('save failed');
+      // The form stays open after a save: the next clearing compares with what was just saved.
+      setInitial(values);
       setSaved(true);
       router.refresh();
     } catch {
