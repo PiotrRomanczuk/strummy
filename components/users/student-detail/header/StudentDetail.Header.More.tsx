@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   Grid3x3,
+  KeyRound,
   Pencil,
   RotateCcw,
   Trash2,
@@ -15,6 +16,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { isModuleEnabled } from '@/lib/config/modules';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,16 +34,28 @@ type Props = {
   isShadow: boolean;
   /** Admin, or a teacher who teaches this student: edit, archive / restore (#1178). */
   canEditProfile: boolean;
+  /** Admin: the sign-in account page. */
+  canSeeAccount: boolean;
   isArchived: boolean;
 };
 
 /** The "More" menu of the student card header (design v2 1b). */
-export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: Props) => {
+export const HeaderMore = ({
+  studentId,
+  isShadow,
+  canEditProfile,
+  canSeeAccount,
+  isArchived,
+}: Props) => {
   const t = useTranslations('Users');
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const archive = useStudentStatusSave(studentId, setIsArchiveOpen);
   const base = `/dashboard/users/${studentId}`;
+  const hasSongs = isModuleEnabled('songs');
+  const hasSkills = isModuleEnabled('skills');
+  // With other modules off a teacher who cannot edit has nothing in the menu.
+  if (!isShadow && !hasSongs && !hasSkills && !canEditProfile && !canSeeAccount) return null;
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -53,27 +67,38 @@ export const HeaderMore = ({ studentId, isShadow, canEditProfile, isArchived }: 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          {isShadow && (
+          {isShadow && isModuleEnabled('lessons') && (
             <DropdownMenuItem asChild>
               <Link href={`/dashboard/lessons/new?studentId=${encodeURIComponent(studentId)}`}>
                 <Calendar aria-hidden="true" /> {t('detailScheduleLessonLink')}
               </Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem asChild>
-            <Link href={`${base}/import`}>
-              <Download aria-hidden="true" /> {t('detailImportSongsLink')}
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`${base}/chord-map`}>
-              <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
-            </Link>
-          </DropdownMenuItem>
+          {hasSongs && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/import`}>
+                <Download aria-hidden="true" /> {t('detailImportSongsLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {hasSkills && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/chord-map`}>
+                <Grid3x3 aria-hidden="true" /> {t('detailChordMapLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
           {canEditProfile && (
             <DropdownMenuItem asChild>
               <Link href={`${base}/edit`}>
                 <Pencil aria-hidden="true" /> {t('detailEditLink')}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {canSeeAccount && (
+            <DropdownMenuItem asChild>
+              <Link href={`${base}/account`}>
+                <KeyRound aria-hidden="true" /> {t('detailAccountLink')}
               </Link>
             </DropdownMenuItem>
           )}

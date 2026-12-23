@@ -16,7 +16,8 @@ import { HEALTH_LABEL_KEY, HealthBadge, formatDate, initialsFor } from '../stude
 type Props = {
   profile: StudentProfile;
   preferences: StudentPreferences | null;
-  health: StudentHealth;
+  /** Null when practice tracking is off: no health badge. */
+  health: StudentHealth | null;
   /** Display name, already resolved with its fallbacks. */
   name: string;
 };
@@ -49,7 +50,7 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
 
   const badges = (
     <>
-      {SHOW_PRACTICE_FEATURES && (
+      {SHOW_PRACTICE_FEATURES && health && (
         <HealthBadge status={health.status} label={t(HEALTH_LABEL_KEY[health.status])} />
       )}
       {profile.isShadow && <ShadowBadge />}

@@ -668,19 +668,89 @@ describe('Users API - POST endpoint', () => {
     expect(data.error).toBe('Teachers can only create students');
   });
 
-  it('links a student created with an e-mail to the creating teacher (#1073)', async () => {
+  describe('an account with an address', () => {
+    const free = { data: [], error: null };
+    const failed = { data: null, error: { message: 'connection reset' } };
+
+    /** Both address lookups, the account and the profile found for it. */
+    const mockAccountPath = ({ byEmail = free, byInvite = free }: Record<string, unknown> = {}) => {
+      const spies = {
+        createAccount: jest.fn(() =>
+          Promise.resolve({ data: { user: { id: 'student-auth' } }, error: null })
+        ),
+        rpc: jest.fn(() => Promise.resolve({ error: null })),
+        update: jest.fn(() => ({
+          eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: {} }) }) }),
+        })),
+      };
+      const profile = { id: 'student-profile-id', created_at: 'earlier', updated_at: 'now' };
+      const from = () => ({
+        select: () => ({
+          eq: () => ({
+            limit: () => Promise.resolve(byEmail),
+            single: () => Promise.resolve({ data: profile, error: null }),
+          }),
+          ilike: () => ({ limit: () => Promise.resolve(byInvite) }),
+        }),
+        update: spies.update,
+      });
+      (createClient as jest.Mock).mockResolvedValue({
+        from: () => ({
+          select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
+        }),
+      });
+      (createAdminClient as jest.Mock).mockReturnValue({
+        auth: { admin: { createUser: spies.createAccount } },
+        rpc: spies.rpc,
+        from,
+      });
+      return spies;
+    };
+    const postAddress = () =>
+      POST(
+        new Request('http://localhost:3000/api/users', {
+          method: 'POST',
+          body: JSON.stringify({ email: 'new@example.com', isStudent: true }),
+        })
+      );
+
+    it.each([
+      ['email', { byEmail: failed }],
+      ['invite_email', { byInvite: failed }],
+    ])('is not created when the %s lookup fails (500)', async (_column, lookups) => {
+      const { createAccount } = mockAccountPath(lookups);
+
+      const response = await postAddress();
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: 'Internal server error' });
+      expect(createAccount).not.toHaveBeenCalled();
+    });
+
+    it('neither links nor updates a profile that existed before the request (409)', async () => {
+      // Admin and teacher: the caller for whom the route would create a link.
+      mockCaller.mockResolvedValue({ ...mockAdminUser, isTeacher: true });
+      const { createAccount, rpc, update } = mockAccountPath();
+
+      const response = await postAddress();
+
+      expect(response.status).toBe(409);
+      expect(createAccount).toHaveBeenCalledTimes(1);
+      expect(rpc).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
+  it('links a student created with an e-mail to the creating admin-teacher (#1073)', async () => {
     mockCaller.mockResolvedValue({
       user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
       profileId: 'teacher-profile-id',
-      isAdmin: false,
+      isAdmin: true, // a teacher without this role cannot create an account
       isTeacher: true,
       isStudent: false,
       isDevelopment: false,
     });
-    const noExisting = {
-      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
-    };
-    (createClient as jest.Mock).mockResolvedValue({ from: () => noExisting });
+    (createClient as jest.Mock).mockResolvedValue({});
 
     const rpc = jest.fn(() => Promise.resolve({ error: null }));
     const created = { id: 'student-profile-id', is_student: true };
@@ -694,7 +764,15 @@ describe('Users API - POST endpoint', () => {
       },
       from: () => ({
         select: () => ({
-          eq: () => ({ single: () => Promise.resolve({ data: { id: created.id }, error: null }) }),
+          eq: () => ({
+            limit: () => Promise.resolve({ data: [], error: null }),
+            single: () =>
+              Promise.resolve({
+                data: { id: created.id, created_at: 'minted', updated_at: 'minted' },
+                error: null,
+              }),
+          }),
+          ilike: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }),
         }),
         update: () => ({
           eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: created }) }) }),
@@ -725,15 +803,12 @@ describe('Users API - POST endpoint', () => {
     mockCaller.mockResolvedValue({
       user: { id: 'teacher-auth-id', email: 'teacher@example.com' },
       profileId: 'teacher-profile-id',
-      isAdmin: false,
+      isAdmin: true, // a teacher without this role cannot create an account
       isTeacher: true,
       isStudent: false,
       isDevelopment: false,
     });
-    const noExisting = {
-      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null }) }) }),
-    };
-    (createClient as jest.Mock).mockResolvedValue({ from: () => noExisting });
+    (createClient as jest.Mock).mockResolvedValue({});
 
     const rpc = jest.fn(() => Promise.resolve({ error: { message: 'link failed' } }));
     const created = { id: 'student-profile-id', is_student: true };
@@ -747,7 +822,15 @@ describe('Users API - POST endpoint', () => {
       },
       from: () => ({
         select: () => ({
-          eq: () => ({ single: () => Promise.resolve({ data: { id: created.id }, error: null }) }),
+          eq: () => ({
+            limit: () => Promise.resolve({ data: [], error: null }),
+            single: () =>
+              Promise.resolve({
+                data: { id: created.id, created_at: 'minted', updated_at: 'minted' },
+                error: null,
+              }),
+          }),
+          ilike: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }),
         }),
         update: () => ({
           eq: () => ({ select: () => ({ single: () => Promise.resolve({ data: created }) }) }),

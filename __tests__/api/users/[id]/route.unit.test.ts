@@ -6,12 +6,17 @@
  * when the client sends a partial payload.
  */
 
-import { GET, PUT } from '@/app/api/users/[id]/route';
+import { DELETE, GET, PUT } from '@/app/api/users/[id]/route';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
+}));
+
+jest.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: jest.fn(),
 }));
 
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
@@ -149,6 +154,232 @@ describe('PUT /api/users/[id] - partial payload (STRUM-253)', () => {
 
     expect(res.status).toBe(200);
     expect(calls[0].payload).toHaveProperty('full_name', 'Ada Lovelace');
+  });
+});
+
+describe('deactivating and reactivating a person (PUT isActive, DELETE)', () => {
+  const authUserId = '00000000-0000-0000-0000-0000000000bb';
+  const steps: string[] = [];
+  const updateUserById = jest.fn();
+  let updateError: { message: string; code?: string } | null;
+
+  function setAccount(account: { user_id: string | null; is_active: boolean } | null) {
+    const builder = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: account, error: null }),
+    };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      from: jest.fn().mockReturnValue(builder),
+      auth: { admin: { updateUserById } },
+    });
+  }
+
+  const put = (body: Record<string, unknown>) => PUT(makeRequest(body), { params: paramsPromise });
+  const remove = () =>
+    DELETE(new Request('http://localhost/api/users/' + targetUserId, { method: 'DELETE' }), {
+      params: paramsPromise,
+    });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    steps.length = 0;
+    updateError = null;
+    setAccount({ user_id: authUserId, is_active: true });
+    updateUserById.mockImplementation(async (_id: string, attrs: { ban_duration: string }) => {
+      steps.push(attrs.ban_duration === 'none' ? 'unban' : 'ban');
+      return { data: null, error: null };
+    });
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'admin-id' },
+      profileId: 'admin-profile-id',
+      isAdmin: true,
+    });
+    // PUT ends in .select().single(), DELETE awaits .eq() directly.
+    const outcome = () => ({ data: updateError ? null : { id: targetUserId }, error: updateError });
+    const from = () => ({
+      update: (payload: { is_active?: boolean }) => {
+        steps.push(`profile:${payload.is_active}`);
+        return {
+          eq: () =>
+            Object.assign(Promise.resolve(outcome()), {
+              select: () => ({ single: async () => outcome() }),
+            }),
+        };
+      },
+    });
+    (createClient as jest.Mock).mockResolvedValue({ from });
+  });
+
+  it.each([
+    ['DELETE', remove],
+    ['PUT isActive:false', () => put({ isActive: false })],
+  ])('%s bans the sign-in account, not the profile id, before the profile', async (_n, call) => {
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(await res.json()).not.toHaveProperty('warning');
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+    expect(updateUserById).toHaveBeenCalledWith(authUserId, { ban_duration: '876000h' });
+    expect(steps).toEqual(['ban', 'profile:false']);
+  });
+
+  it.each([
+    ['DELETE', remove],
+    ['PUT isActive:false', () => put({ isActive: false })],
+  ])('%s answers 500 and leaves the profile alone when the ban fails', async (_n, call) => {
+    updateUserById.mockResolvedValue({ data: null, error: { message: 'secret auth detail' } });
+    const res = await call();
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('secret');
+    expect(steps).toEqual([]);
+  });
+
+  it.each([
+    ['DELETE', remove],
+    ['PUT isActive:false', () => put({ isActive: false })],
+  ])('%s lifts the ban again when the profile update fails', async (_n, call) => {
+    updateError = { message: 'secret db detail' };
+    const res = await call();
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('secret');
+    expect(steps).toEqual(['ban', 'profile:false', 'unban']);
+  });
+
+  it.each([
+    ['DELETE', remove],
+    ['PUT isActive:false', () => put({ isActive: false })],
+    ['PUT isActive:true', () => put({ isActive: true })],
+  ])('%s answers 404 for a profile that does not exist', async (_n, call) => {
+    setAccount(null);
+    const res = await call();
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'User not found' });
+    expect(steps).toEqual([]);
+  });
+
+  it('PUT without isActive answers 404 when the update matches no row', async () => {
+    updateError = { code: 'PGRST116', message: 'no rows' };
+    const res = await put({ full_name: 'Nobody' });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'User not found' });
+  });
+
+  it('deactivates a shadow profile without calling the auth server', async () => {
+    setAccount({ user_id: null, is_active: true });
+    expect((await remove()).status).toBe(200);
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(steps).toEqual(['profile:false']);
+  });
+
+  it('lifts the ban of the sign-in account on reactivation', async () => {
+    setAccount({ user_id: authUserId, is_active: false });
+    expect((await put({ isActive: true })).status).toBe(200);
+    expect(updateUserById).toHaveBeenCalledWith(authUserId, { ban_duration: 'none' });
+    expect(steps).toEqual(['profile:true', 'unban']);
+  });
+
+  it('refuses an admin who deactivates their own profile (400)', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'admin-id' },
+      profileId: targetUserId,
+      isAdmin: true,
+    });
+    for (const res of [await put({ isActive: false }), await remove()]) {
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'You cannot deactivate your own account' });
+    }
+    expect(steps).toEqual([]);
+  });
+
+  describe('removing the admin role (#4053)', () => {
+    const actOnOwnProfile = () =>
+      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+        user: { id: 'admin-id' },
+        profileId: targetUserId,
+        isAdmin: true,
+      });
+
+    it('refuses an admin who removes their own (400), also beside other fields', async () => {
+      actOnOwnProfile();
+      for (const body of [{ isAdmin: false }, { isAdmin: false, full_name: 'Me' }]) {
+        const res = await put(body);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: 'You cannot remove your own admin role' });
+      }
+      expect(steps).toEqual([]);
+    });
+
+    it('lets an admin edit the rest of their own profile', async () => {
+      actOnOwnProfile();
+      const res = await put({ full_name: 'Me', isAdmin: true, isTeacher: false });
+      expect(res.status).toBe(200);
+      expect(steps).toEqual(['profile:undefined']);
+    });
+
+    it("removes another person's", async () => {
+      expect((await put({ isAdmin: false })).status).toBe(200);
+      expect(steps).toEqual(['profile:undefined']);
+    });
+  });
+
+  describe('a demo account (#4055)', () => {
+    const demoWrites = process.env.DEMO_WRITES_ENABLED;
+    const signInDemo = (roles: { isAdmin: boolean; isTeacher: boolean }) =>
+      (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+        user: { id: 'demo-id' },
+        profileId: 'demo-profile-id',
+        isDevelopment: true,
+        ...roles,
+      });
+    const admin = { isAdmin: true, isTeacher: false };
+    const teacher = { isAdmin: false, isTeacher: true };
+
+    beforeEach(() => {
+      delete process.env.DEMO_WRITES_ENABLED;
+    });
+    afterEach(() => {
+      if (demoWrites === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = demoWrites;
+    });
+
+    it.each([
+      ['PUT by an admin', admin, () => put({ isActive: false })],
+      ['PUT by a teacher', teacher, () => put({ full_name: 'X' })],
+      ['PUT with a body that would not parse', admin, () => put({ studentStatus: 'bogus' })],
+      ['DELETE by an admin', admin, remove],
+    ])('%s is refused (403) before any client is made', async (_n, roles, call) => {
+      signInDemo(roles);
+      const res = await call();
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({
+        error: 'This action is not available on test accounts',
+      });
+      expect(createClient).not.toHaveBeenCalled();
+      expect(createAdminClient).not.toHaveBeenCalled();
+      expect(steps).toEqual([]);
+    });
+
+    it('may write with DEMO_WRITES_ENABLED=true', async () => {
+      process.env.DEMO_WRITES_ENABLED = 'true';
+      signInDemo(admin);
+      expect((await remove()).status).toBe(200);
+      expect(steps).toEqual(['ban', 'profile:false']);
+    });
+
+    it('without the role still gets the role refusal (401)', async () => {
+      signInDemo(teacher);
+      expect((await remove()).status).toBe(401);
+    });
+  });
+
+  it('refuses DELETE to a teacher (401)', async () => {
+    (getUserWithRolesSSR as jest.Mock).mockResolvedValue({
+      user: { id: 'teacher-id' },
+      isAdmin: false,
+      isTeacher: true,
+    });
+    expect((await remove()).status).toBe(401);
+    expect(steps).toEqual([]);
   });
 });
 
