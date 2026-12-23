@@ -134,7 +134,7 @@ curl -X DELETE http://localhost:3000/api/api-keys/[id] \
 
 ### Use a key on an endpoint that accepts keys
 
-A key works only where the route opts in (`withApiAuth(…, { allowApiKey: true }, …)`): `/api/song/**`, `/api/lessons` and `/api/lessons/[id]` (with the transcript draft), `/api/teacher/lessons`, `/api/lessons/stats/{advanced,daily}`, `/api/assignments/**`, `/api/external/*`, `/api/widget/*`, `/api/transcripts/ingest` and `/api/spotify/send-to-strummy`; other endpoints answer `403`.
+A key works only where the route opts in (`withApiAuth(…, { allowApiKey: true }, …)`): `/api/song/**` (not `/api/song/export` and `/api/song/stats/engagement`: both read through the caller's session, which a key does not have), `/api/lessons` and `/api/lessons/[id]` (with the transcript draft), `/api/teacher/lessons`, `/api/lessons/stats/{advanced,daily}`, `/api/assignments/**`, `/api/external/*`, `/api/widget/*`, `/api/transcripts/ingest` and `/api/spotify/send-to-strummy`; other endpoints answer `403`.
 
 ```bash
 curl http://localhost:3000/api/song/[id] \

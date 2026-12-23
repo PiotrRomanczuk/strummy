@@ -29,6 +29,20 @@ jest.mock('@/lib/auth/withApiAuth', () => ({
         const { NextResponse } = require('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
+      // Mirrors the gate's role option: the route no longer checks the role itself.
+      const required = [
+        (_options as { requiredRole?: string | string[] }).requiredRole ?? [],
+      ].flat();
+      const has: Record<string, boolean> = {
+        admin: mockAuthed.roles.isAdmin,
+        teacher: mockAuthed.roles.isTeacher,
+        student: mockAuthed.roles.isStudent,
+      };
+      if (required.length > 0 && !required.some((role) => has[role])) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { NextResponse } = require('next/server');
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
       return handler(mockAuthed, req);
     }
   ),
@@ -197,10 +211,10 @@ describe('Song Export API – Integration Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('allows teacher to export', async () => {
+    it("refuses a teacher: the export is the admin's", async () => {
       setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
       const res = await GET(buildRequest());
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(403);
     });
 
     it('allows admin to export', async () => {
@@ -212,7 +226,7 @@ describe('Song Export API – Integration Tests', () => {
 
   describe('JSON export', () => {
     it('returns valid JSON array with song objects', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'json' }));
 
       expect(res.status).toBe(200);
@@ -222,7 +236,7 @@ describe('Song Export API – Integration Tests', () => {
     });
 
     it('each song has title, author, level, key fields', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'json' }));
       const body = await res.json();
 
@@ -235,21 +249,35 @@ describe('Song Export API – Integration Tests', () => {
     });
 
     it('applies level filter when provided', async () => {
-      const { songQb } = setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      const { songQb } = setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       await GET(buildRequest({ format: 'json', level: 'beginner' }));
       expect(songQb.eq).toHaveBeenCalledWith('level', 'beginner');
     });
 
     it('applies key filter when provided', async () => {
-      const { songQb } = setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      const { songQb } = setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       await GET(buildRequest({ format: 'json', key: 'Em' }));
       expect(songQb.eq).toHaveBeenCalledWith('key', 'Em');
     });
   });
 
   describe('CSV export', () => {
+    it('neutralises a cell that a spreadsheet would run as a formula', async () => {
+      setupMockClient({
+        userId: MOCK_TEACHER_ID,
+        role: 'admin',
+        songs: [{ ...mockSongs[0], title: '=HYPERLINK("http://x","y")', author: '@cmd' }],
+      });
+
+      const res = await GET(buildRequest({ format: 'csv' }));
+      const text = await res.text();
+
+      expect(text).toContain(`"'=HYPERLINK(""http://x"",""y"")"`);
+      expect(text).toContain(`"'@cmd"`);
+    });
+
     it('returns CSV with header row', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'csv' }));
 
       expect(res.status).toBe(200);
@@ -263,7 +291,7 @@ describe('Song Export API – Integration Tests', () => {
     });
 
     it('returns data rows matching song count', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'csv' }));
       const text = await res.text();
       const lines = text.split('\n');
@@ -283,14 +311,14 @@ describe('Song Export API – Integration Tests', () => {
           created_at: '2025-01-01T00:00:00Z',
         },
       ];
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher', songs: songsWithQuotes });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin', songs: songsWithQuotes });
       const res = await GET(buildRequest({ format: 'csv' }));
       const text = await res.text();
       expect(text).toContain('""hello""');
     });
 
     it('sets Content-Disposition header with filename', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'csv' }));
       const disposition = res.headers.get('Content-Disposition');
       expect(disposition).toContain('songs.csv');
@@ -299,13 +327,13 @@ describe('Song Export API – Integration Tests', () => {
 
   describe('Schema validation', () => {
     it('returns 400 for invalid format param', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest({ format: 'xlsx' }));
       expect(res.status).toBe(400);
     });
 
     it('defaults to JSON when no format specified', async () => {
-      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+      setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
       const res = await GET(buildRequest());
       expect(res.status).toBe(200);
       const contentType = res.headers.get('Content-Type');
@@ -314,7 +342,7 @@ describe('Song Export API – Integration Tests', () => {
 
     it('accepts all valid formats: json, csv, pdf', async () => {
       for (const format of ['json', 'csv', 'pdf']) {
-        setupMockClient({ userId: MOCK_TEACHER_ID, role: 'teacher' });
+        setupMockClient({ userId: MOCK_TEACHER_ID, role: 'admin' });
         const res = await GET(buildRequest({ format }));
         expect(res.status).toBe(200);
       }

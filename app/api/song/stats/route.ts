@@ -4,18 +4,15 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
-  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
+  return withApiAuth(request, { requiredRole: 'admin', allowApiKey: true }, async () => {
     try {
-      if (!roles.isAdmin) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-
       const adminClient = createAdminClient();
 
       // Get total songs count
       const { count: totalSongs, error: countError } = await adminClient
         .from('songs')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact', head: true })
+        .is('deleted_at', null);
 
       if (countError) {
         logger.error('[SongStats] Error counting songs:', countError);
@@ -25,6 +22,7 @@ export async function GET(request: Request) {
       const { data: songsByLevel } = await adminClient
         .from('songs')
         .select('level')
+        .is('deleted_at', null)
         .not('level', 'is', null);
 
       const levelStats =
@@ -42,6 +40,7 @@ export async function GET(request: Request) {
       const { data: songsByKey } = await adminClient
         .from('songs')
         .select('key')
+        .is('deleted_at', null)
         .not('key', 'is', null);
 
       const keyStats =
@@ -59,18 +58,21 @@ export async function GET(request: Request) {
       const { count: songsWithAudio } = await adminClient
         .from('songs')
         .select('*', { count: 'exact', head: true })
+        .is('deleted_at', null)
         .not('audio_files', 'is', null);
 
       // Get songs with chords
       const { count: songsWithChords } = await adminClient
         .from('songs')
         .select('*', { count: 'exact', head: true })
+        .is('deleted_at', null)
         .not('chords', 'is', null);
 
       // Get top authors
       const { data: topAuthors } = await adminClient
         .from('songs')
         .select('author')
+        .is('deleted_at', null)
         .not('author', 'is', null);
 
       const authorStats =
@@ -100,6 +102,7 @@ export async function GET(request: Request) {
       const { count: recentSongs } = await adminClient
         .from('songs')
         .select('*', { count: 'exact', head: true })
+        .is('deleted_at', null)
         .gte('created_at', thirtyDaysAgo.toISOString());
 
       return NextResponse.json({
