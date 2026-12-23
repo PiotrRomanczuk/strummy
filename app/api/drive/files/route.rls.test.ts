@@ -16,12 +16,17 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  actAsAnonymous,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { deleteSongExercise } from '@/app/actions/song-exercises';
+import { apiRequest } from '@/lib/testing/rls/api-request';
+import { GET as LIST } from './route';
+import { GET as READ } from './[fileId]/route';
+import { GET as STREAM } from './[fileId]/stream/route';
 
 describeIfRls('song content — author or admin changes and removes', () => {
   let fx: TwoTeacherFixture;
@@ -202,6 +207,28 @@ describeIfRls('song content — author or admin changes and removes', () => {
     expect(removed.error).toBeNull();
     expect(await read('drive_files', id)).toMatchObject({ title: 'before' });
     expect((await read('drive_files', id))?.deleted_at).not.toBeNull();
+  });
+
+  describe('reading through the routes', () => {
+    it('refuses a visitor on the list, one file and the stream', async () => {
+      const id = await seed('drive_files', fileRow(fx.teacherA.userId));
+      const one = { params: Promise.resolve({ fileId: id }) };
+      actAsAnonymous();
+
+      expect((await LIST(apiRequest('/api/drive/files'))).status).toBe(401);
+      expect((await READ(apiRequest(`/api/drive/files/${id}`), one)).status).toBe(401);
+      expect((await STREAM(apiRequest(`/api/drive/files/${id}/stream`), one)).status).toBe(401);
+    });
+
+    it('a teacher reads a file; a student gets 404 for a private one', async () => {
+      const id = await seed('drive_files', fileRow(fx.teacherA.userId));
+      const one = () => ({ params: Promise.resolve({ fileId: id }) });
+
+      await actAs(fx.teacherB);
+      expect((await READ(apiRequest(`/api/drive/files/${id}`), one())).status).toBe(200);
+      await actAs(fx.studentA1);
+      expect((await READ(apiRequest(`/api/drive/files/${id}`), one())).status).toBe(404);
+    });
   });
 
   describe('song_exercises and deleteSongExercise', () => {

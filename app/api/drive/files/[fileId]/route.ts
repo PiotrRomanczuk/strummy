@@ -32,18 +32,15 @@ async function loadFile(fileId: string) {
  * GET /api/drive/files/[fileId]
  * Get metadata for a specific file
  */
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  // Any signed-in, active caller; which rows they get is the table's policies.
+  return withApiAuth(request, () => readFile(params));
+}
+
+async function readFile(params: RouteParams['params']) {
   try {
     const { fileId } = await params;
     const supabase = await createClient();
-
-    // Auth check
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     // Fetch file (RLS handles permission checks)
     const { data: file, error } = await supabase

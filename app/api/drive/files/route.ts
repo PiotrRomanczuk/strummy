@@ -16,16 +16,13 @@ const STAFF: WithApiAuthOptions = { requiredRole: ['admin', 'teacher'] };
  * List files with optional filters
  */
 export async function GET(request: NextRequest) {
+  // Any signed-in, active caller; which rows they get is the table's policies.
+  return withApiAuth(request, () => listFiles(request));
+}
+
+async function listFiles(request: NextRequest) {
   try {
     const supabase = await createClient();
-
-    // Auth check
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     // Parse query parameters
     const searchParams = request.nextUrl.searchParams;
