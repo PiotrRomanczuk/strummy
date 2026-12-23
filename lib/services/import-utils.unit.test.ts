@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
 import { createShadowStudent, SHADOW_CREATE_FAILED } from './import-utils';
 
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
+jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
 
 function clientCapturingInsert() {
   const insert = jest.fn((_row: { id: string }) => Promise.resolve({ error: null }));
@@ -37,5 +39,26 @@ describe('createShadowStudent', () => {
 
     expect(result).toEqual({ success: false, error: SHADOW_CREATE_FAILED });
     expect(JSON.stringify(result)).not.toContain('duplicate key');
+  });
+
+  it('falls back to the session client when none is passed', async () => {
+    const { insert, client } = clientCapturingInsert();
+    (createClient as jest.Mock).mockResolvedValueOnce(client);
+
+    const result = await createShadowStudent('ola@example.com', 'Ola', 'Nowak');
+
+    expect(createClient).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores no invite address for a blank email and trims the name', async () => {
+    const { insert, client } = clientCapturingInsert();
+
+    await createShadowStudent('   ', 'Ola', '', client);
+
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ email: '', invite_email: null, full_name: 'Ola' })
+    );
   });
 });
