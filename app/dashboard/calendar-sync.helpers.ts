@@ -10,7 +10,7 @@ import { createShadowUser } from './actions';
 
 /**
  * Who may sync lessons from Google Calendar, and for which student: admins for
- * any student, teachers for one they teach or nobody teaches yet. The sync
+ * any student, teachers only for one they teach (an active link). The sync
  * writes with the service role, so the lessons insert policy never runs;
  * `mayTeachStudentAs` asks its question (`may_teach_student`), as `/api/lessons`
  * does. Not `'use server'`: nothing here is a public endpoint.

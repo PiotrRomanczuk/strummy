@@ -264,6 +264,34 @@ describe('Lesson API - [id] Route', () => {
       expect(data.error).toBe('Lesson not found');
     });
 
+    it.each([
+      [
+        'a refused move to another student',
+        '42501',
+        403,
+        'You can only schedule lessons with your own students',
+      ],
+      ['any other database error', '23503', 500, 'Failed to update lesson'],
+    ])(
+      'answers %s with fixed text, never the database message',
+      async (_case, code, status, text) => {
+        mockSupabaseQueryBuilder.single.mockResolvedValueOnce({
+          data: null,
+          error: { code, message: 'internal database detail' },
+        });
+
+        const request = new NextRequest(`http://localhost:3000/api/lessons/${validLessonId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ student_id: '123e4567-e89b-12d3-a456-426614174111' }),
+        });
+        const response = await PUT(request, { params: Promise.resolve({ id: validLessonId }) });
+        const data = await response.json();
+
+        expect(response.status).toBe(status);
+        expect(data.error).toBe(text);
+      }
+    );
+
     it('should return validation error for invalid update data', async () => {
       const request = new NextRequest(`http://localhost:3000/api/lessons/${validLessonId}`, {
         method: 'PUT',

@@ -10,15 +10,10 @@ jest.mock('@/lib/logger', () => ({
 
 type Answer = { data: unknown; error: { message: string } | null };
 
-/** `teaches` answers teacher_teaches_student; `links` are the teacher_students rows. */
-function client(teaches: Answer, links: Answer = { data: [], error: null }) {
+/** `teaches` answers teacher_teaches_student; nothing else may be read. */
+function client(teaches: Answer) {
   const rpc = jest.fn().mockResolvedValue(teaches);
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    limit: () => Promise.resolve(links),
-  };
-  const from = jest.fn(() => chain);
+  const from = jest.fn();
   return { rpc, from } as never as Parameters<typeof teachesStudent>[0] & {
     rpc: jest.Mock;
     from: jest.Mock;
@@ -56,19 +51,39 @@ describe('teacher-student-check', () => {
     await expect(canActOnStudent(c, { profileId: null, isAdmin: false }, 's')).resolves.toBe(false);
   });
 
-  it('mayTeachStudentAs: refused when another teacher teaches the student', async () => {
-    const c = client(no, { data: [{ teacher_id: 'teacher-b' }], error: null });
-    await expect(mayTeachStudentAs(c, teacherA, 'student-b')).resolves.toBe(false);
-    expect(c.from).toHaveBeenCalledWith('teacher_students');
-  });
-
-  it('mayTeachStudentAs: allowed for an own student or one nobody teaches yet', async () => {
-    await expect(mayTeachStudentAs(client(yes), teacherA, 'student-a')).resolves.toBe(true);
-    await expect(mayTeachStudentAs(client(no), teacherA, 'student-new')).resolves.toBe(true);
-  });
-
-  it('mayTeachStudentAs: fails closed when the "nobody" lookup errors', async () => {
-    const c = client(no, { data: null, error: { message: 'boom' } });
+  // The database answers "active link with this teacher": no link, an ended
+  // link and another teacher's active link all come back as false.
+  it.each([
+    ['no link at all', no],
+    ['an ended link', no],
+    ["another teacher's active link", no],
+  ])('mayTeachStudentAs: a teacher is refused for a student with %s', async (_case, answer) => {
+    const c = client(answer);
     await expect(mayTeachStudentAs(c, teacherA, 'student-x')).resolves.toBe(false);
+    expect(c.rpc).toHaveBeenCalledWith('teacher_teaches_student', {
+      _teacher_id: 'teacher-a',
+      _student_id: 'student-x',
+    });
+    expect(c.from).not.toHaveBeenCalled();
+  });
+
+  it('mayTeachStudentAs: a teacher is allowed for an own active student', async () => {
+    await expect(mayTeachStudentAs(client(yes), teacherA, 'student-a')).resolves.toBe(true);
+  });
+
+  it.each([
+    ['an admin', { profileId: 'admin-1', isAdmin: true }],
+    ['an admin who also teaches', { profileId: 'teacher-a', isAdmin: true }],
+  ])('mayTeachStudentAs: %s is allowed without asking', async (_case, actor) => {
+    const c = client(no);
+    await expect(mayTeachStudentAs(c, actor, 'student-x')).resolves.toBe(true);
+    expect(c.rpc).not.toHaveBeenCalled();
+  });
+
+  it('mayTeachStudentAs: refused without a profile and when the lookup errors', async () => {
+    const none = { profileId: null, isAdmin: false };
+    await expect(mayTeachStudentAs(client(yes), none, 's')).resolves.toBe(false);
+    const failing = client({ data: null, error: { message: 'boom' } });
+    await expect(mayTeachStudentAs(failing, teacherA, 's')).resolves.toBe(false);
   });
 });

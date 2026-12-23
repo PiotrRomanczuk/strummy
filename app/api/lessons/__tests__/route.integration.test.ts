@@ -286,8 +286,23 @@ describe('Lesson CRUD integration', () => {
       expect(supabase.lessonQb.insert).not.toHaveBeenCalled();
     });
 
-    it('T5d: a first lesson for a student nobody teaches yet is allowed — 201', async () => {
+    it('T5d: a student without an active link is refused too — an admin assigns them', async () => {
       const supabase = twoTeacherSupabase(false, []);
+
+      const result = await createLessonHandler(
+        supabase as never,
+        teacherCtx.userId,
+        teacherCtx.profileMapped,
+        VALID_LESSON_INPUT
+      );
+
+      expect(result.status).toBe(403);
+      expect(result.error).toBe('You can only create lessons for your own students');
+      expect(supabase.lessonQb.insert).not.toHaveBeenCalled();
+    });
+
+    it('T5d2: an own active student is allowed — 201', async () => {
+      const supabase = twoTeacherSupabase(true, []);
 
       const result = await createLessonHandler(
         supabase as never,

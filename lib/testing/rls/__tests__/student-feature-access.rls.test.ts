@@ -38,6 +38,10 @@ describeIfRls('student_feature_access RLS', () => {
       .from('student_feature_access')
       .delete()
       .in('student_id', [student.id, otherStudent.id]);
+    // Accounts made outside the fixture are not in cleanup(); delete them by id.
+    for (const user of [student, otherStudent]) {
+      if (user) await fx?.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 

@@ -1,7 +1,8 @@
 /**
  * One definition of the teacher–student relation: every app-side reader must
  * give the same answer as the SQL functions the RLS policies use
- * (`teacher_teaches_student`, `may_teach_student`, migration 20261203130000).
+ * (`teacher_teaches_student`, `may_teach_student`, migrations 20261203130000
+ * and 20261223160000).
  *
  * Fixture: teachers A and B (seedTwoTeachers: one lesson each with A1 / B1, so
  * the lesson trigger linked them) plus four students:
@@ -38,11 +39,8 @@ const TEACHES: Expected = {
   A: { A1: true, B1: false, linkOnly: true, ended: false, untaught: false, removed: false },
   B: { A1: false, B1: true, linkOnly: false, ended: false, untaught: false, removed: false },
 };
-/** may_teach_student: an own student, or one nobody teaches. */
-const MAY_TEACH: Expected = {
-  A: { A1: true, B1: false, linkOnly: true, ended: true, untaught: true, removed: true },
-  B: { A1: false, B1: true, linkOnly: false, ended: true, untaught: true, removed: true },
-};
+/** may_teach_student: an active link only (20261223160000) — the same table as TEACHES. */
+const MAY_TEACH: Expected = TEACHES;
 
 describeIfRls('teacher-student-check against the SQL definition', () => {
   let fx: TwoTeacherFixture;

@@ -125,6 +125,7 @@ describe('ingestTranscript', () => {
     const { admin, calls } = createMockAdmin((call) => {
       if (call.table === 'profiles') return ok([STUDENT]);
       if (call.table === 'lessons' && call.op === 'select') return ok([]);
+      if (call.table === 'rpc:teacher_teaches_student') return ok(true);
       if (call.table === 'lessons' && call.op === 'insert') return ok({ id: 'lesson-new' });
       if (call.table === 'lesson_transcripts' && call.op === 'insert') return ok({ id: 'tr-2' });
       return ok(null);
@@ -228,6 +229,18 @@ describe('ingestTranscript — two teachers', () => {
     expect(result).toMatchObject({ lessonId: 'lesson-new', lessonCreated: true });
     const check = calls.find((c) => c.table === 'rpc:teacher_teaches_student');
     expect(check?.filters).toEqual({ _teacher_id: 'teacher-1', _student_id: 'student-1' });
+  });
+
+  it('refuses a new lesson for a student the sender has no active link with', async () => {
+    const { admin, calls } = createMockAdmin((call) => {
+      if (call.table === 'profiles') return ok([STUDENT]);
+      if (call.table === 'lessons' && call.op === 'select') return ok([]);
+      if (call.table === 'rpc:teacher_teaches_student') return ok(false);
+      return ok(null);
+    });
+
+    expect(await ingestTranscript(admin, baseInput)).toEqual({ error: 'not_your_student' });
+    expect(calls.some((c) => c.op === 'insert')).toBe(false);
   });
 
   it("refuses to overwrite another teacher's transcript by external_id", async () => {

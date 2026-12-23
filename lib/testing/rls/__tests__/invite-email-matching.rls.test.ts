@@ -43,6 +43,13 @@ describeIfRls('invite_email matching in any letter case', () => {
       .single();
     if (error || !data) throw new Error(`seed shadow failed: ${error?.message}`);
     shadowIds.push(data.id);
+    // Teacher-made: the teacher who added the student teaches them (an unlinked one is admin-assigned).
+    const link = await fx.service.rpc('ensure_teacher_student_link', {
+      p_teacher_id: fx.teacherA.id,
+      p_student_id: data.id,
+      p_source: 'created',
+    });
+    if (link.error) throw new Error(`link shadow failed: ${link.error.message}`);
     return data as { id: string; invite_email: string };
   };
 
@@ -81,7 +88,13 @@ describeIfRls('invite_email matching in any letter case', () => {
       .select('id, user_id, is_shadow, invite_email, is_student')
       .eq('user_id', data.user.id);
     expect(claimed).toEqual([
-      { id: shadow.id, user_id: data.user.id, is_shadow: false, invite_email: null, is_student: true },
+      {
+        id: shadow.id,
+        user_id: data.user.id,
+        is_shadow: false,
+        invite_email: null,
+        is_student: true,
+      },
     ]);
   });
 
@@ -109,7 +122,7 @@ describeIfRls('invite_email matching in any letter case', () => {
     expect(count).toBe(0);
   });
 
-  it("refuses an address that belongs to a teacher instead of creating a student", async () => {
+  it('refuses an address that belongs to a teacher instead of creating a student', async () => {
     await actAs(fx.teacherA);
     const result = await createLessonAction({
       studentEmail: fx.teacherB.email.toUpperCase(),
