@@ -15,12 +15,8 @@ import {
 import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
-  return withApiAuth(request, { allowApiKey: true }, async ({ roles }) => {
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, async () => {
     try {
-      if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-
       const adminClient = createAdminClient();
 
       const { data: songs, error } = await adminClient
