@@ -38,4 +38,11 @@ describe('GET /api/song/from-spotify/debug', () => {
     const response = await debug('?url=https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp');
     expect(response.status).toBe(404);
   });
+
+  it('still answers 401 to a visitor in a production build', async () => {
+    jest.mocked(isProductionRuntime).mockReturnValue(true);
+    callAs('anonymous');
+    const response = await debug('?url=https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp');
+    expect(response.status).toBe(401);
+  });
 });

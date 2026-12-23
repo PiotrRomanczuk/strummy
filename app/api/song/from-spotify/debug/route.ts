@@ -27,10 +27,11 @@ interface PipelineStep {
  * Admin only, session only; answers 404 in a production build. Does NOT insert into DB.
  */
 export async function GET(request: Request) {
-  if (isProductionRuntime()) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
   return withApiAuth(request, { requiredRole: 'admin' }, async () => {
+    // After the gate: a visitor gets 401 like on every other endpoint, an admin 404.
+    if (isProductionRuntime()) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     const { searchParams } = new URL(request.url);
     const url = searchParams.get('url');
 
