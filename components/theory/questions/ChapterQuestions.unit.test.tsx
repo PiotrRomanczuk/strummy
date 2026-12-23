@@ -24,7 +24,7 @@ const question = (id: string, answer: string | null): ChapterQuestion => ({
 });
 
 const setup = (questions: ChapterQuestion[] = []) =>
-  renderPolish(<ChapterQuestions courseId="c-1" lessonId="l-1" questions={questions} />);
+  renderPolish(<ChapterQuestions lessonId="l-1" questions={questions} />);
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -54,7 +54,7 @@ describe('ChapterQuestions', () => {
     await userEvent.type(field, 'Jak trzymać kostkę?');
     await userEvent.click(screen.getByRole('button', { name: 'Wyślij pytanie' }));
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
-    expect(mockAsk).toHaveBeenCalledWith('c-1', 'l-1', 'Jak trzymać kostkę?');
+    expect(mockAsk).toHaveBeenCalledWith('l-1', 'Jak trzymać kostkę?');
     expect(field).toHaveValue('');
     expect(screen.getByRole('status')).toHaveTextContent('Pytanie wysłane');
   });

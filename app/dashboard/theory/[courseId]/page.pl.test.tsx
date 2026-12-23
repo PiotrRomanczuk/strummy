@@ -51,6 +51,7 @@ const course = (lessonCount: number, isPublished: boolean, level = 'beginner') =
   description: null,
   level,
   is_published: isPublished,
+  created_by: 'author',
   lessons: Array.from({ length: lessonCount }, (_, i) => ({
     id: `l-${i}`,
     title: `Rozdział ${i + 1}`,
@@ -81,7 +82,7 @@ const renderPage = async () =>
 
 beforeEach(() => {
   __setMockLocale('pl');
-  mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true });
+  mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'author' });
   mockOutline.mockResolvedValue([]);
   mockProgressRows.mockResolvedValue([]);
   mockCourseQuestions.mockResolvedValue([]);
@@ -190,6 +191,24 @@ describe('course detail page (pl)', () => {
     expect(screen.getByText('1 pytanie bez odpowiedzi')).toBeInTheDocument();
     expect(screen.getByText('Jak trzymać kostkę?')).toBeInTheDocument();
     expect(screen.getByText('Anna Kowalska')).toBeInTheDocument();
+  });
+
+  it('hides the questions card from a teacher who is not the author', async () => {
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: true, profileId: 'other' });
+    mockGetCourse.mockResolvedValue(course(2, true));
+    await renderPage();
+    expect(mockCourseQuestions).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pytania uczniów')).not.toBeInTheDocument();
+    // the rest of the staff view stays
+    expect(screen.getByText('Dostęp uczniów')).toBeInTheDocument();
+  });
+
+  it("shows an admin the questions of somebody else's course", async () => {
+    mockRoles.mockResolvedValue({ isAdmin: true, isTeacher: false, profileId: 'other' });
+    mockGetCourse.mockResolvedValue(course(2, true));
+    await renderPage();
+    expect(mockCourseQuestions).toHaveBeenCalledWith(['l-0', 'l-1']);
+    expect(screen.getByText('Pytania uczniów')).toBeInTheDocument();
   });
 
   it('gives a student no list of questions on the course page', async () => {

@@ -178,16 +178,32 @@ describe('lesson-form-data', () => {
   describe('getSongOptions', () => {
     it('returns all active songs', async () => {
       mockOrder.mockResolvedValue({
-        data: [{ id: 'song1', title: 'Wonderwall', author: 'Oasis', level: 'beginner', key: 'Em' }],
+        data: [
+          {
+            id: 'song1',
+            title: 'Wonderwall',
+            author: 'Oasis',
+            level: 'beginner',
+            key: 'Em',
+            category: 'Ćwiczenia',
+          },
+        ],
         error: null,
       });
 
       const result = await getSongOptions();
-      expect(mockSelect).toHaveBeenCalledWith('id, title, author, level, key');
+      expect(mockSelect).toHaveBeenCalledWith('id, title, author, level, key, category');
       expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
       expect(mockOrder).toHaveBeenCalledWith('title', { ascending: true });
       expect(result).toEqual([
-        { id: 'song1', title: 'Wonderwall', author: 'Oasis', level: 'beginner', musicalKey: 'Em' },
+        {
+          id: 'song1',
+          title: 'Wonderwall',
+          author: 'Oasis',
+          level: 'beginner',
+          musicalKey: 'Em',
+          category: 'Ćwiczenia',
+        },
       ]);
     });
 
@@ -197,7 +213,14 @@ describe('lesson-form-data', () => {
         error: null,
       });
       expect(await getSongOptions()).toEqual([
-        { id: 'song1', title: 'Untitled Riff', author: null, level: null, musicalKey: null },
+        {
+          id: 'song1',
+          title: 'Untitled Riff',
+          author: null,
+          level: null,
+          musicalKey: null,
+          category: null,
+        },
       ]);
     });
 

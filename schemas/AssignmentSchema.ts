@@ -49,6 +49,10 @@ export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 export const sanitizeChecklist = (items: ChecklistItem[]): ChecklistItem[] =>
   items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text.length > 0);
 
+/** Ids of items with no text: saving would silently drop them (and their exercise link). */
+export const blankStepIds = (items: ChecklistItem[]): string[] =>
+  items.filter((i) => !i.text.trim()).map((i) => i.id);
+
 /** Flip exactly one item's `done` flag; text, order and membership preserved. */
 export const applyChecklistToggle = (
   checklist: ChecklistItem[],

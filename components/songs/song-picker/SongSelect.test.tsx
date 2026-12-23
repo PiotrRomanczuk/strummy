@@ -74,6 +74,55 @@ describe('SongSelect', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('has no level filter unless asked for', () => {
+    const { trigger } = setup();
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('radio', { name: 'All levels' })).not.toBeInTheDocument();
+  });
+
+  it('narrows the list to the chosen level and back', () => {
+    renderWithIntl(
+      <SongSelect songs={songs} value="" onChange={jest.fn()} ariaLabel="Song" hasLevelFilter>
+        Pick a song
+      </SongSelect>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Song' }));
+    // Only levels present in the list, easiest first.
+    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+      'All levels',
+      'Beginner',
+      'Intermediate',
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: 'Beginner' }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByText('Żółte Kalendarze')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'All levels' }));
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+  });
+
+  it('focuses the search box on open even with the level filter', () => {
+    renderWithIntl(
+      <SongSelect songs={songs} value="" onChange={jest.fn()} ariaLabel="Song" hasLevelFilter>
+        Pick a song
+      </SongSelect>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Song' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('words the panel for exercises when asked', () => {
+    renderWithIntl(
+      <SongSelect songs={songs} value="" onChange={jest.fn()} ariaLabel="Song" kind="exercise">
+        Pick
+      </SongSelect>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Song' }));
+    expect(screen.getByPlaceholderText('Search 3 exercises by title…')).toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Exercises' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'qqq' } });
+    expect(screen.getByText('No exercises match “qqq”.')).toBeInTheDocument();
+  });
+
   it('offers a clear row only where "no song" is allowed', () => {
     const { trigger, onChange } = setup('sg1', 'No song');
     fireEvent.click(trigger);
