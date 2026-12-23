@@ -39,11 +39,6 @@ jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
 }));
 
-const mockAddSongToRepertoireAction = jest.fn();
-jest.mock('@/app/actions/repertoire', () => ({
-  addSongToRepertoireAction: (...args: unknown[]) => mockAddSongToRepertoireAction(...args),
-}));
-
 // ---------------------------------------------------------------------------
 // Shared fixtures
 // ---------------------------------------------------------------------------
@@ -401,21 +396,17 @@ describe('addSotwToRepertoire', () => {
     const qb = createMockQueryBuilder(MOCK_SOTW);
     mockFrom.mockReturnValue(qb);
 
-    mockAddSongToRepertoireAction.mockResolvedValue({
-      success: true,
-      id: 'repertoire-uuid-999',
-    });
+    mockRpc.mockResolvedValue({ data: { id: 'repertoire-uuid-999' }, error: null });
 
     const result = await addSotwToRepertoire();
 
     expect(result).toEqual({ success: true, id: 'repertoire-uuid-999' });
-    expect(mockAddSongToRepertoireAction).toHaveBeenCalledWith({
-      student_id: STUDENT_USER.id,
-      song_id: VALID_SONG_ID,
+    expect(mockRpc).toHaveBeenCalledWith('add_song_to_my_repertoire', {
+      p_song_id: VALID_SONG_ID,
     });
   });
 
-  it('should propagate error from addSongToRepertoireAction', async () => {
+  it('returns a fixed error when the database refuses', async () => {
     mockGetUserWithRolesSSR
       .mockResolvedValueOnce({
         user: STUDENT_USER,
@@ -436,12 +427,10 @@ describe('addSotwToRepertoire', () => {
     const qb = createMockQueryBuilder(MOCK_SOTW);
     mockFrom.mockReturnValue(qb);
 
-    mockAddSongToRepertoireAction.mockResolvedValue({
-      error: 'Song already in repertoire',
-    });
+    mockRpc.mockResolvedValue({ data: null, error: { code: '23514', message: 'db detail' } });
 
     const result = await addSotwToRepertoire();
-    expect(result).toEqual({ error: 'Song already in repertoire' });
+    expect(result).toEqual({ error: 'Could not add this song right now' });
   });
 });
 

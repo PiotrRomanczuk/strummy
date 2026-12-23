@@ -2956,6 +2956,7 @@
     "addedToRepertoire": "Dodano do repertuaru!",
     "adding": "Dodawanie…",
     "addToRepertoire": "Dodaj do repertuaru",
+    "addToRepertoireFailed": "Nie udało się dodać utworu. Spróbuj ponownie.",
     "hi": "Cześć,"
   },
   "Notifications": {
