@@ -26,6 +26,9 @@ describe('proxy matcher', () => {
     '/dashboard/admin/repertoire-stats',
     '/fretboard',
     '/for-teachers',
+    // Module check only (lib/config/modules.ts)
+    '/api/song',
+    '/api/users/123',
   ])('runs on %s', (path) => {
     expect(matches(path)).toBe(true);
   });
@@ -35,7 +38,11 @@ describe('proxy matcher', () => {
   });
 
   it.each([
-    '/api/song',
+    '/api/cron/dispatcher',
+    '/api/webhooks/calcom',
+    '/api/auth/google',
+    '/api/oauth2/callback',
+    '/api/health/live',
     '/ingest/e',
     '/monitoring',
     '/_next/static/chunks/main.js',

@@ -18,6 +18,7 @@ import {
   describeIfRls,
   RLS_EMAIL_DOMAIN,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import {
@@ -92,6 +93,10 @@ describeIfRls('shadow students and invite scope on the real database', () => {
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
+    // Seeded accounts are demo accounts; the action gate refuses them on writes.
+    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1, fx.studentB1]) {
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+    }
   }, 60_000);
 
   beforeEach(() => {

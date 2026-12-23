@@ -19,6 +19,7 @@ import {
   RLS_EMAIL_DOMAIN,
   RLS_TEST_PASSWORD,
   rlsUserMetadata,
+  seedExpectedInvitee,
   seedRow,
   seedTwoTeachers,
   type TwoTeacherFixture,
@@ -76,6 +77,7 @@ describeIfRls('invite status and the student-joined notification', () => {
     const env = readRlsEnv()!;
 
     const invite = async (email: string, name: string) => {
+      await seedExpectedInvitee(fx.service, email);
       const { data, error } = await fx.service.auth.admin.inviteUserByEmail(email, {
         data: rlsUserMetadata(),
       });

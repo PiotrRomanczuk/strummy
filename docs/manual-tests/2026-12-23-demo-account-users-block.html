@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The demo account cannot change people or send invites — manual test</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: #1c1b19;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-top: 32px;
+      }
+      code {
+        background: #f2efe8;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd6c8;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .meta {
+        color: #6b665c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>The demo account cannot change people or send invites</h1>
+    <p class="meta">
+      <strong>Date</strong>: 2026-12-23 · <strong>Branch</strong>: feature/module-registry ·
+      OpenProject #4055
+    </p>
+
+    <h2>What was done</h2>
+    <p>
+      An account marked as a demo account is now refused on every write of the users module, unless
+      demo writes are switched on for the deployment (<code>DEMO_WRITES_ENABLED=true</code>).
+    </p>
+    <table>
+      <tr>
+        <th>Path</th>
+        <th>Now, for a demo account</th>
+      </tr>
+      <tr>
+        <td>Send or re-send an invite; invite a profile without an account</td>
+        <td>refused, no mail</td>
+      </tr>
+      <tr>
+        <td>Add a student without an account; delete one</td>
+        <td>refused, no row changed</td>
+      </tr>
+      <tr>
+        <td>Invite a person by address (admin); delete a person (admin action)</td>
+        <td>refused</td>
+      </tr>
+      <tr>
+        <td><code>PUT</code> and <code>DELETE /api/users/[id]</code></td>
+        <td>403, nothing changed</td>
+      </tr>
+    </table>
+    <p>
+      Other accounts behave as before. The body schema of <code>PUT</code> moved unchanged to
+      <code>schemas/UserEditSchema.ts</code>.
+    </p>
+
+    <h2>How to test by hand (dev stack)</h2>
+    <ol>
+      <li>
+        Run the app against the dev stack with <code>DEMO_WRITES_ENABLED</code> unset and sign in as
+        a demo teacher (<code>*@strummy.app</code>).
+      </li>
+      <li>
+        Users → add a student. <strong>Expected:</strong> an error, no new student in the list after
+        a reload.
+      </li>
+      <li>
+        Open a student → edit a field → save. <strong>Expected:</strong> save refused, value
+        unchanged after a reload.
+      </li>
+      <li>
+        Open a student without an account → send invite. <strong>Expected:</strong> refused; the dev
+        mailbox gets nothing.
+      </li>
+      <li>
+        Sign in as the normal teacher role account and repeat steps 2–4.
+        <strong>Expected:</strong> all work.
+      </li>
+    </ol>
+
+    <h2>Automated checks run</h2>
+    <table>
+      <tr>
+        <th>Check</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td><code>npm test</code></td>
+        <td>894 suites, 10 765 passed, 1 skipped</td>
+      </tr>
+      <tr>
+        <td>
+          <code>npm run typecheck</code>, <code>check:lint-baseline</code>, <code>check:gates</code>
+        </td>
+        <td>clean; 673 warnings, baseline 758; no failing gate</td>
+      </tr>
+      <tr>
+        <td>
+          Real dev database, five suites (dashboard actions, shadow and invite, calendar actions,
+          <code>/api/users</code>, <code>/api/users/[id]</code>)
+        </td>
+        <td>
+          61 of 61. Each refusal case compares the rows and the sign-in account before and after.
+        </td>
+      </tr>
+      <tr>
+        <td>New refusal cases against the previous code</td>
+        <td>all fail, as they should</td>
+      </tr>
+    </table>
+
+    <h2>Not covered</h2>
+    <ul>
+      <li>
+        No browser session was used, so there are no screenshots; the steps above were not clicked
+        through.
+      </li>
+      <li>
+        Inviting a brand-new address as a demo admin was not run on the real database (unblocked, it
+        would send mail); it sits behind the same check.
+      </li>
+    </ul>
+  </body>
+</html>

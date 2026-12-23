@@ -11,6 +11,7 @@ import { Topbar } from '@/components/dashboard/topbar';
 import { DemoTour } from '@/components/demo/DemoTour';
 import { FamilyPortalBar } from '@/components/dashboard/FamilyPortalBar';
 import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
+import { isModuleEnabled } from '@/lib/config/modules';
 import { isPrivateDataAvailable } from '@/lib/private-data/config';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -101,7 +102,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           email={user.email ?? ''}
           fullName={profile?.full_name ?? null}
           roleLabel={roleLabel}
-          canCreateLesson={isAdmin || isTeacher}
+          canCreateLesson={(isAdmin || isTeacher) && isModuleEnabled('lessons')}
         />
       </div>
       {/* Demo-only guided tour: real accounts never render (or download) it. */}

@@ -10,6 +10,7 @@ import type { NextLesson, PracticeSessionRow } from '@/lib/services/student-heal
 import type { Skill, StudentSkill } from '@/app/actions/student-skills';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isModuleEnabled } from '@/lib/config/modules';
 
 import type { StudentFeature } from '@/lib/config/student-features';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
@@ -32,6 +33,8 @@ type Props = {
   canEdit?: boolean;
   /** Admin, or a teacher who teaches this student: Archive on the card (#1178). */
   canEditProfile?: boolean;
+  /** Admin: the sign-in account page. */
+  canSeeAccount?: boolean;
   /** All-time completed lessons — the fourth stat tile. */
   lessonsCompleted?: number;
   studentSkills?: StudentSkill[];
@@ -57,6 +60,7 @@ export const StudentDetail = ({
   nextLesson,
   canEdit = false,
   canEditProfile = false,
+  canSeeAccount = false,
   lessonsCompleted = 0,
   studentSkills = [],
   availableSkills = [],
@@ -82,6 +86,7 @@ export const StudentDetail = ({
         health={health}
         canEdit={canEdit}
         canEditProfile={canEditProfile}
+        canSeeAccount={canSeeAccount}
         stats={{
           streak: practiceStreak(practiceHistory, now),
           daysSincePractice: health.daysSincePractice,
@@ -107,7 +112,9 @@ export const StudentDetail = ({
         parent={parent}
         canEndCollaboration={canEndCollaboration}
         privateNote={privateNote}
-        isAtRisk={SHOW_PRACTICE_FEATURES && health.status === 'at_risk'}
+        isAtRisk={
+          SHOW_PRACTICE_FEATURES && isModuleEnabled('practice') && health.status === 'at_risk'
+        }
       />
     </div>
   );

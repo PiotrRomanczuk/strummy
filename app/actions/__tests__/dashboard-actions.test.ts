@@ -121,6 +121,11 @@ const mockAdminProfileSingle = jest.fn(() =>
   Promise.resolve({ data: { id: INVITED_PROFILE_ID }, error: null })
 );
 
+// The profile (with its account) that inviteUser finds by address. Default: none.
+const mockAccountByEmail = jest.fn((): Promise<{ data: unknown; error: unknown }> =>
+  Promise.resolve({ data: null, error: null })
+);
+
 const mockResetPasswordForEmail = jest.fn(
   (_email: string, _opts: unknown): Promise<{ error: unknown }> => Promise.resolve({ error: null })
 );
@@ -197,6 +202,7 @@ jest.mock('@/lib/supabase/admin', () => ({
             mockAdminSelectEq(field, value);
             return {
               single: () => mockAdminProfileSingle(),
+              maybeSingle: () => mockAccountByEmail(),
             };
           },
         };
@@ -232,10 +238,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-student-id' } },
       error: null,
@@ -266,10 +268,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-teacher-id' } },
       error: null,
@@ -288,10 +286,6 @@ describe('inviteUser - Authorization Tests', () => {
 
     mockSingle.mockResolvedValue({
       data: { is_admin: true },
-    });
-
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
     });
 
     mockAdminInviteUserByEmail.mockResolvedValue({
@@ -384,10 +378,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-orphan-auth-id' } },
       error: null,
@@ -402,6 +392,44 @@ describe('inviteUser - Authorization Tests', () => {
     );
 
     expect(mockAdminUpdate).not.toHaveBeenCalled();
+  });
+
+  describe('an address that already has an account (#4053)', () => {
+    beforeEach(() => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-auth' } } });
+      mockSingle.mockResolvedValue({ data: { is_admin: true } });
+    });
+
+    it('only adds the role: no other flag is written and no mail is sent', async () => {
+      mockAccountByEmail.mockResolvedValueOnce({
+        data: { id: 'boss-profile', user_id: 'boss-auth', full_name: 'Boss', phone: '1' },
+        error: null,
+      });
+      const account = { email: 'boss@example.com', last_sign_in_at: null };
+      mockAdminGetUserById.mockResolvedValueOnce({ data: { user: account }, error: null });
+
+      await expect(inviteUser('Boss@Example.com', 'Typed', 'teacher', '2')).resolves.toEqual({
+        success: true,
+        userId: 'boss-auth',
+      });
+
+      expect(mockAdminSelectEq).toHaveBeenCalledWith('email', 'boss@example.com');
+      expect(mockAdminUpdate.mock.calls).toEqual([[{ is_teacher: true }]]);
+      expect(mockAdminEq).toHaveBeenCalledWith('id', 'boss-profile');
+      expect(mockAdminListUsers).not.toHaveBeenCalled();
+      expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('stops when the lookup fails instead of inviting a new person', async () => {
+      mockAccountByEmail.mockResolvedValueOnce({ data: null, error: { message: 'secret' } });
+
+      await expect(inviteUser('boss@example.com', 'Boss', 'teacher')).rejects.toThrow(
+        'Failed to invite user: the address could not be checked'
+      );
+
+      expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+      expect(mockAdminUpdate).not.toHaveBeenCalled();
+    });
   });
 });
 

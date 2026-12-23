@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isModuleEnabled } from '@/lib/config/modules';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
 import type {
   StudentRecentLesson,
@@ -36,12 +37,16 @@ const ALL_TAB_DEFS = [
 /**
  * Read at render, not at module load: a module-level constant would freeze the
  * flag at import time, which makes the tab list untestable in both states and
- * would silently ignore a flag flip under any kind of module reuse.
+ * would silently ignore a flag flip under any kind of module reuse. A tab of a
+ * switched-off module is left out, and `?tab=` then falls back to the overview.
  */
 const visibleTabs = (hasBilling: boolean): readonly { key: StudentTabKey; labelKey: string }[] =>
   ALL_TAB_DEFS.filter(
     (td) =>
-      (SHOW_PRACTICE_FEATURES || td.key !== 'practice') && (hasBilling || td.key !== 'billing')
+      // The overview is the card itself; every other tab is another module's data.
+      (td.key === 'overview' || isModuleEnabled(td.key)) &&
+      (SHOW_PRACTICE_FEATURES || td.key !== 'practice') &&
+      (hasBilling || td.key !== 'billing')
   );
 
 type Props = {
@@ -125,15 +130,15 @@ export const StudentDetailBody = ({
         />
       )}
 
-      {tab === 'lessons' && (
+      {tab === 'lessons' && isModuleEnabled('lessons') && (
         <LessonsCard lessons={lessons} studentId={studentId} canEdit={canEdit} />
       )}
 
-      {tab === 'repertoire' && (
+      {tab === 'repertoire' && isModuleEnabled('repertoire') && (
         <StudentDetailRepertoire repertoire={repertoire} studentId={studentId} canEdit={canEdit} />
       )}
 
-      {tab === 'skills' && (
+      {tab === 'skills' && isModuleEnabled('skills') && (
         <SkillsChecklist
           studentId={studentId}
           studentSkills={studentSkills}
@@ -142,7 +147,7 @@ export const StudentDetailBody = ({
         />
       )}
 
-      {SHOW_PRACTICE_FEATURES && tab === 'practice' && (
+      {SHOW_PRACTICE_FEATURES && tab === 'practice' && isModuleEnabled('practice') && (
         <PracticeLogCard sessions={practiceSessions} />
       )}
 
