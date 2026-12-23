@@ -35,25 +35,31 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
         .single()
     ).data;
 
-  /** Signs the throwaway student in through the form, in a browser of their own. */
-  const signInOutcome = async (browser: Browser): Promise<'signed-in' | 'refused'> => {
+  /**
+   * Signs the throwaway student in through the form, in a browser of their own.
+   * The caller closes the returned context.
+   */
+  const signIn = async (browser: Browser) => {
     const context = await browser.newContext();
-    try {
-      const page = await context.newPage();
-      await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
-      await page.locator('[data-testid="signin-email"]').fill(EMAIL);
-      await page.locator('[data-testid="signin-password"]').fill(PASSPHRASE);
-      await page.locator('[data-testid="signin-button"]').click();
-      const alerts = page.getByTestId('signin-alerts');
-      const onSignIn = () => new URL(page.url()).pathname.startsWith('/sign-in');
-      // Done once the form left /sign-in, or says why it did not.
-      await expect(async () => {
-        expect(!onSignIn() || (await alerts.isVisible())).toBe(true);
-      }).toPass({ timeout: 45_000 });
-      return onSignIn() ? 'refused' : 'signed-in';
-    } finally {
-      await context.close();
-    }
+    const page = await context.newPage();
+    await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-testid="signin-email"]').fill(EMAIL);
+    await page.locator('[data-testid="signin-password"]').fill(PASSPHRASE);
+    await page.locator('[data-testid="signin-button"]').click();
+    const alerts = page.getByTestId('signin-alerts');
+    const onSignIn = () => new URL(page.url()).pathname.startsWith('/sign-in');
+    // Done once the form left /sign-in, or says why it did not.
+    await expect(async () => {
+      expect(!onSignIn() || (await alerts.isVisible())).toBe(true);
+    }).toPass({ timeout: 45_000 });
+    const outcome: 'signed-in' | 'refused' = onSignIn() ? 'refused' : 'signed-in';
+    return { context, page, outcome };
+  };
+
+  const signInOutcome = async (browser: Browser): Promise<'signed-in' | 'refused'> => {
+    const { context, outcome } = await signIn(browser);
+    await context.close();
+    return outcome;
   };
 
   test.beforeAll(async () => {
@@ -130,12 +136,15 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await expect(page.getByText(EMAIL).first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test('F11.2 a deactivated student cannot sign in until reactivated', async ({
+  test('F11.2 a deactivated student is sent away and cannot sign in until reactivated', async ({
     page,
     loginAs,
     browser,
   }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(180_000);
+    // The student is signed in, in a browser of their own, while the admin deactivates them.
+    const student = await signIn(browser);
+    expect(student.outcome).toBe('signed-in');
     await loginAs('admin');
 
     await page.goto(`/dashboard/users/${profileId}/edit`);
@@ -148,6 +157,15 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await profile())?.is_active, { timeout: 10_000 }).toBe(false);
+    // The open session does not survive: the next navigation leaves the dashboard for sign-in.
+    try {
+      await student.page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+      await expect
+        .poll(() => new URL(student.page.url()).pathname, { timeout: 30_000 })
+        .toBe('/sign-in');
+    } finally {
+      await student.context.close();
+    }
     // The point of deactivating: the student can no longer sign in.
     expect(await signInOutcome(browser)).toBe('refused');
 

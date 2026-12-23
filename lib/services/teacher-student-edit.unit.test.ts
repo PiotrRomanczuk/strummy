@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { canEditStudent, toTeacherChanges } from './teacher-student-edit';
+import { canEditStudent, toTeacherChanges, updateOwnStudent } from './teacher-student-edit';
 
 type Target = { is_student: boolean; is_admin: boolean; is_teacher: boolean } | null;
 
@@ -72,6 +72,49 @@ describe('toTeacherChanges', () => {
       skill_level: 'beginner',
       student_status: 'archived',
       notes: 'barre chords',
+    });
+  });
+});
+
+describe('updateOwnStudent: the teacher note write path (#1096)', () => {
+  type Db = Parameters<typeof updateOwnStudent>[0];
+  const fakeDb = (error: { code: string; message: string } | null) => {
+    const rpc = jest.fn().mockResolvedValue({ data: null, error });
+    return { rpc, db: { rpc } as unknown as Db };
+  };
+
+  it('sends the "Goals / notes" text as notes to teacher_update_student', async () => {
+    const { rpc, db } = fakeDb(null);
+    await expect(updateOwnStudent(db, 's', { goals: 'barre chords' })).resolves.toEqual({
+      error: null,
+      isForbidden: false,
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('teacher_update_student', {
+      p_student_id: 's',
+      p_changes: { notes: 'barre chords' },
+    });
+  });
+
+  it('sends no notes key when the goals are blank, so a stored note is not touched', async () => {
+    const { rpc, db } = fakeDb(null);
+    await updateOwnStudent(db, 's', { full_name: 'Ana', goals: '   ' });
+    expect(rpc).toHaveBeenCalledWith('teacher_update_student', {
+      p_student_id: 's',
+      p_changes: { full_name: 'Ana' },
+    });
+  });
+
+  it('reports a refusal by the database as forbidden, any other error as not', async () => {
+    const refused = fakeDb({ code: '42501', message: 'teacher_update_student: not your student' });
+    await expect(updateOwnStudent(refused.db, 's', { goals: 'x' })).resolves.toEqual({
+      error: 'teacher_update_student: not your student',
+      isForbidden: true,
+    });
+    const broken = fakeDb({ code: '22P02', message: 'invalid input' });
+    await expect(updateOwnStudent(broken.db, 's', { goals: 'x' })).resolves.toEqual({
+      error: 'invalid input',
+      isForbidden: false,
     });
   });
 });
