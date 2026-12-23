@@ -3282,7 +3282,7 @@
     "tabBilling": "Payments",
     "tabBillingSub": "Price list, rules",
     "billingSub": "Set the price list for lesson packages and the day from which held lessons are counted.",
-    "dangerZoneWhatHappens": "What carrying it out means: your sign-in account is deleted and you can no longer sign in. Your name, e-mail and phone number, and your parent's, are replaced by placeholders, and your future scheduled lessons are cancelled. Lessons, notes, assignments and payments stay in the studio's records in this anonymised form. Your own data that the records do not need (for example AI chats, notifications and preferences) is deleted. This cannot be undone. A teacher's, administrator's or parent's account is handled individually by an administrator."
+    "dangerZoneWhatHappens": "What carrying it out means: your sign-in account is deleted and you can no longer sign in. In your profile, your name is replaced by \"Deleted user\" and your e-mail, phone number and your parent's name and e-mail are cleared. In your records (lessons, notes, transcripts, assignments and payments), the name, e-mail and phone number recorded for you, and the name and e-mail recorded for your parent, are replaced by the markers [uczeń] (student) and [rodzic] (parent). A parent's own account is not changed. Your future scheduled lessons are cancelled. Your own notes (practice notes, repertoire notes and goals, song-request notes, private notes) are deleted; your teacher's notes stay, with the names replaced. Your own data that the records do not need (for example AI chats, notifications and preferences) is deleted. Copies outside Strummy (calendar events, invoices, e-mails already sent) are removed by hand by the administrator. This cannot be undone. A teacher's, administrator's or parent's account is handled individually by an administrator."
   },
   "AI": {
     "historySubtitle": "Every AI result with the model used. Star entries or delete them.",
@@ -6084,7 +6084,7 @@
     "availableFrom": "From {date}",
     "carryOut": "Carry out",
     "confirmTitle": "Carry out this deletion request?",
-    "confirmBody": "This cannot be undone. The sign-in account is deleted. The person's and their parent's name, e-mail and phone are replaced by placeholders in the profile, lessons, notes, transcripts, assignments and billing; audit entries keep only who and when; profile history is deleted; future scheduled lessons are cancelled. The profile can never be reopened or claimed again.",
+    "confirmBody": "This cannot be undone. The sign-in account is deleted. In the profile, the name becomes \"Deleted user\" and the e-mail, phone, parent name and parent e-mail are cleared. In lessons, notes, transcripts, assignments and billing, the person's and their parent's recorded name, e-mail and phone are replaced by markers; the student's own notes are deleted; audit entries keep only who and when; profile history is deleted; future scheduled lessons are cancelled. The profile can never be reopened or claimed again.",
     "confirmTypeLabel": "Type {word} to confirm",
     "confirmWord": "DELETE",
     "confirmCancel": "Cancel",
@@ -6098,12 +6098,28 @@
       "recurringWarning": "In the calendar, remove the student from the whole recurring series, not only the listed events. Otherwise the calendar import creates the person again.",
       "calendar": "Google Calendar events: {ids}",
       "calcom": "Cal.com bookings: {ids}",
-      "infakt": "inFakt client: {id}",
+      "infakt": "inFakt client {id}: keep the invoices; check only the client's contact data",
       "transcripts": "Recording transcripts at the provider: {ids}",
       "drive": "Google Drive files: {ids}",
       "avatar": "Profile photo file: {url}",
       "emails": "E-mails already sent to or about the person (your mailbox and the mail provider's log)",
-      "close": "Close"
+      "close": "Close",
+      "alreadyTitle": "Already carried out",
+      "reopenedTitle": "Carried-out request",
+      "carriedOut": "{hasName, select, yes {Carried out by {name} on {date}.} other {Carried out on {date}.}}",
+      "finished": "Checklist finished on {date}. The ids of the outside copies are no longer kept.",
+      "finish": "Mark the checklist as finished",
+      "noRecord": "No record of this request is stored (it was carried out before records were kept).",
+      "checklistErrors": {
+        "not_found": "This record no longer exists or the checklist is already finished. Refresh the page.",
+        "not_complete": "Tick every item before finishing the checklist.",
+        "failed": "The tick could not be saved. Try again.",
+        "lost": "No answer came back. Refresh the page to see what was saved.",
+        "invalid": "Invalid request.",
+        "unauthorized": "Your session has ended. Sign in again.",
+        "forbidden": "Only an administrator can do this.",
+        "demo": "Demo accounts cannot change data."
+      }
     },
     "errors": {
       "profile_not_found": "This profile no longer exists.",
@@ -6113,11 +6129,15 @@
       "no_deletion_request": "This person has no open deletion request. It may have been withdrawn.",
       "grace_period_not_over": "The 30-day term is not over yet. Nothing was changed.",
       "busy": "The database is busy. Try again in a moment.",
-      "failed": "The request could not be carried out. Nothing was changed. Try again later.",
+      "failed": "It is not certain whether the request was carried out. Refresh the page and check this row before trying again.",
       "invalid": "Invalid request.",
       "unauthorized": "Your session has ended. Sign in again.",
       "forbidden": "Only an administrator can do this.",
-      "demo": "Demo accounts cannot change data."
-    }
+      "demo": "Demo accounts cannot change data.",
+      "lost": "No answer came back. The request may have been carried out. Refresh the page and check this row before trying again."
+    },
+    "openTruncated": "More open requests exist than this list shows. The oldest are shown first; the rest appear as these are handled. The alert above counts all of them.",
+    "doneTruncated": "Only the newest carried-out requests are listed.",
+    "openRecord": "Checklist"
   }
 }

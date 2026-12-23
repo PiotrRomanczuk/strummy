@@ -79,7 +79,9 @@ export const DeletionRequestsConfirm = ({
     <AlertDialog
       open={target !== null}
       onOpenChange={(isOpen) => {
-        if (!isOpen) {
+        // While the call runs, Escape and the overlay do nothing: the dialog
+        // and the typed word stay until the answer comes.
+        if (!isOpen && !isPending) {
           setTyped('');
           onCancel();
         }
@@ -88,8 +90,12 @@ export const DeletionRequestsConfirm = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('confirmTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>{target?.name ?? target?.email}</AlertDialogDescription>
-          <AlertDialogDescription>{t('confirmBody')}</AlertDialogDescription>
+          <AlertDialogDescription asChild>
+            <div className="grid gap-2">
+              <p className="font-medium">{target?.name ?? target?.email}</p>
+              <p>{t('confirmBody')}</p>
+            </div>
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <ConfirmField typed={typed} word={word} error={error} onChange={setTyped} />
         <AlertDialogFooter>

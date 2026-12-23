@@ -10,7 +10,11 @@ import {
 } from '@/components/shared/DataList';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
-import type { DeletionRequest, DeletionRequestState } from '@/lib/services/account-deletion.types';
+import type {
+  DeletionOutcome,
+  DeletionRequest,
+  DeletionRequestState,
+} from '@/lib/services/account-deletion.types';
 import type { StatusTone } from '@/lib/utils/status-dictionary';
 
 import { DELETION_REQUESTS_TEMPLATE, canCarryOut } from './deletion-requests.helpers';
@@ -51,10 +55,22 @@ const RequestTitle = ({ request: r }: { request: DeletionRequest }) => (
   </DataListTitle>
 );
 
-type Props = { request: DeletionRequest; onCarryOut: (request: DeletionRequest) => void };
+type Props = {
+  request: DeletionRequest;
+  onCarryOut: (request: DeletionRequest) => void;
+  onReopen: (outcome: DeletionOutcome) => void;
+};
 
-const RequestAction = ({ request, dueDate, onCarryOut }: Props & { dueDate: string }) => {
+const RequestAction = ({ request, dueDate, onCarryOut, onReopen }: Props & { dueDate: string }) => {
   const t = useTranslations('DeletionRequests');
+  const { outcome } = request;
+  if (request.state === 'done' && outcome) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => onReopen(outcome)}>
+        {t('openRecord')}
+      </Button>
+    );
+  }
   if (canCarryOut(request)) {
     return (
       <Button variant="destructive-outline" size="sm" onClick={() => onCarryOut(request)}>
@@ -69,7 +85,7 @@ const RequestAction = ({ request, dueDate, onCarryOut }: Props & { dueDate: stri
 };
 
 /** One request: who, when, the term, the state, and the button only when it may run. */
-export const DeletionRequestsRow = ({ request: r, onCarryOut }: Props) => {
+export const DeletionRequestsRow = ({ request: r, onCarryOut, onReopen }: Props) => {
   const t = useTranslations('DeletionRequests');
   const format = useFormatter();
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
@@ -101,7 +117,12 @@ export const DeletionRequestsRow = ({ request: r, onCarryOut }: Props) => {
         <StateCell request={r} />
       </DataListCell>
       <DataListActionCell>
-        <RequestAction request={r} dueDate={date(r.dueAt)} onCarryOut={onCarryOut} />
+        <RequestAction
+          request={r}
+          dueDate={date(r.dueAt)}
+          onCarryOut={onCarryOut}
+          onReopen={onReopen}
+        />
       </DataListActionCell>
     </DataListRow>
   );

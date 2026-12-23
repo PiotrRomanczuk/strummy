@@ -7,7 +7,13 @@ import { createLogger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/types/database.types';
 
-import type { DeletionRequest, DeletionRequestList, ManualReason } from './account-deletion.types';
+import { OUTCOME_COLUMNS, outcomeOf } from './account-deletion-outcome';
+import type {
+  DeletionOutcome,
+  DeletionRequest,
+  DeletionRequestList,
+  ManualReason,
+} from './account-deletion.types';
 
 const log = createLogger('account-deletion-requests');
 
@@ -25,9 +31,13 @@ type ProfileRow = Pick<
 >;
 
 const DAY_MS = 86_400_000;
-const LIST_LIMIT = 200;
+/** Open requests are never cut by done ones; past this many, the screen says so. */
+export const OPEN_LIMIT = 200;
+/** Only the newest done requests are listed. */
+export const DONE_LIMIT = 50;
 const COLUMNS =
   'id, full_name, email, deletion_requested_at, is_admin, is_teacher, is_student, is_parent';
+const ANONYMIZED_EMAIL_LIKE = 'deleted-%@anonymized.invalid';
 
 /** The address `anonymize_account` gives a profile (migration 20261223170000). */
 export const anonymizedEmailFor = (profileId: string) => `deleted-${profileId}@anonymized.invalid`;
@@ -45,7 +55,13 @@ function manualReasonOf(row: ProfileRow, hasChildren: boolean): ManualReason | n
   return null;
 }
 
-function toRequest(row: ProfileRow, requestedAt: string, hasChildren: boolean, now: Date) {
+function toRequest(
+  row: ProfileRow,
+  hasChildren: boolean,
+  outcome: DeletionOutcome | null,
+  now: Date
+) {
+  const requestedAt = row.deletion_requested_at as string;
   const due = new Date(new Date(requestedAt).getTime() + DELETION_GRACE_PERIOD_DAYS * DAY_MS);
   const daysLeft = Math.ceil((due.getTime() - now.getTime()) / DAY_MS);
   const isDone = row.email === anonymizedEmailFor(row.id);
@@ -60,46 +76,99 @@ function toRequest(row: ProfileRow, requestedAt: string, hasChildren: boolean, n
     daysLeft,
     state,
     manualReason,
+    outcome: isDone ? outcome : null,
   } satisfies DeletionRequest;
 }
 
 const ORDER: Record<DeletionRequest['state'], number> = { due: 0, manual: 1, waiting: 2, done: 3 };
 
+const requested = (db: Client) =>
+  db.from('profiles').select(COLUMNS).not('deletion_requested_at', 'is', null);
+
+/** Open requests (oldest first), done ones (newest first), each one more than shown. */
+async function readRows(db: Client) {
+  const [open, done] = await Promise.all([
+    requested(db)
+      .not('email', 'like', ANONYMIZED_EMAIL_LIKE)
+      .order('deletion_requested_at', { ascending: true })
+      .limit(OPEN_LIMIT + 1),
+    requested(db)
+      .like('email', ANONYMIZED_EMAIL_LIKE)
+      .order('deletion_requested_at', { ascending: false })
+      .limit(DONE_LIMIT + 1),
+  ]);
+  if (open.error || done.error) return null;
+  return { open: (open.data ?? []) as ProfileRow[], done: (done.data ?? []) as ProfileRow[] };
+}
+
+/** Every open request past its term, not only the listed ones. */
+async function countOverdue(db: Client, now: Date) {
+  const cutoff = new Date(now.getTime() - DELETION_GRACE_PERIOD_DAYS * DAY_MS).toISOString();
+  const { count, error } = await db
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .lte('deletion_requested_at', cutoff)
+    .not('email', 'like', ANONYMIZED_EMAIL_LIKE);
+  return error ? null : (count ?? 0);
+}
+
+/** Which open ones are parents, and the stored records of the done ones. */
+async function readDetails(db: Client, openIds: string[], doneIds: string[]) {
+  const [children, outcomes] = await Promise.all([
+    openIds.length
+      ? db.from('profiles').select('parent_id').in('parent_id', openIds)
+      : { data: [], error: null },
+    doneIds.length
+      ? db.from('account_deletion_outcomes').select(OUTCOME_COLUMNS).in('profile_id', doneIds)
+      : { data: [], error: null },
+  ]);
+  if (children.error || outcomes.error) return null;
+  const parents = new Set((children.data ?? []).map((c) => c.parent_id));
+  const byProfile = new Map<string, DeletionOutcome>();
+  for (const raw of outcomes.data ?? []) {
+    const outcome = outcomeOf(raw);
+    if (outcome) byProfile.set(outcome.profileId, outcome);
+  }
+  return { parents, byProfile };
+}
+
 /**
- * Every profile with a deletion request, open ones first. Runs on the
- * caller's own client: `profiles_select_staff` lets an admin read every
- * profile, so a non-admin session gets at most what it already sees.
- * `null` when a read failed (the screen says so rather than "no requests").
+ * Profiles with a deletion request: every open one (up to OPEN_LIMIT, never
+ * pushed out by done ones), then the newest DONE_LIMIT done ones with their
+ * stored record. Runs on the caller's own client: `profiles_select_staff`
+ * and the outcomes policy let an admin read all of it, so a non-admin
+ * session gets at most what it already sees. `null` when a read failed (the
+ * screen says so rather than "no requests").
  */
 export async function listDeletionRequests(
   db: Client,
   now: Date
 ): Promise<DeletionRequestList | null> {
-  const { data, error } = await db
-    .from('profiles')
-    .select(COLUMNS)
-    .not('deletion_requested_at', 'is', null)
-    .order('deletion_requested_at', { ascending: true })
-    .limit(LIST_LIMIT);
-  if (error) {
-    log.error('Could not read the deletion requests', { error: error.message });
+  const [rows, overdueCount] = await Promise.all([readRows(db), countOverdue(db, now)]);
+  if (!rows || overdueCount === null) {
+    log.error('Could not read the deletion requests');
     return null;
   }
-  const rows = (data ?? []) as ProfileRow[];
-  const ids = rows.map((r) => r.id);
-  const children = ids.length
-    ? await db.from('profiles').select('parent_id').in('parent_id', ids)
-    : { data: [], error: null };
-  if (children.error) {
-    log.error('Could not read the parent links', { error: children.error.message });
+  const open = rows.open.slice(0, OPEN_LIMIT);
+  const done = rows.done.slice(0, DONE_LIMIT);
+  const details = await readDetails(
+    db,
+    open.map((r) => r.id),
+    done.map((r) => r.id)
+  );
+  if (!details) {
+    log.error('Could not read the parent links or the stored outcomes');
     return null;
   }
-  const parents = new Set((children.data ?? []).map((c) => c.parent_id));
-  const requests = rows
-    .map((r) => toRequest(r, r.deletion_requested_at as string, parents.has(r.id), now))
+  const requests = [...open, ...done]
+    .map((r) => toRequest(r, details.parents.has(r.id), details.byProfile.get(r.id) ?? null, now))
     .sort((a, b) => ORDER[a.state] - ORDER[b.state]);
-  const overdueCount = requests.filter((r) => r.state !== 'done' && r.daysLeft <= 0).length;
-  return { requests, overdueCount };
+  return {
+    requests,
+    overdueCount,
+    openTruncated: rows.open.length > OPEN_LIMIT,
+    doneTruncated: rows.done.length > DONE_LIMIT,
+  };
 }
 
 /** Admin only: the list for the screen, or the refusal. */

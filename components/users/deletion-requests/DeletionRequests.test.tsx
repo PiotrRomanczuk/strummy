@@ -1,16 +1,22 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
-import type { DeletionRequest, DeletionRequestList } from '@/lib/services/account-deletion.types';
+import type {
+  DeletionOutcome,
+  DeletionRequest,
+  DeletionRequestList,
+} from '@/lib/services/account-deletion.types';
 
 import { DeletionRequests } from './DeletionRequests';
 import { checklistItems, isConfirmWord } from './deletion-requests.helpers';
 
 const mockCarryOut = jest.fn();
+const mockUpdate = jest.fn();
 jest.mock('@/app/actions/account-deletion-requests', () => ({
   carryOutDeletionRequest: (...args: unknown[]) => mockCarryOut(...args),
+  updateDeletionChecklist: (...args: unknown[]) => mockUpdate(...args),
 }));
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
@@ -25,11 +31,19 @@ const request = (over: Partial<DeletionRequest>): DeletionRequest => ({
   daysLeft: -22,
   state: 'due',
   manualReason: null,
+  outcome: null,
   ...over,
 });
-const list = (requests: DeletionRequest[], overdueCount = 0): DeletionRequestList => ({
+const list = (
+  requests: DeletionRequest[],
+  overdueCount = 0,
+  over: Partial<DeletionRequestList> = {}
+): DeletionRequestList => ({
   requests,
   overdueCount,
+  openTruncated: false,
+  doneTruncated: false,
+  ...over,
 });
 const COPIES = {
   avatarUrl: null,
@@ -38,6 +52,28 @@ const COPIES = {
   infaktClientId: null,
   transcriptExternalIds: [],
   driveFileIds: [],
+};
+const OUTCOME: DeletionOutcome = {
+  profileId: '00000000-0000-4000-8000-000000000001',
+  carriedOutByName: null,
+  carriedOutAt: '2026-12-23T10:00:00Z',
+  lessonsCancelled: 2,
+  externalCopies: COPIES,
+  checkedItems: [],
+  finishedAt: null,
+};
+/** Resolves only when `release` is called: the call is still running until then. */
+const pending = () => {
+  let release: (value: unknown) => void = () => {};
+  const promise = new Promise((resolve) => (release = resolve));
+  return { promise, release };
+};
+const typeAndSubmit = async () => {
+  const { user, dialog } = await openConfirm();
+  await user.type(within(dialog).getByRole('textbox'), 'DELETE');
+  const submit = within(dialog).getByRole('button', { name: 'Carry out' });
+  await user.click(submit);
+  return { user, dialog, submit };
 };
 
 beforeEach(() => jest.clearAllMocks());
@@ -89,9 +125,7 @@ describe('DeletionRequests', () => {
   });
 
   it('runs only after the confirmation word is typed, then shows the checklist', async () => {
-    mockCarryOut.mockResolvedValue({
-      result: { status: 'anonymized', lessonsCancelled: 2, externalCopies: COPIES },
-    });
+    mockCarryOut.mockResolvedValue({ result: { status: 'anonymized', outcome: OUTCOME } });
     renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
     const { user, dialog } = await openConfirm();
     const submit = within(dialog).getByRole('button', { name: 'Carry out' });
@@ -128,14 +162,85 @@ describe('DeletionRequests', () => {
   });
 
   it('shows an already carried out request as done, not as an error', async () => {
-    mockCarryOut.mockResolvedValue({ result: { status: 'already_anonymized' } });
+    mockCarryOut.mockResolvedValue({
+      result: { status: 'already_anonymized', outcome: { ...OUTCOME, checkedItems: ['calendar'] } },
+    });
     renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
-    const { user, dialog } = await openConfirm();
-    await user.type(within(dialog).getByRole('textbox'), 'DELETE');
-    await user.click(within(dialog).getByRole('button', { name: 'Carry out' }));
+    await typeAndSubmit();
+    const result = await screen.findByTestId('deletion-result');
+    expect(result).toHaveTextContent('This request had already been carried out. Nothing changed.');
+    // The stored checklist comes back with the admin's earlier tick.
+    expect(within(result).getByRole('checkbox', { name: /Google Calendar/ })).toBeChecked();
+  });
+
+  it('says so when a repeat has no stored record', async () => {
+    mockCarryOut.mockResolvedValue({ result: { status: 'already_anonymized', outcome: null } });
+    renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
+    await typeAndSubmit();
     expect(await screen.findByTestId('deletion-result')).toHaveTextContent(
-      'This request had already been carried out. Nothing changed.'
+      'No record of this request is stored'
     );
+  });
+
+  it('unfreezes on a thrown call and tells the admin to refresh and check the row', async () => {
+    mockCarryOut.mockRejectedValue(new Error('network down'));
+    renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
+    const { user, dialog, submit } = await typeAndSubmit();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'No answer came back. The request may have been carried out. Refresh the page and check this row'
+    );
+    expect(submit).toHaveTextContent('Carry out');
+    expect(submit).toBeEnabled();
+    expect(mockRefresh).toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  });
+
+  it('does not claim that nothing changed when the outcome is unknown', async () => {
+    mockCarryOut.mockResolvedValue({ error: 'failed' });
+    renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
+    const { dialog } = await typeAndSubmit();
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('It is not certain whether the request was carried out.');
+    expect(alert).not.toHaveTextContent('Nothing was changed');
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it('says nothing changed only for a refusal the database proves', async () => {
+    mockCarryOut.mockResolvedValue({ error: 'grace_period_not_over' });
+    renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
+    const { dialog } = await typeAndSubmit();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Nothing was changed.');
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('sends one call however often the button is pressed, and Escape waits', async () => {
+    const call = pending();
+    mockCarryOut.mockReturnValue(call.promise);
+    renderWithIntl(<DeletionRequests list={list([request({})], 1)} />);
+    const { user, dialog, submit } = await typeAndSubmit();
+    expect(submit).toHaveTextContent('Working…');
+    await user.click(submit);
+    fireEvent.click(submit);
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('DELETE');
+    expect(mockCarryOut).toHaveBeenCalledTimes(1);
+    await act(async () => call.release({ error: 'busy' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('The database is busy.');
+  });
+
+  it('notes when the open or the done list is cut', () => {
+    renderWithIntl(
+      <DeletionRequests
+        list={list([request({})], 250, { openTruncated: true, doneTruncated: true })}
+      />
+    );
+    expect(screen.getByTestId('deletion-open-truncated')).toHaveTextContent(
+      'More open requests exist than this list shows.'
+    );
+    expect(screen.getByTestId('deletion-done-truncated')).toBeInTheDocument();
+    expect(screen.getByTestId('deletion-overdue')).toHaveTextContent('250 requests have passed');
   });
 
   it('cancels without calling the action', async () => {

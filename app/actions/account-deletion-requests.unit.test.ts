@@ -6,10 +6,15 @@ const mockAnonymize = jest.fn();
 jest.mock('@/lib/services/account-anonymize', () => ({
   anonymizeProfile: (...args: unknown[]) => mockAnonymize(...args),
 }));
+const mockSave = jest.fn();
+jest.mock('@/lib/services/account-deletion-outcome', () => ({
+  saveChecklist: (...args: unknown[]) => mockSave(...args),
+}));
 // The real createAdminClient runs (jest.setup.js gives it a dummy address and
-// key); anonymizeProfile is the fake, so nothing is sent anywhere.
+// key); anonymizeProfile and saveChecklist are the fakes, so nothing is sent
+// anywhere, and the session client factory is passed, never called.
 
-import { carryOutDeletionRequest } from './account-deletion-requests';
+import { carryOutDeletionRequest, updateDeletionChecklist } from './account-deletion-requests';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const caller = (over: Record<string, unknown> = {}) => ({
@@ -22,8 +27,10 @@ const caller = (over: Record<string, unknown> = {}) => ({
   isDevelopment: false,
   ...over,
 });
-const done = {
-  status: 'anonymized',
+const OUTCOME = {
+  profileId: ID,
+  carriedOutByName: null,
+  carriedOutAt: '2026-12-23T10:00:00Z',
   lessonsCancelled: 2,
   externalCopies: {
     avatarUrl: null,
@@ -33,7 +40,10 @@ const done = {
     transcriptExternalIds: [],
     driveFileIds: [],
   },
+  checkedItems: [],
+  finishedAt: null,
 };
+const done = { status: 'anonymized', outcome: OUTCOME };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -44,16 +54,15 @@ beforeEach(() => {
 describe('carryOutDeletionRequest', () => {
   it('carries out the request for an admin and refreshes the lists', async () => {
     await expect(carryOutDeletionRequest({ profileId: ID })).resolves.toEqual({ result: done });
-    expect(mockAnonymize).toHaveBeenCalledWith(expect.anything(), ID);
+    expect(mockAnonymize).toHaveBeenCalledWith(expect.anything(), ID, 'p');
     expect(mockRevalidate).toHaveBeenCalledWith('/dashboard/users/deletion-requests');
     expect(mockRevalidate).toHaveBeenCalledWith('/dashboard/users');
   });
 
   it('passes already_anonymized through as a result', async () => {
-    mockAnonymize.mockResolvedValue({ result: { status: 'already_anonymized' } });
-    await expect(carryOutDeletionRequest({ profileId: ID })).resolves.toEqual({
-      result: { status: 'already_anonymized' },
-    });
+    const again = { status: 'already_anonymized', outcome: OUTCOME };
+    mockAnonymize.mockResolvedValue({ result: again });
+    await expect(carryOutDeletionRequest({ profileId: ID })).resolves.toEqual({ result: again });
   });
 
   it.each([
@@ -92,6 +101,49 @@ describe('carryOutDeletionRequest', () => {
 
   it.each([[undefined], [{}], [{ profileId: 'x' }]])('rejects bad input %p', async (input) => {
     await expect(carryOutDeletionRequest(input)).resolves.toEqual({ error: 'invalid' });
+    expect(mockRoles).not.toHaveBeenCalled();
+  });
+});
+
+describe('updateDeletionChecklist', () => {
+  const input = { profileId: ID, checked: ['calendar'], finish: false };
+
+  beforeEach(() => mockSave.mockResolvedValue({ outcome: OUTCOME }));
+
+  it("saves the ticks on the admin's own session, without refreshing the page", async () => {
+    await expect(updateDeletionChecklist(input)).resolves.toEqual({ outcome: OUTCOME });
+    expect(mockSave).toHaveBeenCalledWith(expect.any(Function), ID, ['calendar'], false);
+    expect(mockRevalidate).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the list once the checklist is finished', async () => {
+    await updateDeletionChecklist({ ...input, finish: true });
+    expect(mockRevalidate).toHaveBeenCalledWith('/dashboard/users/deletion-requests');
+  });
+
+  it('passes a refusal through and refreshes nothing', async () => {
+    mockSave.mockResolvedValue({ error: 'not_complete' });
+    await expect(updateDeletionChecklist({ ...input, finish: true })).resolves.toEqual({
+      error: 'not_complete',
+    });
+    expect(mockRevalidate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['anonymous', { user: null, profileId: null }, 'unauthorized'],
+    ['a teacher', { isAdmin: false, isTeacher: true }, 'forbidden'],
+  ])('refuses %s before touching the database', async (_who, over, key) => {
+    mockRoles.mockResolvedValue(caller(over));
+    await expect(updateDeletionChecklist(input)).resolves.toEqual({ error: key });
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ ...input, checked: ['nonsense'] }],
+    [{ ...input, finish: 'yes' }],
+    [{ checked: [], finish: false }],
+  ])('rejects bad input %p', async (bad) => {
+    await expect(updateDeletionChecklist(bad)).resolves.toEqual({ error: 'invalid' });
     expect(mockRoles).not.toHaveBeenCalled();
   });
 });

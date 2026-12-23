@@ -1,4 +1,9 @@
-import type { DeletionRequest, ExternalCopies } from '@/lib/services/account-deletion.types';
+import { checklistKeysOf, checklistValuesOf } from '@/lib/services/account-deletion-checklist';
+import type {
+  ChecklistKey,
+  DeletionRequest,
+  ExternalCopies,
+} from '@/lib/services/account-deletion.types';
 
 export const DELETION_REQUESTS_TEMPLATE =
   'minmax(0,1.6fr) 120px minmax(0,1fr) minmax(0,1.3fr) 130px';
@@ -11,24 +16,13 @@ export const isConfirmWord = (typed: string, word: string): boolean =>
   typed.trim().toLocaleUpperCase() === word.toLocaleUpperCase();
 
 export type ChecklistItem = {
-  key: 'calendar' | 'calcom' | 'infakt' | 'transcripts' | 'drive' | 'avatar' | 'emails';
+  key: ChecklistKey;
   /** The ids or address to look for; empty for the e-mail item. */
   values: string[];
 };
 
-/**
- * The copies outside the database to remove by hand, in the order an admin
- * works through them. Sent e-mails are always listed: the function cannot
- * reach mailboxes or the mail provider's log.
- */
+/** The copies outside the database to remove by hand, with what to look for. */
 export function checklistItems(copies: ExternalCopies): ChecklistItem[] {
-  const items: ChecklistItem[] = [
-    { key: 'calendar', values: copies.calendarEventIds },
-    { key: 'calcom', values: copies.calcomBookingIds },
-    { key: 'infakt', values: copies.infaktClientId ? [copies.infaktClientId] : [] },
-    { key: 'transcripts', values: copies.transcriptExternalIds },
-    { key: 'drive', values: copies.driveFileIds },
-    { key: 'avatar', values: copies.avatarUrl ? [copies.avatarUrl] : [] },
-  ];
-  return [...items.filter((item) => item.values.length > 0), { key: 'emails', values: [] }];
+  const values = checklistValuesOf(copies);
+  return checklistKeysOf(copies).map((key) => ({ key, values: values[key] }));
 }

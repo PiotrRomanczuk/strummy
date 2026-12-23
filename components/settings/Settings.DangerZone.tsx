@@ -106,8 +106,12 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t('dangerZoneDialogTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>{t('dangerZoneDeleteConfirm')}</AlertDialogDescription>
-                  <AlertDialogDescription>{t('dangerZoneWhatHappens')}</AlertDialogDescription>
+                  <AlertDialogDescription asChild>
+                    <div className="grid gap-2">
+                      <p>{t('dangerZoneDeleteConfirm')}</p>
+                      <p>{t('dangerZoneWhatHappens')}</p>
+                    </div>
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t('dangerZoneDialogCancel')}</AlertDialogCancel>

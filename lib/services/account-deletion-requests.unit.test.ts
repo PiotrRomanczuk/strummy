@@ -12,23 +12,26 @@ const mockRoles = jest.fn();
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: () => mockRoles() }));
 
 import {
+  DONE_LIMIT,
+  OPEN_LIMIT,
   anonymizedEmailFor,
   listDeletionRequests,
   readDeletionRequests,
 } from './account-deletion-requests';
 
-type Result = { data?: unknown; error?: { message: string } | null };
+type Result = { data?: unknown; count?: number; error?: { message: string } | null };
 
 /** A chainable, awaitable stand-in for one PostgREST query; records the calls. */
 function query(result: Result, calls: string[]) {
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'not', 'order', 'limit', 'in']) {
+  for (const method of ['select', 'not', 'like', 'lte', 'order', 'limit', 'in']) {
     chain[method] = (...args: unknown[]) => {
       calls.push(`${method}(${JSON.stringify(args)})`);
       return chain;
     };
   }
-  chain.then = (resolve: (r: Result) => unknown) => resolve({ data: null, error: null, ...result });
+  chain.then = (resolve: (r: Result) => unknown) =>
+    resolve({ data: null, count: null, error: null, ...result } as Result);
   return chain;
 }
 
@@ -63,9 +66,29 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+const EMPTY = { requests: [], overdueCount: 0, openTruncated: false, doneTruncated: false };
+const stored = (profileId: string, over: Record<string, unknown> = {}) => ({
+  profile_id: profileId,
+  carried_out_at: daysAgo(1),
+  lessons_cancelled: 2,
+  external_copies: { calendar_event_ids: ['ev1'] },
+  checked_items: ['calendar', 'nonsense'],
+  finished_at: null,
+  admin: { full_name: 'Admin Person' },
+  ...over,
+});
+
+/** The queries in the order the module sends them: open, done, overdue count, parents, outcomes. */
+const answers = (open: unknown[], done: unknown[], count: number, more: Result[] = []) => [
+  { data: open },
+  { data: done },
+  { count },
+  ...more,
+];
+
 describe('listDeletionRequests', () => {
-  it('classifies each request and counts the open ones past the term', async () => {
-    const rows = [
+  it('classifies each request and takes the overdue count from its own query', async () => {
+    const open = [
       profile('wait', { deletion_requested_at: daysAgo(10) }),
       profile('due', { deletion_requested_at: daysAgo(31) }),
       profile('today', { deletion_requested_at: daysAgo(30) }),
@@ -74,14 +97,19 @@ describe('listDeletionRequests', () => {
       profile('nostud', { is_student: false }),
       profile('parflag', { is_parent: true }),
       profile('parlink'),
-      profile('done', { email: anonymizedEmailFor('done'), deletion_requested_at: daysAgo(50) }),
     ];
-    const { db, calls } = fakeDb([{ data: rows }, { data: [{ parent_id: 'parlink' }] }]);
+    const done = [
+      profile('done', { email: anonymizedEmailFor('done'), deletion_requested_at: daysAgo(50) }),
+      profile('old', { email: anonymizedEmailFor('old'), deletion_requested_at: daysAgo(90) }),
+    ];
+    const { db, calls } = fakeDb(
+      answers(open, done, 7, [{ data: [{ parent_id: 'parlink' }] }, { data: [stored('done')] }])
+    );
     const list = await listDeletionRequests(db, NOW);
     expect(list).not.toBeNull();
     const byId = Object.fromEntries(list!.requests.map((r) => [r.profileId, r]));
     expect(byId.wait).toMatchObject({ state: 'waiting', daysLeft: 20, manualReason: null });
-    expect(byId.due).toMatchObject({ state: 'due', daysLeft: -1 });
+    expect(byId.due).toMatchObject({ state: 'due', daysLeft: -1, outcome: null });
     expect(byId.today).toMatchObject({ state: 'due', daysLeft: 0 });
     expect(byId.teach).toMatchObject({ state: 'manual', manualReason: 'teacher_or_admin' });
     expect(byId.adm.manualReason).toBe('teacher_or_admin');
@@ -89,11 +117,23 @@ describe('listDeletionRequests', () => {
     expect(byId.parflag.manualReason).toBe('is_parent');
     expect(byId.parlink.manualReason).toBe('is_parent');
     expect(byId.done).toMatchObject({ state: 'done', email: null, manualReason: null });
+    expect(byId.done.outcome).toEqual({
+      profileId: 'done',
+      carriedOutByName: 'Admin Person',
+      carriedOutAt: daysAgo(1),
+      lessonsCancelled: 2,
+      externalCopies: expect.objectContaining({ calendarEventIds: ['ev1'] }),
+      checkedItems: ['calendar'],
+      finishedAt: null,
+    });
+    // Anonymised before records were kept: done, without a record.
+    expect(byId.old).toMatchObject({ state: 'done', outcome: null });
     expect(byId.due.dueAt).toBe(
       new Date(new Date(daysAgo(31)).getTime() + 30 * 86_400_000).toISOString()
     );
-    // due, today and the teacher (past term, manual): the alert counts open ones only.
-    expect(list!.overdueCount).toBe(3);
+    expect(list!.overdueCount).toBe(7);
+    expect(list!.openTruncated).toBe(false);
+    expect(list!.doneTruncated).toBe(false);
     expect(list!.requests.map((r) => r.state)).toEqual([
       'due',
       'due',
@@ -104,26 +144,55 @@ describe('listDeletionRequests', () => {
       'manual',
       'waiting',
       'done',
+      'done',
     ]);
     expect(calls).toContain('not(["deletion_requested_at","is",null])');
+    expect(calls).toContain('not(["email","like","deleted-%@anonymized.invalid"])');
+    expect(calls).toContain('like(["email","deleted-%@anonymized.invalid"])');
+    expect(calls).toContain(`lte(["deletion_requested_at","${daysAgo(30)}"])`);
+    expect(calls).toContain(`limit([${OPEN_LIMIT + 1}])`);
+    expect(calls).toContain(`limit([${DONE_LIMIT + 1}])`);
     expect(calls.some((c) => c.startsWith('in(["parent_id"'))).toBe(true);
+    expect(calls.some((c) => c.startsWith('in(["profile_id"'))).toBe(true);
   });
 
-  it('skips the parent lookup when there are no requests', async () => {
-    const { db, calls } = fakeDb([{ data: [] }]);
-    expect(await listDeletionRequests(db, NOW)).toEqual({ requests: [], overdueCount: 0 });
-    expect(calls.filter((c) => c.startsWith('from('))).toHaveLength(1);
+  it('never lets done requests push open ones out, and says when a list is cut', async () => {
+    const open = Array.from({ length: OPEN_LIMIT + 1 }, (_, i) =>
+      profile(`o${i}`, { deletion_requested_at: daysAgo(40) })
+    );
+    const done = Array.from({ length: DONE_LIMIT + 1 }, (_, i) =>
+      profile(`d${i}`, { email: anonymizedEmailFor(`d${i}`) })
+    );
+    const { db } = fakeDb(answers(open, done, 500, [{ data: [] }, { data: [] }]));
+    const list = await listDeletionRequests(db, NOW);
+    const states = list!.requests.map((r) => r.state);
+    expect(states.filter((s) => s === 'due')).toHaveLength(OPEN_LIMIT);
+    expect(states.filter((s) => s === 'done')).toHaveLength(DONE_LIMIT);
+    expect(list).toMatchObject({ overdueCount: 500, openTruncated: true, doneTruncated: true });
   });
 
-  it('returns null and logs when the list read fails', async () => {
-    const { db } = fakeDb([{ error: { message: 'boom' } }]);
+  it('skips the detail lookups when there are no requests', async () => {
+    const { db, calls } = fakeDb(answers([], [], 0));
+    expect(await listDeletionRequests(db, NOW)).toEqual(EMPTY);
+    expect(calls.filter((c) => c.startsWith('from('))).toHaveLength(3);
+  });
+
+  it.each([
+    ['the open list', [{ error: { message: 'boom' } }, { data: [] }, { count: 0 }]],
+    ['the done list', [{ data: [] }, { error: { message: 'boom' } }, { count: 0 }]],
+    ['the overdue count', [{ data: [] }, { data: [] }, { error: { message: 'boom' } }]],
+  ])('returns null and logs when %s fails', async (_what, results) => {
+    const { db } = fakeDb(results as Result[]);
     expect(await listDeletionRequests(db, NOW)).toBeNull();
     expect(logError).toHaveBeenCalled();
   });
 
-  it('returns null when the parent lookup fails', async () => {
-    const { db } = fakeDb([{ data: [profile('a')] }, { error: { message: 'boom' } }]);
-    expect(await listDeletionRequests(db, NOW)).toBeNull();
+  it('returns null when the parent or outcome lookup fails', async () => {
+    const parents = fakeDb(answers([profile('a')], [], 0, [{ error: { message: 'boom' } }]));
+    expect(await listDeletionRequests(parents.db, NOW)).toBeNull();
+    const done = [profile('d', { email: anonymizedEmailFor('d') })];
+    const outcomes = fakeDb(answers([], done, 0, [{ error: { message: 'boom' } }]));
+    expect(await listDeletionRequests(outcomes.db, NOW)).toBeNull();
   });
 });
 
@@ -152,9 +221,7 @@ describe('readDeletionRequests', () => {
 
   it('reads the list for an admin', async () => {
     mockRoles.mockResolvedValue(caller({ isAdmin: true }));
-    const { db } = fakeDb([{ data: [] }]);
-    expect(await readDeletionRequests(async () => db)).toEqual({
-      list: { requests: [], overdueCount: 0 },
-    });
+    const { db } = fakeDb(answers([], [], 0));
+    expect(await readDeletionRequests(async () => db)).toEqual({ list: EMPTY });
   });
 });

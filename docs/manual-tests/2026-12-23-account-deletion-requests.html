@@ -69,6 +69,17 @@
       <li>Osoby na zrzutach to konta jednorazowe z tokenem, usunięte po teście (konta, profile, lekcja, wpisy audytu).</li>
     </ul>
 
+    <h2>Po przeglądzie (zmiany bez nowych zrzutów)</h2>
+    <ul>
+      <li>Wynik wykonania jest zapisywany w bazie (tabela <code>account_deletion_outcomes</code>, migracja <code>20261223190000</code>) w tej samej transakcji co anonimizacja: kto (id administratora), kiedy, ile lekcji odwołano, identyfikatory kopii poza Strummy i zaznaczenia administratora. Powtórne wykonanie zwraca zapisaną listę kontrolną.</li>
+      <li>Wiersz wykonanej prośby ma przycisk „Lista kontrolna”: ponownie otwiera zapis; zaznaczenia zapisują się od razu; „Oznacz listę kontrolną jako zakończoną” (gdy wszystko zaznaczone) usuwa identyfikatory kopii i zostawia zapis kto/kiedy.</li>
+      <li>Okno potwierdzenia nie zamarza, gdy wywołanie się wysypie: pokazuje „Nie przyszła żadna odpowiedź… Odśwież stronę i sprawdź ten wiersz”. Komunikat „Nic nie zostało zmienione” zostaje tylko przy odmowach bazy, które gwarantują wycofanie. Podwójne kliknięcie wysyła jedno wywołanie; Escape w trakcie nic nie robi.</li>
+      <li>Lista: otwarte prośby nie są wypierane przez wykonane (osobne zapytania), wykonanych pokazuje się najnowsze 50, a obcięcie listy jest opisane; alarm liczy wszystkie otwarte prośby po terminie.</li>
+      <li>Teksty EN i PL poprawione (co dzieje się z profilem, z notatkami ucznia i nauczyciela, kopie poza Strummy usuwa ręcznie administrator, pozycja inFakt: faktury zostają, sprawdzić tylko dane kontrahenta; odmiana „próśb”).</li>
+      <li><strong>Nie zrobiono nowych zrzutów.</strong> Zrzuty powyżej pokazują stan sprzed przeglądu: na zrzucie wyniku brak linijki „Wykonana … przez …”, przycisku „Oznacz… jako zakończoną” i nowej treści pozycji inFakt; zrzut potwierdzenia ma starą treść; brak zrzutu otwartej ponownie listy kontrolnej (komputer i telefon). Nowe stany sprawdzają tylko testy komponentów i RLS.</li>
+      <li>RLS na dev po przeglądzie: pakiet akcji 10 testów (zapis wyniku z id administratora, powtórka zwraca zapis, odmowy <code>is_parent</code> i <code>teacher_or_admin</code> z bazy, anonim/nauczyciele/uczeń bez odczytu i zapisu tabeli, drugi administrator czyta i zamyka listę, wycofanie i ponowna prośba liczą termin od nowa) + <code>anonymize-account</code> 62; wszystkie zielone.</li>
+    </ul>
+
     <h2>Sprawdzone automatycznie</h2>
     <ul>
       <li>Jest: serwisy, akcja i komponenty (patrz PR); RLS na dev: nowy pakiet (5 testów) i <code>anonymize-account</code> (62), wszystkie zielone.</li>

@@ -24,12 +24,18 @@ export type DeletionRequest = {
   daysLeft: number;
   state: DeletionRequestState;
   manualReason: ManualReason | null;
+  /** For a done request: the stored record; null before the record existed. */
+  outcome: DeletionOutcome | null;
 };
 
 export type DeletionRequestList = {
   requests: DeletionRequest[];
-  /** Open requests (not done) past their term: the alert counts these. */
+  /** Every open request (not done) past its term, also beyond the listed ones. */
   overdueCount: number;
+  /** More open requests exist than the list shows. */
+  openTruncated: boolean;
+  /** More done requests exist than the list shows (only the newest are listed). */
+  doneTruncated: boolean;
 };
 
 /** Copies outside the database the admin removes by hand after a success. */
@@ -42,9 +48,32 @@ export type ExternalCopies = {
   driveFileIds: string[];
 };
 
-export type CarryOutResult =
-  | { status: 'anonymized'; lessonsCancelled: number; externalCopies: ExternalCopies }
-  | { status: 'already_anonymized' };
+/** The checklist items an admin ticks off; 'emails' is always on the list. */
+export type ChecklistKey =
+  'calendar' | 'calcom' | 'infakt' | 'transcripts' | 'drive' | 'avatar' | 'emails';
+
+/** The stored record of a carried-out request (table account_deletion_outcomes). */
+export type DeletionOutcome = {
+  profileId: string;
+  /** The admin's name as the list reads it; null right after the call or once the admin is gone. */
+  carriedOutByName: string | null;
+  carriedOutAt: string;
+  lessonsCancelled: number;
+  externalCopies: ExternalCopies;
+  checkedItems: ChecklistKey[];
+  /** Set when the admin finished the checklist; the outside ids are emptied then. */
+  finishedAt: string | null;
+};
+
+/**
+ * anonymized: carried out now; already_anonymized: carried out before.
+ * `outcome` is the stored record either way (null only for a profile
+ * anonymised before the record existed).
+ */
+export type CarryOutResult = {
+  status: 'anonymized' | 'already_anonymized';
+  outcome: DeletionOutcome | null;
+};
 
 /** Every failure as a fixed key; the screen turns it into a sentence. */
 export type CarryOutError =
@@ -54,7 +83,13 @@ export type CarryOutError =
   | 'grace_period_not_over'
   | 'busy'
   | 'failed'
+  /** Client side only: the call itself threw (no answer), so the outcome is unknown. */
+  | 'lost'
   | 'invalid'
   | 'unauthorized'
   | 'forbidden'
   | 'demo';
+
+/** Saving the admin's ticks or finishing the checklist. */
+export type ChecklistError =
+  'not_found' | 'not_complete' | 'failed' | 'invalid' | 'unauthorized' | 'forbidden' | 'demo';
