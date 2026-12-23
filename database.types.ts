@@ -7231,6 +7231,10 @@ export type Database = {
         Returns: boolean
       }
       mark_overdue_assignments: { Args: never; Returns: number }
+      may_attach_drive_file: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: boolean
+      }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
       practice_session_totals: {
