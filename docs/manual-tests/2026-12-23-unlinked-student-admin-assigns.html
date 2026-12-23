@@ -54,15 +54,21 @@
         Migracja <code>20261223160000_unlinked_student_admin_assigns.sql</code>: nauczyciel planuje
         lekcję tylko z uczniem, z którym ma aktywną współpracę. Lekcja nauczyciela nie zakłada ani
         nie wznawia współpracy; robi to lekcja administratora (i kod serwera bez sesji, np.
-        Cal.com).
+        Cal.com). Przywrócenie usuniętej lekcji przez administratora nie wznawia współpracy.
       </li>
       <li>
-        Przeniesienie starej lekcji na innego ucznia wymaga aktywnej współpracy z nowym uczniem.
-        Edycja własnej starej lekcji po zakończeniu współpracy nadal działa.
+        Przy aktywnej współpracy nauczyciel edytuje swoje lekcje jak dotąd; przeniesienie lekcji na
+        innego ucznia wymaga aktywnej współpracy z nowym uczniem. Po zakończeniu współpracy jedyna
+        dozwolona zmiana starej lekcji to jej usunięcie (miękkie, nic innego w tej samej zmianie):
+        przywrócenie, nowy termin, status i notatki są odrzucane.
       </li>
       <li>
         Formularz lekcji i <code>POST /api/lessons</code> z adresem nowego ucznia: profil powstaje i
         od razu jest przypisany nauczycielowi, więc pierwsza lekcja przechodzi jak dotąd.
+      </li>
+      <li>
+        Nieudane utworzenie profilu nowego ucznia w <code>POST /api/lessons</code> to błąd 500 ze
+        stałym tekstem, nie 400.
       </li>
       <li>
         Odmowy mają stałe teksty (np. „You can only schedule lessons with your own students”); tekst
@@ -89,6 +95,14 @@
         <td>Odmowa „only … your own students”, współpraca dalej zakończona</td>
       </tr>
       <tr>
+        <td>Nauczyciel po zakończonej współpracy: zmiana terminu lub notatek starej lekcji</td>
+        <td>Odmowa, lekcja bez zmian</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel po zakończonej współpracy: usunięcie starej lekcji</td>
+        <td>Lekcja usunięta, współpraca dalej zakończona</td>
+      </tr>
+      <tr>
         <td>
           Administrator: lekcja dla nauczyciela z uczniem bez współpracy (API, pole teacher_id)
         </td>
@@ -102,8 +116,9 @@
         <code>migrate-db.sh classify</code>: <code>additive</code>; migracja zastosowana na dev.
       </li>
       <li>
-        <code>npm run test:rls</code> (nowy plik <code>unlinked-student-assignment</code>, relacja,
-        lekcje, formularz lekcji, <code>/api/lessons</code> i 23 pokrewne pakiety) na dev: zielone.
+        <code>npm run test:rls</code> (nowe pliki <code>unlinked-student-assignment</code> i
+        <code>ended-collaboration-lessons</code>, relacja, lekcje, formularz lekcji,
+        <code>/api/lessons</code> i pokrewne pakiety lekcji i współpracy) na dev: zielone.
       </li>
       <li>
         Testy jednostkowe <code>mayTeachStudentAs</code>, <code>resolveStudent</code> i handlerów
@@ -114,6 +129,12 @@
 
     <h2>Znane uwagi</h2>
     <ul>
+      <li>
+        Okno wdrożenia: baza migruje przed aplikacją. Stary formularz z adresem nowego ucznia może w
+        tym czasie utworzyć profil bez współpracy (lekcja zostaje odrzucona). Po wdrożeniu
+        administrator sprawdza profile uczniów bez żadnej współpracy utworzone po migracji i je
+        przypisuje.
+      </li>
       <li>
         Nie ma ekranu, na którym administrator przypisuje ucznia nauczycielowi: dziś tylko lekcja
         administratora z wybranym nauczycielem (API lub akcja serwera, formularz nie ma pola
