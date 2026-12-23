@@ -26,7 +26,12 @@ export type StudentLink = {
   endedAt: string | null;
 };
 export type AssignableTeacher = { id: string; name: string };
-export type StudentCollaborations = { links: StudentLink[]; teachers: AssignableTeacher[] };
+export type StudentCollaborations = {
+  links: StudentLink[];
+  teachers: AssignableTeacher[];
+  /** A read failed: the lists may be incomplete, so the card must not say "no teacher". */
+  loadFailed: boolean;
+};
 
 export type AssignRefusal = 'not_an_active_teacher' | 'not_a_student' | 'failed';
 export type AssignStatus = 'assigned' | 'already_active';
@@ -111,10 +116,11 @@ export async function getStudentCollaborations(
       .order('full_name')
       .limit(TEACHER_LIST_LIMIT),
   ]);
-  // Fail closed but visible: an empty list, and the reason in the log.
+  // Fail visible: the reason in the log and `loadFailed` for the card.
   if (links.error) log.error('Could not read the student links', { error: links.error.message });
   if (teachers.error) log.error('Could not read the teachers', { error: teachers.error.message });
   return {
+    loadFailed: Boolean(links.error || teachers.error),
     links: (links.data ?? []).map((row) => ({
       id: row.id,
       teacherId: row.teacher_id,

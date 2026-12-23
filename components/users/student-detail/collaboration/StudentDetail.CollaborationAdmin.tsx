@@ -37,13 +37,20 @@ type Props = { studentId: string; collaborations: StudentCollaborations };
 export const StudentCollaborationAdmin = ({ studentId, collaborations }: Props) => {
   const t = useTranslations('Users');
   const { isPending, feedback, assign, end } = useCollaborationAdmin(studentId);
-  const { links, teachers } = collaborations;
+  const { links, teachers, loadFailed } = collaborations;
   const activeIds = new Set(links.filter((l) => l.endedAt === null).map((l) => l.teacherId));
 
   return (
     <OvCard testId="student-collaboration-admin">
       <OvCardHead title={t('collaborationAdminTitle')} sub={t('collaborationAdminSub')} />
-      {links.length === 0 && (
+      {loadFailed && (
+        <OvRow>
+          <p role="alert" className="text-[13px] text-[var(--danger)]">
+            {t('collaborationAdminLoadFailed')}
+          </p>
+        </OvRow>
+      )}
+      {!loadFailed && links.length === 0 && (
         <OvRow>
           <p className="text-[13px] text-[var(--ink-3)]">{t('collaborationAdminEmpty')}</p>
         </OvRow>

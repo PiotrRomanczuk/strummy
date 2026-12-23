@@ -22,7 +22,7 @@ export function useCollaborationAdmin(studentId: string) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<CollaborationFeedback | null>(null);
 
-  const assign = (teacherId: string) => {
+  const assign = (teacherId: string, onDone: () => void) => {
     setFeedback(null);
     startTransition(async () => {
       const result = await assignStudentToTeacher({ studentId, teacherId });
@@ -30,6 +30,7 @@ export function useCollaborationAdmin(studentId: string) {
         setFeedback({ kind: 'error', key: ERROR_KEYS[result.error] ?? FALLBACK });
         return;
       }
+      onDone();
       const key =
         result.status === 'already_active'
           ? 'collaborationAdminAlready'

@@ -16,6 +16,7 @@ const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
 
 const collaborations: StudentCollaborations = {
+  loadFailed: false,
   links: [
     {
       id: 'l1',
@@ -38,8 +39,8 @@ const collaborations: StudentCollaborations = {
   ],
 };
 
-const renderCard = () =>
-  renderPolish(<StudentCollaborationAdmin studentId="s1" collaborations={collaborations} />);
+const renderCard = (value: StudentCollaborations = collaborations) =>
+  renderPolish(<StudentCollaborationAdmin studentId="s1" collaborations={value} />);
 
 // Radix Select needs these browser APIs, which jsdom lacks.
 beforeAll(() => {
@@ -111,5 +112,34 @@ describe('StudentCollaborationAdmin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tak, zakończ' }));
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the chosen teacher after a refusal and clears it after success', async () => {
+    mockAssign.mockResolvedValueOnce({ error: 'The chosen person is not an active teacher' });
+    renderCard();
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Jan Kowal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
+    await screen.findByRole('alert');
+    expect(screen.getByRole('combobox')).toHaveTextContent('Jan Kowal');
+    expect(screen.getByRole('button', { name: 'Przypisz' })).toBeEnabled();
+
+    mockAssign.mockResolvedValueOnce({ status: 'assigned' });
+    fireEvent.click(screen.getByRole('button', { name: 'Przypisz' }));
+    await screen.findByRole('status');
+    expect(screen.getByRole('combobox')).not.toHaveTextContent('Jan Kowal');
+    expect(screen.getByRole('button', { name: 'Przypisz' })).toBeDisabled();
+  });
+
+  it('says it could not load, not "no teacher", when the read failed', () => {
+    renderCard({ links: [], teachers: [], loadFailed: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się wczytać nauczycieli');
+    expect(screen.queryByText('Brak nauczyciela.')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state when there is simply no teacher', () => {
+    renderCard({ links: [], teachers: [], loadFailed: false });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Brak nauczyciela.')).toBeInTheDocument();
   });
 });

@@ -27,6 +27,7 @@ const base = {
   parent: null,
 };
 const collaborations = {
+  loadFailed: false,
   links: [
     {
       id: 'l1',

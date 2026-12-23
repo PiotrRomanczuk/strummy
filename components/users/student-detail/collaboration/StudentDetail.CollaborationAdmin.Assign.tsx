@@ -19,7 +19,8 @@ import { OvRow } from '../overview/StudentDetail.OverviewCard';
 type Props = {
   teachers: AssignableTeacher[];
   isPending: boolean;
-  onAssign: (teacherId: string) => void;
+  /** `onDone` runs when the action succeeded; on a refusal the choice stays. */
+  onAssign: (teacherId: string, onDone: () => void) => void;
 };
 
 /** Teacher picker + "Assign": stacked on a phone, one line from `sm` up. */
@@ -50,8 +51,7 @@ export const AssignTeacherRow = ({ teachers, isPending, onAssign }: Props) => {
         disabled={!teacherId || isPending}
         loading={isPending}
         onClick={() => {
-          onAssign(teacherId);
-          setTeacherId('');
+          onAssign(teacherId, () => setTeacherId(''));
         }}
       >
         {t('collaborationAdminAssign')}

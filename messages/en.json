@@ -1443,6 +1443,7 @@
     "collaborationAdminTitle": "Teachers",
     "collaborationAdminSub": "Who teaches this student. Only an admin assigns a teacher.",
     "collaborationAdminEmpty": "No teacher yet.",
+    "collaborationAdminLoadFailed": "Could not load the teachers of this student. Reload the page.",
     "collaborationAdminActive": "Active",
     "collaborationAdminEnded": "Ended",
     "collaborationAdminSince": "since {date}",

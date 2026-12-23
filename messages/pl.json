@@ -1443,6 +1443,7 @@
     "collaborationAdminTitle": "Nauczyciele",
     "collaborationAdminSub": "Kto uczy tego ucznia. Nauczyciela przypisuje tylko administrator.",
     "collaborationAdminEmpty": "Brak nauczyciela.",
+    "collaborationAdminLoadFailed": "Nie udało się wczytać nauczycieli tego ucznia. Odśwież stronę.",
     "collaborationAdminActive": "Aktywna",
     "collaborationAdminEnded": "Zakończona",
     "collaborationAdminSince": "od {date}",

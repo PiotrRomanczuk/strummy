@@ -224,22 +224,34 @@ describe('getStudentCollaborations', () => {
 
   it('returns empty lists when there is nothing', async () => {
     const { db } = fakeDb({ teacher_student_links: [{ data: null }], profiles: [{ data: null }] });
-    expect(await getStudentCollaborations(db, S)).toEqual({ links: [], teachers: [] });
+    expect(await getStudentCollaborations(db, S)).toEqual({
+      links: [],
+      teachers: [],
+      loadFailed: false,
+    });
     expect(logError).not.toHaveBeenCalled();
   });
 
-  it('fails closed but visible: errors give empty lists and a log line, no DB text returned', async () => {
+  it('fails visible: errors give empty lists, loadFailed and a log line, no DB text returned', async () => {
     const { db } = fakeDb({
       teacher_student_links: [{ data: null, error: { message: 'links down' } }],
       profiles: [{ data: null, error: { message: 'profiles down' } }],
     });
     const result = await getStudentCollaborations(db, S);
-    expect(result).toEqual({ links: [], teachers: [] });
+    expect(result).toEqual({ links: [], teachers: [], loadFailed: true });
     expect(logError).toHaveBeenCalledWith('Could not read the student links', {
       error: 'links down',
     });
     expect(logError).toHaveBeenCalledWith('Could not read the teachers', {
       error: 'profiles down',
     });
+  });
+
+  it.each([
+    ['links', { error: { message: 'x' }, data: null }, { data: [] }],
+    ['teachers', { data: [] }, { error: { message: 'x' }, data: null }],
+  ])('flags loadFailed when only the %s read fails', async (_name, links, profiles) => {
+    const { db } = fakeDb({ teacher_student_links: [links], profiles: [profiles] });
+    expect((await getStudentCollaborations(db, S)).loadFailed).toBe(true);
   });
 });
