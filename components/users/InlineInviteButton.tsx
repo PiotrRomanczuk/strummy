@@ -62,9 +62,9 @@ export const InlineInviteButton = ({
         type="button"
         onClick={handleInvite}
         disabled={isPending}
-        className={`inline-flex items-center border-0 bg-transparent p-0 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] max-md:min-h-11 ${
+        className={`inline-flex items-center border-0 bg-transparent p-0 font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.08em] max-[860px]:min-h-11 ${
           isShortOnPhone
-            ? 'max-md:px-2 max-md:font-[family-name:var(--sans)] max-md:text-[13px] max-md:font-semibold max-md:normal-case max-md:tracking-normal'
+            ? 'max-[860px]:px-2 max-[860px]:font-[family-name:var(--sans)] max-[860px]:text-[13px] max-[860px]:font-semibold max-[860px]:normal-case max-[860px]:tracking-normal'
             : ''
         } ${isPending ? 'cursor-wait text-[var(--ink-4)]' : 'cursor-pointer text-[var(--gold-2)]'}`}
       >
@@ -72,10 +72,10 @@ export const InlineInviteButton = ({
           t('sendingLabel')
         ) : isShortOnPhone ? (
           <>
-            <span className="md:hidden">
+            <span className="min-[861px]:hidden">
               {isResend ? t('inviteInlineResendShort') : t('inviteInlineShort')}
             </span>
-            <span className="max-md:hidden">
+            <span className="max-[860px]:hidden">
               {isResend ? t('inviteInlineResendButtonLabel') : t('inviteInlineButtonLabel')}
             </span>
           </>
