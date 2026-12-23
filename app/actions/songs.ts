@@ -357,12 +357,17 @@ export async function setSongRecordingState(
         ? { recording_queued_at: now, recorded_at: null }
         : { recording_queued_at: null, recorded_at: now };
 
-  const { error } = await supabase.from('songs').update(update).eq('id', songId);
+  const { data: saved, error } = await supabase
+    .from('songs')
+    .update(update)
+    .eq('id', songId)
+    .select('id');
 
   if (error) {
     logger.error('Failed to update song recording state:', error);
-    return IDLE_RESULT(error.message);
+    return IDLE_RESULT('Failed to update the recording state');
   }
+  if (!saved || saved.length === 0) return IDLE_RESULT('Song not found');
 
   revalidatePath('/dashboard/songs');
 

@@ -26,12 +26,19 @@ export async function updateSongAction(
 
   const { id, ...payload } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.from('songs').update(payload).eq('id', id);
+  // A binned or unknown id matches no row and raises no error: read the row back.
+  const { data: saved, error } = await supabase
+    .from('songs')
+    .update(payload)
+    .eq('id', id)
+    .is('deleted_at', null)
+    .select('id');
 
   if (error) {
     logger.error('[song-edit] update error', { error: error.message, code: error.code });
     return { errors: { _form: 'save_failed' } };
   }
+  if (!saved || saved.length === 0) return { errors: { _form: 'save_failed' } };
 
   revalidatePath(`/dashboard/songs/${id}`);
   redirect(`/dashboard/songs/${id}`);

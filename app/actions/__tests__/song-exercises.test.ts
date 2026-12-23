@@ -27,7 +27,11 @@ const INPUT = {
 
 function client(result: { data?: unknown; error: unknown }) {
   const insert = jest.fn();
-  const eq = jest.fn().mockResolvedValue({ error: result.error });
+  // The delete reads back what it removed: no row means nothing was deleted.
+  const removed = result.error ? null : (result.data ?? [{ id: EXERCISE }]);
+  const eq = jest.fn(() => ({
+    select: () => Promise.resolve({ data: removed, error: result.error }),
+  }));
   const chain = { select: () => chain, single: () => Promise.resolve(result) };
   insert.mockReturnValue(chain);
   const from = jest.fn(() => ({ insert, delete: () => ({ eq }) }));
@@ -94,6 +98,8 @@ describe('deleteSongExercise', () => {
     expect(await deleteSongExercise('nope')).toEqual({ error: 'invalid' });
     expect(db.eq).not.toHaveBeenCalled();
     client({ error: { message: 'boom' } });
+    expect(await deleteSongExercise(EXERCISE)).toEqual({ error: 'failed' });
+    client({ data: [], error: null });
     expect(await deleteSongExercise(EXERCISE)).toEqual({ error: 'failed' });
   });
 });

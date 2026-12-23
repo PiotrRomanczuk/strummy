@@ -231,14 +231,19 @@ export async function updateRepertoireEntryAction(
     return { error: 'Repertoire entry not found' };
   }
 
-  const { error } = await supabase
+  // RLS refusing an update is not an error: it changes no row. Read the row back.
+  const { data: updated, error } = await supabase
     .from('student_repertoire')
     .update(updateData)
-    .eq('id', repertoireId);
+    .eq('id', repertoireId)
+    .select('id');
 
   if (error) {
-    log.error('Failed to update repertoire entry', { repertoireId, error });
-    return { error: error.message };
+    log.error('Failed to update repertoire entry', { repertoireId, code: error.code });
+    return { error: 'Could not save the repertoire entry' };
+  }
+  if (!updated || updated.length === 0) {
+    return { error: 'You cannot change this repertoire entry' };
   }
 
   revalidatePath(`/dashboard/users/${existing.student_id}`);
@@ -262,23 +267,22 @@ export async function removeFromRepertoireAction(
     return { error: 'Unauthorized' };
   }
 
-  // Fetch student_id for cache revalidation
-  const { data: existing } = await supabase
+  // RLS refusing a delete is not an error: it removes no row. Ask for what was removed.
+  const { data: removed, error } = await supabase
     .from('student_repertoire')
-    .select('student_id')
+    .delete()
     .eq('id', repertoireId)
-    .single();
-
-  const { error } = await supabase.from('student_repertoire').delete().eq('id', repertoireId);
+    .select('student_id');
 
   if (error) {
-    log.error('Failed to remove from repertoire', { repertoireId, error });
-    return { error: error.message };
+    log.error('Failed to remove from repertoire', { repertoireId, code: error.code });
+    return { error: 'Could not remove the song from the repertoire' };
+  }
+  if (!removed || removed.length === 0) {
+    return { error: 'Repertoire entry not found' };
   }
 
-  if (existing) {
-    revalidatePath(`/dashboard/users/${existing.student_id}`);
-  }
+  revalidatePath(`/dashboard/users/${removed[0].student_id}`);
   return { success: true };
 }
 

@@ -108,7 +108,6 @@
     "app/actions/__tests__/song-fill-all.test.ts",
     "app/actions/__tests__/song-fill.test.ts",
     "app/actions/__tests__/song-form.test.ts",
-    "app/actions/__tests__/song-of-the-week.integration.test.ts",
     "app/actions/__tests__/song-part-progress.test.ts",
     "app/actions/__tests__/song-recording.test.ts",
     "app/actions/__tests__/song-requests.test.ts",
