@@ -321,3 +321,33 @@ a directory keep growing past the limit.
 
 **Enforced:** `C26` (one finding per module over 15, tests excluded), baselined
 on 2026-12-09.
+
+---
+
+## S12 — A lower module never imports a higher one
+
+_2026-12-23 (OpenProject #4104, step 1)._ Measured on `dev` @ 06d200a1: of 793
+imports from one domain module into another (platform excluded), 113 went
+against the order `platform < users < songs < lessons < assignments < billing <
+integrations` — billing UI living under `components/settings/`, songs ↔ lessons
+both ways, every domain calling notifications directly — and only 26 went
+through an `index.ts`. No map said which module owns a file, so nothing could
+say which import was wrong, and a module could not be changed on its own.
+
+**Do:** look up the importing and the imported file's module in
+`lib/config/module-map.mjs`. Import your own layer or a lower one; when a lower
+module needs something from a higher one, move the shared piece down or let the
+higher module call the lower one. Put a new directory on the map (in `PATHS`,
+above any broader pattern) in the same commit that creates it.
+
+**Never:** import upward, `import type` included (it is counted separately as
+`type:`, not exempt). Never fix a finding by moving a path to another module on
+the map unless that module really owns the code.
+
+**Enforced:** gate `module-boundaries` in `npm run check:gates` (item-level
+ratchet, `scripts/ci/gates/module-boundaries.baseline.json`): one item per
+upward import (`order:` / `type:`) and one per source file no pattern matches
+(`unowned:`). Layers: `platform < users < tools < ai < learning (songs, lessons,
+exercises) < assignments < billing < integrations < theory < composition`
+(home, admin, marketing). 117 baselined on 2026-12-23. Not enforced yet: going
+through a module's `index.ts` (a later step).
