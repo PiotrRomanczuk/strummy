@@ -2,9 +2,14 @@ import { createTypedClient } from '@/lib/supabase/typed-server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
+import { parseId } from '@/lib/api/validate-id';
 import { toProfileColumns } from '@/schemas/StudentIntakeSchema';
 import { UserEditSchema, type UserEditInput } from '@/schemas/UserEditSchema';
-import { ADMIN_ONLY_KEYS, updateOwnStudent } from '@/lib/services/teacher-student-edit';
+import {
+  ADMIN_ONLY_KEYS,
+  toTeacherChanges,
+  updateOwnStudent,
+} from '@/lib/services/teacher-student-edit';
 import type { TablesUpdate } from '@/types/database.types';
 import { isOnlyActiveAdmin, removesAdmin } from '@/lib/auth/last-active-admin';
 import { saveWithAccountBan } from './account-ban';
@@ -56,9 +61,16 @@ async function teacherUpdate(
   if (ADMIN_ONLY_KEYS.some((key) => body[key] !== undefined)) {
     return Response.json({ error: 'Only an admin can change this field' }, { status: 403 });
   }
+  if (Object.keys(toTeacherChanges(body)).length === 0) {
+    return Response.json({ error: 'No updatable fields provided' }, { status: 400 });
+  }
   const result = await updateOwnStudent(supabase, id, body);
   if (result.error) {
-    return Response.json({ error: result.error }, { status: result.isForbidden ? 403 : 500 });
+    // The database's own text stays in the log.
+    logger.error('Teacher edit of a student failed:', result.error);
+    return result.isForbidden
+      ? Response.json({ error: 'Forbidden' }, { status: 403 })
+      : Response.json({ error: 'Could not save the student' }, { status: 500 });
   }
   return Response.json({ id }, { status: 200 });
 }
@@ -77,7 +89,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { id } = await params;
+    const parsedId = parseId((await params).id, 'User');
+    if (!parsedId.ok) return parsedId.response;
+    const { id } = parsedId;
     const supabase = await createTypedClient();
 
     // Teacher notes live in the staff-only student_private_notes (#1096); the
@@ -114,14 +128,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { user, profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
 
-    if (!user || (!isAdmin && !isTeacher)) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!isAdmin && !isTeacher) return Response.json({ error: 'Forbidden' }, { status: 403 });
     if (isDemoMutationBlocked(isDevelopment)) {
       return Response.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
 
-    const { id } = await params;
+    const parsedId = parseId((await params).id, 'User');
+    if (!parsedId.ok) return parsedId.response;
+    const { id } = parsedId;
 
     let body: UserEditInput;
     try {
@@ -203,14 +218,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const { user, profileId, isAdmin, isDevelopment } = await getUserWithRolesSSR();
 
-    if (!user || !isAdmin) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!isAdmin) return Response.json({ error: 'Forbidden' }, { status: 403 });
     if (isDemoMutationBlocked(isDevelopment)) {
       return Response.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
 
-    const { id } = await params;
+    const parsedId = parseId((await params).id, 'User');
+    if (!parsedId.ok) return parsedId.response;
+    const { id } = parsedId;
 
     // `id` is a profiles.id (it is what the UPDATE below filters on), so this
     // guard has to compare against the caller's PROFILE id. Against `user.id`

@@ -65,3 +65,22 @@ export function parseUsersListParams(
 ): UsersListParams {
   return UsersListParamsSchema.parse(params);
 }
+
+const wholeNumber = (min: number, max: number, fallback: number) =>
+  z
+    .string()
+    .regex(/^\d{1,9}$/)
+    .transform(Number)
+    .pipe(z.number().min(min).max(max))
+    .optional()
+    .transform((value) => value ?? fallback);
+
+/**
+ * `limit` / `offset` of GET /api/users: plain non-negative whole numbers, a page
+ * of 1..USERS_MAX_PAGE_SIZE rows. Unlike the page address above, an API caller
+ * who sends a value that does not fit is refused (400), not silently corrected.
+ */
+export const UsersApiPagingSchema = z.object({
+  limit: wholeNumber(1, USERS_MAX_PAGE_SIZE, USERS_PAGE_SIZE),
+  offset: wholeNumber(0, 1_000_000, 0),
+});

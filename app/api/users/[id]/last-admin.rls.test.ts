@@ -117,17 +117,17 @@ describeIfRls('/api/users/[id] — admin role and deactivation (#4086)', () => {
     const refused = { status: 403, json: { error: 'Only an admin can change this field' } };
     expect(await put(teacher.id, { isAdmin: true })).toEqual(refused);
     expect(await put(student.id, { isAdmin: true })).toEqual(refused);
-    expect((await remove(otherAdmin.id)).status).toBe(401);
+    expect((await remove(otherAdmin.id)).status).toBe(403);
     expect((await flags(teacher.id)).is_admin).toBe(false);
     expect((await flags(student.id)).is_admin).toBe(false);
     expect((await flags(otherAdmin.id)).is_active).toBe(true);
   }, 60_000);
 
-  it('refuses a student and an anonymous caller (401)', async () => {
+  it('refuses a student (403) and an anonymous caller (401)', async () => {
     await actAs(student);
-    expect((await put(student.id, { isAdmin: true })).status).toBe(401);
-    expect((await put(otherAdmin.id, { isAdmin: false })).status).toBe(401);
-    expect((await remove(otherAdmin.id)).status).toBe(401);
+    expect((await put(student.id, { isAdmin: true })).status).toBe(403);
+    expect((await put(otherAdmin.id, { isAdmin: false })).status).toBe(403);
+    expect((await remove(otherAdmin.id)).status).toBe(403);
     actAsAnonymous();
     expect((await put(otherAdmin.id, { isAdmin: false })).status).toBe(401);
     expect((await remove(otherAdmin.id)).status).toBe(401);
