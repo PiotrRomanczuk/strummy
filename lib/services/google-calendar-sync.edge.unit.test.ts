@@ -3,12 +3,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getCalendarEventsInRangeAdmin } from '@/lib/google';
 import { resolveLessonStudent } from '@/lib/services/calendar-attendee';
 import { logger } from '@/lib/logger';
+import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
 
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 jest.mock('@/lib/google', () => ({ getCalendarEventsInRangeAdmin: jest.fn() }));
 jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
 }));
+jest.mock('@/lib/access/teacher-student-check', () => ({ mayTeachStudentAs: jest.fn() }));
 jest.mock('@/lib/services/calendar-attendee', () => ({
   ...jest.requireActual('@/lib/services/calendar-attendee'),
   resolveLessonStudent: jest.fn(),
@@ -87,6 +90,7 @@ beforeEach(() => {
     studentId: 'ada',
     via: 'student',
   });
+  (mayTeachStudentAs as jest.Mock).mockResolvedValue(true);
 });
 afterEach(() => jest.useRealTimers());
 
@@ -182,6 +186,20 @@ describe('fetchAndSyncRecentEvents: which events become lessons', () => {
     expect((resolveLessonStudent as jest.Mock).mock.calls[0][1]).toBe('');
   });
 
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+  ])('reads is_admin %s from the profile: imports as admin = %s', async (isAdmin, expected) => {
+    fakeAdmin({ profile: { ...TEACHER, is_admin: isAdmin } });
+    (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([event()]);
+    await fetchAndSyncRecentEvents('auth-1');
+    expect((mayTeachStudentAs as jest.Mock).mock.calls[0][1]).toEqual({
+      profileId: TEACHER.id,
+      isAdmin: expected,
+    });
+  });
+
   it('imports an event delivered twice in one page only once', async () => {
     const { inserts } = fakeAdmin();
     (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([event(), event()]);
@@ -230,6 +248,54 @@ describe('syncGoogleEventsForUser: edges', () => {
       success: false,
       error: expect.stringContaining('Several unknown'),
     });
+  });
+
+  it('skips, with a fixed reason, an event whose student the teacher does not teach', async () => {
+    const { inserts } = fakeAdmin();
+    (mayTeachStudentAs as jest.Mock).mockResolvedValue(false);
+    const { results } = await syncGoogleEventsForUser(teacher, [importEvent]);
+    expect(inserts).toEqual([]);
+    expect(results[0]).toEqual({
+      eventId: 'ev-1',
+      success: false,
+      error: 'The student is not yours — an admin assigns them to a teacher',
+    });
+    expect(mayTeachStudentAs).toHaveBeenCalledWith(
+      expect.anything(),
+      { profileId: 'teacher-profile', isAdmin: false },
+      'ada'
+    );
+  });
+
+  it('asks as an admin when the calendar belongs to an admin', async () => {
+    fakeAdmin();
+    await syncGoogleEventsForUser({ ...teacher, isAdmin: true }, [importEvent]);
+    expect((mayTeachStudentAs as jest.Mock).mock.calls[0][1]).toEqual({
+      profileId: 'teacher-profile',
+      isAdmin: true,
+    });
+  });
+
+  it('does not move the lesson of an ended collaboration with its event', async () => {
+    (mayTeachStudentAs as jest.Mock).mockResolvedValue(false);
+    const { updates } = fakeAdmin({
+      lessons: [
+        {
+          id: 'a',
+          google_event_id: 'ev-1',
+          teacher_id: 'teacher-profile',
+          student_id: 'ada',
+          deleted_at: null,
+          status: 'SCHEDULED',
+          scheduled_at: '2026-12-01T10:00:00Z',
+          duration_minutes: 60,
+          updated_at: '2026-11-01T00:00:00Z',
+        },
+      ],
+    });
+    const { results } = await syncGoogleEventsForUser(teacher, [importEvent]);
+    expect(updates).toEqual([]);
+    expect(results[0]).toMatchObject({ updated: false, error: 'Already imported' });
   });
 
   it('skips the attendee lookup when the teacher picked the student by hand', async () => {

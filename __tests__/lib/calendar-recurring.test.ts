@@ -15,6 +15,11 @@ jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(),
 }));
 
+// The relation check has its own tests; here every student is the teacher's.
+jest.mock('@/lib/access/teacher-student-check', () => ({
+  mayTeachStudentAs: jest.fn().mockResolvedValue(true),
+}));
+
 jest.mock('@/lib/services/calendar-attendee', () => ({
   ...jest.requireActual('@/lib/services/calendar-attendee'),
   resolveLessonStudent: jest.fn(),
