@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleClient } from '@/lib/google';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { google } from 'googleapis';
+import { createLogger } from '@/lib/logger';
 import { TablesInsert } from '@/types/database.types';
 import { generateMonthChunks, determineLessonStatus } from '@/lib/services/calendar-bulk-import';
 import { getBillingSettings } from '@/lib/services/billing/billing-queries';
@@ -10,6 +11,7 @@ import { MANUAL_REASON_TEXT } from '@/lib/services/calendar-attendee';
 import { resolveImportStudent } from '@/lib/services/calendar-import-student';
 import { eventDurationMinutes, isGuitarLesson } from '@/lib/calendar/calendar-utils';
 
+const log = createLogger('calendar-sync-stream');
 const activeSyncs = new Map<string, AbortController>();
 
 export async function POST(request: Request) {
@@ -117,14 +119,19 @@ export async function POST(request: Request) {
               if (!student.ok) {
                 // A failed lookup is an error; anything else waits for the teacher.
                 const isError = student.reason === 'lookup_failed';
-                if (isError) results.errors++;
-                else results.skipped++;
+                if (isError) {
+                  results.errors++;
+                  log.error('Calendar import could not resolve the student', {
+                    eventId: event.id,
+                    detail: student.error,
+                  });
+                } else results.skipped++;
                 sendEvent({
                   type: isError ? 'event_error' : 'event_skipped',
                   eventId: event.id,
                   title: event.summary,
                   ...(isError
-                    ? { error: student.error ?? MANUAL_REASON_TEXT[student.reason] }
+                    ? { error: MANUAL_REASON_TEXT[student.reason] }
                     : { reason: MANUAL_REASON_TEXT[student.reason] }),
                 });
                 continue;
