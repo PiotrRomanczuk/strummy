@@ -55,13 +55,16 @@ index|constraint|sequence` the same file does not recreate. Drop-then-
    PR into `main`) with **production + every migration the branch has and
    `main` does not** — the PR's own and those merged to `dev`/`test` waiting
    for a release — rebuilt in a scratch database. It also allows for the
-   migrations of other open PRs that are already on dev (#1100), so it turns
-   red only for a change that no open PR explains, such as one left behind by
-   a closed PR. After a push to `main`, `deploy-db.yml` checks strictly that
-   production == `main`'s migrations (2026-10-21 #943/#944, 2026-11-15).
+   migrations of other open PRs that are already on dev (#1100). It is red
+   while the PR's own migration is not on the branch database, when
+   production lacks a migration `main` has (#901), and for a change that no
+   open PR explains, such as one left behind by a closed PR. After a push to
+   `main`, `deploy-db.yml` checks strictly that production == `main`'s
+   migrations (2026-10-21 #943/#944, 2026-11-15).
 
 **Enforced:** `migrate-db.sh` (immutability, destructive gate, ≤10 pending per
-run), `deploy-db.yml` (order + approval + replay check per branch), Vercel
-Deployment Check (no alias before the DB is ready), and in `e2e.yml`:
+run), `deploy-db.yml` (order; replay check on `test` and `main`; approval
+before production), Vercel Deployment Check (no alias before the DB is ready),
+and in `e2e.yml`:
 `db-parity` (against the branch database), `migrations-replay` and
 `types-drift` (throwaway stacks built from the branch's migrations).

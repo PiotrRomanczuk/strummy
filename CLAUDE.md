@@ -127,8 +127,8 @@ Three roles enforced via Supabase RLS: **Admin**, **Teacher**, **Student** — b
 **Any change to the database MUST be captured as a migration file in `supabase/migrations/`. No exceptions** — tables, columns, enum values, functions/RPCs, triggers, indexes, grants and RLS policies alike. Never change the schema only ad-hoc (`psql`, Supabase Studio, the dashboard): an un-filed change is invisible to a fresh DB and to every other environment, and **will** cause drift. From file to production (what is immutable, what waits for approval): `.claude/rules/migrations.md`. What a new table or a `SECURITY DEFINER` function needs: `.claude/rules/backend.md`.
 
 - Name the file `YYYYMMDDHHMMSS_short_description.sql` (two files with one timestamp fail `check:structure`) and write **idempotent** DDL: `create table if not exists`, `add column if not exists`, `create or replace function`, `drop policy/trigger if exists` before `create`.
-- Match the existing RLS conventions — helpers `public.is_admin()`, `public.is_teacher()`, `public.current_profile_id()`, and the `public.set_updated_at()` trigger (see `supabase/migrations/20260718090500_assignments.sql`). The DB is the security boundary (ADR-0001). A student changes a row that a teacher owns or shares only through a `SECURITY DEFINER` RPC (assignments, repertoire membership, theory progress and questions); direct write policies exist only for a student's own rows (for example practice sessions, song requests, quiz state, notes on a repertoire entry, profile fields).
-- Applying a migration by hand to the **dev** stack for testing is fine (`docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres < <file>` on `uwh`), but the **file must still be committed**, and the change is yours to revert if the PR is closed without merging: a change on dev that no open pull request explains turns `db-parity` red for every other pull request (on 2026-10-14 `ai_workflow_runs` did it to `migrations-replay`, which compared with dev then).
+- Match the existing RLS conventions — helpers `public.is_admin()`, `public.is_teacher()`, `public.current_profile_id()`, and the `public.set_updated_at()` trigger (see `supabase/migrations/20260718090500_assignments.sql`). The DB is the security boundary (ADR-0001). A student changes a row that a teacher owns or shares only through a `SECURITY DEFINER` function — an RPC (assignments, repertoire membership, theory progress and questions) or a trigger (logging practice creates or updates the song's repertoire row); direct write policies exist only for a student's own rows (for example practice sessions, song requests, quiz state, notes on a repertoire entry, profile fields).
+- Applying a migration by hand to the **dev** stack for testing is fine (`docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres < <file>` on `uwh`), but the **file must still be committed**, and the change is yours to revert if the PR is closed without merging: a change on dev that no open pull request explains turns `db-parity` red for every other pull request into `dev` or `test` (on 2026-10-14 `ai_workflow_runs` did it to `migrations-replay`, which compared with dev then).
 - Never hand-edit the generated `database.types.ts`: once the migration is on the dev stack, run `npm run db:types` and commit the result (`DB types drift` in CI fails on a stale file). Commit only what your migration explains: the dev stack can hold other pull requests' migrations, and CI compares with this branch's migrations alone.
 - **Migrations reach each branch's database automatically** when they land on that branch (`deploy-db.yml`): `dev` → `StrummyDevelopment`, `test` → `StrummyTest`, `main` → `StudentProduction`. Never `psql` a migration into **StudentProduction** by hand.
 
@@ -146,12 +146,13 @@ The app picks its database in `lib/supabase/config.ts`: `NEXT_PUBLIC_SUPABASE_LO
 
 **⚠️ Never run `supabase stop`/`supabase start` on production without reading
 `docs/runbooks/supabase-stack-restart.md` first.** The CLI rebuilds containers
-from `config.toml`, which cannot express several settings, so a restart
+from `config.toml` and drops every repair made outside it, so a restart
 breaks auth e-mail links (they point at `127.0.0.1`), the mail templates,
 Google sign-in, realtime and the account policy — and **the restart itself
 reports no error**. A dead link gives no error later either; a failed template
-fetch shows only as _"Error sending confirmation email"_ on sign-up, reset and
-invite. The runbook has the repair scripts (`scripts/ops/`) and the checks:
+fetch fails the send itself: the mail does not go out, GoTrue returns an
+error such as _"Error sending confirmation email"_ and logs a `templatemailer`
+line. The runbook has the repair scripts (`scripts/ops/`) and the checks:
 run them before walking away. Templates live in
 `public/email/` (served by the app), not behind `content_path` in `config.toml`.
 Verify a real send, not just the container env — see runbook section 3.
@@ -261,13 +262,14 @@ branch uses, the `test` → `main` gate, releases and hotfixes:
   `db-parity`), whose **E2E (Desktop Chrome)** job — the Playwright suite on
   that one project, without the `@ai` specs, stopping at the first test that
   fails all its retries — runs only when the PR touches `app/`, `components/`,
-  auth, Supabase client, migration or E2E paths (job `detect`) or has the label
-  `e2e`. The label `extended-ci` adds knip, Lighthouse and Bruno. A label alone
-  starts nothing: add it and then push (an empty commit is fine) or close +
-  reopen the PR; `gh pr create --label` does not start them either. A branch
-  pushed without a pull request runs nothing. A `hotfix/*` branch cut from
-  `main` is built and checked by `main`'s own `vercel.json` and workflow files,
-  which lag behind `dev` until the next release.
+  auth, Supabase client, migration, `types/database.types.ts` or E2E paths (job
+  `detect`) or has the label `e2e`. The label `extended-ci` adds knip,
+  Lighthouse and Bruno. A label alone starts nothing: add it and then push (an
+  empty commit is fine) or close + reopen the PR; `gh pr create --label` does
+  not start them either. A branch pushed without a pull request runs nothing. A
+  `hotfix/*` branch cut from `main` is built and checked by `main`'s own
+  `vercel.json` and workflow files, which lag behind `dev` until the next
+  release.
 - **Other workflows**: timers on the server (`scripts/ops/nightly-e2e/`) start
   `e2e-test.yml` every day (the `test` branch on StrummyTest; posts the commit
   status "E2E on StrummyTest") and `nightly-e2e.yml` (the whole suite on the
@@ -317,8 +319,8 @@ is configured for a production target (`assertNoRoleAccountsForProduction`).
 Schema parity between the databases comes from migrations
 (`supabase/migrations/`), never from test data: after each deploy,
 `deploy-db.yml` checks that a replay of the branch's migrations equals the
-database (test and production), and the 4-hourly cycle on `uwh` diffs the dev
-and production schemas after each backup.
+database (test and production), and a 4-hourly job on `uwh` (outside this
+repo) diffs the dev and production schemas after each backup.
 
 ## Next.js 16 is NOT the Next.js you know
 

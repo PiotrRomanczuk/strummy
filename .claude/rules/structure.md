@@ -264,7 +264,9 @@ turning 18 latent runtime bugs into compile errors on the way.
 So the operating principle, in order:
 
 1. **Delete before you design.** Most structural problems here dissolved on
-   deletion. Reach for a new layer only after removal is ruled out.
+   deletion. Reach for a new layer only after removal is ruled out. The
+   exception is code with no callers: it gets a review task, not a deletion
+   (S5).
 2. **One name, one thing, one place** (S1, S3). Ambiguity is what turns
    duplication from untidy into dangerous.
 3. **Make the boundary real where it is load-bearing** (ISP/DIP — client vs

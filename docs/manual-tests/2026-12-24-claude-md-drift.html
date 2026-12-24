@@ -101,6 +101,19 @@
         zapisanym w zadaniu.
       </li>
       <li>
+        Druga kontrola objęła tylko zdania zmienione po tej recenzji: 4 weryfikatorów (Opus)
+        porównało z kodem 55 twierdzeń, a każdy negatywny werdykt próbował obalić kolejny agent. 38
+        było prawdziwych, żadne fałszywe, 15 częściowo (zbyt szerokie „tylko” albo „każdy”, niepełna
+        lista), 2 dotyczą serwera i nie da się ich rozstrzygnąć z repo. Po podważeniu zostało 10
+        odrębnych nieścisłości i 7 sprzeczności z innymi zdaniami. Drugi commit poprawia wszystkie
+        10 nieścisłości i 3 sprzeczności. Z pozostałych 4 dwie dotyczą pliku spoza tego PR (trafiły
+        do trackera), jedna opisuje stan przejściowy do najbliższego wydania, a w jednej zdanie jest
+        prawdziwe dla przypadku, który nazywa. Przykłady poprawek: uczeń zmienia wspólny wiersz
+        także przez trigger (zapis ćwiczenia tworzy wpis w repertuarze),
+        <code>db-parity</code> jest czerwone także wtedy, gdy własna migracja PR-a nie jest jeszcze
+        w bazie gałęzi, a <code>npm run db:inspect auth</code> też wypisuje dane osobowe.
+      </li>
+      <li>
         <strong>Celowo bez zmian</strong>: trzy fragmenty o sesjach zdalnych (akapit „Remote
         sessions” w <code>CLAUDE.md</code>, to samo zdanie w <code>AGENTS.md</code> i akapit w
         <code>workflow.md</code>). Są nieaktualne, ale przepisuje je otwarty PR #1723; zostawione
@@ -121,17 +134,17 @@
           <code>paths</code>)
         </td>
         <td>71 406 B</td>
-        <td>50 557 B (−29%)</td>
+        <td>50 930 B (−29%)</td>
       </tr>
       <tr>
         <td>w tym <code>CLAUDE.md</code></td>
         <td>21 822 B, 334 linie</td>
-        <td>24 433 B, 325 linii (dłuższy: doszły brakujące fakty)</td>
+        <td>24 668 B, 327 linii (dłuższy: doszły brakujące fakty)</td>
       </tr>
       <tr>
         <td>Reguły ładowane dopiero przy pasującym pliku</td>
         <td>0</td>
-        <td>2 (<code>code-style.md</code> 6 772 B, <code>structure.md</code> 17 359 B)</td>
+        <td>2 (<code>code-style.md</code> 6 772 B, <code>structure.md</code> 17 448 B)</td>
       </tr>
       <tr>
         <td>
@@ -139,7 +152,7 @@
           <code>AGENTS.md</code> i <code>workflow.md</code>
         </td>
         <td>172 ścieżki, 26 poleceń</td>
-        <td>218 ścieżek, 29 poleceń; wszystkie istnieją w repo</td>
+        <td>219 ścieżek, 29 poleceń; wszystkie istnieją w repo</td>
       </tr>
     </table>
 
@@ -253,6 +266,12 @@
         (zgłoszone w trackerze).
       </li>
       <li><code>prettier --check</code> na siedmiu zmienionych plikach instrukcji: OK</li>
+      <li>
+        Powyższe bramki przeszły na pierwszym commicie. Drugi commit zmienia tylko tekst w czterech
+        plikach <code>.md</code>; po nim powtórzone: <code>prettier --check</code>, sprawdzenie
+        ścieżek i poleceń, dwa testy, które wspominają te pliki (56 testów zielonych), oraz próbne
+        scalenie z PR #1723 w obu kolejnościach.
+      </li>
     </ul>
   </body>
 </html>

@@ -26,7 +26,7 @@ Strummy is a student-management system for guitar teachers: profiles, lessons, s
 | **Teaches**          | Teacher teaches Student iff an active `teacher_student_links` row exists between them (`teacher_students` view, `teacher_teaches_student()` function). The only membership definition.         |
 | **Visible Students** | Students a Profile may see (Admin → all, Teacher → taught, Student → self). RLS enforces it, queries do not; pre-write checks use `teachesStudent` from `lib/access/teacher-student-check.ts`. |
 | **StudentAccess**    | `lib/access/StudentAccess.ts` — `visibleStudentIds()` and `canView(id)` (no production caller today). No `scope(query)`; RLS does that.                                                        |
-| **Repertoire**       | Student × Song rows in `student_repertoire`: created by trigger on first Lesson use, or added by a teacher or by the student (RPC). Not "song list", not `lesson_songs`.                       |
+| **Repertoire**       | Student × Song rows in `student_repertoire`: created by trigger on first Lesson use or practice log, or added by a teacher or by the student (RPC). Not "song list", not `lesson_songs`.       |
 | **Progress Status**  | Enum `song_progress_status`: `to_learn → started → remembered → with_author → mastered`. Not "level"/"difficulty"; never duplicate as string literals.                                         |
 | **Song Progress**    | Two write paths only: via Lesson (`lesson_songs.status`, trigger advances forward-only) and direct override (`updateRepertoireEntryAction`, may regress). No third path.                       |
 | **Progress History** | Append-only `song_status_history`, written by trigger only. App code reads, never writes.                                                                                                      |
@@ -96,7 +96,7 @@ Lines exclude blanks and comments; tests are exempt. `eslint.config.mjs` holds t
 
 - Every change = a file in `supabase/migrations/YYYYMMDDHHMMSS_short_description.sql`, idempotent (`create table if not exists`, `add column if not exists`, `create or replace function`, `drop policy/trigger if exists` before `create`).
 - RLS on every table. Helpers: `public.is_admin()`, `public.is_teacher()`, `public.current_profile_id()`, trigger `public.set_updated_at()` — pattern: `supabase/migrations/20260718090500_assignments.sql`.
-- The DB is the security boundary (ADR-0001). A student changes a row that a teacher owns or shares only through a `SECURITY DEFINER` RPC (assignments, repertoire membership, theory progress and questions); direct write policies exist only for a student's own rows (for example practice sessions, song requests, quiz state, notes on a repertoire entry, profile fields).
+- The DB is the security boundary (ADR-0001). A student changes a row that a teacher owns or shares only through a `SECURITY DEFINER` function — an RPC (assignments, repertoire membership, theory progress and questions) or a trigger (logging practice creates or updates the song's repertoire row); direct write policies exist only for a student's own rows (for example practice sessions, song requests, quiz state, notes on a repertoire entry, profile fields).
 - After a migration: apply to **dev**, then `npm run db:types` and commit the regenerated `database.types.ts`; `npm run db:types:check` gates drift in CI.
 
 | Stack                | Host (LAN)            | API port  | Postgres | Use                                                                                                          |
@@ -112,14 +112,14 @@ Apply on dev: `docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d
 
 Most tests are Jest unit tests beside their subject; Playwright covers critical flows and permissions only. TDD: failing test → implement → refactor. Code that touches data is tested against the real dev database (RLS harness, two teachers, cleanup by id); fakes are only for external services, the clock and randomness. Never mock anything in E2E. Rules: `docs/BACKEND_STANDARDS.md`.
 
-| Layer              | Command                                                           | Notes                                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit               | `npm test`                                                        | colocated `*.test.ts(x)`; Supabase client stubbed                                                                                              |
-| Integration        | `npm run test:integration`                                        | `jest.config.integration.ts` (client still stubbed); helpers in `lib/testing/integration-helpers.ts`                                           |
-| Unit + integration | `npm run test:all`                                                |                                                                                                                                                |
-| RLS                | `npm run test:rls`                                                | the only Jest suites hitting a real DB (dev stack)                                                                                             |
-| Core flows         | `npm run test:flows`                                              | `tests/flows`, Desktop Chrome — runs on every PR into `dev`, `test` or `main`                                                                  |
-| E2E, one spec      | `npx playwright test tests/e2e/<spec> --project="Desktop Chrome"` | never bare: that is every spec on ten projects. CI runs the whole suite on Desktop Chrome when a PR touches risky paths or has the `e2e` label |
+| Layer              | Command                                                           | Notes                                                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit               | `npm test`                                                        | colocated `*.test.ts(x)`; Supabase client stubbed                                                                                                                                     |
+| Integration        | `npm run test:integration`                                        | `jest.config.integration.ts` (client still stubbed); helpers in `lib/testing/integration-helpers.ts`                                                                                  |
+| Unit + integration | `npm run test:all`                                                |                                                                                                                                                                                       |
+| RLS                | `npm run test:rls`                                                | the only Jest suites hitting a real DB (dev stack)                                                                                                                                    |
+| Core flows         | `npm run test:flows`                                              | `tests/flows`, Desktop Chrome — runs on every PR into `dev`, `test` or `main`                                                                                                         |
+| E2E, one spec      | `npx playwright test tests/e2e/<spec> --project="Desktop Chrome"` | never bare: that is every spec on ten projects. CI runs the suite on Desktop Chrome (no `@ai` specs, stops at the first failure) when a PR touches risky paths or has the `e2e` label |
 
 Every run with the default Playwright config ends in a teardown that deletes rows by pattern in the database `.env.local` points at: run it against the dev stack only, and stop if it prints `using REMOTE configuration`.
 
@@ -138,11 +138,11 @@ npm run test:all            # unit + integration
 npm run test:rls            # RLS suites against dev DB
 npm run test:flows          # core Playwright flows
 npx playwright test tests/e2e/<spec> --project="Desktop Chrome"   # one E2E spec; never bare
-npm run check:structure     # structural drift (C1 and duplicate migration timestamps hard-fail); --strict in CI
+npm run check:structure     # structural drift (a file shadowing a directory's index.ts and duplicate migration timestamps hard-fail); --strict in CI
 npm run check:gates         # backend and UI ratchets (CI)
 npm run db:types            # regenerate database.types.ts from dev schema
 npm run db:types:check      # fail if committed types are stale
-npm run db:inspect          # row counts of the REMOTE database in .env.local, not the dev stack; users|profiles|roles|all print personal data
+npm run db:inspect          # row counts of the REMOTE database in .env.local, not the dev stack; users|profiles|roles|auth|all print personal data
 npm run seed                # WIPES the Mac local stack (refuses on uwh); dev data: scripts/database/seeding/dev/
 ```
 
@@ -167,7 +167,7 @@ npm run seed                # WIPES the Mac local stack (refuses on uwh); dev da
 | `proxy.ts`                   | Next.js 16 request proxy (the former `middleware.ts`)                                                  |
 | `tests/flows/`, `tests/e2e/` | Playwright                                                                                             |
 | `scripts/ci/`                | `check-structure.sh`, `check-lint-baseline.mjs`, `check-gates.mjs`, `gates/`, the baselines            |
-| `.husky/pre-commit`          | `npx lint-staged`: ESLint, Prettier and related Jest tests on staged files                             |
+| `.husky/pre-commit`          | `lint-staged`: `.ts`/`.tsx` get ESLint, Prettier, related Jest tests; js/json/md/css/yaml get Prettier |
 | `docs/manual-tests/`         | Per-change HTML test reports                                                                           |
 | `docs/runbooks/`             | Ops runbooks (Supabase restart, cutovers, CI cost)                                                     |
 | `docs/app-blueprint/`        | Domain docs, `90-roadmap.md`, `adr/`, `reference/`                                                     |
