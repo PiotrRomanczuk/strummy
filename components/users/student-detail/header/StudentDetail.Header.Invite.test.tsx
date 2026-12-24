@@ -53,7 +53,8 @@ const show = (overrides: Partial<StudentProfile> = {}, isAnonymized = false) =>
       isAnonymized={isAnonymized}
     />
   );
-const resend = () => screen.queryByRole('button', { name: 'Resend invite →' });
+// The end of the name: on a phone the button carries a short label as well.
+const resend = () => screen.queryByRole('button', { name: /Resend invite →$/ });
 
 // Keyboard and plain clicks: see StudentDetail.Header.test.tsx.
 const openMenu = async () => {
