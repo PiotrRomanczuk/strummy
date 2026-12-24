@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import type { Song } from '@/components/songs/types';
 import { getSongsLearnerSummaries } from '@/lib/services/song-detail-queries';
 import type { SongsListFilters, SongsListResult } from '@/lib/services/songs-list-queries';
 
@@ -18,13 +17,7 @@ import { buildHref } from './songs-list.helpers';
 import { SONGS_TEMPLATE } from './songs-row.styles';
 import { WantToLearnButton } from './WantToLearnButton';
 
-type Props = {
-  songs: Song[];
-  total: number;
-  page: number;
-  totalPages: number;
-  breakdown: SongsListResult['breakdown'];
-  categories: SongsListResult['categories'];
+type Props = SongsListResult & {
   canCreate: boolean;
   filters: SongsListFilters;
   /** Student viewers get a per-row "want to learn" control. */
@@ -40,6 +33,7 @@ export const SongsList = async ({
   totalPages,
   breakdown,
   categories,
+  allCategoriesTotal,
   canCreate,
   filters,
   canPickToLearn = false,
@@ -68,7 +62,11 @@ export const SongsList = async ({
       <div className="min-w-0">
         {/* A student's desktop list is one plain card; the genre tabs stay on phones. */}
         <div className={canPickToLearn ? 'min-[861px]:hidden' : undefined}>
-          <SongsListCategoryTabs categories={categories} total={total} filters={filters} />
+          <SongsListCategoryTabs
+            categories={categories}
+            total={allCategoriesTotal}
+            filters={filters}
+          />
         </div>
         <DataList
           hideHeader={canPickToLearn}

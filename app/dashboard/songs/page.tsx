@@ -3,6 +3,7 @@ import '@/app/design-tokens.css';
 import { redirect } from 'next/navigation';
 
 import { SongsList } from '@/components/songs/SongsList';
+import { KEYS } from '@/components/songs/songs-list.helpers';
 import { UUIDPattern } from '@/schemas/CommonSchema';
 import { SONG_LEVELS } from '@/components/shared/level-label.helpers';
 import { isMainTechnique, type TechniqueKey } from '@/lib/music-theory/song-techniques';
@@ -46,6 +47,12 @@ const parseSort = (value: string | string[] | undefined): SongsListSort => {
   return raw && SORTS.has(raw as SongsListSort) ? (raw as SongsListSort) : 'newest';
 };
 
+/** A key the database does not know is an error there, so it stops here like any other bad value. */
+const parseKey = (value: string | string[] | undefined): string | undefined => {
+  const raw = pickString(value)?.trim();
+  return KEYS.find((key) => key === raw);
+};
+
 const parseTechnique = (value: string | string[] | undefined): TechniqueKey | undefined => {
   const raw = pickString(value);
   return raw && isMainTechnique(raw) ? raw : undefined;
@@ -70,7 +77,7 @@ export default async function SongsPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   const filters: SongsListFilters = {
     level: parseLevel(params.level),
-    key: pickString(params.key)?.trim() || undefined,
+    key: parseKey(params.key),
     author: pickString(params.author)?.trim() || undefined,
     category: pickString(params.category)?.trim() || undefined,
     technique: parseTechnique(params.technique),
@@ -84,11 +91,7 @@ export default async function SongsPage({ searchParams }: { searchParams: Search
   const selected = pickString(params.selected)?.trim();
   if (selected && UUIDPattern.safeParse(selected).success) redirect(`/dashboard/songs/${selected}`);
 
-  const { songs, total, page, totalPages, breakdown, categories } = await getSongsForList(
-    user,
-    { isAdmin, isTeacher, isStudent },
-    filters
-  );
+  const result = await getSongsForList(user, { isAdmin, isTeacher, isStudent }, filters);
 
   // One query for the whole page rather than one per row; skipped entirely for
   // staff, who get no per-row pick control.
@@ -97,12 +100,7 @@ export default async function SongsPage({ searchParams }: { searchParams: Search
   return (
     <div className={themeFontClass}>
       <SongsList
-        songs={songs}
-        total={total}
-        page={page}
-        totalPages={totalPages}
-        breakdown={breakdown}
-        categories={categories}
+        {...result}
         canCreate={isTeacher || isAdmin}
         filters={filters}
         canPickToLearn={isStudent}

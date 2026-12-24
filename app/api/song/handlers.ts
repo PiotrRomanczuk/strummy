@@ -55,9 +55,10 @@ function validateSortField(sortBy?: string): string {
 }
 
 /**
- * Apply filters to Supabase query
+ * The list's filters on a `songs` query. The counts beside the list go through here too, so a number on a chip or a
+ * tab always means the songs it opens.
  */
-function applyFilters(
+export function applySongFilters(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   query: any,
   params: {
@@ -72,7 +73,8 @@ function applyFilters(
   let result = query;
   if (params.level) result = result.eq('level', params.level);
   if (params.key) result = result.eq('key', params.key);
-  if (params.author) result = result.eq('author', params.author);
+  const author = containsFilter(['author'], params.author);
+  if (author) result = result.or(author);
   if (params.category) result = result.eq('category', params.category);
   const search = containsFilter(['title'], params.search);
   if (search) result = result.or(search);
@@ -114,7 +116,7 @@ export async function getSongsHandler(
 
   if (opts.publishedOnly) dbQuery = dbQuery.eq('is_draft', false);
 
-  dbQuery = applyFilters(dbQuery, { level, key, author, search, category, ids });
+  dbQuery = applySongFilters(dbQuery, { level, key, author, search, category, ids });
   dbQuery = applySortAndPagination(dbQuery, validatedSortBy, sortOrder, page, limit);
 
   const { data: songs, error, count } = await dbQuery;
