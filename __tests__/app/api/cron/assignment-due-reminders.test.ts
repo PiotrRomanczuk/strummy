@@ -43,6 +43,11 @@ jest.mock('@/lib/services/notification-service', () => ({
   queueNotification: jest.fn(),
 }));
 
+// Which pairs have ended: ended-collaboration-notices.rls.test.ts, on the real database.
+jest.mock('@/lib/access/ended-collaboration', () => ({
+  withoutEndedPairs: jest.fn(async (_client: unknown, rows: unknown[]) => rows),
+}));
+
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 

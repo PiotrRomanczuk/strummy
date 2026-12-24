@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -45,13 +46,14 @@ export async function GET(request: Request) {
     const now = new Date();
     const windowStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-    const { data: assignments, error } = await supabase
+    const { data: found, error } = await supabase
       .from('assignments')
       .select(
         `
         id,
         title,
         due_date,
+        teacher_id,
         student_id,
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name)
       `
@@ -72,7 +74,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!assignments || assignments.length === 0) {
+    const assignments = await withoutEndedPairs(supabase, found);
+    if (assignments.length === 0) {
       logCronComplete('assignment-overdue-check', Date.now() - startTime, {
         assignments_found: 0,
       });

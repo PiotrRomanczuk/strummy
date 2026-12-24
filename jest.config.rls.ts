@@ -67,6 +67,7 @@ const config: Config = {
     'app/actions/billing-purchases.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
+    'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
@@ -93,6 +94,12 @@ const config: Config = {
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    // Uncovered: the log line for a failed notice.
+    './lib/services/assignment-completion-notifier.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 90,
+    },
     './app/actions/assignment-status.ts': {
       branches: 90,
       functions: 100,
