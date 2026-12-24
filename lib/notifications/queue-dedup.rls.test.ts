@@ -70,6 +70,21 @@ describeIfRls('repeated notifications', () => {
   let student: SeededUser;
   let other: SeededUser;
 
+  /**
+   * What a notification is about. A reminder goes out only while its lesson or
+   * homework is open, so those get a real one; the rest only need an id.
+   */
+  async function subjectOf(type: NotificationType) {
+    const pair = { teacher_id: fx.teacherA.id, student_id: student.id };
+    if (type === 'lesson_reminder_24h') {
+      return seedRow(db, 'lessons', { ...pair, scheduled_at: monday.scheduledAt });
+    }
+    if (type === 'assignment_due_reminder' || type === 'assignment_overdue_alert') {
+      return seedRow(db, 'assignments', { ...pair, title: 'RLS dedup', due_date: due11.dueOn });
+    }
+    return randomUUID();
+  }
+
   /** Queues one notification, runs the queue for it and says how its row ended. */
   async function deliver(type: NotificationType, data: Data, entity: string, to = student) {
     const id = await seedRow(db, 'notification_queue', {
@@ -133,14 +148,14 @@ describeIfRls('repeated notifications', () => {
     });
 
     it.each(REPEATS)('%s', async (_what, type, first, second, told) => {
-      const entity = randomUUID();
+      const entity = await subjectOf(type);
       expect(await deliver(type, first, entity)).toBe('sent');
       expect(await deliver(type, second, entity)).toBe(told === 1 ? 'cancelled' : 'sent');
       expect(await received(entity)).toBe(told);
     });
 
     it('another notification about the same lesson is news', async () => {
-      const entity = randomUUID();
+      const entity = await subjectOf('lesson_reminder_24h');
       expect(await deliver('lesson_reminder_24h', monday, entity)).toBe('sent');
       expect(await deliver('lesson_recap', monday, entity)).toBe('sent');
     });

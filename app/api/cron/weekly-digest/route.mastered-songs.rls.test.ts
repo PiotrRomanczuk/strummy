@@ -21,7 +21,9 @@ import { GET } from './route';
 
 // The job runs for every student of the stack: only the call is read here, so no
 // digest is queued for anyone.
-jest.mock('@/lib/services/notification-service', () => ({ queueNotification: jest.fn() }));
+jest.mock('@/lib/services/notification-service', () => ({
+  queueNotification: jest.fn(async () => ({ success: true })),
+}));
 
 const TYPE = 'weekly_progress_digest';
 
