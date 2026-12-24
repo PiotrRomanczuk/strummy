@@ -22,6 +22,8 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 
 const mockInsertSingle = jest.fn();
 const mockUpdateSingle = jest.fn();
+/** The stored checklist `updateAssignmentAction` reads before it saves an edited one. */
+const mockStoredChecklist = jest.fn();
 const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
 /** `teacher_teaches_student` on the caller's client. */
@@ -36,6 +38,9 @@ jest.mock('@/lib/supabase/server', () => ({
           mockInsert(payload);
           return { select: () => ({ single: () => mockInsertSingle() }) };
         },
+        select: () => ({
+          eq: () => ({ is: () => ({ maybeSingle: () => mockStoredChecklist() }) }),
+        }),
         update: (payload: unknown) => {
           mockUpdate(payload);
           return {
@@ -292,6 +297,7 @@ describe('updateAssignmentAction', () => {
     jest.clearAllMocks();
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     mockUpdateSingle.mockResolvedValue({ data: { id: ASSIGNMENT_ID }, error: null });
+    mockStoredChecklist.mockResolvedValue({ data: { checklist: [] }, error: null });
   });
 
   it('blocks demo/test accounts', async () => {
@@ -348,6 +354,47 @@ describe('updateAssignmentAction', () => {
         checklist: [{ id: 'a', text: 'Bar 1', done: true }],
       })
     );
+  });
+
+  it('stores the ticks the database holds, not the ones the form loaded', async () => {
+    mockStoredChecklist.mockResolvedValue({
+      data: { checklist: [{ id: 'a', text: 'Old text', done: true }] },
+      error: null,
+    });
+    await updateAssignmentAction(ASSIGNMENT_ID, {
+      ...validValues,
+      checklist: [
+        { id: 'b', text: 'New step', done: false },
+        { id: 'a', text: 'Bar 1', done: false },
+      ],
+    });
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checklist: [
+          { id: 'b', text: 'New step', done: false },
+          { id: 'a', text: 'Bar 1', done: true },
+        ],
+      })
+    );
+  });
+
+  it('saves the submitted list when the stored one is not a readable checklist', async () => {
+    mockStoredChecklist.mockResolvedValue({ data: { checklist: 'broken' }, error: null });
+    const checklist = [{ id: 'a', text: 'Bar 1', done: true }];
+    await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist });
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ checklist }));
+  });
+
+  it.each([
+    ['fails', { data: null, error: { code: '57014', message: 'timeout' } }, 'failed'],
+    ['finds no such homework', { data: null, error: null }, 'not_found'],
+  ])('writes nothing when reading the stored list %s', async (_what, answer, error) => {
+    mockStoredChecklist.mockResolvedValue(answer);
+    const checklist = [{ id: 'a', text: 'Bar 1', done: false }];
+    expect(await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist })).toEqual({
+      error,
+    });
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects a malformed checklist', async () => {

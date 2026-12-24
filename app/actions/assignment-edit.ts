@@ -8,6 +8,7 @@ import type { AssignmentActionError } from '@/lib/services/assignment-action-err
 import {
   AssignmentInputSchema,
   ChecklistSchema,
+  keepStoredTicks,
   type ChecklistItem,
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
@@ -26,6 +27,7 @@ export type AssignmentFormValues = {
   dueDate?: string;
   songId?: string | null;
   lessonId?: string | null;
+  /** On update a step that is already stored keeps its stored tick (see `checklistToSave`). */
   checklist?: ChecklistItem[];
   /** Chord IDs to drill. undefined = untouched, [] = clear the drill (ASG-4). */
   chordDrillChordIds?: string[];
@@ -109,6 +111,34 @@ export async function createAssignmentAction(
   return { assignmentId: data.id as string };
 }
 
+/**
+ * The checklist an edit stores: the submitted steps with the ticks the database
+ * holds now. The form cannot tick a step, it only carries the ticks it loaded,
+ * so writing it as sent undid whatever the student ticked in the meantime.
+ */
+async function checklistToSave(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  assignmentId: string,
+  submitted: ChecklistItem[]
+): Promise<{ items: ChecklistItem[] } | { error: AssignmentActionError }> {
+  const edited = ChecklistSchema.safeParse(submitted);
+  if (!edited.success) return { error: 'invalid' };
+
+  const { data, error } = await supabase
+    .from('assignments')
+    .select('checklist')
+    .eq('id', assignmentId)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (error) {
+    log.error('Failed to read the stored checklist', { code: error.code });
+    return { error: 'failed' };
+  }
+  if (!data) return { error: 'not_found' };
+  const stored = ChecklistSchema.safeParse(data.checklist).data ?? [];
+  return { items: keepStoredTicks(edited.data, stored) };
+}
+
 /** Update an assignment's editable fields (teacher/admin only). */
 export async function updateAssignmentAction(
   assignmentId: string,
@@ -125,11 +155,6 @@ export async function updateAssignmentAction(
     lesson_id: values.lessonId || null,
     updated_at: new Date().toISOString(),
   };
-  if (values.checklist !== undefined) {
-    const checklist = ChecklistSchema.safeParse(values.checklist);
-    if (!checklist.success) return { error: 'invalid' };
-    updatePayload.checklist = checklist.data;
-  }
   if (values.chordDrillChordIds !== undefined) {
     updatePayload.chord_drill = toChordDrill(values.chordDrillChordIds);
   }
@@ -141,6 +166,11 @@ export async function updateAssignmentAction(
   }
 
   const supabase = await createClient();
+  if (values.checklist !== undefined) {
+    const checklist = await checklistToSave(supabase, assignmentId, values.checklist);
+    if ('error' in checklist) return checklist;
+    updatePayload.checklist = checklist.items;
+  }
   const { data, error } = await supabase
     .from('assignments')
     .update(updatePayload)
