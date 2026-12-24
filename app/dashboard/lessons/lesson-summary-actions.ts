@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { generateLessonSummary, saveLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
+import { generateLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
+import { saveLessonDraft } from '@/lib/services/lesson-summary-draft';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
 
 /**
@@ -43,7 +44,7 @@ export async function saveLessonSummaryAction(lessonId: string, text: string): P
   if (!access.ok) return { success: false, error: access.error };
   const parsed = textSchema.safeParse(text);
   if (!parsed.success) return { success: false, error: 'Empty or too long' };
-  await saveLessonSummary(access.supabase, lessonId, parsed.data);
+  await saveLessonDraft(access.supabase, lessonId, parsed.data);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return { success: true, summary: parsed.data };
 }

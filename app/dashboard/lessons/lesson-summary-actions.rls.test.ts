@@ -11,6 +11,7 @@
 import { generateTextOutput } from '@/lib/ai/providers/text-output';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import transporter from '@/lib/email/smtp-client';
+import { getLessonDetail } from '@/lib/services/lesson-detail-queries';
 import {
   actAs,
   actAsAnonymous,
@@ -59,6 +60,7 @@ describeIfRls('post-lesson message actions on the real database', () => {
       scheduled_at: '2030-05-20T16:00:00.000Z',
       ...values,
     });
+  /** What the student was sent, and when. */
   const lessonRow = async () => {
     const { data, error } = await fx.service
       .from('lessons')
@@ -68,6 +70,17 @@ describeIfRls('post-lesson message actions on the real database', () => {
     if (error) throw new Error(`lesson read failed: ${error.message}`);
     return data;
   };
+  /** The teacher's unsent text, or null. */
+  const draft = async (): Promise<string | null> => {
+    const { data, error } = await fx.service
+      .from('lesson_summary_drafts')
+      .select('body')
+      .eq('lesson_id', lessonId)
+      .maybeSingle();
+    if (error) throw new Error(`draft read failed: ${error.message}`);
+    return data?.body ?? null;
+  };
+  const NOTHING_SENT = { summary: null, summary_sent_at: null };
   /** Rows of a notification table about the lesson of this test. */
   const about = async (table: string, columns: string) => {
     const { data, error } = await fx.service.from(table).select(columns).eq('entity_id', lessonId);
@@ -131,6 +144,7 @@ describeIfRls('post-lesson message actions on the real database', () => {
       expect(mail.html).toContain(MESSAGE);
       expect(mail.html).toContain(`/dashboard/lessons/${lessonId}`);
       expect(await lessonRow()).toEqual({ summary: MESSAGE, summary_sent_at: expect.any(String) });
+      expect(await draft()).toBeNull();
       expect(await about('in_app_notifications', 'profile_id, body, action_url')).toEqual([
         {
           profile_id: fx.studentA1.id,
@@ -230,7 +244,8 @@ describeIfRls('post-lesson message actions on the real database', () => {
         expect(sendMail).not.toHaveBeenCalled();
         expect(await about('in_app_notifications', 'id')).toEqual([]);
         expect(await about('notification_log', 'status')).toEqual([{ status: 'skipped' }]);
-        expect(await lessonRow()).toEqual({ summary: MESSAGE, summary_sent_at: null });
+        expect(await lessonRow()).toEqual(NOTHING_SENT);
+        expect(await draft()).toBe(MESSAGE);
       } finally {
         await recapPreference(true);
       }
@@ -246,7 +261,8 @@ describeIfRls('post-lesson message actions on the real database', () => {
         success: true,
         summary: kept,
       });
-      expect(await lessonRow()).toEqual({ summary: kept, summary_sent_at: null });
+      expect(await draft()).toBe(kept);
+      expect(await lessonRow()).toEqual(NOTHING_SENT);
       expect(sendMail).not.toHaveBeenCalled();
       expect(await about('in_app_notifications', 'id')).toEqual([]);
     });
@@ -256,12 +272,30 @@ describeIfRls('post-lesson message actions on the real database', () => {
       ['a message of spaces', ' \n\t '],
       ['a message one character too long', 'a'.repeat(4001)],
     ])('refuses %s, saved or sent, and keeps the old one', async (_what, text) => {
-      await updateRow(fx.service, 'lessons', lessonId, { summary: 'Poprzednia' });
+      await saveLessonSummaryAction(lessonId, 'Poprzednia');
       const refusal = { success: false, error: 'Empty or too long' };
       await expect(saveLessonSummaryAction(lessonId, text)).resolves.toEqual(refusal);
       await expect(sendLessonSummaryAction(lessonId, text)).resolves.toEqual(refusal);
-      expect(await lessonRow()).toEqual({ summary: 'Poprzednia', summary_sent_at: null });
+      expect(await draft()).toBe('Poprzednia');
       expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('leaves what the student was sent as it is, until the new text is sent too', async () => {
+      await sendLessonSummaryAction(lessonId, 'Wysłana wersja');
+      const sent = await lessonRow();
+
+      await saveLessonSummaryAction(lessonId, 'Nowy szkic');
+      expect(await lessonRow()).toEqual(sent);
+      const forTeacher = await getLessonDetail(lessonId);
+      expect(forTeacher).toMatchObject({ summary: 'Nowy szkic', isSummaryDraft: true });
+      await actAs(fx.studentA1);
+      const forStudent = await getLessonDetail(lessonId);
+      expect(forStudent).toMatchObject({ summary: 'Wysłana wersja', isSummaryDraft: false });
+      await actAs(fx.teacherA);
+
+      await sendLessonSummaryAction(lessonId, 'Nowy szkic');
+      expect((await lessonRow()).summary).toBe('Nowy szkic');
+      expect(await draft()).toBeNull();
     });
   });
 
@@ -299,7 +333,8 @@ describeIfRls('post-lesson message actions on the real database', () => {
         'homework: brak pracy domowej',
         'next_lesson: 10 czerwca',
       ]);
-      expect(await lessonRow()).toEqual({ summary: MESSAGE, summary_sent_at: null });
+      expect(await draft()).toBe(MESSAGE);
+      expect(await lessonRow()).toEqual(NOTHING_SENT);
       expect(sendMail).not.toHaveBeenCalled();
       const { data: log } = await fx.service
         .from('ai_generations')
@@ -316,7 +351,7 @@ describeIfRls('post-lesson message actions on the real database', () => {
 
       const text = 'Cześć Żaneta,\nkrótko po lekcji z 20 maja.\n\nBarre na F.';
       expect(result).toMatchObject({ success: true, isTemplate: true });
-      expect((await lessonRow()).summary).toContain(text);
+      expect(await draft()).toContain(text);
     });
 
     it('refuses a lesson with neither songs nor notes, without asking the model', async () => {
@@ -325,7 +360,7 @@ describeIfRls('post-lesson message actions on the real database', () => {
         error: 'The lesson has no songs or notes to summarise yet',
       });
       expect(askModel).not.toHaveBeenCalled();
-      expect(await lessonRow()).toEqual({ summary: null, summary_sent_at: null });
+      expect(await draft()).toBeNull();
     });
   });
 
@@ -351,6 +386,7 @@ describeIfRls('post-lesson message actions on the real database', () => {
         await signIn();
         await expect(act()).resolves.toEqual({ success: false, error });
         expect(await lessonRow()).toEqual({ summary: 'Poprzednia', summary_sent_at: null });
+        expect(await draft()).toBeNull();
         expect(askModel).not.toHaveBeenCalled();
         expect(sendMail).not.toHaveBeenCalled();
       });

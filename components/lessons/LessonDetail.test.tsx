@@ -360,6 +360,22 @@ describe('LessonDetail — lesson summary card', () => {
     expect(screen.queryByText(/Szkic AI/)).not.toBeInTheDocument();
   });
 
+  it('hides a new draft from the student also after an earlier text was sent', async () => {
+    await renderServerTree(
+      <LessonDetail
+        lesson={makeLesson({
+          status: 'completed',
+          summary: 'Nowy szkic',
+          summarySentAt: '2026-12-06T10:00:00Z',
+          isSummaryDraft: true,
+        })}
+        canEdit={false}
+      />
+    );
+    expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nowy szkic/)).not.toBeInTheDocument();
+  });
+
   it('shows the student nothing while there is no summary', async () => {
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'completed' })} canEdit={false} />
