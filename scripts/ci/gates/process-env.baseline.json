@@ -16,7 +16,7 @@
     "app/api/song/route.ts",
     "app/api/spotify/authorize/route.ts",
     "app/api/spotify/callback/route.ts",
-    "app/api/users/route.ts",
+    "app/api/users/shadow-invite-email.ts",
     "app/api/webhooks/calcom/route.ts",
     "app/api/webhooks/google-calendar/route.ts",
     "app/auth/actions.ts",
@@ -26,7 +26,6 @@
     "components/dashboard/topbar/Topbar.tsx",
     "components/debug/DatabaseStatus.tsx",
     "components/providers/PostHogProvider.tsx",
-    "components/settings/Settings.AvatarUpload.tsx",
     "components/shared/RouteError.tsx",
     "components/songs/form/fields/SongForm.CoverUpload.tsx",
     "hooks/useDatabaseStatus.helpers.ts",
@@ -72,6 +71,7 @@
     "lib/services/webhook-renewal.ts",
     "lib/site.ts",
     "lib/spotify-user.ts",
-    "lib/spotify.ts"
+    "lib/spotify.ts",
+    "lib/storage/avatar-upload-flag.ts"
   ]
 }

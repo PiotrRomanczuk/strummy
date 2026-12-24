@@ -1,9 +1,8 @@
 {
-  "count": 32,
+  "count": 31,
   "items": [
-    "app/api/song/__tests__/route-apikey.unit.test.ts#1",
+    "app/api/song/route.apikey.unit.test.ts#1",
     "bruno/strummy/environments/local.bru#1",
-    "lib/middleware.test.ts#1",
     "lib/supabase/useDbConnection.test.ts#1",
     "mcp/strummy-server/.env.example#1",
     "next.config.ts#1",
