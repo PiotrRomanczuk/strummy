@@ -40,6 +40,27 @@ describe('LessonSongStepper', () => {
     expect(stage('Rozpoczęty')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // The phone and the desktop layout are both mounted, and an approved lesson draft writes stages.
+  it('follows a stage that was changed elsewhere when the page brings it', () => {
+    const { rerender } = renderStepper({ initialStatus: 'started' });
+    const props = { lessonId: 'lesson-1', songId: 'song-1', readOnly: false };
+
+    rerender(<LessonSongStepper {...props} initialStatus="mastered" />);
+    expect(stage('Opanowany')).toHaveAttribute('aria-pressed', 'true');
+    expect(stage('Rozpoczęty')).toHaveAttribute('aria-pressed', 'false');
+
+    // The same page again is not a change: what the teacher just chose stays.
+    updateLessonSongStatusMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(stage('Zapamiętany'));
+    rerender(<LessonSongStepper {...props} initialStatus="mastered" />);
+    expect(stage('Zapamiętany')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows "slow tempo", a stage only a lesson has, as started', () => {
+    renderStepper({ initialStatus: 'slow_tempo', readOnly: true });
+    expect(screen.getByText('Rozpoczęty')).toBeInTheDocument();
+  });
+
   it('moves to the clicked stage at once and saves it', async () => {
     let resolveSave: (value: unknown) => void = () => {};
     updateLessonSongStatusMock.mockReturnValue(new Promise((r) => (resolveSave = r)));

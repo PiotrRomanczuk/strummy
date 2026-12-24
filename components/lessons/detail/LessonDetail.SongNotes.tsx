@@ -5,10 +5,11 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
-import { STAGE_LABEL_KEYS, type StageKey } from '@/components/songs/SongPrimitives';
+import { stageLabelKey } from '@/components/songs/SongPrimitives';
 import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { cn } from '@/lib/utils';
 import { lessonMono, lessonMonoLabelClass, lessonTextareaClass } from './lesson-detail.styles';
+import { toStage } from './useSongStage';
 
 const isFailure = (result: unknown): boolean =>
   typeof result === 'object' && result !== null && 'error' in result;
@@ -58,9 +59,12 @@ export const LessonSongNotes = ({
 
   const stageName = (status: string | null) => {
     if (!status) return '—';
-    const key = STAGE_LABEL_KEYS[status as StageKey];
-    return key ? tSongs(key) : status;
+    const stage = toStage(status);
+    return stage ? tSongs(stageLabelKey(stage)) : status;
   };
+
+  // A reader with nothing to read gets no control: "Add note" opened an empty field they cannot fill.
+  if (!canEdit && !note && history.length === 0) return null;
 
   return (
     <div className="w-full">
@@ -83,19 +87,21 @@ export const LessonSongNotes = ({
       )}
       {isOpen && (
         <div className="mt-3 flex flex-col gap-3">
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onBlur={(e) => save(e.target.value)}
-            readOnly={!canEdit}
-            aria-label={t('songNotesPlaceholder')}
-            placeholder={t('songNotesPlaceholder')}
-            className={cn(
-              lessonTextareaClass,
-              'min-h-[72px] px-3 py-2.5',
-              isPending && 'opacity-60'
-            )}
-          />
+          {(canEdit || note) && (
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onBlur={(e) => save(e.target.value)}
+              readOnly={!canEdit}
+              aria-label={t('songNotesPlaceholder')}
+              placeholder={t('songNotesPlaceholder')}
+              className={cn(
+                lessonTextareaClass,
+                'min-h-[72px] px-3 py-2.5',
+                isPending && 'opacity-60'
+              )}
+            />
+          )}
           {history.length > 0 && (
             <div>
               <div className={cn(lessonMonoLabelClass, 'mb-1.5')}>{t('songHistoryLabel')}</div>

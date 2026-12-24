@@ -40,6 +40,8 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
   const [sent, setSent] = useState(sentAt);
   const [error, setError] = useState<string | null>(null);
   const [isTemplate, setIsTemplate] = useState(false);
+  // Emptying the field is how a teacher starts over: it must not take the field away.
+  const [isEdited, setIsEdited] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   if (!canEdit) {
@@ -77,12 +79,15 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
       />
       <DesignCardBody>
         <div className="flex flex-col gap-3">
-          {text || isPending ? (
+          {text || isPending || isEdited ? (
             <textarea
               aria-label={t('summaryTitle')}
               className={`${DRAFT_FIELD} min-h-[140px] font-[family-name:var(--serif)] text-[15px]`}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setIsEdited(true);
+              }}
               disabled={isPending}
             />
           ) : (
