@@ -38,7 +38,7 @@ export async function GET(request: Request, { params }: Params) {
   return withApiAuth(request, async (authed) => {
     const parsed = parseId((await params).id, 'Lesson');
     if (!parsed.ok) return parsed.response;
-    const access = await managedLessonClient(parsed.id, authed);
+    const access = await managedLessonClient(parsed.id, authed, { isReadOnly: true });
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     try {
       const message = await loadLessonMessage(access.supabase, parsed.id);

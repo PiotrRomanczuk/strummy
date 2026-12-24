@@ -3,7 +3,11 @@ import { z } from 'zod';
 
 import { parseId } from '@/lib/api/validate-id';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { guardDemoAI, isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import {
+  guardDemoAI,
+  isDemoMutationBlocked,
+  TEST_ACCOUNT_MUTATION_ERROR,
+} from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
 import { generateLessonDraft } from '@/lib/services/lesson-transcript-draft';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
@@ -33,7 +37,7 @@ export async function GET(request: Request, { params }: Params) {
   return withApiAuth(request, { allowApiKey: true }, async (authed) => {
     const parsed = parseId((await params).id, 'Lesson');
     if (!parsed.ok) return parsed.response;
-    const access = await managedLessonClient(parsed.id, authed);
+    const access = await managedLessonClient(parsed.id, authed, { isReadOnly: true });
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
     const { data } = await access.supabase

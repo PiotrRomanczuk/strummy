@@ -26,6 +26,7 @@
     "lib/services/billing/student-billing-queries.ts": "Queries under real sessions: lib/services/billing/__tests__/billing-queries.rls.test.ts (100% lines); locked in jest.config.rls.ts",
     "lib/services/billing/teacher-finance-queries.ts": "Covered by teacher-finance-queries.rls.test.ts (real dev stack, two teachers); no unit test, a Supabase stub would only echo the filters.",
     "lib/services/lesson-brief-queries.ts": "Read queries behind the pre-lesson brief, on the service role; tested on the real database in lib/services/lesson-brief.rls.test.ts (100% lines on a stack built from the branch's migrations, 2026-12-24), locked in jest.config.rls.ts. No Supabase stub for a query module.",
+    "lib/services/lesson-transcript-draft-access.ts": "Decides who gets the service-role client; tested through the real routes and actions in lib/testing/rls/lesson-draft-writes.rls.test.ts (100% lines), locked in jest.config.rls.ts.",
     "lib/services/practice-history.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (100% lines there, #2897); no Supabase mock for a query module.",
     "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
     "lib/services/auth-account-queries.ts": "Reads the sign-in account through the auth admin API after an admin-only check: lib/services/auth-account-queries.rls.test.ts on the real dev database (95.9% lines, 2026-12-22); locked in jest.config.rls.ts",
