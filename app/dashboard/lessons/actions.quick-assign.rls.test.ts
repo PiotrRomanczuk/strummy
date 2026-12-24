@@ -104,10 +104,17 @@ describeIfRls('quickAssignSongFromLesson on the real database', () => {
     });
     const { data: queued } = await fx.service
       .from('notification_queue')
-      .select('notification_type, recipient_profile_id')
+      .select('notification_type, recipient_profile_id, template_data')
       .eq('entity_id', result.assignmentId);
     expect(queued).toEqual([
-      { notification_type: 'assignment_created', recipient_profile_id: fx.studentA1.id },
+      {
+        notification_type: 'assignment_created',
+        recipient_profile_id: fx.studentA1.id,
+        template_data: expect.objectContaining({
+          assignmentTitle: 'Ćwicz: Wonderwall',
+          teacherName: expect.stringContaining('RLS teacher a'),
+        }),
+      },
     ]);
   });
 

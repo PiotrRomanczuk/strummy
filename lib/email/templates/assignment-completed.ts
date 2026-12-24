@@ -1,11 +1,13 @@
 /**
- * Assignment Completed Email Template
+ * Assignment Completed Email Template (to the teacher)
  *
- * Sent when a student completes an assignment.
+ * Sent when a student finishes homework, by marking it complete or by playing
+ * its chord drill to the end.
  */
 
 import {
   generateBaseEmailHtml,
+  getBaseUrl,
   createKicker,
   createSectionHeading,
   createGreeting,
@@ -13,44 +15,74 @@ import {
   createCardSection,
   createDetailRow,
   createStatusBadge,
+  escapeHtml,
 } from './base-template';
+import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
+import { formatMediumDate } from '@/lib/email/recipient-dates';
 
 interface AssignmentCompletedData {
-  studentName: string;
-  assignmentTitle: string;
-  completedDate: string;
   teacherName: string;
+  studentName?: string;
+  assignmentTitle: string;
+  /** `YYYY-MM-DD`, written in the reader's language; any other text is shown as it is. */
+  completedDate: string;
+  assignmentLink?: string;
+  locale?: AppLocale;
 }
 
-export function generateAssignmentCompletedHtml(data: AssignmentCompletedData): string {
-  const { studentName, assignmentTitle, completedDate, teacherName } = data;
+const COPY = {
+  en: {
+    kicker: 'Assignments',
+    heading: 'Assignment completed',
+    someone: 'Your student',
+    body: (student: string) => `<strong>${student}</strong> has completed an assignment.`,
+    assignment: 'Assignment',
+    completed: 'Completed',
+    cta: 'View Assignment',
+  },
+  pl: {
+    kicker: 'Zadania',
+    heading: 'Zadanie wykonane',
+    someone: 'Twój uczeń',
+    body: (student: string) => `<strong>${student}</strong>: zadanie wykonane.`,
+    assignment: 'Zadanie',
+    completed: 'Wykonane',
+    cta: 'Zobacz zadanie',
+  },
+} as const;
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+// Noon UTC is the same day in every time zone the reader may be in.
+const dayText = (value: string, locale: AppLocale): string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? formatMediumDate(new Date(`${value}T12:00:00Z`), locale)
+    : value;
+
+export function generateAssignmentCompletedHtml(data: AssignmentCompletedData): string {
+  const locale = data.locale ?? DEFAULT_LOCALE;
+  const t = COPY[locale];
+  const student = data.studentName || t.someone;
+  const title = data.assignmentTitle;
 
   const bodyContent = `
-    ${createKicker('Assignments')}
-    ${createSectionHeading('Assignment completed')}
-    ${createGreeting(studentName)}
-    ${createParagraph("Great work — you've completed your assignment. Keep up the momentum!")}
+    ${createKicker(t.kicker)}
+    ${createSectionHeading(t.heading)}
+    ${createGreeting(data.teacherName, locale)}
+    ${createParagraph(t.body(escapeHtml(student)))}
 
     ${createCardSection(`
-      ${createDetailRow('Assignment', assignmentTitle)}
-      ${createDetailRow('Completed', completedDate)}
-      ${createDetailRow('Teacher', teacherName)}
+      ${createDetailRow(t.assignment, title)}
+      ${createDetailRow(t.completed, dayText(data.completedDate, locale))}
       <div style="padding-top: 14px;">
-        ${createStatusBadge('Completed', 'success')}
+        ${createStatusBadge(t.completed, 'success')}
       </div>
     `)}
   `;
 
   return generateBaseEmailHtml({
-    subject: `Assignment Completed: ${assignmentTitle}`,
-    preheader: `You completed "${assignmentTitle}" — nice work!`,
+    subject: `${t.heading}: ${title}`,
+    preheader: `${student} · ${title}`,
     bodyContent,
-    footerNote: 'Keep up the great work!',
-    ctaButton: {
-      text: 'View Dashboard',
-      url: `${baseUrl}/dashboard`,
-    },
+    locale,
+    ctaButton: { text: t.cta, url: data.assignmentLink || `${getBaseUrl()}/dashboard/assignments` },
   });
 }

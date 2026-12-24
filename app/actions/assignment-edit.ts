@@ -12,7 +12,11 @@ import {
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 import { getVoicingById } from '@/lib/music-theory/chord-voicings';
-import { notifyAssignmentCreated } from '@/lib/services/assignment-created-notifier';
+import {
+  CREATED_ASSIGNMENT_SELECT,
+  notifyAssignmentCreated,
+  type CreatedAssignment,
+} from '@/lib/services/assignment-created-notifier';
 import { createLogger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
@@ -96,17 +100,18 @@ export async function createAssignmentAction(
   const { data, error } = await supabase
     .from('assignments')
     .insert(parsed.data)
-    .select('id, title, due_date, student_id')
+    .select(CREATED_ASSIGNMENT_SELECT)
     .single();
   if (error || !data) {
     log.error('Failed to insert assignment', { code: error?.code });
     return { error: 'failed' };
   }
 
-  await notifyAssignmentCreated(data.id as string, data.student_id as string, data.title as string);
+  const created = data as unknown as CreatedAssignment;
+  await notifyAssignmentCreated(created);
 
   revalidatePath('/dashboard/assignments');
-  return { assignmentId: data.id as string };
+  return { assignmentId: created.id };
 }
 
 /** Update an assignment's editable fields (teacher/admin only). */

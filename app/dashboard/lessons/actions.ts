@@ -1,6 +1,10 @@
 'use server';
 
-import { notifyAssignmentCreated } from '@/lib/services/assignment-created-notifier';
+import {
+  CREATED_ASSIGNMENT_SELECT,
+  notifyAssignmentCreated,
+  type CreatedAssignment,
+} from '@/lib/services/assignment-created-notifier';
 import { homeworkTitle, nextLessonDueDate } from '@/lib/services/lesson-quick-assign.helpers';
 
 import { createClient } from '@/lib/supabase/server';
@@ -275,7 +279,7 @@ export async function quickAssignSongFromLesson(
       due_date: dueDate,
       status: 'not_started',
     })
-    .select('id')
+    .select(CREATED_ASSIGNMENT_SELECT)
     .single();
 
   if (error) {
@@ -283,9 +287,10 @@ export async function quickAssignSongFromLesson(
     return { error: error.message };
   }
 
-  await notifyAssignmentCreated(data.id, studentId, title);
+  const created = data as unknown as CreatedAssignment;
+  await notifyAssignmentCreated(created);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
-  return { success: true, assignmentId: data.id };
+  return { success: true, assignmentId: created.id };
 }
 
 export async function bulkAssignSongsFromLesson(

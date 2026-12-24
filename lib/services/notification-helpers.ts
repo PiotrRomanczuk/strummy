@@ -86,13 +86,19 @@ export function getNotificationSubject(
         : `Lesson Recap: ${data.lessonTitle || 'Your Recent Lesson'}`,
     lesson_cancelled: () => 'Lesson Cancelled',
     lesson_rescheduled: () => 'Lesson Rescheduled',
-    assignment_created: (data) => `New Assignment: ${data.assignmentTitle}`,
+    assignment_created: (data) =>
+      locale === 'pl'
+        ? `Nowe zadanie: ${data.assignmentTitle}`
+        : `New Assignment: ${data.assignmentTitle}`,
     assignment_due_reminder: (data) =>
       locale === 'pl'
         ? `Zadanie wkrótce mija termin: ${data.assignmentTitle}`
         : `Assignment Due Soon: ${data.assignmentTitle}`,
     assignment_overdue_alert: (data) => `Overdue Assignment: ${data.assignmentTitle}`,
-    assignment_completed: (data) => `Assignment Completed: ${data.assignmentTitle}`,
+    assignment_completed: (data) =>
+      locale === 'pl'
+        ? `Zadanie wykonane: ${data.assignmentTitle}`
+        : `Assignment Completed: ${data.assignmentTitle}`,
     song_mastery_achievement: (data) => `Congratulations! You Mastered "${data.songTitle}"`,
     milestone_reached: (data) => `Milestone Reached: ${data.milestone}`,
     student_welcome: () => (locale === 'pl' ? 'Witaj w Strummy!' : 'Welcome to Strummy!'),
