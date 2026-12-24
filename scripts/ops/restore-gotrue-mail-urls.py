@@ -58,12 +58,17 @@ Verify with:
 Setting API_EXTERNAL_URL alone is NOT enough -- the URLPATHS and
 GOOGLE_REDIRECT_URI values win.
 
-THE ACCOUNT POLICY (--policy, 2026-12-22): password rules and the "Before User
-Created" hook. `supabase/config.toml` in the repo configures the Mac/CI stack
-only, so a deployed stack gets them from here. `--policy` applies ONLY those
-variables, leaving mail, templates and SMTP as they are. The hook needs
+THE ACCOUNT POLICY (--policy, 2026-12-22): closed registration, password rules
+and the "Before User Created" hook. `supabase/config.toml` in the repo configures
+the Mac/CI stack only, so a deployed stack gets them from here. `--policy` applies
+ONLY those variables, leaving mail, templates and SMTP as they are. The hook needs
 migration 20261222210000 in that database first: without the function every
-sign-up and invite fails.
+invite fails.
+
+`--close-signup` applies only the first of them, GOTRUE_DISABLE_SIGNUP. It needs
+no migration, so it also works on a stack that does not have the hook yet.
+GOTRUE_EXTERNAL_EMAIL_ENABLED is not part of this: false there turns off password
+sign-in for everybody.
 
     ./restore-gotrue-mail-urls.py dev --policy --check
     ./restore-gotrue-mail-urls.py dev --policy
@@ -96,11 +101,13 @@ MAIL_FROM_ADDRESS = "piotr@strummy.online"
 MAIL_SENDER_NAME = "Piotr from Strummy"
 
 
-# Account policy, in step with supabase/config.toml: minimum_password_length,
-# password_requirements = "letters_digits" (sets separated by ":") and
-# [auth.hook.before_user_created].
+# Account policy, in step with supabase/config.toml: [auth] enable_signup = false,
+# minimum_password_length, password_requirements = "letters_digits" (sets
+# separated by ":") and [auth.hook.before_user_created].
 HOOK_FUNCTION = "hook_before_user_created"
+CLOSED_SIGNUP = {"GOTRUE_DISABLE_SIGNUP": "true"}
 POLICY = {
+    **CLOSED_SIGNUP,
     "GOTRUE_PASSWORD_MIN_LENGTH": "8",
     "GOTRUE_PASSWORD_REQUIRED_CHARACTERS": (
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
@@ -139,12 +146,18 @@ def main() -> int:
     ap.add_argument(
         "--policy",
         action="store_true",
-        help="apply only the account policy (password rules, Before User Created hook); "
-        "mail URLs, templates and SMTP stay untouched",
+        help="apply only the account policy (closed registration, password rules, Before "
+        "User Created hook); mail URLs, templates and SMTP stay untouched",
+    )
+    ap.add_argument(
+        "--close-signup",
+        action="store_true",
+        help="apply only GOTRUE_DISABLE_SIGNUP: accounts come from invitations alone; "
+        "needs no migration",
     )
     args = ap.parse_args()
-    if args.policy and args.drop_templates:
-        ap.error("--policy and --drop-templates are separate repairs")
+    if args.policy + args.drop_templates + args.close_signup > 1:
+        ap.error("--policy, --close-signup and --drop-templates are separate repairs")
 
     project, default_host = STACKS[args.stack]
     host = args.host or default_host
@@ -193,7 +206,8 @@ def main() -> int:
     # --drop-templates inverts the intent: instead of correcting these vars we
     # delete them, so GoTrue uses its own built-in bodies and can send again.
     doomed = set(template_vars) if args.drop_templates else set()
-    if not args.drop_templates and not args.policy:
+    account_only = args.policy or args.close_signup
+    if not args.drop_templates and not account_only:
         overrides.update(template_vars)
 
     if args.policy:
@@ -201,6 +215,8 @@ def main() -> int:
         if not hook_function_exists(project):
             print(f"error: public.{HOOK_FUNCTION} is missing in {project}; migrate it first", file=sys.stderr)
             return 2
+    if args.close_signup:
+        overrides = dict(CLOSED_SIGNUP)
 
     try:
         spec = json.loads(docker("inspect", name))[0]
@@ -213,7 +229,7 @@ def main() -> int:
     stale = {k: current[k] for k in doomed if k in current}
 
     if not wrong and not stale:
-        done = "account policy already applied" if args.policy else f"mail URLs already point at {host}"
+        done = "account policy already applied" if account_only else f"mail URLs already point at {host}"
         print(f"{name}: {done} — nothing to do")
         return 0
 
@@ -268,7 +284,7 @@ def main() -> int:
         os.remove(env_file)
 
     print(f"\n{name} recreated. Confirm with:")
-    pattern = "'PASSWORD_|HOOK_'" if args.policy else "MAILER_URLPATHS"
+    pattern = "'DISABLE_SIGNUP|PASSWORD_|HOOK_'" if account_only else "MAILER_URLPATHS"
     print(f"  docker exec {name} env | grep -E {pattern}")
     return 0
 

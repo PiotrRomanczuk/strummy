@@ -161,14 +161,14 @@ describe('Song Handlers – Integration Tests', () => {
       expect(qb.eq).toHaveBeenCalledWith('key', 'Am');
     });
 
-    it('filters by search term using ilike', async () => {
+    it('filters by the text in the title', async () => {
       const qb = buildQueryBuilder([]);
       const supabase = buildMockSupabase(qb);
       const { user, profileMapped } = createMockAuthContext('teacher');
 
       await getSongsHandler(supabase, user, profileMapped, { search: 'wonder' });
 
-      expect(qb.ilike).toHaveBeenCalledWith('title', '%wonder%');
+      expect(qb.or).toHaveBeenCalledWith('title.imatch."***=wonder"');
     });
 
     it('combines multiple filters', async () => {
@@ -184,7 +184,7 @@ describe('Song Handlers – Integration Tests', () => {
 
       expect(qb.eq).toHaveBeenCalledWith('level', 'beginner');
       expect(qb.eq).toHaveBeenCalledWith('key', 'C');
-      expect(qb.ilike).toHaveBeenCalledWith('title', '%test%');
+      expect(qb.or).toHaveBeenCalledWith('title.imatch."***=test"');
     });
 
     it('sorts by title ascending (validates against allowlist)', async () => {

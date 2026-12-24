@@ -56,8 +56,9 @@ export async function GET(request: Request) {
       `
       )
       .eq('status', 'SCHEDULED')
+      .is('deleted_at', null)
       .gte('scheduled_at', startWindow.toISOString())
-      .lte('scheduled_at', endWindow.toISOString());
+      .lt('scheduled_at', endWindow.toISOString());
 
     if (error) {
       logCronError(
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
         const lessonDateFormatted = formatLongDate(lessonDate, locale);
         const lessonTime = formatTime(lessonDate, locale);
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'lesson_reminder_24h',
           recipientUserId: lesson.student_id,
           templateData: {
@@ -105,6 +106,8 @@ export async function GET(request: Request) {
             teacherName: lesson.teacher_profile?.full_name || 'Your Teacher',
             lessonDate: lessonDateFormatted,
             lessonTime: lessonTime,
+            // The same moment for code: the two above are in the reader's language.
+            scheduledAt: lessonDate.toISOString(),
             lessonTitle: lesson.title || undefined,
             lessonNotes: lesson.notes || undefined,
           },
@@ -112,6 +115,8 @@ export async function GET(request: Request) {
           entityId: lesson.id,
           priority: 7, // High priority
         });
+        // queueNotification reports a failure in its result; it never throws.
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

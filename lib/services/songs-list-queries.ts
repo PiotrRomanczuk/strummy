@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSongsHandler, type SongQueryParams } from '@/app/api/song/handlers';
 import type { Song } from '@/components/songs/types';
 import { fetchAllRows } from '@/lib/services/fetch-all-rows';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { getSongIdsWithTechnique } from '@/lib/services/song-techniques-queries';
 import { getSongIdsByDifficulty } from '@/lib/services/song-difficulty-queries';
 import type { TechniqueKey } from '@/lib/music-theory/song-techniques';
@@ -94,8 +95,8 @@ async function loadBreakdown(
     if (filters.key) query = query.eq('key', filters.key);
     if (filters.author) query = query.eq('author', filters.author);
     if (ids) query = query.in('id', ids);
-    const search = filters.search?.trim();
-    if (search) query = query.ilike('title', `%${search}%`);
+    const search = containsFilter(['title'], filters.search);
+    if (search) query = query.or(search);
     return query.range(from, to);
   }, 'songs breakdown query failed');
 
@@ -130,8 +131,8 @@ async function loadCategoryBreakdown(
     if (filters.key) query = query.eq('key', filters.key);
     if (filters.author) query = query.eq('author', filters.author);
     if (ids) query = query.in('id', ids);
-    const search = filters.search?.trim();
-    if (search) query = query.ilike('title', `%${search}%`);
+    const search = containsFilter(['title'], filters.search);
+    if (search) query = query.or(search);
     return query.range(from, to);
   }, 'songs category breakdown query failed');
 
