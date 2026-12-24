@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz akordów: seria liczy wszystkie dni</title>
+<style>body{font:15px/1.55 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;color:#222}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left;vertical-align:top}code{background:#f3f1ec;padding:0 .3em}</style>
+</head>
+<body>
+<h1>Quiz akordów: seria liczy wszystkie dni</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/skills-quiz-days-row-limit</code> · <strong>Migracja</strong>: <code>20261224152402_chord_quiz_days.sql</code> (tylko odczyt, addytywna)</p>
+
+<h2>Co było źle, co działa teraz</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Uczeń gra codziennie od 60 dni, 30 odpowiedzi dziennie</td><td>„Seria: 34 dni”. API oddaje najwyżej 1000 wierszy, a dni liczono z odpowiedzi. Im więcej grał, tym krótsza była seria.</td><td>„Seria: 60 dni”.</td></tr>
+<tr><td>„Aktywność dzienna” w „Twoje postępy”</td><td>Brakowało dni starszych niż ostatnie 1000 odpowiedzi.</td><td>Wszystkie dni z 12 tygodni.</td></tr>
+<tr><td>„Opanowanie akordów”, podpis „Skuteczność we wszystkich próbach”</td><td>Liczone z 12 tygodni, najwyżej 1000 odpowiedzi.</td><td>Liczone ze wszystkich prób.</td></tr>
+<tr><td>Zmiana czasu w środku serii</td><td>O jeden dzień za dużo między 23:00 a północą po zmianie jesiennej, o jeden za mało tuż po północy po wiosennej.</td><td>Zawsze dni z kalendarza.</td></tr>
+</table>
+
+<h2>Jak sprawdzić na stosie dev</h2>
+<ol>
+<li>Uczeń z ponad 1000 odpowiedzi w <code>chord_quiz_attempts</code>, granych dzień po dniu.</li>
+<li>Narzędzia do ćwiczeń: „Seria” równa liczbie dni z rzędu. To samo w „Twoje postępy → Najdłuższa seria”.</li>
+<li>Nauczyciel innego ucznia nie dostaje żadnych dni z <code>chord_quiz_days</code>.</li>
+</ol>
+
+<h2>Testy</h2>
+<p><code>lib/testing/rls/quiz-days.rls.test.ts</code>: 6 zielonych na prawdziwej bazie, w strefie UTC i warszawskiej (na starym kodzie 2 czerwone: 34 w UTC, 35 w Warszawie zamiast 60). <code>chord-quiz-progress.helpers.unit.test.ts</code>: 42 zielone. Nie sprawdzano w przeglądarce (sesja zdalna bez stosu dev).</p>
+</body>
+</html>

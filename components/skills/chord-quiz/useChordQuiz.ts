@@ -11,7 +11,7 @@ export interface UseChordQuizOptions {
   questionCount: number;
   /** Override the chord pool — primarily for testing or future difficulty tiers. */
   pool?: typeof CHORD_VOICINGS;
-  /** Names to draw distractors from (default: the pool's own). A focused drill
+  /** Names to draw distractors from (default: the pool's own). A drill or a review
    *  passes the full library so a small pool doesn't starve for distractors. */
   distractorNames?: readonly string[];
 }
@@ -48,6 +48,14 @@ export function useChordQuiz({
   const [attempts, setAttempts] = useState<ChordQuizAttemptInput[]>([]);
   const questionStartRef = useRef<number>(Date.now());
 
+  // The round is drawn from the options as they are when it starts. Saving a
+  // round refreshes the page, which hands down new ones (fewer due chords, a new
+  // drill object); drawing again then put other chords under the summary.
+  const optionsRef = useRef({ questionCount, pool, distractorNames });
+  useEffect(() => {
+    optionsRef.current = { questionCount, pool, distractorNames };
+  });
+
   // Built after mount, never during render. `buildSession` draws on Math.random,
   // so computing it inline gave the server one set of questions and the
   // hydrating client a different one — a whole-subtree hydration mismatch
@@ -55,14 +63,21 @@ export function useChordQuiz({
   // Starting empty means the server and the first client render agree; the
   // effect then fills it in. Consumers already handle an undefined `current`.
   useEffect(() => {
-    setQuestions(buildSession(questionCount, pool ?? CHORD_VOICINGS, Math.random, distractorNames));
+    const options = optionsRef.current;
+    setQuestions(
+      buildSession(
+        options.questionCount,
+        options.pool ?? CHORD_VOICINGS,
+        Math.random,
+        options.distractorNames
+      )
+    );
     // Start the clock when the first question actually appears, not when the
     // hook was created — otherwise mount latency is billed to the SRS as the
     // student's response time.
     questionStartRef.current = Date.now();
-    // sessionKey is intentionally a dep — bumping it rebuilds the session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questionCount, pool, distractorNames, sessionKey]);
+    // Bumping sessionKey (restart, mode change) is the only thing that redraws.
+  }, [sessionKey]);
 
   const current = questions[currentIndex];
 

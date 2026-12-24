@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-27
+updated: 2026-12-24
 domain: Practice & Progress
 tables: [practice_sessions]
 maturity: partial
@@ -38,10 +38,11 @@ One table. DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`.
 ### Logging
 
 `logPracticeSession` (`app/actions/practice.ts`): test-account guard → auth → Zod
-(`schemas/PracticeSessionSchema.ts`) → insert as `auth.uid()`. RLS
-`practice_sessions_insert_own` is the boundary. `song_id = NULL` (general technique practice) is
-valid and renders without a song label. BPM input appears in the form only when a song is
-selected.
+(`schemas/PracticeSessionSchema.ts`) → insert under the caller's `profiles.id`. RLS
+`practice_sessions_insert_own` is the boundary (`20261224152359`): the caller's own row, an account
+with a Role, and a song the caller can open that is not in the bin. `song_id = NULL` (general
+technique practice) is valid and renders without a song label. BPM input appears in the form only
+when a song is selected.
 
 ### Reading
 
@@ -80,12 +81,12 @@ chart directly from `practice_sessions` (Mon–Sun) — unaffected by the broken
 
 ## UI surfaces
 
-| Surface                                                                                              | Route                                                                                                                    | State                                                                                                               |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Surface                                                                                              | Route                                                                                                 | State                                                                                                               |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Practice page: history list + log form (duration presets, song picker, BPM, notes) + same-day Remove | `/dashboard/practice` → `components/practice/` (`Practice`, `PracticeHistoryList`, `PracticeLogForm`) | routed, **no nav entry anywhere** (not in `menuConfig.ts` at all, not linked from the student dashboard) — URL-only |
-| Student stats ("My Stats")                                                                           | `/dashboard/stats`                                                                                                       | **stub** ("Coming soon"); nav-hidden (`my-stats` in `CORE_LOOP_HIDDEN_ITEMS`)                                       |
-| Weekly practice chart                                                                                | student dashboard (`components/dashboard/student/`)                                                            | **mounted**                                                                                                         |
-| Teacher view of a student's sessions                                                                 | — (`getPracticeSessions(studentId)` supports it)                                                                         | **unbuilt** (journey A7.1)                                                                                          |
+| Student stats ("My Stats")                                                                           | `/dashboard/stats`                                                                                    | **stub** ("Coming soon"); nav-hidden (`my-stats` in `CORE_LOOP_HIDDEN_ITEMS`)                                       |
+| Weekly practice chart                                                                                | student dashboard (`components/dashboard/student/`)                                                   | **mounted**                                                                                                         |
+| Teacher view of a student's sessions                                                                 | — (`getPracticeSessions(studentId)` supports it)                                                      | **unbuilt** (journey A7.1)                                                                                          |
 
 ## Gaps & planned work
 
@@ -109,8 +110,9 @@ resolve **before** any schema work:
 - **Streak definition**: consecutive calendar days with ≥1 session? ≥N minutes? Or lesson-week
   based (did you practice between lessons), which fits a weekly-lesson studio better than
   Duolingo-style daily streaks?
-- **Timezone**: `created_at` is server-time; a student practicing at 23:30 local may land on the
-  "wrong" day. Same problem as the undo boundary — decide once, apply to both.
+- **Timezone** (rule in the code since 2026-12-24): a session belongs to the day on the
+  studio's clock (`Europe/Warsaw`), on every screen: week strip, streak, today's ticks, homework
+  "n/7", assignment bars, the parent's week (`lib/utils/studio-day.ts`).
 - **Achievement taxonomy**: minutes milestones, songs mastered (already notified via
   `song_mastery_achievement`, doc 07), streak lengths? What's motivating vs noise for a 5-student
   studio?
@@ -135,14 +137,12 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
 
 ## Open questions
 
-- **Permissive UPDATE policy**: baseline carries `Students can update own practice sessions`
-  (unconditional own-row UPDATE) though D-08 forbids edits and no app path updates sessions.
-  Drop the policy (defense in depth) or leave it dormant?
+- **UPDATE policy**: `practice_sessions_update_own` lets a student change their own session, under
+  the same rule as a new one, though D-08 forbids edits and no app path updates sessions. Drop the
+  policy (defense in depth) or leave it dormant?
 - **Practice page discoverability**: the route has no nav entry and no dashboard link — students
   can only reach it by URL. Intentional until PRA-1 makes the loop trustworthy, but the unhide
   decision (nav item vs dashboard card CTA) is unrecorded.
-- **Day-boundary timezone** for undo + future streaks: server date vs student-local date (one
-  decision, two consumers — see PRA-2/gamification).
 
 ## References
 

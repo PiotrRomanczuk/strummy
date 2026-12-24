@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { lastStudioDays, studioDay, studioDayQueryStart } from '@/lib/utils/studio-day';
 import {
   ChecklistSchema,
   ChordDrillSchema,
@@ -159,28 +160,28 @@ export async function getPracticeWeek(
   songId: string | null,
   now: Date = new Date()
 ): Promise<PracticeDay[]> {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 6);
+  const week = lastStudioDays(7, now);
   const supabase = await createClient();
   let query = supabase
     .from('practice_sessions')
     .select('duration_minutes, created_at')
     .eq('student_id', studentId)
-    .gte('created_at', start.toISOString());
+    .gte('created_at', studioDayQueryStart(week[0]));
   if (songId) query = query.eq('song_id', songId);
   const { data, error } = await query.limit(500);
   if (error) {
     logger.warn('[assignment-detail-queries] practice week error', { error: error.message });
   }
-  const days: PracticeDay[] = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    return { label: d.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2), minutes: 0 };
-  });
+  const minutes = new Map(week.map((day) => [day, 0]));
   for (const row of data ?? []) {
-    const idx = Math.floor((Date.parse(row.created_at as string) - start.getTime()) / 86_400_000);
-    if (idx >= 0 && idx < 7) days[idx].minutes += (row.duration_minutes as number | null) ?? 0;
+    const day = studioDay(row.created_at as string);
+    const sum = minutes.get(day);
+    if (sum !== undefined) minutes.set(day, sum + ((row.duration_minutes as number | null) ?? 0));
   }
-  return days;
+  return [...minutes].map(([day, total]) => ({
+    label: new Date(`${day}T12:00:00Z`)
+      .toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+      .slice(0, 2),
+    minutes: total,
+  }));
 }

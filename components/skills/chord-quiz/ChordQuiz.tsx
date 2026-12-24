@@ -63,15 +63,16 @@ export function ChordQuiz({
     : mode === 'review' && reviewPool.length > 0
       ? reviewPool
       : undefined;
+  // A drill asks every chord the teacher picked, however many (at most 30).
   const questionCount =
-    activePool != null ? Math.min(activePool.length, QUIZ_SESSION_LENGTH) : QUIZ_SESSION_LENGTH;
+    drillPool?.length ?? Math.min(activePool?.length ?? QUIZ_SESSION_LENGTH, QUIZ_SESSION_LENGTH);
 
-  // A drill draws distractors from the whole library, so a short drill (< 4
-  // chords) still has enough plausible wrong answers.
+  // A drill or a review draws distractors from the whole library, so a round of
+  // fewer than 4 chords still has enough plausible wrong answers.
   const quiz = useChordQuiz({
     questionCount,
     pool: activePool,
-    distractorNames: drill ? ALL_CHORD_NAMES : undefined,
+    distractorNames: activePool ? ALL_CHORD_NAMES : undefined,
   });
 
   const submitSession = useCallback(
@@ -86,12 +87,11 @@ export function ChordQuiz({
           setSubmitState('error' in result ? 'error' : 'saved');
           if ('error' in result) setSubmitError(result.error);
         })
-        .catch((err: unknown) => {
-          setSubmitState('error');
-          setSubmitError(err instanceof Error ? err.message : t('resultsUnknownError'));
-        });
+        // What was thrown is not for the student: in production React replaces a
+        // server action's error with an English note of its own.
+        .catch(() => setSubmitState('error'));
     },
-    [drill?.assignmentId, t]
+    [drill?.assignmentId]
   );
 
   // Hearts run out only in free play: a teacher's drill is scored on every chord.

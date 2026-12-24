@@ -1,7 +1,12 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { computeNextSRSState, newSRSCard, type SRSCard } from '@/lib/music-theory/srs';
+import {
+  computeNextSRSState,
+  newSRSCard,
+  type SRSCard,
+  type SRSState,
+} from '@/lib/music-theory/srs';
 import { createLogger } from '@/lib/logger';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
@@ -76,11 +81,18 @@ export async function updateChordSRSBatch(
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
 
-  const rows = updates.map((update) => {
-    const current = existingMap.get(update.chord_id) ?? newSRSCard(now);
-    const next = computeNextSRSState(current, update.is_correct, now);
-    return { student_id: profileId, chord_id: update.chord_id, ...next, updated_at: nowIso };
-  });
+  // One row per chord: an upsert that names a chord twice is refused as a whole.
+  const states = new Map<string, SRSState>();
+  for (const { chord_id, is_correct } of updates) {
+    const current = states.get(chord_id) ?? existingMap.get(chord_id) ?? newSRSCard(now);
+    states.set(chord_id, computeNextSRSState(current, is_correct, now));
+  }
+  const rows = [...states].map(([chord_id, state]) => ({
+    student_id: profileId,
+    chord_id,
+    ...state,
+    updated_at: nowIso,
+  }));
 
   const { error } = await supabase
     .from('chord_srs')
