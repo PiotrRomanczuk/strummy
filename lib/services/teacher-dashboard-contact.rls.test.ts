@@ -123,7 +123,9 @@ describeIfRls('the address the teacher dashboard shows for a student', () => {
   // Whether a student without an account can be "not practising" at all is that
   // query's own rule, tested with it. Here: whoever it lists has the right address.
   it('needs attention: no practice', async () => {
-    const listed = await getAtRiskStudents(fx.teacherA.id, now);
+    // A student added today is not at risk yet, so the list is read a week later.
+    const later = new Date(now.getTime() + 8 * 86_400_000);
+    const listed = await getAtRiskStudents(fx.teacherA.id, later);
     const seen = byStudent(listed.map((s) => ({ ...s, student: s.name })));
     expect(seen).toHaveProperty([names.account], fx.studentA1.email);
     expect(expected()).toMatchObject(seen);
