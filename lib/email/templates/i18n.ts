@@ -17,6 +17,8 @@ export const PILOT_TEMPLATES = [
   'lesson_reminder_24h',
   'lesson_recap',
   'assignment_due_reminder',
+  'assignment_created',
+  'assignment_completed',
 ] as const;
 
 export const emailChrome = {

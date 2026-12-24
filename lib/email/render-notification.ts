@@ -107,9 +107,10 @@ function renderStudentTemplate(
         studentName: (d.studentName as string) || name,
         assignmentTitle: (d.assignmentTitle as string) || '',
         assignmentDescription: d.assignmentDescription as string | undefined,
-        dueDate: (d.dueDate as string) || '',
-        teacherName: (d.teacherName as string) || '',
+        dueDate: d.dueDate as string | undefined,
+        teacherName: d.teacherName as string | undefined,
         assignmentLink: d.assignmentLink as string | undefined,
+        locale,
       });
     case 'assignment_due_reminder':
       return generateAssignmentDueReminderHtml({
@@ -129,11 +130,14 @@ function renderStudentTemplate(
         assignmentLink: (d.assignmentLink as string) || '',
       });
     case 'assignment_completed':
+      // To the teacher: `name` is the reader, `studentName` who did the work.
       return generateAssignmentCompletedHtml({
-        studentName: (d.studentName as string) || name,
+        teacherName: name,
+        studentName: d.studentName as string | undefined,
         assignmentTitle: (d.assignmentTitle as string) || '',
         completedDate: (d.completedDate as string) || '',
-        teacherName: (d.teacherName as string) || '',
+        assignmentLink: d.assignmentLink as string | undefined,
+        locale,
       });
     case 'song_mastery_achievement':
       return generateSongMasteryAchievementHtml({
