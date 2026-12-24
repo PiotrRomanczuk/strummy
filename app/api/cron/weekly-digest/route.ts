@@ -137,13 +137,14 @@ export async function GET(request: Request) {
           );
         }
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'weekly_progress_digest',
           recipientUserId: studentId,
           templateData: {
             recipientName: pref.profiles?.full_name || 'Student',
             weekStart: weekStartFormatted,
             weekEnd: weekEndFormatted,
+            weekEndsOn: now.toISOString().slice(0, 10),
             lessonsCompleted: lessons?.length || 0,
             songsMastered: masteredSongs?.length || 0,
             practiceTime: 0,
@@ -158,6 +159,7 @@ export async function GET(request: Request) {
           entityId: studentId,
           priority: 4, // Lower priority (digest email)
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

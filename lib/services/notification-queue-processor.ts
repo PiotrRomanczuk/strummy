@@ -21,6 +21,7 @@ import {
   shouldMoveToDeadLetter,
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
+import { isAlreadyDelivered } from '@/lib/notifications/queue-dedup';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
@@ -89,32 +90,16 @@ export async function processQueuedNotifications(
     // Process each notification
     for (const notification of queuedNotifications) {
       try {
-        // Dedup check: skip if already sent manually for this entity
-        if (notification.entity_type && notification.entity_id) {
-          const { data: existing } = await supabase
-            .from('notification_log')
-            .select('id')
-            .eq('notification_type', notification.notification_type as NotificationType)
-            .eq('entity_type', notification.entity_type)
-            .eq('entity_id', notification.entity_id)
-            .eq('status', 'sent')
-            .limit(1);
-
-          if (existing && existing.length > 0) {
-            await supabase
-              .from('notification_queue')
-              .update({
-                status: 'cancelled',
-                processed_at: new Date().toISOString(),
-              })
-              .eq('id', notification.id);
-
-            logInfo(
-              `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
-            );
-            processed++;
-            continue;
-          }
+        if (await isAlreadyDelivered(notification)) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(
+            `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
+          );
+          processed++;
+          continue;
         }
 
         const result = await sendNotification({

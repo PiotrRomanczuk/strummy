@@ -52,7 +52,9 @@ export async function GET(request: Request) {
       )
       .in('status', ['not_started', 'in_progress'])
       .gte('due_date', startWindow.toISOString())
-      .lte('due_date', endWindow.toISOString());
+      // `due_date` has no hour, so the window is one day. Its end belongs to the
+      // next run: with `lte` the same homework was reminded of on two days.
+      .lt('due_date', endWindow.toISOString());
 
     if (error) {
       logCronError(
@@ -93,13 +95,14 @@ export async function GET(request: Request) {
           recipientLocale(assignment.student_profile?.locale)
         );
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'assignment_due_reminder',
           recipientUserId: assignment.student_id,
           templateData: {
             studentName: assignment.student_profile?.full_name || 'Student',
             assignmentTitle: assignment.title,
             dueDate: dueDateFormatted,
+            dueOn: assignment.due_date,
             assignmentDescription: assignment.description || undefined,
             assignmentLink: `${baseUrl}/dashboard/assignments/${assignment.id}`,
           },
@@ -107,6 +110,7 @@ export async function GET(request: Request) {
           entityId: assignment.id,
           priority: 6,
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {
