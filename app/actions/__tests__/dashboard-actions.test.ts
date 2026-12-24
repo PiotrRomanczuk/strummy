@@ -156,7 +156,13 @@ jest.mock('@/lib/access/teacher-student-check', () => ({
   getTeacherStudentIds: (...args: unknown[]) => mockGetTeacherStudentIds(...args),
 }));
 
+const mockIsDeactivatedInvitee = jest.fn();
+jest.mock('@/lib/auth/deactivated-invitee', () => ({
+  isDeactivatedInvitee: (...args: unknown[]) => mockIsDeactivatedInvitee(...args),
+}));
+
 beforeEach(() => {
+  mockIsDeactivatedInvitee.mockResolvedValue(false);
   mockFindProfileByEmail.mockResolvedValue(null);
   mockCanActOnStudent.mockResolvedValue(true);
   mockGetTeacherStudentIds.mockResolvedValue([]);
@@ -399,6 +405,23 @@ describe('inviteUser - Authorization Tests', () => {
     );
 
     expect(mockAdminUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns a refusal for a deactivated person before reading or writing anything else', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-auth' } } });
+    mockSingle.mockResolvedValue({ data: { is_admin: true } });
+    mockIsDeactivatedInvitee.mockResolvedValueOnce(true);
+
+    await expect(inviteUser('off@example.com', 'Off', 'teacher')).resolves.toEqual({
+      success: false,
+      error: 'accountDeactivated',
+    });
+
+    expect(mockIsDeactivatedInvitee).toHaveBeenCalledWith(expect.anything(), 'off@example.com');
+    expect(mockAdminSelect).not.toHaveBeenCalled();
+    expect(mockAdminInsert).not.toHaveBeenCalled();
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 
   describe('an address that already has an account (#4053)', () => {

@@ -134,6 +134,21 @@ describe('updateProfileNameAction', () => {
       expect(db.updates).toEqual([{ full_name: 'Ada', phone: '+48123456789' }]);
     });
 
+    // The form always sends both fields. An emptied one used to count as "not
+    // sent": the page said "Saved" and the old number was back after a reload.
+    it('removes the phone and the picture when the form sends them empty', async () => {
+      signedIn();
+      expect(await save({ full_name: 'Ada', phone: ' ', avatar_url: '' })).toEqual({ saved: true });
+      expect(db.updates).toEqual([{ full_name: 'Ada', phone: null, avatar_url: null }]);
+      expect(storedAvatarUrl).not.toHaveBeenCalled();
+    });
+
+    it('leaves the phone and the picture alone when they are not sent', async () => {
+      signedIn();
+      await save({ full_name: 'Ada' });
+      expect(db.updates).toEqual([{ full_name: 'Ada' }]);
+    });
+
     it('derives the name from one half and the stored other half', async () => {
       signedIn();
       expect(await save({ first_name: 'Ada' })).toEqual({ saved: true });
