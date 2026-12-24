@@ -1,8 +1,8 @@
 /**
  * Component tests: the phone and the desktop layout of a lesson are both
- * mounted, each with its own copy of the notes. After rotating the device the
- * other copy must show what was saved, or the next edit would write the old
- * text over it.
+ * mounted, each with its own copy of the notes and of the message to the
+ * student. After rotating the device the other copy must show what was saved,
+ * or the next edit would write the old text over it, and "Send" would mail it.
  */
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -12,6 +12,12 @@ const updateLessonSongNotesMock = jest.fn();
 jest.mock('@/app/dashboard/lessons/actions', () => ({
   updateLessonSongNotes: (...args: unknown[]) => updateLessonSongNotesMock(...args),
 }));
+const sendMock = jest.fn();
+jest.mock('@/app/dashboard/lessons/lesson-summary-actions', () => ({
+  generateLessonSummaryAction: jest.fn(),
+  saveLessonSummaryAction: jest.fn(),
+  sendLessonSummaryAction: (...args: unknown[]) => sendMock(...args),
+}));
 const refreshMock = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 
@@ -19,6 +25,7 @@ import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { MobileSongNote } from './LessonDetail.MobileSongNote';
 import { LessonNotesEditor } from './LessonDetail.NotesEditor';
 import { LessonSongNotes } from './LessonDetail.SongNotes';
+import { LessonSummaryCard } from './LessonDetail.Summary';
 
 const leave = (field: HTMLElement, text: string) => {
   fireEvent.change(field, { target: { value: text } });
@@ -96,5 +103,46 @@ describe('the note on a song in both layouts', () => {
     expect(fields[1 - from]).toHaveValue('nowa');
     fireEvent.blur(fields[1 - from]);
     expect(updateLessonSongNotesMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the message to the student in both layouts', () => {
+  const SENT_AT = '2026-12-06T10:00:00Z';
+  const page = (summary: string | null, sentAt: string | null = null) => (
+    <>
+      <LessonSummaryCard lessonId="lesson-1" summary={summary} sentAt={sentAt} canEdit />
+      <LessonSummaryCard lessonId="lesson-1" summary={summary} sentAt={sentAt} canEdit />
+    </>
+  );
+  const fields = () => screen.getAllByRole('textbox', { name: 'Podsumowanie lekcji' });
+  beforeEach(() => sendMock.mockReset());
+
+  it('changed and sent in one, the other shows and would send the new text', async () => {
+    sendMock.mockResolvedValue({ success: true, summary: 'nowa', sent: true });
+    const { rerender } = renderPolish(page('stara'));
+    fireEvent.change(fields()[0], { target: { value: 'nowa' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Wyślij uczniowi' })[0]);
+    await waitFor(() => expect(sendMock).toHaveBeenCalledWith('lesson-1', 'nowa'));
+
+    rerender(page('nowa', SENT_AT));
+    await waitFor(() => expect(fields()[1]).toBeEnabled());
+    expect(fields()[1]).toHaveValue('nowa');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Wyślij ponownie' })[1]);
+    await waitFor(() => expect(sendMock).toHaveBeenLastCalledWith('lesson-1', 'nowa'));
+  });
+
+  it('written in one, it appears in the other, which was still empty', () => {
+    const { rerender } = renderPolish(page(null));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    rerender(page('nowa'));
+    expect(fields().map((field) => (field as HTMLTextAreaElement).value)).toEqual(['nowa', 'nowa']);
+  });
+
+  it('something typed and not saved stays when the page brings another text', () => {
+    const { rerender } = renderPolish(page('stara'));
+    fireEvent.change(fields()[1], { target: { value: 'stara, dopisek' } });
+    rerender(page('nowa'));
+    expect(fields()[0]).toHaveValue('nowa');
+    expect(fields()[1]).toHaveValue('stara, dopisek');
   });
 });

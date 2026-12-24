@@ -43,6 +43,15 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
   // Emptying the field is how a teacher starts over: it must not take the field away.
   const [isEdited, setIsEdited] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // The phone and the desktop layout each mount this card. What was saved or sent in
+  // one comes to the other with the page, unless something unsaved is typed here:
+  // the old text must not be the one that "Send" mails.
+  const [fromPage, setFromPage] = useState({ summary, sentAt });
+  if (summary !== fromPage.summary || sentAt !== fromPage.sentAt) {
+    setFromPage({ summary, sentAt });
+    setSent(sentAt);
+    if (text.trim() === (fromPage.summary ?? '').trim()) setText(summary ?? '');
+  }
 
   if (!canEdit) {
     if (!summary) return null;

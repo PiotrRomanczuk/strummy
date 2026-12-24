@@ -45,6 +45,20 @@ describe('useSavedText', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it('is not put back by a page that is one save behind, and still takes a newer text later', async () => {
+    const save = jest.fn().mockResolvedValue(undefined);
+    const { result, rerender } = setup('A', save);
+    await leave(result, 'B');
+    await leave(result, 'C');
+    rerender({ page: 'B' });
+    expect(result.current.text).toBe('C');
+    rerender({ page: 'C' });
+    expect(result.current.text).toBe('C');
+    rerender({ page: 'D' });
+    expect(result.current.text).toBe('D');
+    expect(save.mock.calls).toEqual([['B'], ['C']]);
+  });
+
   it('keeps what is being typed when the page brings another text, and saves it', async () => {
     const save = jest.fn().mockResolvedValue(undefined);
     const { result, rerender } = setup('A', save);

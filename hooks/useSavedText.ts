@@ -20,13 +20,19 @@ export function useSavedText(pageText: string, save: (text: string) => Promise<v
   const [sent, setSent] = useState(pageText);
   const [fromPage, setFromPage] = useState(pageText);
   const [state, setState] = useState<SaveState>({ kind: 'idle' });
+  // Texts of our own that the page has not brought yet. It can be behind: a page
+  // rendered after the first save may arrive when the second one is done.
+  const [awaited, setAwaited] = useState<string[]>([]);
   const queue = useRef(Promise.resolve());
   const turn = useRef(0);
 
   const isUnsaved = text !== sent || state.kind === 'saving' || state.kind === 'error';
   if (pageText !== fromPage) {
     setFromPage(pageText);
-    if (!isUnsaved) {
+    const echo = awaited.lastIndexOf(pageText);
+    if (echo >= 0) {
+      setAwaited(awaited.slice(echo + 1));
+    } else if (!isUnsaved) {
       setText(pageText);
       setSent(pageText);
     }
@@ -39,6 +45,7 @@ export function useSavedText(pageText: string, save: (text: string) => Promise<v
       if (mine === turn.current) setState(next);
     };
     setSent(text);
+    setAwaited((texts) => [...texts, text]);
     setState({ kind: 'saving' });
     queue.current = queue.current
       .then(() => save(text))
