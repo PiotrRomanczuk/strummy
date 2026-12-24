@@ -2033,6 +2033,10 @@
   },
   "Unsubscribe": {
     "logoLabel": "Strummy — strona główna",
+    "confirmTitle": "Wyłączyć te e-maile?",
+    "confirmLead": "Przestaniesz dostawać e-maile tego rodzaju:",
+    "confirmCta": "Wyłącz ten rodzaj",
+    "allSettingsCta": "Wszystkie ustawienia powiadomień",
     "successTitle": "Wypisano z powiadomień",
     "successTypeLead": "Nie będziesz już dostawać e-maili tego rodzaju:",
     "successGenericLead": "Nie będziesz już dostawać tych e-maili.",

@@ -83,6 +83,7 @@ type Person = {
 const DAY = 24 * 60 * 60 * 1000;
 const tag = `who-${Date.now().toString(36)}`;
 const OPEN = 'a student with an account';
+const SWITCHED_OFF = 'a student who switched every type off';
 const CLOSED = /^skipped_closed/;
 // Each state on its own, so that neither rule can hide behind the other.
 const deactivated = { is_active: false };
@@ -104,6 +105,7 @@ const PEOPLE: Person[] = [
   },
   { name: 'a deactivated student', gets: 'nothing', reason: CLOSED, profile: deactivated },
   { name: 'a deleted student', gets: 'nothing', reason: CLOSED, profile: deleted },
+  { name: SWITCHED_OFF, gets: 'nothing', reason: /^User preference disabled/ },
   {
     name: 'a demo student',
     gets: 'in-app only',
@@ -226,6 +228,11 @@ describeIfRls('who gets a notification', () => {
       people.set(name, await add(`p${index}`, profile));
       await givePlans(teacher.id, idOf(name));
     }
+    const { error } = await db
+      .from('notification_preferences')
+      .update({ enabled: false })
+      .eq('profile_id', idOf(SWITCHED_OFF));
+    if (error) throw new Error(`switches: ${error.message}`);
   }, 60_000);
 
   beforeEach(() => {
@@ -287,7 +294,8 @@ describeIfRls('who gets a notification', () => {
     if (gets === 'in-app only') expect(log[0].replace('skipped: ', '')).toMatch(reason!);
   });
 
-  it('a failed mail is retried only to people who still get mail', async () => {
+  it.each(['on', 'off'])('student mail %s: who a failed mail is retried to', async (mail) => {
+    process.env.STUDENT_EMAILS_ENABLED = mail === 'on' ? 'true' : 'false';
     await forget();
     const failedAt = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     for (const { name } of PEOPLE) {
@@ -306,9 +314,10 @@ describeIfRls('who gets a notification', () => {
 
     for (const { name, gets, reason } of PEOPLE) {
       const { mails, log } = await received(people.get(name)!);
-      const isMailed = gets === 'mail and in-app';
-      expect({ name, mails }).toEqual({ name, mails: isMailed ? 1 : 0 });
-      if (isMailed) expect(log).toEqual(['sent: ']);
+      const isOpen = gets === 'mail and in-app';
+      expect({ name, mails }).toEqual({ name, mails: isOpen && mail === 'on' ? 1 : 0 });
+      if (isOpen)
+        expect(log).toEqual([mail === 'on' ? 'sent: ' : 'failed: Student emails disabled']);
       else expect(log[0].replace('skipped: ', '')).toMatch(reason!);
     }
   });

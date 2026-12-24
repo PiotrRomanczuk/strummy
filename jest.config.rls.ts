@@ -91,6 +91,7 @@ const config: Config = {
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
@@ -223,6 +224,8 @@ const config: Config = {
     // The chord quiz's review schedule: the uncovered rest is the log line of a failed query.
     './app/actions/chord-srs.ts': { branches: 60, functions: 100, lines: 85, statements: 85 },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
+    // The rest is the log line of a failed read or write.
+    './lib/email/retry-handler.ts': { branches: 50, functions: 100, lines: 80, statements: 80 },
     // #3995: the uncovered rest is the throw for a failed call.
     './lib/cron/audit-partitions.ts': {
       branches: 50,

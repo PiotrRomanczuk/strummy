@@ -10,10 +10,12 @@ import {
   processQueuedNotifications,
   retryFailedNotifications,
 } from './notification-queue-processor';
-import { sendNotification } from './notification-service';
+import { checkUserPreference, sendNotification } from './notification-service';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import { isSmtpConfigured } from '@/lib/email/smtp-client';
 import transporter from '@/lib/email/smtp-client';
+import { renderNotificationHtml } from '@/lib/email/render-notification';
+import { verifyUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
 import {
   getRetryableNotifications,
   moveToDeadLetter,
@@ -88,7 +90,10 @@ jest.mock('@/lib/notifications/notification-logger', () => ({
   logInfo: jest.fn(),
 }));
 
-jest.mock('./notification-service', () => ({ sendNotification: jest.fn() }));
+jest.mock('./notification-service', () => ({
+  sendNotification: jest.fn(),
+  checkUserPreference: jest.fn().mockResolvedValue(true),
+}));
 
 const failedMail = (templateData: Record<string, unknown>) => ({
   id: 'log-1',
@@ -153,6 +158,45 @@ describe('retryFailedNotifications', () => {
 
     expect(transporter.sendMail).toHaveBeenCalledTimes(1);
     expect(result.retried).toBe(1);
+  });
+
+  it('a retried mail can be unsubscribed from like the first one', async () => {
+    process.env.UNSUBSCRIBE_TOKEN_SECRET = 'retry-test-secret';
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+
+    await retryFailedNotifications();
+
+    expect(renderNotificationHtml).toHaveBeenCalledWith(
+      'lesson_cancelled',
+      {},
+      expect.objectContaining({ id: 'recipient-1' }),
+      'en'
+    );
+    const { headers } = (transporter.sendMail as jest.Mock).mock.calls[0][0];
+    expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    const url = new URL(headers['List-Unsubscribe'].replace(/^<|>$/g, ''));
+    expect(verifyUnsubscribeToken(url.searchParams.get('token') ?? '')).toEqual({
+      userId: 'recipient-1',
+      type: 'lesson_cancelled',
+    });
+  });
+
+  it('does not retry a mail the person has switched off since it failed', async () => {
+    process.env.STUDENT_EMAILS_ENABLED = 'true';
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+    (checkUserPreference as jest.Mock).mockResolvedValueOnce(false);
+
+    const result = await retryFailedNotifications();
+
+    expect(checkUserPreference).toHaveBeenCalledWith('recipient-1', 'lesson_cancelled');
+    expect(transporter.sendMail).not.toHaveBeenCalled();
+    expect(db.updates).toEqual([
+      {
+        table: 'notification_log',
+        values: { status: 'skipped', error_message: 'User preference disabled' },
+      },
+    ]);
+    expect(result).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
   });
 
   it('still retries an ordinary non-student mail while student e-mails are disabled', async () => {

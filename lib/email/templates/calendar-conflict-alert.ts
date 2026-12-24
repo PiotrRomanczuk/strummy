@@ -30,7 +30,7 @@ export function generateCalendarConflictAlertHtml(data: CalendarConflictAlertDat
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
   const bodyContent = `
-    ${createKicker('Calendar &middot; Action needed', 'urgent')}
+    ${createKicker('Calendar · Action needed', 'urgent')}
     ${createSectionHeading('Scheduling conflict detected')}
     ${createGreeting(teacherName)}
     ${createParagraph(

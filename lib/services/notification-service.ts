@@ -20,6 +20,7 @@ import {
   logNotificationSkipped,
   logError,
 } from '@/lib/notifications/notification-logger';
+import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';
 import {
   generateInAppContent,
@@ -346,6 +347,7 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
           to: deliverableEmail,
           subject,
           html: htmlContent,
+          headers: unsubscribeHeaders(recipientUserId, type, locale),
         });
 
         // Update log entry to sent
@@ -454,6 +456,24 @@ export async function cancelPendingQueueEntries(
       { entity_type: entityType, entity_id: entityId, notification_type: notificationType }
     );
   }
+}
+
+/**
+ * For a caller that writes the in-app row itself: the person's account is open
+ * and they have not switched this type off. Unknown profile → false.
+ */
+export async function acceptsNotification(
+  profileId: string,
+  notificationType: NotificationType
+): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('profiles')
+    .select('is_active, deleted_at')
+    .eq('id', profileId)
+    .maybeSingle();
+  if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
+  if (!data || withheldReason(data)) return false;
+  return checkUserPreference(profileId, notificationType);
 }
 
 /**

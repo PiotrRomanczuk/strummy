@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { syncDriveVideosToSongs } from '@/lib/services/drive-video-sync';
+import { withheldReason } from '@/lib/email/recipient';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';
 import { createLogger } from '@/lib/logger';
 
@@ -39,10 +40,7 @@ export async function GET(request: Request) {
 
     if (adminError || !admins || admins.length === 0) {
       log.error('No admin/teacher users found', { error: adminError });
-      return NextResponse.json(
-        { success: false, error: 'No admin users found' },
-        { status: 200 }
-      );
+      return NextResponse.json({ success: false, error: 'No admin users found' }, { status: 200 });
     }
 
     const adminUserId = admins[0].id;
@@ -72,14 +70,15 @@ export async function GET(request: Request) {
       // Get all admin users
       const { data: allAdmins, error: allAdminsError } = await adminClient
         .from('profiles')
-        .select('id')
+        .select('id, is_active, deleted_at')
         .eq('is_admin', true);
 
       if (allAdminsError || !allAdmins) {
         log.error('Failed to fetch admin users', { error: allAdminsError });
       } else {
         // Send notification to each admin
-        const notificationPromises = allAdmins.map((admin) =>
+        const openAdmins = allAdmins.filter((admin) => !withheldReason(admin));
+        const notificationPromises = openAdmins.map((admin) =>
           createInAppNotification({
             type: 'admin_error_alert',
             recipientUserId: admin.id,
@@ -94,7 +93,7 @@ export async function GET(request: Request) {
         );
 
         await Promise.all(notificationPromises);
-        log.info('Sent notifications to admins', { count: allAdmins.length });
+        log.info('Sent notifications to admins', { count: openAdmins.length });
       }
     } else {
       log.info('No videos need review');
