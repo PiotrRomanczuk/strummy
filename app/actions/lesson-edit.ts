@@ -30,6 +30,8 @@ export type LessonFormValues = {
   durationMinutes?: number;
   format?: LessonFormat;
   songIds?: string[];
+  /** On update: the songs the form was opened with, so that it changes only what was changed in it. */
+  openedSongIds?: string[];
 };
 
 type LessonActionResult = { lessonId: string } | { error: string; ambiguous?: boolean };
@@ -149,7 +151,9 @@ export async function updateLessonAction(
     return { error: 'Failed to update lesson' };
   }
 
-  if (values.songIds) await handleLessonSongsUpdate(supabase, lessonId, values.songIds);
+  if (values.songIds) {
+    await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds);
+  }
   // The form always sends the time, so every saved edit reaches the calendar;
   // syncLessonUpdate sends only what changed and skips a lesson with no event.
   await syncLessonUpdate(supabase, data, {

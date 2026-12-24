@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { updateLessonSongs } from '@/app/dashboard/lessons/actions';
+import { addLessonSong } from '@/app/dashboard/lessons/actions';
 import { SongSelect } from '@/components/songs/song-picker';
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,7 @@ export const LessonAddSong = ({
         if (!id) return;
         startTransition(async () => {
           try {
-            await updateLessonSongs(lessonId, [...currentIds, id]);
+            await addLessonSong(lessonId, id);
             router.refresh();
           } catch {
             // Uncaught, the error screen would replace the whole lesson page.

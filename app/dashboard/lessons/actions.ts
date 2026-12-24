@@ -96,6 +96,38 @@ export async function updateLessonSongs(lessonId: string, songIds: string[]) {
   revalidatePath(`/dashboard/lessons/${lessonId}`);
 }
 
+/**
+ * Puts one song on the lesson and leaves the others alone. The page sends only
+ * the song it adds: the list it shows can be older than the lesson.
+ */
+export async function addLessonSong(lessonId: string, songId: string) {
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+  assertNotTestAccount(isDevelopment);
+
+  if (!songIdsSchema.safeParse([lessonId, songId]).success) {
+    throw new Error('Invalid lesson or song IDs');
+  }
+
+  const supabase = await createClient();
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    throw new Error('Lesson not found');
+  }
+
+  // Added from another page in the meantime, it keeps its stage and note.
+  const { error } = await supabase
+    .from('lesson_songs')
+    .upsert(
+      { lesson_id: lessonId, song_id: songId, status: 'to_learn' },
+      { onConflict: 'lesson_id,song_id', ignoreDuplicates: true }
+    );
+  if (error) {
+    logger.error('Error adding a lesson song:', error);
+    throw new Error('Failed to update lesson songs');
+  }
+
+  revalidatePath(`/dashboard/lessons/${lessonId}`);
+}
+
 export async function updateLessonSongStatus(
   lessonId: string,
   songId: string,

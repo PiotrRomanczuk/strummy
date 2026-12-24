@@ -22,6 +22,8 @@ type SubmitArgs = {
   durationMinutes: number;
   format: LessonFormat;
   songIds: string[];
+  /** The songs the edit form was opened with. */
+  openedSongIds?: string[];
   repeatWeekly: boolean;
   repeatWeeks: number;
 };
@@ -44,6 +46,7 @@ export function useLessonFormSubmit({
   durationMinutes,
   format,
   songIds,
+  openedSongIds,
   repeatWeekly,
   repeatWeeks,
 }: SubmitArgs) {
@@ -75,6 +78,7 @@ export function useLessonFormSubmit({
         durationMinutes,
         format,
         songIds,
+        openedSongIds,
       };
 
       if (mode === 'create' && !values.studentId && !values.studentEmail) {
@@ -140,6 +144,7 @@ export function useLessonFormSubmit({
       durationMinutes,
       format,
       songIds,
+      openedSongIds,
       mode,
       initialLessonId,
       router,

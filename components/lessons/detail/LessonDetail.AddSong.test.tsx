@@ -6,9 +6,9 @@ import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-const updateLessonSongsMock = jest.fn();
+const addLessonSongMock = jest.fn();
 jest.mock('@/app/dashboard/lessons/actions', () => ({
-  updateLessonSongs: (...args: unknown[]) => updateLessonSongsMock(...args),
+  addLessonSong: (...args: unknown[]) => addLessonSongMock(...args),
 }));
 const refreshMock = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));
@@ -48,7 +48,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  updateLessonSongsMock.mockReset();
+  addLessonSongMock.mockReset();
   refreshMock.mockReset();
   toastErrorMock.mockReset();
 });
@@ -60,17 +60,17 @@ describe('LessonAddSong', () => {
     expect(screen.queryByRole('option', { name: /Blackbird/ })).not.toBeInTheDocument();
   });
 
-  it('adds the picked song to the ones on the lesson and refreshes the page', async () => {
-    updateLessonSongsMock.mockResolvedValue(undefined);
+  it('sends only the picked song, not the list the page shows, and refreshes the page', async () => {
+    addLessonSongMock.mockResolvedValue(undefined);
     await pick(/Dust in the Wind/);
 
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
-    expect(updateLessonSongsMock).toHaveBeenCalledWith('lesson-1', ['on-lesson', 'new']);
+    expect(addLessonSongMock).toHaveBeenCalledWith('lesson-1', 'new');
     expect(toastErrorMock).not.toHaveBeenCalled();
   });
 
   it('keeps the page and says so when the song was not added; the button works again', async () => {
-    updateLessonSongsMock.mockRejectedValue(new Error('Failed to update lesson songs'));
+    addLessonSongMock.mockRejectedValue(new Error('Failed to update lesson songs'));
     await pick(/Dust in the Wind/);
 
     await waitFor(() =>
