@@ -65,6 +65,7 @@ const config: Config = {
     'app/actions/assignment-templates.ts',
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
+    'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
@@ -180,6 +181,8 @@ const config: Config = {
       lines: 94,
       statements: 94,
     },
+    // The chord quiz's review schedule: the uncovered rest is the log line of a failed query.
+    './app/actions/chord-srs.ts': { branches: 60, functions: 100, lines: 85, statements: 85 },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
     // #3995: the uncovered rest is the throw for a failed call.
     './lib/cron/audit-partitions.ts': {

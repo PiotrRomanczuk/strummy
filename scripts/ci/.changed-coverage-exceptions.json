@@ -35,6 +35,7 @@
     "lib/services/theory-question-notify.ts": "Reads the recipient under the caller's RLS session and writes a real notice row; tested through the real actions in lib/services/theory-questions.rls.test.ts, locked in jest.config.rls.ts.",
     "lib/services/sync-conflict-queries.ts": "Covered 100% by app/actions/calendar-conflicts.rls.test.ts (real dev database); the unit job stubs this module.",
     "lib/services/teacher-student-edit.ts": "canEditStudent and updateOwnStudent run against the real RPC in lib/testing/rls/__tests__/teacher-update-student.rls.test.ts (84% lines on the dev stack, 2026-12-15), locked in jest.config.rls.ts; the mapping and refusals are unit-tested in teacher-student-edit.unit.test.ts",
-    "lib/services/checklist-exercises.ts": "Reads songs under the student's session; tested on the real database in lib/services/checklist-exercises.rls.test.ts (93% lines on the dev stack, 2026-12-21; the rest is the failed-read log line), locked in jest.config.rls.ts. No Supabase stub for a query module."
+    "lib/services/checklist-exercises.ts": "Reads songs under the student's session; tested on the real database in lib/services/checklist-exercises.rls.test.ts (93% lines on the dev stack, 2026-12-21; the rest is the failed-read log line), locked in jest.config.rls.ts. No Supabase stub for a query module.",
+    "app/actions/chord-srs.ts": "Reads and writes the review schedule under the student's session: lib/testing/rls/quiz-schedule.rls.test.ts through the real actions (88.7% lines on a stack built from the migrations, 2026-12-24; the rest is the log line of a failed query), locked in jest.config.rls.ts. The schedule itself is unit-tested in lib/music-theory/srs.unit.test.ts."
   }
 }
