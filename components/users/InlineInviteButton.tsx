@@ -31,9 +31,14 @@ export const InlineInviteButton = ({ userId, inviteEmail, isResend = false }: Pr
         const result = isResend
           ? await sendUserInvite(userId)
           : await inviteShadowUser(userId, inviteEmail);
+        if (result?.success === false) {
+          setError(t('inviteAddressTaken'));
+          return;
+        }
         setSent(result?.delivery ?? 'invite');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('inviteInlineErrorFallback'));
+      } catch {
+        // Next strips the text of a thrown error in production: show our own.
+        setError(t('inviteInlineErrorFallback'));
       }
     });
   }, [userId, inviteEmail, isResend, t]);
