@@ -1,6 +1,6 @@
 /**
  * GET /api/users?search= on the real database: filter characters in the term
- * are taken out, so a search can neither fail the query nor add a condition
+ * are plain text, so a search can neither fail the query nor add a condition
  * of its own to the `or()` filter (an admin lists every profile, so a widened
  * filter would show).
  *
@@ -85,9 +85,10 @@ describeIfRls('GET /api/users?search= — filter characters on the real database
     expect(result.names).toEqual([]);
   });
 
-  it('does not treat % in the term as "any text": the % is dropped, the rest must match', async () => {
-    const result = await search(`Ann%${token}`);
-    // "Ann%token" becomes "Anntoken", which no name contains.
-    expect(result.names).toEqual([]);
+  it('does not treat %, _ or * in the term as "any text": no name contains them', async () => {
+    for (const wildcard of ['%', '_', '*']) {
+      expect((await search(`Ann${wildcard}Percent ${token}`)).names).toEqual([]);
+    }
+    expect((await search(`Ann Percent ${token}`)).names).toEqual([names[0]]);
   });
 });

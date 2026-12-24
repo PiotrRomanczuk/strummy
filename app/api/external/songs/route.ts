@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
@@ -67,10 +67,8 @@ export async function GET(request: NextRequest) {
 
       if (level) query = query.eq('level', level);
       if (key) query = query.eq('key', key);
-      if (search) {
-        const pattern = containsPattern(search);
-        query = query.or(`title.ilike.${pattern},author.ilike.${pattern}`);
-      }
+      const matches = containsFilter(['title', 'author'], search);
+      if (matches) query = query.or(matches);
 
       query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1);
 
