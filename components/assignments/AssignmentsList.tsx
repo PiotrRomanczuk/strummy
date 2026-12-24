@@ -61,7 +61,14 @@ export const AssignmentsList = async ({
       rows[0]?.id;
     return (
       <div className="flex min-h-full flex-col gap-6 bg-[var(--ivory)] px-0 pt-1 pb-16 text-[13px] leading-snug text-[var(--ink)] md:flex-row md:items-start md:px-8 md:pt-7">
-        <StudentAssignmentsList rows={rows} selectedId={openId} />
+        <StudentAssignmentsList
+          rows={rows}
+          counts={counts}
+          selectedId={openId}
+          page={page}
+          total={total}
+          totalPages={totalPages}
+        />
         <div className="hidden min-w-0 flex-1 md:block">
           {openId ? <StudentAssignmentPane assignmentId={openId} /> : <StudentAssignmentPickOne />}
         </div>

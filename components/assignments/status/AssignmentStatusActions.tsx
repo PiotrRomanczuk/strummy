@@ -43,10 +43,11 @@ export const AssignmentStatusActions = ({ assignmentId, currentStatus, canManage
       if (busy) return;
       setBusy(next);
       setError('');
-      const result = await updateAssignmentStatusAction(assignmentId, next);
+      // A rejected call (offline, 500) resolves to null instead of leaving the button spinning.
+      const result = await updateAssignmentStatusAction(assignmentId, next).catch(() => null);
       setBusy(null);
-      if ('error' in result) {
-        setError(t(`actionErrors.${result.error}`));
+      if (!result || 'error' in result) {
+        setError(t(`actionErrors.${result?.error ?? 'failed'}`));
         return;
       }
       router.refresh();
