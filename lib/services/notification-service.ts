@@ -12,7 +12,7 @@ import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
-import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
+import { getDeliverableEmail, undeliverableReason, withheldReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import {
   logNotificationSent,
@@ -60,6 +60,8 @@ export async function sendNotification(
   params: SendNotificationParams
 ): Promise<NotificationResult> {
   const result = await sendToRecipient(params);
+  // Nobody is notified about somebody who has left, the parent included.
+  if (result.isWithheld) return result;
   const parentCopy = await sendParentCopy(params, sendToRecipient);
   return combineWithParentCopy(result, parentCopy);
 }
@@ -74,7 +76,9 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
     // 1. Get recipient info (include is_student for student email kill switch)
     const { data: recipient, error: recipientError } = await supabase
       .from('profiles')
-      .select('id, email, full_name, is_student, is_shadow, invite_email, is_development, locale')
+      .select(
+        'id, email, full_name, is_student, is_shadow, invite_email, is_development, is_active, deleted_at, locale'
+      )
       .eq('id', recipientUserId)
       .single();
 
@@ -88,6 +92,17 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
         success: false,
         error: 'Recipient not found',
       };
+    }
+
+    // Asked here and not only by the producers: the account may have been
+    // closed after this notification was queued.
+    const withheld = withheldReason(recipient);
+    if (withheld) {
+      logNotificationSkipped(recipientUserId, type, withheld, {
+        entity_type: entityType,
+        entity_id: entityId,
+      });
+      return { success: true, skipped: true, isWithheld: true };
     }
 
     // profiles.email is nullable — the old hand-written types wrongly declared
@@ -298,6 +313,8 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
         email: recipient.email,
         invite_email: recipient.invite_email ?? null,
         is_development: recipient.is_development,
+        is_active: recipient.is_active,
+        deleted_at: recipient.deleted_at,
       };
       const deliverableEmail = getDeliverableEmail(deliverableProfile);
 

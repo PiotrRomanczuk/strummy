@@ -1,32 +1,39 @@
 /**
- * User-typed text inside a PostgREST `or()` filter.
+ * "Contains" search over text columns, as an `or()` filter. The text is matched as it was typed; it is never read as
+ * syntax. Two layers would read it so:
  *
- * `.or('title.ilike.%x%,author.ilike.%x%')` is parsed by PostgREST as a small
- * expression: `,` starts another condition, `(` `)` group them, and `"` `\`
- * quote and escape. Interpolating raw input there lets a search like
- * `x%,id.gt.0` add a condition of its own. `%`, `_` and `*` (PostgREST's alias
- * for `%`) are LIKE wildcards. Removing all of them keeps the search a plain
- * "contains" match.
+ *  - PostgREST parses `or(title.op.x,author.op.x)` as a small expression: `,` starts another condition, `(` `)` group
+ *    them, so a search for `x,id.gt.0` would add a condition of its own. The value is therefore always in double
+ *    quotes, where only `"` and `\` have a meaning, and both are escaped.
+ *  - `%` and `_` are LIKE wildcards, and PostgREST turns `*` into `%` with no way to escape it. So the match is not a
+ *    LIKE but a case-insensitive regular expression that starts with `***=`: Postgres then takes all the rest as
+ *    literal text.
  *
- * For an exact value (an e-mail), use separate `.eq()` calls instead — they
- * send the value as a parameter, never as filter syntax.
+ * For an exact value (an e-mail), use separate `.eq()` calls instead: they send the value as a parameter.
  */
-const FILTER_SYNTAX = /[\\%_*,()"]/g;
+const LITERAL_TEXT = '***=';
 
 /** Longest search term kept; anything longer is not a search, it is noise. */
 const MAX_SEARCH_LENGTH = 100;
 
-/**
- * The search term with filter syntax and LIKE wildcards removed, trimmed and
- * capped. Empty when nothing searchable is left — callers skip the filter then.
- */
-export function cleanSearchTerm(input: string): string {
-  return input.replace(FILTER_SYNTAX, '').trim().slice(0, MAX_SEARCH_LENGTH);
-}
+/** Trimmed and capped by character (an emoji is not cut in half). Postgres text cannot hold a NUL. */
+const searchTerm = (input: string): string =>
+  [...input.replaceAll('\0', '').trim()].slice(0, MAX_SEARCH_LENGTH).join('');
 
-/** `%term%` for an `ilike` inside `.or()`, built from {@link cleanSearchTerm}. */
-export function containsPattern(input: string): string {
-  return `%${cleanSearchTerm(input)}%`;
+const quoted = (value: string): string => `"${value.replace(/["\\]/g, '\\$&')}"`;
+
+/**
+ * Any of `columns` contains `input`, in any letter case: the argument of `.or()`. Null when there is nothing to
+ * search for; skip the filter then.
+ */
+export function containsFilter(
+  columns: readonly string[],
+  input: string | null | undefined
+): string | null {
+  const term = searchTerm(input ?? '');
+  if (!term) return null;
+  const value = quoted(LITERAL_TEXT + term);
+  return columns.map((column) => `${column}.imatch.${value}`).join(',');
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
