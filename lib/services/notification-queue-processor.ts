@@ -130,7 +130,7 @@ export async function processQueuedNotifications(
         await supabase
           .from('notification_queue')
           .update({
-            status: result.success ? 'sent' : 'failed',
+            status: result.isWithheld ? 'skipped' : result.success ? 'sent' : 'failed',
             processed_at: new Date().toISOString(),
           })
           .eq('id', notification.id);
@@ -211,7 +211,7 @@ export async function retryFailedNotifications(): Promise<{
         const { data: recipient } = await supabase
           .from('profiles')
           .select(
-            'id, email, full_name, is_student, is_shadow, invite_email, is_development, locale'
+            'id, email, full_name, is_student, is_shadow, invite_email, is_development, is_active, deleted_at, locale'
           )
           .eq('id', notification.recipient_profile_id)
           .single();
@@ -252,6 +252,8 @@ export async function retryFailedNotifications(): Promise<{
           email: recipient.email,
           invite_email: recipient.invite_email ?? null,
           is_development: recipient.is_development,
+          is_active: recipient.is_active,
+          deleted_at: recipient.deleted_at,
         };
         const deliverableEmail = getDeliverableEmail(deliverableProfile);
         if (!deliverableEmail) {
