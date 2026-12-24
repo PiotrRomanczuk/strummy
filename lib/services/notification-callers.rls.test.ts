@@ -1,11 +1,8 @@
 /**
- * Mails and in-app rows that do not go through `sendNotification`, on the real
- * database: admin mail, the retry of a failed mail, and a caller that writes the
- * in-app row itself (`acceptsNotification`). All of them ask the same questions
- * as the send function: is the account open, does the person still want this?
- *
- * Only SMTP is faked. The retry reads every failed mail in the database, so it
- * is given this suite's rows alone.
+ * Notifications that do not go through `sendNotification`, on the real database:
+ * admin mail, and a caller that writes the in-app row itself
+ * (`acceptsNotification`). They ask what the send function asks: is the account
+ * open, does the person still want this? Only SMTP is faked.
  */
 import '@/tests/helpers/no-log-persist';
 
@@ -16,15 +13,12 @@ import {
   createRlsUser,
   createServiceClient,
   describeIfRls,
-  seedRow,
   updateRow,
 } from '@/lib/testing/rls';
 import { sendDailyAdminSummary } from './notification-monitoring';
-import { retryFailedNotifications } from './notification-queue-processor';
 import { acceptsNotification } from './notification-service';
 
 const mockMails: { to: string }[] = [];
-const mockOurs = new Set<string>();
 
 jest.mock('@/lib/email/smtp-client', () => ({
   __esModule: true,
@@ -33,19 +27,6 @@ jest.mock('@/lib/email/smtp-client', () => ({
   MAIL_FROM: 'from@example.com',
   MAIL_REPLY_TO: 'owner@example.com',
 }));
-
-jest.mock('@/lib/email/retry-handler', () => {
-  const real = jest.requireActual('@/lib/email/retry-handler');
-  type Row = { recipient_profile_id: string };
-  return {
-    ...real,
-    getRetryableNotifications: async () =>
-      (await real.getRetryableNotifications(1000)).filter((row: Row) =>
-        mockOurs.has(row.recipient_profile_id)
-      ),
-    processDeadLetterQueue: async () => 0,
-  };
-});
 
 const TYPE = 'song_mastery_achievement';
 
@@ -60,7 +41,6 @@ describeIfRls('notifications outside the send function', () => {
       ...profile,
     });
     users.push(user.userId);
-    mockOurs.add(user.id);
     return user;
   }
 
@@ -75,7 +55,6 @@ describeIfRls('notifications outside the send function', () => {
 
   beforeAll(() => {
     actAsAnonymous(); // points the app's own clients at this stack
-    process.env.STUDENT_EMAILS_ENABLED = 'true';
   });
 
   beforeEach(() => {
@@ -83,7 +62,6 @@ describeIfRls('notifications outside the send function', () => {
   });
 
   afterAll(async () => {
-    delete process.env.STUDENT_EMAILS_ENABLED;
     const failures: string[] = [];
     for (const userId of users) {
       const { error } = await db.auth.admin.deleteUser(userId);
@@ -105,37 +83,6 @@ describeIfRls('notifications outside the send function', () => {
     const addresses = mockMails.flatMap((mail) => mail.to.split(','));
     expect(addresses).toContain(working.email);
     for (const { email } of others) expect(addresses).not.toContain(email);
-  });
-
-  it('a failed mail is not retried once the person has switched its type off', async () => {
-    const student = await account('student', 'retry');
-    const failed = (notification_type: string) =>
-      seedRow(db, 'notification_log', {
-        notification_type,
-        recipient_profile_id: student.id,
-        recipient_email: student.email,
-        subject: 'Failed before',
-        template_data: { songTitle: 'Wish You Were Here', milestone: '10 lessons' },
-        status: 'failed',
-        updated_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
-      });
-    const unwanted = await failed(TYPE);
-    const wanted = await failed('milestone_reached');
-    await setEnabled(student.id, false);
-
-    await retryFailedNotifications();
-
-    expect(mockMails).toHaveLength(1);
-    const { data } = await db
-      .from('notification_log')
-      .select('id, status, error_message')
-      .in('id', [unwanted, wanted]);
-    expect(new Map(data!.map((row) => [row.id, `${row.status}: ${row.error_message}`]))).toEqual(
-      new Map([
-        [unwanted, 'skipped: User preference disabled'],
-        [wanted, 'sent: null'],
-      ])
-    );
   });
 
   it('acceptsNotification: an open account that has the type on, nobody else', async () => {

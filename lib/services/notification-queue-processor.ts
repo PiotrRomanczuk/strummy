@@ -222,31 +222,10 @@ export async function retryFailedNotifications(): Promise<{
 
         const locale = isAppLocale(recipient.locale) ? recipient.locale : DEFAULT_LOCALE;
 
-        // Student email kill switch: skip retry for students when emails
-        // disabled. A parent's copy (template_data.guardianFor) counts as student mail.
-        const templateData = (notification.template_data ?? undefined) as
-          Record<string, unknown> | undefined;
-        const isGuardianCopy = Boolean(templateData?.guardianFor);
-        if (
-          (recipient.is_student || isGuardianCopy) &&
-          !isStudentEmailEnabled(notification.notification_type, templateData)
-        ) {
-          logInfo(
-            `Skipping retry for student notification ${notification.id} — student emails disabled`
-          );
-          await updateNotificationRetry(
-            notification.id,
-            'failed',
-            notification.retry_count + 1,
-            'Student emails disabled'
-          );
-          failed++;
-          continue;
-        }
-
         // Deliverable-email chokepoint: un-invited shadows are skipped (not
         // retried), never bounced to a placeholder address (spec 06 §6.2).
-        // Demo/development accounts get no mail either (rule 29).
+        // Demo/development accounts get no mail either (rule 29). Asked before the
+        // student switch, which only holds a mail back: this one is closed for good.
         const deliverableProfile = {
           is_shadow: recipient.is_shadow ?? false,
           email: recipient.email,
@@ -268,6 +247,28 @@ export async function retryFailedNotifications(): Promise<{
             .from('notification_log')
             .update({ status: 'skipped', error_message: reason })
             .eq('id', notification.id);
+          continue;
+        }
+
+        // Student email kill switch: skip retry for students when emails
+        // disabled. A parent's copy (template_data.guardianFor) counts as student mail.
+        const templateData = (notification.template_data ?? undefined) as
+          Record<string, unknown> | undefined;
+        const isGuardianCopy = Boolean(templateData?.guardianFor);
+        if (
+          (recipient.is_student || isGuardianCopy) &&
+          !isStudentEmailEnabled(notification.notification_type, templateData)
+        ) {
+          logInfo(
+            `Skipping retry for student notification ${notification.id} — student emails disabled`
+          );
+          await updateNotificationRetry(
+            notification.id,
+            'failed',
+            notification.retry_count + 1,
+            'Student emails disabled'
+          );
+          failed++;
           continue;
         }
 

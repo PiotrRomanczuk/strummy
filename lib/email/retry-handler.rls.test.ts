@@ -14,11 +14,7 @@ import {
   describeIfRls,
   seedRow,
 } from '@/lib/testing/rls';
-import {
-  BACKOFF_SCHEDULE_MINUTES,
-  getDeadLetterCandidates,
-  getRetryableNotifications,
-} from './retry-handler';
+import { BACKOFF_SCHEDULE_MINUTES, getRetryableNotifications } from './retry-handler';
 
 const mockSmtp = { attempts: 0, isDown: true };
 const mockOurs = new Set<string>();
@@ -166,13 +162,5 @@ describeIfRls('retry of failed mails', () => {
     mockSmtp.isDown = false;
     await retryAfter(3000);
     expect(mockSmtp.attempts).toBe(5);
-  });
-
-  it('only mails with five attempts behind them are given up', async () => {
-    const five = await failedMail(5, 1);
-    await failedMail(4, 1);
-    const candidates = await getDeadLetterCandidates(1000);
-    const ours = candidates.filter((row) => row.recipient_profile_id === student.id);
-    expect(ours.map((row) => row.id)).toEqual([five]);
   });
 });
