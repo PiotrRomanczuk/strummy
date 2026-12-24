@@ -65,16 +65,22 @@ const config: Config = {
     'app/actions/assignment-templates.ts',
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
+    'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/lesson-brief-queries.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
+    'lib/services/chord-quiz-days-queries.ts',
+    'lib/services/chord-quiz-history-queries.ts',
+    'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
+    'lib/services/student-health-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -90,6 +96,7 @@ const config: Config = {
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/lesson-transcript-draft-access.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -153,6 +160,13 @@ const config: Config = {
       lines: 90,
       statements: 90,
     },
+    // The open branches are failed reads and null fallbacks.
+    './lib/services/lesson-brief-queries.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
     // #3744: what stays uncovered is the log line for a failed read.
     './lib/services/student-private-note-queries.ts': {
       branches: 80,
@@ -165,6 +179,32 @@ const config: Config = {
       branches: 50,
       functions: 100,
       lines: 90,
+    },
+    // A student's practice and next lesson: what stays uncovered is the log line of a failed read.
+    './lib/services/student-health-queries.ts': {
+      branches: 35,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    // The quiz streak, history and home numbers; the open branches are failed reads.
+    './lib/services/chord-quiz-days-queries.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/chord-quiz-history-queries.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/chord-quiz-stats-queries.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {
@@ -194,6 +234,8 @@ const config: Config = {
       lines: 94,
       statements: 94,
     },
+    // The chord quiz's review schedule: the uncovered rest is the log line of a failed query.
+    './app/actions/chord-srs.ts': { branches: 60, functions: 100, lines: 85, statements: 85 },
     './app/actions/lesson-edit.ts': { branches: 90, functions: 100, lines: 100, statements: 100 },
     // #3995: the uncovered rest is the throw for a failed call.
     './lib/cron/audit-partitions.ts': {
@@ -204,6 +246,11 @@ const config: Config = {
     },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/lesson-transcript-draft-access.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+    },
     './lib/services/assignments-list-db.ts': {
       branches: 65,
       functions: 100,

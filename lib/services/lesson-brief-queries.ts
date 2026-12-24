@@ -1,3 +1,4 @@
+import { loadLessonMessage } from './lesson-summary-draft';
 import type { Admin } from './lesson-transcript-matching';
 import { fail } from './lesson-transcript-matching';
 
@@ -49,7 +50,11 @@ export async function previousLesson(admin: Admin, scope: BriefScope): Promise<L
   if (scope.teacherId) query = query.eq('teacher_id', scope.teacherId);
   const { data, error } = await query.order('scheduled_at', { ascending: false }).limit(1);
   if (error) fail('brief: previous lesson', error.message);
-  return data?.[0] ?? null;
+  const lesson = data?.[0];
+  if (!lesson) return null;
+  // The brief is for the teacher, so an unsent message counts too.
+  const message = await loadLessonMessage(admin, lesson.id);
+  return { ...lesson, summary: message?.text ?? null };
 }
 
 export async function lessonSongs(admin: Admin, lessonId: string): Promise<LessonSongRow[]> {

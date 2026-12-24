@@ -32,6 +32,16 @@ export function guardTestAccountMutation(isDevelopment: boolean) {
   return null;
 }
 
+export const DEMO_AI_ERROR = 'AI features are not available on demo accounts';
+
+/**
+ * Demo accounts never call an AI model: their login is public and every call
+ * is billed. Unlike mutations, DEMO_WRITES_ENABLED does not lift this.
+ */
+export function guardDemoAI(isDevelopment: boolean) {
+  return isDevelopment ? { success: false as const, error: DEMO_AI_ERROR } : null;
+}
+
 /** For server actions that throw on error */
 export function assertNotTestAccount(isDevelopment: boolean) {
   if (isDemoMutationBlocked(isDevelopment)) throw new Error(TEST_ACCOUNT_MUTATION_ERROR);

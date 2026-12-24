@@ -2878,6 +2878,35 @@ export type Database = {
           },
         ]
       }
+      lesson_summary_drafts: {
+        Row: {
+          body: string
+          created_at: string
+          lesson_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          lesson_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          lesson_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_summary_drafts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_transcripts: {
         Row: {
           body: string
@@ -7113,6 +7142,15 @@ export type Database = {
           id: string
         }[]
       }
+      chord_quiz_days: {
+        Args: { p_student_id: string }
+        Returns: {
+          answers: number
+          correct: number
+          day: string
+          rounds: number
+        }[]
+      }
       claim_pending_notifications: {
         Args: { p_batch_size?: number; p_claim_ttl_seconds?: number }
         Returns: {
@@ -7199,6 +7237,7 @@ export type Database = {
         Returns: boolean
       }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
+      is_demo_account: { Args: never; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }
       is_last_active_admin: { Args: { p_profile_id: string }; Returns: boolean }

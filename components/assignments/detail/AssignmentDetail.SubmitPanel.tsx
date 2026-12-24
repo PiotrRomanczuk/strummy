@@ -47,6 +47,7 @@ export const AssignmentSubmitPanel = async ({
           drill={assignment.chordDrill}
           result={assignment.chordDrillResult}
           canAct={isStudentSubmitter}
+          isCancelled={effectiveStatus === 'cancelled'}
         />
       )}
       {assignment.checklist.length > 0 && (
