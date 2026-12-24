@@ -316,6 +316,28 @@ describe('Onboarding', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled());
     expect(screen.getByRole('heading', { name: /Where are you with guitar/ })).toBeInTheDocument();
   });
+
+  // A lost connection rejects instead of answering. The error screen replaced
+  // the wizard then, and its "Try again" started from an empty one.
+  it('keeps the answers when the connection drops, and the next try sends them', async () => {
+    mockSave.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = setup('Emma');
+    await pickRole(user, /I take lessons/);
+    await clickButton(user, /Continue/);
+    await user.click(screen.getByRole('button', { name: /Learn classic songs/ }));
+    await user.click(screen.getByRole('button', { name: /Confident/ }));
+    await clickButton(user, /Finish setup/);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not save your answers. Try again.'
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: /Try again/ })).toBeEnabled());
+    await clickButton(user, /Try again/);
+
+    expect(await screen.findByRole('heading', { name: /all set, Emma/ })).toBeInTheDocument();
+    expect(mockSave).toHaveBeenCalledTimes(2);
+    expect(mockSave.mock.calls[1]).toEqual(mockSave.mock.calls[0]);
+  });
 });
 
 /**

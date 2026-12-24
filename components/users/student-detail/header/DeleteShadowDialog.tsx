@@ -42,8 +42,9 @@ const useDeleteShadow = (userId: string) => {
           return;
         }
         router.push('/dashboard/users');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('deleteShadowErrorFallback'));
+      } catch {
+        // Next strips the text of a thrown error in production: show our own.
+        setError(t('deleteShadowErrorFallback'));
       }
     });
   }, [userId, router, t]);

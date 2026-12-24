@@ -1,12 +1,14 @@
 'use server';
 
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
+import { appBaseUrl } from '@/lib/config/app-base-url';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
 import {
+  ALREADY_SIGNED_IN,
   dispatchInvite,
   resolveInviteDelivery,
   type InviteDelivery,
@@ -22,9 +24,10 @@ import {
   ProfileIdSchema,
 } from '@/schemas/DashboardUserActionSchema';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
-import { PG_PROFILE_HAS_SALES } from '@/lib/api/pg-error-codes';
+import { PG_PROFILE_HAS_SALES, PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
 import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import { saveWithAccountBan } from '@/lib/auth/account-ban';
@@ -122,21 +125,12 @@ export async function sendUserInvite(rawUserId: string) {
     ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
     : 'invite';
 
-  // APP_URL is a server-only env var (no NEXT_PUBLIC_ prefix) so it is read at
-  // runtime, not baked at build time. Fall back to NEXT_PUBLIC_APP_URL for
-  // local dev where the server var may not be set.
-  const baseUrl =
-    process.env.APP_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    'http://localhost:3000';
-
   const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
   const inviteError = await dispatchInvite(
     supabaseAdmin,
     inviteAddress,
     delivery,
-    baseUrl,
+    appBaseUrl(),
     metadata
   );
   if (inviteError) {
@@ -148,19 +142,33 @@ export async function sendUserInvite(rawUserId: string) {
   return { success: true, delivery };
 }
 
+/** Returned, not thrown: Next strips the text of a thrown error in a production build. */
+type AddressTaken = { success: false; error: 'addressTaken' };
+const ADDRESS_TAKEN: AddressTaken = { success: false, error: 'addressTaken' };
+
 /**
  * Invite an unclaimed (shadow) Profile: persist the real invite_email on the
  * shadow row, then dispatch the invite. Teacher/admin only (RLS + sendUserInvite
- * re-check). Surfaces errors to the caller; nothing is swallowed.
+ * re-check). An address somebody else holds is refused before it is saved;
+ * other failures throw.
  */
-export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
+export async function inviteShadowUser(
+  rawUserId: string,
+  inviteEmail: string
+): Promise<AddressTaken | Awaited<ReturnType<typeof sendUserInvite>>> {
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
   const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
   const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
-  await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
+  const supabaseAdmin = createAdminClient();
+  await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
+
+  // GoTrue refuses an address that has an account, but only after it was saved
+  // here: the card would keep an address nobody can claim it with.
+  const holder = await findProfileByEmail(supabaseAdmin, trimmed);
+  if (holder && holder.id !== userId) return ADDRESS_TAKEN;
 
   // A teacher may not UPDATE a student's profile row (RLS): the RPC checks
   // "own student" and raises when nothing changed, instead of a silent no-op.
@@ -171,10 +179,37 @@ export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
 
   if (updateError) {
     logger.error('Error setting invite_email on shadow profile:', updateError);
+    if (updateError.code === PG_UNIQUE_VIOLATION) return ADDRESS_TAKEN;
     throw new Error(shadowRpcMessage(updateError, 'Could not save the invite email — try again'));
   }
 
   return sendUserInvite(userId);
+}
+
+/**
+ * The account is there from an earlier invite, but its owner may never have got
+ * in (a lost mail, a dead link): send the mail again. Whoever can sign in needs
+ * none, and a deactivated person is not written to.
+ */
+async function mailAgainIfNeverSignedIn(
+  supabaseAdmin: ReturnType<typeof createAdminClient>,
+  authUserId: string
+) {
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .select('id, is_active')
+    .eq('user_id', authUserId)
+    .single();
+  if (profileError) {
+    logger.error('Could not read the profile of an invited account:', profileError);
+    throw new Error('Failed to invite user: the role is saved, but no mail was sent');
+  }
+  if (!profile.is_active) return;
+  try {
+    await sendUserInvite(profile.id);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== ALREADY_SIGNED_IN) throw error;
+  }
 }
 
 export async function inviteUser(
@@ -191,16 +226,21 @@ export async function inviteUser(
 
   const supabaseAdmin = createAdminClient();
 
-  // A person who already has an account keeps their other roles; no mail is sent.
+  // A person who already has an account keeps their other roles.
   const person = { email, fullName, phone, role };
   const existingUserId = await addRoleToExistingAccount(supabaseAdmin, person, currentUser.id);
-  if (existingUserId) return { success: true, userId: existingUserId };
+  if (existingUserId) {
+    await mailAgainIfNeverSignedIn(supabaseAdmin, existingUserId);
+    return { success: true, userId: existingUserId };
+  }
 
   // The auth server refuses an address no profile is waiting for.
   const expectedId = await createExpectedProfile(supabaseAdmin, person);
   const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
     email,
     {
+      // Without it the link leads to the site root, which ignores the token.
+      redirectTo: `${appBaseUrl()}/accept-invitation`,
       // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
       data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
     }
