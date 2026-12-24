@@ -20,29 +20,50 @@ type Props = {
   userId: string;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** Opens the archive dialog; absent when the student cannot be archived here. */
+  onArchive?: () => void;
 };
 
-/**
- * Confirmation for removing a profile that has no account (shadow), via the
- * `deleteShadowUser` server action. Opened from the card's "More" menu.
- */
-export const DeleteShadowDialog = ({ userId, isOpen, onOpenChange }: Props) => {
+/** Runs the delete and keeps its answer: gone, kept because of sales, or failed. */
+const useDeleteShadow = (userId: string) => {
   const t = useTranslations('Users');
   const router = useRouter();
   const [error, setError] = useState('');
+  const [hasSales, setHasSales] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const handleDelete = useCallback(() => {
+  const remove = useCallback(() => {
     setError('');
     startTransition(async () => {
       try {
-        await deleteShadowUser(userId);
+        const refused = await deleteShadowUser(userId);
+        if (refused) {
+          setHasSales(true);
+          return;
+        }
         router.push('/dashboard/users');
       } catch (err) {
         setError(err instanceof Error ? err.message : t('deleteShadowErrorFallback'));
       }
     });
   }, [userId, router, t]);
+
+  return { error, hasSales, isPending, remove };
+};
+
+/**
+ * Confirmation for removing a profile that has no account (shadow), via the
+ * `deleteShadowUser` server action. Opened from the card's "More" menu. A
+ * student with sales is kept, so the dialog then offers archiving instead.
+ */
+export const DeleteShadowDialog = ({ userId, isOpen, onOpenChange, onArchive }: Props) => {
+  const t = useTranslations('Users');
+  const { error, hasSales, isPending, remove } = useDeleteShadow(userId);
+
+  const handleArchive = () => {
+    onOpenChange(false);
+    onArchive?.();
+  };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
@@ -51,24 +72,34 @@ export const DeleteShadowDialog = ({ userId, isOpen, onOpenChange }: Props) => {
           <AlertDialogTitle>{t('detailDeleteProfileTitle')}</AlertDialogTitle>
           <AlertDialogDescription>{t('detailDeleteProfileDescription')}</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && (
+        {(error || hasSales) && (
           <p role="alert" className="text-sm text-[var(--danger)]">
-            {error}
+            {hasSales ? t('deleteShadowHasSales') : error}
           </p>
+        )}
+        {hasSales && onArchive && (
+          <p className="text-sm text-muted-foreground">{t('deleteShadowArchiveHint')}</p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{t('cancelButton')}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={isPending}
-            data-testid="delete-shadow-confirm"
-            onClick={(e) => {
-              // Keep the dialog open until the action answers.
-              e.preventDefault();
-              handleDelete();
-            }}
-          >
-            {isPending ? t('deleteShadowDeletingLabel') : t('deleteShadowYesButton')}
-          </AlertDialogAction>
+          {hasSales && onArchive && (
+            <AlertDialogAction data-testid="delete-shadow-archive" onClick={handleArchive}>
+              {t('deleteShadowArchiveInstead')}
+            </AlertDialogAction>
+          )}
+          {!hasSales && (
+            <AlertDialogAction
+              disabled={isPending}
+              data-testid="delete-shadow-confirm"
+              onClick={(e) => {
+                // Keep the dialog open until the action answers.
+                e.preventDefault();
+                remove();
+              }}
+            >
+              {isPending ? t('deleteShadowDeletingLabel') : t('deleteShadowYesButton')}
+            </AlertDialogAction>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

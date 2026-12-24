@@ -208,6 +208,36 @@ describe('StudentDetailHeader — profile without an account (1e)', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users'));
   });
 
+  // The answer of the action for a student with sales; what the database does
+  // is pinned in app/dashboard/profile-with-sales-kept.rls.test.ts.
+  const deleteWithSales = async (role: Role) => {
+    mockDeleteShadowUser.mockResolvedValue({ error: 'has_sales' });
+    await renderHeader(shadow(), role);
+    await openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete profile' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByTestId('delete-shadow-confirm'));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'This student has recorded sales and cannot be deleted: the payment history has to stay.'
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(within(dialog).queryByTestId('delete-shadow-confirm')).not.toBeInTheDocument();
+    return dialog;
+  };
+
+  it('a student with sales is not deleted: the dialog says why and opens archiving', async () => {
+    const dialog = await deleteWithSales({ canEdit: true, canEditProfile: true });
+    fireEvent.click(within(dialog).getByTestId('delete-shadow-archive'));
+    expect(await screen.findByRole('alertdialog', { name: /archive/i })).toBeInTheDocument();
+    expect(screen.queryByTestId('delete-shadow-archive')).not.toBeInTheDocument();
+  });
+
+  it('offers no archiving to a viewer who cannot archive the student', async () => {
+    const dialog = await deleteWithSales({ canEdit: true, canEditProfile: false });
+    expect(within(dialog).queryByTestId('delete-shadow-archive')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/archive/i)).not.toBeInTheDocument();
+  });
+
   it('offers no "Delete profile" for an anonymised profile: it is kept', async () => {
     const anonymised = profile({
       isShadow: true,
