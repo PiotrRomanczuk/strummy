@@ -57,6 +57,19 @@ export function sessionFromRow(row: PracticeSessionRow): PracticeSessionWithSong
   };
 }
 
+/** All sessions a student ever logged, with or without a song, under the caller's RLS. Null when it cannot be read. */
+export async function readPracticeTotals(studentId: string): Promise<PracticeTotals | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc('practice_session_totals', { p_student_id: studentId })
+    .single<{ session_count: number; total_minutes: number }>();
+  if (error) {
+    log.error('Failed to read practice totals', { code: error.code });
+    return null;
+  }
+  return { sessionCount: data?.session_count ?? 0, totalMinutes: data?.total_minutes ?? 0 };
+}
+
 /**
  * The latest sessions of one student and the totals of all of them, under the caller's RLS (a teacher of another
  * student reads none and counts zero). Null when either query fails: the caller reports a load error, not an empty
@@ -73,21 +86,13 @@ export async function readPracticeHistory(studentId: string): Promise<PracticeHi
       .eq('student_id', studentId)
       .order('created_at', { ascending: false })
       .limit(PRACTICE_HISTORY_LIMIT),
-    supabase
-      .rpc('practice_session_totals', { p_student_id: studentId })
-      .single<{ session_count: number; total_minutes: number }>(),
+    readPracticeTotals(studentId),
   ]);
 
-  const error = list.error ?? totals.error;
-  if (error) {
-    log.error('Failed to read practice history', { code: error.code });
-    return null;
-  }
+  if (list.error) log.error('Failed to read practice history', { code: list.error.code });
+  if (list.error || !totals) return null;
   return {
     sessions: (list.data as unknown as PracticeSessionRow[]).map(sessionFromRow),
-    totals: {
-      sessionCount: totals.data?.session_count ?? 0,
-      totalMinutes: totals.data?.total_minutes ?? 0,
-    },
+    totals,
   };
 }

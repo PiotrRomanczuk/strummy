@@ -92,6 +92,9 @@ export function latestOf(...dates: (string | null | undefined)[]): string | null
 /** A single day's practice total. `date` is the studio's day, `YYYY-MM-DD`. */
 export type PracticeDay = { date: string; minutes: number };
 
+/** How far back a streak is counted, on the student's own page and on the teacher's card. */
+export const PRACTICE_HISTORY_DAYS = 120;
+
 /**
  * Zero-filled trailing-`days` buckets (oldest → newest) from raw sessions.
  * Days with no practice appear as `minutes: 0` so the chart keeps a fixed width.
