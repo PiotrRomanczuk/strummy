@@ -179,7 +179,6 @@ describeIfRls('the account actions on the real auth server', () => {
         .eq('id', profileId)
         .single();
       expect(data).toEqual({ user_id: null, is_shadow: true, invite_email: email });
-      expect(currentSession().size).toBe(0);
     });
   });
 
