@@ -24,7 +24,7 @@ import {
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
-import { sendNotification } from './notification-service';
+import { checkUserPreference, sendNotification } from './notification-service';
 import { isStudentEmailEnabled } from './student-email-gate';
 import { logger } from '@/lib/logger';
 
@@ -256,8 +256,13 @@ export async function retryFailedNotifications(): Promise<{
           deleted_at: recipient.deleted_at,
         };
         const deliverableEmail = getDeliverableEmail(deliverableProfile);
-        if (!deliverableEmail) {
-          const reason = undeliverableReason(deliverableProfile) ?? 'skipped';
+        // Nor does a mail go out that the person has switched off since it failed.
+        const isWanted = await checkUserPreference(
+          notification.recipient_profile_id,
+          notification.notification_type as NotificationType
+        );
+        if (!deliverableEmail || !isWanted) {
+          const reason = undeliverableReason(deliverableProfile) ?? 'User preference disabled';
           logInfo(`Skipping notification ${notification.id} — ${reason}`);
           await supabase
             .from('notification_log')

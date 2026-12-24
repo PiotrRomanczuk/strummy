@@ -191,4 +191,22 @@ describeIfRls('theory chapter questions: actions, notices, readers', () => {
     await notifyQuestionAnswered('not-a-uuid');
     expect(await notices(fx.studentA1.id)).toHaveLength(1);
   });
+
+  it('a deactivated author gets no notice; once active again they do', async () => {
+    const on = await fx.service
+      .from('notification_preferences')
+      .update({ enabled: true })
+      .match({ profile_id: fx.teacherA.id, notification_type: 'theory_question_asked' });
+    if (on.error) throw new Error(`seed preference failed: ${on.error.message}`);
+    await actAs(fx.studentA1);
+    const before = (await notices(fx.teacherA.id)).length;
+
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_active: false });
+    await notifyQuestionAsked(lessonId, questionId, fx.studentA1.id);
+    expect(await notices(fx.teacherA.id)).toHaveLength(before);
+
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_active: true });
+    await notifyQuestionAsked(lessonId, questionId, fx.studentA1.id);
+    expect(await notices(fx.teacherA.id)).toHaveLength(before + 1);
+  });
 });

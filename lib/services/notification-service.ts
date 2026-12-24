@@ -457,6 +457,24 @@ export async function cancelPendingQueueEntries(
 }
 
 /**
+ * For a caller that writes the in-app row itself: the person's account is open
+ * and they have not switched this type off. Unknown profile → false.
+ */
+export async function acceptsNotification(
+  profileId: string,
+  notificationType: NotificationType
+): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('profiles')
+    .select('is_active, deleted_at')
+    .eq('id', profileId)
+    .maybeSingle();
+  if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
+  if (!data || withheldReason(data)) return false;
+  return checkUserPreference(profileId, notificationType);
+}
+
+/**
  * Check if user has enabled a specific notification type
  */
 export async function checkUserPreference(
