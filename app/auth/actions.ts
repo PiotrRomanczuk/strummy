@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
-import { checkAuthRateLimit } from '@/lib/auth/rate-limiter';
+import { checkAuthRateLimit, type RateLimitResult } from '@/lib/auth/rate-limiter';
 import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
 import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import {
@@ -36,6 +36,8 @@ const log = createLogger('auth');
  * (`components/auth/auth-messages.helpers.ts`).
  */
 const UNEXPECTED_ERROR = 'An unexpected error occurred';
+/** The database did not answer: nothing the person did, and the next try may work. */
+const TRY_AGAIN = 'Something went wrong. Try again in a moment.';
 
 /** One person's attempts from one place, however the address was typed. */
 async function getClientIdentifier(email: string): Promise<string> {
@@ -45,7 +47,9 @@ async function getClientIdentifier(email: string): Promise<string> {
   return `${normalizeEmail(email)}:${ip}`;
 }
 
-function rateLimitError(operation: string, retryAfter: number) {
+function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: RateLimitResult) {
+  if (isUnchecked) return { error: TRY_AGAIN }; // the limiter logged why
+  log.warn('Rate limit exceeded', { operation, retryAfter });
   const minutes = Math.ceil(retryAfter / 60);
   return {
     error: `Too many ${operation} attempts. Please try again in ${minutes} minute${minutes !== 1 ? 's' : ''}.`,
@@ -89,9 +93,8 @@ export async function signIn(email: string, password: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'login');
   if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'signIn' });
-    logSigninRateLimited(email);
-    return rateLimitError('login', rateLimit.retryAfter!);
+    if (!rateLimit.isUnchecked) logSigninRateLimited(email);
+    return rateLimitError('login', rateLimit);
   }
 
   // Account lockout check
@@ -148,10 +151,7 @@ export async function signUp(
 
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'signUp' });
-    return rateLimitError('sign-up', rateLimit.retryAfter!);
-  }
+  if (!rateLimit.allowed) return rateLimitError('sign-up', rateLimit);
 
   const refusal = await checkSignUpGate(input);
   if (refusal) return refusal;
@@ -203,10 +203,7 @@ export async function resendVerificationEmail(email: string) {
 
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'resendVerificationEmail' });
-    return rateLimitError('resend', rateLimit.retryAfter!);
-  }
+  if (!rateLimit.allowed) return rateLimitError('resend', rateLimit);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -232,13 +229,7 @@ export async function resetPassword(email: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
 
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', {
-      action: 'resetPassword',
-      retryAfter: rateLimit.retryAfter,
-    });
-    return rateLimitError('password reset', rateLimit.retryAfter!);
-  }
+  if (!rateLimit.allowed) return rateLimitError('password reset', rateLimit);
 
   const supabase = await createClient();
   const headersList = await headers();

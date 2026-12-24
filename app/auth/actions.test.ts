@@ -404,6 +404,17 @@ describe('Auth Actions', () => {
     });
   });
 
+  it.each([
+    ['signIn', () => signIn('ola@example.com', 'Password123!')],
+    ['resendVerificationEmail', () => resendVerificationEmail('ola@example.com')],
+    ['resetPassword', () => resetPassword('ola@example.com')],
+  ])('%s says "try again", not "too many", when the limit was not checked', async (_name, ask) => {
+    const unchecked = { allowed: false, remaining: 0, resetTime: 0, retryAfter: 60 };
+    (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce({ ...unchecked, isUnchecked: true });
+
+    expect(await ask()).toEqual({ error: 'Something went wrong. Try again in a moment.' });
+  });
+
   describe('logs carry no e-mail address', () => {
     it('rate-limit and provider-failure logs never print the address', async () => {
       const printed: unknown[] = [];

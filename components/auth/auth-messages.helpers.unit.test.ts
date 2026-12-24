@@ -5,6 +5,7 @@ const t = (key: string, values?: Record<string, number>) =>
 
 describe('translateAuthMessage', () => {
   it.each([
+    ['Something went wrong. Try again in a moment.', 'errorTryAgain'],
     ['Valid email required', 'emailInvalid'],
     ['Password must be at least 8 characters', 'passwordMin8'],
     ["Passwords don't match", 'passwordsDontMatch'],

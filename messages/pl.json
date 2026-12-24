@@ -4058,6 +4058,7 @@
     "errorEmailNotConfirmed": "Zanim się zalogujesz, potwierdź adres e-mail — link jest w skrzynce (sprawdź też spam).",
     "errorRateLimited": "Za dużo prób. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} other {# minut}}.",
     "errorLocked": "Konto chwilowo zablokowane po zbyt wielu nieudanych próbach. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} other {# minut}}.",
+    "errorTryAgain": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
     "errorUnexpected": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
     "forgotEyebrow": "Reset hasła",
     "forgotTitle": "Nie pamiętasz",

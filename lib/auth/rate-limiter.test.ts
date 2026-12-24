@@ -105,7 +105,7 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
       );
     });
 
-    it('records the attempt before it counts, and refuses when it cannot be recorded', async () => {
+    it('records the attempt before it counts', async () => {
       const order: string[] = [];
       mockInsert.mockImplementationOnce(async () => {
         await Promise.resolve();
@@ -118,13 +118,27 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
       });
       await checkAuthRateLimit('test@example.com', 'login');
       expect(order).toEqual(['recorded', 'counted']);
+    });
 
+    it('lets one dropped request pass, and refuses as unchecked after the second', async () => {
+      const dropped = { data: null, error: { message: 'fetch failed' } };
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      mockRpc.mockResolvedValue({ data: 1, error: null });
+      const attempt = () => checkAuthRateLimit('test@example.com', 'login');
+
+      mockInsert.mockResolvedValueOnce(dropped);
+      mockRpc.mockResolvedValueOnce(dropped);
+      expect(await attempt()).toMatchObject({ allowed: true, remaining: 9 });
+      expect(consoleSpy).not.toHaveBeenCalled();
+
+      const refused = { allowed: false, remaining: 0, retryAfter: 60, isUnchecked: true };
       mockRpc.mockClear();
-      mockInsert.mockResolvedValueOnce({ error: { message: 'DB error' } });
-      const result = await checkAuthRateLimit('test@example.com', 'login');
-      expect(result).toMatchObject({ allowed: false, remaining: 0, retryAfter: 60 });
+      mockInsert.mockResolvedValueOnce(dropped).mockResolvedValueOnce(dropped);
+      expect(await attempt()).toMatchObject(refused);
       expect(mockRpc).not.toHaveBeenCalled();
+      mockRpc.mockResolvedValueOnce(dropped).mockResolvedValueOnce(dropped);
+      expect(await attempt()).toMatchObject(refused);
+      expect(consoleSpy).toHaveBeenCalledTimes(2);
       consoleSpy.mockRestore();
     });
 

@@ -47,16 +47,25 @@ export interface RateLimitResult {
   remaining: number;
   resetTime: number;
   retryAfter?: number;
+  /** Refused because the database did not answer, not for too many attempts. */
+  isUnchecked?: boolean;
 }
 
 /** How long to ask the caller to wait when the limit itself could not be checked. */
 const RETRY_AFTER_FAILURE_SECONDS = 60;
 
+/** Asks once more when a request fails: one dropped connection must not keep a person out. */
+async function withOneRetry<T extends { error: unknown }>(request: () => PromiseLike<T>) {
+  const answer = await request();
+  return answer.error ? request() : answer;
+}
+
 /**
  * Record this attempt, then decide by the number of attempts in the window,
  * this one included. The order matters: every attempt is stored before anybody
  * counts, so the limit also holds for attempts that arrive at the same moment.
- * Fails closed: an attempt that cannot be recorded or counted is refused.
+ * Fails closed: an attempt that cannot be recorded or counted, tried twice, is
+ * refused as `isUnchecked`. Nothing is kept of it, so the next one starts afresh.
  */
 export async function checkAuthRateLimit(
   identifier: string,
@@ -65,35 +74,34 @@ export async function checkAuthRateLimit(
   const config = AUTH_RATE_LIMITS[operation];
   const resetTime = Date.now() + config.windowMs;
   const refuse = (retryAfter: number) => ({ allowed: false, remaining: 0, resetTime, retryAfter });
+  const refuseUnchecked = (reason: string, error: unknown) => {
+    logger.error(`[RateLimit] ${reason}`, error);
+    return { ...refuse(RETRY_AFTER_FAILURE_SECONDS), isUnchecked: true };
+  };
 
   try {
     const supabase = createAdminClient();
 
     // No `attempted_at`: the window is measured by the database's clock.
-    const { error: recordError } = await supabase
-      .from('auth_rate_limits')
-      .insert({ identifier, operation });
-    if (recordError) {
-      logger.error('[RateLimit] Could not record an attempt', recordError);
-      return refuse(RETRY_AFTER_FAILURE_SECONDS);
-    }
+    const { error: recordError } = await withOneRetry(() =>
+      supabase.from('auth_rate_limits').insert({ identifier, operation })
+    );
+    if (recordError) return refuseUnchecked('Could not record an attempt', recordError);
 
-    const { data: count, error: countError } = await supabase.rpc('check_auth_rate_limit', {
-      p_identifier: identifier,
-      p_operation: operation,
-      p_window_ms: config.windowMs,
-    });
-    if (countError) {
-      logger.error('[RateLimit] DB error during rate limit check', countError);
-      return refuse(RETRY_AFTER_FAILURE_SECONDS);
-    }
+    const { data: count, error: countError } = await withOneRetry(() =>
+      supabase.rpc('check_auth_rate_limit', {
+        p_identifier: identifier,
+        p_operation: operation,
+        p_window_ms: config.windowMs,
+      })
+    );
+    if (countError) return refuseUnchecked('Could not count the attempts', countError);
 
     const used = count ?? 1;
     if (used > config.maxAttempts) return refuse(Math.ceil(config.windowMs / 1000));
     return { allowed: true, remaining: config.maxAttempts - used, resetTime };
   } catch (err) {
-    logger.error('[RateLimit] Unexpected error during rate limit check:', err);
-    return refuse(RETRY_AFTER_FAILURE_SECONDS);
+    return refuseUnchecked('Unexpected error during rate limit check:', err);
   }
 }
 
