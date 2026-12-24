@@ -2878,6 +2878,35 @@ export type Database = {
           },
         ]
       }
+      lesson_summary_drafts: {
+        Row: {
+          body: string
+          created_at: string
+          lesson_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          lesson_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          lesson_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_summary_drafts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_transcripts: {
         Row: {
           body: string

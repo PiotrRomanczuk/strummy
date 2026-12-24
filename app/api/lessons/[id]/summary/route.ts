@@ -3,9 +3,14 @@ import { z } from 'zod';
 
 import { parseId } from '@/lib/api/validate-id';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { guardDemoAI, isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import {
+  guardDemoAI,
+  isDemoMutationBlocked,
+  TEST_ACCOUNT_MUTATION_ERROR,
+} from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
-import { generateLessonSummary, saveLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
+import { generateLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
+import { loadLessonMessage, saveLessonDraft } from '@/lib/services/lesson-summary-draft';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
 
 const log = createLogger('api:lessons:summary');
@@ -35,12 +40,20 @@ export async function GET(request: Request, { params }: Params) {
     if (!parsed.ok) return parsed.response;
     const access = await managedLessonClient(parsed.id, authed);
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-    const { data } = await access.supabase
-      .from('lessons')
-      .select('summary, summary_generated_at, summary_sent_at')
-      .eq('id', parsed.id)
-      .maybeSingle();
-    return NextResponse.json(data ?? {});
+    try {
+      const message = await loadLessonMessage(access.supabase, parsed.id);
+      return NextResponse.json({
+        summary: message?.text ?? null,
+        summary_generated_at: message?.updatedAt ?? null,
+        summary_sent_at: message?.sentAt ?? null,
+      });
+    } catch (error) {
+      log.error('[summary] read failed', {
+        lessonId: parsed.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+    }
   });
 }
 
@@ -66,7 +79,11 @@ export async function POST(request: Request, { params }: Params) {
       return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
     const body = BodySchema.safeParse(json);
-    if (!body.success) return NextResponse.json({ error: 'Invalid body', issues: body.error.issues }, { status: 400 });
+    if (!body.success)
+      return NextResponse.json(
+        { error: 'Invalid body', issues: body.error.issues },
+        { status: 400 }
+      );
 
     const access = await managedLessonClient(parsed.id, authed);
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
@@ -74,27 +91,37 @@ export async function POST(request: Request, { params }: Params) {
 
     try {
       if (body.data.text) {
-        await saveLessonSummary(supabase, parsed.id, body.data.text);
+        await saveLessonDraft(supabase, parsed.id, body.data.text);
       } else {
-        const { data: saved } = await supabase.from('lessons').select('summary').eq('id', parsed.id).maybeSingle();
-        if (!saved?.summary || body.data.regenerate) {
+        const saved = await loadLessonMessage(supabase, parsed.id);
+        if (!saved?.text || body.data.regenerate) {
           const demo = guardDemoAI(authed.flags.isDevelopment);
           if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
           const generated = await generateLessonSummary(supabase, parsed.id, authed.profileId);
           if (!generated.ok) {
-            return NextResponse.json({ error: generated.message, code: generated.code }, { status: STATUS_BY_CODE[generated.code] });
+            return NextResponse.json(
+              { error: generated.message, code: generated.code },
+              { status: STATUS_BY_CODE[generated.code] }
+            );
           }
         }
       }
       if (!body.data.send) {
-        const { data } = await supabase.from('lessons').select('summary').eq('id', parsed.id).maybeSingle();
-        return NextResponse.json({ summary: data?.summary ?? '', sent: false });
+        const message = await loadLessonMessage(supabase, parsed.id);
+        return NextResponse.json({ summary: message?.text ?? '', sent: false });
       }
       const sent = await sendLessonSummary(supabase, parsed.id);
-      if (!sent.ok) return NextResponse.json({ error: sent.message, code: sent.code }, { status: STATUS_BY_CODE[sent.code] });
+      if (!sent.ok)
+        return NextResponse.json(
+          { error: sent.message, code: sent.code },
+          { status: STATUS_BY_CODE[sent.code] }
+        );
       return NextResponse.json({ summary: sent.summary, sent: sent.sent ?? false });
     } catch (error) {
-      log.error('[summary] failed', { lessonId: parsed.id, error: error instanceof Error ? error.message : String(error) });
+      log.error('[summary] failed', {
+        lessonId: parsed.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return NextResponse.json({ error: 'Internal error' }, { status: 500 });
     }
   });

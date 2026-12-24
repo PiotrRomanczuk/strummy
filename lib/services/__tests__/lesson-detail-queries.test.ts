@@ -159,6 +159,7 @@ describe('getLessonDetail', () => {
       studentName: 'Emma',
       summary: null,
       summarySentAt: null,
+      isSummaryDraft: false,
       studentEmail: 'emma@x.com',
       studentLevel: 'beginner',
       studentColor: '#c08a3e',
@@ -216,6 +217,7 @@ describe('getLessonDetail', () => {
       studentName: null,
       summary: null,
       summarySentAt: null,
+      isSummaryDraft: false,
       studentEmail: null,
       studentLevel: null,
       studentColor: null,
@@ -223,6 +225,62 @@ describe('getLessonDetail', () => {
       lessonTeacherNumber: null,
       songs: [],
     });
+  });
+
+  const DRAFT = { body: 'Szkic', updated_at: '2026-07-20T15:00:00Z' };
+  it.each([
+    ['a draft', { lesson_summary_drafts: DRAFT }, 'Szkic', true],
+    [
+      'a draft written after an earlier text was sent',
+      {
+        lesson_summary_drafts: DRAFT,
+        summary: 'Wysłane',
+        summary_generated_at: '2026-07-20T12:00:00Z',
+        summary_sent_at: '2026-07-20T12:00:00Z',
+      },
+      'Szkic',
+      true,
+    ],
+    [
+      'a sent text from a draft older than it',
+      {
+        lesson_summary_drafts: DRAFT,
+        summary: 'Wysłane później',
+        summary_generated_at: '2026-07-20T18:00:00Z',
+        summary_sent_at: '2026-07-20T18:00:01Z',
+      },
+      'Wysłane później',
+      false,
+    ],
+    [
+      'the text as it was sent',
+      {
+        summary: 'Wysłane',
+        summary_generated_at: '2026-07-20T12:00:00Z',
+        summary_sent_at: '2026-07-20T12:00:00Z',
+      },
+      'Wysłane',
+      false,
+    ],
+    [
+      'a sent text from before its last edit was recorded',
+      { summary: 'Wysłane', summary_generated_at: null, summary_sent_at: '2026-07-20T12:00:00Z' },
+      'Wysłane',
+      false,
+    ],
+    [
+      'an older row whose text changed after it was sent',
+      {
+        summary: 'Zmienione',
+        summary_generated_at: '2026-07-20T12:00:01Z',
+        summary_sent_at: '2026-07-20T12:00:00Z',
+      },
+      'Zmienione',
+      true,
+    ],
+  ])('tells %s from what the student was sent', async (_what, message, summary, isDraft) => {
+    mockSingle.mockResolvedValue({ data: { ...baseLesson, ...message }, error: null });
+    expect(await getLessonDetail('l1')).toMatchObject({ summary, isSummaryDraft: isDraft });
   });
 
   it('returns null without warning for a not-found error (PGRST116)', async () => {

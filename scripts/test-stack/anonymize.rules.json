@@ -319,6 +319,10 @@
       "keep": ["created_at", "id", "lesson_id", "repertoire_id", "song_id", "status", "updated_at"],
       "text": ["notes"]
     },
+    "lesson_summary_drafts": {
+      "keep": ["created_at", "lesson_id", "updated_at"],
+      "text": ["body"]
+    },
     "lesson_transcripts": {
       "keep": [
         "created_at",
