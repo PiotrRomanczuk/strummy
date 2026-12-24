@@ -1586,6 +1586,7 @@
     "fieldsContactStudentPhonePlaceholder": "e.g. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "e.g. anna@example.com",
     "fieldsBillingRatePlaceholder": "e.g. 120",
+    "fieldsBillingRateInvalid": "Enter an amount, e.g. 120 or 120.50.",
     "previewHeading": "Preview",
     "previewAccountLabel": "Account",
     "previewAccountValue": "no account yet, to be invited",

@@ -117,6 +117,27 @@ describe('chordToRomanNumeral edge cases', () => {
     expect(numeral('Bdim7', 'C').numeral).toBe('vii°7');
   });
 
+  it.each([
+    ['Cmaj7', 'Imaj7'],
+    ['CM7', 'Imaj7'],
+    ['C7', 'I7'],
+    ['Amin7', 'vi7'],
+    ['Amin', 'vi'],
+    ['Gsus4', 'Vsus4'],
+    ['G7sus4', 'V7sus4'],
+    ['Caug', 'I+'],
+    ['Cadd9', 'Iadd9'],
+  ])('writes %s in C as %s', (chord, expected) => {
+    expect(numeral(chord, 'C').numeral).toBe(expected);
+  });
+
+  it('keeps a half-diminished seventh in the key on the diminished degree only', () => {
+    expect(numeral('Bm7b5', 'C')).toMatchObject({ numeral: 'vii7b5', isDiatonic: true });
+    expect(numeral('Bm7b5', 'Am')).toMatchObject({ numeral: 'ii7b5', isDiatonic: true });
+    // Dm7b5 has an A-flat: not a chord of C major.
+    expect(numeral('Dm7b5', 'C').isDiatonic).toBe(false);
+  });
+
   it('counts power and suspended chords as diatonic wherever the root is in the scale', () => {
     expect(numeral('E5', 'C')).toMatchObject({ numeral: 'III', isDiatonic: true });
     expect(numeral('G5', 'C').isDiatonic).toBe(true);
