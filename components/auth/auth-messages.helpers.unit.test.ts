@@ -16,6 +16,8 @@ describe('translateAuthMessage', () => {
       'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
       'errorEmailNotConfirmed',
     ],
+    ['New password should be different from the old password.', 'passwordSameAsOld'],
+    ['Password cannot be longer than 72 characters', 'passwordTooLong'],
   ])('maps "%s" to %s', (message, key) => {
     expect(translateAuthMessage(t, message)).toBe(key);
   });

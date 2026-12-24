@@ -4153,6 +4153,8 @@
     "resendLinkIn": "Wyślij ponownie ({time})",
     "backToSignInTop": "Wróć do logowania",
     "resetSaveFailed": "Nie udało się zapisać hasła. Spróbuj ponownie.",
+    "passwordSameAsOld": "To jest Twoje obecne hasło. Zaloguj się nim albo wpisz inne.",
+    "passwordTooLong": "Hasło jest za długie. Użyj najwyżej 72 znaków (polskie litery liczą się podwójnie).",
     "goToDashboardNow": "Przejdź do panelu teraz",
     "acceptStepsLabel": "Kroki zakładania konta",
     "acceptStep1": "Hasło",

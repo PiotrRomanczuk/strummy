@@ -1,8 +1,9 @@
 /**
  * Maps the English messages the auth layer produces — Zod issues from
- * `schemas/AuthSchema.ts` and the errors `app/auth/actions.ts` returns — to
- * `Auth.*` message keys, so the forms can show them in the viewer's language
- * without changing the action contract every caller and test depends on.
+ * `schemas/AuthSchema.ts`, the errors `app/auth/actions.ts` returns and the
+ * auth server's refusals of a new password — to `Auth.*` message keys, so the
+ * forms can show them in the viewer's language without changing the action
+ * contract every caller and test depends on.
  *
  * Anything unrecognised (a raw GoTrue message, say) passes through as-is:
  * an English sentence is better than a blank alert.
@@ -24,6 +25,10 @@ const EXACT: Record<string, string> = {
   'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.':
     'errorEmailNotConfirmed',
   'An unexpected error occurred': 'errorUnexpected',
+  // Said by the auth server when it refuses a new password the form let through
+  // (checked against the real one in auth-messages.rls.test.ts).
+  'New password should be different from the old password.': 'passwordSameAsOld',
+  'Password cannot be longer than 72 characters': 'passwordTooLong',
 };
 
 const WITH_MINUTES: [RegExp, string][] = [

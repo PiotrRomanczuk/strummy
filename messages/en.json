@@ -4153,6 +4153,8 @@
     "resendLinkIn": "Resend ({time})",
     "backToSignInTop": "Back to sign in",
     "resetSaveFailed": "Could not save the password. Try again.",
+    "passwordSameAsOld": "That is your current password. Sign in with it, or choose a different one.",
+    "passwordTooLong": "The password is too long. Use at most 72 characters (letters with accents count double).",
     "goToDashboardNow": "Go to the dashboard now",
     "acceptStepsLabel": "Account setup steps",
     "acceptStep1": "Password",
