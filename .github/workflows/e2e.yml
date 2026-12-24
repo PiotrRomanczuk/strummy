@@ -332,10 +332,12 @@ jobs:
   # Read-only report: is QA/test-account activity drifting into
   # StudentProduction? (Prompted by the 2026-08-05 manual DB audit that found
   # undocumented plus-alias test students accumulating real-looking lesson
-  # data in prod.) NEVER deletes anything and NEVER fails the build — this is
-  # a report, not a gate, same spirit as lighthouse-ci's advisory checks.
-  # Findings (including the one case that should never happen — a
-  # dev-flagged profile in prod) land in the job summary; act on them by hand.
+  # data in prod.) COUNTS ONLY: this repository is public, and so are its logs,
+  # summaries and artifacts. NEVER deletes anything, and a finding does not fail
+  # the build — this is a report, not a gate, same spirit as lighthouse-ci's
+  # advisory checks. A database that does not answer does fail it: no reply is
+  # not "no findings". The counts land in the job summary (dev-flagged profiles
+  # in prod reported as critical); act on them by hand.
   test-data-report:
     name: Test-data hygiene report
     needs: [guard]
@@ -348,19 +350,9 @@ jobs:
           path: test-data-check
           clean: false
 
-      - name: Report test-data drift (read-only)
+      - name: Report test-data drift (read-only, counts only)
         working-directory: test-data-check
-        run: |
-          bash scripts/e2e-remote/check-test-data.sh test-data-report.txt
-          cat test-data-report.txt >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-data-report
-          path: test-data-check/test-data-report.txt
-          retention-days: 14
+        run: bash scripts/e2e-remote/check-test-data.sh "$GITHUB_STEP_SUMMARY"
 
   # db-parity proves prod == dev; types-drift proves the generated types == dev.
   # Neither notices a schema change made ad-hoc through psql or Studio and never

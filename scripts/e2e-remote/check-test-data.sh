@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Read-only test-data hygiene report: flags QA/test-account activity that has
-# drifted into StudentProduction (real students' data lives in the same
-# tables, so nothing here is ever deleted automatically).
+# Read-only test-data hygiene report: counts QA/test-account activity that has
+# drifted into StudentProduction (real students' data lives in the same tables,
+# so nothing here is ever deleted automatically).
 #
-# Runs on the EliteDesk, where StrummyDevelopment is a local Docker container
-# and StudentProduction is reached over the LAN using that same container's
-# psql client (same trick as check-db-parity.sh's dump_prod — no repo secrets,
-# no second Postgres client to install).
+# COUNTS ONLY. The repository is public, and so are its job logs and summaries:
+# never select a row, a name, an address or an id from production here. To see
+# the rows behind a number, run its query by hand on the EliteDesk.
 #
-# NEVER writes to either database. Never fails the build on its own — this is
-# a report, not a gate. Findings go to stdout (captured into the job summary)
-# and to the artifact path passed as $1.
+# Runs on the EliteDesk, where both stacks are local Docker containers.
+# NEVER writes to either database.
+#
+# A finding never fails the build: this is a report, not a gate. A query the
+# database did not answer does (exit 2) — an empty reply used to be printed as
+# "no critical findings".
 #
 #   check-test-data.sh [report-output-path]
-set -uo pipefail
+set -euo pipefail
 
 # shellcheck source=scripts/e2e-remote/schema-dump.lib.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/schema-dump.lib.sh"
@@ -22,68 +24,55 @@ DEV="${E2E_DEV_DB_CONTAINER:-supabase_db_StrummyDevelopment}"
 PROD="${E2E_PROD_DB_CONTAINER:-supabase_db_StudentProduction}"
 OUT="${1:-/tmp/strummy-test-data-report.txt}"
 
+# Emptied first: a run that fails must not leave an earlier report behind.
+: > "$OUT"
+
 require_container "$DEV"
 require_container "$PROD"
 
-# Inside the prod container: Docker on uwh no longer routes the dev network to
-# prod's published port (2026-10-19), and the cross-container query failed
-# silently into an empty report.
-psql_prod() {
-  docker exec "$PROD" psql -U postgres -d postgres -At -F $'\t' -c "$1" 2>/dev/null
+# The one number a `select count(*)` returns. Args: <container> <query>.
+# Each query runs inside its own container: Docker on uwh does not route the dev
+# network to prod's published port (2026-10-19). psql's message stays on stderr.
+count() {
+  local container="$1" sql="$2" n
+  n=$(docker exec "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c "$sql") ||
+    { echo "query failed in $container: $sql" >&2; return 2; }
+  [[ "$n" =~ ^[0-9]+$ ]] ||
+    { echo "expected one number from $container: $sql" >&2; return 2; }
+  echo "$n"
 }
 
-psql_dev() {
-  docker exec "$DEV" psql -U postgres -d postgres -At -F $'\t' -c "$1" 2>/dev/null
-}
+# Every number is read before anything is printed: `set -e` ends the script on
+# the first one that is missing, so a report is either complete or absent.
 
-CRITICAL=0
+# Reported as critical, although the public demo cohort (lib/demo/) carries this flag too.
+DEV_FLAGGED=$(count "$PROD" "select count(*) from profiles where is_development")
+# May be documented accounts or undocumented QA drift — a human decides.
+PLUS_ALIASES=$(count "$PROD" "select count(*) from profiles
+  where split_part(email, '@', 1) like '%+%'")
+# A repeated-submission bug looks the same as test clutter.
+DOUBLE_LESSONS=$(count "$PROD" "select count(*) from (select 1 from lessons
+  group by teacher_id, student_id, scheduled_at having count(*) > 1) d")
+DOUBLE_SOTW=$(count "$PROD" "select count(*) from (select 1 from song_of_the_week
+  group by song_id, active_from, active_until having count(*) > 1) d")
+# Context only: dev is expected to be full of synthetic data.
+DEV_PROFILES=$(count "$DEV" "select count(*) from profiles")
+DEV_PROFILES_FLAGGED=$(count "$DEV" "select count(*) from profiles where is_development")
+
 {
   echo "Test-data hygiene report — $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "=================================================="
-
-  # --- CRITICAL: is_development must never be true in production. ---
-  DEV_FLAGGED_IN_PROD=$(psql_prod "select count(*) from profiles where is_development;")
   echo
-  echo "[prod] profiles.is_development = true: ${DEV_FLAGGED_IN_PROD:-?}"
-  if [ "${DEV_FLAGGED_IN_PROD:-0}" != "0" ]; then
-    echo "  CRITICAL: dev-flagged profile(s) present in StudentProduction."
-    CRITICAL=1
-  fi
-
-  # --- INFO: plus-addressed emails in prod (may be legitimate documented ---
-  # --- test accounts, or undocumented QA drift — human judgment call). ---
+  echo "- [prod] profiles with is_development: $DEV_FLAGGED"
+  echo "- [prod] profiles with a '+' alias in the address: $PLUS_ALIASES"
+  echo "- [prod] lessons booked twice (same teacher, student and time): $DOUBLE_LESSONS"
+  echo "- [prod] songs of the week set twice (same song and window): $DOUBLE_SOTW"
+  echo "- [dev] profiles: $DEV_PROFILES"
+  echo "- [dev] profiles with is_development: $DEV_PROFILES_FLAGGED"
   echo
-  echo "[prod] profiles with a '+' in the email local-part (plus-aliasing):"
-  psql_prod "select id, full_name, is_teacher, is_student, is_shadow, created_at
-             from profiles where split_part(email,'@',1) like '%+%'
-             order by created_at;" | sed 's/^/  /'
-
-  # --- INFO: duplicate lesson bookings (same teacher/student/time), real or ---
-  # --- test — a repeated-submission bug looks identical to test clutter. ---
-  echo
-  echo "[prod] duplicate lesson bookings (same teacher_id, student_id, scheduled_at):"
-  psql_prod "select teacher_id, student_id, scheduled_at, count(*)
-             from lessons group by teacher_id, student_id, scheduled_at
-             having count(*) > 1 order by scheduled_at;" | sed 's/^/  /'
-
-  # --- INFO: duplicate song-of-the-week rows (same song + same window). ---
-  echo
-  echo "[prod] duplicate song_of_the_week rows (same song, active window):"
-  psql_prod "select song_id, active_from, active_until, count(*)
-             from song_of_the_week group by song_id, active_from, active_until
-             having count(*) > 1 order by active_from;" | sed 's/^/  /'
-
-  # --- Context only: dev is expected to be full of synthetic data. ---
-  echo
-  echo "[dev] profiles: $(psql_dev "select count(*) from profiles;") total, \
-$(psql_dev "select count(*) from profiles where is_development;") flagged is_development"
-
-  echo
-  if [ "$CRITICAL" = "1" ]; then
-    echo "Result: CRITICAL findings above — investigate before the next release."
+  if [ "$DEV_FLAGGED" != 0 ]; then
+    echo "Result: CRITICAL — dev-flagged profiles in StudentProduction; investigate before the next release."
   else
-    echo "Result: no critical findings. Review INFO sections for drift worth cleaning up."
+    echo "Result: no critical findings. The other [prod] counts may be drift worth cleaning up."
   fi
 } | tee "$OUT"
-
-exit 0
