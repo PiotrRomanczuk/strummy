@@ -4,16 +4,21 @@ import { notFound, redirect } from 'next/navigation';
 
 import { SongEditForm } from '@/components/songs/edit/SongEditForm';
 import { createClient } from '@/lib/supabase/server';
+import { keepLang, type RawLang } from '@/i18n/keep-lang';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 
-type PageProps = { params: Promise<{ id: string }> };
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ lang?: RawLang }>;
+};
 
-export default async function EditSongPage({ params }: PageProps) {
+export default async function EditSongPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
   if (!user) redirect(`/sign-in?redirect=/dashboard/songs/${id}/edit`);
-  if (!isAdmin && !isTeacher) redirect(`/dashboard/songs/${id}`);
+  if (!isAdmin && !isTeacher)
+    redirect(keepLang(`/dashboard/songs/${id}`, (await searchParams).lang));
 
   const supabase = await createClient();
   const { data, error } = await supabase

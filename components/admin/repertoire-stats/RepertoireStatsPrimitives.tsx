@@ -58,10 +58,10 @@ export function CardHead({
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="font-serif text-[20px] font-medium leading-tight tracking-[-0.01em]">
+        <h2 className="font-serif text-[18px] font-medium leading-tight tracking-[-0.01em]">
           {title}
         </h2>
-        {sub && <div className="mt-1 text-[var(--ink-3)]">{sub}</div>}
+        {sub && <div className="mt-1 text-[13px] text-[var(--ink-3)]">{sub}</div>}
       </div>
       {right && <div className="shrink-0 whitespace-nowrap">{right}</div>}
     </div>
