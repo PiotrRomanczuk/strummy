@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Klucz serwisowy zawsze z tej samej grupy co adres bazy</title>
+  </head>
+  <body>
+    <h1>Klucz serwisowy zawsze z tej samej grupy co adres bazy</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-24 · <strong>Gałąź:</strong>
+      <code>fix/supabase-config-key-pairing</code>
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <code>getSupabaseAdminConfig()</code> bierze klucz serwisowy z tej grupy zmiennych, z której
+        pochodzi adres: <code>*_LOCAL_*</code> dla bazy lokalnej, <code>*_REMOTE_*</code> lub nazwy
+        bez przedrostka dla zdalnej.
+      </li>
+      <li>
+        Gdy tego klucza nie ma (także pusty albo same spacje), aplikacja odmawia i podaje nazwę
+        brakującej zmiennej. Wcześniej przy braku klucza lokalnego brała klucz drugiej bazy.
+      </li>
+      <li>Instrukcja dostępu do bazy dev z sesji zdalnej wymienia teraz także klucz serwisowy.</li>
+    </ul>
+
+    <h2>Jak sprawdzić ręcznie (dev)</h2>
+    <ol>
+      <li>
+        W <code>.env.local</code> zostaw lokalny adres i klucz publiczny, wykomentuj
+        <code>SUPABASE_LOCAL_SERVICE_ROLE_KEY</code>, uruchom <code>npm run dev</code> i zaloguj
+        się. Oczekiwane: błąd serwera „Supabase Admin configuration missing:
+        SUPABASE_LOCAL_SERVICE_ROLE_KEY is not set, and the app is using the local database.”
+      </li>
+      <li>Przywróć zmienną i uruchom ponownie. Oczekiwane: pulpit wczytuje się jak dotąd.</li>
+    </ol>
+
+    <h2>Czego nie sprawdzono</h2>
+    <p>
+      Kroków w przeglądarce (sesja zdalna, bez dostępu do bazy dev). Sprawdzono testami
+      jednostkowymi: wszystkie 512 układów dziewięciu zmiennych, każdy z wymuszeniem bazy zdalnej i
+      bez niego.
+    </p>
+  </body>
+</html>
