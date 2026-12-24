@@ -1,4 +1,4 @@
-import { isSmtpConfigured } from '../smtp-client';
+import { isSmtpConfigured } from './smtp-client';
 
 describe('isSmtpConfigured', () => {
   const originalEnv = process.env;

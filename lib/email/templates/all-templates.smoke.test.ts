@@ -6,23 +6,23 @@
  * guard against runtime errors and copy regressions in the v2 templates.
  */
 
-import { generateAdminErrorAlertHtml } from '../admin-error-alert';
-import { generateAssignmentCompletedHtml } from '../assignment-completed';
-import { generateAssignmentCreatedHtml } from '../assignment-created';
-import { generateAssignmentDueReminderHtml } from '../assignment-due-reminder';
-import { generateAssignmentOverdueAlertHtml } from '../assignment-overdue-alert';
-import { generateCalendarConflictAlertHtml } from '../calendar-conflict-alert';
-import { generateLessonCancellationHtml } from '../lesson-cancellation';
-import { generateLessonRescheduledHtml } from '../lesson-rescheduled-notification';
-import { generateMilestoneReachedHtml } from '../milestone-reached';
-import { generateSongMasteryAchievementHtml } from '../song-mastery-achievement';
-import { generateStudentWelcomeHtml } from '../student-welcome';
-import { generateTeacherLeadNotificationHtml } from '../teacher-lead-notification';
-import { generateTeacherDailySummaryHtml } from '../teacher-daily-summary';
-import { generateTrialEndingReminderHtml } from '../trial-ending-reminder';
-import { generateWebhookExpirationNoticeHtml } from '../webhook-expiration-notice';
-import { generateWeeklyInsightsHtml } from '../weekly-insights';
-import { generateWeeklyProgressDigestHtml } from '../weekly-progress-digest';
+import { generateAdminErrorAlertHtml } from './admin-error-alert';
+import { generateAssignmentCompletedHtml } from './assignment-completed';
+import { generateAssignmentCreatedHtml } from './assignment-created';
+import { generateAssignmentDueReminderHtml } from './assignment-due-reminder';
+import { generateAssignmentOverdueAlertHtml } from './assignment-overdue-alert';
+import { generateCalendarConflictAlertHtml } from './calendar-conflict-alert';
+import { generateLessonCancellationHtml } from './lesson-cancellation';
+import { generateLessonRescheduledHtml } from './lesson-rescheduled-notification';
+import { generateMilestoneReachedHtml } from './milestone-reached';
+import { generateSongMasteryAchievementHtml } from './song-mastery-achievement';
+import { generateStudentWelcomeHtml } from './student-welcome';
+import { generateTeacherLeadNotificationHtml } from './teacher-lead-notification';
+import { generateTeacherDailySummaryHtml } from './teacher-daily-summary';
+import { generateTrialEndingReminderHtml } from './trial-ending-reminder';
+import { generateWebhookExpirationNoticeHtml } from './webhook-expiration-notice';
+import { generateWeeklyInsightsHtml } from './weekly-insights';
+import { generateWeeklyProgressDigestHtml } from './weekly-progress-digest';
 
 const OLD_ENV = process.env;
 
