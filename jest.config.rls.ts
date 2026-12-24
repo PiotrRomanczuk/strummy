@@ -75,6 +75,7 @@ const config: Config = {
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
     'lib/services/student-home-queries.ts',
+    'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
     'lib/services/billing/*-queries.ts',
@@ -155,6 +156,13 @@ const config: Config = {
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {
       branches: 35,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    // Who claimed their account, for the teacher's dashboard; the open branches are null fallbacks.
+    './lib/services/teacher-dashboard-accounts-queries.ts': {
+      branches: 70,
       functions: 100,
       lines: 95,
       statements: 95,
