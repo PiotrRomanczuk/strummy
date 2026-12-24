@@ -1,0 +1,189 @@
+/**
+ * The public demo accounts read the shared data but do not change it, and only
+ * an admin writes the skills catalogue (migration 20261224160000).
+ *
+ * The demo login is public, so what its session may write is settled in the
+ * database. Pinned here, with the anon key and real sessions:
+ *  - a demo teacher cannot add, change or delete a shared song or skill, also
+ *    not through the SECURITY DEFINER delete function;
+ *  - a demo teacher rates a demo student, but not a real one;
+ *  - an ordinary teacher keeps their song writes, and no longer changes the
+ *    skills catalogue; an admin does.
+ *
+ * The demo teacher is made here, with an address in the demo domain: the
+ * other fixtures carry is_development too, but are not demo accounts.
+ */
+import {
+  createRlsUser,
+  describeIfRls,
+  RLS_TEST_PASSWORD,
+  seedTwoTeachers,
+  signInAs,
+  type TwoTeacherFixture,
+} from '@/lib/testing/rls';
+
+type Client = Awaited<ReturnType<typeof signInAs>>;
+
+const REFUSED = '42501';
+/** The guard's own sentence: a policy's refusal has the same code. */
+const DEMO_REFUSED = /not available on test accounts/;
+
+describeIfRls('demo accounts and the shared data', () => {
+  const tag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  let fx: TwoTeacherFixture;
+  let demo: Client;
+  let admin: Client;
+  const userIds: string[] = [];
+  const skillIds: string[] = [];
+  const songIds: string[] = [];
+
+  const row = async (table: string, id: string) => {
+    const { data, error } = await fx.service.from(table).select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(`${table}: ${error.message}`);
+    return data as Record<string, unknown> | null;
+  };
+  const seedRow = async (table: string, values: Record<string, unknown>) => {
+    const { data, error } = await fx.service.from(table).insert(values).select('id').single();
+    if (error) throw new Error(`seed ${table}: ${error.message}`);
+    return data.id as string;
+  };
+  const assess = (client: Client, studentId: string) =>
+    client
+      .from('student_skills')
+      .insert({ student_id: studentId, skill_id: skillIds[0], status: 'developing' });
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    const email = `rls-demo-${tag}@strummy.app`;
+    const created = await fx.service.auth.admin.createUser({
+      email,
+      password: RLS_TEST_PASSWORD,
+      email_confirm: true,
+    });
+    if (created.error) throw new Error(`demo teacher: ${created.error.message}`);
+    userIds.push(created.data.user.id);
+    const { data: profile, error } = await fx.service
+      .from('profiles')
+      .update({ is_teacher: true, is_student: false, is_development: true })
+      .eq('user_id', created.data.user.id)
+      .select('id')
+      .single();
+    if (error) throw new Error(`demo profile: ${error.message}`);
+    // Both are the demo teacher's students: what refuses is the guard, not "my student".
+    for (const student of [fx.studentA1, fx.studentB1]) {
+      await seedRow('lessons', {
+        teacher_id: profile.id,
+        student_id: student.id,
+        title: `RLS demo lesson ${tag}`,
+        scheduled_at: new Date().toISOString(),
+      });
+    }
+    demo = await signInAs(email, RLS_TEST_PASSWORD);
+
+    const adminUser = await createRlsUser(fx.service, 'admin', `demo-shared-${tag}`);
+    userIds.push(adminUser.userId);
+    admin = await signInAs(adminUser.email, adminUser.password);
+
+    // A1 is a real student, B1 stays in the demo cohort.
+    const real = await fx.service
+      .from('profiles')
+      .update({ is_development: false })
+      .eq('id', fx.studentA1.id);
+    if (real.error) throw new Error(`real student: ${real.error.message}`);
+    skillIds.push(await seedRow('skills', { name: `RLS skill ${tag}`, category: 'technique' }));
+    songIds.push(await seedRow('songs', { title: `RLS song ${tag}`, author: 'RLS' }));
+  }, 60_000);
+
+  afterAll(async () => {
+    if (!fx) return;
+    const failed: string[] = [];
+    // By the token as well: a write that should have been refused leaves a row too.
+    for (const [table, column, ids] of [
+      ['skills', 'name', skillIds],
+      ['songs', 'title', songIds],
+    ] as const) {
+      const byToken = await fx.service.from(table).delete().like(column, `RLS %${tag}`);
+      const byId = await fx.service.from(table).delete().in('id', ids);
+      const error = byToken.error ?? byId.error;
+      if (error) failed.push(`${table}: ${error.message}`);
+    }
+    for (const id of userIds) {
+      const { error } = await fx.service.auth.admin.deleteUser(id);
+      if (error) failed.push(`user: ${error.message}`);
+    }
+    await fx.cleanup();
+    if (failed.length > 0) throw new Error(`cleanup failed: ${failed.join('; ')}`);
+  }, 60_000);
+
+  it('a demo teacher reads the shared song and skill', async () => {
+    const song = await demo.from('songs').select('id').eq('id', songIds[0]);
+    const skill = await demo.from('skills').select('id').eq('id', skillIds[0]);
+    expect([song.data?.length, skill.data?.length]).toEqual([1, 1]);
+  });
+
+  it('a demo teacher cannot add, change or delete a shared song', async () => {
+    const insert = await demo.from('songs').insert({ title: `RLS demo ${tag}`, author: 'RLS' });
+    expect(insert.error?.message).toMatch(DEMO_REFUSED);
+    const update = await demo.from('songs').update({ title: 'changed' }).eq('id', songIds[0]);
+    expect(update.error?.message).toMatch(DEMO_REFUSED);
+    await demo.from('songs').delete().eq('id', songIds[0]);
+    const { data: me } = await demo.auth.getUser();
+    const cascade = await demo.rpc('soft_delete_song_with_cascade', {
+      song_uuid: songIds[0],
+      user_uuid: me.user?.id,
+    });
+    expect(cascade.error).not.toBeNull();
+    expect(await row('songs', songIds[0])).toMatchObject({
+      title: `RLS song ${tag}`,
+      deleted_at: null,
+    });
+  });
+
+  it.each(['demo', 'ordinary'])(
+    'the %s teacher cannot change the skills catalogue',
+    async (who) => {
+      const client = who === 'demo' ? demo : fx.teacherA.client;
+      const insert = await client
+        .from('skills')
+        .insert({ name: `RLS skill ${who} ${tag}`, category: 'technique' });
+      expect(insert.error?.code).toBe(REFUSED);
+      await client.from('skills').update({ name: 'changed' }).eq('id', skillIds[0]);
+      await client.from('skills').delete().eq('id', skillIds[0]);
+      expect(await row('skills', skillIds[0])).toMatchObject({ name: `RLS skill ${tag}` });
+    }
+  );
+
+  it('an admin changes the skills catalogue', async () => {
+    const { data, error } = await admin
+      .from('skills')
+      .insert({ name: `RLS skill admin ${tag}`, category: 'technique' })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+    const gone = await admin.from('skills').delete().eq('id', data!.id);
+    expect(gone.error).toBeNull();
+    expect(await row('skills', data!.id)).toBeNull();
+  });
+
+  it('a demo teacher rates a demo student, but not a real one', async () => {
+    expect((await assess(demo, fx.studentB1.id)).error).toBeNull();
+    const { error } = await assess(demo, fx.studentA1.id);
+    expect(error?.message).toMatch(DEMO_REFUSED);
+    const { data } = await fx.service
+      .from('student_skills')
+      .select('id')
+      .eq('student_id', fx.studentA1.id);
+    expect(data).toEqual([]);
+  });
+
+  it('an ordinary teacher still edits a shared song and rates their student', async () => {
+    const update = await fx.teacherA.client
+      .from('songs')
+      .update({ title: `RLS song edited ${tag}` })
+      .eq('id', songIds[0])
+      .select('id');
+    expect(update.error).toBeNull();
+    expect(update.data).toHaveLength(1);
+    expect((await assess(fx.teacherA.client, fx.studentA1.id)).error).toBeNull();
+  });
+});

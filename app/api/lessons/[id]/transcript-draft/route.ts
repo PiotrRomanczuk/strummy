@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { parseId } from '@/lib/api/validate-id';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { guardDemoAI, isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
 import { generateLessonDraft } from '@/lib/services/lesson-transcript-draft';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
@@ -57,6 +57,8 @@ export async function POST(request: Request, { params }: Params) {
     if (isDemoMutationBlocked(authed.flags.isDevelopment)) {
       return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
     }
+    const demo = guardDemoAI(authed.flags.isDevelopment);
+    if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
     const parsed = parseId((await params).id, 'Lesson');
     if (!parsed.ok) return parsed.response;
 
