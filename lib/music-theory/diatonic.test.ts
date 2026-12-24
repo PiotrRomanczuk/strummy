@@ -1,4 +1,4 @@
-import { getDiatonicChords, romanNumeralFor } from '../index';
+import { getDiatonicChords, romanNumeralFor } from './index';
 
 describe('romanNumeralFor', () => {
   it('cases the numeral by chord quality', () => {

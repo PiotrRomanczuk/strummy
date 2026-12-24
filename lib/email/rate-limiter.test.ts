@@ -7,7 +7,7 @@ import {
   checkSystemRateLimit,
   recordEmailSent,
   __testing__,
-} from '../rate-limiter';
+} from './rate-limiter';
 
 // Mock the admin client
 const mockRpc = jest.fn();

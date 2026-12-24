@@ -4,10 +4,10 @@
  * still defaults to English until ported — see lib/email/templates/i18n.ts.
  */
 
-import { generateBaseEmailHtml } from '../base-template';
-import { generateLessonReminderHtml } from '../lesson-reminder';
-import { generateLessonRecapHtml } from '../lesson-recap';
-import { generateAssignmentDueReminderHtml } from '../assignment-due-reminder';
+import { generateBaseEmailHtml } from './base-template';
+import { generateLessonReminderHtml } from './lesson-reminder';
+import { generateLessonRecapHtml } from './lesson-recap';
+import { generateAssignmentDueReminderHtml } from './assignment-due-reminder';
 
 const OLD_ENV = process.env;
 

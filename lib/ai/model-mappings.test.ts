@@ -9,7 +9,7 @@ import {
   mapToOpenRouterModel,
   getAllModelMappings,
   FALLBACK_MODELS,
-} from '../model-mappings';
+} from './model-mappings';
 
 describe('mapToOllamaModel', () => {
   it('should map known OpenRouter models to Ollama equivalents', () => {

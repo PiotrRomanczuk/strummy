@@ -12,7 +12,7 @@ import {
   getIntervalName,
   getSemitoneDistance,
   type NoteName,
-} from '../notes';
+} from './notes';
 
 describe('CHROMATIC_NOTES', () => {
   it('has exactly 12 notes', () => {

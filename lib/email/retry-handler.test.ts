@@ -11,7 +11,7 @@ import {
   MAX_RETRY_ATTEMPTS,
   BACKOFF_SCHEDULE_MINUTES,
   DEAD_LETTER_STATUS,
-} from '../retry-handler';
+} from './retry-handler';
 
 describe('retry-handler', () => {
   // ============================================================================

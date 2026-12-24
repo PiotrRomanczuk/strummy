@@ -14,7 +14,7 @@ import {
   createCodeBlock,
   createCertificateCard,
   createCtaButton,
-} from '../base-template';
+} from './base-template';
 
 describe('base-template (v2 editorial letterpress)', () => {
   const OLD_ENV = process.env;

@@ -1,6 +1,6 @@
-import { CHORD_VOICINGS, ALL_CHORD_NAMES } from '../chord-voicings';
-import { getChordNotes } from '../chords';
-import { STANDARD_TUNING, getNoteAtFret, type NoteName } from '../notes';
+import { CHORD_VOICINGS, ALL_CHORD_NAMES } from './chord-voicings';
+import { getChordNotes } from './chords';
+import { STANDARD_TUNING, getNoteAtFret, type NoteName } from './notes';
 
 /**
  * Compute the actual sounding notes from a voicing's frets array.

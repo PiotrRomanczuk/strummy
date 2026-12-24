@@ -1,4 +1,4 @@
-import { generateLessonRecapHtml } from '../lesson-recap';
+import { generateLessonRecapHtml } from './lesson-recap';
 
 describe('lesson recap with the teacher summary', () => {
   const html = generateLessonRecapHtml({

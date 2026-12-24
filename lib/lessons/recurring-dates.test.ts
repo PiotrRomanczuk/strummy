@@ -1,4 +1,4 @@
-import { generateRecurringDates, formatPreviewDate } from '../recurring-dates';
+import { generateRecurringDates, formatPreviewDate } from './recurring-dates';
 
 describe('generateRecurringDates', () => {
   it('generates the correct number of dates', () => {
