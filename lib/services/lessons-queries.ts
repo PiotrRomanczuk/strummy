@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
 
 export type LessonRow = {
   id: string;
@@ -291,29 +292,28 @@ export async function getLessonsBreakdown(
   filters: Pick<LessonsFilters, 'year'> = {}
 ): Promise<LessonsBreakdown> {
   const supabase = await createClient();
-
-  let query = supabase.from('lessons').select('status').is('deleted_at', null);
-
   const ownerColumn = scopeColumn(viewer);
-  if (ownerColumn) query = query.eq(ownerColumn, userId);
 
-  if (filters.year !== undefined) {
-    const start = `${filters.year}-01-01T00:00:00.000Z`;
-    const end = `${filters.year + 1}-01-01T00:00:00.000Z`;
-    query = query.gte('scheduled_at', start).lt('scheduled_at', end);
-  }
+  const page = (from: number, to: number) => {
+    let query = supabase.from('lessons').select('status').is('deleted_at', null);
+    if (ownerColumn) query = query.eq(ownerColumn, userId);
+    if (filters.year !== undefined) {
+      const start = `${filters.year}-01-01T00:00:00.000Z`;
+      const end = `${filters.year + 1}-01-01T00:00:00.000Z`;
+      query = query.gte('scheduled_at', start).lt('scheduled_at', end);
+    }
+    return query.order('id').range(from, to);
+  };
 
-  const { data, error } = await query;
-
-  if (error) {
-    logger.warn('[lessons-queries] breakdown error', {
-      error: error.message,
-      code: error.code,
-    });
+  let rows: { status: string | null }[];
+  try {
+    rows = await fetchAllRows(page, 'lessons breakdown');
+  } catch (error) {
+    const { message, code } = ((error as Error).cause ?? error) as Error & { code?: string };
+    logger.warn('[lessons-queries] breakdown error', { error: message, code });
     return { total: 0, byStatus: {} };
   }
 
-  const rows = (data ?? []) as { status: string | null }[];
   const byStatus: Record<string, number> = {};
   for (const row of rows) {
     const key = (row.status ?? '').toLowerCase();

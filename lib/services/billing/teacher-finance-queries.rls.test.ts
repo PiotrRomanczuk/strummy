@@ -118,6 +118,28 @@ describeIfRls('teacher finance on the real database', () => {
     expect(finance.due.map((sale) => sale.description)).not.toContain('RLS finanse po terminie');
   });
 
+  // One request returns at most 1000 rows; a full studio writes more entries than that in a year.
+  it('adds up the whole ledger, however long it is', async () => {
+    const balance = async () => {
+      await actAs(fx.teacherB);
+      const { students } = await getTeacherFinance({ profileId: fx.teacherB.id, isAdmin: false });
+      return students.find((row) => row.studentId === fx.studentB1.id)?.balance ?? 0;
+    };
+    const before = await balance();
+    const entry = {
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      delta: 1,
+      reason: 'manual',
+    };
+    // They go with the fixture's accounts.
+    const { error } = await fx.service
+      .from('lesson_credit_entries')
+      .insert(Array.from({ length: 1005 }, () => entry));
+    expect(error).toBeNull();
+    expect(await balance()).toBe(before + 1005);
+  });
+
   it('shows another student nothing of the teacher side', async () => {
     await actAs(fx.studentA1);
     const finance = await getTeacherFinance({ profileId: fx.teacherB.id, isAdmin: false });
