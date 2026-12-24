@@ -190,6 +190,39 @@ describe('SignInPage', () => {
     expect(screen.getByTestId('signin-email')).toBeInTheDocument();
   });
 
+  // `profile_unavailable` leaves the session alive. Sending that person on to the
+  // dashboard met the same refusal, and the page stayed on "Loading..." for good.
+  describe('a signed-in visitor the proxy sent back', () => {
+    beforeEach(() => mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } }));
+
+    it('sees the reason and the form, and is not sent round again', async () => {
+      (useSearchParams as jest.Mock).mockReturnValue(
+        new URLSearchParams('error=profile_unavailable')
+      );
+
+      render(<SignInPage />);
+
+      expect(await screen.findByText(/could not load your profile/)).toBeInTheDocument();
+      expect(screen.getByTestId('signin-button')).toBeEnabled();
+      expect(mockRouter.push).not.toHaveBeenCalled();
+    });
+
+    it('sees them also when the page was already open and had just sent them on', async () => {
+      const { rerender } = render(<SignInPage />);
+      await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/dashboard'));
+      expect(screen.getByTestId('auth-wait')).toBeInTheDocument();
+
+      (useSearchParams as jest.Mock).mockReturnValue(
+        new URLSearchParams('error=profile_unavailable')
+      );
+      rerender(<SignInPage />);
+
+      expect(await screen.findByText(/could not load your profile/)).toBeInTheDocument();
+      expect(screen.getByTestId('signin-button')).toBeEnabled();
+      expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('ignores an unknown ?error= code', async () => {
     (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('error=whatever'));
 
