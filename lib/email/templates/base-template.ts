@@ -21,6 +21,7 @@ import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { SERIF, TONES, type EmailTone, createCtaButton } from './email-template-blocks';
 import { emailChrome } from './i18n';
+import { escapeHtml } from './mail-text';
 
 export * from './email-template-blocks';
 export * from './guardian-notice';
@@ -28,6 +29,7 @@ export * from './guardian-notice';
 export interface BaseEmailTemplateOptions {
   subject: string;
   preheader?: string;
+  /** Markup: the building blocks a template put together. Everything else here is text. */
   bodyContent: string;
   footerNote?: string;
   recipientEmail?: string;
@@ -142,7 +144,7 @@ function renderFooter(
     <tr><td class="email-footer" style="background-color: #f5f3f0; padding: 24px; text-align: center; border-top: 1px solid #e2dfda;">
     ${
       footerNote
-        ? `<p class="text-secondary" style="margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: ${SERIF}; font-style: italic;">${footerNote}</p>`
+        ? `<p class="text-secondary" style="margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: ${SERIF}; font-style: italic;">${escapeHtml(footerNote)}</p>`
         : ''
     }
     <p style="margin: 0 0 14px 0; font-size: 12px; font-family: ${SERIF}; letter-spacing: 0.14em; text-transform: uppercase;">
@@ -186,7 +188,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
       <meta name="x-apple-disable-message-reformatting">
       <meta name="color-scheme" content="light dark">
       <meta name="supported-color-schemes" content="light dark">
-      <title>${subject}</title>
+      <title>${escapeHtml(subject)}</title>
       <!--[if mso]>
       <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
       <style> * { font-family: Georgia, 'Times New Roman', serif !important; } </style>
@@ -196,7 +198,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     <body class="email-bg" style="margin: 0; padding: 0; background-color: #f3f2f2; -webkit-font-smoothing: antialiased;">
     ${
       preheader
-        ? `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${preheader}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>`
+        ? `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>`
         : ''
     }
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-bg" style="background-color: #f3f2f2;"><tr>

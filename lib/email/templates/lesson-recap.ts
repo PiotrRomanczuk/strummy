@@ -15,6 +15,7 @@ import {
   createDetailRow,
   createSubsectionHeading,
   createStatusBadge,
+  escapeHtml,
 } from './base-template';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { lessonRecap } from './i18n';
@@ -61,12 +62,12 @@ function renderSongsTable(
           <div style="color: #201f1d; font-weight: 600; font-size: 15px;">
             ${
               song.id
-                ? `<a href="${baseUrl}/dashboard/songs/${song.id}" style="color: #8a5f24; text-decoration: none;">${song.title}</a>`
-                : song.title
+                ? `<a href="${baseUrl}/dashboard/songs/${encodeURIComponent(song.id)}" style="color: #8a5f24; text-decoration: none;">${escapeHtml(song.title)}</a>`
+                : escapeHtml(song.title)
             }
           </div>
-          <div style="color: #85806f; font-size: 14px; margin-top: 2px;">${song.artist}</div>
-          ${song.notes ? `<div style="color: #4f4b45; font-size: 13px; margin-top: 6px; font-style: italic;">${song.notes}</div>` : ''}
+          <div style="color: #85806f; font-size: 14px; margin-top: 2px;">${escapeHtml(song.artist)}</div>
+          ${song.notes ? `<div style="color: #4f4b45; font-size: 13px; margin-top: 6px; font-style: italic;">${escapeHtml(song.notes)}</div>` : ''}
         </td>
         <td style="text-align: right; vertical-align: top; padding: 14px 16px; white-space: nowrap;">
           ${createStatusBadge(song.status, getStatusColor(song.status))}
@@ -87,13 +88,7 @@ function renderSongsTable(
   `;
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string
-  );
-
-/** The teacher's message as written: escaped, paragraphs and line breaks kept. */
+/** The teacher's message as written, paragraphs and line breaks kept. */
 function renderSummary(summary: string): string {
   return `<div style="color: #201f1d; line-height: 1.7; white-space: pre-wrap; font-size: 16px; font-family: Georgia, 'Times New Roman', Times, serif; margin-bottom: 24px;">${escapeHtml(summary.trim())}</div>`;
 }
@@ -122,7 +117,7 @@ export function generateLessonRecapHtml(data: LessonEmailData): string {
     ${createKicker(t.kicker)}
     ${createSectionHeading(t.heading)}
     ${guardianFor ? createGuardianNotice(guardianFor, locale) : ''}
-    ${summary ? renderSummary(summary) : `${createGreeting(studentName, locale)}${createParagraph(t.intro(lessonDate))}`}
+    ${summary ? renderSummary(summary) : `${createGreeting(studentName, locale)}${createParagraph(t.intro(escapeHtml(lessonDate)))}`}
 
     ${lessonTitle ? createCardSection(createDetailRow(t.topic, lessonTitle)) : ''}
 
@@ -130,7 +125,7 @@ export function generateLessonRecapHtml(data: LessonEmailData): string {
       notes
         ? `
       ${createSubsectionHeading(t.teacherNotes)}
-      <div style="color: #4f4b45; line-height: 1.65; white-space: pre-wrap; background-color: #fdfcfa; border: 1px solid #e2dfda; padding: 16px 20px; border-radius: 4px; font-size: 15px; font-family: Georgia, 'Times New Roman', Times, serif; margin-bottom: 24px;">${notes}</div>
+      <div style="color: #4f4b45; line-height: 1.65; white-space: pre-wrap; background-color: #fdfcfa; border: 1px solid #e2dfda; padding: 16px 20px; border-radius: 4px; font-size: 15px; font-family: Georgia, 'Times New Roman', Times, serif; margin-bottom: 24px;">${escapeHtml(notes)}</div>
     `
         : ''
     }
@@ -146,7 +141,9 @@ export function generateLessonRecapHtml(data: LessonEmailData): string {
     footerNote: t.footerNote,
     ctaButton: {
       text: lessonId ? t.ctaLesson : t.cta,
-      url: lessonId ? `${baseUrl}/dashboard/lessons/${lessonId}` : `${baseUrl}/dashboard`,
+      url: lessonId
+        ? `${baseUrl}/dashboard/lessons/${encodeURIComponent(lessonId)}`
+        : `${baseUrl}/dashboard`,
     },
   });
 }

@@ -17,8 +17,8 @@ import {
   createDetailRow,
   createSubsectionHeading,
   createNumberedFeatureList,
+  escapeHtml,
 } from './base-template';
-import { escapeHtml } from './guardian-notice';
 import { studentWelcomeCopy } from './student-welcome-copy';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 import type { StudentWelcomeData } from '@/types/notifications';
@@ -29,7 +29,7 @@ const TEACHER_PLACEHOLDERS = new Set(['your teacher', 'guitar teacher']);
 function realTeacherName(name: string | undefined): string | null {
   const trimmed = name?.trim();
   if (!trimmed || TEACHER_PLACEHOLDERS.has(trimmed.toLowerCase())) return null;
-  return escapeHtml(trimmed);
+  return trimmed;
 }
 
 export function generateStudentWelcomeHtml(data: StudentWelcomeData): string {
@@ -39,17 +39,17 @@ export function generateStudentWelcomeHtml(data: StudentWelcomeData): string {
   const baseUrl = getConfiguredBaseUrl();
 
   const intro = teacher
-    ? t.introWithTeacher.replace('{teacher}', `<strong>${teacher}</strong>`)
+    ? t.introWithTeacher.replace('{teacher}', () => `<strong>${escapeHtml(teacher)}</strong>`)
     : t.introWithoutTeacher;
   const details = [
     teacher ? createDetailRow(t.teacherLabel, teacher) : '',
-    firstLessonDate ? createDetailRow(t.firstLessonLabel, escapeHtml(firstLessonDate)) : '',
+    firstLessonDate ? createDetailRow(t.firstLessonLabel, firstLessonDate) : '',
   ].join('');
 
   const bodyContent = `
     ${createKicker(t.kicker)}
     ${createSectionHeading(t.heading)}
-    ${createGreeting(escapeHtml(studentName), locale)}
+    ${createGreeting(studentName, locale)}
     ${createParagraph(intro)}
     ${details ? createCardSection(details) : ''}
     ${createSubsectionHeading(t.featuresHeading)}
@@ -60,7 +60,7 @@ export function generateStudentWelcomeHtml(data: StudentWelcomeData): string {
   return generateBaseEmailHtml({
     subject: t.subject,
     preheader: teacher
-      ? t.preheaderWithTeacher.replace('{teacher}', teacher)
+      ? t.preheaderWithTeacher.replace('{teacher}', () => teacher)
       : t.preheaderWithoutTeacher,
     bodyContent,
     locale,

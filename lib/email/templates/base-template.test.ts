@@ -16,6 +16,10 @@ import {
   createCtaButton,
 } from './base-template';
 
+/** What a reader of the mail sees, as opposed to its HTML source. */
+const textOf = (html: string) =>
+  new DOMParser().parseFromString(html, 'text/html').body.textContent;
+
 describe('base-template (v2 editorial letterpress)', () => {
   const OLD_ENV = process.env;
 
@@ -318,7 +322,7 @@ describe('base-template (v2 editorial letterpress)', () => {
 
       expect(box).toContain('Songs mastered');
       expect(box).toContain('&middot;&nbsp; 2');
-      expect(box).toContain('Emma mastered "Blackbird"');
+      expect(textOf(box)).toContain('Emma mastered "Blackbird"');
       expect(box).toContain('August 1, 2026');
       expect(box).toContain('#3d6b40'); // success title color
     });

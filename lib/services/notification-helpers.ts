@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import type { NotificationType } from '@/types/notifications';
+import { oneLine } from '@/lib/email/templates/mail-text';
 
 export type DeliveryChannel = 'email' | 'in_app' | 'both';
 
@@ -111,7 +112,7 @@ export function getNotificationSubject(
   };
 
   const subjectGenerator = subjectMap[type];
-  return subjectGenerator ? subjectGenerator(templateData) : 'Notification from Strummy';
+  return oneLine(subjectGenerator ? subjectGenerator(templateData) : 'Notification from Strummy');
 }
 
 /**

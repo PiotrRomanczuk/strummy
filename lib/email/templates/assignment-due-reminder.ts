@@ -15,6 +15,8 @@ import {
   createSubsectionHeading,
   createDetailRow,
   createStatusBadge,
+  escapeHtml,
+  markup,
 } from './base-template';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { assignmentDueReminder } from './i18n';
@@ -42,10 +44,10 @@ export function generateAssignmentDueReminderHtml(
     ${createCardSection(`
       <div style="margin-bottom: 16px;">
         ${createSubsectionHeading(assignmentTitle)}
-        ${assignmentDescription ? createParagraph(assignmentDescription) : ''}
+        ${assignmentDescription ? createParagraph(escapeHtml(assignmentDescription)) : ''}
       </div>
 
-      ${createDetailRow(t.dueDate, `<span style="color: #8a5f24; font-weight: 600;">${dueDate}</span>`)}
+      ${createDetailRow(t.dueDate, markup(`<span style="color: #8a5f24; font-weight: 600;">${escapeHtml(dueDate)}</span>`))}
 
       <div style="padding-top: 14px;">
         ${createStatusBadge(t.dueSoon, 'warning')}

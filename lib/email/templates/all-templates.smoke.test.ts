@@ -35,6 +35,10 @@ afterAll(() => {
   process.env = OLD_ENV;
 });
 
+/** What a reader of the mail sees, as opposed to its HTML source. */
+const textOf = (html: string) =>
+  new DOMParser().parseFromString(html, 'text/html').body.textContent;
+
 /** Shared invariants every rendered email must satisfy. */
 function expectWellFormed(html: string) {
   expect(html).toContain('<!DOCTYPE html>');
@@ -125,7 +129,7 @@ describe('email templates — smoke coverage', () => {
     });
 
     expectWellFormed(html);
-    expect(html).toContain('Learn "Horse With No Name" chords');
+    expect(textOf(html)).toContain('Learn "Horse With No Name" chords');
     expect(html).toContain('Focus on the open chord transitions.');
     expect(html).toContain('https://example.com/dashboard/assignments/7');
   });
@@ -263,7 +267,7 @@ describe('email templates — smoke coverage', () => {
     expectWellFormed(html);
     expect(html).toContain('Emma Kowalski');
     expect(html).toContain('Leo Martins');
-    expect(html).toContain('Mastered "Wonderwall"');
+    expect(textOf(html)).toContain('Mastered "Wonderwall"');
   });
 
   it('trial-ending-reminder renders days remaining and upgrade CTA', () => {
@@ -364,7 +368,7 @@ describe('email templates — smoke coverage', () => {
     });
 
     expectWellFormed(html);
-    expect(html).toContain('Mastered "Blackbird"');
+    expect(textOf(html)).toContain('Mastered "Blackbird"');
     expect(html).toContain('August 6, 2026');
   });
 });

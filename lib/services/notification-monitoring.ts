@@ -18,6 +18,7 @@ import {
   createParagraph,
   createCardSection,
   createSubsectionHeading,
+  escapeHtml,
 } from '@/lib/email/templates/base-template';
 import { logger } from '@/lib/logger';
 
@@ -185,7 +186,7 @@ export async function checkFailureRate(): Promise<void> {
             <tr style="${index !== sampleErrors.length - 1 ? 'border-bottom: 1px solid #e4e4e7;' : ''}">
               <td style="padding: 12px 0;">
                 <div style="color: #18181b; font-weight: 500; font-size: 14px; margin-bottom: 4px;">
-                  ${error.message}
+                  ${escapeHtml(error.message)}
                 </div>
                 <div style="color: #71717a; font-size: 13px;">
                   ${error.count} occurrence${error.count > 1 ? 's' : ''}
