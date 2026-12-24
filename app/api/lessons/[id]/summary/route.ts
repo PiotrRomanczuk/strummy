@@ -33,6 +33,31 @@ const BodySchema = z
 
 const STATUS_BY_CODE = { not_found: 404, empty: 409, send_failed: 502 } as const;
 
+/** The request's body, or the 400 that says what is wrong with it. An empty body is `{}`. */
+async function readBody(
+  request: Request
+): Promise<{ ok: true; data: z.infer<typeof BodySchema> } | { ok: false; response: NextResponse }> {
+  let json: unknown = {};
+  try {
+    const raw = await request.text();
+    json = raw ? JSON.parse(raw) : {};
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 }),
+    };
+  }
+  const body = BodySchema.safeParse(json);
+  if (body.success) return { ok: true, data: body.data };
+  return {
+    ok: false,
+    response: NextResponse.json(
+      { error: 'Invalid body', issues: body.error.issues },
+      { status: 400 }
+    ),
+  };
+}
+
 /** GET /api/lessons/[id]/summary — the saved summary and when it was generated / sent. */
 export async function GET(request: Request, { params }: Params) {
   return withApiAuth(request, async (authed) => {
@@ -71,19 +96,8 @@ export async function POST(request: Request, { params }: Params) {
     const parsed = parseId((await params).id, 'Lesson');
     if (!parsed.ok) return parsed.response;
 
-    let json: unknown = {};
-    try {
-      const raw = await request.text();
-      json = raw ? JSON.parse(raw) : {};
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-    }
-    const body = BodySchema.safeParse(json);
-    if (!body.success)
-      return NextResponse.json(
-        { error: 'Invalid body', issues: body.error.issues },
-        { status: 400 }
-      );
+    const body = await readBody(request);
+    if (!body.ok) return body.response;
 
     const access = await managedLessonClient(parsed.id, authed);
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
