@@ -7526,6 +7526,10 @@ export type Database = {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: string
       }
+      toggle_checklist_item: {
+        Args: { p_assignment_id: string; p_done: boolean; p_item_id: string }
+        Returns: undefined
+      }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }
         Returns: Json

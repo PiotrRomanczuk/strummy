@@ -2474,6 +2474,7 @@
     "createFormEditNotice": "Editing does not change the student or the template. The \"Extras\" section opens when it has content.",
     "createFormSaveErrorTitle": "Could not save the assignment.",
     "createFormSaveErrorKept": "Your changes are still in the form. Try again.",
+    "createFormPartlySent": "{count, plural, one {# student already has it and is no longer selected.} other {# students already have it and are no longer selected.}}",
     "listSummaryOpen": "open",
     "listSummaryOverdue": "overdue",
     "listSummaryCompleted": "completed",

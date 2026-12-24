@@ -45,6 +45,13 @@ export const ChecklistInputSchema = z.array(ChecklistItemSchema).max(20).optiona
 
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 
+/** One tick: which step of which homework, on or off. */
+export const ChecklistToggleSchema = z.object({
+  assignmentId: z.guid(),
+  itemId: ChecklistItemSchema.shape.id,
+  done: z.boolean(),
+});
+
 /** Trim item text and drop blank rows before persisting an authored checklist. */
 export const sanitizeChecklist = (items: ChecklistItem[]): ChecklistItem[] =>
   items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text.length > 0);

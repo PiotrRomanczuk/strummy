@@ -102,7 +102,7 @@ export async function GET(request: Request) {
         const dueDateFormatted = formatLongDate(dueDate, 'en');
 
         // Calculate days overdue
-        const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
+        const daysOverdue = Math.floor((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
 
         await queueNotification({
           type: 'assignment_overdue_alert',

@@ -84,6 +84,7 @@ export const AssignmentCreate = ({
     dailyTargetMinutes,
     submissionType,
     alsoSaveAsTemplate,
+    onSent: (sent) => setStudentIds((ids) => ids.filter((id) => !sent.includes(id))),
   });
 
   const toggleStudent = (id: string) => {

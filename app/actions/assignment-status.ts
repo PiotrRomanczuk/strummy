@@ -91,8 +91,10 @@ async function moveAssignment(
   }
 
   // The teacher learns about the student's completion in their inbox; a
-  // teacher or admin closing it themselves has nothing to be told.
-  if (useStudentRpc && newStatus === 'completed') await notifyTeacherOfCompletion(assignment);
+  // teacher or admin closing it themselves has nothing to be told, and neither
+  // has a teacher whose student completes it again from another device.
+  const isNewlyCompleted = newStatus === 'completed' && assignment.status !== 'completed';
+  if (useStudentRpc && isNewlyCompleted) await notifyTeacherOfCompletion(assignment);
 
   revalidatePath('/dashboard/assignments');
   revalidatePath(`/dashboard/assignments/${assignmentId}`);

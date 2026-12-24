@@ -1,4 +1,9 @@
+import { notifyTeacherOfCompletion } from '@/lib/services/assignment-completion-notifier';
 import { submitChordQuizSession } from '../chord-quiz';
+
+jest.mock('@/lib/services/assignment-completion-notifier', () => ({
+  notifyTeacherOfCompletion: jest.fn(),
+}));
 
 const mockGetUserWithRolesSSR = jest.fn(() => Promise.resolve({}));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
@@ -20,6 +25,9 @@ const mockGetUser = jest.fn();
 const mockInsert = jest.fn();
 const mockUpsert = jest.fn();
 const mockSelect = jest.fn();
+const mockRpc = jest.fn();
+/** The homework row a drill belongs to, as read before the drill completes it. */
+const mockHomework = jest.fn();
 
 // Chainable mock: from('chord_quiz_attempts') → insert; from('chord_srs') → select/upsert chain
 const mockFrom = jest.fn((table: string) => {
@@ -40,6 +48,7 @@ jest.mock('@/lib/supabase/server', () => ({
     Promise.resolve({
       auth: { getUser: mockGetUser },
       from: mockFrom,
+      rpc: mockRpc,
     })
   ),
 }));
@@ -137,5 +146,68 @@ describe('submitChordQuizSession', () => {
     });
     const result = await submitChordQuizSession([validAttempt]);
     expect(result).toEqual({ error: 'permission denied' });
+  });
+});
+
+describe('submitChordQuizSession for a homework drill', () => {
+  const DRILL_ID = '423e4567-e89b-12d3-a456-426614174333';
+  const homework = {
+    id: DRILL_ID,
+    title: 'Zmiana C–G',
+    teacher_id: 'teacher-1',
+    student_id: STUDENT_ID,
+    status: 'not_started',
+  };
+  const attempts = [validAttempt, { ...validAttempt, selected_answer: 'G', is_correct: false }];
+
+  beforeEach(() => {
+    mockRpc.mockResolvedValue({ error: null });
+    mockHomework.mockResolvedValue({ data: homework, error: null });
+    mockSelect.mockReturnValue({ eq: () => ({ maybeSingle: () => mockHomework() }) });
+  });
+
+  it('records the score and tells the teacher that the homework is done', async () => {
+    expect(await submitChordQuizSession(attempts, DRILL_ID)).toEqual({
+      success: true,
+      inserted: 2,
+    });
+    expect(mockRpc).toHaveBeenCalledWith('student_complete_chord_drill', {
+      p_assignment_id: DRILL_ID,
+      p_score: 1,
+      p_total: 2,
+    });
+    expect(notifyTeacherOfCompletion).toHaveBeenCalledTimes(1);
+    expect(notifyTeacherOfCompletion).toHaveBeenCalledWith(homework);
+  });
+
+  it.each([
+    [
+      'another round of a finished drill',
+      { data: { ...homework, status: 'completed' }, error: null },
+    ],
+    ['homework that cannot be read', { data: null, error: { code: '57014', message: 'timeout' } }],
+  ])('records %s without telling the teacher', async (_what, answer) => {
+    mockHomework.mockResolvedValue(answer);
+    expect(await submitChordQuizSession(attempts, DRILL_ID)).toEqual({
+      success: true,
+      inserted: 2,
+    });
+    expect(mockRpc).toHaveBeenCalled();
+    expect(notifyTeacherOfCompletion).not.toHaveBeenCalled();
+  });
+
+  it('returns the refusal and tells nobody when the drill cannot be completed', async () => {
+    mockRpc.mockResolvedValue({ error: { message: 'Cannot complete a cancelled assignment' } });
+    expect(await submitChordQuizSession(attempts, DRILL_ID)).toEqual({
+      error: 'Cannot complete a cancelled assignment',
+    });
+    expect(notifyTeacherOfCompletion).not.toHaveBeenCalled();
+  });
+
+  it('refuses a drill reference that is not an id', async () => {
+    expect(await submitChordQuizSession(attempts, 'drill-1')).toEqual({
+      error: 'Invalid drill reference',
+    });
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });

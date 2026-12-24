@@ -17,8 +17,13 @@ export const useSaveAsTemplate = (assignmentId: string) => {
     setState({ kind: 'idle' });
     startTransition(async () => {
       const result = await saveAssignmentAsTemplate(assignmentId).catch(() => null);
-      if (!result || 'error' in result) setState({ kind: 'error' });
-      else setState({ kind: 'saved', templateId: result.templateId });
+      // After an `await` an update needs a transition of its own. Without it the
+      // notice appears while `isPending` is still true, and `save` ignores a
+      // click on its "Try again".
+      startTransition(() => {
+        if (!result || 'error' in result) setState({ kind: 'error' });
+        else setState({ kind: 'saved', templateId: result.templateId });
+      });
     });
   };
 

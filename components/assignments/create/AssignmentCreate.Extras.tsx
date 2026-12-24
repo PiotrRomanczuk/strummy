@@ -12,6 +12,7 @@ import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-q
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 
+import { TITLE_MAX } from './assignment-form.constants';
 import { AssignmentCreateSection } from './AssignmentCreate.Section';
 import { TemplatePicker } from './TemplatePicker';
 
@@ -42,14 +43,14 @@ type Props = {
 export const AssignmentCreateExtras = (props: Props) => {
   const { mode, title, checklist, chordIds, templates, disabled } = props;
   const t = useTranslations('Assignments');
-  const hasContent = Boolean(title) || checklist.length > 0 || chordIds.length > 0;
 
   return (
     <AssignmentCreateSection
       numeral={t('createFormNumeralExtras')}
       title={t('createFormSectionExtrasTitle')}
       isCollapsible
-      defaultOpen={mode === 'edit' ? hasContent : false}
+      defaultOpen={mode === 'edit' && Boolean(title || checklist.length || chordIds.length)}
+      hasError={props.invalidStepIds.length > 0}
     >
       {mode === 'create' && templates && (
         <TemplatePicker templates={templates} disabled={disabled} onApply={props.onApplyTemplate} />
@@ -60,6 +61,7 @@ export const AssignmentCreateExtras = (props: Props) => {
         </Label>
         <Input
           id="assignment-title"
+          maxLength={TITLE_MAX}
           value={title}
           placeholder={props.titlePlaceholder}
           onChange={(e) => props.onTitle(e.target.value)}
