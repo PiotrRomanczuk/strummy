@@ -47,6 +47,33 @@ describe('Spotify Sync API', () => {
     expect(await res.json()).toEqual({ error: 'Failed to load songs' });
   });
 
+  describe.each(['false', 'true'])('a demo account, DEMO_WRITES_ENABLED=%s', (writes) => {
+    const original = process.env.DEMO_WRITES_ENABLED;
+    beforeEach(() => {
+      process.env.DEMO_WRITES_ENABLED = writes;
+    });
+    afterEach(() => {
+      if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = original;
+    });
+
+    // The route is the admin's: a demo teacher is refused by the role, a demo admin as a demo account.
+    it.each([
+      ['demo-teacher', 'Forbidden'],
+      ['demo-admin', 'AI features are not available on demo accounts'],
+    ] as const)('refuses a %s without matching anything', async (caller, error) => {
+      callAs(caller);
+      useDatabase({ songs: [{ data: [{ id: '1', title: 'Song 1', author: 'Artist 1' }] }] });
+
+      const res = await sync();
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error });
+      expect(createTypedClient).not.toHaveBeenCalled();
+      expect(searchSongsWithAI).not.toHaveBeenCalled();
+    });
+  });
+
   it('syncs songs successfully', async () => {
     const song1 = { id: '1', title: 'Song 1', author: 'Artist 1' };
     const song2 = { id: '2', title: 'Song 2', author: 'Artist 2' };

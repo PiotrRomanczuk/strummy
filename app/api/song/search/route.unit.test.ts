@@ -1,10 +1,10 @@
 /**
  * Unit tests for song search route — PostgREST filter injection fix (KAN-17)
  *
- * The cleaning itself (`cleanSearchTerm`) is tested in
+ * The filter itself (`containsFilter`) is tested in
  * lib/supabase/filter-pattern.test.ts. Here:
- * 1. The GET handler calls .or() with the cleaned value
- * 2. A pure-injection input (only special chars) skips the .or() call entirely
+ * 1. The GET handler calls .or() with the typed text as one quoted value
+ * 2. A query with nothing to search for skips the .or() call entirely
  */
 
 import { NextRequest } from 'next/server';
@@ -110,30 +110,36 @@ describe('GET /api/song/search', () => {
     expect(res.status).toBe(200);
     expect(body.songs).toHaveLength(2);
     expect(mockSupabase.or).toHaveBeenCalledWith(
-      'title.ilike.%stairway%,author.ilike.%stairway%,chords.ilike.%stairway%'
+      'title.imatch."***=stairway",author.imatch."***=stairway",chords.imatch."***=stairway"'
     );
   });
 
-  it('sanitizes special chars before building the PostgREST filter', async () => {
-    // Injection attempt: a comma would start a condition of its own
+  it('keeps a condition typed into the search as text', async () => {
+    // Injection attempt: outside the quotes the comma would start a condition of its own
     const req = new NextRequest('http://localhost/api/song/search?q=rock%2Ctitle.eq.admin');
     const res = await GET(req);
 
     expect(res.status).toBe(200);
-    // No comma left: the dots stay inside the ilike value, where they are text
+    const value = '"***=rock,title.eq.admin"';
     expect(mockSupabase.or).toHaveBeenCalledWith(
-      'title.ilike.%rocktitle.eq.admin%,author.ilike.%rocktitle.eq.admin%,chords.ilike.%rocktitle.eq.admin%'
+      `title.imatch.${value},author.imatch.${value},chords.imatch.${value}`
     );
   });
 
-  it('skips the .or() call entirely when the sanitized query is empty', async () => {
-    // Input consists solely of special chars — after sanitization it's empty
-    const req = new NextRequest('http://localhost/api/song/search?q=%25%2C()');
+  it('skips the .or() call entirely when there is nothing to search for', async () => {
+    const req = new NextRequest('http://localhost/api/song/search?q=%20%20&author=%20');
     const res = await GET(req);
 
     expect(res.status).toBe(200);
     // No filter should have been applied
     expect(mockSupabase.or).not.toHaveBeenCalled();
+  });
+
+  it('narrows by a part of the author, as text', async () => {
+    const req = new NextRequest('http://localhost/api/song/search?author=AC%2FDC%20%22live%22');
+    await GET(req);
+
+    expect(mockSupabase.or.mock.calls).toEqual([['author.imatch."***=AC/DC \\"live\\""']]);
   });
 
   it('returns songs with pagination metadata', async () => {

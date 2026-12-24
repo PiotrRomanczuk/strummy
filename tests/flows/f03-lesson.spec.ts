@@ -113,9 +113,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
     test.skip(!isMailpitSmtpConfigured(), MAILPIT_SMTP_REQUIRED);
     test.setTimeout(90_000);
     const db = adminClient();
-    // Inside the reminder window: the cron takes every lesson that reaches the
-    // 24 h mark before its next (daily) run, i.e. 24–48 h ahead.
-    const scheduledAt = new Date(Date.now() + 30 * 60 * 60 * 1000).toISOString();
+    // Inside the reminder window at any hour: a run takes the lessons 24–48 h after
+    // the last 06:00 UTC, so only "24 h from now" is in it all day and all night.
+    const scheduledAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const { data: lesson, error } = await db
       .from('lessons')
       .insert({

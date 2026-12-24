@@ -73,7 +73,7 @@ Routes are those under `app/`; each step names the page it happens on.
 
 ### 4.1 Teacher onboarding and first Lesson (F01, F02, F03)
 
-1. Sign up / sign in — `/sign-up`, `/sign-in`; Google or e-mail + password.
+1. Sign in — `/sign-in`; Google or e-mail + password. Accounts come from an invitation; `/sign-up` leads to `/for-teachers`.
 2. Teacher onboarding wizard writes `user_preferences` — `/onboarding`.
 3. Add a Student — `/dashboard/users/new`. With an e-mail the invite is sent immediately; without one a Shadow Student is created.
 4. Student claims the invite — `/accept-invitation` → `claim_shadow_profile` relinks history.
