@@ -3,8 +3,8 @@ import {
   getChordNotes,
   isNoteInChord,
   getChordDisplayName,
-} from '../chords';
-import { CHROMATIC_NOTES, type NoteName } from '../notes';
+} from './chords';
+import { CHROMATIC_NOTES, type NoteName } from './notes';
 
 describe('CHORD_DEFINITIONS', () => {
   const chordKeys = Object.keys(CHORD_DEFINITIONS);

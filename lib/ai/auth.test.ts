@@ -15,7 +15,7 @@
  *    'student' regardless of the flags — for every account, independent of S2.
  */
 
-import { requireAIAuth, AIAuthError } from '../auth';
+import { requireAIAuth, AIAuthError } from './auth';
 
 const AUTH_ID = 'auth-aaaa-0000-4000-a000-000000000001';
 const PROFILE_ID = 'profile-bbbb-1111-4000-a000-000000000002';

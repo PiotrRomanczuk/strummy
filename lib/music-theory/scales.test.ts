@@ -4,8 +4,8 @@ import {
   isNoteInScale,
   getNoteDegree,
   getScaleStepFormula,
-} from '../scales';
-import { CHROMATIC_NOTES, type NoteName } from '../notes';
+} from './scales';
+import { CHROMATIC_NOTES, type NoteName } from './notes';
 
 describe('SCALE_DEFINITIONS', () => {
   const scaleKeys = Object.keys(SCALE_DEFINITIONS);

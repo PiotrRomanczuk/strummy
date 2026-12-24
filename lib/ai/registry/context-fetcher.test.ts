@@ -12,7 +12,7 @@
  */
 
 import { createMockQueryBuilder } from '@/lib/testing/integration-helpers';
-import type { AgentContext } from '../types';
+import type { AgentContext } from './types';
 
 const mockFrom = jest.fn();
 jest.mock('@/lib/supabase/server', () => ({
@@ -21,7 +21,7 @@ jest.mock('@/lib/supabase/server', () => ({
 
 // Imported after the mock so `createClient` inside context-fetcher.ts resolves
 // to the mocked client.
-import { fetchContextData } from '../context-fetcher';
+import { fetchContextData } from './context-fetcher';
 
 const AUTH_ID = 'auth-0000-1111-2222-333333333333';
 const PROFILE_ID = 'profile-4444-5555-6666-777777777777';

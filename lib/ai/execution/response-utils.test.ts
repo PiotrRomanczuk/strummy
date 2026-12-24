@@ -10,10 +10,10 @@ import {
   formatAgentError,
   extractAgentMetadata,
   createErrorResponse,
-} from '../response-utils';
+} from './response-utils';
 
 // Mock the agent-registry import
-jest.mock('../../agent-registry', () => ({}));
+jest.mock('../agent-registry', () => ({}));
 
 const makeSuccessResponse = (result: unknown = { content: 'test' }) => ({
   success: true as const,

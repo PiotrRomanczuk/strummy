@@ -133,6 +133,8 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
 };
 
 export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
+  'lib/testing/ci/gen-types.unit.test.ts':
+    'quotes a CLI message that names the variable; the CLI is a stub, connects to nothing',
   'lib/testing/ci/prod-url-consumers.ts':
     'this inventory: names the variables in its patterns and reasons',
   'lib/testing/jest.global-setup.ts':

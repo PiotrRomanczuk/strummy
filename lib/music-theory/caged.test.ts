@@ -5,7 +5,7 @@ import {
   getScaleNotes,
   getNoteAtFret,
   STANDARD_TUNING,
-} from '../index';
+} from './index';
 
 describe('findNoteOnString', () => {
   it('finds the lowest fret carrying the note', () => {
