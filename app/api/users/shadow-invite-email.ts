@@ -4,6 +4,7 @@ import { createTypedClient } from '@/lib/supabase/typed-server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
+import { appBaseUrl } from '@/lib/config/app-base-url';
 import { logShadowInviteEmailSet, logShadowInviteSent } from '@/lib/auth/auth-event-logger';
 import { createLogger } from '@/lib/logger';
 import { PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
@@ -48,10 +49,8 @@ async function audit(write: () => Promise<unknown>, event: string) {
 
 async function sendInvite(user: AuthedProfile['user'], inviteEmail: string): Promise<boolean> {
   const supabaseAdmin = createAdminClient();
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
-    redirectTo: `${baseUrl}/accept-invitation`,
+    redirectTo: `${appBaseUrl()}/accept-invitation`,
     data: await inviteMetadataFor(supabaseAdmin, user.id),
   });
   if (error) log.error('Failed to send shadow invite', { error });
