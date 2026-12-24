@@ -85,6 +85,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before npm or an image pull can take one of them as a source port, which
+      # fails the stack's start with "address already in use" (hosted-stack.sh).
+      - name: Reserve the stack's ports
+        run: bash scripts/ci/hosted-stack.sh reserve
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
