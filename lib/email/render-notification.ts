@@ -52,7 +52,8 @@ function renderLessonTemplate(
       return generateLessonRecapHtml({
         studentName: (d.studentName as string) || name,
         lessonDate: (d.lessonDate as string) || '',
-        lessonTitle: (d.lessonTitle as string) || 'Your Recent Lesson',
+        // No title, no topic row: the template leaves it out.
+        lessonTitle: (d.lessonTitle as string) || null,
         notes: (d.notes as string) || null,
         summary: (d.summary as string) || null,
         lessonId: (d.lessonId as string) || null,

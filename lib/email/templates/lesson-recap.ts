@@ -17,7 +17,7 @@ import {
   createStatusBadge,
 } from './base-template';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
-import { lessonRecap } from './i18n';
+import { lessonRecap, songStage } from './i18n';
 
 export interface LessonEmailData {
   studentName: string;
@@ -26,12 +26,13 @@ export interface LessonEmailData {
   notes?: string | null;
   /** The teacher's own message (post-lesson summary). Replaces greeting + intro; starts with its own greeting. */
   summary?: string | null;
-  /** Links the button to the lesson page instead of the dashboard. */
+  /** Links the student's button to the lesson page instead of the dashboard. */
   lessonId?: string | null;
   songs?: {
     id?: string;
     title: string;
-    artist: string;
+    artist?: string | null;
+    /** A stored stage code; anything else is shown as it is. */
     status: string;
     notes?: string | null;
   }[];
@@ -51,7 +52,7 @@ function getStatusColor(status: string): 'success' | 'warning' | 'info' | 'defau
 function renderSongsTable(
   songs: NonNullable<LessonEmailData['songs']>,
   baseUrl: string,
-  songsPracticedLabel: string
+  locale: AppLocale
 ): string {
   const rows = songs
     .map(
@@ -65,11 +66,11 @@ function renderSongsTable(
                 : song.title
             }
           </div>
-          <div style="color: #85806f; font-size: 14px; margin-top: 2px;">${song.artist}</div>
+          ${song.artist ? `<div style="color: #85806f; font-size: 14px; margin-top: 2px;">${song.artist}</div>` : ''}
           ${song.notes ? `<div style="color: #4f4b45; font-size: 13px; margin-top: 6px; font-style: italic;">${song.notes}</div>` : ''}
         </td>
         <td style="text-align: right; vertical-align: top; padding: 14px 16px; white-space: nowrap;">
-          ${createStatusBadge(song.status, getStatusColor(song.status))}
+          ${createStatusBadge(songStage[locale][song.status] ?? song.status, getStatusColor(song.status))}
         </td>
       </tr>`
     )
@@ -77,7 +78,7 @@ function renderSongsTable(
 
   return `
     <div style="margin-bottom: 24px;">
-      ${createSubsectionHeading(songsPracticedLabel)}
+      ${createSubsectionHeading(lessonRecap[locale].songsPracticed)}
       <div style="border: 1px solid #e2dfda; border-radius: 4px; overflow: hidden;">
         <table style="width: 100%; border-collapse: collapse; background-color: #fdfcfa;" role="presentation">
           ${rows}
@@ -111,6 +112,8 @@ export function generateLessonRecapHtml(data: LessonEmailData): string {
     guardianFor,
   } = data;
   const t = lessonRecap[locale];
+  // A parent has no lesson pages; everything about the child is on the family dashboard.
+  const lessonPath = lessonId && !guardianFor ? `/dashboard/lessons/${lessonId}` : null;
 
   let baseUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
@@ -135,18 +138,18 @@ export function generateLessonRecapHtml(data: LessonEmailData): string {
         : ''
     }
 
-    ${songs && songs.length > 0 ? renderSongsTable(songs, baseUrl, t.songsPracticed) : ''}
+    ${songs && songs.length > 0 ? renderSongsTable(songs, baseUrl, locale) : ''}
   `;
 
   return generateBaseEmailHtml({
     subject: t.subject(lessonDate),
-    preheader: `Your lesson recap for ${lessonDate}${lessonTitle ? ` — ${lessonTitle}` : ''}`,
+    preheader: `${t.preheader(lessonDate)}${lessonTitle ? ` — ${lessonTitle}` : ''}`,
     bodyContent,
     locale,
     footerNote: t.footerNote,
     ctaButton: {
-      text: lessonId ? t.ctaLesson : t.cta,
-      url: lessonId ? `${baseUrl}/dashboard/lessons/${lessonId}` : `${baseUrl}/dashboard`,
+      text: lessonPath ? t.ctaLesson : t.cta,
+      url: `${baseUrl}${lessonPath ?? '/dashboard'}`,
     },
   });
 }

@@ -50,12 +50,14 @@ export const STATUS_PL: Record<string, string> = {
   mastered: 'opanowana',
 };
 
-const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-
-/** "2026-10-27…" → "27 października" (the model is told never to print ISO dates). */
+/**
+ * "2026-10-27T…" → "27 października", the day it is in Warsaw, where the lessons
+ * are (the model is told never to print ISO dates).
+ */
 export function polishDate(iso: string): string {
-  const [, month, day] = iso.slice(0, 10).split('-').map(Number);
-  return month && day ? `${day} ${MONTHS[month - 1]}` : iso;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long' });
 }
 
 /** Notes are capped: the summary needs the gist, not a whole lesson log. */
