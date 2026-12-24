@@ -7,6 +7,7 @@
  * Anything unrecognised (a raw GoTrue message, say) passes through as-is:
  * an English sentence is better than a blank alert.
  */
+import { authLogger } from '@/lib/logger';
 
 type Translate = (key: string, values?: Record<string, number>) => string;
 
@@ -62,4 +63,19 @@ export function translateAuthError(
   if (known) return known;
   onUnknown?.(message);
   return t(fallbackKey);
+}
+
+/**
+ * What a server action answered, or an error these forms can show when no
+ * answer came: the phone went offline, the request timed out, a deploy happened
+ * in between. The action's promise rejects then, and a form that only awaits it
+ * stays locked on "Signing in…" with no message until the page is reloaded.
+ */
+export async function answerOrError<T>(request: Promise<T>): Promise<T | { error: string }> {
+  try {
+    return await request;
+  } catch (reason) {
+    authLogger.warn('No answer from the server', { reason: String(reason) });
+    return { error: 'An unexpected error occurred' };
+  }
 }
