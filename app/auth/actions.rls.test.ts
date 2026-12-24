@@ -58,10 +58,7 @@ describeIfRls('the account actions on the real auth server', () => {
     if (error) throw new Error(error.message);
   };
   const profilesOf = async (email: string) => {
-    const { data, error } = await service
-      .from('profiles')
-      .select('id, user_id, is_shadow, invite_email')
-      .eq('email', email);
+    const { data, error } = await service.from('profiles').select('id').eq('email', email);
     if (error) throw new Error(error.message);
     return data;
   };
@@ -159,6 +156,7 @@ describeIfRls('the account actions on the real auth server', () => {
     });
   });
 
+  // An account comes from an invitation only: the auth server takes no sign-ups.
   describe('signUp', () => {
     const register = (email: string) => signUp('Ola', 'Nowak', email, CHOSEN, CHOSEN);
 
@@ -168,20 +166,20 @@ describeIfRls('the account actions on the real auth server', () => {
       expect(await profilesOf(email)).toEqual([]);
     });
 
-    it('gives an added student their own profile, once the address is confirmed', async () => {
+    it('refuses a student the teacher added too, and their profile goes on waiting', async () => {
       const email = address('added');
       const profileId = await seedExpectedInvitee(service, email);
       profileIds.push(profileId);
 
-      expect(await register(email.toUpperCase())).toEqual({ success: true });
-
-      expect(await profilesOf(email)).toEqual([
-        { id: profileId, user_id: expect.any(String), is_shadow: false, invite_email: null },
-      ]);
-      expect(await signIn(email, CHOSEN)).toMatchObject({ emailNotConfirmed: true });
-
-      // The address is taken now: a second registration gets no further.
       expect(await register(email)).toEqual({ error: SIGNUP_CLOSED_ERROR });
+
+      const { data } = await service
+        .from('profiles')
+        .select('user_id, is_shadow, invite_email')
+        .eq('id', profileId)
+        .single();
+      expect(data).toEqual({ user_id: null, is_shadow: true, invite_email: email });
+      expect(currentSession().size).toBe(0);
     });
   });
 
