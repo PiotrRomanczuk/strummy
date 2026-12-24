@@ -25,7 +25,7 @@ class ErrorScreen extends React.Component<{ children: React.ReactNode }, { faile
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <p>Coś poszło nie tak</p> : this.props.children;
+    return this.state.failed ? <p>Błąd</p> : this.props.children;
   }
 }
 
