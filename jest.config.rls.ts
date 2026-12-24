@@ -78,6 +78,7 @@ const config: Config = {
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
+    'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
@@ -105,6 +106,12 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    './lib/services/admin-platform-queries.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     './app/actions/billing-invoices.ts': {
       branches: 55,
