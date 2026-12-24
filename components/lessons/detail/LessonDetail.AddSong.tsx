@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { updateLessonSongs } from '@/app/dashboard/lessons/actions';
 import { SongSelect } from '@/components/songs/song-picker';
@@ -37,8 +38,13 @@ export const LessonAddSong = ({
       onChange={(id) => {
         if (!id) return;
         startTransition(async () => {
-          await updateLessonSongs(lessonId, [...currentIds, id]);
-          router.refresh();
+          try {
+            await updateLessonSongs(lessonId, [...currentIds, id]);
+            router.refresh();
+          } catch {
+            // Uncaught, the error screen would replace the whole lesson page.
+            toast.error(t('songAddFailed'));
+          }
         });
       }}
     >
