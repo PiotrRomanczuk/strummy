@@ -46,7 +46,7 @@ while no CI E2E job is using the shared dev stack — its seed and teardown race
 | F01 | Sign in, wrong password, reset mail, reset link to new password, sign out, teacher onboarding | 6     | `f01-account.spec.ts`        |
 | F02 | Add student with e-mail → invited at once → claims → journey → roles → teacher edits/archives | 6     | `f02-student-invite.spec.ts` |
 | F03 | Schedule a lesson (incl. weekly) → student sees it → 24h reminder mail                        | 4     | `f03-lesson.spec.ts`         |
-| F04 | Lesson content: songs, stage, notes → student sees them → recap mail                          | 5     | `f04-lesson-content.spec.ts` |
+| F04 | Lesson content: songs, stage, notes → student sees them → recap mail                          | 6     | `f04-lesson-content.spec.ts` |
 | F05 | Assignment: create → complete → teacher notified → overdue reminder mail                      | 6     | `f05-assignment.spec.ts`     |
 | F06 | Song library: create/edit → student browses, wants to learn                                   | 4     | `f06-songs.spec.ts`          |
 | F07 | Practice: at-risk before → log → dashboard → flag gone after                                  | 4     | `f07-practice.spec.ts`       |
@@ -56,7 +56,7 @@ while no CI E2E job is using the shared dev stack — its seed and teardown race
 | F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                         | 7     | `f11-admin.spec.ts`          |
 | F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)         | 3     | `f12-own-students.spec.ts`   |
 
-**Mail-delivery steps** (F03.4, F04.5, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
+**Mail-delivery steps** (F03.4, F04.6, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
 dev stack's Mailpit and `STUDENT_EMAILS_ENABLED=true` — otherwise the app would use the real Gmail
 transport and the test would send a genuine mail. They report as _skipped_ with that message. Env
 for the Mac and for the runner's `~/.strummy-e2e/.env.local`:
