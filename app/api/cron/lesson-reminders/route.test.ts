@@ -37,6 +37,11 @@ jest.mock('next/server', () => {
   return { NextResponse: MockNextResponse, NextRequest: MockNextRequest };
 });
 
+// No missed day; what one adds is tested on the real database (route.rls.test.ts).
+jest.mock('@/lib/cron/cron-runs', () => ({
+  lastSuccessfulRun: jest.fn().mockResolvedValue(null),
+}));
+
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(),
 }));
@@ -45,6 +50,12 @@ jest.mock('@/lib/services/notification-service', () => ({
   queueNotification: jest.fn(),
 }));
 
+// Which pairs have ended: ended-collaboration-notices.rls.test.ts, on the real database.
+jest.mock('@/lib/access/ended-collaboration', () => ({
+  withoutEndedPairs: jest.fn(async (_client: unknown, rows: unknown[]) => rows),
+}));
+
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 
@@ -244,5 +255,17 @@ describe('GET /api/cron/lesson-reminders', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+  });
+
+  it('reports a failure and reminds nobody when it cannot tell which collaborations ended', async () => {
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockLessonsClient({ data: [{ id: 'l1' }], error: null })
+    );
+    (withoutEndedPairs as jest.Mock).mockRejectedValueOnce(new Error('links unavailable'));
+
+    const body = await (await GET(makeRequest())).json();
+
+    expect(body.success).toBe(false);
+    expect(queueNotification).not.toHaveBeenCalled();
   });
 });

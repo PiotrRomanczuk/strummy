@@ -44,6 +44,19 @@ export function entityDetailUrl(
 }
 
 /**
+ * When the lesson is, in full. Never "tomorrow": the notice is also read on the day
+ * itself, and after a missed run it is written on that day.
+ */
+export function lessonMoment(
+  d: Record<string, unknown>,
+  whenUnknown = 'your scheduled time'
+): string {
+  return d.lessonDate && d.lessonTime
+    ? `on ${d.lessonDate} at ${d.lessonTime}`
+    : `at ${d.lessonTime || whenUnknown}`;
+}
+
+/**
  * Generate in-app notification content from template data
  */
 export function generateInAppContent(
@@ -53,8 +66,8 @@ export function generateInAppContent(
   const contentMap: Record<NotificationType, (d: Record<string, unknown>) => InAppContent> = {
     // Lesson notifications
     lesson_reminder_24h: (d) => ({
-      title: 'Lesson Tomorrow',
-      body: `You have a lesson at ${d.lessonTime || 'your scheduled time'}`,
+      title: 'Upcoming Lesson',
+      body: `You have a lesson ${lessonMoment(d)}`,
       icon: '📅',
       variant: 'info' as const,
       actionUrl: '/dashboard/lessons',

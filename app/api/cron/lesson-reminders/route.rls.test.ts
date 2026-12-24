@@ -42,7 +42,20 @@ const TOP_PRIORITY = 10_000;
 describeIfRls('lesson-reminders on the real database', () => {
   const savedEnv = { ...process.env };
   const lessonIds: string[] = [];
+  const runIds: string[] = [];
   let fx: TwoTeacherFixture;
+
+  /** The history row the dispatcher leaves for a run of this job. */
+  const recordRun = async (startedAt: string, status: 'success' | 'error' = 'success') => {
+    const id = await seedRow(fx.service, 'cron_runs', {
+      job: 'lesson-reminders',
+      window_key: startedAt.slice(0, 10),
+      status,
+      started_at: startedAt,
+      finished_at: startedAt,
+    });
+    runIds.push(id);
+  };
 
   /** Runs the job as the dispatcher does, at the given moment. */
   const remindAt = async (now: string) => {
@@ -53,6 +66,7 @@ describeIfRls('lesson-reminders on the real database', () => {
       return await response.json();
     } finally {
       jest.useRealTimers();
+      await recordRun(now);
     }
   };
 
@@ -98,7 +112,11 @@ describeIfRls('lesson-reminders on the real database', () => {
     actAsAnonymous(); // points the app's service client at the test stack
   }, 60_000);
 
+  // Every test starts the day after a run that went well.
+  beforeEach(() => recordRun('2033-06-13T06:00:00.000Z'));
+
   afterEach(async () => {
+    await fx.service.from('cron_runs').delete().in('id', runIds.splice(0));
     const ids = lessonIds.splice(0);
     for (const table of ['notification_queue', 'notification_log']) {
       await fx.service.from(table).delete().in('entity_id', ids);
@@ -139,6 +157,42 @@ describeIfRls('lesson-reminders on the real database', () => {
       expect(await remindersOf(lesson)).toHaveLength(1);
     }
   );
+
+  it.each([
+    ['without a run', async () => undefined],
+    ['whose run failed', () => recordRun('2033-06-14T06:00:00.000Z', 'error')],
+  ])('after a day %s it also reminds of the lessons left out, once', async (_what, missed) => {
+    await missed();
+    const underWay = await seedLesson('2033-06-15T06:10:00.000Z');
+    const sameDay = await seedLesson('2033-06-15T15:00:00.000Z');
+    const nextDay = await seedLesson('2033-06-16T15:00:00.000Z');
+
+    await expect(remindAt('2033-06-15T06:20:00.000Z')).resolves.toMatchObject({ total: 2 });
+    // The day after is a regular one again.
+    await expect(remindAt('2033-06-16T06:05:00.000Z')).resolves.toMatchObject({ count: 0 });
+
+    expect(await remindersOf(underWay)).toEqual([]);
+    expect(await remindersOf(sameDay)).toHaveLength(1);
+    expect(await remindersOf(nextDay)).toHaveLength(1);
+  });
+
+  it('names the day in the notice, right also for a lesson later the same day', async () => {
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { locale: 'en' });
+    const lesson = await seedLesson('2033-06-15T15:00:00.000Z');
+    await remindAt('2033-06-15T06:20:00.000Z');
+    expect(await deliverLast(lesson)).toBe('sent');
+
+    const { data } = await fx.service
+      .from('in_app_notifications')
+      .select('title, body')
+      .eq('entity_id', lesson);
+    expect(data).toEqual([
+      {
+        title: 'Upcoming Lesson',
+        body: expect.stringMatching(/^You have a lesson on Wednesday, June 15, 2033 at 5:00\sPM$/),
+      },
+    ]);
+  });
 
   it('reminds only of a scheduled lesson that has not been deleted', async () => {
     const at = '2033-06-15T15:00:00.000Z';

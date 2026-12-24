@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import {
   generateInAppContent,
+  lessonMoment,
   type InAppContent,
 } from '@/lib/services/notification-in-app-content';
 import type {
@@ -119,7 +120,7 @@ export function guardianInAppContent(
   const content = generateInAppContent(type, data);
   const child = (data.guardianFor as string | undefined) || 'Your child';
   const bodies: Partial<Record<NotificationType, string>> = {
-    lesson_reminder_24h: `${child} has a lesson at ${data.lessonTime || 'the scheduled time'}`,
+    lesson_reminder_24h: `${child} has a lesson ${lessonMoment(data, 'the scheduled time')}`,
     lesson_recap: data.summary
       ? `Wiadomość od nauczyciela po lekcji: ${child}`
       : `Recap from ${child}'s lesson`,

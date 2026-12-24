@@ -69,6 +69,7 @@ const config: Config = {
     'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
+    'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
     'lib/services/student-private-note-queries.ts',
@@ -87,6 +88,7 @@ const config: Config = {
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
+    'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
@@ -105,11 +107,23 @@ const config: Config = {
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    // Uncovered: the log line for a failed notice.
+    './lib/services/assignment-completion-notifier.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 90,
+    },
     './app/actions/assignment-status.ts': {
       branches: 90,
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    './lib/services/admin-platform-queries.ts': {
+      branches: 65,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     './app/actions/billing-invoices.ts': {
       branches: 55,

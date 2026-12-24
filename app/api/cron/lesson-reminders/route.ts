@@ -4,10 +4,12 @@
  * Queues a "24h" reminder for every lesson that will be 24 h away before the
  * dispatcher's next run. Called by /api/cron/dispatcher (daily, 06:00 UTC).
  * The window is `reminderWindow()` — not a fixed 23–25 h band, which with a
- * daily run only ever matched lessons at 05:00–07:00 UTC.
+ * daily run only ever matched lessons at 05:00–07:00 UTC. After a day without a
+ * successful run (`cron_runs`) it also takes what that run left out.
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -17,7 +19,8 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { reminderWindow } from '@/lib/notifications/reminder-window';
+import { lastSuccessfulRun } from '@/lib/cron/cron-runs';
+import { catchUpWindow } from '@/lib/notifications/reminder-window';
 // home-ops: cross-cut observability — emits lesson_reminders_{started,
 // succeeded,failed} to the home-ops console. Init happens once in
 // instrumentation.ts; no-op when INGEST_URL/INGEST_TOKEN aren't set.
@@ -38,10 +41,13 @@ export async function GET(request: Request) {
 
     const supabase = createAdminClient();
 
-    // Every lesson that reaches the 24 h mark before the next dispatcher run.
-    const { start: startWindow, end: endWindow } = reminderWindow(new Date());
+    // Every lesson that reaches the 24 h mark before the next dispatcher run, and the
+    // ones a missed run left out that are still ahead.
+    const now = new Date();
+    const lastRun = await lastSuccessfulRun('lesson-reminders', now, supabase);
+    const { start: startWindow, end: endWindow } = catchUpWindow(now, lastRun);
 
-    const { data: lessons, error } = await supabase
+    const { data: found, error } = await supabase
       .from('lessons')
       .select(
         `
@@ -75,7 +81,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!lessons || lessons.length === 0) {
+    const lessons = await withoutEndedPairs(supabase, found);
+    if (lessons.length === 0) {
       const duration_ms = Date.now() - startTime;
       logCronComplete('lesson-reminders', duration_ms, { lessons_found: 0 });
       hops.event('lesson_reminders_succeeded', { data: { lessons_found: 0, duration_ms } });

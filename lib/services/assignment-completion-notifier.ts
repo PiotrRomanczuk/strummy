@@ -1,4 +1,5 @@
 import 'server-only';
+import { hasCollaborationEnded } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendNotification } from '@/lib/services/notification-service';
 import { createLogger } from '@/lib/logger';
@@ -20,11 +21,13 @@ export interface CompletedAssignment {
  * what the student did today, not tomorrow. `sendNotification` still honours
  * the teacher's preference and delivery channel. Best-effort — the status
  * change has already been written and must not be reported as failed because
- * the inbox write did not happen.
+ * the inbox write did not happen. A teacher whose collaboration with the student
+ * has ended is not told.
  */
 export async function notifyTeacherOfCompletion(assignment: CompletedAssignment): Promise<void> {
   try {
     const admin = createAdminClient();
+    if (await hasCollaborationEnded(admin, assignment)) return;
     const { data: student } = await admin
       .from('profiles')
       .select('full_name')

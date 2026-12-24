@@ -14,6 +14,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
+import { outdatedReminderReason } from '@/lib/notifications/outdated-reminder';
 import {
   getRetryableNotifications,
   updateNotificationRetry,
@@ -21,6 +22,7 @@ import {
   shouldMoveToDeadLetter,
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
+import { isAlreadyDelivered } from '@/lib/notifications/queue-dedup';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
 import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
@@ -90,32 +92,27 @@ export async function processQueuedNotifications(
     // Process each notification
     for (const notification of queuedNotifications) {
       try {
-        // Dedup check: skip if already sent manually for this entity
-        if (notification.entity_type && notification.entity_id) {
-          const { data: existing } = await supabase
-            .from('notification_log')
-            .select('id')
-            .eq('notification_type', notification.notification_type as NotificationType)
-            .eq('entity_type', notification.entity_type)
-            .eq('entity_id', notification.entity_id)
-            .eq('status', 'sent')
-            .limit(1);
+        if (await isAlreadyDelivered(notification)) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(
+            `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
+          );
+          processed++;
+          continue;
+        }
 
-          if (existing && existing.length > 0) {
-            await supabase
-              .from('notification_queue')
-              .update({
-                status: 'cancelled',
-                processed_at: new Date().toISOString(),
-              })
-              .eq('id', notification.id);
-
-            logInfo(
-              `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
-            );
-            processed++;
-            continue;
-          }
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(`Cancelled reminder ${notification.id} — ${outdated}`);
+          processed++;
+          continue;
         }
 
         const result = await sendNotification({
@@ -204,6 +201,15 @@ export async function retryFailedNotifications(): Promise<{
         // Check if should move to dead letter before retry
         if (shouldMoveToDeadLetter(notification)) {
           await moveToDeadLetter(notification.id, 'Maximum retry attempts exceeded');
+          continue;
+        }
+
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_log')
+            .update({ status: 'skipped', error_message: outdated })
+            .eq('id', notification.id);
           continue;
         }
 
