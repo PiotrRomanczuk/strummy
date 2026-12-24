@@ -6,7 +6,7 @@
  */
 
 import { DailyBriefingStats } from '@/lib/services/song-analytics';
-import { generateBaseEmailHtml } from './base-template';
+import { generateBaseEmailHtml, escapeHtml } from './base-template';
 
 const FRAUNCES = "'Fraunces', Georgia, 'Times New Roman', serif";
 const MONO = "'Courier New', Courier, monospace";
@@ -44,7 +44,7 @@ function renderActionList(
   return `
     <p style="font-family: ${MONO}; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #85806f; margin: 14px 0 6px 0;">${title} (${items.length})</p>
     <ul style="margin: 0 0 12px 0; padding-left: 16px; font-size: 13px; color: #4f4b45; line-height: 1.8;">
-      ${shown.map((s) => `<li><a href="${baseUrl}/dashboard/songs/${s.id}" style="color: #8a5f24; text-decoration: none;">${s.title}</a>${s.author ? ` &mdash; <span style="color: #85806f;">${s.author}</span>` : ''}</li>`).join('')}
+      ${shown.map((s) => `<li><a href="${baseUrl}/dashboard/songs/${encodeURIComponent(s.id)}" style="color: #8a5f24; text-decoration: none;">${escapeHtml(s.title)}</a>${s.author ? ` &mdash; <span style="color: #85806f;">${escapeHtml(s.author)}</span>` : ''}</li>`).join('')}
       ${more > 0 ? `<li style="color: #9a927f; font-style: italic;">&hellip;and ${more} more</li>` : ''}
     </ul>
   `;

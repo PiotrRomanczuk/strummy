@@ -16,6 +16,10 @@ import {
   createCtaButton,
 } from './base-template';
 
+/** What a reader of the mail sees, as opposed to its HTML source. */
+const textOf = (html: string) =>
+  new DOMParser().parseFromString(html, 'text/html').body.textContent;
+
 describe('base-template (v2 editorial letterpress)', () => {
   const OLD_ENV = process.env;
 
@@ -35,8 +39,6 @@ describe('base-template (v2 editorial letterpress)', () => {
         preheader: 'This is a test email',
         bodyContent: '<p>Hello World</p>',
         footerNote: 'Keep practicing!',
-        recipientEmail: 'test@example.com',
-        notificationType: 'lesson_reminder_24h',
         ctaButton: {
           text: 'View Lesson',
           url: 'https://example.com/lessons/123',
@@ -67,12 +69,10 @@ describe('base-template (v2 editorial letterpress)', () => {
       expect(html).not.toContain('View Lesson');
     });
 
-    it('should include unsubscribe link', () => {
+    it('should link to the notification settings', () => {
       const html = generateBaseEmailHtml({
         subject: 'Test',
         bodyContent: '<p>Test</p>',
-        recipientEmail: 'user@example.com',
-        notificationType: 'lesson_reminder_24h',
       });
 
       expect(html).toContain('Notification Settings');
@@ -318,7 +318,7 @@ describe('base-template (v2 editorial letterpress)', () => {
 
       expect(box).toContain('Songs mastered');
       expect(box).toContain('&middot;&nbsp; 2');
-      expect(box).toContain('Emma mastered "Blackbird"');
+      expect(textOf(box)).toContain('Emma mastered "Blackbird"');
       expect(box).toContain('August 1, 2026');
       expect(box).toContain('#3d6b40'); // success title color
     });

@@ -14,6 +14,7 @@ import {
   createSubsectionHeading,
   createDetailRow,
   createStatusBadge,
+  escapeHtml,
 } from './base-template';
 
 interface AssignmentCreatedData {
@@ -42,13 +43,13 @@ export function generateAssignmentCreatedHtml(data: AssignmentCreatedData): stri
     ${createSectionHeading('New assignment')}
     ${createGreeting(studentName)}
     ${createParagraph(
-      `Your teacher <strong>${teacherName}</strong> has given you a new assignment.`
+      `Your teacher <strong>${escapeHtml(teacherName)}</strong> has given you a new assignment.`
     )}
 
     ${createCardSection(`
       <div style="margin-bottom: 16px;">
         ${createSubsectionHeading(assignmentTitle)}
-        ${assignmentDescription ? createParagraph(assignmentDescription) : ''}
+        ${assignmentDescription ? createParagraph(escapeHtml(assignmentDescription)) : ''}
       </div>
       ${createDetailRow('Due date', dueDate)}
       ${createDetailRow('Assigned by', teacherName)}

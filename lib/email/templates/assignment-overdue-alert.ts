@@ -15,6 +15,8 @@ import {
   createSubsectionHeading,
   createDetailRow,
   createStatusBadge,
+  escapeHtml,
+  markup,
 } from './base-template';
 import type { AssignmentOverdueAlertData } from '@/types/notifications';
 
@@ -23,17 +25,17 @@ export function generateAssignmentOverdueAlertHtml(data: AssignmentOverdueAlertD
   const dayWord = daysOverdue === 1 ? 'day' : 'days';
 
   const bodyContent = `
-    ${createKicker('Assignments &middot; Action needed', 'urgent')}
+    ${createKicker('Assignments · Action needed', 'urgent')}
     ${createSectionHeading('An assignment is overdue')}
     ${createGreeting(studentName)}
     ${createParagraph(
-      `Your assignment <em>&ldquo;${assignmentTitle}&rdquo;</em> is now ${daysOverdue} ${dayWord} past its due date. It&rsquo;s not too late to catch up &mdash; and your teacher is glad to help if you&rsquo;re stuck.`
+      `Your assignment <em>&ldquo;${escapeHtml(assignmentTitle)}&rdquo;</em> is now ${daysOverdue} ${dayWord} past its due date. It&rsquo;s not too late to catch up &mdash; and your teacher is glad to help if you&rsquo;re stuck.`
     )}
 
     ${createCardSection(`
       ${createSubsectionHeading(assignmentTitle)}
-      ${createDetailRow('Was due', `<span style="color: #a03d31;">${dueDate}</span>`)}
-      ${createDetailRow('Days overdue', `<span style="color: #a03d31; font-weight: 600;">${daysOverdue}</span>`)}
+      ${createDetailRow('Was due', markup(`<span style="color: #a03d31;">${escapeHtml(dueDate)}</span>`))}
+      ${createDetailRow('Days overdue', markup(`<span style="color: #a03d31; font-weight: 600;">${escapeHtml(daysOverdue)}</span>`))}
       <div style="padding-top: 14px;">
         ${createStatusBadge('Overdue', 'urgent')}
       </div>

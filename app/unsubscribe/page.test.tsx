@@ -52,10 +52,21 @@ describe('/unsubscribe', () => {
       expect(form).toHaveAttribute('method', 'post');
       expect(form).toHaveAttribute(
         'action',
-        `/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`
+        `/api/notifications/unsubscribe?token=${encodeURIComponent(token)}&lang=pl`
       );
       // Nothing has happened yet, so the page must not claim it has.
       expect(screen.queryByText('Wypisano z powiadomień')).not.toBeInTheDocument();
+    });
+
+    it('speaks the language of the mail, not that of the browser it opens in', async () => {
+      const token = generateUnsubscribeToken('student-1', 'lesson_recap');
+      await renderPage({ token, lang: 'pl' }, 'en');
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wyłączyć te e-maile?');
+      expect(screen.getByRole('main')).toHaveAttribute('lang', 'pl');
+      expect(screen.getByRole('button').closest('form')?.getAttribute('action')).toMatch(
+        /&lang=pl$/
+      );
     });
 
     it.each([

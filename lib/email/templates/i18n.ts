@@ -25,6 +25,7 @@ export const emailChrome = {
     viewDashboard: 'View Dashboard',
     notificationSettings: 'Notification Settings',
     receivingBecause: "You're receiving this email because you have an account with Strummy.",
+    unsubscribe: 'Unsubscribe from emails of this kind',
     allRightsReserved: 'All rights reserved',
   },
   pl: {
@@ -32,6 +33,7 @@ export const emailChrome = {
     viewDashboard: 'Przejdź do panelu',
     notificationSettings: 'Ustawienia powiadomień',
     receivingBecause: 'Otrzymujesz tę wiadomość, ponieważ masz konto w Strummy.',
+    unsubscribe: 'Wypisz się z e-maili tego rodzaju',
     allRightsReserved: 'Wszelkie prawa zastrzeżone',
   },
 } as const;

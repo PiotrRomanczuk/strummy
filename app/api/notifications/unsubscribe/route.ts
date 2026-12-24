@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAppLocale } from '@/i18n/locales';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { NotificationType, NOTIFICATION_TYPE_INFO } from '@/types/notifications';
 import { verifyUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
 import { logger } from '@/lib/logger';
 
 /**
- * /api/notifications/unsubscribe?token=…
+ * /api/notifications/unsubscribe?token=…&lang=…
  *
  * GET is where a link in an e-mail lands. It changes nothing and leads to the
  * confirmation page: mail scanners open links too, and they must not unsubscribe
- * anyone. POST, the button on that page, makes the change.
+ * anyone. POST makes the change: from the button on that page, or from the mail
+ * app's own unsubscribe button (RFC 8058, see unsubscribeHeaders()).
  *
  * The signed HMAC token from generateUnsubscribeToken() names the recipient and
  * the notification type, instead of raw userId + type params, to prevent IDOR
@@ -57,7 +59,8 @@ function readLink(request: NextRequest): Link | { refusal: NextResponse } {
       refusal: NextResponse.json(
         {
           error: 'invalid_token',
-          message: 'This unsubscribe link is invalid or has expired (links expire after 30 days).',
+          message:
+            'This unsubscribe link is invalid or has expired (links expire after two years).',
         },
         { status: 401 }
       ),
@@ -69,6 +72,8 @@ function readLink(request: NextRequest): Link | { refusal: NextResponse } {
 
 /** Switches one type off for one person. Returns the error code for the page, or null. */
 async function switchOff(userId: string, type: NotificationType) {
+  if (!NOTIFICATION_TYPE_INFO[type]) return 'invalid_type';
+
   // Admin client: the token was checked above, and without a session RLS hides
   // the recipient's profile and preferences. Only the rows it names are touched.
   const supabase = createAdminClient();
@@ -98,29 +103,43 @@ async function switchOff(userId: string, type: NotificationType) {
   return null;
 }
 
+/** The page that asks for the change or reports it, in the language of the mail. */
+function pageUrl(request: NextRequest, params: Record<string, string>): URL {
+  const url = new URL('/unsubscribe', request.url);
+  const lang = request.nextUrl.searchParams.get('lang');
+  url.search = new URLSearchParams(isAppLocale(lang) ? { ...params, lang } : params).toString();
+  return url;
+}
+
 export async function GET(request: NextRequest) {
   const link = readLink(request);
   if ('refusal' in link) return link.refusal;
-  return NextResponse.redirect(
-    new URL(`/unsubscribe?token=${encodeURIComponent(link.token)}`, request.url)
-  );
+  return NextResponse.redirect(pageUrl(request, { token: link.token }));
 }
 
 export async function POST(request: NextRequest) {
   const link = readLink(request);
   if ('refusal' in link) return link.refusal;
 
-  // 303: the browser opens the result with a GET instead of posting to it again.
-  const show = (result: string) =>
-    NextResponse.redirect(new URL(`/unsubscribe?${result}`, request.url), 303);
-
-  if (!NOTIFICATION_TYPE_INFO[link.type as NotificationType]) return show('error=invalid_type');
-
+  let error: string | null;
   try {
-    const error = await switchOff(link.userId, link.type as NotificationType);
-    return show(error ? `error=${error}` : `success=true&type=${encodeURIComponent(link.type)}`);
-  } catch (error) {
-    logger.error('Unsubscribe error:', error);
-    return show('error=server_error');
+    error = await switchOff(link.userId, link.type as NotificationType);
+  } catch (cause) {
+    logger.error('Unsubscribe error:', cause);
+    error = 'server_error';
   }
+
+  // RFC 8058: the mail app posts this and must get an answer, not a redirect.
+  const form = await request.formData().catch(() => null);
+  if (form?.get('List-Unsubscribe') === 'One-Click') {
+    return error
+      ? NextResponse.json({ error }, { status: 500 })
+      : NextResponse.json({ unsubscribed: link.type });
+  }
+
+  // 303: the browser opens the result with a GET instead of posting to it again.
+  return NextResponse.redirect(
+    pageUrl(request, error ? { error } : { success: 'true', type: link.type }),
+    303
+  );
 }

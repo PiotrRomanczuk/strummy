@@ -22,6 +22,7 @@ import {
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
+import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
 import { sendNotification } from './notification-service';
@@ -41,7 +42,7 @@ interface QueuedNotification {
 async function getNotificationHtml(
   type: NotificationType,
   templateData: Record<string, unknown>,
-  recipient: { full_name: string | null; email: string | null },
+  recipient: { id: string; full_name: string | null; email: string | null },
   locale: AppLocale = DEFAULT_LOCALE
 ): Promise<string> {
   const { renderNotificationHtml } = await import('@/lib/email/render-notification');
@@ -270,7 +271,7 @@ export async function retryFailedNotifications(): Promise<{
           notification.template_data as Record<string, unknown>,
           // profiles.email is nullable; deliverableEmail is the resolved,
           // non-placeholder address the guard above already proved exists.
-          { full_name: recipient.full_name, email: deliverableEmail },
+          { id: recipient.id, full_name: recipient.full_name, email: deliverableEmail },
           locale
         );
 
@@ -303,6 +304,11 @@ export async function retryFailedNotifications(): Promise<{
           to: deliverableEmail,
           subject: notification.subject,
           html: htmlContent,
+          headers: unsubscribeHeaders(
+            recipient.id,
+            notification.notification_type as NotificationType,
+            locale
+          ),
         });
 
         // Update to sent (using retry handler)

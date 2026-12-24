@@ -5,7 +5,7 @@
  * - Opening the link (GET) → the confirmation page, nothing changed
  * - Confirming (POST) → that type switched off, redirect to the success page
  * - Tampered token → 401
- * - Expired token (>30 days) → 401
+ * - Expired token (over two years) → 401
  * - Missing token → 400
  * - Legacy userId+type params (no token) → 400 with migration message
  */
@@ -21,10 +21,12 @@ const TEST_SECRET = 'test-secret-for-unsubscribe-hmac';
 const MOCK_USER_ID = 'user-00000000-0000-0000-0000-000000000001';
 const MOCK_TYPE = 'lesson_reminder_24h';
 
-// Patch NextResponse.redirect onto the global mock (jest.setup.js doesn't include it)
+// Patch NextResponse.redirect and request.formData onto the global mock (jest.setup.js
+// includes neither). The one-click body is tested on the real thing in route.rls.test.ts.
 beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { NextResponse } = require('next/server');
+  const { NextRequest: MockRequest, NextResponse } = require('next/server');
+  MockRequest.prototype.formData ??= async () => new FormData();
   if (!NextResponse.redirect) {
     NextResponse.redirect = (url: URL | string, status = 307) => {
       const location = url instanceof URL ? url.toString() : url;
@@ -96,12 +98,22 @@ describe('Unsubscribe token utility', () => {
     expect(verifyUnsubscribeToken(tampered)).toBeNull();
   });
 
-  it('rejects a token older than 30 days', () => {
-    const thirtyOneDaysAgo = Date.now() - 31 * 24 * 60 * 60 * 1000;
-    jest.spyOn(Date, 'now').mockReturnValueOnce(thirtyOneDaysAgo);
+  const tokenOfAge = (days: number) => {
+    jest.spyOn(Date, 'now').mockReturnValueOnce(Date.now() - days * 24 * 60 * 60 * 1000);
     const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
     jest.spyOn(Date, 'now').mockRestore();
-    expect(verifyUnsubscribeToken(token)).toBeNull();
+    return token;
+  };
+
+  it('still accepts the link of a mail that has been in the inbox for a year', () => {
+    expect(verifyUnsubscribeToken(tokenOfAge(365))).toEqual({
+      userId: MOCK_USER_ID,
+      type: MOCK_TYPE,
+    });
+  });
+
+  it('rejects a token older than two years', () => {
+    expect(verifyUnsubscribeToken(tokenOfAge(731))).toBeNull();
   });
 
   it('rejects tokens when secret is missing', () => {
@@ -143,9 +155,9 @@ describe('/api/notifications/unsubscribe', () => {
     const response = await GET(request);
 
     expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe(
-      `${BASE_URL}/unsubscribe?token=${encodeURIComponent(token)}`
-    );
+    const page = new URL(response.headers.get('location') ?? '');
+    expect(page.pathname).toBe('/unsubscribe');
+    expect(Object.fromEntries(page.searchParams)).toEqual({ token });
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
@@ -169,6 +181,22 @@ describe('/api/notifications/unsubscribe', () => {
         { onConflict: 'profile_id,notification_type' },
       ],
     ]);
+  });
+
+  it.each([
+    ['pl', { lang: 'pl' }],
+    ['xx', {}],
+  ])('takes the language of the mail along when the app has it (%s)', async (lang, passedOn) => {
+    const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
+    const url = `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}&lang=${lang}`;
+
+    const asked = await GET(new NextRequest(url));
+    const done = await POST(new NextRequest(url, { method: 'POST' }));
+
+    const params = (response: { headers: Headers }) =>
+      Object.fromEntries(new URL(response.headers.get('location') ?? '').searchParams);
+    expect(params(asked)).toEqual({ token, ...passedOn });
+    expect(params(done)).toEqual({ success: 'true', type: MOCK_TYPE, ...passedOn });
   });
 
   const handlers = [
@@ -195,8 +223,8 @@ describe('/api/notifications/unsubscribe', () => {
   });
 
   it.each(handlers)('%s returns 401 for an expired token', async (method, handler) => {
-    const thirtyOneDaysAgo = Date.now() - 31 * 24 * 60 * 60 * 1000;
-    jest.spyOn(Date, 'now').mockReturnValueOnce(thirtyOneDaysAgo);
+    const overTwoYearsAgo = Date.now() - 731 * 24 * 60 * 60 * 1000;
+    jest.spyOn(Date, 'now').mockReturnValueOnce(overTwoYearsAgo);
     const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
     jest.spyOn(Date, 'now').mockRestore();
 

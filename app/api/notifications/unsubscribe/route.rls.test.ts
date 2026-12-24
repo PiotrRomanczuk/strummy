@@ -75,10 +75,26 @@ describeIfRls('/api/notifications/unsubscribe', () => {
 
     const response = await GET(link(token, 'GET'));
 
-    expect(response.headers.get('location')).toBe(
-      `http://localhost:3000/unsubscribe?token=${encodeURIComponent(token)}`
-    );
+    const page = new URL(response.headers.get('location') ?? '');
+    expect(page.pathname).toBe('/unsubscribe');
+    expect(page.searchParams.get('token')).toBe(token);
     expect(await preference(fx.studentA1, TYPE)).toEqual([true]);
+  });
+
+  it("the mail app's own button (RFC 8058) gets an answer, not a redirect", async () => {
+    actAsAnonymous();
+    const url = link(generateUnsubscribeToken(fx.studentA1.id, TYPE), 'POST').url;
+
+    const response = await POST(
+      new NextRequest(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'List-Unsubscribe=One-Click',
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(await preference(fx.studentA1, TYPE)).toEqual([false]);
   });
 
   it.each([

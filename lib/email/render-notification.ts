@@ -7,6 +7,7 @@
 
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
+import { unsubscribeUrl } from '@/lib/notifications/unsubscribe-link';
 import { generateLessonReminderHtml } from './templates/lesson-reminder';
 import { generateLessonRecapHtml, type LessonEmailData } from './templates/lesson-recap';
 import { generateLessonCancellationHtml } from './templates/lesson-cancellation';
@@ -25,11 +26,21 @@ import { generateWeeklyProgressDigestHtml } from './templates/weekly-progress-di
 import { generateCalendarConflictAlertHtml } from './templates/calendar-conflict-alert';
 import { generateWebhookExpirationNoticeHtml } from './templates/webhook-expiration-notice';
 import { generateAdminErrorAlertHtml } from './templates/admin-error-alert';
-import { generateBaseEmailHtml, createGreeting, createParagraph } from './templates/base-template';
+import {
+  generateBaseEmailHtml,
+  createGreeting,
+  createParagraph,
+  escapeHtml,
+  withUnsubscribeLine,
+} from './templates/base-template';
 
 type TemplateData = Record<string, unknown>;
+
+const count = (value: unknown): number => Number(value) || 0;
+
 // profiles.email is nullable in the schema; this is display-only here.
-type Recipient = { full_name: string | null; email: string | null };
+/** `id` (profiles.id) is whose mails the footer link switches off; a sample mail has none. */
+type Recipient = { id?: string; full_name: string | null; email: string | null };
 
 function renderLessonTemplate(
   type: string,
@@ -118,7 +129,7 @@ function renderStudentTemplate(
         studentName: (d.studentName as string) || name,
         assignmentTitle: (d.assignmentTitle as string) || '',
         dueDate: (d.dueDate as string) || '',
-        daysOverdue: (d.daysOverdue as number) || 0,
+        daysOverdue: count(d.daysOverdue),
         assignmentLink: (d.assignmentLink as string) || '',
       });
     case 'assignment_completed':
@@ -134,7 +145,7 @@ function renderStudentTemplate(
         songTitle: (d.songTitle as string) || '',
         songArtist: (d.songArtist as string) || '',
         masteredDate: (d.masteredDate as string) || '',
-        totalSongsMastered: (d.totalSongsMastered as number) || 0,
+        totalSongsMastered: count(d.totalSongsMastered),
       });
     case 'milestone_reached':
       return generateMilestoneReachedHtml({
@@ -156,7 +167,7 @@ function renderStudentTemplate(
       return generateTrialEndingReminderHtml({
         studentName: (d.studentName as string) || name,
         trialEndDate: (d.trialEndDate as string) || '',
-        daysRemaining: (d.daysRemaining as number) || 0,
+        daysRemaining: count(d.daysRemaining),
         upgradeLink: d.upgradeLink as string | undefined,
       });
     case 'weekly_progress_digest':
@@ -164,9 +175,9 @@ function renderStudentTemplate(
         recipientName: (d.recipientName as string) || name,
         weekStart: (d.weekStart as string) || '',
         weekEnd: (d.weekEnd as string) || '',
-        lessonsCompleted: (d.lessonsCompleted as number) || 0,
-        songsMastered: (d.songsMastered as number) || 0,
-        practiceTime: (d.practiceTime as number) || 0,
+        lessonsCompleted: count(d.lessonsCompleted),
+        songsMastered: count(d.songsMastered),
+        practiceTime: count(d.practiceTime),
         highlights: (d.highlights as string[]) || [],
         upcomingLessons: (d.upcomingLessons as Array<{ date: string; title: string }>) || [],
       });
@@ -195,8 +206,8 @@ function renderTeacherTemplate(
     date: (d.date as string) || '',
     upcomingLessons:
       (d.upcomingLessons as Array<{ studentName: string; time: string; title: string }>) || [],
-    completedLessons: (d.completedLessons as number) || 0,
-    pendingAssignments: (d.pendingAssignments as number) || 0,
+    completedLessons: count(d.completedLessons),
+    pendingAssignments: count(d.pendingAssignments),
     recentAchievements:
       (d.recentAchievements as Array<{ studentName: string; achievement: string }>) || [],
   });
@@ -235,19 +246,12 @@ function renderSystemTemplate(type: string, d: TemplateData, name: string): stri
 }
 
 /** Safety-net fallback for any future notification types without a dedicated template. */
-function renderGenericNotification(
-  type: NotificationType,
-  data: TemplateData,
-  recipientName: string,
-  // Nullable: profiles.email is nullable and this is only used for the
-  // "sent to" footer, which generateBaseEmailHtml already treats as optional.
-  recipientEmail: string | null
-): string {
+function renderGenericNotification(data: TemplateData, recipientName: string): string {
   const subject = 'Notification from Strummy';
 
   const detailPairs = Object.entries(data)
     .filter(([, v]) => v != null && typeof v !== 'object')
-    .map(([k, v]) => `<strong>${k}:</strong> ${String(v)}`)
+    .map(([k, v]) => `<strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}`)
     .join('<br>');
 
   const bodyContent = [
@@ -258,12 +262,7 @@ function renderGenericNotification(
       : '',
   ].join('');
 
-  return generateBaseEmailHtml({
-    subject,
-    bodyContent,
-    recipientEmail: recipientEmail ?? undefined,
-    notificationType: type,
-  });
+  return generateBaseEmailHtml({ subject, bodyContent });
 }
 
 /**
@@ -278,11 +277,13 @@ export function renderNotificationHtml(
 ): string {
   const name = recipient.full_name || 'there';
 
-  return (
+  const html =
     renderLessonTemplate(type, templateData, name, locale) ||
     renderStudentTemplate(type, templateData, name, locale) ||
     renderTeacherTemplate(type, templateData, name, locale) ||
     renderSystemTemplate(type, templateData, name) ||
-    renderGenericNotification(type, templateData, name, recipient.email)
-  );
+    renderGenericNotification(templateData, name);
+
+  const url = recipient.id ? unsubscribeUrl(recipient.id, type, locale) : null;
+  return url ? withUnsubscribeLine(html, url, locale) : html;
 }
