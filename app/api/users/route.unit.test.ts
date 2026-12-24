@@ -975,7 +975,9 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
         }),
       }),
     }));
-    const sendInvite = jest.fn(() => Promise.resolve({ error: null as unknown }));
+    const sendInvite = jest.fn((_email: string, _options: unknown) =>
+      Promise.resolve({ error: null as unknown })
+    );
     (createClient as jest.Mock).mockResolvedValue({
       from: () => ({
         select: () => ({
@@ -1038,6 +1040,22 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
     expect((await patch()).status).toBe(200);
     expect(update).toHaveBeenCalledWith({ invite_email: 'taken@example.com' });
     expect(sendInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads the invite to the page that sets the password, at the run-time address', async () => {
+    const before = process.env.APP_URL;
+    process.env.APP_URL = 'https://app.example.com/';
+    try {
+      const { sendInvite } = mockClients();
+      expect((await patch()).status).toBe(200);
+      expect(sendInvite).toHaveBeenCalledWith(
+        'taken@example.com',
+        expect.objectContaining({ redirectTo: 'https://app.example.com/accept-invitation' })
+      );
+    } finally {
+      if (before === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = before;
+    }
   });
 
   it('refuses a teacher before any service-role lookup (403)', async () => {

@@ -24,11 +24,16 @@ export const InviteShadowButton = ({ userId, defaultEmail }: Props) => {
     setError('');
     startTransition(async () => {
       try {
-        await inviteShadowUser(userId, email);
+        const result = await inviteShadowUser(userId, email);
+        if (result?.success === false) {
+          setError(t('inviteAddressTaken'));
+          return;
+        }
         setSent(true);
         setIsOpen(false);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('inviteShadowErrorFallback'));
+      } catch {
+        // Next strips the text of a thrown error in production: show our own.
+        setError(t('inviteShadowErrorFallback'));
       }
     });
   }, [userId, email, t]);

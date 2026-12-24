@@ -42,6 +42,12 @@ type Props = {
 };
 
 /**
+ * Phone (design v2 1f): the columns dissolve into one list ordered next lesson,
+ * note, then activity, then settings. Desktop keeps the two columns.
+ */
+const COLUMN = 'flex min-w-0 flex-col gap-4 max-md:contents';
+
+/**
  * "Overview" tab of design v2 1a: what is happening (left) and what to do /
  * settings (right). A card fed by a switched-off module is left out (#4049).
  */
@@ -69,31 +75,43 @@ export const StudentDetailOverview = ({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 items-start gap-[18px]',
+        'grid grid-cols-1 items-start gap-[18px] max-md:gap-4',
         // Nothing to report on the left (other modules are off): one column, not an empty half.
         hasActivity ? 'min-[900px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'max-w-[640px]'
       )}
     >
       {hasActivity && (
-        <div className="flex min-w-0 flex-col gap-4">
-          {hasPractice && <StudentPracticeMinutes days={practiceHistory} isAtRisk={isAtRisk} />}
-          <StudentActivity
-            sessions={hasPracticeData ? practiceSessions : []}
-            lessons={hasLessons ? lessons : []}
-            now={now}
-          />
+        <div className={COLUMN}>
+          {hasPractice && (
+            <div className="min-w-0 max-md:order-3">
+              <StudentPracticeMinutes days={practiceHistory} isAtRisk={isAtRisk} />
+            </div>
+          )}
+          <div className="min-w-0 max-md:order-3">
+            <StudentActivity
+              sessions={hasPracticeData ? practiceSessions : []}
+              lessons={hasLessons ? lessons : []}
+              now={now}
+            />
+          </div>
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className={COLUMN}>
         {hasLessons && !isAnonymized && (
-          <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
+          <div className="min-w-0 max-md:order-1">
+            <NextLessonCard lesson={nextLesson} studentId={studentId} isAtRisk={isAtRisk} />
+          </div>
         )}
-        <TeacherNoteCard lessons={hasLessons ? lessons : []} goals={privateNote} />
+        <div className="min-w-0 max-md:order-2">
+          <TeacherNoteCard lessons={hasLessons ? lessons : []} goals={privateNote} />
+        </div>
         {canEdit && hasFeatures && (
-          <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
+          <div className="min-w-0 max-md:order-4">
+            <StudentFeaturesCard studentId={studentId} enabledFeatures={enabledFeatures} />
+          </div>
         )}
         {((canEdit && parent && !isAnonymized) || canEndCollaboration) && (
-          <OvCard className="divide-y divide-[var(--rule-2)]">
+          <OvCard className="divide-y divide-[var(--rule-2)] max-md:order-4">
             {canEdit && parent && !isAnonymized && (
               <StudentParentCard studentId={studentId} parent={parent} />
             )}
@@ -101,11 +119,13 @@ export const StudentDetailOverview = ({
           </OvCard>
         )}
         {collaborations && (
-          <StudentCollaborationAdmin
-            studentId={studentId}
-            collaborations={collaborations}
-            canAssign={!isAnonymized}
-          />
+          <div className="min-w-0 max-md:order-4">
+            <StudentCollaborationAdmin
+              studentId={studentId}
+              collaborations={collaborations}
+              canAssign={!isAnonymized}
+            />
+          </div>
         )}
       </div>
     </div>

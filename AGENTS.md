@@ -1,6 +1,6 @@
 # AGENTS.md — ground rules for AI coding agents in Strummy
 
-_2026-10-14_
+_2026-10-14 · updated 2026-12-24_
 
 Tool-agnostic guide (Cursor, Codex, Claude Code, …). Self-sufficient; `CLAUDE.md` and `.claude/rules/` hold the longer Claude-specific form and take precedence where they differ.
 
@@ -26,16 +26,16 @@ Strummy is a student-management system for guitar teachers: profiles, lessons, s
 | **Teaches**          | Teacher teaches Student iff an active `teacher_student_links` row exists between them (`teacher_students` view, `teacher_teaches_student()` function). The only membership definition.         |
 | **Visible Students** | Students a Profile may see (Admin → all, Teacher → taught, Student → self). RLS enforces it, queries do not; pre-write checks use `teachesStudent` from `lib/access/teacher-student-check.ts`. |
 | **StudentAccess**    | `lib/access/StudentAccess.ts` — `visibleStudentIds()` and `canView(id)` (no production caller today). No `scope(query)`; RLS does that.                                                        |
-| **Repertoire**       | Student × Song rows in `student_repertoire`, created by trigger on first Lesson use. Not "song list", not `lesson_songs`.                                                                      |
+| **Repertoire**       | Student × Song rows in `student_repertoire`: created by trigger on first Lesson use or practice log, or added by a teacher or by the student (RPC). Not "song list", not `lesson_songs`.       |
 | **Progress Status**  | Enum `song_progress_status`: `to_learn → started → remembered → with_author → mastered`. Not "level"/"difficulty"; never duplicate as string literals.                                         |
 | **Song Progress**    | Two write paths only: via Lesson (`lesson_songs.status`, trigger advances forward-only) and direct override (`updateRepertoireEntryAction`, may regress). No third path.                       |
 | **Progress History** | Append-only `song_status_history`, written by trigger only. App code reads, never writes.                                                                                                      |
 
 ## 2. Hard constraints — NEVER
 
-- Work on `main`. Branch first: `feature/…`, `fix/…`, `chore/…`, `refactor/…` (no ticket prefix).
+- Work on `main`, `test` or `dev`. Branch first: `feature/…`, `fix/…`, `chore/…`, `refactor/…` (no ticket prefix).
 - Run bare `git stash` / `git stash pop` — the checkout and stash are shared with other sessions. Make a WIP commit instead.
-- Assume port **54321** is local. On the `uwh` host **54321 = PRODUCTION**, **55321 = dev** (`StrummyDevelopment`). Apply migrations and seeds to dev only.
+- Assume port **54321** is local. On the `uwh` host **54321 = PRODUCTION**, **55321 = dev** (`StrummyDevelopment`); only on the Mac is `localhost:54321` the optional local stack. Read the host first, and apply migrations and seeds to dev only.
 - Change the schema ad hoc (psql, Studio, dashboard) without a committed file in `supabase/migrations/`.
 - Hand-edit `database.types.ts` or any `types/database.types*` re-export. Run `npm run db:types`.
 - Run `supabase stop` / `supabase start` on production without `docs/runbooks/supabase-stack-restart.md` — every restart silently breaks auth email links and templates.
@@ -51,7 +51,7 @@ Strummy is a student-management system for guitar teachers: profiles, lessons, s
 
 ## 3. Workflow
 
-1. `git branch --show-current && git status --short` — never start on `main`; create the branch **before** writing code.
+1. `git branch --show-current && git status --short` — never start on `main`, `test` or `dev`; create the branch **before** writing code.
 2. Implement. Small PRs: ≤ 500 lines, one flow per PR.
 3. Gates — all must pass, zero exceptions: `npm run lint && npm run typecheck && npm test`. Add `npm run test:integration` when touching services, `npm run check:structure` when adding/moving modules, `npm run db:types:check` after a migration.
 4. Manual test report **before** committing non-trivial work: `docs/manual-tests/YYYY-MM-DD-<feature>.html` — self-contained HTML (inline CSS), what changed + exact steps/inputs/expected results; embed real screenshots as base64 when a browser was used. Skip only for typos/config one-liners.
@@ -59,7 +59,7 @@ Strummy is a student-management system for guitar teachers: profiles, lessons, s
 6. PR body: 3–5 lines a user would understand — what works now, what did not before, any manual step (env var, migration). Screenshots for UI.
 7. PRs go into `dev`; `dev` → `test` → `main` are PRs too, and a merge into `main` **is the production deploy**. `test` is the release branch: while its PR into `main` has the label `release-frozen`, only `fix/*`, `hotfix/*` and `main` may enter it; CI tags each merge into `main` as `release-YYYY-MM-DD` (`.claude/rules/branch-safety.md`). Only the owner merges into `main`. Verify on the live site after a merge into `main`.
 
-**Non-blocking CI**: push, open the PR into `dev`, start the next task. A PR into `dev` merges once CI is green and the `pr-review` agent gave ✅ for its head commit; only the owner merges into `main`. Never arm auto-merge, never approve a PR. Only a red check interrupts you; fix on the branch and push again. Preview deployments exist only for branches with an open PR.
+**Non-blocking CI**: push, open the PR into `dev`, start the next task. A PR into `dev` merges once CI is green and the `pr-review` agent gave ✅ for its head commit; only the owner merges into `main`. Never arm auto-merge, never approve a PR. Only a red check interrupts you; fix on the branch and push again. Vercel builds `main` and `test` only: check a feature branch locally (`npm run dev`) and in CI.
 
 ## 4. Code conventions
 
@@ -90,34 +90,38 @@ Lines exclude blanks and comments; tests are exempt. `eslint.config.mjs` holds t
 - i18n: `next-intl` (`messages/en.json`, `messages/pl.json`). No hardcoded user-facing strings; dates/labels follow the viewer's locale.
 - Styling: mobile-first Tailwind, always `dark:` variants, shadcn/ui from `components/ui/` — read the real source, never guess props.
 - Logging: `@/lib/logger` facade only. API responses: never a field named `data` — use `items`, `user`, `lesson`, …
-- One exported name, one definition in `lib/`. Deprecated code is deleted or mounted, never maintained.
+- One exported name, one definition in `lib/`. Deprecated code is mounted or gets a review task (the owner decides on removal), never maintained.
 
 ## 5. Database rules
 
 - Every change = a file in `supabase/migrations/YYYYMMDDHHMMSS_short_description.sql`, idempotent (`create table if not exists`, `add column if not exists`, `create or replace function`, `drop policy/trigger if exists` before `create`).
 - RLS on every table. Helpers: `public.is_admin()`, `public.is_teacher()`, `public.current_profile_id()`, trigger `public.set_updated_at()` — pattern: `supabase/migrations/20260718090500_assignments.sql`.
-- The DB is the security boundary (ADR-0001). Students write through `SECURITY DEFINER` RPCs, never direct table updates.
+- The DB is the security boundary (ADR-0001). A student changes a row that a teacher owns or shares only through a `SECURITY DEFINER` function — an RPC (assignments, repertoire membership, theory progress and questions) or a trigger (logging practice creates or updates the song's repertoire row); direct write policies exist only for a student's own rows (for example practice sessions, song requests, quiz state, notes on a repertoire entry, profile fields).
 - After a migration: apply to **dev**, then `npm run db:types` and commit the regenerated `database.types.ts`; `npm run db:types:check` gates drift in CI.
 
-| Stack                | Host (LAN)       | API port  | Postgres | Use                                                       |
-| -------------------- | ---------------- | --------- | -------- | --------------------------------------------------------- |
-| `StrummyDevelopment` | `uwh`            | 55321     | 55322    | migrate, seed, RLS tests                                  |
-| `StudentProduction`  | `uwh` (+ tunnel) | **54321** | 54322    | read-only unless explicitly asked; never unproven changes |
+| Stack                | Host (LAN)            | API port  | Postgres | Use                                                                                                          |
+| -------------------- | --------------------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `StrummyDevelopment` | `uwh`                 | 55321     | 55322    | migrate, seed, RLS tests                                                                                     |
+| `StrummyTest`        | `uwh`                 | 57321     | 57322    | anonymised copy of production for the `test` branch; rebuilt by `scripts/test-stack/`, never changed by hand |
+| `StudentProduction`  | `uwh` (+ tunnel)      | **54321** | 54322    | read-only unless explicitly asked; never unproven changes                                                    |
+| `StrummyLocal`       | the Mac (`localhost`) | 54321     | 54322    | optional local stack (`supabase/config.toml`); `npm run setup:db` and `npm run seed` reset it                |
 
 Apply on dev: `docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres < <file>` (on `uwh`). The RLS harness refuses to run against prod. Remote sessions without LAN access start their own throwaway stack: `npm run setup:cloud`.
 
 ## 6. Testing rules
 
-Pyramid: **70 % unit (Jest) · 20 % integration (Jest) · 10 % E2E (Playwright)**. TDD: failing test → implement → refactor. Code that touches data is tested against the real dev database (RLS harness, two teachers, cleanup by id); fakes are only for external services, the clock and randomness. Never mock anything in E2E. Rules: `docs/BACKEND_STANDARDS.md`.
+Most tests are Jest unit tests beside their subject; Playwright covers critical flows and permissions only. TDD: failing test → implement → refactor. Code that touches data is tested against the real dev database (RLS harness, two teachers, cleanup by id); fakes are only for external services, the clock and randomness. Never mock anything in E2E. Rules: `docs/BACKEND_STANDARDS.md`.
 
-| Layer              | Command                    | Notes                                                                         |
-| ------------------ | -------------------------- | ----------------------------------------------------------------------------- |
-| Unit               | `npm test`                 | ~290 suites; colocated `*.test.ts(x)`                                         |
-| Integration        | `npm run test:integration` | `jest.config.integration.ts`; helpers in `lib/testing/integration-helpers.ts` |
-| Unit + integration | `npm run test:all`         |                                                                               |
-| RLS                | `npm run test:rls`         | only suite hitting a real DB (dev stack)                                      |
-| Core flows         | `npm run test:flows`       | `tests/flows`, Desktop Chrome — runs on every PR                              |
-| Full E2E           | `npx playwright test`      | `tests/e2e/`; full matrix needs the `e2e` PR label                            |
+| Layer              | Command                                                           | Notes                                                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit               | `npm test`                                                        | colocated `*.test.ts(x)`; Supabase client stubbed                                                                                                                                     |
+| Integration        | `npm run test:integration`                                        | `jest.config.integration.ts` (client still stubbed); helpers in `lib/testing/integration-helpers.ts`                                                                                  |
+| Unit + integration | `npm run test:all`                                                |                                                                                                                                                                                       |
+| RLS                | `npm run test:rls`                                                | the only Jest suites hitting a real DB (dev stack)                                                                                                                                    |
+| Core flows         | `npm run test:flows`                                              | `tests/flows`, Desktop Chrome — runs on every PR into `dev`, `test` or `main`                                                                                                         |
+| E2E, one spec      | `npx playwright test tests/e2e/<spec> --project="Desktop Chrome"` | never bare: that is every spec on ten projects. CI runs the suite on Desktop Chrome (no `@ai` specs, stops at the first failure) when a PR touches risky paths or has the `e2e` label |
+
+Every run with the default Playwright config ends in a teardown that deletes rows by pattern in the database `.env.local` points at: run it against the dev stack only, and stop if it prints `using REMOTE configuration`.
 
 **A change needs E2E only when it adds or alters a critical flow**: role sign-in/out; create/edit lesson, assignment, song, student; student completes assignment or logs practice; parent view; anything enforcing permissions (then test each role). Max **10 E2E tests per feature**; copy, layout, empty states, filters, formatting go to Jest. Seed data in `beforeAll` (admin client), clean up in `afterAll`. `tests/e2e/manual/` and `*.audit.ts` are opt-in.
 
@@ -133,12 +137,13 @@ npm run test:integration    # Jest integration
 npm run test:all            # unit + integration
 npm run test:rls            # RLS suites against dev DB
 npm run test:flows          # core Playwright flows
-npx playwright test         # full E2E
-npm run check:structure     # structural drift (C1 hard-fails); --strict in CI
+npx playwright test tests/e2e/<spec> --project="Desktop Chrome"   # one E2E spec; never bare
+npm run check:structure     # structural drift (a file shadowing a directory's index.ts and duplicate migration timestamps hard-fail); --strict in CI
+npm run check:gates         # backend and UI ratchets (CI)
 npm run db:types            # regenerate database.types.ts from dev schema
 npm run db:types:check      # fail if committed types are stale
-npm run db:inspect          # inspect dev schema
-npm run seed                # Mac local stack only (refuses on uwh); dev data: scripts/database/seeding/dev/
+npm run db:inspect          # row counts of the REMOTE database in .env.local, not the dev stack; users|profiles|roles|auth|all print personal data
+npm run seed                # WIPES the Mac local stack (refuses on uwh); dev data: scripts/database/seeding/dev/
 ```
 
 ## 8. Where things live
@@ -161,7 +166,8 @@ npm run seed                # Mac local stack only (refuses on uwh); dev data: s
 | `messages/`, `i18n/`         | next-intl messages and config                                                                          |
 | `proxy.ts`                   | Next.js 16 request proxy (the former `middleware.ts`)                                                  |
 | `tests/flows/`, `tests/e2e/` | Playwright                                                                                             |
-| `scripts/ci/`                | `check-structure.sh`, `.structure-baseline`, pre-commit                                                |
+| `scripts/ci/`                | `check-structure.sh`, `check-lint-baseline.mjs`, `check-gates.mjs`, `gates/`, the baselines            |
+| `.husky/pre-commit`          | `lint-staged`: `.ts`/`.tsx` get ESLint, Prettier, related Jest tests; js/json/md/css/yaml get Prettier |
 | `docs/manual-tests/`         | Per-change HTML test reports                                                                           |
 | `docs/runbooks/`             | Ops runbooks (Supabase restart, cutovers, CI cost)                                                     |
 | `docs/app-blueprint/`        | Domain docs, `90-roadmap.md`, `adr/`, `reference/`                                                     |

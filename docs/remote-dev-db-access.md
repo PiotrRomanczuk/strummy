@@ -105,9 +105,11 @@ step if the dev stack ever holds data you care about.
    RLS_TEST_ANON_KEY=<dev sb_publishable_… key>
    RLS_TEST_SERVICE_ROLE_KEY=<dev sb_secret_… key>
 
-   # Optional: lets `npm run dev` / seed scripts hit dev from the container too
+   # Optional: lets `npm run dev` / seed scripts hit dev from the container too.
+   # All three: signed-in pages load the profile with the service-role key.
    NEXT_PUBLIC_SUPABASE_LOCAL_URL=https://<dev-db-hostname>
    NEXT_PUBLIC_SUPABASE_LOCAL_ANON_KEY=<dev sb_publishable_… key>
+   SUPABASE_LOCAL_SERVICE_ROLE_KEY=<dev sb_secret_… key>
    ```
 
    The real hostname and keys live in `CLAUDE.local.md` on the Mac and in the

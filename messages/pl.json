@@ -1416,7 +1416,8 @@
     "inviteInlineSentLabel": "✓ Wysłano",
     "inviteInlineButtonLabel": "Zaproś →",
     "inviteInlineResendButtonLabel": "Wyślij ponownie →",
-    "inviteInlineErrorFallback": "Nie udało się",
+    "inviteInlineErrorFallback": "Nie udało się wysłać",
+    "inviteAddressTaken": "Ten adres ma już ktoś inny w Strummy. Podaj inny adres.",
     "inviteShadowSentLabel": "✓ Wysłano",
     "inviteTeacherOpenButton": "Zaproś nauczyciela",
     "inviteTeacherNamePlaceholder": "Imię i nazwisko",
@@ -1683,9 +1684,18 @@
     "createInviteRetry": "Wyślij ponownie",
     "createInviteRetrying": "Wysyłanie…",
     "createInviteOpenProfile": "Otwórz profil ucznia →",
-    "createInviteRetryFailed": "Nadal nie wysłano: {message}",
+    "createInviteRetryFailed": "Nadal nie wysłano. Spróbuj ponownie za chwilę.",
     "invitePasswordLinkSentLabel": "Wysłano link do hasła",
-    "deletionRequestsLink": "Prośby o usunięcie"
+    "deletionRequestsLink": "Prośby o usunięcie",
+    "listNewShort": "+ Nowy",
+    "listEditShort": "Edytuj",
+    "inviteInlineShort": "Zaproś",
+    "inviteInlineResendShort": "Ponów",
+    "phoneLine": {
+      "none": "Nieodebrany · bez konta",
+      "invited": "Zaproszone · bez logowania",
+      "deactivated": "Dezaktywowane"
+    }
   },
   "Validation": {
     "emailInvalid": "Wymagany jest prawidłowy adres e-mail",

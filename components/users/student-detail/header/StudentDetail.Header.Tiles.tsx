@@ -14,6 +14,15 @@ export type StudentHeaderStats = {
 };
 
 /**
+ * Design v2 1f: a phone keeps attendance and repertoire. With both modules off,
+ * whatever tiles there are stay on the phone rather than none.
+ */
+const withPhoneTiles = (tiles: StatTileData[], phone: StatTileData[]): StatTileData[] =>
+  tiles.some((tile) => phone.includes(tile))
+    ? tiles.map((tile) => (phone.includes(tile) ? tile : { ...tile, isDesktopOnly: true }))
+    : tiles;
+
+/**
  * The four tiles of design v2 1a. Flag rules are unchanged: with no streak and
  * an at-risk student the first tile turns into "Last practised" in the danger
  * tone; attendance under 70% is danger too.
@@ -74,5 +83,5 @@ export const StudentHeaderTiles = async ({
   ];
   if (tiles.length === 0) return null;
 
-  return <StudentStatTiles tiles={tiles} />;
+  return <StudentStatTiles tiles={withPhoneTiles(tiles, [attendanceTile, repertoireTile])} />;
 };

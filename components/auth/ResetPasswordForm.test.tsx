@@ -378,6 +378,27 @@ describe('ResetPasswordForm', () => {
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
     });
 
+    // /accept-invitation goes on with an invitee's session here; this page must
+    // not: somebody else's old link would offer a new password for whoever is
+    // signed in on a shared computer.
+    it.each([
+      ['with a password', { password_pending: false }],
+      ['invited, without a password yet', { password_pending: true }],
+    ])('keeps a dead link an error for a person signed in %s', async (_who, user_metadata) => {
+      mockGetUser.mockResolvedValue({
+        data: { user: { id: 'user-1', user_metadata } },
+        error: null,
+      });
+      setHash(
+        '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid'
+      );
+
+      render(<ResetPasswordForm />);
+
+      expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    });
+
     it('shows an actionable error when there is no session at all', async () => {
       mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
 

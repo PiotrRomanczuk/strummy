@@ -1416,7 +1416,8 @@
     "inviteInlineSentLabel": "✓ Sent",
     "inviteInlineButtonLabel": "Invite →",
     "inviteInlineResendButtonLabel": "Resend invite →",
-    "inviteInlineErrorFallback": "Failed",
+    "inviteInlineErrorFallback": "Could not send",
+    "inviteAddressTaken": "Somebody else in Strummy already has this address. Use another one.",
     "inviteShadowSentLabel": "✓ Sent",
     "inviteTeacherOpenButton": "Invite teacher",
     "inviteTeacherNamePlaceholder": "Full name",
@@ -1683,9 +1684,18 @@
     "createInviteRetry": "Retry invitation",
     "createInviteRetrying": "Sending…",
     "createInviteOpenProfile": "Open student profile",
-    "createInviteRetryFailed": "Still not sent: {message}",
+    "createInviteRetryFailed": "Still not sent. Try again in a moment.",
     "invitePasswordLinkSentLabel": "Password link sent",
-    "deletionRequestsLink": "Deletion requests"
+    "deletionRequestsLink": "Deletion requests",
+    "listNewShort": "+ New",
+    "listEditShort": "Edit",
+    "inviteInlineShort": "Invite",
+    "inviteInlineResendShort": "Resend",
+    "phoneLine": {
+      "none": "Unclaimed · no account",
+      "invited": "Invited · not signed in",
+      "deactivated": "Deactivated"
+    }
   },
   "Validation": {
     "emailInvalid": "Valid email is required",

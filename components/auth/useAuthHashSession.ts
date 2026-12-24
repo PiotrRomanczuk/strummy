@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 
 /** supabase-js can hang on navigator.locks contention; stop waiting after this (ms). */
@@ -30,6 +31,14 @@ type Options = {
   expiredMessage: string;
   /** Shown when there is no usable token and no existing session. */
   invalidMessage: string;
+  /**
+   * A mail link works once: its second click comes back as "expired" for
+   * somebody the first click has already signed in here. When this says yes
+   * about the person signed in, the page goes on with their session. Without
+   * it a dead link is always an error, because on a shared computer the person
+   * signed in need not be the one the link was for.
+   */
+  canResumeSession?: (user: User) => boolean;
 };
 
 type Result = { phase: AuthHashPhase; error: string | null };
@@ -53,6 +62,7 @@ export function useAuthHashSession({
   expectedTypes,
   expiredMessage,
   invalidMessage,
+  canResumeSession,
 }: Options): Result {
   const [phase, setPhase] = useState<AuthHashPhase>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -121,11 +131,21 @@ export function useAuthHashSession({
       // GoTrue's description is English and only checked for "expired"; it is never shown.
       const description = params.get('error_description')?.replace(/\+/g, ' ') ?? '';
       const isExpired = code === 'otp_expired' || description.toLowerCase().includes('expired');
+      const message = isExpired ? expiredMessage : invalidMessage;
       stripHash();
-      // Defer so the message cannot be swallowed by the same commit that
-      // replaced the URL.
-      Promise.resolve().then(() => fail(isExpired ? expiredMessage : invalidMessage));
-      return;
+      // Deferred either way, so the message cannot be swallowed by the same
+      // commit that replaced the URL.
+      const signedIn = canResumeSession ? withTimeout(supabase.auth.getUser()) : null;
+      Promise.resolve(signedIn)
+        .then((result) => {
+          const user = result && result !== TIMED_OUT ? result.data.user : null;
+          if (user && canResumeSession?.(user)) succeed();
+          else fail(message);
+        })
+        .catch(() => fail(message));
+      return () => {
+        cancelled = true;
+      };
     }
 
     // No usable hash. Either the PKCE flow already set a cookie session
@@ -143,7 +163,7 @@ export function useAuthHashSession({
     // expectedTypes is a literal array at both call sites; joined so a new array
     // identity per render does not re-run the exchange.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expectedTypes.join(','), expiredMessage, invalidMessage, initialHash]);
+  }, [expectedTypes.join(','), expiredMessage, invalidMessage, canResumeSession, initialHash]);
 
   return { phase, error };
 }

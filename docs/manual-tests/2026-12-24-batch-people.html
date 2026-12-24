@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: people, invitations and the admin's view</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: people, invitations and the admin's view</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 12 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1674</td>
+        <td>feat(users): person card on a phone follows design 1f</td>
+        <td>CI</td>
+      </tr>
+      <tr>
+        <td>#1673</td>
+        <td>feat(users): people list on a phone follows design 1d</td>
+        <td>CI</td>
+      </tr>
+      <tr>
+        <td>#1825</td>
+        <td>
+          Deactivating somebody the admin cannot see (a demo account) through
+          <code>DELETE /api/users/[id]</code> answered success and blocked that person's sign-in,
+          while their profile stayed active. No screen showed it or could undo it. It now answers
+          404 "User not found" and the person can still sign in. The app's own screens never reach
+          this case, only a direct call to the API does.
+        </td>
+        <td>
+          New test in <code>app/api/users/[id]/route.rls.test.ts</code>, on a real database and auth
+          server: DELETE and PUT answer 404 for a hidden person, the profile is unchanged and the
+          person signs in afterwards. It failed on the old code.
+        </td>
+      </tr>
+      <tr>
+        <td>#1827</td>
+        <td>
+          The audit log card on the admin dashboard was empty after about 60 sign-ins, because every
+          sign-in leaves a row that the card does not show. It also never said whose role had
+          changed. It now reads further back and names the person, lesson or assignment. An unlocked
+          account is logged under the admin who unlocked it, not under "system".
+        </td>
+        <td>
+          On a real database: the card after 130 sign-ins, after a role change and after an emptied
+          field, and the audit row of an unlock. Each of these tests failed on the old code.
+        </td>
+      </tr>
+      <tr>
+        <td>#1775</td>
+        <td>
+          The link in an invite mail works once. A student who clicked it, closed the tab and
+          clicked the same mail again was told that the invitation had expired and to ask for a new
+          one, although they were still signed in and only had to choose a password. They now get
+          the password form. The same goes for the password link that a repeated invite sends.
+        </td>
+        <td>
+          component tests of both pages: 62 pass; the new ones fail with the old hook, without the
+          check for a missing password, and when the reset page resumes too
+        </td>
+      </tr>
+      <tr>
+        <td>#1782</td>
+        <td>
+          "Invite teacher" sent a link that opened the site root, where nothing happens with it, so
+          the person never got to choose a password. Inviting the same address again sent no mail at
+          all and still said "Teacher invited". Now every invite leads to the page where a password
+          is chosen, and a second invite sends the mail again as long as the person cannot sign in.
+        </td>
+        <td>
+          unit tests of the invite actions, and a new RLS suite that walks one teacher through new,
+          repeated, opened, signed in and deactivated; three of its four tests fail on the code
+          before this change
+        </td>
+      </tr>
+      <tr>
+        <td>#1781</td>
+        <td>
+          The app's admin database client now always uses the service-role key of the database it
+          connects to. Before this, a developer whose environment pointed at the local database but
+          lacked its service-role key was given the other database's key instead, and the refused
+          requests did not point at the cause. Now the app stops and says which variable is not set.
+          An environment that sets a whole group of variables behaves exactly as before.
+        </td>
+        <td>
+          All 33 new tests are red on the current <code>dev</code> code and green with the fix. Six
+          ways of breaking the fix (each fallback put back, a blank key accepted, the wrong name in
+          the error, …) each turn tests red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1776</td>
+        <td>
+          When the connection dropped at the moment of saving, the whole page was replaced by the
+          error screen. A student finishing the first-visit questions lost every answer, because
+          "Try again" there started from an empty form; on a student's card, archiving or restoring
+          made the card disappear. Both now show the "could not save, try again" message they
+          already had, and the next try sends the same answers.
+        </td>
+        <td>component tests: 33 pass; the three new ones fail on the code before this change</td>
+      </tr>
+      <tr>
+        <td>#1777</td>
+        <td>
+          Tests only, no change in the app. The buttons that send an invite had no test of their
+          own, and nothing checked who is offered "Resend invite", that archiving waits for the
+          confirmation, or what a failure shows.
+        </td>
+        <td>
+          20 tests pass; six deliberate breaks of the components each turn at least one of them red
+        </td>
+      </tr>
+      <tr>
+        <td>#1778</td>
+        <td>
+          Tests only, no change in the app. A teacher adds a student with an address, plans a lesson
+          and writes a private note; the student registers weeks later. The suite checks on a real
+          database that all of it is still there afterwards.
+        </td>
+        <td>
+          RLS suite on a local database with all migrations: 5 pass; 3 of them fail when the sign-up
+          functions are broken on purpose
+        </td>
+      </tr>
+      <tr>
+        <td>#1779</td>
+        <td>
+          Tests only, no change in the app. <code>/onboarding</code> decides from the profile
+          whether a person goes to the dashboard, answers the questions, chooses a role or waits for
+          an admin. Only the invitee without a password had a test. The suite signs in and walks one
+          account through every kind of profile, an invited parent included: they must never reach
+          the step where a role is chosen.
+        </td>
+        <td>
+          RLS suite on a local database with all migrations: 15 pass; 8 of them fail when four
+          decisions of the page are broken on purpose
+        </td>
+      </tr>
+      <tr>
+        <td>#1805</td>
+        <td>
+          A teacher who invited a student from their card at an address that already belongs to
+          somebody in Strummy got an error, but the card had kept that address, and nobody could
+          ever claim it. The address is now checked before it is saved, and the card stays as it
+          was.
+        </td>
+        <td>
+          unit and component tests: 229 pass; RLS suite with two teachers: 12 pass; the new ones
+          fail without the check, without the answer for a simultaneous save, and when the buttons
+          ignore the refusal
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Teacher, phone width: Users, open a person</td>
+        <td>Tap through the tabs</td>
+        <td>
+          Name between the back link and the menu, two tiles, pill tabs, actions pinned at the
+          bottom
+        </td>
+      </tr>
+      <tr>
+        <td>Admin: Users, Invite teacher</td>
+        <td>A new address on the dev stack</td>
+        <td>The mail opens the page where a password is chosen</td>
+      </tr>
+      <tr>
+        <td>The same invite mail, clicked a second time in the same browser</td>
+        <td>Password not chosen yet</td>
+        <td>The password form again, not "expired"</td>
+      </tr>
+      <tr>
+        <td>Teacher: a student without an account, Invite</td>
+        <td>An address another account already has</td>
+        <td>A sentence in the reader's language; the card keeps its old address</td>
+      </tr>
+      <tr>
+        <td>Student: first-visit questions, network off, Finish</td>
+        <td>Network back on, Finish again</td>
+        <td>
+          "Could not save, try again"; the answers are still there and the second try saves them
+        </td>
+      </tr>
+      <tr>
+        <td>Admin: dashboard, audit log card</td>
+        <td>Change somebody's role first</td>
+        <td>The card names who changed whom</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { cn } from '@/lib/utils';
 import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
@@ -45,9 +46,15 @@ export const StudentDetailHeader = async ({
   const isAnonymized = isAnonymizedProfile(profile.id, profile.email);
 
   return (
-    <div className="mb-6 flex flex-col gap-5 md:gap-6">
+    <div className="mb-6 flex flex-col gap-3 md:gap-6">
       <StudentHeaderBreadcrumb name={name} />
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      {/* `relative`: on a phone the "More" menu sits in this row's top-right corner. */}
+      <div
+        className={cn(
+          'max-md:relative flex flex-col gap-4 md:flex-row md:items-start md:justify-between',
+          canEdit && 'max-md:pr-12'
+        )}
+      >
         <StudentHeaderIdentity
           profile={profile}
           preferences={preferences}

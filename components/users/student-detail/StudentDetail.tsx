@@ -17,6 +17,7 @@ import type { StudentBilling } from '@/lib/services/billing/student-billing-quer
 import type { StudentParent } from '@/lib/services/student-parent-queries';
 import type { StudentCollaborations } from '@/lib/services/teacher-student-assign';
 import { isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
+import { cn } from '@/lib/utils';
 import { StudentDetailBody } from './StudentDetail.Body';
 import { StudentDetailHeader } from './header/StudentDetail.Header';
 import { attendancePct, practiceStreak } from './practice/student-detail-stats.helpers';
@@ -84,7 +85,13 @@ export const StudentDetail = ({
   const past = lessons.filter((l) => Date.parse(l.scheduledAt) < now.getTime());
 
   return (
-    <div className="min-h-full max-w-full bg-[var(--ivory)] px-4 pb-16 pt-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-8 md:pt-7">
+    <div
+      className={cn(
+        'min-h-full max-w-full bg-[var(--ivory)] px-4 pb-16 pt-6 text-[13px] leading-[1.4] text-[var(--ink)] md:px-8 md:pt-7',
+        // Staff on a phone get the pinned action bar (70px, 120px when it wraps): keep the last card clear of it.
+        canEdit && 'max-md:pb-36'
+      )}
+    >
       <StudentDetailHeader
         profile={profile}
         preferences={preferences}
