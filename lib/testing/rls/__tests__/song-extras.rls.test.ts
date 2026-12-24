@@ -15,7 +15,14 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-import { describeIfRls, readRlsEnv, seedTwoTeachers, type TwoTeacherFixture } from '../index';
+import {
+  describeIfRls,
+  readRlsEnv,
+  seedRow,
+  seedTwoTeachers,
+  updateRow,
+  type TwoTeacherFixture,
+} from '../index';
 
 describeIfRls('song side tables RLS', () => {
   let fx: TwoTeacherFixture;
@@ -148,16 +155,18 @@ describeIfRls('song side tables RLS', () => {
     });
 
     it('a student reads the history the trigger wrote for them', async () => {
-      // The service role stands in for the trigger on student_repertoire.
-      const { error } = await fx.service
-        .from('song_status_history')
-        .insert(change(fx.studentA1.id));
-      expect(error).toBeNull();
+      const entry = await seedRow(fx.service, 'student_repertoire', {
+        student_id: fx.studentA1.id,
+        song_id: songId,
+      });
+      await updateRow(fx.service, 'student_repertoire', entry, { current_status: 'started' });
       const { data } = await fx.studentA1.client
         .from('song_status_history')
-        .select('student_id')
+        .select('student_id, previous_status, new_status')
         .eq('song_id', songId);
-      expect(data).toEqual([{ student_id: fx.studentA1.id }]);
+      expect(data).toEqual([
+        { student_id: fx.studentA1.id, previous_status: 'to_learn', new_status: 'started' },
+      ]);
     });
 
     it("another student neither sees it nor writes one in the first student's name", async () => {
