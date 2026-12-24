@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Edge cases of postLoginPath (basic cases: __tests__/post-login-redirect.test.ts).
+ * Edge cases of postLoginPath (basic cases: post-login-redirect.test.ts).
  * Runs on Node's URL parser, the one the server and proxy use.
  */
 import { postLoginPath } from './post-login-redirect';

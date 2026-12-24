@@ -1,4 +1,4 @@
-import { isDisposableEmail } from '../disposable-email-checker';
+import { isDisposableEmail } from './disposable-email-checker';
 
 describe('isDisposableEmail', () => {
 	it('should detect common disposable domains', () => {

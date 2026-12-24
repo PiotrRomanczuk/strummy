@@ -2,7 +2,7 @@ import {
   DISPATCHER_CADENCE_HOURS,
   LESSON_REMINDER_LEAD_HOURS,
   reminderWindow,
-} from '../reminder-window';
+} from './reminder-window';
 
 const HOUR_MS = 60 * 60 * 1000;
 

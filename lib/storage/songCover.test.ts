@@ -1,4 +1,4 @@
-import { validateSongCoverFile, songCoverObjectPath, uploadSongCover } from '../songCover';
+import { validateSongCoverFile, songCoverObjectPath, uploadSongCover } from './songCover';
 
 describe('validateSongCoverFile', () => {
   it('accepts a small PNG', () => {

@@ -1,4 +1,4 @@
-import { isShadowPlaceholderEmail, maskShadowEmail } from '../shadow-email';
+import { isShadowPlaceholderEmail, maskShadowEmail } from './shadow-email';
 
 describe('shadow-email', () => {
 	describe('isShadowPlaceholderEmail', () => {

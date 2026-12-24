@@ -4,7 +4,7 @@ import {
 	resetFailedAttempts,
 	MAX_FAILED_ATTEMPTS,
 	LOCKOUT_DURATION_MS,
-} from '../account-lockout';
+} from './account-lockout';
 
 const mockSelect = jest.fn();
 const mockUpdate = jest.fn();

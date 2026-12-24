@@ -3,7 +3,7 @@ import {
   assertNotTestAccount,
   isDemoMutationBlocked,
   TEST_ACCOUNT_MUTATION_ERROR,
-} from '../test-account-guard';
+} from './test-account-guard';
 
 describe('guardTestAccountMutation', () => {
   it('returns error object when isDevelopment is true', () => {
