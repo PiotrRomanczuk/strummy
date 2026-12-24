@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { runAction } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
+import { updateProfileOnOwnSession } from '@/lib/services/profile-own-session';
 
 /**
  * Admin lockout visibility (spec 06.6). Enforcement lives in
@@ -12,9 +13,10 @@ import { createLogger } from '@/lib/logger';
  * lets them clear a lock. Both counters (`failed_login_attempts`,
  * `locked_until`) are cleared together so a stale `locked_until` cannot re-lock.
  *
- * The admin client is needed because the lock columns belong to other
- * people's profiles; `runAction` has already checked that the caller is an
- * admin before it is created.
+ * `runAction` has checked that the caller is an admin before either client is
+ * used. An unlock is saved on the admin's own session, so that the audit log
+ * names them. The admin client lists the locked accounts and unlocks the ones
+ * RLS hides from an admin: the demo accounts.
  */
 
 const log = createLogger('admin:lockout');
@@ -33,6 +35,7 @@ type UnlockResult = { success: boolean; error?: string };
 
 const denied = (error: string) => ({ success: false, error });
 const profileIdSchema = z.string().uuid();
+const UNLOCKED = { failed_login_attempts: 0, locked_until: null };
 
 export async function getLockedAccounts(): Promise<LockedAccountsResult> {
   return runAction<LockedAccountsResult, UnlockResult>(
@@ -69,14 +72,15 @@ export async function unlockAccount(profileId: string): Promise<UnlockResult> {
       const parsed = profileIdSchema.safeParse(profileId);
       if (!parsed.success) return { success: false, error: 'Invalid profileId' };
 
-      const { error } = await createAdminClient()
-        .from('profiles')
-        .update({ failed_login_attempts: 0, locked_until: null })
-        .eq('id', parsed.data);
-
-      if (error) {
-        log.error('Failed to unlock account', error);
-        return { success: false, error: 'Failed to unlock account' };
+      if (!(await updateProfileOnOwnSession(parsed.data, UNLOCKED))) {
+        const { error } = await createAdminClient()
+          .from('profiles')
+          .update(UNLOCKED)
+          .eq('id', parsed.data);
+        if (error) {
+          log.error('Failed to unlock account', error);
+          return { success: false, error: 'Failed to unlock account' };
+        }
       }
 
       revalidatePath('/dashboard');
