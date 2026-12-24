@@ -18,14 +18,17 @@
 --    A trigger, not a policy, because it also holds inside SECURITY DEFINER
 --    functions (soft_delete_song_with_cascade). The service role and direct
 --    database sessions have no auth.uid() and are not affected.
--- 2. demo_people_only: restrictive policies, for reading and writing. A demo
+-- 2. demo_account_profile_guard: in its own profile a demo account edits the
+--    display and contact fields only, whatever its role. The app's own demo
+--    checks (guardTestAccountMutation, guardDemoAI) read is_development there.
+-- 3. demo_people_only: restrictive policies, for reading and writing. A demo
 --    account works with the demo cohort's people only, whatever its role lets
 --    an ordinary teacher do.
--- 3. skills: restrictive policies, so that the existing "Admins and teachers
+-- 4. skills: restrictive policies, so that the existing "Admins and teachers
 --    can manage skills" no longer lets a teacher change the common catalogue.
 --    Deleting a skill cascades to every student's assessment of it.
 --
--- Additive: two functions, triggers and restrictive policies. Safe to re-run.
+-- Additive: three functions, triggers and restrictive policies. Safe to re-run.
 
 create or replace function public.is_demo_account()
 returns boolean
@@ -80,6 +83,38 @@ revoke all on function public.demo_account_shared_data_guard() from public, anon
 comment on function public.demo_account_shared_data_guard() is
   'Refuses (42501) writes to shared tables, and to rows of students outside the demo cohort, from a demo account (*@strummy.app). See migration 20261224160000.';
 
+create or replace function public.demo_account_profile_guard()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public, pg_temp
+as $$
+declare
+  v_editable constant text[] := array[
+    'full_name', 'first_name', 'last_name', 'phone', 'avatar_url', 'locale', 'updated_at'
+  ];
+begin
+  -- Triggers and SECURITY DEFINER functions run as another role and keep working.
+  if current_user = 'authenticated'
+    and public.is_demo_account()
+    and (to_jsonb(new) - v_editable) is distinct from (to_jsonb(old) - v_editable)
+  then
+    raise exception 'This action is not available on test accounts' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.demo_account_profile_guard() from public, anon, authenticated;
+
+comment on function public.demo_account_profile_guard() is
+  'A demo account (*@strummy.app) edits only display and contact fields of a profile. See migration 20261224160000.';
+
+drop trigger if exists trg_demo_account_profile_guard on public.profiles;
+create trigger trg_demo_account_profile_guard
+  before update on public.profiles
+  for each row execute function public.demo_account_profile_guard();
+
 do $$
 declare
   t text;
@@ -87,7 +122,7 @@ begin
   -- Shared by everybody.
   foreach t in array array[
     'songs', 'song_sections', 'song_videos', 'spotify_matches', 'drive_files', 'skills',
-    'theoretical_courses', 'theoretical_lessons', 'theoretical_course_access',
+    'theoretical_courses', 'theoretical_lessons',
     'content_posts', 'content_post_metrics', 'hashtag_sets', 'sync_conflicts'
   ] loop
     execute format('drop trigger if exists trg_demo_account_guard on public.%I', t);
@@ -105,6 +140,11 @@ begin
       'for each row execute function public.demo_account_shared_data_guard(''student_id'')', t);
   end loop;
 end $$;
+
+drop trigger if exists trg_demo_account_guard on public.theoretical_course_access;
+create trigger trg_demo_account_guard
+  before insert or update or delete on public.theoretical_course_access
+  for each row execute function public.demo_account_shared_data_guard('profile_id');
 
 drop policy if exists demo_people_only on public.profiles;
 create policy demo_people_only on public.profiles
@@ -131,7 +171,7 @@ begin
       ('chord_srs', 'student_id'), ('practice_sessions', 'student_id'),
       ('song_requests', 'student_id'), ('song_status_history', 'student_id'),
       ('student_feature_access', 'student_id'), ('student_repertoire', 'student_id'),
-      ('student_skills', 'student_id')
+      ('student_skills', 'student_id'), ('theoretical_course_access', 'profile_id')
     ) as v(tbl, col)
   loop
     execute format('drop policy if exists demo_people_only on public.%I', r.tbl);

@@ -5339,6 +5339,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_admin_or_teacher: { Args: never; Returns: boolean }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
+      is_demo_account: { Args: never; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }
       is_notification_enabled: {

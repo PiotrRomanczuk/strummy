@@ -6,8 +6,9 @@
  * database. Pinned here, with the anon key and real sessions:
  *  - a demo teacher cannot add, change or delete a shared song or skill, also
  *    not through the SECURITY DEFINER delete function;
- *  - a demo teacher rates a demo student, but not a real one, and reads only
- *    the demo cohort's people;
+ *  - a demo teacher rates a demo student and gives them a course, but not a
+ *    real one, and reads only the demo cohort's people;
+ *  - a demo account does not change its own role or demo mark;
  *  - an ordinary teacher keeps their song writes, and no longer changes the
  *    skills catalogue; an admin does.
  *
@@ -33,10 +34,12 @@ describeIfRls('demo accounts and the shared data', () => {
   const tag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   let fx: TwoTeacherFixture;
   let demo: Client;
+  let demoId: string;
   let admin: Client;
   const userIds: string[] = [];
   const skillIds: string[] = [];
   const songIds: string[] = [];
+  const courseIds: string[] = [];
 
   const row = async (table: string, id: string) => {
     const { data, error } = await fx.service.from(table).select('*').eq('id', id).maybeSingle();
@@ -70,6 +73,7 @@ describeIfRls('demo accounts and the shared data', () => {
       .select('id')
       .single();
     if (error) throw new Error(`demo profile: ${error.message}`);
+    demoId = profile.id;
     // Both are the demo teacher's students: what refuses is the guard, not "my student".
     for (const student of [fx.studentA1, fx.studentB1]) {
       await seedRow('lessons', {
@@ -93,6 +97,12 @@ describeIfRls('demo accounts and the shared data', () => {
     if (real.error) throw new Error(`real student: ${real.error.message}`);
     skillIds.push(await seedRow('skills', { name: `RLS skill ${tag}`, category: 'technique' }));
     songIds.push(await seedRow('songs', { title: `RLS song ${tag}`, author: 'RLS' }));
+    courseIds.push(
+      await seedRow('theoretical_courses', {
+        title: `RLS course ${tag}`,
+        created_by: fx.teacherA.id,
+      })
+    );
     for (const student of [fx.studentA1, fx.studentB1]) {
       const own = { student_id: student.id, song_id: songIds[0] };
       await seedRow('student_repertoire', own);
@@ -107,6 +117,7 @@ describeIfRls('demo accounts and the shared data', () => {
     for (const [table, column, ids] of [
       ['skills', 'name', skillIds],
       ['songs', 'title', songIds],
+      ['theoretical_courses', 'title', courseIds],
     ] as const) {
       const byToken = await fx.service.from(table).delete().like(column, `RLS %${tag}`);
       const byId = await fx.service.from(table).delete().in('id', ids);
@@ -182,6 +193,25 @@ describeIfRls('demo accounts and the shared data', () => {
     expect(data).toEqual([]);
   });
 
+  it('a demo teacher gives a course to a demo student, but not to a real one', async () => {
+    const grant = (studentId: string) =>
+      demo
+        .from('theoretical_course_access')
+        .insert({ course_id: courseIds[0], profile_id: studentId, granted_by: demoId });
+    expect((await grant(fx.studentB1.id)).error).toBeNull();
+    expect((await grant(fx.studentA1.id)).error?.message).toMatch(DEMO_REFUSED);
+  });
+
+  it('a demo account edits its contact details, not its role or demo mark', async () => {
+    const { data: me } = await demo.auth.getUser();
+    const edit = (values: Record<string, unknown>) =>
+      demo.from('profiles').update(values).eq('user_id', me.user!.id);
+    expect((await edit({ phone: '123456789' })).error).toBeNull();
+    for (const values of [{ is_development: false }, { is_admin: true }, { is_teacher: false }]) {
+      expect((await edit(values)).error?.message).toMatch(DEMO_REFUSED);
+    }
+  });
+
   it('a demo teacher finds only the demo cohort among people', async () => {
     const { data: me } = await demo.auth.getUser();
     const { data, error } = await demo.from('profiles').select('id, user_id, is_development');
@@ -211,6 +241,11 @@ describeIfRls('demo accounts and the shared data', () => {
       expect(real.data).toEqual([]);
       const song = await demo.from('songs').update({ title: 'changed' }).eq('id', songIds[0]);
       expect(song.error?.message).toMatch(DEMO_REFUSED);
+      const unmark = await demo
+        .from('profiles')
+        .update({ is_development: false })
+        .eq('user_id', me.user!.id);
+      expect(unmark.error?.message).toMatch(DEMO_REFUSED);
     } finally {
       expect((await setAdmin(false)).error).toBeNull();
     }
