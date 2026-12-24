@@ -4,7 +4,8 @@
  * chord map and in the chord diagram lookup.
  */
 
-import { chordShape, chordShapes, englishChordName } from './chord-shape';
+import { englishChordName } from './chord-names';
+import { chordShape, chordShapes } from './chord-shape';
 
 describe('chordShape: one name per pitch class', () => {
   it.each([

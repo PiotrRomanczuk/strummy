@@ -63,22 +63,10 @@ type Props = {
   admin?: SongAdminData | null;
 };
 
-const upperCaseChordRoots = (chords: string | null | undefined): string => {
-  if (!chords) return '';
-  return chords.replace(/(^|[,\s{])([a-g])/g, (_, sep, c) => `${sep}${c.toUpperCase()}`);
-};
-
-const chordTokensFromSong = (song: Song): string[] => {
-  const parsed = parseChordsColumn(upperCaseChordRoots(song.chords));
-  const seen = new Set<string>();
-  const tokens: string[] = [];
-  for (const c of parsed) {
-    if (seen.has(c.raw)) continue;
-    seen.add(c.raw);
-    tokens.push(c.raw);
-  }
-  return tokens;
-};
+/** The song's chords by their English names, each once. */
+const chordTokensFromSong = (song: Song): string[] => [
+  ...new Set(parseChordsColumn(song.chords).map((chord) => chord.raw)),
+];
 
 const wantToLearnState = (entry: ViewerSongEntry | null): WantToLearnState => {
   if (!entry) return { kind: 'absent' };
@@ -87,7 +75,7 @@ const wantToLearnState = (entry: ViewerSongEntry | null): WantToLearnState => {
 
 const harmonyOfSong = (song: Song) =>
   analyzeHarmony({
-    chords: upperCaseChordRoots(song.chords),
+    chords: song.chords,
     lyricsWithChords: song.lyrics_with_chords,
     storedKey: song.key,
     capoFret: song.capo_fret,
