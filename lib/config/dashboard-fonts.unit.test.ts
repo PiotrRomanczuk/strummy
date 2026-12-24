@@ -17,8 +17,8 @@ const css = ['app/globals.css', 'app/design-tokens.css']
   .join('\n');
 
 describe('dashboard fonts', () => {
-  // CSS reports neither mistake: text whose variable nobody loads falls back to Times, and a
-  // font no stylesheet reads is still preloaded on every page (29 families until 2026-12-24).
+  // CSS reports neither mistake: text whose variable nobody loads silently gets the system font,
+  // and a font no stylesheet reads is still preloaded on every page (29 families, 2026-12-24).
   it('loads exactly the font variables the stylesheets read', () => {
     const declared = new Set([...css.matchAll(/^\s*(--font-[\w-]+):/gm)].map(([, name]) => name));
     const read = new Set([...css.matchAll(/var\((--font-[\w-]+)/g)].map(([, name]) => name));
