@@ -1,50 +1,78 @@
-import { cleanSearchTerm, containsPattern, participantFilter } from './filter-pattern';
+import { containsFilter, participantFilter } from './filter-pattern';
 
-describe('cleanSearchTerm', () => {
-  it('keeps an ordinary search as it is', () => {
-    expect(cleanSearchTerm('John Doe')).toBe('John Doe');
-    expect(cleanSearchTerm('user-123')).toBe('user-123');
-    expect(cleanSearchTerm('test@example.com')).toBe('test@example.com');
-  });
+type Condition = { column: string; operator: string; value: string };
 
-  it('removes characters that structure an or() filter', () => {
-    expect(cleanSearchTerm('rock,title.eq.admin')).toBe('rocktitle.eq.admin');
-    expect(cleanSearchTerm('(admin)')).toBe('admin');
-    expect(cleanSearchTerm('a"b\\c')).toBe('abc');
-  });
+/**
+ * Reads an `or()` argument the way PostgREST does (`pLogicSingleVal`, `pQuotedValue`): `column.operator."value"`,
+ * where `\x` inside the quotes stands for `x`. Anything outside the quotes that is not such a condition throws.
+ */
+function readFilter(filter: string | null): Condition[] {
+  const conditions: Condition[] = [];
+  let rest = filter ?? '';
+  while (rest) {
+    const next = /^(\w+)\.(\w+)\."((?:[^"\\]|\\[^])*)"(?:,(?=.)|$)/.exec(rest);
+    if (!next) throw new Error(`not a quoted condition: ${rest}`);
+    const [whole, column, operator, quoted] = next;
+    conditions.push({ column, operator, value: quoted.replace(/\\([^])/g, '$1') });
+    rest = rest.slice(whole.length);
+  }
+  return conditions;
+}
 
-  it('removes LIKE wildcards, including the * alias', () => {
-    expect(cleanSearchTerm('%%admin%%')).toBe('admin');
-    expect(cleanSearchTerm('test_query*')).toBe('testquery');
-  });
-
-  it('trims, caps the length and returns empty when nothing is left', () => {
-    expect(cleanSearchTerm('  test  ')).toBe('test');
-    expect(cleanSearchTerm('a'.repeat(150))).toHaveLength(100);
-    expect(cleanSearchTerm('%,()')).toBe('');
-    expect(cleanSearchTerm('   ')).toBe('');
-  });
+const literal = (column: string, text: string): Condition => ({
+  column,
+  operator: 'imatch',
+  // Postgres reads everything after `***=` as plain text, not as a pattern.
+  value: `***=${text}`,
 });
 
-describe('containsPattern', () => {
-  it('wraps a plain search in LIKE wildcards', () => {
-    expect(containsPattern('Wonderwall')).toBe('%Wonderwall%');
+describe('containsFilter', () => {
+  it('asks whether any of the columns contains the text', () => {
+    expect(containsFilter(['title', 'author'], 'Wonderwall')).toBe(
+      'title.imatch."***=Wonderwall",author.imatch."***=Wonderwall"'
+    );
+    expect(containsFilter(['full_name'], 'Anna')).toBe('full_name.imatch."***=Anna"');
   });
 
-  it('keeps dots, spaces and @ — they are safe inside a value', () => {
-    expect(containsPattern('Mr. Brightside')).toBe('%Mr. Brightside%');
-    expect(containsPattern('anna@example.com')).toBe('%anna@example.com%');
+  it.each([
+    'Mr. Brightside',
+    'jan_kowalski@example.com',
+    'Zażółć gęślą jaźń',
+    "Sweet Child O' Mine",
+    'Hey, Jude',
+    'Sweet Home Alabama (live)',
+    'the "best" of',
+    'back\\slash',
+    '100%',
+    'F**k You',
+    '🎸 & 🥁',
+    '2 + 2 = [4]?',
+  ])('keeps %p exactly as it was typed', (text) => {
+    expect(readFilter(containsFilter(['title', 'author'], text))).toEqual([
+      literal('title', text),
+      literal('author', text),
+    ]);
   });
 
-  it('removes what would start another PostgREST condition or group', () => {
-    // Without this, `x%,id.gt.0` would add the condition `id.gt.0` to the or().
-    expect(containsPattern('x%,id.gt.0')).toBe('%xid.gt.0%');
-    expect(containsPattern('a)or(b')).toBe('%aorb%');
-    expect(containsPattern('"quoted" \\ back')).toBe('%quoted  back%');
+  it('trims the text and keeps the spaces inside it', () => {
+    expect(readFilter(containsFilter(['title'], '  \t Hey  Jude \n '))).toEqual([
+      literal('title', 'Hey  Jude'),
+    ]);
   });
 
-  it('removes LIKE wildcards typed by the user', () => {
-    expect(containsPattern('100%_done')).toBe('%100done%');
+  it.each([null, undefined, '', '   ', '\n\t', '\0', ' \0 '])(
+    'is null for %p: there is nothing to search for, so the caller skips the filter',
+    (input) => {
+      expect(containsFilter(['title'], input)).toBeNull();
+    }
+  );
+
+  it('keeps the first 100 characters and never half of an emoji', () => {
+    const [letters] = readFilter(containsFilter(['title'], 'a'.repeat(150)));
+    const [emoji] = readFilter(containsFilter(['title'], '🎸'.repeat(150)));
+
+    expect(letters.value).toBe(`***=${'a'.repeat(100)}`);
+    expect(emoji.value).toBe(`***=${'🎸'.repeat(100)}`);
   });
 });
 
