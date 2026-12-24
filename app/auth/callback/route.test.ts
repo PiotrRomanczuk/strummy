@@ -15,7 +15,7 @@
  *  - Security: open redirect is blocked (external `next` values ignored)
  */
 
-import { GET } from '../callback/route';
+import { GET } from './route';
 
 // ── next/server override ──────────────────────────────────────────────────────
 // The global jest.setup.js mocks next/server without a working `redirect`.

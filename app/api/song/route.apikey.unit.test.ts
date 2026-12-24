@@ -63,7 +63,7 @@ function mockAuthAs(profile: AuthedProfile | null) {
 }
 
 // Import route after mocks are in place
-import { POST } from '../route';
+import { POST } from './route';
 
 // ---------------------------------------------------------------------------
 // Constants

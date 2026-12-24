@@ -127,7 +127,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 - **API keys**: `tests/e2e/settings/api-keys.spec.ts` (B8.3 — spec exists; journey doc's ❌
   is stale).
 - **Unit/integration**: `app/actions/__tests__/{api-keys,onboarding}.test.ts`,
-  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/__tests__/actions.test.ts`
+  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/actions.test.ts`
   (lockout + rate-limit branches), `lib/auth/rate-limiter.test.ts`, shadow-transfer DB test
   (`__tests__/database/shadow-user-linking.test.ts`).
 - Gap acceptance tests are listed inline per gap; new RLS assertions belong in the

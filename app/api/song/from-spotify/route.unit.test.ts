@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 
-import { POST } from '../route';
+import { POST } from './route';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTrack, getAudioFeatures } from '@/lib/spotify';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';

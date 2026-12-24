@@ -114,7 +114,7 @@ jest.mock('next/font/google', () => ({
 }));
 jest.mock('@/app/design-tokens.css', () => ({}), { virtual: true });
 
-import DashboardPage from '../page';
+import DashboardPage from './page';
 
 const roles = (over: Record<string, boolean>) => ({
   user: { id: AUTH_ID, email: 'teacher@example.com' },

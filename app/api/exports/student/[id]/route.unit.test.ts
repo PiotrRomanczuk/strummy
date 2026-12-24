@@ -11,7 +11,7 @@
  * - Unauthorized users: Cannot export any data
  */
 
-import { GET } from '../[id]/route';
+import { GET } from './route';
 import { NextRequest } from 'next/server';
 import * as getUserWithRolesSSR from '@/lib/getUserWithRolesSSR';
 

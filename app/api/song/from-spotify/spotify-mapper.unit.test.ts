@@ -4,7 +4,7 @@ import {
   extractTrackId,
   mapSpotifyToSongDraft,
   type SpotifyAudioFeatures,
-} from '../spotify-mapper';
+} from './spotify-mapper';
 import type { SpotifyApiTrack } from '@/types/spotify';
 
 // ---------------------------------------------------------------------------
