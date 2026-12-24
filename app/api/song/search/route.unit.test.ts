@@ -61,6 +61,7 @@ describe('GET /api/song/search', () => {
   let mockSupabase: {
     from: jest.Mock;
     select: jest.Mock;
+    is: jest.Mock;
     or: jest.Mock;
     eq: jest.Mock;
     ilike: jest.Mock;
@@ -76,6 +77,7 @@ describe('GET /api/song/search', () => {
     mockSupabase = {
       from: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
+      is: jest.fn().mockReturnThis(),
       or: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
       ilike: jest.fn().mockReturnThis(),

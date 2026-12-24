@@ -46,3 +46,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function participantFilter(id: string): string | null {
   return UUID.test(id) ? `student_id.eq.${id},teacher_id.eq.${id}` : null;
 }
+
+/**
+ * The value for `.filter(column, 'imatch', …)` that matches exactly this text in any letter case. `ilike` is not that:
+ * for it "A_", "A%" and "A*" also equal "AB", and a backslash equals nothing.
+ */
+export const sameText = (text: string): string =>
+  `^${text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}$`;

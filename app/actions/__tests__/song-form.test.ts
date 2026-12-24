@@ -38,23 +38,25 @@ type InsertResult = {
 const mockInsert = jest.fn();
 let mockInsertResult: InsertResult;
 let mockExistingSong: { id: string } | null = null;
+const mockDuplicateFilter = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
     Promise.resolve({
       from: () => ({
-        // Duplicate-check chain: .select().ilike().ilike().is().limit().maybeSingle()
-        select: () => ({
-          ilike: () => ({
-            ilike: () => ({
-              is: () => ({
-                limit: () => ({
-                  maybeSingle: () => Promise.resolve({ data: mockExistingSong, error: null }),
-                }),
-              }),
-            }),
-          }),
-        }),
+        // Duplicate-check chain: .select().filter().filter().is().limit().maybeSingle()
+        select: () => {
+          const chain = {
+            filter: (...args: unknown[]) => {
+              mockDuplicateFilter(...args);
+              return chain;
+            },
+            is: () => chain,
+            limit: () => chain,
+            maybeSingle: () => Promise.resolve({ data: mockExistingSong, error: null }),
+          };
+          return chain;
+        },
         insert: (payload: unknown) => {
           mockInsert(payload);
           return {
@@ -278,6 +280,10 @@ describe('createSongAction', () => {
     const result = await createSongAction(emptyState, formData);
 
     expect(result.errors?._form).toBe('duplicate');
+    expect(mockDuplicateFilter.mock.calls).toEqual([
+      ['title', 'imatch', '^Wonderwall$'],
+      ['author', 'imatch', '^Oasis$'],
+    ]);
     expect(mockInsert).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });

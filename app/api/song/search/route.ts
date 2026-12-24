@@ -31,7 +31,8 @@ export async function GET(req: NextRequest) {
       }
 
       // Build query
-      let query = supabase.from('songs').select('*', { count: 'exact' });
+      // An admin reads deleted songs too; a search result is a song that can be opened.
+      let query = supabase.from('songs').select('*', { count: 'exact' }).is('deleted_at', null);
 
       const search = containsFilter(['title', 'author', 'chords'], searchQuery);
       if (search) query = query.or(search);

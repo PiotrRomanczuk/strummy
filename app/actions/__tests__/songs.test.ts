@@ -56,7 +56,7 @@ const spy = {
   insert: jest.fn(),
   neq: jest.fn(),
   eq: jest.fn(),
-  ilike: jest.fn(),
+  filter: jest.fn(),
   rpc: jest.fn(),
 };
 
@@ -75,8 +75,8 @@ function buildChain(table: string) {
     spy.neq(...args);
     return chain;
   });
-  chain.ilike = jest.fn((...args: unknown[]) => {
-    spy.ilike(...args);
+  chain.filter = jest.fn((...args: unknown[]) => {
+    spy.filter(...args);
     return chain;
   });
   chain.update = jest.fn((payload: unknown) => {
@@ -353,8 +353,10 @@ describe('checkSongDuplicate', () => {
       existingTitle: 'Wonderwall',
       existingAuthor: 'Oasis',
     });
-    expect(spy.ilike).toHaveBeenCalledWith('title', 'Wonderwall');
-    expect(spy.ilike).toHaveBeenCalledWith('author', 'Oasis');
+    expect(spy.filter.mock.calls).toEqual([
+      ['title', 'imatch', '^Wonderwall$'],
+      ['author', 'imatch', '^Oasis$'],
+    ]);
     expect(spy.neq).not.toHaveBeenCalled();
   });
 
