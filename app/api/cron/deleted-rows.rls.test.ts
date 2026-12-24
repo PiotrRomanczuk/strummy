@@ -100,6 +100,15 @@ describeIfRls('student jobs leave soft-deleted rows out', () => {
     expect((await queued(type)).map((row) => row.entity_id)).toEqual([kept]);
   });
 
+  // `due_date` is a day: with the window's end included it was reminded of on two days.
+  it('homework due on the first day of the next window waits for the next run', async () => {
+    const homework = { ...pair(), title: 'RLS homework', due_date: '2034-06-17' };
+    const later = await seedRow(fx.service, 'assignments', homework);
+    await run(dueReminders);
+    const told = (await queued('assignment_due_reminder')).map((row) => row.entity_id);
+    expect(told).not.toContain(later);
+  });
+
   it('the weekly digest counts and lists the lessons that are left', async () => {
     const { error } = await fx.service
       .from('notification_preferences')

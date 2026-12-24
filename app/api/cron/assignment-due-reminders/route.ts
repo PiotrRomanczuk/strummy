@@ -53,7 +53,9 @@ export async function GET(request: Request) {
       .is('deleted_at', null)
       .in('status', ['not_started', 'in_progress'])
       .gte('due_date', startWindow.toISOString())
-      .lte('due_date', endWindow.toISOString());
+      // `due_date` has no hour, so the window is one day. Its end belongs to the
+      // next run: with `lte` the same homework was reminded of on two days.
+      .lt('due_date', endWindow.toISOString());
 
     if (error) {
       logCronError(

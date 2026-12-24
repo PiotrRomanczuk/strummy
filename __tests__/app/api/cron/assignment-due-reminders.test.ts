@@ -55,12 +55,12 @@ function makeRequest(): Request {
 }
 
 /**
- * Builds a Supabase client stub for the `.from('assignments').select(...).in().gte().lte()`
+ * Builds a Supabase client stub for the `.from('assignments').select(...).in().gte().lt()`
  * chain used by this route.
  */
 function mockAssignmentsClient(result: { data: unknown; error: unknown }) {
-  const lte = jest.fn().mockResolvedValue(result);
-  const gte = jest.fn(() => ({ lte }));
+  const lt = jest.fn().mockResolvedValue(result);
+  const gte = jest.fn(() => ({ lt }));
   const inFn = jest.fn(() => ({ gte }));
   const select = jest.fn(() => ({ is: () => ({ in: inFn }) }));
   return { from: jest.fn(() => ({ select })) };
