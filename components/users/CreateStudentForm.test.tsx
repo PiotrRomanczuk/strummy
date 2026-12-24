@@ -59,6 +59,13 @@ describe('CreateStudentForm', () => {
     expect(screen.getByRole('group', { name: /length|duration/i })).toBeInTheDocument();
   });
 
+  // POST /api/users invites at once (F02.1/F02.2); the hint used to promise "sent when you're ready".
+  it('says under the e-mail field that the invite goes out right away', () => {
+    renderWithIntl(<CreateStudentForm />);
+    const contact = within(screen.getByTestId('student-card-contact'));
+    expect(contact.getByText('We send the invite to this address right away')).toBeInTheDocument();
+  });
+
   it('folds the guardian fields under a toggle and counts them once opened', () => {
     renderWithIntl(<CreateStudentForm />);
     expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();

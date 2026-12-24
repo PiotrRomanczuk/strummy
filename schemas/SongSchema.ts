@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { DifficultyLevelEnum, MusicKeyEnum, URLField } from './CommonSchema';
+import { DifficultyLevelEnum, MusicKeyEnum, TEMPO_MAX, TEMPO_MIN, URLField } from './CommonSchema';
 import { VALIDATION_KEYS as V } from './shared/validation-keys';
 
 // Song schema for validation
@@ -20,7 +20,7 @@ export const SongSchema = z.object({
   capo_fret: z.number().int().min(0).max(20).optional().nullable(),
   strumming_pattern: z.string().max(100).optional().nullable(),
   category: z.string().max(50).optional().nullable(),
-  tempo: z.number().int().min(0).max(300).optional().nullable(),
+  tempo: z.number().int().min(TEMPO_MIN).max(TEMPO_MAX).optional().nullable(),
   time_signature: z.number().int().min(1).max(16).optional().nullable(),
   duration_ms: z.number().int().min(0).optional().nullable(),
   release_year: z.number().int().min(1500).max(2100).optional().nullable(),
@@ -48,7 +48,7 @@ export const SongInputSchema = z.object({
   capo_fret: z.number().int().min(0).max(20).optional().nullable(),
   strumming_pattern: z.string().max(100).optional().nullable(),
   category: z.string().max(50).optional().nullable(),
-  tempo: z.number().int().min(0).max(300).optional().nullable(),
+  tempo: z.number().int().min(TEMPO_MIN).max(TEMPO_MAX).optional().nullable(),
   time_signature: z.number().int().min(1).max(16).optional().nullable(),
   duration_ms: z.number().int().min(0).optional().nullable(),
   release_year: z.number().int().min(1500).max(2100).optional().nullable(),
@@ -74,7 +74,7 @@ export const SongDraftSchema = z.object({
   capo_fret: z.number().int().min(0).max(20).optional().nullable(),
   strumming_pattern: z.string().max(100).optional().nullable(),
   category: z.string().max(50).optional().nullable(),
-  tempo: z.number().int().min(0).max(300).optional().nullable(),
+  tempo: z.number().int().min(TEMPO_MIN).max(TEMPO_MAX).optional().nullable(),
   time_signature: z.number().int().min(1).max(16).optional().nullable(),
   duration_ms: z.number().int().min(0).optional().nullable(),
   release_year: z.number().int().min(1500).max(2100).optional().nullable(),

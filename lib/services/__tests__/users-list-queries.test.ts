@@ -378,10 +378,10 @@ describe('getUsersList', () => {
   });
 
   describe('filters', () => {
-    it('applies the search filter as an OR ilike', async () => {
+    it('searches the e-mail and the name', async () => {
       await getUsersList(adminScope, { search: 'anna' });
 
-      expect(mockOr).toHaveBeenCalledWith('email.ilike.%anna%,full_name.ilike.%anna%');
+      expect(mockOr).toHaveBeenCalledWith('email.imatch."***=anna",full_name.imatch."***=anna"');
     });
 
     it.each([

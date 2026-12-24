@@ -1,5 +1,5 @@
 import { AssignmentFilterSchema, AssignmentSortSchema } from '@/schemas/AssignmentSchema';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
 import { logger } from '@/lib/logger';
@@ -77,10 +77,8 @@ function applyFilters(
   if (filters.lesson_id) result = result.eq('lesson_id', filters.lesson_id);
   if (filters.song_id) result = result.eq('song_id', filters.song_id);
   if (filters.status) result = result.eq('status', filters.status);
-  if (filters.search) {
-    const pattern = containsPattern(filters.search);
-    result = result.or(`title.ilike.${pattern},description.ilike.${pattern}`);
-  }
+  const search = containsFilter(['title', 'description'], filters.search);
+  if (search) result = result.or(search);
   if (filters.due_date_from) result = result.gte('due_date', filters.due_date_from);
   if (filters.due_date_to) result = result.lte('due_date', filters.due_date_to);
 
