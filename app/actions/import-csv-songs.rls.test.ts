@@ -9,6 +9,7 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   rlsSongTitle,
   seedTwoTeachers,
@@ -20,6 +21,7 @@ import { importCsvSongs } from './import-csv-songs';
 describeIfRls('importCsvSongs — keeps what the student already has', () => {
   let fx: TwoTeacherFixture;
   let masteredSong: string;
+  let admin: Awaited<ReturnType<typeof createRlsUser>>;
   const token = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   // Nothing like the fixture title: a title that is 30% similar is linked to the existing song.
   const newTitle = `Qvzx ${token.split('').reverse().join('')} wholly new`;
@@ -42,6 +44,7 @@ describeIfRls('importCsvSongs — keeps what the student already has', () => {
 
   afterAll(async () => {
     if (!fx) return;
+    if (admin) await fx.service.auth.admin.deleteUser(admin.userId);
     // The import created this song itself; nothing else carries the token.
     await fx.service.from('songs').delete().eq('title', newTitle);
     await fx.cleanup();
@@ -139,5 +142,42 @@ describeIfRls('importCsvSongs — keeps what the student already has', () => {
     } finally {
       await updateRow(fx.service, 'profiles', fx.studentA1.id, { is_development: false });
     }
+  });
+
+  it('an admin imports for any student; another teacher is refused and writes nothing', async () => {
+    admin = await createRlsUser(fx.service, 'admin', `import-admin-${token}`, {
+      is_development: false,
+    });
+    await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_development: false });
+    const adminSong = await fx.seedSong(`import-by-admin-${token}`);
+    const rows = [
+      { date: '', title: rlsSongTitle(`import-by-admin-${token}`), author: 'RLS fixture' },
+    ];
+    const inRepertoire = async () => {
+      const { data } = await fx.service
+        .from('student_repertoire')
+        .select('id')
+        .eq('student_id', fx.studentA1.id)
+        .eq('song_id', adminSong);
+      return (data ?? []).length;
+    };
+
+    await actAs(fx.teacherB);
+    const refused = await importCsvSongs({
+      studentId: fx.studentA1.id,
+      repertoireOnly: true,
+      rows,
+    });
+    expect(refused).toEqual({ success: false, error: 'Unauthorized' });
+    expect(await inRepertoire()).toBe(0);
+
+    await actAs(admin);
+    const imported = await importCsvSongs({
+      studentId: fx.studentA1.id,
+      repertoireOnly: true,
+      rows,
+    });
+    expect(imported.summary).toMatchObject({ errors: 0, repertoireAdded: 1 });
+    expect(await inRepertoire()).toBe(1);
   });
 });
