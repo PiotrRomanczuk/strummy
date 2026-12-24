@@ -1,22 +1,22 @@
 /**
- * What the teacher wrote before the student joined survives the sign-up.
+ * What the teacher wrote before the student joined survives the invitation.
  *
- * `handle_new_user` claims the invited profile in place (same profiles.id), so
- * the lesson, the private note, the level and the price stay with the student.
- * The name on the account (Google, the sign-up form) fills an empty name and
- * never replaces the one the teacher typed. A deactivated student's address
- * registers nobody until the student is active again.
+ * The account an invitation makes takes over the waiting profile in place
+ * (`handle_new_user`, same profiles.id), so the lesson, the private note, the
+ * level and the price stay with the student. The name on the account fills an
+ * empty name and never replaces the one the teacher typed. A deactivated
+ * student gets no account until they are active again.
  *
- * The student is added through POST /api/users as their teacher and registers
- * through the auth server with the public key, like a real invitee. Only the
- * invite e-mail is faked.
+ * The student is added through POST /api/users as their teacher. The account
+ * comes from an invite link of the auth server, opened with the public key;
+ * only the mail that would carry it is left out.
  *
  * @see supabase/migrations/20261223170000_anonymize_account.sql (handle_new_user)
  */
 // First: stops the app logger writing system_logs (see the module).
 import '@/tests/helpers/no-log-persist';
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 import { POST } from '@/app/api/users/route';
 import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
@@ -31,7 +31,6 @@ import {
   rlsUserMetadata,
   seedRow,
   seedTwoTeachers,
-  signInAs,
   updateRow,
   type TwoTeacherFixture,
 } from './index';
@@ -39,9 +38,8 @@ import {
 const TEACHER_COLUMNS =
   'id, full_name, phone, instrument, skill_level, start_date, avatar_color, parent_name, parent_email, lesson_day_of_week, lesson_time_local, lesson_duration_minutes, lesson_rate, billing_cycle, is_student, is_teacher, is_admin, created_at';
 
-describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
+describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
   let fx: TwoTeacherFixture;
-  let anon: SupabaseClient;
   let send: jest.SpyInstance;
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const address = (label: string) => `rls-claim-${label}-${token}@${RLS_EMAIL_DOMAIN}`;
@@ -60,13 +58,25 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
       .maybeSingle();
     return data?.notes ?? null;
   };
-  /** Registers like the invitee does: the auth server, the public key, their own password. */
-  const signUp = (email: string, names: Record<string, string> = {}) =>
-    anon.auth.signUp({
+  /** The invitation: the auth server makes the account and the link for the mail. */
+  const invite = (email: string, names: Record<string, string> = {}) =>
+    fx.service.auth.admin.generateLink({
+      type: 'invite',
       email,
-      password: RLS_TEST_PASSWORD,
       options: { data: { ...rlsUserMetadata(), ...names } },
     });
+  /** The student opens the link in their own browser and chooses a password. */
+  const join = async (hashedToken: string) => {
+    const env = readRlsEnv()!;
+    const browser = createClient(env.supabaseUrl, env.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const opened = await browser.auth.verifyOtp({ token_hash: hashedToken, type: 'invite' });
+    if (opened.error) throw new Error(`open the link: ${opened.error.message}`);
+    const chosen = await browser.auth.updateUser({ password: RLS_TEST_PASSWORD });
+    if (chosen.error) throw new Error(`choose a password: ${chosen.error.message}`);
+    return browser;
+  };
   const waiting = async (label: string, columns: Record<string, unknown> = {}) => {
     const id = await seedRow(fx.service, 'profiles', {
       full_name: `RLS claim ${label} ${token}`,
@@ -83,10 +93,6 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
     fx = await seedTwoTeachers();
     // Seeded accounts are demo accounts; the gate refuses them on writes.
     await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_development: false });
-    const env = readRlsEnv()!;
-    anon = createClient(env.supabaseUrl, env.anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     send = jest
       .spyOn(Object.getPrototypeOf(fx.service.auth.admin), 'inviteUserByEmail')
       .mockResolvedValue({ data: { user: null }, error: null });
@@ -146,8 +152,9 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
     const before = await read(TEACHER_COLUMNS, json.id);
     expect(before).toMatchObject({ skill_level: 'novice', lesson_rate: 120.5, is_student: true });
 
-    const { data, error } = await signUp(address('kept').toUpperCase());
+    const { data, error } = await invite(address('kept').toUpperCase());
     expect(error).toBeNull();
+    const student = await join(data.properties!.hashed_token);
 
     expect(await read(TEACHER_COLUMNS, json.id)).toEqual(before);
     expect(await read('user_id, email, invite_email, is_shadow', json.id)).toEqual({
@@ -159,8 +166,6 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
     expect(await noteOf(json.id)).toBe('Zagrać „Sto lat” na weselu');
 
     // The student, in their own session, finds the lesson and not the teacher's note.
-    await fx.service.auth.admin.updateUserById(data.user!.id, { email_confirm: true });
-    const student = await signInAs(address('kept'), RLS_TEST_PASSWORD);
     const lessons = await student.from('lessons').select('id');
     expect(lessons.data).toEqual([{ id: lessonId }]);
     const notes = await student.from('student_private_notes').select('notes');
@@ -180,7 +185,7 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
   ])('%s', async (_what, typed, expected) => {
     const label = typed ? 'named' : 'nameless';
     const id = await waiting(label, { full_name: typed });
-    const { error } = await signUp(address(label), {
+    const { error } = await invite(address(label), {
       first_name: 'Aleksandra',
       last_name: 'Nowak',
       full_name: 'Aleksandra Nowak',
@@ -194,15 +199,15 @@ describeIfRls('signing up from an invite keeps what the teacher wrote', () => {
     });
   });
 
-  it('a deactivated student cannot register; once active again, they get their own profile', async () => {
+  it('a deactivated student cannot be invited; once active again, they get their own profile', async () => {
     const id = await waiting('off', { is_active: false, deleted_at: new Date().toISOString() });
 
-    const refused = await signUp(address('off'));
+    const refused = await invite(address('off'));
     expect(refused.error).toMatchObject({ status: 403, message: SIGNUP_CLOSED_ERROR });
     expect(await read('user_id, is_shadow', id)).toEqual({ user_id: null, is_shadow: true });
 
     await updateRow(fx.service, 'profiles', id, { is_active: true, deleted_at: null });
-    const { data, error } = await signUp(address('off'));
+    const { data, error } = await invite(address('off'));
     expect(error).toBeNull();
     expect(await read('user_id, is_shadow', id)).toEqual({
       user_id: data.user?.id,
