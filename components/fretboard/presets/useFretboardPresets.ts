@@ -38,8 +38,9 @@ export function useFretboardPresets(query: string): FretboardPresetsApi {
   const load = useCallback(() => {
     setIsLoading(true);
     listFretboardPresets()
-      .then((items) => {
-        setPresets(items);
+      .then((result) => {
+        if ('error' in result) throw new Error(result.error);
+        setPresets(result.presets);
         setFailure(null);
       })
       .catch(() => setFailure('list'))
