@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { checkAuthRateLimit, type RateLimitResult } from '@/lib/auth/rate-limiter';
 import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
 import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
+import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import {
   checkAccountLockout,
   incrementFailedAttempts,
@@ -126,6 +127,8 @@ export async function signIn(email: string, password: string) {
 }
 
 function signUpErrorMessage(message: string): string {
+  // The auth server takes no sign-ups at all ([auth] enable_signup = false).
+  if (message.includes('Signups not allowed')) return SIGNUP_CLOSED_ERROR;
   if (message.includes('already registered') || message.includes('already been registered')) {
     return 'This email already has an account or a pending invitation. If you were invited, check your email for the invitation link — otherwise sign in or use "Forgot Password" to reset your password.';
   }
