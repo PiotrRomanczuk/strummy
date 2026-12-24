@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { tool } from 'ai';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
@@ -28,8 +28,10 @@ export const lookupSong = tool({
       let dbQuery = supabase
         .from('songs')
         .select('id, title, author, level, key, chords, tempo, strumming_pattern, capo_fret')
-        .or(`title.ilike.${containsPattern(query)},author.ilike.${containsPattern(query)}`)
         .limit(limit ?? 5);
+
+      const search = containsFilter(['title', 'author'], query);
+      if (search) dbQuery = dbQuery.or(search);
 
       if (level) {
         dbQuery = dbQuery.eq('level', level);

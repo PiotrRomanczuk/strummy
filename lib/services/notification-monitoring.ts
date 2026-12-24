@@ -11,6 +11,7 @@
 import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getDeliverableEmail } from '@/lib/email/recipient';
 import transporter, { MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import {
   generateBaseEmailHtml,
@@ -27,14 +28,15 @@ import { logger } from '@/lib/logger';
 // ============================================================================
 
 /**
- * Get all admin emails from profiles
+ * Addresses of the admins who may get mail: not demo accounts, not deactivated
+ * or deleted ones (one rule for all mail, lib/email/recipient.ts).
  */
 async function getAdminEmails(): Promise<string[]> {
   const supabase = createAdminClient();
 
   const { data: admins, error } = await supabase
     .from('profiles')
-    .select('email')
+    .select('email, invite_email, is_shadow, is_development, is_active, deleted_at')
     .eq('is_admin', true);
 
   if (error || !admins) {
@@ -42,8 +44,7 @@ async function getAdminEmails(): Promise<string[]> {
     return [];
   }
 
-  // profiles.email is nullable; an admin without an address cannot be mailed.
-  return admins.map((a) => a.email).filter((e): e is string => !!e);
+  return admins.map(getDeliverableEmail).filter((email): email is string => !!email);
 }
 
 /**
