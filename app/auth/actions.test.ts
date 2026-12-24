@@ -5,6 +5,7 @@
  * resendVerificationEmail, and resetPassword with rate limiting
  */
 
+import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 import { signIn, signUp, resendVerificationEmail, resetPassword } from './actions';
 import { checkAuthRateLimit, clearAllAuthRateLimits } from '@/lib/auth/rate-limiter';
 import {
@@ -208,9 +209,17 @@ describe('Auth Actions', () => {
       expect(mockSignUp).not.toHaveBeenCalled();
     });
 
-    it('lets a shadow student the teacher already added claim their account', async () => {
-      // Not self-service: this only works because a teacher entered the
-      // address first, and the claim carries their existing lessons across.
+    it('answers "invite-only" when the auth server takes no sign-ups, also for an added student', async () => {
+      mockAdminClaimable([{ id: 'shadow-1' }]);
+      mockSignUp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Signups not allowed for this instance', code: 'signup_disabled' },
+      });
+
+      expect((await signUp(...validArgs)).error).toBe(SIGNUP_CLOSED_ERROR);
+    });
+
+    it('passes the sign-up of an added student on to the auth server, which decides', async () => {
       mockAdminClaimable([{ id: 'shadow-1' }]);
       mockSignUp.mockResolvedValue({
         data: { user: { id: 'user-1', identities: [{ id: 'i-1' }] }, session: null },
