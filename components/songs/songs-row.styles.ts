@@ -10,10 +10,9 @@ import type { CSSProperties } from 'react';
  * silently does not apply. See `.ui-datalist-grid` in design-tokens.css.
  */
 export const SONGS_TEMPLATE = (hasAction: boolean): string =>
-  // Student view (`hasAction`): no learner columns, just the pick control.
-  hasAction
-    ? 'minmax(0, 1fr) 160px 150px 48px auto'
-    : 'minmax(0, 1fr) 160px 150px 48px 64px 104px 72px';
+  // Student view (`hasAction`): a plain list — title with its meta line, then
+  // the pick control (design v2 "Utwory", student desktop).
+  hasAction ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr) 160px 150px 48px 64px 104px 72px';
 
 /** Category · year kicker under the title. */
 export const titleMetaStyle: CSSProperties = {
