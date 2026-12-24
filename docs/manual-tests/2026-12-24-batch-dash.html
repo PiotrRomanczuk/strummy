@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: the numbers and names on the dashboards</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: the numbers and names on the dashboards</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 10 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1772</td>
+        <td>
+          "Reach out" on the teacher dashboard now opens an e-mail to the student's real address.
+          For a student who has not claimed their account yet it used to open one to an internal
+          address (<code>shadow_…@placeholder.com</code>), so the message never reached them. If the
+          teacher never entered an address, there is no link.
+        </td>
+        <td>
+          New suite on a real database (<code>teacher-dashboard-contact.rls.test.ts</code>):
+          students are added through the real route, then every query is checked for a student with
+          no address, with a typed address and with an account. Each case is red with the old line
+          back in place.
+        </td>
+      </tr>
+      <tr>
+        <td>#1793</td>
+        <td>
+          Homework from a teacher who has not given the student a lesson yet now shows who gave it.
+          Before, the teacher's name was missing on the homework and in the recent activity on the
+          student's home page until the first lesson.
+        </td>
+        <td>
+          New suite on a real database (<code>student-reads-own-teacher.rls.test.ts</code>): three
+          of its four tests are red without the migration; the fourth checks a refusal that must
+          stay.
+        </td>
+      </tr>
+      <tr>
+        <td>#1794</td>
+        <td>
+          A teacher who marks how fast a student plays a part of a song now sees the mark after a
+          reload, also when the student has no lesson yet. Before, that mark was saved and then not
+          shown.
+        </td>
+        <td>
+          New suite on a real database (<code>song-progress-current-students.rls.test.ts</code>),
+          through the app's own action and query: two of its three tests are red without the
+          migration.
+        </td>
+      </tr>
+      <tr>
+        <td>#1790</td>
+        <td>
+          The nightly job that archives inactive students no longer archives anyone because the
+          database failed to answer. A failed read of a student's lessons used to look the same as
+          "no lessons", so an active student could end up archived. Now that student keeps their
+          status and the next run decides.
+        </td>
+        <td>
+          New suite on a real database (<code>student-activity-service.rls.test.ts</code>, 19
+          tests): both ends of the 28-day window, cancelled, deleted and unconfirmed lessons, a
+          second teacher's lesson, the report, the history, a second run that changes nothing, and a
+          status changed in the middle of a run. It limits the job to its own students.
+        </td>
+      </tr>
+      <tr>
+        <td>#1780</td>
+        <td>
+          In the teacher's dashboard, "Needs attention · Students to check in on" listed students
+          who have not claimed their account as "No practice logged yet". They cannot log practice,
+          and they sort first, so five of them filled the list and nobody who had really stopped was
+          shown. Now the list is only about students who have an account.
+        </td>
+        <td>
+          14 tests on a real database with real accounts and a real invitation: claimed today,
+          claimed but never practised, stopped, practising, invited (sent and expired), added with
+          and without an address, archived, deactivated, collaboration ended, another teacher's
+          student, lookup failure, and that six students without an account no longer push out the
+          one who stopped.
+        </td>
+      </tr>
+      <tr>
+        <td>#1799</td>
+        <td>
+          The teacher's dashboard said "No practice logged in 20 days" about students who had
+          practised yesterday, and counted cancelled lessons as teaching time. Builds on #1787
+          (merge #1780 and #1787 first); only the last commit is new.
+        </td>
+        <td>
+          New suite on a real database, read as the signed-in teacher: practice without a song, the
+          newest of several songs, 6 days 23 hours and 7 days, a student added 6 and 8 days ago, a
+          student with nothing to practise, 1050 songs among three students, a cancelled lesson.
+          With the old query four of the eight fail.
+        </td>
+      </tr>
+      <tr>
+        <td>#1787</td>
+        <td>
+          Students who have not claimed their account now have their own short card on the teacher's
+          dashboard, under "Students to check in on", with the button that sends the invitation.
+          Builds on #1780: there they left the attention list, here they get a place where the
+          teacher can do something about it.
+        </td>
+        <td>
+          Component and helper tests: which action the button calls and for whom, no button without
+          an address, order of the reasons, five rows and the count, an empty card, each student
+          only once on the whole dashboard.
+        </td>
+      </tr>
+      <tr>
+        <td>#1818</td>
+        <td>
+          The "Studio" list on the teacher dashboard now says the same about a student's practice as
+          the student's own card. Three things were wrong: a student who logs practice without
+          choosing a song showed as "never practised", a student added a minute ago was already "at
+          risk", and a cancelled lesson was shown as the next one.
+        </td>
+        <td>
+          The suite of these queries on a real database has three new students and a cancelled
+          lesson (11 tests). All three faults were red before the change.
+        </td>
+      </tr>
+      <tr>
+        <td>#1792</td>
+        <td>
+          A song deleted from the library now disappears from the student's card, from the parent's
+          page and from the teacher dashboard's song counts. Before, the card kept showing it as
+          "Untitled", and a teacher who is also an admin still saw it in the dashboard's song
+          library.
+        </td>
+        <td>
+          New suite <code>teacher-dashboard-studio-queries.rls.test.ts</code> (10 tests) and one
+          case in <code>student-detail-queries.rls.test.ts</code>, on a real database. I broke the
+          code in 10 ways, among them each of the old lines, and every one turned a test red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1812</td>
+        <td>Four screens showed the wrong repertoire entry, or one that is gone.</td>
+        <td>
+          New suite on the real database: a teacher who is also a student, a deleted song as seen by
+          the teacher, the admin and the student.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Teacher dashboard: a student without an account</td>
+        <td>Look at "Needs attention" and at the invitation card</td>
+        <td>Only on the invitation card, with the button that invites</td>
+      </tr>
+      <tr>
+        <td>Teacher dashboard: Reach out</td>
+        <td>A student without an account but with a real address</td>
+        <td>The mail opens to the real address; without one there is no link</td>
+      </tr>
+      <tr>
+        <td>Student practised yesterday without choosing a song</td>
+        <td>Open the roster and the student's card</td>
+        <td>Both say practised, in the same words</td>
+      </tr>
+      <tr>
+        <td>Delete a song a student has</td>
+        <td>Open the student's card and the parent's page</td>
+        <td>The song is gone, no "Untitled"</td>
+      </tr>
+      <tr>
+        <td>Student with homework but no lesson yet</td>
+        <td>Open the homework</td>
+        <td>The teacher's name is shown</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>
