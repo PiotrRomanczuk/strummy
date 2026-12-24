@@ -9,7 +9,7 @@
  * - AFTER: Uses withApiAuth wrapper
  */
 
-import { GET } from '../route';
+import { GET } from './route';
 import { NextRequest } from 'next/server';
 import * as supabaseServer from '@/lib/supabase/server';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';

@@ -50,7 +50,7 @@ function mockAuthAs(profile: AuthedProfile | null) {
 }
 
 // Import route after mocks are in place
-import { GET, POST } from '../route';
+import { GET, POST } from './route';
 
 // ---------------------------------------------------------------------------
 // Constants

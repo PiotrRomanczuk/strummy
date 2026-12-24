@@ -16,7 +16,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { quickAssignSongFromLesson } from '../actions';
+import { quickAssignSongFromLesson } from './actions';
 
 const MESSAGES = { en: enMessages.Lessons, pl: plMessages.Lessons };
 

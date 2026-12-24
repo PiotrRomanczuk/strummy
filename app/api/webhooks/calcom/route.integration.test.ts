@@ -1,4 +1,4 @@
-import { POST } from '../route';
+import { POST } from './route';
 import { NextRequest } from 'next/server';
 import { verifyCalcomSignature, processCalcomBookingPayload } from '@/lib/services/calcom';
 

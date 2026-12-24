@@ -5,7 +5,7 @@
  * resendVerificationEmail, and resetPassword with rate limiting
  */
 
-import { signIn, signUp, resendVerificationEmail, resetPassword } from '../actions';
+import { signIn, signUp, resendVerificationEmail, resetPassword } from './actions';
 import { checkAuthRateLimit, clearAllAuthRateLimits } from '@/lib/auth/rate-limiter';
 import {
   checkAccountLockout,

@@ -6,7 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { generateRecurringLessons } from '../recurring-actions';
+import { generateRecurringLessons } from './recurring-actions';
 
 const mockGetUserWithRolesSSR = jest.fn();
 jest.mock('@/lib/getUserWithRolesSSR', () => ({

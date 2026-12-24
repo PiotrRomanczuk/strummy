@@ -2,7 +2,7 @@
  * Integration tests: Lesson CRUD, validation, access control, utils, and recap email.
  *
  * Calls handlers directly with mocked Supabase — no HTTP layer.
- * Pattern: app/api/assignments/__tests__/route.integration.test.ts
+ * Pattern: app/api/assignments/route.integration.test.ts
  */
 
 /* ---------- Mocks (BEFORE imports) ---------- */

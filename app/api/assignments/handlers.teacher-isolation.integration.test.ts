@@ -20,7 +20,7 @@ import {
 import {
   getAssignmentsHandler,
   createAssignmentHandler,
-} from '../assignments/handlers';
+} from './handlers';
 
 // ---------------------------------------------------------------------------
 // Helpers
