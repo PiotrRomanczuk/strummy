@@ -12,7 +12,7 @@ import {
   RLS_TEST_PASSWORD,
   signInAs,
 } from '@/lib/testing/rls';
-import { translateAuthMessage } from './auth-messages.helpers';
+import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 
 describeIfRls('refusals of a new password by the real auth server', () => {
   const service = createServiceClient();
