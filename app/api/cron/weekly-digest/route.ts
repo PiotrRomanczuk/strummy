@@ -96,19 +96,14 @@ export async function GET(request: Request) {
           .lte('scheduled_at', now.toISOString());
 
         // Get songs mastered this week
-        const { data: masteredSongs } = await supabase
+        const { data: masteredSongs, error: masteredSongsError } = await supabase
           .from('lesson_songs')
-          .select(
-            `
-            id,
-            status,
-            lessons!inner(student_id, updated_at),
-            songs(title, artist)
-          `
-          )
+          .select('id, lessons!inner(student_id, updated_at, deleted_at)')
           .eq('lessons.student_id', studentId)
+          .is('lessons.deleted_at', null)
           .eq('status', 'mastered')
           .gte('lessons.updated_at', weekStart.toISOString());
+        if (masteredSongsError) throw masteredSongsError;
 
         // Get upcoming lessons for next week
         const nextWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
