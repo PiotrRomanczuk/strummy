@@ -34,7 +34,11 @@ const ANONYMOUS_EXCEPTIONS: Record<string, { why: string; anonymous: number[] }>
     anonymous: [307],
   },
   'GET notifications/unsubscribe': {
-    why: 'one-click unsubscribe from an e-mail; needs its HMAC token',
+    why: 'unsubscribe link of an e-mail; needs its HMAC token and only leads to a confirmation',
+    anonymous: [400, 401, 403],
+  },
+  'POST notifications/unsubscribe': {
+    why: 'the button on that confirmation page; needs the same HMAC token',
     anonymous: [400, 401, 403],
   },
   'POST webhooks/calcom': {

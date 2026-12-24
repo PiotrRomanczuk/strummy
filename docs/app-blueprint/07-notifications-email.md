@@ -83,12 +83,13 @@ skipped, not bounced.
      2000 Workspace).
    - **Queue priority constants**: `CRITICAL=10`, `HIGH=8`, `NORMAL=5`, `LOW=3`, `BULK=1`
      (higher drains first).
-7. **Unsubscribe** — one-click, signed-token links in every email footer:
-   `getUnsubscribeLink()` (base template) embeds a token from
-   `lib/notifications/unsubscribe-token.ts`; `GET /api/notifications/unsubscribe` verifies it
-   (expired/invalid tokens get a friendly rejection), sets
-   `notification_preferences.enabled=false` for that (user, type), and redirects to the
-   `/unsubscribe` confirmation page. Re-subscribe by toggling back on in settings.
+7. **Unsubscribe** — signed-token links: `getUnsubscribeLink()` (base template) can embed a
+   token from `lib/notifications/unsubscribe-token.ts`, but no template passes
+   `recipientUserId` yet, so every footer leads to the settings page.
+   `GET /api/notifications/unsubscribe` verifies the token and changes nothing (mail scanners
+   open links too): it leads to `/unsubscribe`, which asks for confirmation. The button there
+   sends the `POST`, which stores `notification_preferences.enabled=false` for that (user, type)
+   without needing a session. Re-subscribe by toggling back on in settings.
 8. **In-app delivery** — writes an `in_app_notifications` row; the bell subscribes over Supabase
    realtime; rows expire after 30 days.
 9. **Parent copy** — every send of `lesson_reminder_24h`, `lesson_recap`, `lesson_cancelled`

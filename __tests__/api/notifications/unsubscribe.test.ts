@@ -2,7 +2,8 @@
  * Tests for the HMAC-signed unsubscribe endpoint and token utility.
  *
  * Covers:
- * - Valid token → 307 redirect to success page
+ * - Opening the link (GET) → the confirmation page, nothing changed
+ * - Confirming (POST) → that type switched off, redirect to the success page
  * - Tampered token → 401
  * - Expired token (>30 days) → 401
  * - Missing token → 400
@@ -10,7 +11,7 @@
  */
 
 import { NextRequest } from 'next/server';
-import { GET } from '@/app/api/notifications/unsubscribe/route';
+import { GET, POST } from '@/app/api/notifications/unsubscribe/route';
 import {
   generateUnsubscribeToken,
   verifyUnsubscribeToken,
@@ -25,39 +26,33 @@ beforeAll(() => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { NextResponse } = require('next/server');
   if (!NextResponse.redirect) {
-    NextResponse.redirect = (url: URL | string) => {
+    NextResponse.redirect = (url: URL | string, status = 307) => {
       const location = url instanceof URL ? url.toString() : url;
       return {
-        status: 307,
+        status,
         headers: new Headers({ location }),
       };
     };
   }
 });
 
-// Mock Supabase
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() =>
-    Promise.resolve({
-      from: jest.fn(() => ({
-        select: jest.fn(() => ({
-          eq: jest.fn(() => ({
-            single: jest.fn(() =>
-              Promise.resolve({
-                data: { id: MOCK_USER_ID, email: 'test@example.com' },
-                error: null,
-              })
-            ),
-          })),
-        })),
-        update: jest.fn(() => ({
-          eq: jest.fn(() => ({
-            eq: jest.fn(() => Promise.resolve({ error: null })),
-          })),
-        })),
-      })),
-    })
-  ),
+// What is written is checked here; that it works without a session is checked on
+// the real database (app/api/notifications/unsubscribe/route.rls.test.ts).
+const mockUpsert = jest.fn();
+jest.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          single: () => Promise.resolve({ data: { id: MOCK_USER_ID }, error: null }),
+        }),
+      }),
+      upsert: (...args: unknown[]) => {
+        mockUpsert(...args);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  }),
 }));
 
 describe('Unsubscribe token utility', () => {
@@ -126,11 +121,12 @@ describe('Unsubscribe token utility', () => {
   });
 });
 
-describe('GET /api/notifications/unsubscribe', () => {
+describe('/api/notifications/unsubscribe', () => {
   const OLD_ENV = process.env;
   const BASE_URL = 'http://localhost:3000';
 
   beforeEach(() => {
+    mockUpsert.mockClear();
     process.env = { ...OLD_ENV, UNSUBSCRIBE_TOKEN_SECRET: TEST_SECRET };
   });
 
@@ -138,7 +134,7 @@ describe('GET /api/notifications/unsubscribe', () => {
     process.env = OLD_ENV;
   });
 
-  it('redirects to success page with a valid token', async () => {
+  it('GET only leads to the confirmation page: a mail scanner opening the link changes nothing', async () => {
     const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
     const request = new NextRequest(
       `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`
@@ -147,47 +143,78 @@ describe('GET /api/notifications/unsubscribe', () => {
     const response = await GET(request);
 
     expect(response.status).toBe(307);
-    const location = response.headers.get('location');
-    expect(location).toContain('/unsubscribe');
-    expect(location).toContain('success=true');
-    expect(location).toContain(`type=${MOCK_TYPE}`);
+    expect(response.headers.get('location')).toBe(
+      `${BASE_URL}/unsubscribe?token=${encodeURIComponent(token)}`
+    );
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it('returns 401 for a tampered token', async () => {
+  it('POST switches off exactly the type in the token and redirects to the success page', async () => {
+    const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
+    const request = new NextRequest(
+      `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`,
+      { method: 'POST' }
+    );
+
+    const response = await POST(request);
+
+    // 303, so the browser fetches the result page instead of posting to it.
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe(
+      `${BASE_URL}/unsubscribe?success=true&type=${MOCK_TYPE}`
+    );
+    expect(mockUpsert.mock.calls).toEqual([
+      [
+        { profile_id: MOCK_USER_ID, notification_type: MOCK_TYPE, enabled: false },
+        { onConflict: 'profile_id,notification_type' },
+      ],
+    ]);
+  });
+
+  const handlers = [
+    ['GET', GET],
+    ['POST', POST],
+  ] as const;
+
+  it.each(handlers)('%s returns 401 for a tampered token', async (method, handler) => {
     const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
     const parts = token.split('~');
     parts[1] = parts[1].slice(0, -1) + 'Z';
     const tampered = parts.join('~');
 
     const request = new NextRequest(
-      `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(tampered)}`
+      `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(tampered)}`,
+      { method }
     );
-    const response = await GET(request);
+    const response = await handler(request);
 
     expect(response.status).toBe(401);
     const body = await response.json();
     expect(body.error).toBe('invalid_token');
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it('returns 401 for an expired token', async () => {
+  it.each(handlers)('%s returns 401 for an expired token', async (method, handler) => {
     const thirtyOneDaysAgo = Date.now() - 31 * 24 * 60 * 60 * 1000;
     jest.spyOn(Date, 'now').mockReturnValueOnce(thirtyOneDaysAgo);
     const token = generateUnsubscribeToken(MOCK_USER_ID, MOCK_TYPE);
     jest.spyOn(Date, 'now').mockRestore();
 
     const request = new NextRequest(
-      `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`
+      `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`,
+      { method }
     );
-    const response = await GET(request);
+    const response = await handler(request);
 
     expect(response.status).toBe(401);
     const body = await response.json();
     expect(body.error).toBe('invalid_token');
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when token is missing entirely', async () => {
-    const request = new NextRequest(`${BASE_URL}/api/notifications/unsubscribe`);
-    const response = await GET(request);
+  it.each(handlers)('%s returns 400 when token is missing entirely', async (method, handler) => {
+    const request = new NextRequest(`${BASE_URL}/api/notifications/unsubscribe`, { method });
+    const response = await handler(request);
 
     expect(response.status).toBe(400);
     const body = await response.json();

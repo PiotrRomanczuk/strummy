@@ -15,9 +15,10 @@ interface UnsubscribePageProps {
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
- * Landing page after `GET /api/notifications/unsubscribe` (which does the actual
- * unsubscribing and redirects here). Public: the token is checked by the route,
- * the page only reports the outcome and picks the buttons by session.
+ * Where `/api/notifications/unsubscribe` leads. With the token of an e-mail link it
+ * asks for confirmation; the button posts to that route, which makes the change and
+ * redirects back here with the outcome. Public: the signed token is the permission,
+ * the session only picks the buttons.
  */
 export default async function UnsubscribePage({ searchParams }: UnsubscribePageProps) {
   const [params, { user }] = await Promise.all([searchParams, getUserWithRolesSSR()]);
