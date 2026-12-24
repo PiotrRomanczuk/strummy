@@ -1,4 +1,4 @@
-import { postLoginPath } from '../post-login-redirect';
+import { postLoginPath } from './post-login-redirect';
 
 describe('postLoginPath', () => {
   it.each([

@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 
-import { isActiveProfile, loadAuthedProfile } from '../loadAuthedProfile';
+import { isActiveProfile, loadAuthedProfile } from './loadAuthedProfile';
 
 /**
  * Guards the auth-id vs profile-id distinction.

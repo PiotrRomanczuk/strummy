@@ -13,7 +13,7 @@
 import { hashApiKey } from '@/lib/api-keys';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import { authenticateRequest, requireAuth } from '../api-auth';
+import { authenticateRequest, requireAuth } from './api-auth';
 
 jest.mock('@/lib/supabase/admin');
 jest.mock('@/lib/supabase/server');

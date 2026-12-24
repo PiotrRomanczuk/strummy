@@ -1,6 +1,6 @@
 /**
  * Edge cases of the shadow-profile e-mail helpers (basic cases:
- * __tests__/shadow-email.test.ts). The invite address decides who receives the
+ * shadow-email.test.ts). The invite address decides who receives the
  * link that claims an account, so a placeholder must never be chosen and a
  * look-alike must never be taken for a placeholder.
  */

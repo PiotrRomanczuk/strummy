@@ -12,7 +12,7 @@ jest.mock('react', () => {
   return { ...actual, cache: <T extends (...args: never[]) => unknown>(fn: T) => fn };
 });
 
-import { studentAccess } from '../StudentAccess';
+import { studentAccess } from './StudentAccess';
 
 /**
  * `profileId` is the identity this module must use — `teacher_students` and

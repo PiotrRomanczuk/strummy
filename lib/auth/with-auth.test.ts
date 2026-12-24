@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js';
-import type { AuthResult } from '../api-auth';
+import type { AuthResult } from './api-auth';
 
 // --- Mocks ---
 
@@ -48,7 +48,7 @@ function makeFakeRequest(): Request {
 }
 
 // Import after mocks are set up
-import { withAuth } from '../with-auth';
+import { withAuth } from './with-auth';
 import { NextResponse } from 'next/server';
 
 // --- Tests ---

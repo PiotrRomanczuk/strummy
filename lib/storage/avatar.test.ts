@@ -1,4 +1,4 @@
-import { validateAvatarFile, avatarObjectPath, uploadAvatar } from '../avatar';
+import { validateAvatarFile, avatarObjectPath, uploadAvatar } from './avatar';
 
 describe('validateAvatarFile (IDA-2)', () => {
   it('accepts a small PNG', () => {

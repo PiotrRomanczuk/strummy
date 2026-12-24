@@ -1,4 +1,4 @@
-import { calculateSimilarity } from '../string-similarity';
+import { calculateSimilarity } from './string-similarity';
 
 describe('calculateSimilarity', () => {
   it('returns 100 for exact matches', () => {

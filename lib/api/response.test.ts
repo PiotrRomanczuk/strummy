@@ -1,4 +1,4 @@
-import { createListResponse } from '../response';
+import { createListResponse } from './response';
 
 describe('createListResponse', () => {
   it('returns the domain key and pagination object', () => {

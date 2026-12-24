@@ -20,7 +20,7 @@ import {
   safeParse,
   handleApiError,
   errorResponse,
-} from '../errors';
+} from './errors';
 
 describe('ApiError', () => {
   describe('constructor', () => {
