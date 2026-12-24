@@ -75,6 +75,7 @@ const config: Config = {
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
     'lib/services/student-home-queries.ts',
+    'lib/services/student-home-repertoire-queries.ts',
     'lib/services/teacher-dashboard-studio-queries.ts',
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
@@ -157,6 +158,13 @@ const config: Config = {
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {
       branches: 35,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    // The lower half of the same dashboard: songs and recent activity.
+    './lib/services/student-home-repertoire-queries.ts': {
+      branches: 75,
       functions: 100,
       lines: 95,
       statements: 95,

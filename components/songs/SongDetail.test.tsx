@@ -60,6 +60,7 @@ const SONG = {
 
 const STATS: SongUsageStats = {
   assignedTo: 5,
+  learning: 12,
   usedInLessons: 12,
   inLibrarySince: '2026-01-15T00:00:00Z',
   avgMastery: 62,
@@ -224,6 +225,12 @@ describe('SongDetail shell', () => {
     await renderServerTree(<SongDetail {...props} canSeeProduction />);
     expect(getTranscription).toHaveBeenCalledWith('song-abc');
     expect(getMap).toHaveBeenCalledWith('song-abc');
+  });
+
+  it('counts everyone who is learning the song, not only the few it lists', async () => {
+    const props = { song: SONG, stats: STATS, learners: LEARNERS, related: RELATED, sections: [] };
+    await renderServerTree(<SongDetail {...props} canSeeProduction />);
+    expect(screen.getByText('Learning · 12')).toBeInTheDocument();
   });
 
   it('renders related songs linking to their own detail page', async () => {
