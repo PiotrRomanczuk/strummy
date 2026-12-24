@@ -9,10 +9,10 @@ type SessionClient = Awaited<ReturnType<typeof createClient>>;
 /**
  * How an existing auth account is (re-)invited.
  * - `invite`: never signed in → a fresh GoTrue invite.
- * - `password-link`: opened the invite (so GoTrue counts a sign-in) but holds
- *   no credential — closed the tab at "set your password". GoTrue refuses a
- *   second invite to a confirmed user, so they get a recovery link that lands
- *   on the same set-your-password page.
+ * - `password-link`: the address is confirmed but there is no credential: the
+ *   person opened the invite and closed the tab at "set your password", or an
+ *   admin made the account. GoTrue refuses an invite to a confirmed user, so
+ *   they get a recovery link that lands on the same set-your-password page.
  */
 export type InviteDelivery = 'invite' | 'password-link';
 
@@ -41,12 +41,9 @@ export async function resolveInviteDelivery(
   if ((claimed ?? []).length > 0) throw new Error(ALREADY_SIGNED_IN);
 
   const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(authUserId);
-  if (authUser?.user?.last_sign_in_at) return 'password-link';
-
-  // Clears email confirmation so the invite link works on an already-
-  // confirmed but never-signed-in user.
-  await supabaseAdmin.auth.admin.updateUserById(authUserId, { email_confirm: false });
-  return 'invite';
+  // A confirmation cannot be taken back: GoTrue ignores `email_confirm: false`.
+  const isConfirmed = authUser?.user?.last_sign_in_at || authUser?.user?.email_confirmed_at;
+  return isConfirmed ? 'password-link' : 'invite';
 }
 
 /**
