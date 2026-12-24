@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { signIn, resendVerificationEmail } from '@/app/auth/actions';
 import { translateAuthError } from '@/components/auth/auth-messages.helpers';
+import { answerOrError } from '@/components/auth/auth-request.helpers';
 import { authLogger } from '@/lib/logger';
 
 const logUnknown = (original: string) =>
@@ -24,7 +25,7 @@ export function useSignInAction(nextPath: string) {
     setError(null);
     setIsUnconfirmed(false);
     setResendStatus(null);
-    const result = await signIn(email, password);
+    const result = await answerOrError(signIn(email, password));
     setIsLoading(false);
     if (result.error) {
       setError(translateAuthError(t, result.error, logUnknown));
@@ -41,7 +42,7 @@ export function useSignInAction(nextPath: string) {
   const resend = async (email: string) => {
     setIsLoading(true);
     setResendStatus(null);
-    const result = await resendVerificationEmail(email);
+    const result = await answerOrError(resendVerificationEmail(email));
     setIsLoading(false);
     setResendStatus(
       result.error ? translateAuthError(t, result.error, logUnknown) : t('confirmationSent')
