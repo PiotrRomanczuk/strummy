@@ -242,13 +242,17 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
         error: null,
       });
       newestPractice({
-        data: [practised('s2', '2025-07-01T00:00:00.000Z'), practised('s1', null)],
+        data: [
+          practised('s2', '2025-07-01T00:00:00.000Z'),
+          practised('s1', null),
+          practised('s3', '2026-07-01T00:00:00.000Z'),
+        ],
         error: null,
       });
 
       const students = await getAtRiskStudents('t1', NOW);
 
-      expect(students.map((s) => s.studentId)).toEqual(['s1', 's2']);
+      expect(students.map((s) => s.studentId)).toEqual(['s1', 's2', 's3']);
       expect(students[0]).toEqual({
         studentId: 's1',
         name: 'S1',
@@ -258,6 +262,13 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
         // literal text "999d". The row is still surfaced and still sorts worst.
         daysSincePractice: null,
       });
+    });
+
+    it('leaves out a student with nothing to practise yet: no song and no session', async () => {
+      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
+      newestPractice({ data: [{ ...practised('s1', null), songs: [] }], error: null });
+
+      expect(await getAtRiskStudents('t1', NOW)).toEqual([]);
     });
 
     it('keeps a student without a name or an address', async () => {

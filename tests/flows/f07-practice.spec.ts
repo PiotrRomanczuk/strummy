@@ -6,10 +6,9 @@ import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
  * F07 — Practice: student logs → dashboard → teacher sees at-risk.
  *
  * Order matters and is deliberate (serial): F07.3 looks for the practice-gap
- * flag first, because F07.1 logging practice on the song freshens the stale
- * repertoire row and clears it. F07.2 reads a session seeded in `beforeAll`
- * with no song_id — the repertoire trigger ignores those, so it can neither
- * mask F07.3 nor depend on F07.1.
+ * flag first, because any logged practice clears it, with or without a song.
+ * So F07.2 seeds the session it reads itself, after F07.3 has looked; without a
+ * song_id, so that it does not depend on F07.1.
  */
 const RUN = Date.now();
 const SONG = `E2E Flow Practice Song ${RUN}`;
@@ -64,21 +63,6 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
       .single();
     if (lessonError || !lesson) throw new Error(`seed lesson: ${lessonError?.message}`);
     lessonId = lesson.id;
-    // A song-less session for F07.2: the repertoire trigger skips song_id NULL,
-    // so this does not freshen the student and hide the F07.3 flag. Notes must
-    // not start with "E2E ": student/practice.spec.ts wipes every row of this
-    // shared student matching 'E2E %' and runs in parallel with this suite.
-    const { data: session, error: sessionError } = await db
-      .from('practice_sessions')
-      .insert({
-        student_id: studentId,
-        duration_minutes: SEEDED_MINUTES,
-        notes: `Flow F07 seeded ${RUN}`,
-      })
-      .select('id')
-      .single();
-    if (sessionError || !session) throw new Error(`seed session: ${sessionError?.message}`);
-    seededSessionId = session.id;
 
     // getAtRiskStudents reduces a student to their MOST RECENT last_practiced_at
     // across all repertoire rows and lists only the worst five of the roster.
@@ -124,7 +108,7 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
         .eq('id', row.id);
     }
     await db.from('practice_sessions').delete().eq('song_id', songId);
-    await db.from('practice_sessions').delete().eq('id', seededSessionId);
+    if (seededSessionId) await db.from('practice_sessions').delete().eq('id', seededSessionId);
     await db.from('student_repertoire').delete().eq('id', repertoireId);
     await db.from('lessons').delete().eq('id', lessonId);
     await db.from('songs').delete().eq('id', songId);
@@ -194,6 +178,20 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
   });
 
   test("F07.2 the student dashboard shows this week's practice", async ({ page, loginAs }) => {
+    // Notes must not start with "E2E ": student/practice.spec.ts wipes every row
+    // of this shared student matching 'E2E %' and runs in parallel with this suite.
+    const { data: session, error: sessionError } = await adminClient()
+      .from('practice_sessions')
+      .insert({
+        student_id: studentId,
+        duration_minutes: SEEDED_MINUTES,
+        notes: `Flow F07 seeded ${RUN}`,
+      })
+      .select('id')
+      .single();
+    if (sessionError || !session) throw new Error(`seed session: ${sessionError?.message}`);
+    seededSessionId = session.id;
+
     await loginAs('student');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
