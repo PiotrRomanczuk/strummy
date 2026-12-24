@@ -47,23 +47,25 @@ export const SongCardHeader = async ({
     : [];
 
   return (
-    <header className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--ink-4)]">
+    <header className="flex flex-col gap-2 max-md:gap-1">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs max-md:flex-nowrap text-[var(--ink-4)]">
         <Link href={`/dashboard/songs/${songId}`} className="hover:text-[var(--ink)]">
           {t('backToSong')}
         </Link>
         {card?.analysedOn && (
-          <span className="ml-auto rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-2.5 py-1 text-[11px] uppercase tracking-[.08em] text-[var(--gold-2)]">
+          <span className="ml-auto rounded-full border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-2.5 py-1 text-[11px] uppercase tracking-[.08em] max-md:px-2 max-md:text-[10px] max-md:tracking-normal text-[var(--gold-2)]">
             {t('source', {
               date: format.dateTime(new Date(card.analysedOn), { dateStyle: 'medium' }),
             })}
           </span>
         )}
       </div>
-      <h1 className="font-serif text-[clamp(36px,5.4vw,60px)] font-normal italic leading-[0.98] tracking-[-0.03em] text-[var(--ink)]">
+      <h1 className="font-serif text-[clamp(30px,5.4vw,60px)] font-normal italic leading-[0.98] tracking-[-0.03em] text-[var(--ink)]">
         {title}
       </h1>
-      {author && <p className="font-serif text-lg text-[var(--ink-3)]">{author}</p>}
+      {author && (
+        <p className="font-serif text-lg text-[var(--ink-3)] max-md:text-base">{author}</p>
+      )}
       {showCapoHint && card?.capo && (
         <p className="text-[13px] text-[var(--gold-2)]">
           {t('capoHint', {
@@ -74,7 +76,7 @@ export const SongCardHeader = async ({
         </p>
       )}
       {facts.length > 0 && (
-        <dl className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+        <dl className="mt-1 flex flex-wrap gap-x-6 gap-y-2 max-md:gap-x-4 max-md:gap-y-1">
           {facts.map((fact) => (
             <div key={fact.label}>
               <dt className={factLabel}>{fact.label}</dt>

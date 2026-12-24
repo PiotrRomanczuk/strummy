@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Ellipsis, Pause, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,8 @@ type Props = {
 export const SongCardTransport = (props: Props) => {
   const t = useTranslations('SongCard');
   const [copied, setCopied] = useState<string | null>(null);
+  const [isMoreOpen, setMoreOpen] = useState(false);
+  const hasMore = props.link !== null || Boolean(props.exercise);
   const isCopied = copied !== null && copied === props.link;
   const copy = async () => {
     if (!props.link) return;
@@ -47,7 +49,7 @@ export const SongCardTransport = (props: Props) => {
   return (
     <div
       data-testid="song-card-transport"
-      className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2.5 shadow-[var(--shadow-sm)] max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:rounded-t-[14px] max-md:border-b-0 md:sticky md:top-14 md:z-10 md:gap-x-4 md:rounded-[14px]"
+      className="z-40 flex flex-wrap items-center gap-x-3 gap-y-1.5 md:gap-y-2 border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2 md:py-2.5 shadow-[var(--shadow-sm)] max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:rounded-t-[14px] max-md:border-b-0 md:sticky md:top-14 md:z-10 md:gap-x-4 md:rounded-[14px]"
     >
       <Button
         type="button"
@@ -87,20 +89,39 @@ export const SongCardTransport = (props: Props) => {
           </Button>
         </span>
       )}
-      {props.link && (
-        <span className={`${group} md:ml-auto`}>
-          <Button
-            type="button"
-            variant="segment"
-            size="segment"
-            data-active={isCopied}
-            onClick={copy}
-          >
-            {t(isCopied ? 'linkCopied' : 'copyLink')}
-          </Button>
-        </span>
+      {hasMore && (
+        <Button
+          type="button"
+          variant="segment"
+          size="segment"
+          className="md:hidden"
+          aria-expanded={isMoreOpen}
+          aria-label={t('moreControls')}
+          onClick={() => setMoreOpen((isOpen) => !isOpen)}
+        >
+          <Ellipsis className="size-4" aria-hidden="true" />
+        </Button>
       )}
-      {props.exercise}
+      {hasMore && (
+        <div
+          className={`${isMoreOpen ? 'flex' : 'max-md:hidden'} flex-wrap items-center gap-2 max-md:order-[10000] max-md:w-full md:contents`}
+        >
+          {props.link && (
+            <span className={`${group} md:ml-auto`}>
+              <Button
+                type="button"
+                variant="segment"
+                size="segment"
+                data-active={isCopied}
+                onClick={copy}
+              >
+                {t(isCopied ? 'linkCopied' : 'copyLink')}
+              </Button>
+            </span>
+          )}
+          {props.exercise}
+        </div>
+      )}
     </div>
   );
 };
