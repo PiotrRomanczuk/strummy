@@ -2,7 +2,7 @@ import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { fetchAllRows } from '@/lib/services/fetch-all-rows';
-import { practiceTier, type HealthStatus } from '@/lib/services/student-health.helpers';
+import { computeHealth, latestOf, type HealthStatus } from '@/lib/services/student-health.helpers';
 
 /**
  * Data for the Claude Design teacher dashboard's lower half and side column:
@@ -40,14 +40,11 @@ export type LibrarySong = {
   learners: number;
 };
 
-const DAY_MS = 86_400_000;
-
 const TIER_TO_STUDIO: Record<HealthStatus, StudioHealth> = {
   at_risk: 'at_risk',
   watch: 'needs_attention',
   on_track: 'good',
 };
-const healthOf = (days: number | null): StudioHealth => TIER_TO_STUDIO[practiceTier(days)];
 
 /** The dashboard still opens when the repertoire cannot be read. */
 const orNone = <T>(rows: Promise<T[]>): Promise<T[]> =>
@@ -76,8 +73,12 @@ export async function getStudioRoster(
   const [profiles, repertoire, lessons] = await Promise.all([
     supabase
       .from('profiles')
-      .select('id, full_name, email, invite_email, skill_level, avatar_color')
-      .in('id', ids),
+      .select(
+        'id, full_name, email, invite_email, skill_level, avatar_color, created_at, sessions:practice_sessions!practice_sessions_student_id_fkey(created_at)'
+      )
+      .in('id', ids)
+      .order('created_at', { referencedTable: 'sessions', ascending: false })
+      .limit(1, { referencedTable: 'sessions' }),
     orNone(
       fetchAllRows(
         (from, to) =>
@@ -96,6 +97,7 @@ export async function getStudioRoster(
       .eq('teacher_id', teacherId)
       .in('student_id', ids)
       .is('deleted_at', null)
+      .neq('status', 'CANCELLED')
       .gte('scheduled_at', now.toISOString())
       .order('scheduled_at', { ascending: true }),
   ]);
@@ -104,24 +106,22 @@ export async function getStudioRoster(
 
   const rows: StudioStudent[] = (profiles.data ?? []).map((p) => {
     const reps = repertoire.filter((r) => r.student_id === p.id);
-    const latest = reps.reduce<number | null>((max, r) => {
-      const t = r.last_practiced_at ? Date.parse(r.last_practiced_at as string) : NaN;
-      return Number.isFinite(t) && (max === null || t > max) ? t : max;
-    }, null);
-    const days = latest === null ? null : Math.floor((now.getTime() - latest) / DAY_MS);
+    // The newest practice of any song, or of none: the log form does not ask for one.
+    const latest = latestOf(...reps.map((r) => r.last_practiced_at), p.sessions[0]?.created_at);
+    const { status, daysSincePractice } = computeHealth(latest, now, p.created_at);
     // A deleted song keeps its row, switched off: its practice counts, the song does not.
     const songs = reps.filter((r) => r.is_active);
     const mastered = songs.filter((r) => r.current_status === 'mastered').length;
     return {
-      studentId: p.id as string,
-      name: (p.full_name as string | null) ?? null,
+      studentId: p.id,
+      name: p.full_name,
       email: shadowInviteAddress(p),
-      color: (p.avatar_color as string | null) ?? null,
-      level: (p.skill_level as string | null) ?? null,
+      color: p.avatar_color,
+      level: p.skill_level,
       songs: songs.length,
       masteredPct: songs.length ? Math.round((mastered / songs.length) * 100) : 0,
-      daysSincePractice: days,
-      health: healthOf(days),
+      daysSincePractice,
+      health: TIER_TO_STUDIO[status],
       nextLessonAt:
         ((lessons.data ?? []).find((l) => l.student_id === p.id)?.scheduled_at as string) ?? null,
     };

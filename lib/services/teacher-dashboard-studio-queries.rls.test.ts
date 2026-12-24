@@ -30,6 +30,8 @@ import {
 
 const WEEK_NOW = new Date(2026, 2, 18, 12);
 const ROSTER_NOW = new Date(2026, 5, 17, 12);
+/** Added long before the roster is read: no longer a new student. */
+const LONG_AGO = '2025-09-01T10:00:00Z';
 const march = (day: number, hour = 12, minute = 0) =>
   new Date(2026, 2, day, hour, minute).toISOString();
 const june = (day: number, hour = 12) => new Date(2026, 5, day, hour).toISOString();
@@ -37,12 +39,13 @@ const june = (day: number, hour = 12) => new Date(2026, 5, day, hour).toISOStrin
 describeIfRls('teacher dashboard: roster, week comparison, library', () => {
   let fx: TwoTeacherFixture;
   let newcomer: SeededUser;
-  const student = { steady: '', drifting: '', silent: '', shared: '' };
+  const student = { steady: '', drifting: '', silent: '', shared: '', free: '', fresh: '' };
   const song = { popular: '', second: '', third: '', deleted: '' };
 
-  const addStudent = async (label: string, teachers: string[]) => {
+  const addStudent = async (label: string, teachers: string[], created_at = LONG_AGO) => {
     const id = await seedRow(fx.service, 'profiles', {
       full_name: `RLS studio ${label}`,
+      created_at,
       // What the app stores for a student added without an account.
       email: `shadow_${randomUUID()}@placeholder.com`,
       is_student: true,
@@ -67,12 +70,17 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
     const { teacherA: a, teacherB: b, studentB1 } = fx;
     newcomer = await createSignedInRlsUser(fx.service, 'teacher', `studio-${Date.now()}`);
     for (const user of [a, b, fx.studentA1, studentB1]) {
-      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+      await updateRow(fx.service, 'profiles', user.id, {
+        is_development: false,
+        created_at: LONG_AGO,
+      });
     }
     student.steady = await addStudent('steady', [a.id]);
     student.drifting = await addStudent('drifting', [a.id]);
     student.silent = await addStudent('silent', [a.id]);
     student.shared = await addStudent('shared', [a.id, b.id]);
+    student.free = await addStudent('free', [a.id]);
+    student.fresh = await addStudent('fresh', [a.id], june(15));
     song.popular = await fx.seedSong('studio popular');
     song.second = await fx.seedSong('studio second');
     song.third = await fx.seedSong('studio third');
@@ -94,6 +102,16 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
       user_uuid: a.id,
     });
     expect(deletion).toMatchObject({ success: true });
+    // Practises without choosing a song, which the form does not ask for.
+    await knows(student.free, song.third);
+    for (const day of [2, 15, 9]) {
+      await seedRow(fx.service, 'practice_sessions', {
+        student_id: student.free,
+        duration_minutes: 20,
+        created_at: june(day),
+      });
+    }
+    await knows(student.fresh, song.third);
     // Only teacher B's student knows these: no learners of teacher A.
     await knows(studentB1.id, song.second);
     await knows(studentB1.id, song.third);
@@ -101,6 +119,7 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
     // The roster's next lesson.
     await lesson(a, student.steady, { scheduled_at: june(16) });
     await lesson(a, student.steady, { scheduled_at: june(18), deleted_at: june(17) });
+    await lesson(a, student.steady, { scheduled_at: june(18, 15), status: 'CANCELLED' });
     await lesson(a, student.steady, { scheduled_at: june(26) });
     await lesson(a, student.steady, { scheduled_at: june(19) });
     await lesson(a, student.shared, { scheduled_at: june(22) });
@@ -159,10 +178,10 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
     };
 
     it('shows each own student once, with their songs, last practice and next own lesson', async () => {
-      const { total, rows } = await rosterOf(fx.teacherA);
+      const { total, rows } = await rosterOf(fx.teacherA, 10);
       const row = (id: string) => rows.find((r) => r.studentId === id);
 
-      expect(total).toBe(5);
+      expect(total).toBe(7);
       expect(rows.map((r) => r.studentId).sort()).toEqual(
         [...Object.values(student), fx.studentA1.id].sort()
       );
@@ -199,14 +218,26 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
 
     it('gives each teacher of a shared student that teacher’s own next lesson', async () => {
       const nextFor = async (teacher: SeededUser) =>
-        (await rosterOf(teacher)).rows.find((r) => r.studentId === student.shared)?.nextLessonAt;
+        (await rosterOf(teacher, 10)).rows.find((r) => r.studentId === student.shared)
+          ?.nextLessonAt;
       expect(await nextFor(fx.teacherA)).toContain(june(22).slice(0, 16));
       expect(await nextFor(fx.teacherB)).toContain(june(18).slice(0, 16));
     });
 
+    it('counts practice without a song, and gives a new student a week to start', async () => {
+      const { rows } = await rosterOf(fx.teacherA, 10);
+      const seen = (id: string) => {
+        const { daysSincePractice, health } = rows.find((r) => r.studentId === id) ?? {};
+        return { daysSincePractice, health };
+      };
+      expect(seen(student.free)).toEqual({ daysSincePractice: 2, health: 'good' });
+      expect(seen(student.fresh)).toEqual({ daysSincePractice: null, health: 'good' });
+      expect(seen(student.silent)).toEqual({ daysSincePractice: null, health: 'at_risk' });
+    });
+
     it('puts students who need attention first, and still counts everyone when cut', async () => {
       const { total, rows } = await rosterOf(fx.teacherA, 3);
-      expect(total).toBe(5);
+      expect(total).toBe(7);
       expect(rows.map((r) => r.health)).toEqual(['at_risk', 'at_risk', 'needs_attention']);
     });
   });
@@ -240,8 +271,8 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
       const { total, songs } = await getLibraryQuickAssign(fx.teacherA.id);
       expect(songs.map((s) => [s.id, s.learners])).toEqual([
         [song.popular, 4],
+        [song.third, 3],
         [song.second, 2],
-        [song.third, 1],
       ]);
       // Every song of the library, not only those somebody learns.
       expect(total).toBeGreaterThanOrEqual(3);
