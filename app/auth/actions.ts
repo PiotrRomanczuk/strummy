@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
-import { checkAuthRateLimit } from '@/lib/auth/rate-limiter';
+import { checkAuthRateLimit, type RateLimitResult } from '@/lib/auth/rate-limiter';
 import { ForgotPasswordSchema, SignInSchema } from '@/schemas/AuthSchema';
 import { checkSignUpGate, validateSignUpInput } from '@/lib/auth/signup-gate';
 import {
@@ -24,6 +24,7 @@ import {
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
 import { createLogger } from '@/lib/logger';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
 // No address in any message or context: the auth_events log keeps who tried.
 const log = createLogger('auth');
@@ -35,21 +36,48 @@ const log = createLogger('auth');
  * (`components/auth/auth-messages.helpers.ts`).
  */
 const UNEXPECTED_ERROR = 'An unexpected error occurred';
+/** The database did not answer: nothing the person did, and the next try may work. */
+const TRY_AGAIN = 'Something went wrong. Try again in a moment.';
 
+/** One person's attempts from one place, however the address was typed. */
 async function getClientIdentifier(email: string): Promise<string> {
   const headersList = await headers();
   const forwarded = headersList.get('x-forwarded-for');
   const ip = forwarded?.split(',')[0].trim() || headersList.get('x-real-ip') || 'unknown';
-  return `${email}:${ip}`;
+  return `${normalizeEmail(email)}:${ip}`;
 }
 
-function rateLimitError(operation: string, retryAfter: number) {
+function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: RateLimitResult) {
+  // Unchecked: the limiter logged why.
+  if (!isUnchecked) log.warn('Rate limit exceeded', { operation, retryAfter });
   const minutes = Math.ceil(retryAfter / 60);
-  return {
-    error: `Too many ${operation} attempts. Please try again in ${minutes} minute${minutes !== 1 ? 's' : ''}.`,
-    rateLimited: true,
-    retryAfter,
-  };
+  const tooMany = `Too many ${operation} attempts. Please try again in ${minutes} minute${minutes !== 1 ? 's' : ''}.`;
+  return { error: isUnchecked ? TRY_AGAIN : tooMany, rateLimited: !isUnchecked, retryAfter };
+}
+
+/**
+ * What a refused sign-in answers. Only a wrong password counts towards the
+ * account lock: an auth server that is down, or the right password for an
+ * address not confirmed yet, would otherwise lock the person out for 30 minutes.
+ */
+async function signInRefusal(email: string, message: string) {
+  logSigninFailure(email, message);
+
+  if (message === 'Invalid login credentials') {
+    await incrementFailedAttempts(email);
+    return {
+      error:
+        'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
+    };
+  }
+  if (message === 'Email not confirmed') {
+    return {
+      error:
+        'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
+      emailNotConfirmed: true,
+    };
+  }
+  return { error: UNEXPECTED_ERROR };
 }
 
 export async function signIn(email: string, password: string) {
@@ -62,9 +90,8 @@ export async function signIn(email: string, password: string) {
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'login');
   if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'signIn' });
-    logSigninRateLimited(email);
-    return rateLimitError('login', rateLimit.retryAfter!);
+    if (!rateLimit.isUnchecked) logSigninRateLimited(email);
+    return rateLimitError('login', rateLimit);
   }
 
   // Account lockout check
@@ -84,25 +111,7 @@ export async function signIn(email: string, password: string) {
     password,
   });
 
-  if (error) {
-    await incrementFailedAttempts(email);
-    logSigninFailure(email, error.message);
-
-    if (error.message === 'Invalid login credentials') {
-      return {
-        error:
-          'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
-      };
-    }
-    if (error.message === 'Email not confirmed') {
-      return {
-        error:
-          'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
-        emailNotConfirmed: true,
-      };
-    }
-    return { error: UNEXPECTED_ERROR };
-  }
+  if (error) return signInRefusal(email, error.message);
 
   if (data.user) {
     await resetFailedAttempts(email);
@@ -139,10 +148,7 @@ export async function signUp(
 
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'signup');
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'signUp' });
-    return rateLimitError('sign-up', rateLimit.retryAfter!);
-  }
+  if (!rateLimit.allowed) return rateLimitError('sign-up', rateLimit);
 
   const refusal = await checkSignUpGate(input);
   if (refusal) return refusal;
@@ -186,17 +192,15 @@ export async function signUp(
 }
 
 export async function resendVerificationEmail(email: string) {
-  const identifier = await getClientIdentifier(email);
-  const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', { action: 'resendVerificationEmail' });
-    return rateLimitError('resend', rateLimit.retryAfter!);
-  }
-
+  // Shape first, as in signUp: only a real address is recorded as an attempt.
   const parsed = ForgotPasswordSchema.safeParse({ email });
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
   }
+
+  const identifier = await getClientIdentifier(email);
+  const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
+  if (!rateLimit.allowed) return rateLimitError('resend', rateLimit);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -214,21 +218,15 @@ export async function resendVerificationEmail(email: string) {
 }
 
 export async function resetPassword(email: string) {
-  const identifier = await getClientIdentifier(email);
-  const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
-
-  if (!rateLimit.allowed) {
-    log.warn('Rate limit exceeded', {
-      action: 'resetPassword',
-      retryAfter: rateLimit.retryAfter,
-    });
-    return rateLimitError('password reset', rateLimit.retryAfter!);
-  }
-
   const parsed = ForgotPasswordSchema.safeParse({ email });
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
   }
+
+  const identifier = await getClientIdentifier(email);
+  const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
+
+  if (!rateLimit.allowed) return rateLimitError('password reset', rateLimit);
 
   const supabase = await createClient();
   const headersList = await headers();

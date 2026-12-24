@@ -24,6 +24,7 @@ const EXACT: Record<string, string> = {
     'errorInvalidCredentials',
   'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.':
     'errorEmailNotConfirmed',
+  'Something went wrong. Try again in a moment.': 'errorTryAgain',
   'An unexpected error occurred': 'errorUnexpected',
 };
 
