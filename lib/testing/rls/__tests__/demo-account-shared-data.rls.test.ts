@@ -6,7 +6,8 @@
  * database. Pinned here, with the anon key and real sessions:
  *  - a demo teacher cannot add, change or delete a shared song or skill, also
  *    not through the SECURITY DEFINER delete function;
- *  - a demo teacher rates a demo student, but not a real one;
+ *  - a demo teacher rates a demo student, but not a real one, and reads only
+ *    the demo cohort's people;
  *  - an ordinary teacher keeps their song writes, and no longer changes the
  *    skills catalogue; an admin does.
  *
@@ -92,6 +93,11 @@ describeIfRls('demo accounts and the shared data', () => {
     if (real.error) throw new Error(`real student: ${real.error.message}`);
     skillIds.push(await seedRow('skills', { name: `RLS skill ${tag}`, category: 'technique' }));
     songIds.push(await seedRow('songs', { title: `RLS song ${tag}`, author: 'RLS' }));
+    for (const student of [fx.studentA1, fx.studentB1]) {
+      const own = { student_id: student.id, song_id: songIds[0] };
+      await seedRow('student_repertoire', own);
+      await seedRow('practice_sessions', { ...own, duration_minutes: 10 });
+    }
   }, 60_000);
 
   afterAll(async () => {
@@ -174,6 +180,37 @@ describeIfRls('demo accounts and the shared data', () => {
       .select('id')
       .eq('student_id', fx.studentA1.id);
     expect(data).toEqual([]);
+  });
+
+  it('a demo teacher finds only the demo cohort among people', async () => {
+    const { data: me } = await demo.auth.getUser();
+    const { data, error } = await demo.from('profiles').select('id, user_id, is_development');
+    expect(error).toBeNull();
+    const ids = data!.map((p) => p.id);
+    expect(ids).toContain(fx.studentB1.id);
+    expect(ids).not.toContain(fx.studentA1.id);
+    expect(data!.filter((p) => !p.is_development && p.user_id !== me.user?.id)).toEqual([]);
+  });
+
+  it.each(['student_repertoire', 'practice_sessions'])(
+    'a demo teacher reads %s of a demo student only',
+    async (table) => {
+      const both = [fx.studentA1.id, fx.studentB1.id];
+      const { data } = await demo.from(table).select('student_id').in('student_id', both);
+      expect(data).toEqual([{ student_id: fx.studentB1.id }]);
+    }
+  );
+
+  it('an ordinary teacher still reads their own student', async () => {
+    const profile = await fx.teacherA.client
+      .from('profiles')
+      .select('id')
+      .eq('id', fx.studentA1.id);
+    const repertoire = await fx.teacherA.client
+      .from('student_repertoire')
+      .select('student_id')
+      .eq('student_id', fx.studentA1.id);
+    expect([profile.data?.length, repertoire.data?.length]).toEqual([1, 1]);
   });
 
   it('an ordinary teacher still edits a shared song and rates their student', async () => {

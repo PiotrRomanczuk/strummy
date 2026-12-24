@@ -18,11 +18,35 @@
 --    A trigger, not a policy, because it also holds inside SECURITY DEFINER
 --    functions (soft_delete_song_with_cascade). The service role and direct
 --    database sessions have no auth.uid() and are not affected.
--- 2. skills: restrictive policies, so that the existing "Admins and teachers
+-- 2. demo_people_only: restrictive policies, for reading and writing. A demo
+--    account works with the demo cohort's people only, whatever its role lets
+--    an ordinary teacher do.
+-- 3. skills: restrictive policies, so that the existing "Admins and teachers
 --    can manage skills" no longer lets a teacher change the common catalogue.
 --    Deleting a skill cascades to every student's assessment of it.
 --
--- Additive: one function, triggers and restrictive policies. Safe to re-run.
+-- Additive: two functions, triggers and restrictive policies. Safe to re-run.
+
+create or replace function public.is_demo_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $$
+  select exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and lower(u.email::text) like '%@strummy.app'
+  ) and not public.is_admin();
+$$;
+
+-- A policy runs it as the caller, so signed-in users need it. It answers only
+-- about the caller.
+revoke all on function public.is_demo_account() from public, anon;
+grant execute on function public.is_demo_account() to authenticated, service_role;
+
+comment on function public.is_demo_account() is
+  'Whether the caller is a public demo account (*@strummy.app, not an admin). See migration 20261224160000.';
 
 create or replace function public.demo_account_shared_data_guard()
 returns trigger
@@ -31,15 +55,9 @@ security definer
 set search_path = pg_catalog, public, pg_temp
 as $$
 declare
-  v_uid uuid := auth.uid();
   v_allowed boolean := false;
 begin
-  if v_uid is not null
-     and exists (
-       select 1 from auth.users u
-       where u.id = v_uid and lower(u.email::text) like '%@strummy.app'
-     )
-     and not public.is_admin() then
+  if public.is_demo_account() then
     if tg_nargs = 1 then
       v_allowed :=
         (tg_op = 'INSERT' or public.is_demo_profile((to_jsonb(old) ->> tg_argv[0])::uuid))
@@ -85,6 +103,43 @@ begin
     execute format(
       'create trigger trg_demo_account_guard before insert or update or delete on public.%I '
       'for each row execute function public.demo_account_shared_data_guard(''student_id'')', t);
+  end loop;
+end $$;
+
+drop policy if exists demo_people_only on public.profiles;
+create policy demo_people_only on public.profiles
+  as restrictive for all to authenticated
+  using (
+    not (select public.is_demo_account())
+    or coalesce(is_development, false)
+    or user_id = (select auth.uid())
+  )
+  with check (
+    not (select public.is_demo_account())
+    or coalesce(is_development, false)
+    or user_id = (select auth.uid())
+  );
+
+do $$
+declare
+  r record;
+begin
+  for r in
+    select * from (values
+      ('billing_customers', 'profile_id'), ('teacher_settings', 'profile_id'),
+      ('user_preferences', 'profile_id'), ('chord_quiz_attempts', 'student_id'),
+      ('chord_srs', 'student_id'), ('practice_sessions', 'student_id'),
+      ('song_requests', 'student_id'), ('song_status_history', 'student_id'),
+      ('student_feature_access', 'student_id'), ('student_repertoire', 'student_id'),
+      ('student_skills', 'student_id')
+    ) as v(tbl, col)
+  loop
+    execute format('drop policy if exists demo_people_only on public.%I', r.tbl);
+    execute format(
+      'create policy demo_people_only on public.%1$I as restrictive for all to authenticated '
+      'using (not (select public.is_demo_account()) or public.is_demo_profile(%2$I)) '
+      'with check (not (select public.is_demo_account()) or public.is_demo_profile(%2$I))',
+      r.tbl, r.col);
   end loop;
 end $$;
 
