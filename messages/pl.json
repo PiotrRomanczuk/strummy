@@ -1423,6 +1423,7 @@
     "inviteTeacherSendButton": "Wyślij zaproszenie",
     "inviteTeacherSentLabel": "Nauczyciel zaproszony",
     "inviteTeacherErrorFallback": "Nie udało się wysłać zaproszenia",
+    "inviteErrorDeactivated": "To konto jest dezaktywowane. Najpierw je aktywuj.",
     "inviteShadowOpenButton": "Zaproś do Strummy",
     "inviteShadowEmailPlaceholder": "uczen@email.com",
     "inviteShadowSendButton": "Wyślij",
