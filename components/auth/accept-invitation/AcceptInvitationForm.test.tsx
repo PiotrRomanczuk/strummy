@@ -324,13 +324,18 @@ describe('AcceptInvitationForm', () => {
     };
 
     it('replaces a raw GoTrue message with one sentence and keeps the form usable', async () => {
-      await submitWith('New password should be different from the old password.');
+      await submitWith('Password update requires reauthentication.');
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Could not set the password. Please try again.'
       );
-      expect(screen.queryByText(/should be different/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/reauthentication/i)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /set password/i })).toBeEnabled();
       expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('says why a password was refused when trying it again cannot work', async () => {
+      await submitWith('Password cannot be longer than 72 characters');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Use at most 72 characters');
     });
 
     it('translates a known auth message instead of the generic one', async () => {

@@ -233,6 +233,24 @@ describe('ResetPasswordForm', () => {
       });
     });
 
+    // "Could not save the password. Try again." sent people round in circles:
+    // the same password is refused every time.
+    it.each([
+      ['New password should be different from the old password.', /that is your current password/i],
+      ['Password cannot be longer than 72 characters', /the password is too long/i],
+    ])('says why the auth server refused: %s', async (serverMessage, shown) => {
+      mockUpdateUser.mockResolvedValue({ data: null, error: { message: serverMessage } });
+
+      await renderForm();
+      for (const label of [/^new password$/i, /confirm password/i]) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value: 'newpassword123' } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(shown);
+      expect(screen.queryByText(/could not save the password/i)).not.toBeInTheDocument();
+    });
+
     it('should disable submit button while submitting', async () => {
       mockUpdateUser.mockImplementation(
         () =>

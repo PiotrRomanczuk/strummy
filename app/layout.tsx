@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
+import { unstable_rethrow } from 'next/navigation';
 
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthHashErrorBanner } from '@/components/auth/AuthHashErrorBanner';
@@ -12,7 +13,7 @@ import { PostHogIdentify } from '@/components/providers/PostHogIdentify';
 
 import './globals.css';
 import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { getUserWithRolesSSR, SIGNED_OUT } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('Layout');
@@ -47,6 +48,22 @@ export const viewport = {
   viewportFit: 'cover' as const,
 };
 
+/**
+ * Who is signed in, for the chrome around the page and for analytics. A profile
+ * that cannot be read must not fail here, above every error boundary: the page
+ * reads it again and fails where `error.tsx` can say so, and /sign-in can still
+ * explain why the dashboard was refused.
+ */
+async function whoIsSignedIn(): ReturnType<typeof getUserWithRolesSSR> {
+  try {
+    return await getUserWithRolesSSR();
+  } catch (error) {
+    unstable_rethrow(error);
+    log.error('Could not read the signed-in profile; the page renders without the shell', error);
+    return SIGNED_OUT;
+  }
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -54,8 +71,7 @@ export default async function RootLayout({
 }>) {
   log.debug('RootLayout rendering');
   const locale = await getLocale();
-  const { user, profileId, isAdmin, isTeacher, isStudent, isDevelopment } =
-    await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isStudent, isDevelopment } = await whoIsSignedIn();
   log.debug('User roles', {
     userId: user?.id,
     isAdmin,

@@ -140,6 +140,11 @@ describe('Auth Actions', () => {
       expect(checkAuthRateLimit).toHaveBeenCalledWith(expect.stringContaining(email), 'login');
     });
 
+    it('counts an address the same however it was typed', async () => {
+      await signIn('Test@Example.COM', password);
+      expect(checkAuthRateLimit).toHaveBeenCalledWith('test@example.com:192.168.1.1', 'login');
+    });
+
     it('should block when rate limited', async () => {
       (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce({
         allowed: false,
@@ -179,6 +184,35 @@ describe('Auth Actions', () => {
 
       await signIn(email, password);
       expect(incrementFailedAttempts).toHaveBeenCalledWith(email);
+    });
+
+    // An outage or an unconfirmed address used to count as a failed attempt:
+    // five tries and the person with the right password was locked out.
+    it.each([
+      ['the right password for an address not confirmed yet', 'Email not confirmed'],
+      ['an auth server that does not answer', 'fetch failed'],
+      ['the auth server refusing for a while', 'Request rate limit reached'],
+      ['a deactivated account', 'User is banned'],
+    ])('does not count %s towards the account lock', async (_label, message) => {
+      mockSignInWithPassword.mockResolvedValue({ data: { user: null }, error: { message } });
+
+      const result = await signIn(email, password);
+
+      expect(result.error).toBeTruthy();
+      expect(incrementFailedAttempts).not.toHaveBeenCalled();
+      expect(resetFailedAttempts).not.toHaveBeenCalled();
+    });
+
+    it('asks to confirm the address first, and marks the answer so the form can offer to resend', async () => {
+      mockSignInWithPassword.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'Email not confirmed' },
+      });
+
+      expect(await signIn(email, password)).toEqual({
+        error: expect.stringContaining('Please confirm your email before signing in'),
+        emailNotConfirmed: true,
+      });
     });
 
     it('should reset failed attempts on success', async () => {
@@ -379,6 +413,20 @@ describe('Auth Actions', () => {
     });
   });
 
+  it.each([
+    ['signIn', () => signIn('ola@example.com', 'Password123!')],
+    ['resendVerificationEmail', () => resendVerificationEmail('ola@example.com')],
+    ['resetPassword', () => resetPassword('ola@example.com')],
+  ])('%s says "try again", not "too many", when the limit was not checked', async (_name, ask) => {
+    const unchecked = { allowed: false, remaining: 0, resetTime: 0, retryAfter: 60 };
+    (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce({ ...unchecked, isUnchecked: true });
+
+    expect(await ask()).toMatchObject({
+      error: 'Something went wrong. Try again in a moment.',
+      rateLimited: false,
+    });
+  });
+
   describe('logs carry no e-mail address', () => {
     it('rate-limit and provider-failure logs never print the address', async () => {
       const printed: unknown[] = [];
@@ -445,6 +493,7 @@ describe('Auth Actions', () => {
       const result = await resendVerificationEmail('not-an-email');
       expect(result.error).toBe('Valid email required');
       expect(mockResend).not.toHaveBeenCalled();
+      expect(checkAuthRateLimit).not.toHaveBeenCalled();
     });
   });
 
@@ -506,6 +555,7 @@ describe('Auth Actions', () => {
       const result = await resetPassword('not-an-email');
       expect(result.error).toBe('Valid email required');
       expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+      expect(checkAuthRateLimit).not.toHaveBeenCalled();
     });
   });
 });
