@@ -48,14 +48,11 @@ async function getClientIdentifier(email: string): Promise<string> {
 }
 
 function rateLimitError(operation: string, { retryAfter = 60, isUnchecked }: RateLimitResult) {
-  if (isUnchecked) return { error: TRY_AGAIN }; // the limiter logged why
-  log.warn('Rate limit exceeded', { operation, retryAfter });
+  // Unchecked: the limiter logged why.
+  if (!isUnchecked) log.warn('Rate limit exceeded', { operation, retryAfter });
   const minutes = Math.ceil(retryAfter / 60);
-  return {
-    error: `Too many ${operation} attempts. Please try again in ${minutes} minute${minutes !== 1 ? 's' : ''}.`,
-    rateLimited: true,
-    retryAfter,
-  };
+  const tooMany = `Too many ${operation} attempts. Please try again in ${minutes} minute${minutes !== 1 ? 's' : ''}.`;
+  return { error: isUnchecked ? TRY_AGAIN : tooMany, rateLimited: !isUnchecked, retryAfter };
 }
 
 /**

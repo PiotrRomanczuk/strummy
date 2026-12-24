@@ -412,7 +412,10 @@ describe('Auth Actions', () => {
     const unchecked = { allowed: false, remaining: 0, resetTime: 0, retryAfter: 60 };
     (checkAuthRateLimit as jest.Mock).mockResolvedValueOnce({ ...unchecked, isUnchecked: true });
 
-    expect(await ask()).toEqual({ error: 'Something went wrong. Try again in a moment.' });
+    expect(await ask()).toMatchObject({
+      error: 'Something went wrong. Try again in a moment.',
+      rateLimited: false,
+    });
   });
 
   describe('logs carry no e-mail address', () => {
