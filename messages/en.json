@@ -415,6 +415,8 @@
     "historyCreated": "Created",
     "historyStatusChanged": "Status changed to {to}",
     "historyStatusFromTo": "Status: {from} → {to}",
+    "historyMoved": "Time: {from} → {to}",
+    "historyUpdated": "Details changed",
     "summaryErrorGeneric": "Something went wrong. Please try again.",
     "summaryErrorNotFound": "This lesson was not found.",
     "summaryErrorForbidden": "You do not have access to this lesson.",
