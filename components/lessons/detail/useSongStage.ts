@@ -5,8 +5,12 @@ import { useState, useTransition } from 'react';
 import { updateLessonSongStatus } from '@/app/dashboard/lessons/actions';
 import { STAGES, type StageKey } from '@/components/songs/SongPrimitives';
 
-const isStageKey = (value: string | null): value is StageKey =>
-  value != null && STAGES.some((stage) => stage.key === value);
+/**
+ * The stage as the five steps show it. `slow_tempo` exists only on a lesson song;
+ * it counts as "started", as in the repertoire.
+ */
+export const toStage = (value: string | null): StageKey | null =>
+  value === 'slow_tempo' ? 'started' : (STAGES.find((stage) => stage.key === value)?.key ?? null);
 
 /** The action throws on failure; tolerate one that returns `{ error }` too. */
 const isFailure = (result: unknown): boolean =>
@@ -17,10 +21,16 @@ const isFailure = (result: unknown): boolean =>
  * stage when the save fails and exposes `hasError` so the UI can say so.
  */
 export const useSongStage = (lessonId: string, songId: string, initialStatus: string | null) => {
-  const [status, setStatus] = useState<StageKey | null>(
-    isStageKey(initialStatus) ? initialStatus : null
-  );
+  const [status, setStatus] = useState<StageKey | null>(toStage(initialStatus));
   const [hasError, setHasError] = useState(false);
+  // The stage can change elsewhere: the phone and the desktop layout are both on the
+  // page, and an approved lesson draft writes stages. Take it when the page brings it.
+  const [pageStatus, setPageStatus] = useState(initialStatus);
+  if (initialStatus !== pageStatus) {
+    setPageStatus(initialStatus);
+    setStatus(toStage(initialStatus));
+    setHasError(false);
+  }
   const [isPending, startTransition] = useTransition();
 
   const commit = (key: StageKey) => {
