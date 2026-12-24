@@ -2467,6 +2467,7 @@
     "createFormEditNotice": "W edycji nie zmienia się ucznia ani szablonu. Sekcja „Dodatki” jest rozwinięta, gdy zawiera treść.",
     "createFormSaveErrorTitle": "Nie udało się zapisać zadania.",
     "createFormSaveErrorKept": "Twoje zmiany zostały w formularzu. Spróbuj ponownie.",
+    "createFormPartlySent": "{count, plural, one {# uczeń już je dostał i nie jest już zaznaczony.} few {# uczniów już je dostało i nie są już zaznaczeni.} many {# uczniów już je dostało i nie są już zaznaczeni.} other {# ucznia już je dostało i nie są już zaznaczeni.}}",
     "listSummaryOpen": "otwartych",
     "listSummaryOverdue": "po terminie",
     "listSummaryCompleted": "ukończonych",

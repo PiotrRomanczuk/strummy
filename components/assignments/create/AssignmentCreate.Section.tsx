@@ -11,6 +11,8 @@ type Props = {
   /** Rows start open; the optional extras can start folded. */
   defaultOpen?: boolean;
   isCollapsible?: boolean;
+  /** A field inside has an error: the section unfolds and stays open until it is fixed. */
+  hasError?: boolean;
   children: ReactNode;
 };
 
@@ -23,10 +25,12 @@ export const AssignmentCreateSection = ({
   title,
   defaultOpen = true,
   isCollapsible = false,
+  hasError = false,
   children,
 }: Props) => {
   const t = useTranslations('Assignments');
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  if (hasError && !isOpen) setIsOpen(true);
   const bodyId = `section-${numeral.replace(/\W+/g, '').toLowerCase()}`;
 
   return (
