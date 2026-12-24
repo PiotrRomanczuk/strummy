@@ -1585,6 +1585,7 @@
     "fieldsContactStudentPhonePlaceholder": "np. 600 100 200",
     "fieldsContactParentEmailPlaceholder": "np. anna@example.com",
     "fieldsBillingRatePlaceholder": "np. 120",
+    "fieldsBillingRateInvalid": "Podaj kwotę, np. 120 albo 120,50.",
     "previewHeading": "Podgląd",
     "previewAccountLabel": "Konto",
     "previewAccountValue": "bez konta, do zaproszenia",
