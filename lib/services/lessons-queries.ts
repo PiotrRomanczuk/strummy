@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { fetchAllRows } from '@/lib/services/fetch-all-rows';
+import { LessonStatusEnum, type LessonStatus } from '@/schemas/LessonSchema';
 
 export type LessonRow = {
   id: string;
@@ -201,10 +201,13 @@ export async function getRecentLessons(
     .from('lessons')
     .select(LESSON_SELECT)
     .is('deleted_at', null)
-    .order(order.column, { ascending: order.ascending })
-    // Non-date sorts need a stable tiebreak, otherwise rows sharing a title or
-    // status can reshuffle between pages and a lesson appears twice or not at all.
-    .order('scheduled_at', { ascending: false });
+    // Untitled lessons come last in both directions.
+    .order(order.column, { ascending: order.ascending, nullsFirst: false })
+    // Rows that share every sort value can reshuffle between pages: one lesson then
+    // appears twice and another not at all. The date alone does not settle it (two
+    // students at the same hour), the id does.
+    .order('scheduled_at', { ascending: false })
+    .order('id');
 
   const ownerColumn = scopeColumn(viewer);
   if (ownerColumn) query = query.eq(ownerColumn, userId);
@@ -285,6 +288,10 @@ export type LessonsBreakdown = {
  * while the count is not. Deriving this from the returned page (see
  * `summariseLessons`) reports 0 for every inactive chip and understates the
  * total once the cap is hit.
+ *
+ * The database counts, one query per status. Counting fetched rows stopped at 1000,
+ * the most one request returns: a longer history showed a total of 1000 and its
+ * last pages could not be reached.
  */
 export async function getLessonsBreakdown(
   userId: string,
@@ -294,33 +301,38 @@ export async function getLessonsBreakdown(
   const supabase = await createClient();
   const ownerColumn = scopeColumn(viewer);
 
-  const page = (from: number, to: number) => {
-    let query = supabase.from('lessons').select('status').is('deleted_at', null);
+  const countOf = (status: LessonStatus) => {
+    let query = supabase
+      .from('lessons')
+      .select('id', { count: 'exact', head: true })
+      .is('deleted_at', null)
+      .eq('status', status);
     if (ownerColumn) query = query.eq(ownerColumn, userId);
     if (filters.year !== undefined) {
       const start = `${filters.year}-01-01T00:00:00.000Z`;
       const end = `${filters.year + 1}-01-01T00:00:00.000Z`;
       query = query.gte('scheduled_at', start).lt('scheduled_at', end);
     }
-    return query.order('id').range(from, to);
+    return query;
   };
 
-  let rows: { status: string | null }[];
-  try {
-    rows = await fetchAllRows(page, 'lessons breakdown');
-  } catch (error) {
-    const { message, code } = ((error as Error).cause ?? error) as Error & { code?: string };
-    logger.warn('[lessons-queries] breakdown error', { error: message, code });
-    return { total: 0, byStatus: {} };
-  }
-
   const byStatus: Record<string, number> = {};
-  for (const row of rows) {
-    const key = (row.status ?? '').toLowerCase();
-    if (!key) continue;
-    byStatus[key] = (byStatus[key] ?? 0) + 1;
+  let total = 0;
+  const statuses = LessonStatusEnum.options;
+  const answers = await Promise.all(statuses.map(countOf));
+  for (const [i, { count, error }] of answers.entries()) {
+    if (error) {
+      logger.warn('[lessons-queries] breakdown error', {
+        error: error.message,
+        code: error.code,
+      });
+      return { total: 0, byStatus: {} };
+    }
+    if (!count) continue;
+    byStatus[statuses[i].toLowerCase()] = count;
+    total += count;
   }
-  return { total: rows.length, byStatus };
+  return { total, byStatus };
 }
 
 export const summariseLessons = (lessons: LessonRow[]): LessonsBreakdown => {
