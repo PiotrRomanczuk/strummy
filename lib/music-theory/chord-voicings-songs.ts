@@ -57,7 +57,7 @@ const BARRE_VOICINGS: ChordVoicing[] = [
   voicing('F7-barre', 'F7', ['F', 'dominant7'], ['131211', '131211'], lowBarre(1)),
   voicing('Fsharp7-barre', 'F#7', ['F#', 'dominant7'], ['242322', '131211'], lowBarre(2)),
   voicing('Bb7-barre', 'Bb7', ['A#', 'dominant7'], ['x13131', 'x13141'], fifthBarre(1)),
-  voicing('Bm7-barre', 'Bm7', ['B', 'minor7'], ['x24232', 'x13141'], fifthBarre(2)),
+  voicing('Bm7-barre', 'Bm7', ['B', 'minor7'], ['x24232', 'x13121'], fifthBarre(2)),
   voicing('Fsharpm7-barre', 'F#m7', ['F#', 'minor7'], ['242222', '131111'], lowBarre(2)),
 ];
 

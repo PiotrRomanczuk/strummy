@@ -106,7 +106,7 @@ Lines exclude blanks and comments; tests are exempt. `eslint.config.mjs` holds t
 | `StudentProduction`  | `uwh` (+ tunnel)      | **54321** | 54322    | read-only unless explicitly asked; never unproven changes                                                    |
 | `StrummyLocal`       | the Mac (`localhost`) | 54321     | 54322    | optional local stack (`supabase/config.toml`); `npm run setup:db` and `npm run seed` reset it                |
 
-Apply on dev: `docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres < <file>` (on `uwh`). The RLS harness refuses to run against prod. Remote sessions without LAN access push the branch and let the self-hosted runner (`e2e.yml`) do DB work.
+Apply on dev: `docker exec -i supabase_db_StrummyDevelopment psql -U postgres -d postgres < <file>` (on `uwh`). The RLS harness refuses to run against prod. Remote sessions without LAN access start their own throwaway stack: `npm run setup:cloud`.
 
 ## 6. Testing rules
 

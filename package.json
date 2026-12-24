@@ -31,6 +31,7 @@
     "new-feature": "./scripts/development/new-feature.sh",
     "setup": "./scripts/setup/setup-env.sh",
     "setup:db": "./scripts/setup/setup-db.sh",
+    "setup:cloud": "bash scripts/setup/cloud-stack.sh",
     "quality": "./scripts/ci/quality-check.sh",
     "check:duplication": "node scripts/ci/check-duplication.mjs",
     "check:workflow-runners": "node scripts/ci/check-workflow-runners.mjs",

@@ -125,6 +125,25 @@ describe('CreateStudentForm', () => {
     expect(body.lessonRate).toBe(80);
   });
 
+  it('stops at a rate that is not an amount, then sends one typed with a comma', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-4' }) });
+    renderWithIntl(<CreateStudentForm />);
+    const rate = screen.getByTestId('lesson-rate-input');
+
+    fillName('Sam Lee');
+    fireEvent.change(rate, { target: { value: '80 an hour' } });
+    fireEvent.click(screen.getByTestId('create-student-submit'));
+    expect(screen.getByText('Enter an amount, e.g. 120 or 120.50.')).toBeInTheDocument();
+    expect(rate).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(rate, { target: { value: '80,50' } });
+    expect(rate).toHaveAttribute('aria-invalid', 'false');
+    fireEvent.click(screen.getByTestId('create-student-submit'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).lessonRate).toBe(80.5);
+  });
+
   it('sends the selected level in the payload', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-3' }) });
     renderWithIntl(<CreateStudentForm />);

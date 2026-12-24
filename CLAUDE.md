@@ -39,6 +39,7 @@ npm run db:types:check   # Fail if the committed types are stale (same access; e
 # The next two work on the Mac-local stack only and WIPE it; dev data: scripts/database/seeding/dev/
 npm run setup:db         # Mac only: start + reset the local Supabase stack (refuses on uwh)
 npm run seed             # Mac only: seed that local stack (refuses on uwh)
+npm run setup:cloud      # Cloud session only: own throwaway stack + .env.local
 
 # Core flows (the definition of basic full functionality — tests/flows/README.md)
 npm run test:flows               # all flows, Desktop Chrome, dev stack
@@ -157,12 +158,12 @@ run them before walking away. Templates live in
 `public/email/` (served by the app), not behind `content_path` in `config.toml`.
 Verify a real send, not just the container env — see runbook section 3.
 
-**Remote sessions** (Claude Code on the web) cannot reach the LAN. The dev
-stack CAN be exposed to them via a dev-named Cloudflare tunnel + environment
-config (network allowlist + `RLS_TEST_*` env vars) — full runbook:
-`docs/remote-dev-db-access.md`. Probe `$RLS_TEST_SUPABASE_URL` before assuming
-either way; without the tunnel, DB-touching work goes through the self-hosted
-runner (push a branch, let `e2e.yml` run it).
+**Remote sessions** (Claude Code on the web) cannot reach the LAN and do not
+need to: `npm run setup:cloud` starts a throwaway Supabase stack on the
+session's own VM (migrations + seed, about 70 s) and writes `.env.local` for
+it. The app and `test:rls` then run as usual, `test:flows` against a build;
+after switching a branch or adding a migration run
+`npm run setup:cloud -- fresh`. Setup and limits: `docs/remote-dev-db-access.md`.
 
 ## Agents
 

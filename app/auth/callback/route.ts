@@ -72,6 +72,20 @@ async function clearPendingForProviderSignIn(supabase: SupabaseClient, user: Use
     log.warn('Could not clear password_pending after a provider sign-in', { userId: user.id });
 }
 
+/**
+ * Where a link that gives no session leads. A reset link works once, but
+ * whoever opened it and left the form is still signed in by it, so opening the
+ * mail again brings them back to the form. Only a session made by a reset link
+ * counts: on a shared computer the person signed in may be somebody else.
+ */
+async function deadLinkTarget(supabase: SupabaseClient, origin: string): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  if (!isRecoverySession(data?.session?.access_token)) return `${origin}/auth/auth-code-error`;
+  // A fragment of our own: without one the browser carries over the auth
+  // server's `#error=…`, which the form reads as "this link has expired".
+  return `${origin}${RESET_PASSWORD_PATH}#again`;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
@@ -79,13 +93,13 @@ export async function GET(request: Request) {
   // same-origin path: a raw value like `@host` or `//host` would leave the site.
   const requestedNext = postLoginPath(searchParams.get('next'), CALLBACK_EXTRA_PATHS);
 
-  if (!code) return NextResponse.redirect(`${origin}/auth/auth-code-error`);
-
   const supabase = await createClient();
+  if (!code) return NextResponse.redirect(await deadLinkTarget(supabase, origin));
+
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     log.warn('Code exchange failed', { status: error.status, code: error.code });
-    return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+    return NextResponse.redirect(await deadLinkTarget(supabase, origin));
   }
 
   // A session from a reset link goes to the new-password form. GoTrue rejects
