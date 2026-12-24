@@ -23,7 +23,9 @@ const mockIdsByDifficulty = jest.fn();
 jest.mock('@/lib/services/song-difficulty-queries', () => ({
   getSongIdsByDifficulty: (...args: unknown[]) => mockIdsByDifficulty(...args),
 }));
+// The filters stay real: the counts must narrow by the same rules as the list.
 jest.mock('@/app/api/song/handlers', () => ({
+  applySongFilters: jest.requireActual('@/app/api/song/handlers').applySongFilters,
   getSongsHandler: (...args: unknown[]) => mockGetSongsHandler(...args),
 }));
 
@@ -33,6 +35,7 @@ type BreakdownQuery = {
   eq: (field: string, value: string) => BreakdownQuery;
   or: (filter: string) => BreakdownQuery;
   in: (field: string, values: string[]) => BreakdownQuery;
+  order: (field: string) => BreakdownQuery;
   range: (from: number, to: number) => BreakdownQuery;
   then: (resolve: (result: BreakdownResult) => void) => void;
 };
@@ -57,6 +60,7 @@ function mockMakeBreakdownQuery(): BreakdownQuery {
       mockBreakdownIn(field, values);
       return query;
     },
+    order: () => query,
     // Fixtures are small, so every test's single mocked page is already
     // shorter than fetchAllRows' page size — the loop stops after page one.
     range: (from, to) => {
@@ -257,11 +261,12 @@ describe('getSongsForList', () => {
     );
 
     expect(mockBreakdownEq).toHaveBeenCalledWith('key', 'Am');
-    expect(mockBreakdownEq).toHaveBeenCalledWith('author', 'Oasis');
-    // Level counts and genre counts: the same title search in each.
-    expect(mockBreakdownOr.mock.calls).toEqual([
-      ['title.imatch."***=wonder"'],
-      ['title.imatch."***=wonder"'],
+    // Level counts and genre counts: the same author and title search in each.
+    expect(mockBreakdownOr.mock.calls.flat().sort()).toEqual([
+      'author.imatch."***=Oasis"',
+      'author.imatch."***=Oasis"',
+      'title.imatch."***=wonder"',
+      'title.imatch."***=wonder"',
     ]);
     expect(mockGetSongsHandler).toHaveBeenCalledWith(
       expect.anything(),
@@ -274,6 +279,57 @@ describe('getSongsForList', () => {
         search: 'wonder',
       })
     );
+  });
+
+  it('counts levels within the open genre, and genres within the chosen level', async () => {
+    await getSongsForList(user, teacherRoles, {
+      ...baseFilters,
+      level: 'beginner',
+      category: 'Rock',
+    });
+
+    expect(mockBreakdownEq.mock.calls).toEqual([
+      ['category', 'Rock'],
+      ['level', 'beginner'],
+    ]);
+  });
+
+  describe('a page past the end', () => {
+    const lastPage = [{ id: 'song-51' }];
+    const levels = Array.from({ length: 51 }, (_, i) => ({ level: i ? 'beginner' : 'advanced' }));
+    const askedPages = () => mockGetSongsHandler.mock.calls.map(([, , , params]) => params.page);
+
+    beforeEach(() => mockBreakdownResult.mockReturnValue({ data: levels, error: null }));
+
+    it.each([
+      ['an error', { error: 'Requested range not satisfiable', status: 500 }],
+      ['no songs', { songs: [], count: 51 }],
+    ])('shows the last page when the database answers with %s', async (_what, answer) => {
+      mockGetSongsHandler.mockResolvedValueOnce(answer);
+      mockGetSongsHandler.mockResolvedValueOnce({ songs: lastPage, count: 51 });
+
+      const result = await getSongsForList(user, teacherRoles, { ...baseFilters, page: 9 });
+
+      expect(askedPages()).toEqual([9, 2]);
+      expect(result).toMatchObject({ songs: lastPage, page: 2, totalPages: 2, total: 51 });
+    });
+
+    it('counts only the chosen level when it looks for the last page', async () => {
+      mockGetSongsHandler.mockResolvedValueOnce({ songs: [], count: 50 });
+
+      await getSongsForList(user, teacherRoles, { ...baseFilters, level: 'beginner', page: 2 });
+
+      expect(askedPages()).toEqual([2, 1]);
+    });
+
+    it('still throws when the page exists and the query failed', async () => {
+      mockGetSongsHandler.mockResolvedValue({ error: 'canceling statement', status: 500 });
+
+      await expect(
+        getSongsForList(user, teacherRoles, { ...baseFilters, page: 2 })
+      ).rejects.toThrow('songs list query failed: canceling statement');
+      expect(askedPages()).toEqual([2]);
+    });
   });
 
   it('treats whitespace-only search as no search', async () => {
@@ -364,9 +420,11 @@ describe('category breakdown', () => {
       error: null,
     });
 
-    const { categories } = await getSongsForList(user, teacherRoles, baseFilters);
+    const result = await getSongsForList(user, teacherRoles, baseFilters);
 
-    expect(categories).toEqual([{ category: 'Folk', count: 1 }]);
+    expect(result.categories).toEqual([{ category: 'Folk', count: 1 }]);
+    // They still count under "All".
+    expect(result.allCategoriesTotal).toBe(4);
   });
 
   it('trims surrounding whitespace so " Rock" and "Rock" are one tab', async () => {

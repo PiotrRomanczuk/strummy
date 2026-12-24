@@ -7,6 +7,7 @@ import { buildHref } from './songs-list.helpers';
 
 type Props = {
   categories: CategoryBreakdown;
+  /** Songs in every category, whichever tab is open. */
   total: number;
   filters: SongsListFilters;
 };
