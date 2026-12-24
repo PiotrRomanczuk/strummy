@@ -241,6 +241,16 @@ describe('TeacherDashboard', () => {
     );
   });
 
+  it('offers no "Reach out" for a student without an address', async () => {
+    await renderDashboard({
+      overdueAssignments: [{ ...OVERDUE_ASSIGNMENTS[0], studentEmail: null }],
+    });
+    const grid = within(heroGrid());
+
+    expect(grid.getByText('Noah Bell')).toBeInTheDocument();
+    expect(grid.queryByRole('link', { name: 'Reach out' })).not.toBeInTheDocument();
+  });
+
   it('adds practice gaps to Needs attention when practice is on', async () => {
     featuresMock.SHOW_PRACTICE_FEATURES = true;
     await renderDashboard();

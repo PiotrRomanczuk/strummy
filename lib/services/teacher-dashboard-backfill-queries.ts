@@ -1,4 +1,5 @@
 import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
+import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { practiceTier } from '@/lib/services/student-health.helpers';
@@ -56,7 +57,7 @@ export async function getAtRiskStudents(
 
   const { data, error } = await supabase
     .from('student_repertoire')
-    .select('student_id, last_practiced_at, profiles:student_id(full_name, email)')
+    .select('student_id, last_practiced_at, profiles:student_id(full_name, email, invite_email)')
     .in('student_id', studentIds)
     .order('last_practiced_at', { ascending: true, nullsFirst: true });
 
@@ -77,7 +78,7 @@ export async function getAtRiskStudents(
     if (!existing) {
       byStudent.set(sid, {
         name: (profile?.full_name as string) ?? null,
-        email: (profile?.email as string) ?? null,
+        email: profile ? shadowInviteAddress(profile) : null,
         latest,
       });
     } else if (latest && (!existing.latest || new Date(latest) > new Date(existing.latest))) {
@@ -168,7 +169,9 @@ export async function getOverdueAssignments(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('assignments')
-    .select('id, title, due_date, student:profiles!assignments_student_id_fkey(full_name, email)')
+    .select(
+      'id, title, due_date, student:profiles!assignments_student_id_fkey(full_name, email, invite_email)'
+    )
     .eq('teacher_id', teacherId)
     // 'overdue' should never be persisted (derived at read time), but legacy
     // rows exist with it — they are open work all the same.
@@ -191,7 +194,7 @@ export async function getOverdueAssignments(
       title: row.title as string,
       dueDate: (row.due_date as string) ?? null,
       studentName: (student?.full_name as string) ?? null,
-      studentEmail: (student?.email as string) ?? null,
+      studentEmail: student ? shadowInviteAddress(student) : null,
     };
   });
 }
