@@ -2609,6 +2609,7 @@
     "historyLimit": "ostatnie {count, plural, one {# sesja} few {# sesje} many {# sesji} other {# sesji}}",
     "onlyTodayHint": "Usunąć można tylko dzisiejszą sesję.",
     "generalTechnique": "Ogólna technika",
+    "unavailableSong": "Utwór niedostępny",
     "whenToday": "dziś, {time}",
     "whenDate": "{date}, {time}",
     "removedToast": "Sesja ćwiczeń usunięta",
@@ -2632,6 +2633,7 @@
     "durationError": "Podaj czas trwania od 1 do 480 minut",
     "bpmError": "Podaj tempo od 20 do 300 BPM",
     "saveError": "Nie udało się zapisać sesji. Spróbuj ponownie.",
+    "removeError": "Nie udało się usunąć sesji. Spróbuj ponownie.",
     "loggedToast": "Ćwiczenia zarejestrowane",
     "loadError": {
       "message": "Nie udało się wczytać historii.",

@@ -2609,6 +2609,7 @@
     "historyLimit": "last {count} sessions",
     "onlyTodayHint": "Only today's session can be removed.",
     "generalTechnique": "General technique",
+    "unavailableSong": "Song not available",
     "whenToday": "today, {time}",
     "whenDate": "{date}, {time}",
     "removedToast": "Practice session removed",
@@ -2632,6 +2633,7 @@
     "durationError": "Enter a duration between 1 and 480 minutes",
     "bpmError": "Enter a tempo between 20 and 300 BPM",
     "saveError": "Could not save the session. Please try again.",
+    "removeError": "Could not remove the session. Please try again.",
     "loggedToast": "Practice logged",
     "loadError": {
       "message": "Could not load the practice history.",

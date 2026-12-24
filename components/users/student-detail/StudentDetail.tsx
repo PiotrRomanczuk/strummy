@@ -104,7 +104,8 @@ export const StudentDetail = ({
       <StudentDetailBody
         repertoire={repertoire}
         lessons={lessons}
-        practiceHistory={practiceHistory}
+        // The chart shows two weeks; only the streak above needs the whole history.
+        practiceHistory={practiceHistory.slice(-14)}
         practiceSessions={practiceSessions}
         now={now.getTime()}
         nextLesson={nextLesson}
