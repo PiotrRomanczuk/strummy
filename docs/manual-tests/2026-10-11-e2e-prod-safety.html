@@ -55,7 +55,7 @@
 <h2>Edge cases worth knowing</h2>
 <ul>
   <li>The prod test student's role assignment is still broken (see <code>CLAUDE.local.md</code>), so student-POV tagged tests may fail on prod. That would be a real finding, not a config problem.</li>
-  <li><code>manual/kuba-onboarding</code> still builds its own prod client by design, but it is opt-in (<code>E2E_RUN_MANUAL</code>) and in <code>testIgnore</code> for deployed runs.</li>
+  <li><code>manual/student-history-onboarding</code> still builds its own prod client by design, but it is opt-in (<code>E2E_RUN_MANUAL</code>) and in <code>testIgnore</code> for deployed runs. <em>Since 2026-12-24 it runs on the dev stack only, through the shared <code>adminClient()</code>.</em></li>
 </ul>
 </body>
 </html>
