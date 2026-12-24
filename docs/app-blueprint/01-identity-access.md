@@ -42,7 +42,7 @@ shipped — this doc records the verified current state.
 | `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
 | `api_keys`              | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
 | `user_history`          | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
-| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Staff read only; written only through `profiles.notes` by staff or the service role.                            |
+| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Read by an admin and the student's teachers; written only through `profiles.notes`, see below.                  |
 
 Key `profiles` columns beyond the basics: role flags (`is_admin`/`is_teacher`/`is_student`,
 synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_active`
@@ -54,7 +54,10 @@ deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
 
 `profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
 moves any text written to it into `student_private_notes` (a blank value clears the
-note). Row-level security hands the whole profile row to the student, their parent
+note). It does so only for a row that is saved, and only for an admin, a teacher of the
+student (or one adding a new student) and the service role; others get 42501.
+
+Row-level security hands the whole profile row to the student, their parent
 (`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
 notes cannot live on it (#1096). Readers query `student_private_notes` directly.
 
