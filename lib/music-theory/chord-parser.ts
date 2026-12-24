@@ -2,6 +2,8 @@
  * Parse raw chord strings into structured representations.
  */
 
+import { chordFieldNames } from './chord-names';
+
 export interface ParsedChord {
   raw: string;
   root: string;
@@ -69,25 +71,12 @@ export function parseChord(raw: string): ParsedChord | null {
 }
 
 /**
- * Parse the `chords` column from the DB.
- * Handles CSV ("Em, G, D"), Postgres arrays ("{Em,G,D}"), and plain strings.
+ * Parse the `chords` column from the DB. Every chord comes back under its English name, whatever the teacher's
+ * spelling ("Em, G", "{G,e,b,C}", "Zwrotka: a d E x2"): see `chord-names.ts`.
  */
 export function parseChordsColumn(chords: unknown): ParsedChord[] {
   if (!chords || typeof chords !== 'string') return [];
-
-  let tokens: string[];
-  const str = chords.trim();
-
-  if (str.startsWith('{') && str.endsWith('}')) {
-    // Postgres array literal
-    tokens = str.slice(1, -1).split(',');
-  } else {
-    tokens = str.split(/[,\s]+/);
-  }
-
-  return tokens
-    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
-    .filter((t) => t.length > 0 && t.length <= 50 && /^[A-G]/.test(t))
+  return chordFieldNames(chords)
     .map(parseChord)
     .filter((p): p is ParsedChord => p !== null);
 }

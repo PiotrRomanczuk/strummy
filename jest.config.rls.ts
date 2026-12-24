@@ -63,6 +63,7 @@ const config: Config = {
     'app/actions/assignment-status.ts',
     'app/actions/billing-invoices.ts',
     'app/actions/assignment-templates.ts',
+    'app/actions/fretboard-presets.ts',
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
     'app/actions/chord-srs.ts',
@@ -119,6 +120,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // Saved fretboard views: save, list and delete, the failed calls included.
+    './app/actions/fretboard-presets.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     // Questions under a theory chapter: readers and in-app notices, through the real actions.
     './lib/services/theory-questions.ts': {

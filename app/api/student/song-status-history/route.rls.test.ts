@@ -11,7 +11,9 @@ import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  seedRow,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
@@ -29,12 +31,12 @@ describeIfRls('/api/student/song-status-history — whose history', () => {
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     song = await fx.seedSong('status-history');
-    // The service role stands in for the trigger on student_repertoire.
-    const { error } = await fx.service.from('song_status_history').insert([
-      { student_id: fx.studentA1.id, song_id: song, new_status: 'started' },
-      { student_id: fx.studentB1.id, song_id: song, new_status: 'started' },
-    ]);
-    if (error) throw new Error(`seed history failed: ${error.message}`);
+    // One stage change per student; the trigger on student_repertoire writes the history.
+    for (const { id } of [fx.studentA1, fx.studentB1]) {
+      const values = { student_id: id, song_id: song };
+      const entry = await seedRow(fx.service, 'student_repertoire', values);
+      await updateRow(fx.service, 'student_repertoire', entry, { current_status: 'started' });
+    }
   }, 60_000);
 
   afterAll(async () => {

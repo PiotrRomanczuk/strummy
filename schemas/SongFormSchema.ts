@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import { DifficultyLevelEnum, MusicKeyEnum, URLField, LYRICS_MAX_LENGTH } from './CommonSchema';
+import {
+  DifficultyLevelEnum,
+  LYRICS_MAX_LENGTH,
+  MusicKeyEnum,
+  TEMPO_MAX,
+  TEMPO_MIN,
+  URLField,
+} from './CommonSchema';
 
 /**
  * Error codes the song create/edit actions return instead of English sentences.
@@ -29,7 +36,7 @@ export const SongFieldsSchema = z.object({
   // Optional: "don't know" is stored as null, never as a guessed "C".
   key: MusicKeyEnum.nullable(),
   capo_fret: z.number().int().min(0).max(20).nullable(),
-  tempo: z.number().int().min(0).max(300).nullable(),
+  tempo: z.number().int().min(TEMPO_MIN).max(TEMPO_MAX).nullable(),
   time_signature: z.number().int().min(1).max(16).nullable(),
   release_year: z.number().int().min(1500).max(2100).nullable(),
   chords: z.string().max(500).nullable(),

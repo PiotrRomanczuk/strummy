@@ -11,6 +11,7 @@ import {
   annotateBoard,
   parseStateFromSearch,
   stateToSearch,
+  DEFAULT_STATE,
   FRETBOARD_PATHS,
   type AnnotatedCell,
   type BoardCell,
@@ -23,15 +24,6 @@ import { parseViewFromSearch, withView, type FretView } from './fretboard-view.h
 import { useFretboardPlayback, type FretboardPlayback } from './useFretboardPlayback';
 import { useFretboardNames, type FretboardNames } from './useFretboardNames';
 import { useFretboardPositions, type BoardPosition } from './useFretboardPositions';
-
-const DEFAULT_STATE: FretState = {
-  key: 'A',
-  mode: 'scale',
-  scaleKey: 'pentatonic_minor',
-  chordKey: 'minor',
-  caged: 'none',
-  style: 'engraved',
-};
 
 export interface SelectedCell extends BoardCell {
   note: NoteName;

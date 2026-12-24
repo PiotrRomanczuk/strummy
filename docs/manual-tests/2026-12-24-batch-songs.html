@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: songs, chords, fretboard and theory</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: songs, chords, fretboard and theory</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 10 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1746</td>
+        <td>
+          Tests only. They pin how a song's stage moves (to learn → started → remembered → with
+          author → mastered) and what lands in its history, on the real database.
+        </td>
+        <td>
+          12 deliberate faults in the database functions (trigger off, stage may go back through a
+          lesson, wrong author of the change, a row without a change, …): each turns at least one
+          test red. With the trigger off, the two changed tests are red as well; before this PR they
+          stayed green.
+        </td>
+      </tr>
+      <tr>
+        <td>#1768</td>
+        <td>
+          A song can be saved with a release year from 1500 on. The form already accepted such a
+          year, but the database started at 1900, so saving a classical piece with its year ended
+          with "Could not save the song. Try again." and no word about which field was wrong.
+        </td>
+        <td>
+          11 tests; 4 are red without the migration (1500, 1720, 1896, 1899), all are green with it.
+        </td>
+      </tr>
+      <tr>
+        <td>#1811</td>
+        <td>
+          Teachers type a song's chords by hand, often the Polish way: <code>e</code> is E minor,
+          <code>h</code> is B minor, <code>H</code> is B. The chord map read them like that, but the
+          song page turned small letters into capitals: for <code>G,e,b,C</code> a student saw E and
+          B with <strong>major</strong> finger diagrams, and <code>h</code>, <code>H7</code> or
+          <code>Hm</code> were missing from the page. Now a chord is the same chord on every screen.
+        </td>
+        <td>
+          New: the reading of 14 spellings, real fields from the library read the same on the song
+          page and on the chord map, every English chord symbol of the library left as it is, names
+          <strong>and</strong> diagrams on the song page, the homework chart, and the chord strip of
+          the form (it had no test).
+        </td>
+      </tr>
+      <tr>
+        <td>#1814</td>
+        <td>The song form says what is wrong, and saves what it accepts.</td>
+        <td>
+          <code>schemas/SongFormSchema.test.ts</code> (there was none): every field at both ends of
+          its range. <code>song-form-limits.rls.test.ts</code>: the same values against the real
+          database, and pairs of titles that only a wildcard makes equal; 6 of its 12 tests fail on
+          the old code.
+        </td>
+      </tr>
+      <tr>
+        <td>#1815</td>
+        <td>The songs list now counts, pages and filters by one set of rules.</td>
+        <td>
+          New suite on the real API with 110 songs (<code>songs-list-queries.rls.test.ts</code>):
+          each song on exactly one page for five sort orders, pages past the end, every count
+          compared with the list it opens, author in any case. 9 of 16 tests fail on the old code.
+        </td>
+      </tr>
+      <tr>
+        <td>#1759</td>
+        <td>
+          Tests only. Every scale, chord and key signature is now checked in all twelve keys against
+          a reference written separately from the app's own tables. Before this, one wrong note in
+          Dorian, Mixolydian or melodic minor, or E flat major spelled with sharps, left the nine
+          older music-theory and fretboard helper suites green.
+        </td>
+        <td>
+          The tests can fail: nine wrong values in <code>scales.ts</code>, <code>chords.ts</code>,
+          <code>spelling.ts</code> and <code>diatonic.ts</code> each turned a test of that scale or
+          chord red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1763</td>
+        <td>
+          Tests only. The parts of the fretboard that were rendered in tests but not checked: the
+          walk behind "Play notes", the written name of every note, and the link that is also the
+          saved preset.
+        </td>
+        <td>
+          The tests can fail: five one-line changes to the playback hook, the name hook, the link
+          helpers and the string pitches each turned a test red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1764</td>
+        <td>
+          Tests only. The two fretboard pages, a board inside a theory chapter, the chords under the
+          board and the copy button now have tests at component level; the pages had none.
+        </td>
+        <td>
+          The tests can fail: nine faults planted in the two pages, the embed, the insight cards,
+          the markers and the phone bar each turned a test red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1766</td>
+        <td>
+          Tests only. Every chord diagram is checked string by string as it is drawn, and the music
+          in the 39 theory chapters kept in the repo is checked for meaning. A chapter with a scale
+          the fretboard does not know would have shown A minor pentatonic without any test noticing.
+        </td>
+        <td>
+          The tests can fail: six planted faults (no fret label, no barre, mirrored strings, a
+          mistyped scale, shape and switch in a chapter) each turned a test red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1750</td>
+        <td>
+          Two things a user saw with saved fretboard views. Opening a preset kept the CAGED shape
+          and board finish that were on screen when the preset itself had none, so the board was not
+          the one that was saved. When the list of presets could not be read, the page said "You
+          have no presets yet"; it now says it could not load them and offers Retry.
+        </td>
+        <td>The two new page tests fail on the old behaviour.</td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Teacher: song form</td>
+        <td>Year 1650, then tempo 10</td>
+        <td>1650 is saved; 10 gives a message at the field</td>
+      </tr>
+      <tr>
+        <td>Teacher: edit a song in B flat</td>
+        <td>Save without changes</td>
+        <td>The key is still B flat</td>
+      </tr>
+      <tr>
+        <td>Song with chords G,e,b,C and h</td>
+        <td>Open the song page and the chord map</td>
+        <td>E minor and B minor on both</td>
+      </tr>
+      <tr>
+        <td>Songs list</td>
+        <td>Open an address with a page past the end, and with an unknown key</td>
+        <td>The last page opens; the key is ignored; no error screen</td>
+      </tr>
+      <tr>
+        <td>Songs list, author box</td>
+        <td>Part of a name in lower case</td>
+        <td>The author's songs are found</td>
+      </tr>
+      <tr>
+        <td>Fretboard: save a preset without a CAGED shape, choose a shape, open the preset</td>
+        <td>Open</td>
+        <td>The board is the one that was saved</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>
