@@ -418,6 +418,7 @@
     "summaryErrorGeneric": "Nie udało się wykonać operacji. Spróbuj ponownie.",
     "summaryErrorNotFound": "Nie znaleziono tej lekcji.",
     "summaryErrorForbidden": "Nie masz uprawnień do tej lekcji.",
+    "summaryErrorEnded": "Nie uczysz już tego ucznia. Podsumowanie możesz tylko przeczytać.",
     "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
     "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
     "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",

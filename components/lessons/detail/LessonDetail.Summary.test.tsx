@@ -49,6 +49,13 @@ describe('LessonSummaryCard (pl)', () => {
     );
   });
 
+  it('tells a teacher who no longer teaches the student why nothing was saved', async () => {
+    generate.mockResolvedValue({ success: false, error: 'This collaboration has ended' });
+    card('Marek, dobra robota.');
+    fireEvent.click(screen.getByRole('button', { name: '✦ Wygeneruj ponownie' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie uczysz już tego ucznia');
+  });
+
   it('never shows an unknown server message raw', async () => {
     generate.mockResolvedValue({ success: false, error: 'upstream 503 boom' });
     card(null);

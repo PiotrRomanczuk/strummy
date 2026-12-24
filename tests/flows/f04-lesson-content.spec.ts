@@ -1,8 +1,14 @@
 import { test, expect } from '../fixtures';
-import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
+import {
+  fetchMessageBody,
+  isMailpitSmtpConfigured,
+  MAILPIT_SMTP_REQUIRED,
+  waitForEmail,
+} from '../helpers/mailpit';
+import { adminClient, getStudentId, getTeacherId, studentEmail } from '../helpers/seed-ids';
 
 /**
- * F04 — Lesson content: song, stage, notes → student sees homework.
+ * F04 — Lesson content: song, stage, notes → student sees them → recap mail.
  *
  * Two songs: SONG is attached through the UI in F04.1; SEEDED_SONG is attached
  * in `beforeAll` so F04.2 and F04.4 do not depend on F04.1 having passed.
@@ -54,7 +60,7 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
   test.afterAll(async () => {
     const db = adminClient();
     await db.from('lesson_songs').delete().eq('lesson_id', lessonId);
-    // F04.5 leaves the student a recap mail log row and an inbox row.
+    // F04.6 leaves the student (and the linked parent) a mail log row and an inbox row.
     await db.from('notification_log').delete().eq('entity_id', lessonId);
     await db.from('in_app_notifications').delete().eq('entity_id', lessonId);
     await db.from('lessons').delete().eq('id', lessonId);
@@ -132,19 +138,33 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
       .toContain(`G chord ${RUN}`);
   });
 
-  test('F04.4 the student sees the song and notes on the lesson', async ({ page, loginAs }) => {
-    // Notes are written here too, so this step holds even if F04.3 failed.
-    const { error } = await adminClient()
+  test('F04.4 the student sees the song, its stage and the notes on the lesson', async ({
+    page,
+    loginAs,
+  }) => {
+    // Written here too, so this step holds even if F04.2 or F04.3 failed.
+    const db = adminClient();
+    const notes = await db
       .from('lessons')
       .update({ notes: `Work on the G chord ${RUN}` })
       .eq('id', lessonId);
-    expect(error).toBeNull();
+    expect(notes.error).toBeNull();
+    const stage = await db
+      .from('lesson_songs')
+      .update({ status: 'started' })
+      .eq('lesson_id', lessonId)
+      .eq('song_id', seededSongId);
+    expect(stage.error).toBeNull();
     await loginAs('student');
     await page.goto(`/dashboard/lessons/${lessonId}`);
     const main = page.locator('main');
     await expect(main.getByText(SEEDED_SONG).filter({ visible: true }).first()).toBeVisible({
       timeout: 15_000,
     });
+    // The song F04.1 attached is still "To learn", so the only "Started" is this one's.
+    await expect(
+      main.getByText('Started', { exact: true }).filter({ visible: true }).first()
+    ).toBeVisible();
     await expect(main.getByText(`G chord ${RUN}`).filter({ visible: true }).first()).toBeVisible();
   });
 
@@ -187,5 +207,57 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
         .getByText(/Podsumowanie lekcji|Lesson summary/)
         .first()
     ).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('F04.6 the summary reaches the student by mail and on the lesson once it is sent', async ({
+    page,
+    loginAs,
+  }) => {
+    test.skip(!isMailpitSmtpConfigured(), MAILPIT_SMTP_REQUIRED);
+    test.setTimeout(120_000);
+    // A completed lesson with a saved draft: holds even if F04.5 failed and asks no AI model.
+    const draft = `E2E draft ${RUN}`;
+    const message = `Akord G brzmi już czysto ${RUN}`;
+    const { error } = await adminClient()
+      .from('lessons')
+      .update({ status: 'COMPLETED', summary: draft, summary_sent_at: null })
+      .eq('id', lessonId);
+    expect(error).toBeNull();
+
+    // Until it is sent the message is the teacher's draft.
+    await loginAs('student');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    const main = page.locator('main');
+    await expect(main.getByText(SEEDED_SONG).filter({ visible: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(draft)).toHaveCount(0);
+
+    await loginAs('teacher');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    const card = page.getByTestId('lesson-summary-card').filter({ visible: true }).first();
+    const field = card.getByRole('textbox');
+    await expect(field).toHaveValue(draft, { timeout: 15_000 });
+    // "Save" wakes up only when React has the new text; typing before hydration is lost.
+    await expect(async () => {
+      await field.fill(`${message} …`);
+      await field.fill(message);
+      await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeEnabled({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000 });
+    const since = Date.now();
+    await card.getByRole('button', { name: 'Send to student' }).click();
+    await expect(card.getByRole('button', { name: 'Send again' })).toBeVisible({ timeout: 30_000 });
+
+    // The student shares the inbox with the other flows, so match this lesson's title.
+    const mail = await waitForEmail(studentEmail(), 30_000, since - 2_000, LESSON);
+    expect((await fetchMessageBody(mail.ID)).html).toContain(message);
+
+    await loginAs('student');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    await expect(main.getByText(message).filter({ visible: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
   });
 });

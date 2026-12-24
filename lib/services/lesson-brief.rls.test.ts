@@ -83,6 +83,14 @@ describeIfRls('getLessonBrief (real database)', () => {
     expect(brief.private_notes).toBe(NOTE);
   });
 
+  it('shows the message after the previous lesson while it is still a draft', async () => {
+    const text = 'Brief RLS: szkic po lekcji';
+    await seed('lesson_summary_drafts', { lesson_id: fx.lessonA.id, body: text });
+    const brief = await briefFor(fx.teacherA.id, fx.studentA1.email);
+    if ('error' in brief) throw new Error(`unexpected ${brief.error}`);
+    expect(brief.previous_lesson?.summary).toBe(text);
+  });
+
   it('refuses another teacher’s student', async () => {
     expect(await briefFor(fx.teacherB.id, fx.studentA1.email)).toEqual({
       error: 'not_your_student',

@@ -69,6 +69,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'lib/services/assignments-list-db.ts',
+    'lib/services/lesson-brief-queries.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
@@ -93,6 +94,7 @@ const config: Config = {
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/lesson-transcript-draft-access.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -143,6 +145,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // The open branches are failed reads and null fallbacks.
+    './lib/services/lesson-brief-queries.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     // #3744: what stays uncovered is the log line for a failed read.
     './lib/services/student-private-note-queries.ts': {
@@ -223,6 +232,11 @@ const config: Config = {
     },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/lesson-transcript-draft-access.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+    },
     './lib/services/assignments-list-db.ts': {
       branches: 65,
       functions: 100,
