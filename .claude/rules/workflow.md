@@ -59,15 +59,17 @@ skip vault steps, note the skip in the PR body, and leave a follow-up so the
 vault gets updated from the Mac. Never fail or stall a task over an
 unreachable local-only path.
 
-The `uwh` dev stack is LAN-only by default, but MAY be reachable if the
-environment is configured with the dev tunnel (`docs/remote-dev-db-access.md`):
-check for `RLS_TEST_SUPABASE_URL` in the environment and probe it
-(`curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/"` —
-401 means reachable) before deciding. Reachable → `npm run test:rls` and
-API-level dev-DB work run normally. Not reachable → push the branch: the RLS
-suites run on a GitHub-hosted runner with a fresh stack (`rls-hosted.yml`),
-and `e2e.yml` runs parity next to the dev stack on the self-hosted runner.
-psql-level work (applying migrations) always stays on `uwh` either way.
+The `uwh` dev stack is LAN-only; a remote session uses its own database
+instead. `npm run setup:cloud` starts a throwaway Supabase stack in the
+session (every migration of the branch, seed, the four role logins) and writes
+`.env.local`. Then `npm run dev` and `npm run test:rls` work normally; run
+`test:flows` against a build (`docs/remote-dev-db-access.md`). Run
+`npm run setup:cloud -- fresh` after switching a branch or adding a migration;
+plain `npm run setup:cloud` brings the stack back in a resumed session. AI
+answers come from the mock provider and mail lands in Mailpit; other external
+APIs are not configured, so say in the PR body when a change to one was not
+exercised.
+Applying migrations to `StrummyDevelopment` itself stays with `deploy-db.yml`.
 
 ## PR Descriptions
 

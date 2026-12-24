@@ -77,6 +77,11 @@ describe('analyzeHarmony degrees', () => {
     expect(result?.degrees.every((d) => d.isDiatonic)).toBe(true);
   });
 
+  it('tells the sevenths of a ii–V–I apart', () => {
+    const result = analyze('Dm7, G7, Cmaj7', 'C');
+    expect(result?.degrees.map((d) => d.numeral)).toEqual(['ii7', 'V7', 'Imaj7']);
+  });
+
   it('spells the borrowed flat seventh and names it', () => {
     const f = byChord(analyze('D, Cadd9, G, F, C', 'G'), 'F');
     expect(f).toMatchObject({ numeral: 'bVII', outsideKind: 'borrowed' });
@@ -99,6 +104,12 @@ describe('analyzeHarmony progressions', () => {
 
   it('finds an archetype from the playing order', () => {
     expect(analyze('C, G, Am, F', 'C', 0, sheet)?.archetypes.map((a) => a.name)).toContain('Pop');
+  });
+
+  it('finds the same archetype when the chords carry sevenths and suspensions', () => {
+    const rich =
+      '[Cmaj7]one [Gsus4]two [Am7]three [Fmaj7]four [Cadd9]five [G7]six [Amin7]seven [F]eight';
+    expect(analyze('C, G, Am, F', 'C', 0, rich)?.archetypes.map((a) => a.name)).toContain('Pop');
   });
 
   it('claims no progression from a bare chord list', () => {

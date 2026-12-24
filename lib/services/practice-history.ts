@@ -34,13 +34,15 @@ type PracticeSessionRow = Omit<PracticeSessionWithSong, 'song' | 'canUndo'> & {
   song: SongRef | SongRef[] | null;
 };
 
+const STUDIO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' });
+
+/**
+ * The same rule as the database's (`practice_sessions_delete_own_today`): the
+ * day on the studio's clock, whatever zone this process runs in. Otherwise the
+ * page offers an undo that is refused, or hides one that would work.
+ */
 export function isLoggedToday(createdAt: string, now = new Date()): boolean {
-  const created = new Date(createdAt);
-  return (
-    created.getFullYear() === now.getFullYear() &&
-    created.getMonth() === now.getMonth() &&
-    created.getDate() === now.getDate()
-  );
+  return STUDIO_DAY.format(new Date(createdAt)) === STUDIO_DAY.format(now);
 }
 
 export function sessionFromRow(row: PracticeSessionRow): PracticeSessionWithSong {

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz akordów: długa przerwa i skróty przeglądarki</title>
+<style>body{font:15px/1.55 system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;color:#222}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem .6rem;text-align:left;vertical-align:top}code{background:#f3f1ec;padding:0 .3em}</style>
+</head>
+<body>
+<h1>Quiz akordów: długa przerwa i skróty przeglądarki</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/skills-quiz-pause-and-shortcuts</code></p>
+
+<h2>Co było źle, co działa teraz</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Uczeń odkłada telefon w środku pytania na ponad 10 minut i potem kończy rundę</td><td>„Nie udało się zapisać wyników: response_time_ms cannot exceed 10 minutes”. Przepadała cała runda, a przy ćwiczeniu z zadania także wynik zadania.</td><td>Runda się zapisuje. To jedno pytanie nie ma czasu odpowiedzi, więc nie psuje średniej.</td></tr>
+<tr><td>Ctrl+1, Cmd+1 albo Alt+1 (zmiana karty przeglądarki) w czasie pytania</td><td>Zapisywała się odpowiedź numer 1, często błędna, i znikało serce.</td><td>Skrót nie jest odpowiedzią. Same klawisze 1–4 działają jak dotąd.</td></tr>
+</table>
+
+<h2>Jak sprawdzić na stosie dev</h2>
+<ol>
+<li>Uczeń: Narzędzia do ćwiczeń → Quiz akordów → Start. Zostaw pytanie otwarte na 11 minut, odpowiedz i dokończ rundę. Oczekiwane: „Wyniki zapisane.”.</li>
+<li>W czasie pytania naciśnij Ctrl+1 (na Macu Cmd+1) i wróć do karty. Oczekiwane: pytanie nadal czeka na odpowiedź.</li>
+</ol>
+
+<h2>Testy</h2>
+<p><code>npx jest components/skills schemas/__tests__/ChordQuizAttemptSchema</code>. Nowe pliki <code>useChordQuiz.test.ts</code> i <code>ChordQuiz.Question.test.tsx</code> na starym kodzie: 5 czerwonych. Nie sprawdzano w przeglądarce (sesja zdalna bez stosu dev).</p>
+</body>
+</html>
