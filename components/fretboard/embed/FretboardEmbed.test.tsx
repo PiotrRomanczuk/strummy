@@ -42,4 +42,48 @@ describe('FretboardEmbed', () => {
       '/dashboard/fretboard?key=F&mode=scale&scale=lydian&intervals=1'
     );
   });
+
+  it('shows a chord with its name, and no scale formula', () => {
+    render(<FretboardEmbed query="?key=A%23&mode=chord&chord=minor7" />);
+    expect(screen.getByTestId('fb-embed-title')).toHaveTextContent('Bb · Minor 7th');
+    expect(screen.queryByText(/^[WH]+(-[WH]+)+$/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('fb-embed-play')).toBeEnabled();
+  });
+
+  it('has nothing to play or to name by interval on a bare neck', () => {
+    render(<FretboardEmbed query="?key=C&mode=off" />);
+    expect(screen.getByTestId('fb-embed-title')).toHaveTextContent('Chromatic');
+    expect(screen.getByTestId('fb-embed-play')).toBeDisabled();
+    expect(screen.queryByTestId('fb-embed-intervals')).not.toBeInTheDocument();
+  });
+
+  it('plays the chapter’s position from its lowest root and stops', async () => {
+    const user = userEvent.setup();
+    render(<FretboardEmbed query="?key=A&mode=scale&scale=pentatonic_minor&caged=E&position=1" />);
+    const play = screen.getByTestId('fb-embed-play');
+    await user.click(play);
+    expect(play).toHaveAttribute('aria-pressed', 'true');
+    // A on the low E string, fret 5.
+    expect(screen.getByTestId('fb-cell-5-5').querySelector('animate')).not.toBeNull();
+    await user.click(play);
+    expect(play).toHaveAttribute('aria-pressed', 'false');
+    expect(document.querySelector('animate')).toBeNull();
+  });
+
+  it('keeps two boards of one chapter apart', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <FretboardEmbed query={QUERY} />
+        <FretboardEmbed query="?key=C&mode=scale&scale=major" />
+      </>
+    );
+    const [first, second] = screen.getAllByTestId('fb-embed-intervals');
+    await user.click(second);
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+    await user.click(first);
+    expect(first).toHaveAttribute('aria-pressed', 'false');
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+  });
 });
