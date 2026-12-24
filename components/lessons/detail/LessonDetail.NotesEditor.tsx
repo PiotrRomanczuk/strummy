@@ -1,40 +1,28 @@
 'use client';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { useSavedText } from '@/hooks/useSavedText';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader } from './LessonDetailPrimitives';
 import { lessonMono, lessonTextareaClass } from './lesson-detail.styles';
-
-type SaveState =
-  { kind: 'idle' } | { kind: 'saving' } | { kind: 'error' } | { kind: 'saved'; at: string };
 
 /** Lesson-notes card: textarea that saves on blur through the lessons API and shows the result. */
 export const LessonNotesEditor = ({ lessonId, initial }: { lessonId: string; initial: string }) => {
   const t = useTranslations('Lessons');
   const locale = useLocale();
-  const [value, setValue] = useState(initial);
-  const [saved, setSaved] = useState(initial);
-  const [state, setState] = useState<SaveState>({ kind: 'idle' });
-
-  const save = async () => {
-    if (value === saved) return;
-    setState({ kind: 'saving' });
-    try {
-      const res = await fetch(`/api/lessons/${lessonId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes: value }),
-      });
-      if (!res.ok) return setState({ kind: 'error' });
-    } catch {
-      return setState({ kind: 'error' });
-    }
-    setSaved(value);
-    const at = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    setState({ kind: 'saved', at });
-  };
+  const router = useRouter();
+  const { text, setText, state, commit } = useSavedText(initial, async (notes) => {
+    const res = await fetch(`/api/lessons/${lessonId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes }),
+    });
+    if (!res.ok) throw new Error('save failed');
+    // The other layout holds a copy of these notes: it takes the new text from the page.
+    router.refresh();
+  });
 
   return (
     <Card>
@@ -53,7 +41,11 @@ export const LessonNotesEditor = ({ lessonId, initial }: { lessonId: string; ini
               <span className="text-[var(--ink-4)]">{t('notesSaving')}</span>
             )}
             {state.kind === 'saved' && (
-              <span className={lessonMono}>{t('notesSavedAt', { time: state.at })}</span>
+              <span className={lessonMono}>
+                {t('notesSavedAt', {
+                  time: state.at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+                })}
+              </span>
             )}
             {state.kind === 'error' && t('notesSaveFailed')}
           </span>
@@ -61,9 +53,9 @@ export const LessonNotesEditor = ({ lessonId, initial }: { lessonId: string; ini
       />
       <div className="px-6 pb-[22px]">
         <textarea
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={save}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
           aria-label={t('lessonNotesTitle')}
           placeholder={t('lessonNotesPlaceholder')}
           className={cn(

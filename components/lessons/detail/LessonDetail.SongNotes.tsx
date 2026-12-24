@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
 import { stageLabelKey } from '@/components/songs/SongPrimitives';
+import { useSavedText } from '@/hooks/useSavedText';
 import type { SongHistoryEntry } from '@/lib/services/lesson-detail-queries';
 import { cn } from '@/lib/utils';
 import { lessonMono, lessonMonoLabelClass, lessonTextareaClass } from './lesson-detail.styles';
@@ -32,30 +33,21 @@ export const LessonSongNotes = ({
   const tSongs = useTranslations('Songs');
   const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
-  const [note, setNote] = useState(initialNote ?? '');
-  const [savedNote, setSavedNote] = useState(initialNote ?? '');
-  const [hasError, setHasError] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const {
+    text: note,
+    setText: setNote,
+    state,
+    commit,
+  } = useSavedText(initialNote ?? '', async (value) => {
+    const result: unknown = await updateLessonSongNotes(lessonId, songId, value);
+    if (isFailure(result)) throw new Error('save failed');
+  });
   const Chevron = isOpen ? ChevronDown : ChevronRight;
   const toggleLabel = isOpen
     ? t('songNotesHide')
     : note || history.length
       ? t('songNotesShow')
       : t('songNotesAdd');
-
-  const save = (value: string) => {
-    if (!canEdit || value === savedNote) return;
-    setHasError(false);
-    startTransition(async () => {
-      try {
-        const result: unknown = await updateLessonSongNotes(lessonId, songId, value);
-        if (isFailure(result)) throw new Error('save failed');
-        setSavedNote(value);
-      } catch {
-        setHasError(true);
-      }
-    });
-  };
 
   const stageName = (status: string | null) => {
     if (!status) return '—';
@@ -80,7 +72,7 @@ export const LessonSongNotes = ({
         <Chevron size={10} aria-hidden="true" />
         {toggleLabel}
       </button>
-      {hasError && (
+      {state.kind === 'error' && (
         <p role="alert" className="mt-1.5 text-xs text-[var(--danger)]">
           {t('notesSaveFailed')}
         </p>
@@ -91,14 +83,14 @@ export const LessonSongNotes = ({
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              onBlur={(e) => save(e.target.value)}
+              onBlur={canEdit ? commit : undefined}
               readOnly={!canEdit}
               aria-label={t('songNotesPlaceholder')}
               placeholder={t('songNotesPlaceholder')}
               className={cn(
                 lessonTextareaClass,
                 'min-h-[72px] px-3 py-2.5',
-                isPending && 'opacity-60'
+                state.kind === 'saving' && 'opacity-60'
               )}
             />
           )}

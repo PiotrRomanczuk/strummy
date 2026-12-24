@@ -14,12 +14,7 @@ export const LessonNotesCard = async ({
   canEdit: boolean;
 }) => {
   const t = await getTranslations('Lessons');
-  if (canEdit) {
-    // Keyed on the server value: notes written elsewhere (the transcript
-    // draft) must replace the editor's stale state, or the next blur
-    // would save the old text over them.
-    return <LessonNotesEditor key={notes ?? ''} lessonId={lessonId} initial={notes ?? ''} />;
-  }
+  if (canEdit) return <LessonNotesEditor lessonId={lessonId} initial={notes ?? ''} />;
   return (
     <Card>
       <CardHeader eyebrow={t('planEyebrow')} title={t('lessonNotesTitle')} />
