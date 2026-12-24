@@ -37,20 +37,34 @@ describe('InviteShadowButton', () => {
     expect(screen.queryByTestId('invite-shadow-email')).not.toBeInTheDocument();
   });
 
-  it('keeps the typed address and shows the reason when it fails; the next try goes through', async () => {
-    mockInviteShadowUser.mockRejectedValueOnce(new Error('Could not save the invite email'));
-    fireEvent.change(open(null), { target: { value: 'new@example.com' } });
-    send();
+  it.each([
+    [
+      'it cannot be sent',
+      () => Promise.reject(new Error('Failed to send invite: smtp down')),
+      'Nie udało się wysłać zaproszenia',
+    ],
+    [
+      'somebody else has the address',
+      () => Promise.resolve({ success: false, error: 'addressTaken' }),
+      'Ten adres ma już ktoś inny w Strummy. Podaj inny adres.',
+    ],
+  ])(
+    'keeps the typed address and says so when %s; the next try goes through',
+    async (_why, answer, text) => {
+      mockInviteShadowUser.mockImplementationOnce(answer);
+      fireEvent.change(open(null), { target: { value: 'new@example.com' } });
+      send();
 
-    expect(await screen.findByTestId('invite-shadow-error')).toHaveTextContent('Could not save');
-    expect(screen.getByTestId('invite-shadow-email')).toHaveValue('new@example.com');
-    expect(screen.queryByTestId('invite-shadow-sent')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('invite-shadow-error')).toHaveTextContent(text);
+      expect(screen.getByTestId('invite-shadow-email')).toHaveValue('new@example.com');
+      expect(screen.queryByTestId('invite-shadow-sent')).not.toBeInTheDocument();
 
-    mockInviteShadowUser.mockResolvedValueOnce({ success: true, delivery: 'invite' });
-    await waitFor(() => expect(screen.getByTestId('invite-shadow-send')).toBeEnabled());
-    send();
-    expect(await screen.findByTestId('invite-shadow-sent')).toBeInTheDocument();
-  });
+      mockInviteShadowUser.mockResolvedValueOnce({ success: true, delivery: 'invite' });
+      await waitFor(() => expect(screen.getByTestId('invite-shadow-send')).toBeEnabled());
+      send();
+      expect(await screen.findByTestId('invite-shadow-sent')).toBeInTheDocument();
+    }
+  );
 
   it('sends one mail for a double click', async () => {
     let finish: (value: unknown) => void = () => undefined;

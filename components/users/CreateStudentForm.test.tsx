@@ -184,9 +184,9 @@ describe('CreateStudentForm', () => {
       mockSendUserInvite.mockRejectedValueOnce(new Error('Failed to send invite: smtp down'));
       submitWithEmail();
       fireEvent.click(await screen.findByRole('button', { name: 'Retry invitation' }));
-      expect(
-        await screen.findByText('Still not sent: Failed to send invite: smtp down')
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Still not sent. Try again in a moment.')).toBeInTheDocument();
+      // Production replaces a thrown text with an English paragraph for developers.
+      expect(screen.queryByText(/smtp down/)).not.toBeInTheDocument();
       expect(mockPush).not.toHaveBeenCalled();
     });
 

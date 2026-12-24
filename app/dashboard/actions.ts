@@ -22,9 +22,10 @@ import {
   ProfileIdSchema,
 } from '@/schemas/DashboardUserActionSchema';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
-import { PG_PROFILE_HAS_SALES } from '@/lib/api/pg-error-codes';
+import { PG_PROFILE_HAS_SALES, PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
 import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import { saveWithAccountBan } from '@/lib/auth/account-ban';
@@ -148,19 +149,33 @@ export async function sendUserInvite(rawUserId: string) {
   return { success: true, delivery };
 }
 
+/** Returned, not thrown: Next strips the text of a thrown error in a production build. */
+type AddressTaken = { success: false; error: 'addressTaken' };
+const ADDRESS_TAKEN: AddressTaken = { success: false, error: 'addressTaken' };
+
 /**
  * Invite an unclaimed (shadow) Profile: persist the real invite_email on the
  * shadow row, then dispatch the invite. Teacher/admin only (RLS + sendUserInvite
- * re-check). Surfaces errors to the caller; nothing is swallowed.
+ * re-check). An address somebody else holds is refused before it is saved;
+ * other failures throw.
  */
-export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
+export async function inviteShadowUser(
+  rawUserId: string,
+  inviteEmail: string
+): Promise<AddressTaken | Awaited<ReturnType<typeof sendUserInvite>>> {
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
   const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
   const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
-  await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
+  const supabaseAdmin = createAdminClient();
+  await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
+
+  // GoTrue refuses an address that has an account, but only after it was saved
+  // here: the card would keep an address nobody can claim it with.
+  const holder = await findProfileByEmail(supabaseAdmin, trimmed);
+  if (holder && holder.id !== userId) return ADDRESS_TAKEN;
 
   // A teacher may not UPDATE a student's profile row (RLS): the RPC checks
   // "own student" and raises when nothing changed, instead of a silent no-op.
@@ -171,6 +186,7 @@ export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
 
   if (updateError) {
     logger.error('Error setting invite_email on shadow profile:', updateError);
+    if (updateError.code === PG_UNIQUE_VIOLATION) return ADDRESS_TAKEN;
     throw new Error(shadowRpcMessage(updateError, 'Could not save the invite email — try again'));
   }
 

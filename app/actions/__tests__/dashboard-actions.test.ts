@@ -857,6 +857,33 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 
+  // GoTrue refuses an address that has an account. The card used to be saved
+  // with it first, and then nobody could claim the card.
+  it('refuses an address another profile holds, before anything is saved or sent', async () => {
+    mockFindProfileByEmail.mockResolvedValueOnce({ id: 'somebody-else' });
+
+    await expect(inviteShadowUser(shadowProfileId, ' Taken@Example.com ')).resolves.toEqual({
+      success: false,
+      error: 'addressTaken',
+    });
+    expect(mockFindProfileByEmail).toHaveBeenCalledWith(expect.anything(), 'taken@example.com');
+    expect(mockRpc).not.toHaveBeenCalledWith('teacher_set_shadow_invite_email', expect.anything());
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it('says the same when somebody takes the address between the check and the save', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: '23505', message: 'duplicate key value violates "uq_profiles_invite_email"' },
+    });
+
+    await expect(inviteShadowUser(shadowProfileId, 'taken@example.com')).resolves.toEqual({
+      success: false,
+      error: 'addressTaken',
+    });
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
   it('rejects students from sending invites', async () => {
     mockSingle.mockResolvedValue({ data: { is_admin: false, is_teacher: false } });
 

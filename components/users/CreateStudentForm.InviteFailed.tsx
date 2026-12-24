@@ -17,18 +17,19 @@ import { Button } from '@/components/ui/button';
 export const CreateStudentFormInviteFailed = ({ studentId }: { studentId: string }) => {
   const t = useTranslations('Users');
   const router = useRouter();
-  const [retryError, setRetryError] = useState('');
+  const [hasRetryFailed, setHasRetryFailed] = useState(false);
   const [isRetrying, startRetry] = useTransition();
   const profileHref = `/dashboard/users/${studentId}`;
 
   const retry = () => {
-    setRetryError('');
+    setHasRetryFailed(false);
     startRetry(async () => {
       try {
         await sendUserInvite(studentId);
         router.push(profileHref);
-      } catch (err) {
-        setRetryError(err instanceof Error ? err.message : String(err));
+      } catch {
+        // Next strips the text of a thrown error in production: show our own.
+        setHasRetryFailed(true);
       }
     });
   };
@@ -41,11 +42,7 @@ export const CreateStudentFormInviteFailed = ({ studentId }: { studentId: string
     >
       <p className="m-0 font-medium">{t('createInviteFailedTitle')}</p>
       <p className="m-0 text-[var(--ink-3)]">{t('createInviteFailedBody')}</p>
-      {retryError && (
-        <p className="m-0 text-[var(--danger)]">
-          {t('createInviteRetryFailed', { message: retryError })}
-        </p>
-      )}
+      {hasRetryFailed && <p className="m-0 text-[var(--danger)]">{t('createInviteRetryFailed')}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" size="sm" onClick={retry} disabled={isRetrying}>
           {isRetrying ? t('createInviteRetrying') : t('createInviteRetry')}

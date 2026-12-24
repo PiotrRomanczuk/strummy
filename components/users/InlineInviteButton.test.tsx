@@ -48,12 +48,13 @@ describe('InlineInviteButton', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Wysłano link do hasła');
   });
 
-  it('shows why it failed, never "sent", and works on the next click', async () => {
+  it('says in Polish that it failed, never "sent", and works on the next click', async () => {
     mockInviteShadowUser.mockRejectedValueOnce(new Error('Failed to send invite: smtp down'));
     renderPolish(<InlineInviteButton userId="student-1" inviteEmail="ola@example.com" />);
     fireEvent.click(invite());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('smtp down');
+    // Not the thrown text: production replaces it with one for developers.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Nie udało się wysłać$/);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
     mockInviteShadowUser.mockResolvedValueOnce({ success: true, delivery: 'invite' });
@@ -62,12 +63,14 @@ describe('InlineInviteButton', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('has its own sentence for a failure that is not an Error', async () => {
-    mockInviteShadowUser.mockRejectedValueOnce('boom');
-    renderPolish(<InlineInviteButton userId="student-1" inviteEmail="ola@example.com" />);
+  // The action answers here instead of throwing, so an answer is not yet "sent".
+  it('says that somebody else has the address', async () => {
+    mockInviteShadowUser.mockResolvedValue({ success: false, error: 'addressTaken' });
+    renderPolish(<InlineInviteButton userId="student-1" inviteEmail="taken@example.com" />);
     fireEvent.click(invite());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nie udało się');
+    expect(await screen.findByRole('alert')).toHaveTextContent('ma już ktoś inny w Strummy');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('sends one mail for a double click', async () => {

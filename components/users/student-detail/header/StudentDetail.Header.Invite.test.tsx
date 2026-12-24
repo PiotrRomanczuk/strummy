@@ -152,7 +152,7 @@ describe('student card header: archive, restore, delete', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('stays on the card and says why when the profile cannot be deleted', async () => {
+  it('stays on the card and says so when the profile cannot be deleted', async () => {
     mockDeleteShadowUser.mockRejectedValue(new Error('You can only manage your own students'));
     await show({ isShadow: true, email: null });
     await openMenu();
@@ -160,7 +160,7 @@ describe('student card header: archive, restore, delete', () => {
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByTestId('delete-shadow-confirm'));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('your own students');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/^Failed to delete$/);
     await waitFor(() => expect(within(dialog).getByTestId('delete-shadow-confirm')).toBeEnabled());
     expect(mockPush).not.toHaveBeenCalled();
   });
