@@ -1,4 +1,6 @@
 import {
+  DEMO_AI_ERROR,
+  guardDemoAI,
   guardTestAccountMutation,
   assertNotTestAccount,
   isDemoMutationBlocked,
@@ -64,5 +66,22 @@ describe('DEMO_WRITES_ENABLED', () => {
       process.env.DEMO_WRITES_ENABLED = value;
       expect(isDemoMutationBlocked(false)).toBe(false);
     }
+  });
+});
+
+describe('guardDemoAI', () => {
+  const original = process.env.DEMO_WRITES_ENABLED;
+  afterEach(() => {
+    if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+    else process.env.DEMO_WRITES_ENABLED = original;
+  });
+
+  it('refuses a demo account also when demo writes are enabled', () => {
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    expect(guardDemoAI(true)).toEqual({ success: false, error: DEMO_AI_ERROR });
+  });
+
+  it('lets every other account through', () => {
+    expect(guardDemoAI(false)).toBeNull();
   });
 });

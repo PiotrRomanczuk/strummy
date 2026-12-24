@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { guardDemoAI, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { generateLessonSummary, saveLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
@@ -27,12 +27,14 @@ async function accessFor(lessonId: string) {
     profileId: user.profileId,
     roles: { isAdmin: user.isAdmin, isTeacher: user.isTeacher },
   });
-  return access.ok ? { ...access, profileId: user.profileId } : { ok: false as const, error: access.error };
+  return access.ok ? { ...access, profileId: user.profileId, isDevelopment: user.isDevelopment } : { ok: false as const, error: access.error };
 }
 
 export async function generateLessonSummaryAction(lessonId: string): Promise<SummaryActionResult> {
   const access = await accessFor(lessonId);
   if (!access.ok) return { success: false, error: access.error };
+  const demo = guardDemoAI(access.isDevelopment);
+  if (demo) return demo;
   const result = await generateLessonSummary(access.supabase, lessonId, access.profileId);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return result.ok ? { success: true, summary: result.summary, isTemplate: result.isTemplate } : { success: false, error: result.message };
