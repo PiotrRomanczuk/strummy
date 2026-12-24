@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     // slice of the day (the same bug lesson-reminders had).
     const { start: startWindow, end: endWindow } = reminderWindow(new Date(), 48);
 
-    const { data: assignments, error } = await supabase
+    const { data: found, error } = await supabase
       .from('assignments')
       .select(
         `
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
         title,
         description,
         due_date,
+        teacher_id,
         student_id,
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name, locale)
       `
@@ -66,7 +68,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!assignments || assignments.length === 0) {
+    const assignments = await withoutEndedPairs(supabase, found);
+    if (assignments.length === 0) {
       logCronComplete('assignment-due-reminders', Date.now() - startTime, {
         assignments_found: 0,
       });

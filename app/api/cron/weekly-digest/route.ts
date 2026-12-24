@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
@@ -113,15 +114,16 @@ export async function GET(request: Request) {
 
         // Get upcoming lessons for next week
         const nextWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-        const { data: upcomingLessons } = await supabase
+        const { data: scheduled } = await supabase
           .from('lessons')
-          .select('id, scheduled_at, title')
+          .select('id, scheduled_at, title, teacher_id, student_id')
           .eq('student_id', studentId)
           .is('deleted_at', null)
           .eq('status', 'SCHEDULED')
           .gte('scheduled_at', now.toISOString())
           .lte('scheduled_at', nextWeekEnd.toISOString())
           .order('scheduled_at', { ascending: true });
+        const upcomingLessons = await withoutEndedPairs(supabase, scheduled ?? []);
 
         // The digest template is English only (not in PILOT_TEMPLATES): its
         // dates stay English too, in studio time, until the text is translated.

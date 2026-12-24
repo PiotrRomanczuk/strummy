@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
     // Every lesson that reaches the 24 h mark before the next dispatcher run.
     const { start: startWindow, end: endWindow } = reminderWindow(new Date());
 
-    const { data: lessons, error } = await supabase
+    const { data: found, error } = await supabase
       .from('lessons')
       .select(
         `
@@ -75,7 +76,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!lessons || lessons.length === 0) {
+    const lessons = await withoutEndedPairs(supabase, found);
+    if (lessons.length === 0) {
       const duration_ms = Date.now() - startTime;
       logCronComplete('lesson-reminders', duration_ms, { lessons_found: 0 });
       hops.event('lesson_reminders_succeeded', { data: { lessons_found: 0, duration_ms } });

@@ -61,6 +61,9 @@ skipped, not bounced.
    `lib/notifications/queue-drain.ts`, which holds the `job_leases` lease `notification-queue-drain` so two
    triggers never drain at once, then calls `lib/services/notification-queue-processor.ts`: reads a batch via the
    `get_pending_notifications` RPC, dedups by entity, retries failures with backoff.
+   A reminder is checked once more before it goes out, also on a retry
+   (`lib/notifications/outdated-reminder.ts`): a cancelled or deleted lesson, finished homework or an ended
+   collaboration stops it. The jobs leave ended collaborations out as well (`lib/access/ended-collaboration.ts`).
 3. **Route** — `lib/services/notification-service.ts` resolves the channel per send:
    preference check (`is_notification_enabled`), then `getDeliveryChannel()`
    (`lib/services/notification-helpers.ts`) → `email | in_app | both`. Default: email only for

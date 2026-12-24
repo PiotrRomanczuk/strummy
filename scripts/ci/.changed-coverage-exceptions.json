@@ -28,6 +28,7 @@
     "lib/services/practice-history.ts": "Tested on the dev database in app/actions/practice.rls.test.ts (100% lines there, #2897); no Supabase mock for a query module.",
     "lib/services/song-request-review.ts": "Tested on the real database in app/actions/song-requests.rls.test.ts (no Supabase mock); locked in jest.config.rls.ts.",
     "lib/services/auth-account-queries.ts": "Reads the sign-in account through the auth admin API after an admin-only check: lib/services/auth-account-queries.rls.test.ts on the real dev database (95.9% lines, 2026-12-22); locked in jest.config.rls.ts",
+    "lib/services/assignment-completion-notifier.ts": "Tested through the student's real action in lib/testing/rls/ended-collaboration-notices.rls.test.ts (91.7% lines), locked in jest.config.rls.ts.",
     "lib/services/student-private-note-queries.ts": "Reads student_private_notes under RLS; tested on the real database in lib/services/student-private-note-queries.rls.test.ts (87% lines on the dev stack, 2026-12-15; the rest is the failed-read log line), locked in jest.config.rls.ts.",
     "lib/services/student-home-queries.ts": "Read queries for the student dashboard, tested on the real database in lib/services/student-home-queries.rls.test.ts (100% lines on the dev stack, 2026-12-15), locked in jest.config.rls.ts; no Supabase stub for a query module.",
     "lib/services/theory-progress.ts": "One RPC and one select under RLS; tested on the real database in lib/services/theory-progress.rls.test.ts, locked in jest.config.rls.ts. No Supabase stub for a query module.",

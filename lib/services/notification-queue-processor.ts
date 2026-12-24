@@ -14,6 +14,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
+import { outdatedReminderReason } from '@/lib/notifications/outdated-reminder';
 import {
   getRetryableNotifications,
   updateNotificationRetry,
@@ -117,6 +118,17 @@ export async function processQueuedNotifications(
           }
         }
 
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(`Cancelled reminder ${notification.id} — ${outdated}`);
+          processed++;
+          continue;
+        }
+
         const result = await sendNotification({
           type: notification.notification_type as NotificationType,
           recipientUserId: notification.recipient_profile_id,
@@ -203,6 +215,15 @@ export async function retryFailedNotifications(): Promise<{
         // Check if should move to dead letter before retry
         if (shouldMoveToDeadLetter(notification)) {
           await moveToDeadLetter(notification.id, 'Maximum retry attempts exceeded');
+          continue;
+        }
+
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_log')
+            .update({ status: 'skipped', error_message: outdated })
+            .eq('id', notification.id);
           continue;
         }
 
