@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 
 import enMessages from '@/messages/en.json';
 import plMessages from '@/messages/pl.json';
+import { generateUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
 import { NOTIFICATION_TYPE_INFO } from '@/types/notifications';
 import UnsubscribePage from './page';
 import { resolveUnsubscribeView } from './unsubscribe.helpers';
@@ -30,6 +31,65 @@ const renderPage = async (params: Record<string, string | string[]>, locale: 'pl
 describe('/unsubscribe', () => {
   beforeEach(() => {
     mockUser = null;
+  });
+
+  describe('with the link of an e-mail', () => {
+    const previousSecret = process.env.UNSUBSCRIBE_TOKEN_SECRET;
+    beforeAll(() => {
+      process.env.UNSUBSCRIBE_TOKEN_SECRET = 'page-test-secret';
+    });
+    afterAll(() => {
+      process.env.UNSUBSCRIBE_TOKEN_SECRET = previousSecret;
+    });
+
+    it('names the kind of e-mail and posts the token only from the button', async () => {
+      const token = generateUnsubscribeToken('student-1', 'lesson_reminder_24h');
+      await renderPage({ token });
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wyłączyć te e-maile?');
+      expect(screen.getByText('Przypomnienia o lekcji (24 h wcześniej)')).toBeInTheDocument();
+      const form = screen.getByRole('button', { name: 'Wyłącz ten rodzaj' }).closest('form');
+      expect(form).toHaveAttribute('method', 'post');
+      expect(form).toHaveAttribute(
+        'action',
+        `/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`
+      );
+      // Nothing has happened yet, so the page must not claim it has.
+      expect(screen.queryByText('Wypisano z powiadomień')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['signed out', null, SIGN_IN],
+      ['signed in', { id: 'u1' }, '/dashboard/settings/notifications'],
+    ])('offers all settings, %s', async (_who, user, href) => {
+      mockUser = user;
+      await renderPage({ token: generateUnsubscribeToken('student-1', 'lesson_recap') }, 'en');
+
+      expect(screen.getByRole('button', { name: 'Switch off this kind' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All notification settings' })).toHaveAttribute(
+        'href',
+        href
+      );
+    });
+
+    it.each([
+      ['a changed token', () => `x${generateUnsubscribeToken('student-1', 'lesson_recap')}`],
+      ['nonsense', () => 'nonsense'],
+    ])('%s: says the link does not work and offers no button to confirm', async (_what, token) => {
+      await renderPage({ token: token() });
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Nie udało się wypisać');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('a kind of e-mail that no longer exists is named as such', async () => {
+      await renderPage({ token: generateUnsubscribeToken('student-1', 'no_such_type') });
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+        'Nieznany rodzaj powiadomienia'
+      );
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
   });
 
   it('success with a known type, signed out: type frame and one sign-in button', async () => {

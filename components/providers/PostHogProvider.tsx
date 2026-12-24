@@ -9,7 +9,8 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
 
-    if (!key) return;
+    // The address of /unsubscribe carries a signed token, and analytics records addresses.
+    if (!key || window.location.pathname === '/unsubscribe') return;
 
     posthog.init(key, {
       api_host: host || '/ingest',

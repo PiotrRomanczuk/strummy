@@ -2026,6 +2026,10 @@
   },
   "Unsubscribe": {
     "logoLabel": "Strummy — home",
+    "confirmTitle": "Switch off these emails?",
+    "confirmLead": "You will stop receiving emails of this kind:",
+    "confirmCta": "Switch off this kind",
+    "allSettingsCta": "All notification settings",
     "successTitle": "You have been unsubscribed",
     "successTypeLead": "You will no longer receive emails of this kind:",
     "successGenericLead": "You will no longer receive these emails.",
