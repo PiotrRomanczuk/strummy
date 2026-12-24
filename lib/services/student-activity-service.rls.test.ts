@@ -6,8 +6,7 @@
  *
  * The job reads every student of the database. Here its client is the real
  * service client limited to this suite's students, so a run against the shared
- * dev stack leaves everyone else's status alone. `mockMeanwhile` runs between
- * the job's read of the students and its first write.
+ * dev stack leaves everyone else's status alone.
  *
  * @see lib/services/student-activity-service.ts
  */
@@ -23,34 +22,36 @@ import {
 } from '@/lib/testing/rls';
 import { updateStudentActivityStatus } from './student-activity-service';
 
-const mockStudentIds: string[] = [];
-let mockMeanwhile: (() => Promise<void>) | null = null;
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => {
-    const db = createServiceClient();
-    return {
-      from: (table: string) => {
-        const query = db.from(table);
-        if (table !== 'profiles') return query;
-        return {
-          select: (columns: string) => {
-            const mine = query.select(columns).in('id', mockStudentIds);
-            return {
-              eq: (column: string, value: boolean) => ({
-                in: async (status: string, values: string[]) => {
-                  const read = await mine.eq(column, value).in(status, values);
-                  await mockMeanwhile?.();
-                  return read;
-                },
-              }),
-            };
-          },
-          update: (values: Record<string, unknown>) => query.update(values),
-        };
-      },
-    };
-  },
-}));
+const studentIds: string[] = [];
+/** Runs between the job's read of the students and its first write. */
+let meanwhile: (() => Promise<void>) | null = null;
+
+/** The job, with the real service client limited to this suite's students. */
+const runJob = () => {
+  const db = createServiceClient();
+  const client = {
+    from: (table: string) => {
+      const query = db.from(table);
+      if (table !== 'profiles') return query;
+      return {
+        select: (columns: string) => {
+          const mine = query.select(columns).in('id', studentIds);
+          return {
+            eq: (column: string, value: boolean) => ({
+              in: async (status: string, values: string[]) => {
+                const read = await mine.eq(column, value).in(status, values);
+                await meanwhile?.();
+                return read;
+              },
+            }),
+          };
+        },
+        update: (values: Record<string, unknown>) => query.update(values),
+      };
+    },
+  };
+  return updateStudentActivityStatus(client as never);
+};
 
 type Status = 'active' | 'archived';
 type LessonStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
@@ -135,7 +136,7 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
       status_changed_at: LONG_AGO,
     });
     studentOf.set(name, id);
-    mockStudentIds.push(id);
+    studentIds.push(id);
     for (const lesson of lessons) {
       await seedRow(fx.service, 'lessons', {
         teacher_id: lesson.withTeacherB ? fx.teacherB.id : fx.teacherA.id,
@@ -159,7 +160,7 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
     const { data, error } = await fx.service
       .from('user_history')
       .select('profile_id, changed_by, change_type, previous_data, new_data')
-      .in('profile_id', mockStudentIds);
+      .in('profile_id', studentIds);
     if (error) throw new Error(error.message);
     return data;
   };
@@ -172,13 +173,13 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     for (const testCase of CASES) await seedCase(testCase);
-    firstRun = await updateStudentActivityStatus();
+    firstRun = await runJob();
   }, 60_000);
 
   afterAll(async () => {
     // Shadow profiles have no account to go with; their lessons, links and history cascade.
-    if (mockStudentIds.length > 0) {
-      await fx.service.from('profiles').delete().in('id', mockStudentIds);
+    if (studentIds.length > 0) {
+      await fx.service.from('profiles').delete().in('id', studentIds);
     }
     await fx?.cleanup();
   });
@@ -225,7 +226,7 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
 
   it('a second run moves nobody and adds no history', async () => {
     const before = await history();
-    const again = await updateStudentActivityStatus();
+    const again = await runJob();
     expect(again).toMatchObject({
       processed: CASES.length,
       activatedCount: 0,
@@ -244,12 +245,12 @@ describeIfRls('updateStudentActivityStatus on the real database', () => {
     // meanwhile a teacher archives the student by hand.
     await setStatus('active');
     const before = await history();
-    mockMeanwhile = () => setStatus('archived');
+    meanwhile = () => setStatus('archived');
     try {
-      const run = await updateStudentActivityStatus();
+      const run = await runJob();
       expect(run).toMatchObject({ processed: CASES.length, deactivatedCount: 0, deactivated: [] });
     } finally {
-      mockMeanwhile = null;
+      meanwhile = null;
     }
     expect(await profileOf('booked, then cancelled')).toEqual({
       student_status: 'archived',

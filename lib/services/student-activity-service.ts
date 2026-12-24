@@ -36,14 +36,16 @@ interface StatusUpdateResult {
 
 /**
  * Updates student activity status based on lesson activity
- * Called by daily cron job at 2 AM UTC
+ * Called by daily cron job at 2 AM UTC, without arguments. The suite on a real
+ * database passes a client that sees only its own students.
  */
-export async function updateStudentActivityStatus(): Promise<StatusUpdateResult> {
+export async function updateStudentActivityStatus(
+  supabase: SupabaseClient = createAdminClient()
+): Promise<StatusUpdateResult> {
   logger.info('updateStudentActivityStatus: start', {
     cutoffDays: INACTIVITY_DAYS,
   });
 
-  const supabase = createAdminClient();
   const now = new Date();
   const cutoffDate = new Date(now);
   cutoffDate.setDate(cutoffDate.getDate() - INACTIVITY_DAYS);
