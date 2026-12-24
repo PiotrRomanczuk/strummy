@@ -255,7 +255,7 @@ async function renderB() {
       dateRange: { start: '2026-06-16', end: '2026-06-22' },
       lessonsCompleted: 9,
       lessonsCancelled: 1,
-      newStudents: [{ name: 'Nadia Kaczkowska', email: 'nadia@example.com' }],
+      newStudents: [{ name: 'Maya Brooks', email: 'maya@example.com' }],
       songsMastered: [
         { studentName: 'Lily Park', songTitle: 'Wonderwall', masteredAt: '2026-06-20' },
       ],
