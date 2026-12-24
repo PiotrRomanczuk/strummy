@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-27
+updated: 2026-12-24
 domain: Practice & Progress
 tables: [practice_sessions]
 maturity: partial
@@ -38,10 +38,11 @@ One table. DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`.
 ### Logging
 
 `logPracticeSession` (`app/actions/practice.ts`): test-account guard → auth → Zod
-(`schemas/PracticeSessionSchema.ts`) → insert as `auth.uid()`. RLS
-`practice_sessions_insert_own` is the boundary. `song_id = NULL` (general technique practice) is
-valid and renders without a song label. BPM input appears in the form only when a song is
-selected.
+(`schemas/PracticeSessionSchema.ts`) → insert under the caller's `profiles.id`. RLS
+`practice_sessions_insert_own` is the boundary (`20261224152359`): the caller's own row, an account
+with a Role, and a song the caller can open that is not in the bin. `song_id = NULL` (general
+technique practice) is valid and renders without a song label. BPM input appears in the form only
+when a song is selected.
 
 ### Reading
 
@@ -135,9 +136,9 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
 
 ## Open questions
 
-- **Permissive UPDATE policy**: baseline carries `Students can update own practice sessions`
-  (unconditional own-row UPDATE) though D-08 forbids edits and no app path updates sessions.
-  Drop the policy (defense in depth) or leave it dormant?
+- **UPDATE policy**: `practice_sessions_update_own` lets a student change their own session, under
+  the same rule as a new one, though D-08 forbids edits and no app path updates sessions. Drop the
+  policy (defense in depth) or leave it dormant?
 - **Practice page discoverability**: the route has no nav entry and no dashboard link — students
   can only reach it by URL. Intentional until PRA-1 makes the loop trustworthy, but the unhide
   decision (nav item vs dashboard card CTA) is unrecorded.
