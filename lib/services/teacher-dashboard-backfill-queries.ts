@@ -1,7 +1,7 @@
-import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { practiceTier } from '@/lib/services/student-health.helpers';
+import { getClaimedStudentIds } from '@/lib/services/teacher-dashboard-accounts-queries';
 
 export type AtRiskStudent = {
   studentId: string;
@@ -51,7 +51,7 @@ export async function getAtRiskStudents(
   limit = 5
 ): Promise<AtRiskStudent[]> {
   const supabase = await createClient();
-  const studentIds = await getTeacherStudentIds(supabase, teacherId);
+  const studentIds = await getClaimedStudentIds(teacherId, now);
   if (studentIds.length === 0) return [];
 
   const { data, error } = await supabase

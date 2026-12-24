@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { claimStudentAccount } from '../helpers/claimed-student';
 import { adminClient, getStudentId, getTeacherId } from '../helpers/seed-ids';
 
 /**
@@ -33,6 +34,7 @@ test.describe('F07 practice', { tag: ['@flow'] }, () => {
     const db = adminClient();
     const [teacherId, sid] = await Promise.all([getTeacherId(db), getStudentId(db)]);
     studentId = sid;
+    await claimStudentAccount();
     const { data: song, error: songError } = await db
       .from('songs')
       .insert({ title: SONG, author: 'E2E Flow', level: 'beginner' })

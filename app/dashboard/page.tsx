@@ -25,6 +25,7 @@ import {
   getOverdueAssignments,
   getWeekDensity,
 } from '@/lib/services/teacher-dashboard-backfill-queries';
+import { getUnclaimedStudents } from '@/lib/services/teacher-dashboard-accounts-queries';
 import { getStudentsToInvite } from '@/lib/services/teacher-invite-queries';
 import {
   getLibraryQuickAssign,
@@ -91,6 +92,7 @@ async function TeacherView({
     compare,
     library,
     toInvite,
+    unclaimed,
     awaitingConfirmation,
   ] = await Promise.all([
     loadProfileName(userId),
@@ -102,6 +104,7 @@ async function TeacherView({
     getWeekComparison(profileId, now),
     getLibraryQuickAssign(profileId),
     getStudentsToInvite(profileId, now),
+    getUnclaimedStudents(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
   ]);
   const utilization = calcUtilization(weekDensity);
@@ -115,6 +118,7 @@ async function TeacherView({
         atRisk={atRisk}
         overdueAssignments={overdueAssignments}
         toInvite={toInvite}
+        unclaimed={unclaimed}
         awaitingConfirmation={awaitingConfirmation}
         weekDensity={weekDensity}
         utilization={utilization}

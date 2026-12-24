@@ -39,6 +39,7 @@ import type {
   WeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
+import type { UnclaimedStudent } from '@/lib/services/teacher-dashboard-accounts-queries';
 
 // Local time components (not a 'Z' ISO literal) so greetingFor()/getHours()
 // behave the same regardless of the machine/CI timezone running the suite.
@@ -156,8 +157,9 @@ const baseProps = {
   library: LIBRARY,
 };
 
-const renderDashboard = (overrides: Partial<typeof baseProps> = {}) =>
-  renderServerTree(<TeacherDashboard {...baseProps} {...overrides} />);
+const renderDashboard = (
+  overrides: Partial<typeof baseProps> & { unclaimed?: UnclaimedStudent[] } = {}
+) => renderServerTree(<TeacherDashboard {...baseProps} {...overrides} />);
 
 /** The desktop day spine + side column. */
 const heroGrid = () => document.querySelector('.ui-grid-hero') as HTMLElement;
@@ -254,6 +256,37 @@ describe('TeacherDashboard', () => {
       'href',
       '/dashboard/users/student-liam'
     );
+  });
+
+  describe('the plan of the day', () => {
+    const mia: UnclaimedStudent = {
+      studentId: 'student-mia',
+      name: 'Mia Ruiz',
+      inviteAddress: 'mia@example.com',
+      isResend: false,
+      state: 'not_invited',
+    };
+    const dayWith = async (unclaimed: UnclaimedStudent[]) => {
+      featuresMock.SHOW_PRACTICE_FEATURES = true;
+      const lesson: DayLesson = {
+        ...LESSONS[0],
+        studentId: mia.studentId,
+        studentName: mia.name,
+        studentLevel: null,
+      };
+      await renderDashboard({ lessons: [lesson], unclaimed });
+      return within(heroGrid()).getByTestId('spine-lesson');
+    };
+
+    it('does not call a student without an account "practising"', async () => {
+      const block = await dayWith([mia]);
+      expect(block).toHaveTextContent('no account yet');
+      expect(block).not.toHaveTextContent('practising');
+    });
+
+    it('still does for a student who claimed theirs', async () => {
+      expect(await dayWith([])).toHaveTextContent('practising');
+    });
   });
 
   it('hides the Needs attention card when there is nothing to flag', async () => {

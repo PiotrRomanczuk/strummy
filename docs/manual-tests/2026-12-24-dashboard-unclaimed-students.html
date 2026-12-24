@@ -1,0 +1,14 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Uczniowie bez konta na pulpicie nauczyciela</title>
+<style>body{font:15px/1.6 system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}code{background:#eee;padding:0 .3em}</style>
+<p><em>2026-12-24</em></p><h1>„Uczniowie do sprawdzenia”: tylko ci, którzy mają konto</h1>
+<p><strong>Było:</strong> uczeń, który nie odebrał konta, miał na liście wpis „Brak zapisanych ćwiczeń”, choć nie może ich zapisać. Tacy uczniowie są sortowani na początek, więc przy pięciu z nich lista nie pokazywała nikogo, kto naprawdę przestał ćwiczyć.</p>
+<p><strong>Jest:</strong> brak ćwiczeń zgłaszamy tylko o uczniach, którzy choć raz się zalogowali. W planie dnia uczeń bez konta ma szarą kropkę i napis „jeszcze bez konta” zamiast zielonego „ćwiczy na bieżąco”.</p>
+<h2>Jak sprawdzić ręcznie</h2>
+<ol>
+<li>Konto nauczyciela, stos dev. Dodaj ucznia bez adresu e-mail i przypisz mu utwór. Otwórz <code>/dashboard</code>. Oczekiwane: nie ma go w „Uczniowie do sprawdzenia”.</li>
+<li>Uczeń z kontem, który ma utwór i nie ćwiczył od 7 dni lub nigdy. Oczekiwane: jest na liście, jak dotąd.</li>
+<li>Dodaj uczniowi bez konta lekcję na dziś. Oczekiwane w planie dnia: „jeszcze bez konta”.</li>
+<li>Publiczne demo (konto demo nauczyciela). Oczekiwane: pulpit bez zmian.</li>
+</ol>
+<h2>Czego tu nie sprawdzono</h2>
+<p>Zrzutów ekranu: sesja nie uruchamiała aplikacji. Podział uczniów sprawdza test na prawdziwej bazie (14 przypadków), napisy i układ testy komponentów.</p></html>

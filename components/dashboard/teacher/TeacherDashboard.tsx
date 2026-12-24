@@ -10,6 +10,7 @@ import type {
   WeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import type { UnclaimedStudent } from '@/lib/services/teacher-dashboard-accounts-queries';
 import type { StudentToInvite } from '@/lib/services/teacher-invite-queries';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
@@ -35,6 +36,8 @@ type Props = {
   lessons: DayLesson[];
   atRisk: AtRiskStudent[];
   overdueAssignments?: OverdueAssignmentRow[];
+  /** Students who have not claimed their account: invited or not, they cannot log practice. */
+  unclaimed?: UnclaimedStudent[];
   /** Booked students with a lesson behind them but no account yet. */
   toInvite?: StudentToInvite[];
   /** Past lessons with no "took place / did not" answer yet. */
@@ -57,6 +60,7 @@ export const TeacherDashboard = ({
   lessons,
   atRisk,
   overdueAssignments = [],
+  unclaimed = [],
   toInvite = [],
   awaitingConfirmation = 0,
   weekDensity,
@@ -72,8 +76,10 @@ export const TeacherDashboard = ({
     ? { name: firstName(top.name, top.email), daysSincePractice: top.daysSincePractice }
     : null;
   const stats = summariseActiveLessons(lessons);
+  const unclaimedIds = new Set(unclaimed.map((s) => s.studentId));
   const dayLessons = lessons.map((l) => ({
     ...l,
+    isUnclaimed: unclaimedIds.has(l.studentId),
     // Red only for the at-risk tier, matching the student's own profile; the
     // 7–13-day "watch" students still appear in Needs attention.
     isAtRisk: practiceFlags.some(

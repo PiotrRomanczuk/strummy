@@ -4019,7 +4019,8 @@
     "todayCountMobile": "Today · {count, plural, one {# lesson} other {# lessons}}",
     "todayCount": "Today · {count, plural, one {# lesson} other {# lessons}}",
     "lessonMeta": "{minutes}m · {count, plural, one {# piece} other {# pieces}}",
-    "sectionsFooter": "Week · Studio · Library"
+    "sectionsFooter": "Week · Studio · Library",
+    "healthNoAccount": "no account yet"
   },
   "Auth": {
     "backToHome": "Back to home",
