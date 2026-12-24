@@ -88,6 +88,12 @@ export function useCreateStudentForm() {
             inviteSent?: boolean;
             linkError?: string;
           };
+          // Someone already has this address: another card for it could not be claimed.
+          if (res.status === 409) {
+            setErrors({ studentEmail: t('createFormErrorEmailTaken') });
+            setError(t('createFormErrorFix'));
+            return;
+          }
           if (!res.ok) throw new Error(body.error ?? 'create failed');
           // Created but not linked: the teacher could not open the profile.
           if (body.linkError) throw new Error(body.linkError);

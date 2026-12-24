@@ -31,7 +31,11 @@ const MAJOR_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb',
 const MINOR_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 
 // Polish/German names: H is B, "is" sharpens, "es"/"s" flattens ("fis", "Cis", "es", "as").
-const POLISH_ROOT = /^([A-Ha-h])(is|es|s)?(?![a-z])/;
+// "f#" is "fis" typed with the sign.
+const POLISH_ROOT = /^([A-Ha-h])(is|es|s|#)?(?![a-z#])/;
+// After an upper-case root a chord word may follow at once: "Hm7", "Hsus4", "Fism".
+const POLISH_ROOT_BEFORE_WORD = /^([A-H])(is|es|s)?(?=m|sus|dim|aug|add)/;
+const POLISH_BASS = /\/([A-Ha-h])(is|es|s)?$/;
 const SECTION_LABEL = /:$/;
 // After the root: quality, extensions, alterations, sus/add — then an optional slash bass.
 // "6/9" is an extension, not a slash bass.
@@ -42,20 +46,24 @@ const PARENTHESISED = /\([^)]*\)/g;
 
 const pitchName = (letter: string, accidental: string | undefined): string => {
   const base = letter.toUpperCase() === 'H' ? 'B' : letter.toUpperCase();
-  if (accidental === 'is') return `${base}#`;
+  if (accidental === 'is' || accidental === '#') return `${base}#`;
   if (accidental === 'es' || accidental === 's') return `${base}b`;
   return base;
 };
 
-/** "fis" → "F#m", "h7" → "Bm7", "Cis" → "C#", "H" → "B"; anything else unchanged. */
+/** "fis" → "F#m", "h7" → "Bm7", "Hm" → "Bm", "Cis" → "C#", "G/H" → "G/B"; anything else unchanged. */
 export function englishChordName(token: string): string {
-  const match = token.match(POLISH_ROOT);
-  if (!match) return token;
+  const name = token
+    .replace(/♯/g, '#')
+    .replace(/♭/g, 'b')
+    .replace(POLISH_BASS, (_, letter: string, sign?: string) => `/${pitchName(letter, sign)}`);
+  const match = name.match(POLISH_ROOT) ?? name.match(POLISH_ROOT_BEFORE_WORD);
+  if (!match) return name;
   const [whole, letter, accidental] = match;
   const isMinorByCase = letter === letter.toLowerCase();
   const isPolish = Boolean(accidental) || letter.toUpperCase() === 'H' || isMinorByCase;
-  if (!isPolish) return token;
-  const rest = token.slice(whole.length);
+  if (!isPolish) return name;
+  const rest = name.slice(whole.length);
   return `${pitchName(letter, accidental)}${isMinorByCase ? 'm' : ''}${rest}`;
 }
 

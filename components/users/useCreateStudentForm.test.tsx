@@ -75,6 +75,31 @@ describe('useCreateStudentForm', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
   });
 
+  it('marks the e-mail when the address already has a profile, and saves once it is changed', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'A profile with this address already exists' }),
+    });
+    const { result } = renderHook(() => useCreateStudentForm(), { wrapper });
+    act(() => result.current.setField('fullName', 'Emilia Jankowska'));
+    act(() => result.current.setField('studentEmail', 'emilia.j@example.com'));
+    act(() => result.current.handleSubmit(submitEvent));
+
+    await waitFor(() =>
+      expect(result.current.errors.studentEmail).toMatch(/^Ten adres ma już profil w Strummy\./)
+    );
+    expect(result.current.error).toBe('Popraw zaznaczone pola.');
+    expect(result.current.inviteFailedFor).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'abc' }) });
+    act(() => result.current.setField('studentEmail', ''));
+    expect(result.current.errors.studentEmail).toBeUndefined();
+    act(() => result.current.handleSubmit(submitEvent));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard/users/abc'));
+  });
+
   it('shows the Polish save error and never the API text', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Failed to insert' }) });
     const { result } = renderHook(() => useCreateStudentForm(), { wrapper });

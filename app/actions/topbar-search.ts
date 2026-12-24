@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 
 import { runAction, type ActionCaller } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
@@ -19,8 +19,6 @@ export type TopbarSearchResults = {
 
 const EMPTY: TopbarSearchResults = { songs: [], students: [] };
 
-/** `%`, `_` and `\` are wildcards to ilike; `,` `(` `)` structure `.or()` filters. */
-
 export async function searchTopbar(input: unknown): Promise<TopbarSearchResults> {
   const parsed = QuerySchema.safeParse(input);
   if (!parsed.success) return EMPTY;
@@ -37,14 +35,16 @@ async function search(
   { isAdmin, isTeacher }: ActionCaller,
   query: string
 ): Promise<TopbarSearchResults> {
-  const pattern = containsPattern(query);
+  const songMatches = containsFilter(['title', 'author'], query);
+  const nameMatches = containsFilter(['full_name'], query);
+  if (!songMatches || !nameMatches) return EMPTY;
   const supabase = await createClient();
 
   const songsQuery = supabase
     .from('songs')
     .select('id, title, author')
     .is('deleted_at', null)
-    .or(`title.ilike.${pattern},author.ilike.${pattern}`)
+    .or(songMatches)
     .order('title')
     .limit(RESULT_LIMIT);
 
@@ -55,7 +55,7 @@ async function search(
         .select('id, full_name')
         .eq('is_student', true)
         .is('deleted_at', null)
-        .ilike('full_name', pattern)
+        .or(nameMatches)
         .order('full_name')
         .limit(RESULT_LIMIT)
     : null;
