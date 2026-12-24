@@ -7113,6 +7113,15 @@ export type Database = {
           id: string
         }[]
       }
+      chord_quiz_days: {
+        Args: { p_student_id: string }
+        Returns: {
+          answers: number
+          correct: number
+          day: string
+          rounds: number
+        }[]
+      }
       claim_pending_notifications: {
         Args: { p_batch_size?: number; p_claim_ttl_seconds?: number }
         Returns: {

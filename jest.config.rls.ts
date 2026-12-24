@@ -72,6 +72,9 @@ const config: Config = {
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
+    'lib/services/chord-quiz-days-queries.ts',
+    'lib/services/chord-quiz-history-queries.ts',
+    'lib/services/chord-quiz-stats-queries.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
@@ -152,6 +155,25 @@ const config: Config = {
       branches: 50,
       functions: 100,
       lines: 90,
+    },
+    // The quiz streak, history and home numbers; the open branches are failed reads.
+    './lib/services/chord-quiz-days-queries.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/chord-quiz-history-queries.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/chord-quiz-stats-queries.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 95,
+      statements: 95,
     },
     // #3737: the student dashboard's reads; the open branches are null fallbacks.
     './lib/services/student-home-queries.ts': {
