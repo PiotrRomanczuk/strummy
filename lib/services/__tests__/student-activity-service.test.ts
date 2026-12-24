@@ -25,7 +25,7 @@ jest.mock('@/lib/logger', () => ({
 
 describe('student-activity-service (smoke)', () => {
   // Chainable supabase client mock. Every builder method returns `mock`
-  // itself so the chain composes; terminal calls (`.in`, `.single`,
+  // itself so the chain composes; terminal calls (`.in`, `.maybeSingle`,
   // `.eq` on `.update`) are stubbed per test where needed.
   const buildMockSupabase = () => {
     const mock = {
@@ -39,7 +39,7 @@ describe('student-activity-service (smoke)', () => {
       gte: jest.fn(),
       order: jest.fn(),
       limit: jest.fn(),
-      single: jest.fn(),
+      maybeSingle: jest.fn(),
     };
 
     mock.from.mockReturnValue(mock);
@@ -86,10 +86,10 @@ describe('student-activity-service (smoke)', () => {
     ];
     mockSupabase.in.mockResolvedValueOnce({ data: students, error: null });
 
-    // Each student triggers two `.single()` lookups (last completed, next
+    // Each student triggers two `.maybeSingle()` lookups (last completed, next
     // scheduled). Return "no rows" for all of them so no status change
     // fires and the test stays a pure smoke check.
-    mockSupabase.single.mockResolvedValue({ data: null, error: null });
+    mockSupabase.maybeSingle.mockResolvedValue({ data: null, error: null });
 
     const result = await updateStudentActivityStatus();
 
@@ -132,13 +132,15 @@ type QueryResult = { data?: unknown; error?: unknown };
 
 function buildDispatchSupabase(config: {
   students: Student[];
-  /** FIFO of `.single()` results: two per student — last completed, then next scheduled. */
+  /** FIFO of `.maybeSingle()` results: two per student — last completed, then next scheduled. */
   lessons?: QueryResult[];
   updateError?: unknown;
+  /** Rows the profile update changed; none when somebody else changed the status meanwhile. */
+  updatedRows?: Array<{ id: string }>;
   historyError?: unknown;
 }) {
   const lessonQueue = [...(config.lessons ?? [])];
-  const spies = { update: jest.fn(), insert: jest.fn() };
+  const spies = { update: jest.fn(), updateFilter: jest.fn(), insert: jest.fn() };
 
   // Every table gets a fresh chain exposing all terminals; which one resolves is
   // decided by the method the caller actually ends on.
@@ -148,15 +150,28 @@ function buildDispatchSupabase(config: {
       chain[method] = jest.fn(() => chain);
     }
 
-    // profiles: the roster select terminates on `.in()`, the write on `.update().eq()`.
+    // profiles: the roster select terminates on `.in()`, the write on
+    // `.update().eq(id).eq(status read before).select()`.
     chain.in = jest.fn(() => Promise.resolve({ data: config.students, error: null }));
     chain.update = jest.fn((payload: unknown) => {
       spies.update(payload);
-      return { eq: jest.fn(() => Promise.resolve({ error: config.updateError ?? null })) };
+      const write: Record<string, unknown> = {};
+      write.eq = jest.fn((...filter: unknown[]) => {
+        spies.updateFilter(...filter);
+        return write;
+      });
+      write.select = jest.fn(() =>
+        Promise.resolve(
+          config.updateError
+            ? { data: null, error: config.updateError }
+            : { data: config.updatedRows ?? [{ id: 'stu-1' }], error: null }
+        )
+      );
+      return write;
     });
 
-    // lessons: both lookups terminate on `.single()`.
-    chain.single = jest.fn(() =>
+    // lessons: both lookups terminate on `.maybeSingle()`.
+    chain.maybeSingle = jest.fn(() =>
       Promise.resolve(lessonQueue.shift() ?? { data: null, error: null })
     );
 
@@ -294,10 +309,54 @@ describe('student-activity-service — status transitions', () => {
       updateError: { message: 'rls denied' },
     });
 
-    await updateStudentActivityStatus();
+    const result = await updateStudentActivityStatus();
 
     expect(logger.error).toHaveBeenCalledWith('Failed to update student stu-1:', expect.anything());
     expect(spies.insert).not.toHaveBeenCalled();
+    // Nothing changed, so nothing is reported as changed.
+    expect(result).toMatchObject({ processed: 1, deactivatedCount: 0, deactivated: [] });
+  });
+
+  const failed = { data: null, error: { message: 'statement timeout' } };
+  it.each<[string, QueryResult[]]>([
+    ['the last lesson', [failed, { data: null }]],
+    ['the next lesson', [{ data: null }, failed]],
+  ])(
+    'keeps the status when %s could not be read, and goes on with the rest',
+    async (_what, first) => {
+      const { spies } = arm({
+        students: [
+          student(),
+          student({ id: 'stu-2', email: 'noah@example.com', full_name: 'Noah' }),
+        ],
+        lessons: [...first, { data: null }, { data: null }],
+      });
+
+      const result = await updateStudentActivityStatus();
+
+      expect(result.deactivated.map(({ id }) => id)).toEqual(['stu-2']);
+      expect(spies.update).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalledWith(
+        'Failed to read lessons of student stu-1:',
+        failed.error
+      );
+    }
+  );
+
+  it('does not report or log a change somebody else made first', async () => {
+    const { spies } = arm({
+      students: [student({ student_status: 'archived' })],
+      lessons: [{ data: null }, { data: { scheduled_at: FUTURE } }],
+      updatedRows: [],
+    });
+
+    const result = await updateStudentActivityStatus();
+
+    // The write is tied to the status this run read.
+    expect(spies.updateFilter).toHaveBeenCalledWith('student_status', 'archived');
+    expect(result).toMatchObject({ processed: 1, activatedCount: 0, activated: [] });
+    expect(spies.insert).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('logs when the history write fails but still counts the change', async () => {
