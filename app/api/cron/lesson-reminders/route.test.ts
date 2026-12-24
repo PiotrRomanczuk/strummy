@@ -57,15 +57,16 @@ function makeRequest(): Request {
 }
 
 /**
- * Builds a Supabase client stub for the
- * `.from('lessons').select(...).eq().gte().lte()` chain used by this route.
+ * Builds a Supabase client stub: every filter of the route's query returns the
+ * query, which resolves to `result`. Which lessons the filters keep is tested on
+ * the real database (route.rls.test.ts).
  */
 function mockLessonsClient(result: { data: unknown; error: unknown }) {
-  const lte = jest.fn().mockResolvedValue(result);
-  const gte = jest.fn(() => ({ lte }));
-  const eq = jest.fn(() => ({ gte }));
-  const select = jest.fn(() => ({ eq }));
-  return { from: jest.fn(() => ({ select })) };
+  const query: Record<string, unknown> = {
+    then: (resolve: (value: unknown) => unknown) => resolve(result),
+  };
+  for (const method of ['select', 'eq', 'is', 'gte', 'lt']) query[method] = () => query;
+  return { from: jest.fn(() => query) };
 }
 
 describe('GET /api/cron/lesson-reminders', () => {
@@ -173,6 +174,7 @@ describe('GET /api/cron/lesson-reminders', () => {
         templateData: expect.objectContaining({
           lessonDate: 'środa, 16 grudnia 2026',
           lessonTime: '16:50',
+          scheduledAt: '2026-12-16T15:50:00.000Z',
         }),
       })
     );
@@ -205,6 +207,31 @@ describe('GET /api/cron/lesson-reminders', () => {
     expect(body.success).toBe(true);
     expect(body.queued).toBe(0);
     expect(body.failed).toBe(1);
+  });
+
+  // queueNotification answers a refused insert in its result, it never throws.
+  it('counts a reminder the queue did not take as failed, not as queued', async () => {
+    const lesson = (id: string) => ({
+      id,
+      scheduled_at: '2026-12-16T15:50:00Z',
+      title: null,
+      notes: null,
+      student_id: `student-of-${id}`,
+      teacher_id: 'teacher-1',
+      student_profile: null,
+      teacher_profile: null,
+    });
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockLessonsClient({ data: [lesson('l1'), lesson('l2'), lesson('l3')], error: null })
+    );
+    (queueNotification as jest.Mock)
+      .mockResolvedValueOnce({ success: true, logId: 'q1' })
+      .mockResolvedValueOnce({ success: false, error: 'Failed to queue notification' })
+      .mockResolvedValueOnce({ success: true, skipped: true });
+
+    const body = await (await GET(makeRequest())).json();
+
+    expect(body).toEqual({ success: true, queued: 2, failed: 1, total: 3 });
   });
 
   it('returns 200 with success:false when fetching lessons fails', async () => {
