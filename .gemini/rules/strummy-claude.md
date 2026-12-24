@@ -353,6 +353,6 @@ manual/agent QA against the real production stack, created 2026-07-30:
 
 Passwords live in **`CLAUDE.local.md`** (gitignored) — NOT here: the repo is
 public. These are aliases of the owner's own inbox (same pattern as
-`p.romanczuk+michalwojcik@gmail.com`), so transactional emails route correctly
+`p.romanczuk+<alias>@gmail.com`), so transactional emails route correctly
 and cleanup is easy. Do not treat these as real student/teacher data — they
 exist purely for exercising production flows without touching real accounts.

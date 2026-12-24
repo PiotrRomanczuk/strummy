@@ -34,7 +34,7 @@ jest.mock('@/app/dashboard/lessons/recurring-actions', () => ({
 
 const students = [
   { id: 's1', name: 'Emma Johnson', email: 'emma@example.com' },
-  { id: 's2', name: 'Kuba Nowak', email: null },
+  { id: 's2', name: 'Igor Nowak', email: null },
 ];
 const songs = [
   { id: 'sg1', title: 'Blackbird', author: 'The Beatles', musicalKey: 'G' },
@@ -99,8 +99,8 @@ describe('LessonForm', () => {
     fireEvent.click(studentPill('Emma'));
     expect(studentPill('Emma')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(studentPill('Kuba'));
-    expect(studentPill('Kuba')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(studentPill('Igor'));
+    expect(studentPill('Igor')).toHaveAttribute('aria-pressed', 'true');
     expect(studentPill('Emma')).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -108,7 +108,7 @@ describe('LessonForm', () => {
     renderWithIntl(
       <LessonForm mode="create" students={students} songs={songs} defaultStudentId="s2" />
     );
-    expect(studentPill('Kuba')).toHaveAttribute('aria-pressed', 'true');
+    expect(studentPill('Igor')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows the invite-by-email field once the new-student pill is picked', () => {

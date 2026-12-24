@@ -23,7 +23,7 @@ _2026-10-14_ · branch `feature/lesson-transcripts` · blueprint CNT-5/6/8
 
 - [x] skill `.claude/skills/lesson-ingest/SKILL.md`
 - [ ] klucz API teacher w `/dashboard/settings`
-- [ ] pierwszy run: 8.10 (Michał), 12.10 (Quentin)
+- [ ] pierwszy run: dwie ostatnie lekcje z nagraniem
 - [ ] po tygodniu: rutyna `/schedule` codziennie 22:00
 
 ## Review

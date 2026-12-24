@@ -122,6 +122,11 @@ export default defineConfig({
   // Output configuration
   outputDir: 'test-results',
 
+  // On CI Playwright copies the whole PR diff into the HTML report and
+  // results.json unless told not to, and both are uploaded as artifacts. The
+  // report links the commit and the PR; the diff belongs there.
+  captureGitInfo: { diff: false },
+
   // Run tests in parallel for speed
   fullyParallel: true,
 

@@ -2,15 +2,15 @@ import { greetingName } from './greeting.helpers';
 
 describe('greetingName', () => {
   it('prefers the first token of the profile name', () => {
-    expect(greetingName('Ola Wojciechowska', 'ola@example.com')).toBe('Ola');
+    expect(greetingName('Nina Example', 'nina@example.com')).toBe('Nina');
   });
 
   it('handles a single-word name', () => {
-    expect(greetingName('Quentin', 'q@example.com')).toBe('Quentin');
+    expect(greetingName('Iggy', 'i@example.com')).toBe('Iggy');
   });
 
   it('ignores a whitespace-only name', () => {
-    expect(greetingName('   ', 'michal@example.com')).toBe('Michal');
+    expect(greetingName('   ', 'felix@example.com')).toBe('Felix');
   });
 
   // The regression: every invited account starts with null profile names, so
