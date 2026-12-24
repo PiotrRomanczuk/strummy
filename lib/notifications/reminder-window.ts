@@ -14,7 +14,8 @@
  * afternoon, takes the same lessons as the one at 06:00 would have. `end` is
  * exclusive, so consecutive windows meet and a lesson belongs to exactly one.
  *
- * Not covered: a day without any run. Its window is lost, nothing catches up.
+ * A day without a successful run leaves its lessons out; `catchUpWindow` adds them
+ * to the next run.
  */
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -52,4 +53,18 @@ export function reminderWindow(
   const start = new Date(scheduledStart(now, cadenceHours) + leadHours * HOUR_MS);
   const end = new Date(start.getTime() + cadenceHours * HOUR_MS);
   return { start, end };
+}
+
+/**
+ * The lesson reminder's window after a missed run: it starts where the last
+ * successful run stopped, but never before `now`, because a lesson under way needs no
+ * reminder. An outage of any length therefore adds at most the lessons of the
+ * 24 hours before the regular window. Without a known last run nothing is added.
+ */
+export function catchUpWindow(now: Date, lastRun: Date | null): ReminderWindow {
+  const window = reminderWindow(now);
+  if (!lastRun) return window;
+  const reached = reminderWindow(lastRun).end.getTime();
+  const start = Math.max(now.getTime(), Math.min(window.start.getTime(), reached));
+  return { start: new Date(start), end: window.end };
 }
