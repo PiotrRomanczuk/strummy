@@ -403,6 +403,20 @@ describe('updateAssignmentAction', () => {
     expect(payload).not.toHaveProperty('submission_type');
   });
 
+  it('omits the lesson link when the caller sends none (the edit form has no lesson field)', async () => {
+    await updateAssignmentAction(ASSIGNMENT_ID, validValues);
+    expect(mockUpdate.mock.calls[0][0]).not.toHaveProperty('lesson_id');
+  });
+
+  it.each([
+    ['an id', LESSON_ID, LESSON_ID],
+    ['null', null, null],
+    ['an empty string', '', null],
+  ])('writes the lesson link when the caller sends %s', async (_what, lessonId, written) => {
+    await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, lessonId });
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ lesson_id: written }));
+  });
+
   it('maps PGRST116 to a not-found error', async () => {
     mockUpdateSingle.mockResolvedValue({
       data: null,

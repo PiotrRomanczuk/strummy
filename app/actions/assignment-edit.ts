@@ -25,6 +25,7 @@ export type AssignmentFormValues = {
   description?: string;
   dueDate?: string;
   songId?: string | null;
+  /** The lesson the homework belongs to. null = none; undefined = untouched on update. */
   lessonId?: string | null;
   checklist?: ChecklistItem[];
   /** Chord IDs to drill. undefined = untouched, [] = clear the drill (ASG-4). */
@@ -122,7 +123,6 @@ export async function updateAssignmentAction(
     description: values.description || null,
     due_date: toIso(values.dueDate) ?? null,
     song_id: values.songId || null,
-    lesson_id: values.lessonId || null,
     updated_at: new Date().toISOString(),
   };
   if (values.checklist !== undefined) {
@@ -139,6 +139,8 @@ export async function updateAssignmentAction(
   if (values.submissionType !== undefined) {
     updatePayload.submission_type = values.submissionType;
   }
+  // The edit form has no lesson field, so an absent id must not unlink the homework.
+  if (values.lessonId !== undefined) updatePayload.lesson_id = values.lessonId || null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
