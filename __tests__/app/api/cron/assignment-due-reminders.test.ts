@@ -151,7 +151,11 @@ describe('GET /api/cron/assignment-due-reminders', () => {
     );
   });
 
-  it('counts a failed queueNotification without failing the whole batch', async () => {
+  // queueNotification reports a failed insert, it does not throw; both must count.
+  it.each([
+    ['throws', () => Promise.reject(new Error('Queue unavailable'))],
+    ['reports a failure', async () => ({ success: false, error: 'Failed to queue notification' })],
+  ])('counts a queueNotification that %s without failing the whole batch', async (_how, answer) => {
     (createAdminClient as jest.Mock).mockReturnValue(
       mockAssignmentsClient({
         data: [
@@ -167,7 +171,7 @@ describe('GET /api/cron/assignment-due-reminders', () => {
         error: null,
       })
     );
-    (queueNotification as jest.Mock).mockRejectedValue(new Error('Queue unavailable'));
+    (queueNotification as jest.Mock).mockImplementation(answer);
 
     const res = await GET(makeRequest());
     const body = await res.json();

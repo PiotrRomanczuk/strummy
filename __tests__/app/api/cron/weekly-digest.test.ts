@@ -125,6 +125,20 @@ describe('GET /api/cron/weekly-digest', () => {
     expect(body.count).toBe(0);
   });
 
+  it('counts a digest that could not be queued as failed', async () => {
+    const query: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => void) =>
+        resolve({ data: [{ profile_id: 'student-1', profiles: null }], error: null }),
+    };
+    for (const step of ['select', 'eq', 'gte', 'lte', 'order']) query[step] = () => query;
+    (createAdminClient as jest.Mock).mockReturnValue({ from: () => query });
+    (queueNotification as jest.Mock).mockResolvedValue({ success: false, error: 'No insert' });
+
+    const body = await (await GET(makeRequest())).json();
+
+    expect(body).toMatchObject({ success: true, queued: 0, failed: 1 });
+  });
+
   it('returns 401 without a valid cron secret', async () => {
     const res = await GET(new NextRequest('http://localhost/api/cron/weekly-digest'));
     expect(res.status).toBe(401);

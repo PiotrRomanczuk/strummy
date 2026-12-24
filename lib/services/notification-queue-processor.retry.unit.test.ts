@@ -27,6 +27,7 @@ const db = {
   throwOnCreate: false,
   claimed: { data: [] as unknown[] | null, error: null as unknown },
   sentRows: [] as unknown[],
+  lookupError: null as unknown,
   updates: [] as { table: string; values: Record<string, unknown> }[],
 };
 
@@ -41,7 +42,8 @@ jest.mock('@/lib/supabase/admin', () => ({
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
-      limit: async () => ({ data: db.sentRows, error: null }),
+      order: () => chain,
+      limit: async () => ({ data: db.lookupError ? null : db.sentRows, error: db.lookupError }),
       single: async () => ({ data: recipient, error: null }),
     };
     return {
@@ -106,6 +108,7 @@ beforeEach(() => {
   db.throwOnCreate = false;
   db.claimed = { data: [], error: null };
   db.sentRows = [];
+  db.lookupError = null;
   db.updates = [];
   process.env = { ...OLD_ENV };
   delete process.env.STUDENT_EMAILS_ENABLED;
@@ -282,6 +285,15 @@ describe('processQueuedNotifications', () => {
     expect(await processQueuedNotifications()).toEqual({ processed: 1, failed: 0 });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(queueStatuses()).toEqual(['cancelled']);
+  });
+
+  it('sends when the duplicate lookup fails: a second copy is better than none', async () => {
+    db.claimed = { data: [queued()], error: null };
+    db.lookupError = { message: 'connection failure' };
+    (sendNotification as jest.Mock).mockResolvedValueOnce({ success: true });
+
+    expect(await processQueuedNotifications()).toEqual({ processed: 1, failed: 0 });
+    expect(queueStatuses()).toEqual(['sent']);
   });
 
   it('marks rows sent or failed from the send result', async () => {

@@ -108,13 +108,14 @@ export async function GET(request: Request) {
         // Calculate days overdue
         const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'assignment_overdue_alert',
           recipientUserId: assignment.student_id,
           templateData: {
             studentName: assignment.student_profile?.full_name || 'Student',
             assignmentTitle: assignment.title,
             dueDate: dueDateFormatted,
+            dueOn: assignment.due_date,
             daysOverdue,
             assignmentLink: `${baseUrl}/dashboard/assignments/${assignment.id}`,
           },
@@ -122,6 +123,7 @@ export async function GET(request: Request) {
           entityId: assignment.id,
           priority: 7, // High priority
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

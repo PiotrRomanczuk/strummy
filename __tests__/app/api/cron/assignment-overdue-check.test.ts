@@ -157,7 +157,11 @@ describe('GET /api/cron/assignment-overdue-check', () => {
     );
   });
 
-  it('counts a failed queueNotification without failing the whole batch', async () => {
+  // queueNotification reports a failed insert, it does not throw; both must count.
+  it.each([
+    ['throws', () => Promise.reject(new Error('Queue unavailable'))],
+    ['reports a failure', async () => ({ success: false, error: 'Failed to queue notification' })],
+  ])('counts a queueNotification that %s without failing the whole batch', async (_how, answer) => {
     const client = mockAssignmentsClient({
       data: [
         {
@@ -171,7 +175,7 @@ describe('GET /api/cron/assignment-overdue-check', () => {
       error: null,
     });
     (createAdminClient as jest.Mock).mockReturnValue(client);
-    (queueNotification as jest.Mock).mockRejectedValue(new Error('Queue unavailable'));
+    (queueNotification as jest.Mock).mockImplementation(answer);
 
     const res = await GET(makeRequest());
     const body = await res.json();

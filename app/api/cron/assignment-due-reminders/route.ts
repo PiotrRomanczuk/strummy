@@ -99,13 +99,14 @@ export async function GET(request: Request) {
           recipientLocale(assignment.student_profile?.locale)
         );
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'assignment_due_reminder',
           recipientUserId: assignment.student_id,
           templateData: {
             studentName: assignment.student_profile?.full_name || 'Student',
             assignmentTitle: assignment.title,
             dueDate: dueDateFormatted,
+            dueOn: assignment.due_date,
             assignmentDescription: assignment.description || undefined,
             assignmentLink: `${baseUrl}/dashboard/assignments/${assignment.id}`,
           },
@@ -113,6 +114,7 @@ export async function GET(request: Request) {
           entityId: assignment.id,
           priority: 6,
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {
