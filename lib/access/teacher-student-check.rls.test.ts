@@ -183,7 +183,8 @@ describeIfRls('teacher-student-check against the SQL definition', () => {
         canView: TEACHES.A[name],
       });
     }
-    const atRisk = await getAtRiskStudents(fx.teacherA.id, new Date());
+    // Eight days on: a student added today is not flagged in the first week.
+    const atRisk = await getAtRiskStudents(fx.teacherA.id, new Date(Date.now() + 8 * 86_400_000));
     expect(atRisk.map((s) => s.studentId)).toContain(ids.linkOnly);
   });
 });

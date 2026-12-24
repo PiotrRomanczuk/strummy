@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { claimStudentAccount } from '../../helpers/claimed-student';
 import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids';
 import { SHOW_PRACTICE_FEATURES } from '../../../lib/config/features';
 
@@ -16,12 +17,12 @@ import { SHOW_PRACTICE_FEATURES } from '../../../lib/config/features';
  * is listed here ("watch"), >= 14 is "at risk" and turns the student's health
  * dot red. The Student Detail at-risk banner is a separate surface.
  *
- * `getAtRiskStudents(teacherId, now)` only considers students who have a
- * (non-deleted) lesson with this teacher, then — per student — takes the
- * MOST RECENT `last_practiced_at` across ALL of their `student_repertoire`
- * rows and flags them if that single most-recent date is >= PRACTICE_WATCH_DAYS
- * old (or null). It is not a per-song check: seeding one additional stale song is a
- * no-op if the student already has any fresher row elsewhere in their
+ * `getAtRiskStudents(teacherId, now)` only considers students this teacher
+ * teaches who have claimed their account (signed in at least once), then —
+ * per student — takes the MOST RECENT `last_practiced_at` across ALL of their
+ * `student_repertoire` rows and flags them if that single most-recent date is
+ * >= PRACTICE_WATCH_DAYS old (or null). It is not a per-song check: seeding one
+ * additional stale song is a no-op if the student already has any fresher row elsewhere in their
  * catalog. The shared `student@dev.local` fixture used here has its own
  * ambient repertoire data (from other specs / dev seed generation) that can
  * legitimately sit anywhere relative to the 7-day boundary, so to keep this
@@ -56,6 +57,7 @@ test.describe(
     test.beforeAll(async () => {
       const db = adminClient();
       [teacherId, studentId] = await Promise.all([getTeacherId(db), getStudentId(db)]);
+      await claimStudentAccount();
 
       // Wipe any leftovers from a prior incomplete run (idempotent, scoped by
       // our own marker titles so we never touch unrelated fixture data).

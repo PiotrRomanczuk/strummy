@@ -3976,7 +3976,6 @@
     "flagsSummary": "{flags, plural, one {# sygnał} few {# sygnały} other {# sygnałów}} · {students, plural, one {# uczeń} other {# uczniów}}",
     "studentsToCheckOn": "Uczniowie do sprawdzenia",
     "reachOut": "Napisz",
-    "reasonInviteAfterFirstLesson": "Po pierwszej lekcji — zaproś do Strummy",
     "reasonNoPracticeYet": "Brak zapisanych ćwiczeń",
     "reasonNoPracticeDays": "Brak ćwiczeń od {days} dni",
     "reasonOverdue": "Zadanie po terminie: {days, plural, one {# dzień} other {# dni}}",
@@ -4038,7 +4037,21 @@
     "todayCountMobile": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}",
     "todayCount": "Dziś · {count, plural, one {# lekcja} few {# lekcje} other {# lekcji}}",
     "lessonMeta": "{minutes} min · {count, plural, one {# utwór} few {# utwory} other {# utworów}}",
-    "sectionsFooter": "Tydzień · Studio · Biblioteka"
+    "sectionsFooter": "Tydzień · Studio · Biblioteka",
+    "healthNoAccount": "jeszcze bez konta",
+    "unclaimed": {
+      "title": "Nie odebrali jeszcze konta · {count}",
+      "hint": "Bez konta nie mogą zapisywać ćwiczeń.",
+      "more": "{count, plural, one {i jeszcze # uczeń} other {i jeszcze # uczniów}} →",
+      "reason": {
+        "afterFirstLesson": "Po pierwszej lekcji — zaproś do Strummy",
+        "expired": "Zaproszenie wygasło",
+        "notInvited": "Bez zaproszenia",
+        "neverSignedIn": "Bez pierwszego logowania",
+        "sent": "Zaproszenie wysłane",
+        "noAddress": "Brak adresu e-mail"
+      }
+    }
   },
   "Auth": {
     "backToHome": "Strona główna",
