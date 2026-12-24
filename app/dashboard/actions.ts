@@ -1,5 +1,6 @@
 'use server';
 
+import { isDeactivatedInvitee } from '@/lib/auth/deactivated-invitee';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -63,6 +64,10 @@ const parseInvite = (email: string, fullName: string, role: string, phone?: stri
     { email, fullName, role, phone },
     'Failed to invite user: invalid input'
   );
+
+/** The refusal is returned: Next strips the text of a thrown error in a production build. */
+type InviteUserResult =
+  { success: true; userId: string } | { success: false; error: 'accountDeactivated' };
 
 export async function sendUserInvite(rawUserId: string) {
   const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
@@ -181,7 +186,7 @@ export async function inviteUser(
   rawFullName: string,
   rawRole: 'student' | 'teacher' | 'admin' = 'student',
   rawPhone?: string
-) {
+): Promise<InviteUserResult> {
   const { user: currentUser } = await requireActionCaller(
     { roles: ['admin'], write: true },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
@@ -189,6 +194,9 @@ export async function inviteUser(
   const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
 
   const supabaseAdmin = createAdminClient();
+  if (await isDeactivatedInvitee(supabaseAdmin, email)) {
+    return { success: false, error: 'accountDeactivated' };
+  }
 
   // A person who already has an account keeps their other roles; no mail is sent.
   const person = { email, fullName, phone, role };
