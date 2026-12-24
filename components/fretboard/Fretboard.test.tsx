@@ -284,6 +284,17 @@ describe('Fretboard', () => {
     expect(screen.getByTestId('fb-svg')).toHaveAttribute('data-style', 'studio');
   });
 
+  it.each(['scale=constructor', 'mode=chord&chord=toString'])(
+    'draws the board for a link that names no real scale or chord (?%s)',
+    (search) => {
+      mockUseSearchParams.mockReturnValue(new URLSearchParams(search));
+      render(<Fretboard variant="public" />);
+
+      expect(screen.getAllByTestId(/^fb-cell-/)).toHaveLength(96);
+      expect(screen.getAllByTestId('fb-note-chip').length).toBeGreaterThan(0);
+    }
+  );
+
   describe('CAGED overlay', () => {
     it('draws no zone until a shape is picked, then one per selection', async () => {
       const user = userEvent.setup();
