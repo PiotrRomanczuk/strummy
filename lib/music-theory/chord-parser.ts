@@ -17,8 +17,11 @@ const QUALITY_MAP: Array<[RegExp, ParsedChord['quality']]> = [
   [/^(aug|\+)/, 'augmented'],
   [/^(sus)/, 'suspended'],
   [/^5$/, 'power'],
-  [/^(m|min|-)(?!aj)/, 'minor'],
+  [/^(min|m|-)(?!aj)/, 'minor'],
 ];
+
+/** "maj" or "M": a plain major chord, or the major seventh when a number follows. */
+const MAJOR_WORD = /^(?:[Mm]aj|M)(\d?)/;
 
 /**
  * Parse a single chord token like "Em7" or "F#m7b5/C#".
@@ -56,10 +59,10 @@ export function parseChord(raw: string): ParsedChord | null {
     }
   }
 
-  // "maj" without preceding "m" is still major
-  if (remainder.startsWith('maj') || remainder.startsWith('Maj')) {
+  // "Cmaj" and "CM" are plain C, but "Cmaj7" and "CM7" must not end up as "C7".
+  if (MAJOR_WORD.test(remainder)) {
     quality = 'major';
-    extension = remainder.replace(/^[Mm]aj/, '');
+    extension = remainder.replace(MAJOR_WORD, (_, digit: string) => (digit ? `maj${digit}` : ''));
   }
 
   return { raw: trimmed, root, quality, extension, bass };
