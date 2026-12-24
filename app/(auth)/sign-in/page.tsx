@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AuthLayout, AuthWait, DbConnectionIndicator } from '@/components/auth';
 import { SignInForm } from '@/components/auth/SignInForm';
+import { urlErrorMessageKey } from '@/components/auth/sign-in.helpers';
 import { useSignInSession } from '@/components/auth/useSignInSession';
 import { postLoginPath } from '@/lib/auth/post-login-redirect';
 
@@ -12,7 +13,8 @@ export default function SignInPage() {
   const searchParams = useSearchParams();
   // Return to the page that bounced an expired or missing session here.
   const nextPath = postLoginPath(searchParams.get('redirect'));
-  const isChecking = useSignInSession(nextPath);
+  const errorCode = searchParams.get('error');
+  const isChecking = useSignInSession(nextPath, urlErrorMessageKey(errorCode) !== null);
 
   return (
     <AuthLayout headerSlot={<DbConnectionIndicator />}>
@@ -22,7 +24,7 @@ export default function SignInPage() {
         <SignInForm
           nextPath={nextPath}
           isDemoEntry={searchParams.get('demo') === 'true'}
-          errorCode={searchParams.get('error')}
+          errorCode={errorCode}
         />
       )}
     </AuthLayout>
