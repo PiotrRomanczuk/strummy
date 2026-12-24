@@ -7,6 +7,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { ChecklistSchema } from '@/schemas/AssignmentSchema';
 import { createLogger } from '@/lib/logger';
+import { ChecklistToggleSchema } from '@/schemas/ChecklistToggleSchema';
 
 const log = createLogger('assignment-checklist-action');
 
@@ -33,6 +34,9 @@ export async function toggleChecklistItemAction(
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return { error: guard.error };
   if (!user || !profileId) return { error: 'Unauthorized' };
+  if (!ChecklistToggleSchema.safeParse({ assignmentId, itemId, done }).success) {
+    return { error: 'Invalid checklist tick' };
+  }
 
   const supabase = await createClient();
   const { data: assignment, error: fetchError } = await supabase

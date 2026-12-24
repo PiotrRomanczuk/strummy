@@ -202,6 +202,27 @@ describe('toggleChecklistItemAction', () => {
     expect(result).toEqual({ error: 'Unauthorized' });
   });
 
+  // The browser sends these values; the types end at the network.
+  it.each([
+    ['no value for the tick', ASSIGNMENT_ID, 'a', null],
+    ['a missing tick', ASSIGNMENT_ID, 'a', undefined],
+    ['a tick that is text', ASSIGNMENT_ID, 'a', 'true'],
+    ['a tick that is a number', ASSIGNMENT_ID, 'a', 1],
+    ['an empty step id', ASSIGNMENT_ID, '', true],
+    ['a step id over 64 characters', ASSIGNMENT_ID, 'x'.repeat(65), true],
+    ['an assignment id that is not a uuid', 'not-a-uuid', 'a', true],
+  ])('refuses %s before reading anything', async (_what, assignmentId, itemId, done) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asStudent);
+    fetchRow();
+
+    const result = await toggleChecklistItemAction(assignmentId, itemId, done as boolean);
+
+    expect(result).toEqual({ error: 'Invalid checklist tick' });
+    expect(mockSingle).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('rejects test-account mutations', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue({ ...asStudent, isDevelopment: true });
 
