@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { ChecklistSchema, applyChecklistToggle } from '@/schemas/AssignmentSchema';
+import { ChecklistSchema, ChecklistToggleSchema } from '@/schemas/AssignmentSchema';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('assignment-checklist-action');
@@ -15,10 +15,12 @@ type ChecklistResult = { success: true } | { error: string };
 /**
  * Tick/untick a single checklist item.
  *
- * A student's write goes through the SECURITY DEFINER RPC
- * `student_toggle_checklist_item`, which re-validates ownership and flips only
- * the one item's `done` flag in SQL — the DB is the boundary (ADR-0001), not
- * this code. Teachers/admins own the row and go through a plain update. Either
+ * Both sides write through a database function that locks the row and flips the
+ * one item's `done` flag, so a student and a teacher ticking at the same moment
+ * keep both ticks. A student's is the SECURITY DEFINER RPC
+ * `student_toggle_checklist_item`, which re-validates ownership in SQL — the DB
+ * is the boundary (ADR-0001), not this code. A teacher's or admin's is
+ * `toggle_checklist_item`, which runs with their own rights under RLS. Either
  * way only `done` changes; text/order/membership are never mutated here.
  */
 export async function toggleChecklistItemAction(
@@ -31,6 +33,9 @@ export async function toggleChecklistItemAction(
   const guard = guardTestAccountMutation(isDevelopment);
   if (guard) return { error: guard.error };
   if (!user || !profileId) return { error: 'Unauthorized' };
+  if (!ChecklistToggleSchema.safeParse({ assignmentId, itemId, done }).success) {
+    return { error: 'Invalid checklist tick' };
+  }
 
   const supabase = await createClient();
   const { data: assignment, error: fetchError } = await supabase
@@ -54,16 +59,10 @@ export async function toggleChecklistItemAction(
   if (!items.some((i) => i.id === itemId)) return { error: 'Checklist item not found' };
 
   const useStudentRpc = isOwningStudent && !isAdmin && !isOwningTeacher;
-  const { error: updateError } = useStudentRpc
-    ? await supabase.rpc('student_toggle_checklist_item', {
-        p_assignment_id: assignmentId,
-        p_item_id: itemId,
-        p_done: done,
-      })
-    : await supabase
-        .from('assignments')
-        .update({ checklist: applyChecklistToggle(items, itemId, done) })
-        .eq('id', assignmentId);
+  const { error: updateError } = await supabase.rpc(
+    useStudentRpc ? 'student_toggle_checklist_item' : 'toggle_checklist_item',
+    { p_assignment_id: assignmentId, p_item_id: itemId, p_done: done }
+  );
 
   if (updateError) {
     log.error('Failed to toggle checklist item', { assignmentId, itemId, error: updateError });

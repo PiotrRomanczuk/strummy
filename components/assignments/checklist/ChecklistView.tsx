@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { ChecklistExercise } from '@/lib/services/checklist-exercises';
-import type { ChecklistItem } from '@/schemas/AssignmentSchema';
+import { applyChecklistToggle, type ChecklistItem } from '@/schemas/AssignmentSchema';
 import { ChecklistExerciseTab } from './ChecklistView.Exercise';
 
 type Props = {
@@ -39,7 +39,7 @@ export const ChecklistView = ({
   const toggle = (id: string, done: boolean) => {
     if (!canToggle || pending) return;
     const prev = items;
-    setItems(items.map((i) => (i.id === id ? { ...i, done } : i)));
+    setItems(applyChecklistToggle(items, id, done));
     setHasError(false);
     startTransition(async () => {
       const res = await toggleChecklistItemAction(assignmentId, id, done).catch(() => null);
