@@ -110,19 +110,17 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
     await expectNote(fx.studentA1.id, NOTE);
   });
 
-  describe("teacher A's student: the stored note stays", () => {
-    /** All for A1's stored profile. `answer` is what teacher B gets: an error code, or none when no row is touched. */
-    const REQUESTS: [what: string, answer: string | undefined, send: Send][] = [
-      ['an insert', '23505', (c, text) => profiles(c).insert(studentRow(text, fx.studentA1.id))],
+  describe("the note of teacher A's student stays when it is sent by", () => {
+    /** Every request that can carry a note to A1's stored profile. */
+    const REQUESTS: [what: string, send: Send][] = [
+      ['an insert', (c, text) => profiles(c).insert(studentRow(text, fx.studentA1.id))],
       [
         'an upsert that skips stored rows',
-        undefined,
         (c, text) =>
           profiles(c).upsert(studentRow(text, fx.studentA1.id), { ignoreDuplicates: true }),
       ],
       [
         'an upsert that skips rows stored under the same e-mail',
-        undefined,
         (c, text) =>
           profiles(c).upsert(
             { ...studentRow(text, fx.studentA1.id), email: fx.studentA1.email },
@@ -130,49 +128,40 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
           ),
       ],
       [
+        'an upsert of a new student and this one',
+        (c, text) =>
+          profiles(c).upsert([studentRow(text), studentRow(text, fx.studentA1.id)], {
+            ignoreDuplicates: true,
+          }),
+      ],
+      [
         'an upsert that updates stored rows',
-        '42501',
         (c, text) => profiles(c).upsert(studentRow(text, fx.studentA1.id)),
       ],
       [
-        'an update',
-        undefined,
-        (c, text) => profiles(c).update({ notes: text }).eq('id', fx.studentA1.id),
-      ],
-      [
         'teacher_update_student',
-        '42501',
         (c, text) =>
           c.rpc('teacher_update_student', {
             p_student_id: fx.studentA1.id,
             p_changes: { notes: text },
           }),
       ],
+      ['an update', (c, text) => profiles(c).update({ notes: text }).eq('id', fx.studentA1.id)],
     ];
 
-    it.each(REQUESTS)('teacher B sends %s', async (_what, answer, send) => {
-      const before = await stored(fx.studentA1.id);
-      for (const text of TEXTS) {
-        const { error } = await send(fx.teacherB.client, text);
-        expect(error?.code).toBe(answer);
-        expect(await stored(fx.studentA1.id)).toEqual(before);
-      }
-    });
-
-    const OTHERS: Caller[] = [
+    describe.each<Caller>([
+      ['another teacher', () => fx.teacherB.client],
       ['another student', () => fx.studentB1.client],
       ['the student', () => fx.studentA1.client],
       ["the student's parent", () => parent.client],
       ['a signed-out caller', () => anon],
-    ];
-
-    describe.each(OTHERS)('%s', (_who, client) => {
-      it.each(REQUESTS)('sends %s', async (_what, _answer, send) => {
+    ])('%s', (_who, client) => {
+      it.each(REQUESTS)('in %s', async (what, send) => {
         const before = await stored(fx.studentA1.id);
         for (const text of TEXTS) {
           const { error } = await send(client(), text);
-          // Refused, or an update that matches no row; another code is a broken request.
-          expect([undefined, '42501']).toContain(error?.code);
+          // An update may also match no row at all; everything else is refused.
+          if (error || what !== 'an update') expect(error?.code).toBe('42501');
           expect(await stored(fx.studentA1.id)).toEqual(before);
         }
       });
@@ -215,7 +204,7 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
 
     it('a list writes the note of the student it adds, not of the one it skips', async () => {
       const added = studentRow('For the student who is added');
-      const { error } = await profiles(fx.teacherB.client).upsert(
+      const { error } = await profiles(fx.teacherA.client).upsert(
         [added, studentRow('For the student who is skipped', fx.studentA1.id)],
         { ignoreDuplicates: true }
       );
@@ -225,21 +214,31 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
     });
 
     it.each<Caller>([
+      ["the student's teacher", () => fx.teacherA.client],
       ['an admin', () => admin.client],
       ['the service role', () => fx.service],
-    ])('%s adds, changes and clears a note, and skips it with its row', async (_who, client) => {
+    ])('%s skips a stored profile together with its note', async (_who, client) => {
+      const before = await stored(fx.studentA1.id);
+      for (const text of TEXTS) {
+        const row = studentRow(text, fx.studentA1.id);
+        const { error } = await profiles(client()).upsert(row, { ignoreDuplicates: true });
+        expect(error).toBeNull();
+        expect(await stored(fx.studentA1.id)).toEqual(before);
+      }
+    });
+
+    it.each<Caller>([
+      ['an admin', () => admin.client],
+      ['the service role', () => fx.service],
+    ])('%s adds, changes and clears a note', async (_who, client) => {
       const row = studentRow('First');
       expect((await profiles(client()).insert(row)).error).toBeNull();
       await expectNote(row.id, 'First');
       expect((await profiles(client()).upsert({ ...row, notes: 'Second' })).error).toBeNull();
       await expectNote(row.id, 'Second');
-      const skipped = { ...row, notes: 'Third' };
-      const upsert = profiles(client()).upsert(skipped, { ignoreDuplicates: true });
-      expect((await upsert).error).toBeNull();
-      await expectNote(row.id, 'Second');
-      const update = profiles(client()).update({ notes: 'Fourth' }).eq('id', row.id);
+      const update = profiles(client()).update({ notes: 'Third' }).eq('id', row.id);
       expect((await update).error).toBeNull();
-      await expectNote(row.id, 'Fourth');
+      await expectNote(row.id, 'Third');
       expect((await profiles(client()).upsert({ ...row, notes: ' ' })).error).toBeNull();
       await expectNote(row.id, null);
     });
@@ -308,6 +307,7 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
       ['the student', () => signedIn(fx.studentA1)],
       ["the student's parent", () => signedIn(parent)],
       ['a signed-out caller', () => ({ role: 'anon' })],
+      ['an unknown caller', () => ({ sub: fx.studentA1.userId })],
     ])('%s is refused', async (_who, claims) => {
       await one.query('begin');
       expect(await writeAs(claims())).toEqual(['42501', '42501']);
@@ -330,7 +330,7 @@ describeIfRls('private notes — who writes one, and for which rows', () => {
           on conflict (id) do nothing`,
         [fx.studentA1.id, 'Text that is skipped']
       );
-      // Deleting takes this lock. Free in between, the id would let the row in with its text.
+      // The lock that deleting the profile would take.
       await expect(
         two.query('select 1 from public.profiles where id = $1 for update nowait', [
           fx.studentA1.id,

@@ -10,7 +10,7 @@
 --          or a session without a JWT: migrations, seeds, the auth server) writes as before. Anyone else: 42501.
 --   which  A row that is being added or updated. An INSERT for a profile that is already stored adds no row, so
 --          it moves no note. If it becomes an UPDATE (on conflict do update), the text goes along and is moved by
---          that UPDATE, under the rule above.
+--          that UPDATE.
 --
 -- The move stays in the BEFORE trigger: in an AFTER trigger the text would already be in the stored row, in what
 -- the statement returns and in the audit log.
@@ -24,10 +24,26 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_is_server boolean := auth.jwt() is null or (auth.jwt() ->> 'role') = 'service_role';
+  -- Server code: the service role, or a session without a token.
+  v_is_server boolean := auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role';
 begin
   if new.notes is null then
     return new;
+  end if;
+
+  if not (
+    v_is_server
+    or public.is_admin()
+    or (
+      public.is_teacher()
+      and (
+        public.teacher_teaches_student(public.current_profile_id(), new.id)
+        or (tg_op = 'INSERT' and not exists (select 1 from public.profiles p where p.id = new.id))
+      )
+    )
+  ) then
+    raise exception 'profiles: only an admin or the student''s teacher can write this note'
+      using errcode = '42501';
   end if;
 
   if tg_op = 'INSERT' then
@@ -36,17 +52,6 @@ begin
     if found then
       return new;
     end if;
-  end if;
-
-  if not (
-    v_is_server
-    or public.is_admin()
-    or (public.is_teacher()
-        and (tg_op = 'INSERT'
-             or public.teacher_teaches_student(public.current_profile_id(), new.id)))
-  ) then
-    raise exception 'profiles: only an admin or the student''s teacher can write this note'
-      using errcode = '42501';
   end if;
 
   if btrim(new.notes) = '' then
