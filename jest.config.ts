@@ -348,7 +348,6 @@ const config: Config = {
     '.integration.test.',
     '.e2e.test.',
     '.rls.test.',
-    '__tests__/auth/credentials.test.ts',
     'scripts/database/shadow-user-linking.test.ts',
 
     // ─── Quarantined: rotted tests revealed when testMatch was broadened ───
