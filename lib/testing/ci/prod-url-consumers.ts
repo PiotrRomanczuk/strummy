@@ -63,6 +63,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/database/validate-migrations.sh',
   'scripts/drive/sync-drive-videos.ts',
   'scripts/import/whatsapp/seed.py',
+  'scripts/setup/cloud-stack.sh',
   'scripts/testing/run-security-tests.sh',
   'scripts/verify/email.ts',
   'scripts/verify/lib/supabase-clients.ts',
