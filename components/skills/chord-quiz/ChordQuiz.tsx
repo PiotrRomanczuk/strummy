@@ -66,12 +66,12 @@ export function ChordQuiz({
   const questionCount =
     activePool != null ? Math.min(activePool.length, QUIZ_SESSION_LENGTH) : QUIZ_SESSION_LENGTH;
 
-  // A drill draws distractors from the whole library, so a short drill (< 4
-  // chords) still has enough plausible wrong answers.
+  // A drill or a review draws distractors from the whole library, so a round of
+  // fewer than 4 chords still has enough plausible wrong answers.
   const quiz = useChordQuiz({
     questionCount,
     pool: activePool,
-    distractorNames: drill ? ALL_CHORD_NAMES : undefined,
+    distractorNames: activePool ? ALL_CHORD_NAMES : undefined,
   });
 
   const submitSession = useCallback(
