@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: demo accounts, the shared skills list and the post-lesson message</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: demo accounts, the shared skills list and the post-lesson message</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 7 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1753</td>
+        <td>
+          Pins who may change the shared list of skills: only an admin adds, changes or deletes an
+          entry. Two teachers, a student and an anonymous caller are refused, and the students'
+          assessments stay as they were.
+        </td>
+        <td>
+          On a scratch database with every <code>dev</code> migration plus the one of #1720: 14
+          passed. ESLint on the changed files: no errors.
+        </td>
+      </tr>
+      <tr>
+        <td>#1833</td>
+        <td>
+          Brings the content of #1720 onto <code>dev</code>, so that <code>dev</code> and
+          <code>main</code> share it. A demo account reads the shared data and does not change it,
+          works with the demo's own people only and does not call AI, whatever its role. The skills
+          list is edited by an admin; teachers rate their students against it as before.
+        </td>
+        <td>Every unit suite that depends on a changed file: 247 suites, 2794 tests passed.</td>
+      </tr>
+      <tr>
+        <td>#1834</td>
+        <td>
+          A demo account reads the song techniques, card reviews and exercises and does not change
+          them, whatever its role. It is the rule the other shared tables get with #1833. Teachers,
+          students and admins read and write the three tables as before.
+        </td>
+        <td>
+          The new suite: 24 of 24 on a scratch database with every <code>dev</code> migration, the
+          one of #1833 and this one. Its cases were checked to fail when the migration is altered (a
+          table left out, one of the three operations left out, the wrong accounts).
+        </td>
+      </tr>
+      <tr>
+        <td>#1832</td>
+        <td>
+          The post-lesson message is stored as a draft until it is sent. Generating and saving write
+          to <code>lesson_summary_drafts</code>, which only the lesson's teacher and admins read and
+          write; sending puts the text on the lesson. A teacher can work on a new version while the
+          student keeps reading the one they were sent.
+        </td>
+        <td>
+          On a real database (48 tests): generating, saving, sending, a second version after
+          sending, what the teacher and the student each see, and the pre-lesson brief. Four
+          deliberately broken versions of the code are each caught.
+        </td>
+      </tr>
+      <tr>
+        <td>#1823</td>
+        <td>
+          A table for drafts of the post-lesson message. Until it is sent, the message a teacher
+          writes after a lesson is a draft; <code>lesson_summary_drafts</code> holds it, read and
+          written only by the lesson's teacher and admins. Nothing uses the table yet: the app
+          switches to it in the next PR (<code>fix/lesson-content-message-drafts</code>), which must
+          not be merged without this one.
+        </td>
+        <td>
+          A suite on a real database (10 tests): the lesson's teacher and an admin may read, add,
+          change and delete a draft; another teacher of the same student, the student, their parent
+          and a signed-out caller may not; a draft cannot be moved to somebody else's lesson;
+          anonymisation removes it. Red without the migration, green with it.
+        </td>
+      </tr>
+      <tr>
+        <td>#1831</td>
+        <td>
+          Tests only. The post-lesson message ("Podsumowanie lekcji") had no test for sending at any
+          level, and no core flow covered the last step of F04: the student gets the message by mail
+          and reads it on the lesson.
+        </td>
+        <td>
+          34 tests green on a scratch stack; eight deliberately broken pieces of the code (the
+          queued recap stays, a longer text passes, an English mail, no inbox row, anyone may send,
+          and so on) are each caught.
+        </td>
+      </tr>
+      <tr>
+        <td>#1813</td>
+        <td>
+          A teacher can change a lesson while they teach the student; after the collaboration has
+          ended only an admin can. The lesson summary and the transcript draft now follow the same
+          rule. The former teacher can still read both, and the summary card says: "You no longer
+          teach this student. You can only read the summary."
+        </td>
+        <td>
+          New database suite <code>lib/testing/rls/lesson-draft-writes.rls.test.ts</code> (51
+          tests): the former teacher, another teacher and the student are refused, the current
+          teacher and an admin are served. Every refused write is read back with the service client.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Demo teacher: a song, a student, a lesson</td>
+        <td>Try to save a change to shared data</td>
+        <td>Refused with a message; nothing is stored</td>
+      </tr>
+      <tr>
+        <td>Teacher: Skills</td>
+        <td>Rate a student against the list</td>
+        <td>Saved as before; the list itself has no edit actions</td>
+      </tr>
+      <tr>
+        <td>Teacher: a completed lesson, generate the post-lesson message and save it</td>
+        <td>Open the lesson as the student</td>
+        <td>The student does not see the draft</td>
+      </tr>
+      <tr>
+        <td>The same lesson</td>
+        <td>Send the message, open the lesson as the student</td>
+        <td>The student reads the sent text</td>
+      </tr>
+      <tr>
+        <td>A teacher whose collaboration with the student has ended</td>
+        <td>Open the lesson summary</td>
+        <td>Read only, with a sentence that says why</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>
