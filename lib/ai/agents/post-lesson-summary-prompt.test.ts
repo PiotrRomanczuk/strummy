@@ -1,7 +1,7 @@
 import { buildSummaryUserMessage, polishDate } from './post-lesson-summary-prompt';
 
 const input = {
-  studentFirstName: 'Ola',
+  studentFirstName: 'Nina',
   lessonDate: '2026-10-20T15:30:00+00:00',
   songs: [{ title: "Don't Panic", artist: 'Coldplay', status: 'slow_tempo', notes: 'palec wraca\ndopiero na raz' }],
   teacherNotes: '## Technika\n- kciuk tłumi 6. strunę',

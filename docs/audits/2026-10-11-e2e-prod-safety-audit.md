@@ -58,7 +58,7 @@
 | `auth/shadow-claim-with-data`                                      | seeds lessons onto a **random real teacher** (`limit(1)`, no ORDER BY)                                                                                                        |
 | `auth/sign-up-complete`                                            | 8 real sign-ups per project per run, no cleanup; 3 hardcode `@example.com` which Resend rejects (550)                                                                         |
 | `ai/ai-playground`, `ai/feedback`                                  | real OpenRouter spend; permanent junk conversations in the owner's chat history                                                                                               |
-| `manual/kuba-onboarding`                                           | deletes profiles `%Kuba Spiridono%` + a real Gmail auth user; stale selectors; `isRemote` only matches `vercel.app`                                                           |
+| `manual/student-history-onboarding`                                | deletes profiles by a name pattern + a real Gmail auth user; stale selectors; `isRemote` only matches `vercel.app`                                                            |
 
 ## Cleanup bugs (leak even on dev)
 

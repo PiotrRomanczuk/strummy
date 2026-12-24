@@ -139,7 +139,7 @@ describe('saveOnboarding', () => {
 
   it('writes names that the sign-up form put in the auth metadata', async () => {
     mockGetUser.mockResolvedValue({
-      data: { user: { ...authedUser, user_metadata: { first_name: ' Ola ', last_name: '' } } },
+      data: { user: { ...authedUser, user_metadata: { first_name: ' Nina ', last_name: '' } } },
       error: null,
     });
     mockMaybeSingle.mockResolvedValue({
@@ -148,7 +148,7 @@ describe('saveOnboarding', () => {
     });
     await saveOnboarding(teacherPayload);
     const written = (mockUpdate.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(written).toMatchObject({ first_name: 'Ola' });
+    expect(written).toMatchObject({ first_name: 'Nina' });
     expect(written).not.toHaveProperty('last_name');
   });
 

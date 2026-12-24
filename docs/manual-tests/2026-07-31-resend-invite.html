@@ -195,8 +195,8 @@
       <div class="card">
         <h2>The problem</h2>
         <p>
-          An invite was sent to a student at 22:41. It was opened the next morning and had already
-          expired:
+          An invite was sent to a student in the evening. It was opened the next morning and had
+          already expired:
         </p>
         <pre>Your invitation link has expired. Please ask your teacher to send a new invite.</pre>
         <p>
@@ -272,22 +272,12 @@
             <th>Sees a Resend invite button</th>
           </tr>
           <tr>
-            <td>Kuba Spiridono</td>
+            <td>Student A</td>
             <td><span class="pill ok">yes</span></td>
             <td>No — nothing to resend</td>
           </tr>
           <tr>
-            <td>Michal Wojcik</td>
-            <td><span class="pill warn">no</span></td>
-            <td><span class="pill ok">Yes</span></td>
-          </tr>
-          <tr>
-            <td>Ola Wojciechowska</td>
-            <td><span class="pill warn">no</span></td>
-            <td><span class="pill ok">Yes</span></td>
-          </tr>
-          <tr>
-            <td>Quentin</td>
+            <td>Students B, C and D</td>
             <td><span class="pill warn">no</span></td>
             <td><span class="pill ok">Yes</span></td>
           </tr>
@@ -303,9 +293,8 @@
         <ol>
           <li>Sign in as a teacher and open <code>/dashboard/users</code>.</li>
           <li>
-            <strong>Expected:</strong> Michal, Ola and Quentin each show
-            <strong>“Resend invite →”</strong> on the right. Kuba does not, because he has signed
-            in.
+            <strong>Expected:</strong> every student who has never signed in shows
+            <strong>“Resend invite →”</strong> on the right. A student who has signed in does not.
           </li>
           <li>
             Click <strong>Resend invite</strong> on one of them. Expected: it flips to
