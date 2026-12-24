@@ -1,11 +1,14 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><title>Uczniowie bez konta na pulpicie nauczyciela</title>
 <style>body{font:15px/1.6 system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}code{background:#eee;padding:0 .3em}</style>
-<p><em>2026-12-24</em></p><h1>„Uczniowie do sprawdzenia”: tylko ci, którzy mają konto</h1>
+<p><em>2026-12-24</em></p><h1>Uczniowie bez konta: osobna karta z zaproszeniem</h1>
 <p><strong>Było:</strong> uczeń, który nie odebrał konta, miał na liście wpis „Brak zapisanych ćwiczeń”, choć nie może ich zapisać. Tacy uczniowie są sortowani na początek, więc przy pięciu z nich lista nie pokazywała nikogo, kto naprawdę przestał ćwiczyć.</p>
 <p><strong>Jest:</strong> brak ćwiczeń zgłaszamy tylko o uczniach, którzy choć raz się zalogowali. W planie dnia uczeń bez konta ma szarą kropkę i napis „jeszcze bez konta” zamiast zielonego „ćwiczy na bieżąco”.</p>
+<p>Uczniowie bez konta mają własną kartę „Nie odebrali jeszcze konta” pod listą, także na telefonie: powód (np. „Zaproszenie wygasło”) i przycisk „Zaproś →” albo „Wyślij ponownie →”. Uczeń bez adresu e-mail ma sam opis. Karta pokazuje najwyżej 5 osób i link do reszty; gdy nie ma nikogo, znika. „Po pierwszej lekcji — zaproś do Strummy” przeszło z listy na tę kartę, więc każdy uczeń jest w jednym miejscu.</p>
 <h2>Jak sprawdzić ręcznie</h2>
 <ol>
 <li>Konto nauczyciela, stos dev. Dodaj ucznia bez adresu e-mail i przypisz mu utwór. Otwórz <code>/dashboard</code>. Oczekiwane: nie ma go w „Uczniowie do sprawdzenia”.</li>
+<li>Ten sam uczeń na karcie „Nie odebrali jeszcze konta”. Oczekiwane: „Brak adresu e-mail”, bez przycisku. Dopisz mu adres na jego stronie. Oczekiwane: „Bez zaproszenia” i „Zaproś →”; po kliknięciu „Wysłano”.</li>
+<li>Uczeń zaproszony ponad dobę temu, który się nie zalogował. Oczekiwane: „Zaproszenie wygasło” i „Wyślij ponownie →”.</li>
 <li>Uczeń z kontem, który ma utwór i nie ćwiczył od 7 dni lub nigdy. Oczekiwane: jest na liście, jak dotąd.</li>
 <li>Dodaj uczniowi bez konta lekcję na dziś. Oczekiwane w planie dnia: „jeszcze bez konta”.</li>
 <li>Publiczne demo (konto demo nauczyciela). Oczekiwane: pulpit bez zmian.</li>

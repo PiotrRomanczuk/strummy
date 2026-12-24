@@ -24,9 +24,11 @@ import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmatio
 import { NewStudioCards } from './TeacherDashboard.NewStudio';
 import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';
 import { StudioRosterCard } from './TeacherDashboard.Roster';
+import { UnclaimedStudentsCard } from './unclaimed/TeacherDashboard.Unclaimed';
 import { WeekCompareCard } from './TeacherDashboard.WeekCompare';
 import { WeekDensityCard } from './TeacherDashboard.WeekDensity';
 import { summariseActiveLessons } from './teacher-format.helpers';
+import { unclaimedRows } from './unclaimed/teacher-unclaimed.helpers';
 import { practiceTier } from '@/lib/services/student-health.helpers';
 
 type Props = {
@@ -38,7 +40,7 @@ type Props = {
   overdueAssignments?: OverdueAssignmentRow[];
   /** Students who have not claimed their account: invited or not, they cannot log practice. */
   unclaimed?: UnclaimedStudent[];
-  /** Booked students with a lesson behind them but no account yet. */
+  /** Those of them with a lesson behind them and no invitation yet; shown first. */
   toInvite?: StudentToInvite[];
   /** Past lessons with no "took place / did not" answer yet. */
   awaitingConfirmation?: number;
@@ -127,7 +129,7 @@ export const TeacherDashboard = ({
       <div className="md:hidden">
         <TeacherMobileTop
           lessons={dayLessons}
-          flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3, toInvite)}
+          flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3)}
           now={now}
           awaitingConfirmation={awaitingConfirmation}
         />
@@ -142,13 +144,9 @@ export const TeacherDashboard = ({
             <AwaitingConfirmationCard count={awaitingConfirmation} />
           </div>
           <div className="hidden md:block">
-            <NeedsAttentionCard
-              atRisk={practiceFlags}
-              overdue={overdueAssignments}
-              toInvite={toInvite}
-              now={now}
-            />
+            <NeedsAttentionCard atRisk={practiceFlags} overdue={overdueAssignments} now={now} />
           </div>
+          <UnclaimedStudentsCard rows={unclaimedRows(unclaimed, toInvite)} />
           <WeekDensityCard
             days={weekDensity}
             now={now}

@@ -3957,7 +3957,6 @@
     "flagsSummary": "{flags, plural, one {# flag} other {# flags}} · {students, plural, one {# student} other {# students}}",
     "studentsToCheckOn": "Students to check in on",
     "reachOut": "Reach out",
-    "reasonInviteAfterFirstLesson": "First lesson done — invite to Strummy",
     "reasonNoPracticeYet": "No practice logged yet",
     "reasonNoPracticeDays": "No practice logged in {days} days",
     "reasonOverdue": "{days, plural, one {Assignment overdue # day} other {Assignment overdue # days}}",
@@ -4020,7 +4019,20 @@
     "todayCount": "Today · {count, plural, one {# lesson} other {# lessons}}",
     "lessonMeta": "{minutes}m · {count, plural, one {# piece} other {# pieces}}",
     "sectionsFooter": "Week · Studio · Library",
-    "healthNoAccount": "no account yet"
+    "healthNoAccount": "no account yet",
+    "unclaimed": {
+      "title": "Haven’t claimed their account yet · {count}",
+      "hint": "Without an account they cannot log practice.",
+      "more": "{count, plural, one {and # more student} other {and # more students}} →",
+      "reason": {
+        "afterFirstLesson": "First lesson done — invite to Strummy",
+        "expired": "Invitation expired",
+        "notInvited": "Not invited yet",
+        "neverSignedIn": "Never signed in",
+        "sent": "Invitation sent",
+        "noAddress": "No e-mail address"
+      }
+    }
   },
   "Auth": {
     "backToHome": "Back to home",

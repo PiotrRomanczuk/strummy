@@ -98,20 +98,31 @@ describe('attention flags', () => {
     ]);
   });
 
-  it('puts new students to invite first, linking to their profile', () => {
-    const flags = buildAttentionFlags(
-      [{ studentId: 's2', name: 'B', email: 'b@x', lastPracticedAt: null, daysSincePractice: 9 }],
-      [],
-      now,
-      5,
-      [{ studentId: 's9', name: 'Nowa', email: 'n@x', firstLessonAt: '2026-10-12T17:30:00Z' }]
-    );
-    expect(flags[0]).toMatchObject({
-      key: 'i-s9',
-      href: '/dashboard/users/s9',
-      reason: { kind: 'inviteAfterFirstLesson' },
+  it('puts practice gaps before overdue homework and stops at the limit', () => {
+    const gap = (n: number) => ({
+      studentId: `s${n}`,
+      name: `Student ${n}`,
+      email: null,
+      lastPracticedAt: null,
+      daysSincePractice: 20 - n,
     });
-    expect(attentionReasonText(t, flags[0].reason)).toBe('reasonInviteAfterFirstLesson:{}');
+    const homework = {
+      id: 'as1',
+      title: 'Worksheet',
+      studentName: 'C',
+      studentEmail: null,
+      dueDate: null,
+    };
+    const keys = (gaps: number, limit?: number) =>
+      buildAttentionFlags(
+        Array.from({ length: gaps }, (_, n) => gap(n)),
+        [homework],
+        now,
+        limit
+      ).map((f) => f.key);
+    expect(keys(2)).toEqual(['p-s0', 'p-s1', 'a-as1']);
+    expect(keys(6)).toEqual(['p-s0', 'p-s1', 'p-s2', 'p-s3', 'p-s4']);
+    expect(keys(6, 3)).toEqual(['p-s0', 'p-s1', 'p-s2']);
   });
 });
 

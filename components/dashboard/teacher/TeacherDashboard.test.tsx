@@ -40,6 +40,13 @@ import type {
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 import type { UnclaimedStudent } from '@/lib/services/teacher-dashboard-accounts-queries';
+import type { StudentToInvite } from '@/lib/services/teacher-invite-queries';
+
+// The card's own test presses the button; the actions module must not load here.
+jest.mock('@/app/dashboard/actions', () => ({
+  inviteShadowUser: jest.fn(),
+  sendUserInvite: jest.fn(),
+}));
 
 // Local time components (not a 'Z' ISO literal) so greetingFor()/getHours()
 // behave the same regardless of the machine/CI timezone running the suite.
@@ -157,9 +164,21 @@ const baseProps = {
   library: LIBRARY,
 };
 
-const renderDashboard = (
-  overrides: Partial<typeof baseProps> & { unclaimed?: UnclaimedStudent[] } = {}
-) => renderServerTree(<TeacherDashboard {...baseProps} {...overrides} />);
+type Overrides = Partial<typeof baseProps> & {
+  unclaimed?: UnclaimedStudent[];
+  toInvite?: StudentToInvite[];
+};
+const renderDashboard = (overrides: Overrides = {}) =>
+  renderServerTree(<TeacherDashboard {...baseProps} {...overrides} />);
+
+/** A student without an account, reachable at an address. */
+const MIA: UnclaimedStudent = {
+  studentId: 'student-mia',
+  name: 'Mia Ruiz',
+  inviteAddress: 'mia@example.com',
+  isResend: false,
+  state: 'not_invited',
+};
 
 /** The desktop day spine + side column. */
 const heroGrid = () => document.querySelector('.ui-grid-hero') as HTMLElement;
@@ -258,20 +277,42 @@ describe('TeacherDashboard', () => {
     );
   });
 
+  describe('students who have not claimed their account', () => {
+    it('are on their own card, once, also right after the first lesson', async () => {
+      featuresMock.SHOW_PRACTICE_FEATURES = true;
+      const { studentId, name } = MIA;
+      const met = { studentId, name, email: 'mia@example.com', firstLessonAt: '2026-07-18T10:00Z' };
+      await renderDashboard({ unclaimed: [MIA], toInvite: [met] });
+
+      expect(screen.getAllByText('Mia Ruiz')).toHaveLength(1);
+      expect(screen.getByTestId('unclaimed-row')).toHaveTextContent(
+        'First lesson done — invite to Strummy'
+      );
+      const flags = screen.getAllByTestId('attention-row').map((r) => r.textContent);
+      expect(flags).toEqual([
+        expect.stringContaining('Liam Fox'),
+        expect.stringContaining('Noah Bell'),
+      ]);
+    });
+
+    it('can be invited with practice switched off too', async () => {
+      await renderDashboard({ unclaimed: [MIA] });
+      expect(screen.getByRole('button', { name: 'Invite →' })).toBeInTheDocument();
+    });
+
+    it('take no room when there are none', async () => {
+      await renderDashboard();
+      expect(screen.queryByTestId('unclaimed-students')).not.toBeInTheDocument();
+    });
+  });
+
   describe('the plan of the day', () => {
-    const mia: UnclaimedStudent = {
-      studentId: 'student-mia',
-      name: 'Mia Ruiz',
-      inviteAddress: 'mia@example.com',
-      isResend: false,
-      state: 'not_invited',
-    };
     const dayWith = async (unclaimed: UnclaimedStudent[]) => {
       featuresMock.SHOW_PRACTICE_FEATURES = true;
       const lesson: DayLesson = {
         ...LESSONS[0],
-        studentId: mia.studentId,
-        studentName: mia.name,
+        studentId: MIA.studentId,
+        studentName: MIA.name,
         studentLevel: null,
       };
       await renderDashboard({ lessons: [lesson], unclaimed });
@@ -279,7 +320,7 @@ describe('TeacherDashboard', () => {
     };
 
     it('does not call a student without an account "practising"', async () => {
-      const block = await dayWith([mia]);
+      const block = await dayWith([MIA]);
       expect(block).toHaveTextContent('no account yet');
       expect(block).not.toHaveTextContent('practising');
     });
