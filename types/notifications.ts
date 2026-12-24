@@ -163,6 +163,8 @@ export interface NotificationResult {
   /** Machine-readable reason for a failure the caller may need to branch on. */
   errorCode?: 'no_email_address';
   skipped?: boolean;
+  /** The person gets nothing, by mail or in the app: a deactivated or deleted account. */
+  isWithheld?: boolean;
 }
 
 // ============================================================================
