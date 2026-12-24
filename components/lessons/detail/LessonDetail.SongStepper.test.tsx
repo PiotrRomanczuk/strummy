@@ -116,6 +116,27 @@ describe('LessonSongStepper', () => {
     expect(stage('Opanowany')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // The message says "try again", so it must never be on screen while the buttons are
+  // still locked. Every DOM change is checked: the state in between lasts one render.
+  it('says "try again" only once the buttons work again', async () => {
+    updateLessonSongStatusMock.mockRejectedValue(new Error('x'));
+    const { container } = renderStepper();
+    const lockedWhileShown: boolean[] = [];
+    const observer = new MutationObserver(() => {
+      if (!screen.queryByText(FAILURE_TEXT)) return;
+      lockedWhileShown.push((stage('Opanowany') as HTMLButtonElement).disabled);
+    });
+    observer.observe(container, { subtree: true, childList: true, attributes: true });
+
+    fireEvent.click(stage('Opanowany'));
+    await screen.findByText(FAILURE_TEXT);
+    await waitFor(() => expect(stage('Opanowany')).toBeEnabled());
+    observer.disconnect();
+
+    expect(lockedWhileShown.length).toBeGreaterThan(0);
+    expect(lockedWhileShown).not.toContain(true);
+  });
+
   it('is a read-only bar with the current stage name for students', () => {
     renderStepper({ readOnly: true });
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
-import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
+import { MAX_RESPONSE_TIME_MS, type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
 import { buildSession, type QuizQuestion } from './chord-quiz.helpers';
 
 export type QuizPhase = 'answering' | 'reveal' | 'finished';
@@ -70,7 +70,7 @@ export function useChordQuiz({
     (option: string) => {
       if (phase !== 'answering' || !current) return;
       const isCorrect = option === current.voicing.name;
-      const responseTimeMs = Math.max(0, Date.now() - questionStartRef.current);
+      const elapsedMs = Math.max(0, Date.now() - questionStartRef.current);
       setSelected(option);
       setPhase('reveal');
       setAttempts((prev) => [
@@ -79,7 +79,9 @@ export function useChordQuiz({
           chord_id: current.voicing.id,
           selected_answer: option,
           is_correct: isCorrect,
-          response_time_ms: responseTimeMs,
+          // After a long break there is no response time to speak of. Sending it
+          // made the save refuse the whole round, and it would skew the average.
+          response_time_ms: elapsedMs > MAX_RESPONSE_TIME_MS ? undefined : elapsedMs,
         },
       ]);
     },

@@ -108,6 +108,35 @@ describeIfRls('profile settings actions on the real database', () => {
     expect((await profileOf(owner)).full_name).toBe('Ada Hopper');
   });
 
+  it('removes the own phone and picture when the form sends them empty, and only then', async () => {
+    const contact = async (user: Login) => {
+      const { data, error } = await service
+        .from('profiles')
+        .select('phone, avatar_url')
+        .eq('id', user.id)
+        .single();
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const filled = { phone: '+48 123 456 789', avatar_url: 'https://cdn.example.com/rls-old.png' };
+    for (const user of [owner, other]) {
+      const { error } = await service.from('profiles').update(filled).eq('id', user.id);
+      if (error) throw new Error(error.message);
+    }
+    await actAs(owner);
+
+    expect(await updateProfileNameAction({}, form({ full_name: 'RLS Ada' }))).toEqual({
+      saved: true,
+    });
+    expect(await contact(owner)).toEqual(filled);
+
+    expect(
+      await updateProfileNameAction({}, form({ full_name: 'RLS Ada', phone: '', avatar_url: '' }))
+    ).toEqual({ saved: true });
+    expect(await contact(owner)).toEqual({ phone: null, avatar_url: null });
+    expect(await contact(other)).toEqual(filled);
+  });
+
   describe('the picture address rule follows the upload switch', () => {
     const NAME = 'NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED';
     const saved = process.env[NAME];

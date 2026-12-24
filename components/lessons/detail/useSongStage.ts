@@ -43,8 +43,12 @@ export const useSongStage = (lessonId: string, songId: string, initialStatus: st
         const result: unknown = await updateLessonSongStatus(lessonId, songId, key);
         if (isFailure(result)) throw new Error('save failed');
       } catch {
-        setStatus(previous);
-        setHasError(true);
+        // After an `await` React no longer counts updates as part of the transition:
+        // unwrapped, "try again" showed up while the buttons were still disabled.
+        startTransition(() => {
+          setStatus(previous);
+          setHasError(true);
+        });
       }
     });
   };
