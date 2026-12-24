@@ -165,7 +165,7 @@ export const SongDetail = async ({
           <>
             <UsageCard stats={stats} />
             <QuickAssignCard songId={song.id} students={students} />
-            <LearnersCard learners={learners} />
+            <LearnersCard learners={learners} total={stats.learning} />
             <SongExercisesCard songId={song.id} />
           </>
         ) : (

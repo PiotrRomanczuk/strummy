@@ -106,9 +106,11 @@ export async function getStudentRepertoire(
   let query = supabase
     .from('student_repertoire')
     .select(
-      'id, song_id, current_status, total_practice_minutes, last_practiced_at, added_by_student, songs:song_id(title, author)'
+      'id, song_id, current_status, total_practice_minutes, last_practiced_at, added_by_student, songs:song_id!inner(title, author)'
     )
     .eq('student_id', studentId)
+    // A deleted song keeps its row here (the progress is kept), but it is not in the repertoire any more.
+    .is('songs.deleted_at', null)
     .order('last_practiced_at', { ascending: false, nullsFirst: false })
     // Tiebreaker: rows with no practice yet would otherwise come back in
     // arbitrary order, making the collapsed repertoire view non-deterministic.
