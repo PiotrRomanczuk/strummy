@@ -109,8 +109,9 @@ resolve **before** any schema work:
 - **Streak definition**: consecutive calendar days with ≥1 session? ≥N minutes? Or lesson-week
   based (did you practice between lessons), which fits a weekly-lesson studio better than
   Duolingo-style daily streaks?
-- **Timezone**: `created_at` is server-time; a student practicing at 23:30 local may land on the
-  "wrong" day. Same problem as the undo boundary — decide once, apply to both.
+- **Timezone** (rule in the code since 2026-12-24): a session belongs to the day on the
+  studio's clock (`Europe/Warsaw`), on every screen: week strip, streak, today's ticks, homework
+  "n/7", assignment bars, the parent's week (`lib/utils/studio-day.ts`).
 - **Achievement taxonomy**: minutes milestones, songs mastered (already notified via
   `song_mastery_achievement`, doc 07), streak lengths? What's motivating vs noise for a 5-student
   studio?
@@ -141,8 +142,6 @@ there still say ❌ and predate the shipped specs below; PRA-1's brief includes 
 - **Practice page discoverability**: the route has no nav entry and no dashboard link — students
   can only reach it by URL. Intentional until PRA-1 makes the loop trustworthy, but the unhide
   decision (nav item vs dashboard card CTA) is unrecorded.
-- **Day-boundary timezone** for undo + future streaks: server date vs student-local date (one
-  decision, two consumers — see PRA-2/gamification).
 
 ## References
 

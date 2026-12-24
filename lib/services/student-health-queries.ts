@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { lastStudioDays, studioDayQueryStart } from '@/lib/utils/studio-day';
 import { bucketPracticeByDay, type PracticeDay } from './student-health.helpers';
 
 /**
@@ -58,12 +59,11 @@ export async function getStudentPracticeHistory(
   now: Date = new Date()
 ): Promise<PracticeDay[]> {
   const supabase = await createClient();
-  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
   const { data, error } = await supabase
     .from('practice_sessions')
     .select('created_at, duration_minutes')
     .eq('student_id', studentId)
-    .gte('created_at', since)
+    .gte('created_at', studioDayQueryStart(lastStudioDays(days, now)[0]))
     .order('created_at', { ascending: true });
 
   if (error) {
