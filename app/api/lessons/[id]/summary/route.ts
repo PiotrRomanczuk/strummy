@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { parseId } from '@/lib/api/validate-id';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
-import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { guardDemoAI, isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { createLogger } from '@/lib/logger';
 import { generateLessonSummary, saveLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
@@ -78,6 +78,8 @@ export async function POST(request: Request, { params }: Params) {
       } else {
         const { data: saved } = await supabase.from('lessons').select('summary').eq('id', parsed.id).maybeSingle();
         if (!saved?.summary || body.data.regenerate) {
+          const demo = guardDemoAI(authed.flags.isDevelopment);
+          if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
           const generated = await generateLessonSummary(supabase, parsed.id, authed.profileId);
           if (!generated.ok) {
             return NextResponse.json({ error: generated.message, code: generated.code }, { status: STATUS_BY_CODE[generated.code] });

@@ -13,7 +13,11 @@
  *    Selecting a nonexistent `role` column silently errors, the error is
  *    discarded, and the `|| 'student'` fallback made every account resolve to
  *    'student' regardless of the flags — for every account, independent of S2.
+ *
+ * Since 2026-12-24 it also refuses students and the public demo accounts.
  */
+
+import { DEMO_AI_ERROR } from '@/lib/auth/test-account-guard';
 
 import { requireAIAuth, AIAuthError } from '../auth';
 
@@ -108,16 +112,40 @@ describe('requireAIAuth', () => {
     expect(result.role).toBe('admin');
   });
 
-  it('falls back to "student" only when no admin/teacher flag is set', async () => {
+  it('refuses a student: the AI features are a staff tool', async () => {
     const { client } = mockClient(
       { id: AUTH_ID },
       { id: PROFILE_ID, is_admin: false, is_teacher: false, is_student: true }
     );
     mockCreateClient.mockResolvedValue(client);
 
-    const result = await requireAIAuth();
+    await expect(requireAIAuth()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
 
-    expect(result.role).toBe('student');
+  it('refuses an account without a profile', async () => {
+    const { client } = mockClient({ id: AUTH_ID }, null);
+    mockCreateClient.mockResolvedValue(client);
+
+    await expect(requireAIAuth()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('refuses a demo teacher, also with DEMO_WRITES_ENABLED', async () => {
+    const original = process.env.DEMO_WRITES_ENABLED;
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    const { client } = mockClient(
+      { id: AUTH_ID },
+      { id: PROFILE_ID, is_admin: false, is_teacher: true, is_development: true }
+    );
+    mockCreateClient.mockResolvedValue(client);
+    try {
+      await expect(requireAIAuth()).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: DEMO_AI_ERROR,
+      });
+    } finally {
+      if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = original;
+    }
   });
 
   it('throws AIAuthError when there is no authenticated session', async () => {

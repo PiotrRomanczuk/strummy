@@ -55,6 +55,19 @@ describe('POST /api/lessons/[id]/transcript-draft', () => {
     expect((await post()).status).toBe(401);
   });
 
+  it('403 for a demo account, also with demo writes enabled: no model call', async () => {
+    const original = process.env.DEMO_WRITES_ENABLED;
+    process.env.DEMO_WRITES_ENABLED = 'true';
+    authedProfile = { ...teacher, flags: { ...teacher.flags, isDevelopment: true } };
+    try {
+      expect((await post()).status).toBe(403);
+      expect(mockedGenerate).not.toHaveBeenCalled();
+    } finally {
+      if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = original;
+    }
+  });
+
   it('404 when the lesson belongs to another teacher', async () => {
     mockedAccess.mockResolvedValue({ ok: false, status: 404, error: 'Lesson not found' });
     expect((await post()).status).toBe(404);
