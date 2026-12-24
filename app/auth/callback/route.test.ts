@@ -65,6 +65,7 @@ jest.mock('next/server', () => ({
 
 const mockExchangeCodeForSession = jest.fn();
 const mockGetUser = jest.fn();
+const mockGetSession = jest.fn();
 const mockFrom = jest.fn();
 const mockUpdateUser = jest.fn().mockResolvedValue({ error: null });
 
@@ -74,6 +75,7 @@ jest.mock('@/lib/supabase/server', () => ({
       auth: {
         exchangeCodeForSession: mockExchangeCodeForSession,
         getUser: mockGetUser,
+        getSession: mockGetSession,
         updateUser: mockUpdateUser,
       },
       from: mockFrom,
@@ -168,6 +170,7 @@ describe('GET /auth/callback', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.NODE_ENV = 'development';
+    mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
   });
 
   // ── Password reset ──────────────────────────────────────────────────────────
@@ -188,6 +191,33 @@ describe('GET /auth/callback', () => {
     const response = await GET(buildRequest({ code: 'valid-code' }));
 
     expect(redirectLocationOf(response)).toBe('http://localhost:3000/reset-password');
+  });
+
+  // The link works once. Whoever opened it and left the form is still signed in
+  // by it, and opening the mail again used to end on "this link didn't work".
+  it.each([
+    ['the auth server says the link was used', { error: 'access_denied' }, null],
+    ['the code cannot be exchanged', { code: 'spent' }, { message: 'no verifier', status: 400 }],
+  ])(
+    'brings a reset link opened again back to the form when %s',
+    async (_case, params, exchangeError) => {
+      mockExchangeCodeForSession.mockResolvedValue({ data: null, error: exchangeError });
+      mockGetSession.mockResolvedValue(sessionFrom('recovery'));
+
+      const response = await GET(buildRequest(params as Record<string, string>));
+
+      // A fragment of its own, or the browser carries the auth server's #error over.
+      expect(redirectLocationOf(response)).toBe('http://localhost:3000/reset-password#again');
+    }
+  );
+
+  it('shows the dead-link page when the person signed in here did not come by a reset link', async () => {
+    // A shared computer: the form would set a new password for the wrong account.
+    mockGetSession.mockResolvedValue(sessionFrom('password'));
+
+    const response = await GET(buildRequest({ error: 'access_denied' }));
+
+    expect(redirectLocationOf(response)).toBe('http://localhost:3000/auth/auth-code-error');
   });
 
   it('sends any other sign-in where it asked to go, not to the reset form', async () => {
