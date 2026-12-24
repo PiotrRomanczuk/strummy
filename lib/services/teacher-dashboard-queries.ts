@@ -21,6 +21,8 @@ export type DayLesson = {
   durationMinutes?: number | null;
   /** Set by the dashboard from the at-risk list: true = practice has lapsed. */
   isAtRisk?: boolean;
+  /** Set by the dashboard: no claimed account, so nothing can be said about practice. */
+  isUnclaimed?: boolean;
   songs: DayLessonSong[];
 };
 

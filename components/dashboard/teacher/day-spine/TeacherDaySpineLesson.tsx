@@ -16,6 +16,14 @@ type Props = {
   isNext: boolean;
 };
 
+/** `none`: the student has no account yet, so there is no practice to judge. */
+const HEALTH_KEY = { ok: 'healthOk', atRisk: 'healthAtRisk', none: 'healthNoAccount' } as const;
+const HEALTH_DOT = {
+  ok: 'bg-[var(--success)]',
+  atRisk: 'bg-[var(--danger)]',
+  none: 'bg-[var(--ink-4)]',
+} as const;
+
 const endTimeIso = (startIso: string, durationMinutes: number): string => {
   const end = new Date(startIso);
   end.setMinutes(end.getMinutes() + durationMinutes);
@@ -40,7 +48,8 @@ export const TeacherDaySpineLesson = async ({
   const height = Math.max(52, (durationMinutes / 60) * hourPx - 6);
   const studentDisplay = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
   const endIso = endTimeIso(lesson.scheduledAt, durationMinutes);
-  const healthText = lesson.isAtRisk ? t('healthAtRisk') : t('healthOk');
+  const health = lesson.isUnclaimed ? 'none' : lesson.isAtRisk ? 'atRisk' : 'ok';
+  const healthText = t(HEALTH_KEY[health]);
 
   return (
     <Link
@@ -69,10 +78,7 @@ export const TeacherDaySpineLesson = async ({
             <>
               <span
                 aria-hidden="true"
-                className={cn(
-                  'size-2 shrink-0 rounded-full',
-                  lesson.isAtRisk ? 'bg-[var(--danger)]' : 'bg-[var(--success)]'
-                )}
+                className={cn('size-2 shrink-0 rounded-full', HEALTH_DOT[health])}
               />
               <span className="shrink-0 truncate text-[var(--ink-3)]">
                 {lesson.studentLevel ? `· ${levelLabel(t, lesson.studentLevel)}` : healthText}

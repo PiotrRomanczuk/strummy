@@ -10,6 +10,7 @@ import type {
   WeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import type { UnclaimedStudent } from '@/lib/services/teacher-dashboard-accounts-queries';
 import type { StudentToInvite } from '@/lib/services/teacher-invite-queries';
 import type { DayLesson } from '@/lib/services/teacher-dashboard-queries';
 
@@ -23,9 +24,11 @@ import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmatio
 import { NewStudioCards } from './TeacherDashboard.NewStudio';
 import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';
 import { StudioRosterCard } from './TeacherDashboard.Roster';
+import { UnclaimedStudentsCard } from './unclaimed/TeacherDashboard.Unclaimed';
 import { WeekCompareCard } from './TeacherDashboard.WeekCompare';
 import { WeekDensityCard } from './TeacherDashboard.WeekDensity';
 import { summariseActiveLessons } from './teacher-format.helpers';
+import { unclaimedRows } from './unclaimed/teacher-unclaimed.helpers';
 import { practiceTier } from '@/lib/services/student-health.helpers';
 
 type Props = {
@@ -35,7 +38,9 @@ type Props = {
   lessons: DayLesson[];
   atRisk: AtRiskStudent[];
   overdueAssignments?: OverdueAssignmentRow[];
-  /** Booked students with a lesson behind them but no account yet. */
+  /** Students who have not claimed their account: invited or not, they cannot log practice. */
+  unclaimed?: UnclaimedStudent[];
+  /** Those of them with a lesson behind them and no invitation yet; shown first. */
   toInvite?: StudentToInvite[];
   /** Past lessons with no "took place / did not" answer yet. */
   awaitingConfirmation?: number;
@@ -57,6 +62,7 @@ export const TeacherDashboard = ({
   lessons,
   atRisk,
   overdueAssignments = [],
+  unclaimed = [],
   toInvite = [],
   awaitingConfirmation = 0,
   weekDensity,
@@ -72,8 +78,10 @@ export const TeacherDashboard = ({
     ? { name: firstName(top.name, top.email), daysSincePractice: top.daysSincePractice }
     : null;
   const stats = summariseActiveLessons(lessons);
+  const unclaimedIds = new Set(unclaimed.map((s) => s.studentId));
   const dayLessons = lessons.map((l) => ({
     ...l,
+    isUnclaimed: unclaimedIds.has(l.studentId),
     // Red only for the at-risk tier, matching the student's own profile; the
     // 7–13-day "watch" students still appear in Needs attention.
     isAtRisk: practiceFlags.some(
@@ -121,7 +129,7 @@ export const TeacherDashboard = ({
       <div className="md:hidden">
         <TeacherMobileTop
           lessons={dayLessons}
-          flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3, toInvite)}
+          flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3)}
           now={now}
           awaitingConfirmation={awaitingConfirmation}
         />
@@ -136,13 +144,9 @@ export const TeacherDashboard = ({
             <AwaitingConfirmationCard count={awaitingConfirmation} />
           </div>
           <div className="hidden md:block">
-            <NeedsAttentionCard
-              atRisk={practiceFlags}
-              overdue={overdueAssignments}
-              toInvite={toInvite}
-              now={now}
-            />
+            <NeedsAttentionCard atRisk={practiceFlags} overdue={overdueAssignments} now={now} />
           </div>
+          <UnclaimedStudentsCard rows={unclaimedRows(unclaimed, toInvite)} />
           <WeekDensityCard
             days={weekDensity}
             now={now}

@@ -1,8 +1,8 @@
-import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { practiceTier } from '@/lib/services/student-health.helpers';
+import { computeHealth, latestOf } from '@/lib/services/student-health.helpers';
+import { getClaimedStudentIds } from '@/lib/services/teacher-dashboard-accounts-queries';
 
 export type AtRiskStudent = {
   studentId: string;
@@ -46,64 +46,83 @@ const startOfWeek = (now: Date): Date => {
   return d;
 };
 
+const dateKey = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+type PracticeRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  invite_email: string | null;
+  created_at: string;
+  songs: { last_practiced_at: string | null }[];
+  sessions: { created_at: string }[];
+};
+
+const NEWEST_PRACTICE =
+  'id, full_name, email, invite_email, created_at, ' +
+  'songs:student_repertoire!student_repertoire_student_id_fkey(last_practiced_at), ' +
+  'sessions:practice_sessions!practice_sessions_student_id_fkey(created_at)';
+
+/**
+ * One row per student: the newest practice among their songs, and the newest
+ * session they logged, which need not name a song. The database picks the
+ * newest, so a long list cut at the API's 1000 rows cannot hide it.
+ */
+const newestPractice = async (studentIds: string[]) => {
+  const supabase = await createClient();
+  return supabase
+    .from('profiles')
+    .select(NEWEST_PRACTICE)
+    .in('id', studentIds)
+    .order('last_practiced_at', {
+      referencedTable: 'songs',
+      ascending: false,
+      nullsFirst: false,
+    })
+    .limit(1, { referencedTable: 'songs' })
+    .order('created_at', { referencedTable: 'sessions', ascending: false })
+    .limit(1, { referencedTable: 'sessions' });
+};
+
+/** Needs attention = watch or at-risk tier of the one model every screen uses (`computeHealth`). */
+const attentionRow = (row: PracticeRow, now: Date): AtRiskStudent | null => {
+  const [song, session] = [row.songs[0], row.sessions[0]];
+  // Nothing to practise yet: no song and no session.
+  if (!song && !session) return null;
+  const latest = latestOf(song?.last_practiced_at, session?.created_at);
+  const health = computeHealth(latest, now, row.created_at);
+  if (health.status === 'on_track') return null;
+  return {
+    studentId: row.id,
+    name: row.full_name,
+    email: shadowInviteAddress(row),
+    lastPracticedAt: latest,
+    daysSincePractice: health.daysSincePractice,
+  };
+};
+
 export async function getAtRiskStudents(
   teacherId: string,
   now: Date,
   limit = 5
 ): Promise<AtRiskStudent[]> {
-  const supabase = await createClient();
-  const studentIds = await getTeacherStudentIds(supabase, teacherId);
+  const studentIds = await getClaimedStudentIds(teacherId, now);
   if (studentIds.length === 0) return [];
 
-  const { data, error } = await supabase
-    .from('student_repertoire')
-    .select('student_id, last_practiced_at, profiles:student_id(full_name, email, invite_email)')
-    .in('student_id', studentIds)
-    .order('last_practiced_at', { ascending: true, nullsFirst: true });
-
+  const { data, error } = await newestPractice(studentIds);
   if (error) {
     logger.warn('[teacher-dashboard-backfill] at-risk error', { error: error.message });
     return [];
   }
-
-  const byStudent = new Map<
-    string,
-    { name: string | null; email: string | null; latest: string | null }
-  >();
-  for (const row of data ?? []) {
-    const sid = row.student_id as string;
-    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    const latest = (row.last_practiced_at as string) ?? null;
-    const existing = byStudent.get(sid);
-    if (!existing) {
-      byStudent.set(sid, {
-        name: (profile?.full_name as string) ?? null,
-        email: profile ? shadowInviteAddress(profile) : null,
-        latest,
-      });
-    } else if (latest && (!existing.latest || new Date(latest) > new Date(existing.latest))) {
-      existing.latest = latest;
-    }
-  }
-
-  const rows: AtRiskStudent[] = [];
-  for (const [studentId, info] of byStudent) {
-    const daysSince = info.latest
-      ? Math.floor((now.getTime() - new Date(info.latest).getTime()) / 86_400_000)
-      : null;
-    // Needs attention = watch or at-risk tier; never practised always qualifies.
-    if (practiceTier(daysSince) === 'on_track') continue;
-    rows.push({
-      studentId,
-      name: info.name,
-      email: info.email,
-      lastPracticedAt: info.latest,
-      daysSincePractice: daysSince,
-    });
-  }
-  // Never practised sorts worst, then longest gap first.
-  rows.sort((a, b) => (b.daysSincePractice ?? Infinity) - (a.daysSincePractice ?? Infinity));
-  return rows.slice(0, limit);
+  return (
+    ((data ?? []) as unknown as PracticeRow[])
+      .map((row) => attentionRow(row, now))
+      .filter((row) => row !== null)
+      // Never practised sorts worst, then longest gap first.
+      .sort((a, b) => (b.daysSincePractice ?? Infinity) - (a.daysSincePractice ?? Infinity))
+      .slice(0, limit)
+  );
 }
 
 export async function getWeekDensity(teacherId: string, now: Date): Promise<WeekDensityDay[]> {
@@ -114,7 +133,7 @@ export async function getWeekDensity(teacherId: string, now: Date): Promise<Week
 
   const { data, error } = await supabase
     .from('lessons')
-    .select('scheduled_at')
+    .select('scheduled_at, status')
     .eq('teacher_id', teacherId)
     .is('deleted_at', null)
     .gte('scheduled_at', start.toISOString())
@@ -129,7 +148,7 @@ export async function getWeekDensity(teacherId: string, now: Date): Promise<Week
     return {
       weekday: DAY_NAMES[d.getDay()],
       count: 0,
-      date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+      date: dateKey(d),
       isToday: d.toDateString() === todayKey,
     };
   });
@@ -137,9 +156,11 @@ export async function getWeekDensity(teacherId: string, now: Date): Promise<Week
     logger.warn('[teacher-dashboard-backfill] week density error', { error: error.message });
     return counts;
   }
-  for (const row of data ?? []) {
-    const idx = Math.floor((Date.parse(row.scheduled_at as string) - start.getTime()) / 86_400_000);
-    if (counts[idx]) counts[idx].count += 1;
+  // A cancelled lesson is not teaching time, as in "this week vs last".
+  for (const row of (data ?? []).filter((l) => l.status !== 'CANCELLED')) {
+    const date = dateKey(new Date(row.scheduled_at as string));
+    const day = counts.find((d) => d.date === date);
+    if (day) day.count += 1;
   }
   return counts;
 }
