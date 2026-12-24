@@ -32,6 +32,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'lib/testing/rls/__tests__/default-privileges.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-sync.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-webhook.rls.test.ts',
+  'lib/testing/rls/anon-catalog.rls.test.ts',
   'lib/testing/rls/catalog.ts',
   'lib/testing/rls/env.ts',
   'lib/testing/rls/next-request.ts',
