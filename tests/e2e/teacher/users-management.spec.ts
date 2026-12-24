@@ -50,10 +50,14 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
         timeout: 15_000,
       }
     );
-    // User rows are rendered as <a> links to /dashboard/users/<id>
-    await expect(page.locator('a[href*="/dashboard/users/"]').first()).toBeVisible({
-      timeout: 10_000,
-    });
+    // User rows are rendered as <a> links to /dashboard/users/<id>. The header's
+    // "+ New" link has two variants (phone / desktop, one hidden by CSS) and is not a row.
+    await expect(
+      page
+        .locator('a[href*="/dashboard/users/"]:not([href$="/users/new"])')
+        .filter({ visible: true })
+        .first()
+    ).toBeVisible({ timeout: 10_000 });
   });
 
   test('A6.1 search filters roster by name/email', async ({ page }) => {
