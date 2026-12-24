@@ -1,5 +1,5 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
@@ -135,10 +135,8 @@ async function listUsers({ user, profileId, roles }: AuthedProfile, request: Req
       query = query.in('id', allowedStudentIds);
     }
 
-    if (searchQuery) {
-      const pattern = containsPattern(searchQuery);
-      query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern}`);
-    }
+    const search = containsFilter(['email', 'full_name'], searchQuery);
+    if (search) query = query.or(search);
 
     if (roleFilter) {
       if (roleFilter === 'admin') {

@@ -1103,9 +1103,11 @@ describe('Users API - input validation', () => {
     async (term) => {
       const calls = mockListClient();
       expect((await list(`?search=${encodeURIComponent(term)}`)).status).toBe(200);
-      const filter = calls.or[0];
-      // The only syntax in the filter is the two conditions the route writes itself.
-      expect(filter).toMatch(/^email\.ilike\.%[^%,()\\"*_]*%,full_name\.ilike\.%[^%,()\\"*_]*%$/);
+      // The only syntax in the filter is the two conditions the route writes itself: what was
+      // typed stays inside each pair of quotes, with every `"` and `\` in it escaped.
+      expect(calls.or[0]).toMatch(
+        /^email\.imatch\."(?:[^"\\]|\\["\\])*",full_name\.imatch\."(?:[^"\\]|\\["\\])*"$/
+      );
     }
   );
 
