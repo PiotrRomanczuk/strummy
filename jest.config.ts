@@ -349,7 +349,6 @@ const config: Config = {
     '.integration.test.',
     '.e2e.test.',
     '.rls.test.',
-    '__tests__/auth/credentials.test.ts',
 
     // ─── Quarantined: rotted tests revealed when testMatch was broadened ───
     // The quarantine list is empty (verified 2026-12-07: all 579 suites run and

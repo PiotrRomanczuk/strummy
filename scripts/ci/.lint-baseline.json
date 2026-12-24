@@ -1,13 +1,12 @@
 {
-  "total": 758,
+  "total": 660,
   "rules": {
-    "(no rule)": 2,
-    "@next/next/no-img-element": 1,
+    "(no rule)": 1,
     "@next/next/no-location-assign-relative-destination": 3,
     "@next/next/no-page-custom-font": 1,
-    "@typescript-eslint/no-unused-vars": 21,
-    "max-lines": 108,
-    "max-lines-per-function": 598,
+    "@typescript-eslint/no-unused-vars": 14,
+    "max-lines": 96,
+    "max-lines-per-function": 521,
     "no-console": 2,
     "no-restricted-imports": 5,
     "no-restricted-syntax": 2,
