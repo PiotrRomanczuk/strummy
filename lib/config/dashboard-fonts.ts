@@ -1,25 +1,26 @@
 import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 
 /**
- * The only place the three Claude Design faces are loaded. next/font hosts
+ * The only place fonts are loaded: the three Claude Design faces. next/font hosts
  * every loader call as its own instance, so a page never calls Geist(),
  * Geist_Mono() or Fraunces() itself: it uses `dashboardFontVariables`, or
  * `themeFontClass` from `components/shared/fonts.constants`. ESLint refuses
  * `next/font/*` imports in app/ and components/ (`project/one-font-definition`).
- * The dashboard shell applies these once, so every page under it renders the
- * sidebar, top bar and content in the design fonts.
+ * The root layout puts them on <body>, where dialogs, menus and toasts render;
+ * page wrappers repeat them next to `.theme-strummy`.
+ *
+ * Geist and Geist Mono have no `weight` list on purpose: one variable file covers
+ * 100–900, and with a list the browser fakes the weights left out (mono uses 600).
  */
 export const geist = Geist({
   subsets: ['latin'],
   variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
 });
 
 export const geistMono = Geist_Mono({
   subsets: ['latin'],
   variable: '--font-geist-mono',
-  weight: ['400', '500'],
   display: 'swap',
 });
 

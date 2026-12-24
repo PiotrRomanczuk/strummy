@@ -52,9 +52,8 @@ const CSP_HEADER = [
   "default-src 'self'",
   // Scripts: see lib/config/csp-script-src.ts (eval only in dev, #3747).
   cspScriptSrc(process.env.NODE_ENV),
-  // Styles: self + Tailwind requires unsafe-inline for runtime styles;
-  // Google Fonts stylesheet for Material Symbols Outlined (loaded in app/layout.tsx)
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  // Styles: self + Tailwind requires unsafe-inline for runtime styles
+  "style-src 'self' 'unsafe-inline'",
   // Images: self, data URIs, Supabase storage (cloud + configured stacks), Spotify CDN
   // Avatars: Google sign-in (lh3.googleusercontent.com) and the demo cohort (i.pravatar.cc).
   `img-src 'self' data: https://*.supabase.co https://i.scdn.co https://lh3.googleusercontent.com https://i.pravatar.cc ${supabaseOrigins}`.trim(),
@@ -63,8 +62,8 @@ const CSP_HEADER = [
   // data: covers inline clips (the audio-player E2E uses a data: WAV); media
   // cannot execute code, so this widens nothing that matters.
   `media-src 'self' blob: data: https://*.supabase.co ${supabaseOrigins}`.trim(),
-  // Fonts: self + Google Fonts file host (gstatic) for Material Symbols glyphs
-  "font-src 'self' https://fonts.gstatic.com",
+  // Fonts: self only; next/font serves every font from our own origin
+  "font-src 'self'",
   // API connections: self, Supabase REST + realtime (cloud + configured stacks), Google OAuth, Sentry
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://sentry.io https://*.sentry.io https://us.i.posthog.com https://us-assets.i.posthog.com ${supabaseOrigins}`.trim(),
   // Frames: only the privacy-enhanced YouTube player of the song card (SNG-17). Who may frame Strummy itself
