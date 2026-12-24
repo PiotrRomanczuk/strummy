@@ -78,6 +78,7 @@ const config: Config = {
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
+    'lib/services/student-health-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
@@ -155,6 +156,13 @@ const config: Config = {
       branches: 50,
       functions: 100,
       lines: 90,
+    },
+    // A student's practice and next lesson: what stays uncovered is the log line of a failed read.
+    './lib/services/student-health-queries.ts': {
+      branches: 35,
+      functions: 100,
+      lines: 90,
+      statements: 90,
     },
     // The quiz streak, history and home numbers; the open branches are failed reads.
     './lib/services/chord-quiz-days-queries.ts': {

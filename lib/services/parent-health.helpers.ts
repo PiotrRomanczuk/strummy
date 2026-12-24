@@ -4,8 +4,10 @@
  * isolation and to pull into client bundles.
  */
 
+import { lastStudioDays, studioDay } from '@/lib/utils/studio-day';
+
 export type PracticeDay = {
-  /** ISO calendar day, e.g. '2026-07-23' (UTC bucket). */
+  /** The studio's calendar day, e.g. '2026-07-23' — the same day the student sees. */
   date: string;
   /** Short weekday, e.g. 'Wed'. */
   label: string;
@@ -38,8 +40,6 @@ export const DEFAULT_DAILY_GOAL_MINUTES = 20;
  */
 export const PRACTICE_ON_TRACK_RATIO = 0.7;
 
-const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
-
 /**
  * Bucket raw practice sessions into a fixed `days`-long window ending today
  * (oldest first). Days with no logged practice appear with minutes = 0.
@@ -53,27 +53,25 @@ export function bucketPracticeDays(
   const songs = new Map<string, Set<string>>();
   for (const session of sessions) {
     if (!session.createdAt) continue;
-    const key = dayKey(new Date(session.createdAt));
+    const key = studioDay(session.createdAt);
     totals.set(key, (totals.get(key) ?? 0) + Math.max(0, session.minutes));
     if (session.songTitle)
       songs.set(key, (songs.get(key) ?? new Set<string>()).add(session.songTitle));
   }
 
-  const out: PracticeDay[] = [];
-  for (let offset = days - 1; offset >= 0; offset--) {
-    const d = new Date(now);
-    d.setUTCDate(d.getUTCDate() - offset);
-    const key = dayKey(d);
-    const minutes = totals.get(key) ?? 0;
-    out.push({
-      date: key,
-      label: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+  return lastStudioDays(days, now).map((date) => {
+    const minutes = totals.get(date) ?? 0;
+    return {
+      date,
+      label: new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {
+        weekday: 'short',
+        timeZone: 'UTC',
+      }),
       minutes,
       hasPractice: minutes > 0,
-      songs: [...(songs.get(key) ?? [])],
-    });
-  }
-  return out;
+      songs: [...(songs.get(date) ?? [])],
+    };
+  });
 }
 
 export function summarisePracticeWeek(
