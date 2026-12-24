@@ -9,8 +9,8 @@
  *  - a withdrawn sale keeps the student too;
  *  - an admin's plain DELETE is refused for the student, the payer and the
  *    teacher of a sale (SA409);
- *  - teacher B is told only "not yours", a student and an anonymous caller
- *    get no further than before, and none of them learns about the sale;
+ *  - teacher B gets "not found" (the RPC: "not yours"), a student and an
+ *    anonymous caller "unauthorized": none of them learns about the sale;
  *  - a shadow student without sales is still deleted;
  *  - the service role (maintenance, test cleanup) may still delete.
  *
@@ -21,7 +21,7 @@
 import '@/tests/helpers/no-log-persist';
 
 import { PG_PROFILE_HAS_SALES } from '@/lib/api/pg-error-codes';
-import { SHADOW_NOT_YOURS } from '@/lib/auth/shadow-rpc-errors';
+import { SHADOW_NOT_YOURS, shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
 import {
   actAs,
   actAsAnonymous,
@@ -118,7 +118,7 @@ describeIfRls('a profile with sales cannot be deleted; its payment history stays
     });
     const customer = await fx.service
       .from('billing_customers')
-      .insert({ profile_id: sold.student });
+      .insert({ profile_id: sold.student, infakt_client_id: `rls-kept-${sold.student}` });
     if (customer.error) throw new Error(`seed billing_customers: ${customer.error.message}`);
   }, 60_000);
 
@@ -179,7 +179,11 @@ describeIfRls('a profile with sales cannot be deleted; its payment history stays
 
   it('nobody else learns about the sale: teacher B, a student, an anonymous caller', async () => {
     await actAs(fx.teacherB);
-    await expect(deleteShadowUser(sold.student)).rejects.toThrow(SHADOW_NOT_YOURS);
+    await expect(deleteShadowUser(sold.student)).rejects.toThrow('Profile not found');
+    const direct = await fx.teacherB.client.rpc('teacher_delete_shadow_student', {
+      p_student_id: sold.student,
+    });
+    expect(shadowRpcMessage(direct.error, 'fallback')).toBe(SHADOW_NOT_YOURS);
     await actAs(fx.studentA1);
     await expect(deleteShadowUser(sold.student)).rejects.toThrow(/Unauthorized/);
     actAsAnonymous();
