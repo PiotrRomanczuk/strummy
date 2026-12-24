@@ -28,6 +28,13 @@ type SubmitArgs = {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/**
+ * A lost connection rejects the call instead of answering it. Uncaught, the form
+ * stayed on "Saving…" for good. The text is not shown: useLessonErrorText turns
+ * anything it does not know into "could not save".
+ */
+const noAnswer = () => ({ error: 'no answer from the server' });
+
 /** LES-3: create-mode "repeat weekly" branches into generateRecurringLessons
  * instead of a single createLessonAction call — everything else (edit mode,
  * one-off create) is unchanged from before this option existed. */
@@ -65,11 +72,15 @@ export function useLessonFormSubmit({
         setError(t('errorPickDateTime'));
         return;
       }
+      const titleText = title.trim() || undefined;
+      const notesText = notes.trim() || undefined;
+      // Left out, the saved text would stay: an emptied field is cleared with null.
+      const empty = mode === 'edit' ? null : undefined;
       const values: LessonFormValues = {
         studentId: isNewStudent || !studentId ? undefined : studentId,
         studentEmail: isNewStudent ? studentEmail : undefined,
-        title: title.trim() || undefined,
-        notes: notes.trim() || undefined,
+        title: titleText ?? empty,
+        notes: notesText ?? empty,
         scheduledAt: new Date(scheduledLocal).toISOString(),
         status: status as LessonFormValues['status'],
         durationMinutes,
@@ -96,14 +107,14 @@ export function useLessonFormSubmit({
           time: `${pad(scheduledDate.getHours())}:${pad(scheduledDate.getMinutes())}`,
           weeks: repeatWeeks,
           startDate: values.scheduledAt,
-          titleTemplate: values.title,
+          titleTemplate: titleText,
           songIds,
           // Every lesson in the series inherits what the teacher filled in.
           durationMinutes: values.durationMinutes,
           format: values.format,
-          notes: values.notes,
+          notes: notesText,
           status: values.status,
-        });
+        }).catch(noAnswer);
         setIsSaving(false);
 
         if ('error' in recurringResult) {
@@ -115,10 +126,11 @@ export function useLessonFormSubmit({
         return;
       }
 
-      const result =
+      const result = await (
         mode === 'edit' && initialLessonId
-          ? await updateLessonAction(initialLessonId, values)
-          : await createLessonAction(values);
+          ? updateLessonAction(initialLessonId, values)
+          : createLessonAction(values)
+      ).catch(noAnswer);
       setIsSaving(false);
 
       if ('error' in result) {

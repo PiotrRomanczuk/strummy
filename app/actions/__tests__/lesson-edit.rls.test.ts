@@ -350,6 +350,23 @@ describeIfRls('lesson form actions on the real database', () => {
       expect(await songIdsOf(lessonId)).toEqual([songs.second]);
     });
 
+    it('clears a title and notes sent as null and keeps the ones left out', async () => {
+      const lessonId = await seededLesson();
+      const saved = { title: 'RLS lekcja do edycji', notes: 'Po lekcji' };
+      await updateRow(fx.service, 'lessons', lessonId, saved);
+      await actAs(fx.teacherA);
+      const when = { scheduledAt: '2030-04-10T15:00:00.000Z' };
+
+      await expect(updateLessonAction(lessonId, when)).resolves.toEqual({ lessonId });
+      expect(await lessonRow(lessonId)).toMatchObject(saved);
+
+      const emptied = { title: null, notes: null };
+      await expect(updateLessonAction(lessonId, { ...when, ...emptied })).resolves.toEqual({
+        lessonId,
+      });
+      expect(await lessonRow(lessonId)).toMatchObject(emptied);
+    });
+
     it("reports another teacher's lesson as not found and leaves it untouched", async () => {
       const lessonId = await seededLesson();
       await actAs(fx.teacherB);
