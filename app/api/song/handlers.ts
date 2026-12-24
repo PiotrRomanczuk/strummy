@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { mapSupabaseError } from '@/lib/api/errors';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { applySortAndPagination } from '@/lib/database/query-helpers';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { TablesInsert } from '@/types/database.types';
 
 // Re-export so existing imports from this module continue to work
@@ -73,7 +74,8 @@ function applyFilters(
   if (params.key) result = result.eq('key', params.key);
   if (params.author) result = result.eq('author', params.author);
   if (params.category) result = result.eq('category', params.category);
-  if (params.search) result = result.ilike('title', `%${params.search}%`);
+  const search = containsFilter(['title'], params.search);
+  if (search) result = result.or(search);
   if (params.ids) result = result.in('id', params.ids);
   return result;
 }

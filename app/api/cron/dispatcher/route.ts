@@ -9,8 +9,8 @@
  * first; the notification-queue processor runs AFTER they have all settled, so
  * what they enqueue is delivered in the same run instead of waiting a day.
  *
- * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS`
- * (lib/notifications/reminder-window.ts) in step with it.
+ * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS` and
+ * `DISPATCHER_HOUR_UTC` (lib/notifications/reminder-window.ts) in step with it.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
