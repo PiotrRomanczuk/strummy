@@ -5,8 +5,16 @@
  * point before the NEXT run, otherwise lessons fall between runs: with a daily
  * cron and the old fixed 23–25 h window, only lessons at 05:00–07:00 UTC ever
  * got a reminder. So the window starts `leadHours` ahead and spans one cron
- * cadence. The dedup on (type, entity) in the queue processor makes an overlap
- * at the boundary harmless.
+ * cadence.
+ *
+ * The window belongs to the scheduled start, not to the moment the job runs. Vercel
+ * Hobby starts the 06:00 cron at any minute of 06:xx, a different one each day:
+ * counted from that minute, a run at 06:05 followed by one at 06:50 left out every
+ * lesson between those two times. A run that starts late, or is repeated in the
+ * afternoon, takes the same lessons as the one at 06:00 would have. `end` is
+ * exclusive, so consecutive windows meet and a lesson belongs to exactly one.
+ *
+ * Not covered: a day without any run. Its window is lost, nothing catches up.
  */
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -20,9 +28,20 @@ export const LESSON_REMINDER_LEAD_HOURS = 24;
  */
 export const DISPATCHER_CADENCE_HOURS = 24;
 
+/** The UTC hour of that daily run. Change it together with `vercel.json` as well. */
+export const DISPATCHER_HOUR_UTC = 6;
+
 export interface ReminderWindow {
   start: Date;
+  /** Exclusive: the first moment that belongs to the next run. */
   end: Date;
+}
+
+/** The scheduled start this run stands for: the last one at or before `now`. */
+function scheduledStart(now: Date, cadenceHours: number): number {
+  const cadence = cadenceHours * HOUR_MS;
+  const offset = DISPATCHER_HOUR_UTC * HOUR_MS;
+  return Math.floor((now.getTime() - offset) / cadence) * cadence + offset;
 }
 
 export function reminderWindow(
@@ -30,7 +49,7 @@ export function reminderWindow(
   leadHours: number = LESSON_REMINDER_LEAD_HOURS,
   cadenceHours: number = DISPATCHER_CADENCE_HOURS
 ): ReminderWindow {
-  const start = new Date(now.getTime() + leadHours * HOUR_MS);
+  const start = new Date(scheduledStart(now, cadenceHours) + leadHours * HOUR_MS);
   const end = new Date(start.getTime() + cadenceHours * HOUR_MS);
   return { start, end };
 }
