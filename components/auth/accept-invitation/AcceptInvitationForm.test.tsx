@@ -1,10 +1,11 @@
-import { render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { act, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 import plMessages from '@/messages/pl.json';
 import '@testing-library/jest-dom';
 import AcceptInvitationForm from '@/components/auth/accept-invitation/AcceptInvitationForm';
+import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 
 /**
  * This form had no test coverage while carrying the only working
@@ -161,6 +162,69 @@ describe('AcceptInvitationForm', () => {
     await waitFor(() =>
       expect(mockSetSession).toHaveBeenCalledWith({ access_token: 'tok', refresh_token: 'ref' })
     );
+  });
+
+  // The token in the mail works once. The first click signs the invitee in, so
+  // the second one comes back from GoTrue with this error, for an invite and
+  // for the password link (recovery) alike.
+  describe('a second click on a link that was already used', () => {
+    const USED_LINK =
+      '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=';
+    const signedIn = (user: Record<string, unknown> | null) =>
+      mockGetUser.mockResolvedValue({ data: { user }, error: null });
+
+    it('lets the invitee who has not chosen a password yet choose it', async () => {
+      signedIn({ email: 'ola@example.com', user_metadata: { password_pending: true } });
+      setHash(USED_LINK);
+      render(<AcceptInvitationForm />);
+
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText(/^create password$/i), 'Str0ngPass');
+      expect(screen.queryByTestId('invite-expired')).not.toBeInTheDocument();
+      expect(screen.getByTestId('invite-email')).toHaveValue('ola@example.com');
+      expect(window.location.hash).toBe('');
+
+      await user.type(screen.getByLabelText(/confirm password/i), 'Str0ngPass');
+      await user.click(screen.getByRole('button', { name: /set password/i }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding'));
+    });
+
+    // A shared computer: the person signed in need not be the invited one.
+    it.each([
+      ['somebody signed in who has a password', { user_metadata: { password_pending: false } }],
+      ['somebody signed in without the flag', { user_metadata: {} }],
+      ['nobody signed in', null],
+    ])('%s: the invitation has expired and there is no form', async (_who, user) => {
+      signedIn(user);
+      setHash(USED_LINK);
+      render(<AcceptInvitationForm />);
+
+      expect(await screen.findByTestId('invite-expired')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^create password$/i)).not.toBeInTheDocument();
+    });
+
+    it('says expired when it cannot find out who is signed in', async () => {
+      mockGetUser.mockRejectedValue(new Error('network'));
+      setHash(USED_LINK);
+      render(<AcceptInvitationForm />);
+
+      expect(await screen.findByTestId('invite-expired')).toBeInTheDocument();
+    });
+
+    it('says expired when the session check never answers', async () => {
+      jest.useFakeTimers();
+      try {
+        mockGetUser.mockReturnValue(new Promise(() => undefined));
+        setHash(USED_LINK);
+        render(<AcceptInvitationForm />);
+        await act(async () => {
+          jest.advanceTimersByTime(HASH_SESSION_TIMEOUT_MS);
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(await screen.findByTestId('invite-expired')).toBeInTheDocument();
+    });
   });
 
   describe('screen 1a', () => {
