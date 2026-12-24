@@ -37,14 +37,15 @@ export const songsColumns = (
   filters: SongsListFilters,
   hasAction: boolean
 ): DataListColumn[] => {
+  // A student's list is plain rows with no header strip (`DataList hideHeader`):
+  // the title track and the pick control are all the template has.
+  if (hasAction) return [sortable('title', t('colTitle'), filters), { label: '' }];
   const columns: DataListColumn[] = [
     sortable('title', t('colTitle'), filters),
     sortable('author', t('colAuthor'), filters),
     sortable('level', t('colLevel'), filters),
     sortable('key', t('listV2.colKeyShort'), filters, 'center'),
   ];
-  // Learner columns are staff-only: a student's list carries the pick control instead.
-  if (hasAction) return [...columns, { label: '' }];
   columns.push(
     { label: t('colLearning'), align: 'right' },
     { label: t('colMastery'), align: 'right' },
