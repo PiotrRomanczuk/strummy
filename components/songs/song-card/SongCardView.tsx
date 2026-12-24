@@ -52,7 +52,7 @@ export const SongCardView = ({
     if (loopPart !== null && next >= 0) setLoopPart(next);
   };
   return (
-    <div className="flex flex-col gap-4 max-md:pb-32">
+    <div className="flex flex-col gap-4 max-md:gap-3 max-md:pb-40">
       <SongCardControls
         songId={songId}
         songTitle={songTitle}

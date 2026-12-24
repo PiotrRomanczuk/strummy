@@ -80,7 +80,10 @@ export const SongCardPlayer = (props: Props) => {
   }
 
   return (
-    <section aria-label={t('playerTitle')} className={cardSection}>
+    <section
+      aria-label={t('playerTitle')}
+      className={`${cardSection} max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none`}
+    >
       <div className="relative aspect-video overflow-hidden rounded-[10px] bg-black">
         <ReactPlayer
           ref={attach}
