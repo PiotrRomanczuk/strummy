@@ -1423,6 +1423,7 @@
     "inviteTeacherSendButton": "Send invite",
     "inviteTeacherSentLabel": "Teacher invited",
     "inviteTeacherErrorFallback": "Could not send the invite",
+    "inviteErrorDeactivated": "This account is deactivated. Activate it first.",
     "inviteShadowOpenButton": "Invite to Strummy",
     "inviteShadowEmailPlaceholder": "student@email.com",
     "inviteShadowSendButton": "Send",

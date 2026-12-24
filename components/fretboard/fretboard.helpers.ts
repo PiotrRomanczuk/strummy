@@ -140,8 +140,11 @@ export function parseStateFromSearch(search: string, fallback: FretState): FretS
   return {
     key: (rawKey && normalizeKey(rawKey)) || fallback.key,
     mode: rawMode === 'chord' || rawMode === 'off' || rawMode === 'scale' ? rawMode : fallback.mode,
-    scaleKey: scaleParam && SCALE_DEFINITIONS[scaleParam] ? scaleParam : fallback.scaleKey,
-    chordKey: chordParam && CHORD_DEFINITIONS[chordParam] ? chordParam : fallback.chordKey,
+    // Own keys only: `?scale=constructor` is not a scale, though every object has that name.
+    scaleKey:
+      scaleParam && Object.hasOwn(SCALE_DEFINITIONS, scaleParam) ? scaleParam : fallback.scaleKey,
+    chordKey:
+      chordParam && Object.hasOwn(CHORD_DEFINITIONS, chordParam) ? chordParam : fallback.chordKey,
     caged: parseCaged(params.get('caged'), fallback.caged),
     style: parseStyle(params.get('style'), fallback.style),
   };
