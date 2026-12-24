@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { runAction } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
-import { updateProfileOnOwnSession } from '@/lib/services/profile-own-session';
+import { updateProfileOnOwnSession } from '@/lib/auth/profile-own-session';
 
 /**
  * Admin lockout visibility (spec 06.6). Enforcement lives in

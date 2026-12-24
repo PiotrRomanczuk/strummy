@@ -1,11 +1,11 @@
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { updateProfileOnOwnSession } from '@/lib/services/profile-own-session';
+import { updateProfileOnOwnSession } from '@/lib/auth/profile-own-session';
 import { getLockedAccounts, unlockAccount } from '../lockout';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 // By default the admin's own session finds nobody (a demo account), so the admin client is next.
-jest.mock('@/lib/services/profile-own-session', () => ({
+jest.mock('@/lib/auth/profile-own-session', () => ({
   updateProfileOnOwnSession: jest.fn().mockResolvedValue(false),
 }));
 
