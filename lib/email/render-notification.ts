@@ -30,10 +30,14 @@ import {
   generateBaseEmailHtml,
   createGreeting,
   createParagraph,
+  escapeHtml,
   withUnsubscribeLine,
 } from './templates/base-template';
 
 type TemplateData = Record<string, unknown>;
+
+const count = (value: unknown): number => Number(value) || 0;
+
 // profiles.email is nullable in the schema; this is display-only here.
 /** `id` (profiles.id) is whose mails the footer link switches off; a sample mail has none. */
 type Recipient = { id?: string; full_name: string | null; email: string | null };
@@ -124,7 +128,7 @@ function renderStudentTemplate(
         studentName: (d.studentName as string) || name,
         assignmentTitle: (d.assignmentTitle as string) || '',
         dueDate: (d.dueDate as string) || '',
-        daysOverdue: (d.daysOverdue as number) || 0,
+        daysOverdue: count(d.daysOverdue),
         assignmentLink: (d.assignmentLink as string) || '',
       });
     case 'assignment_completed':
@@ -140,7 +144,7 @@ function renderStudentTemplate(
         songTitle: (d.songTitle as string) || '',
         songArtist: (d.songArtist as string) || '',
         masteredDate: (d.masteredDate as string) || '',
-        totalSongsMastered: (d.totalSongsMastered as number) || 0,
+        totalSongsMastered: count(d.totalSongsMastered),
       });
     case 'milestone_reached':
       return generateMilestoneReachedHtml({
@@ -162,7 +166,7 @@ function renderStudentTemplate(
       return generateTrialEndingReminderHtml({
         studentName: (d.studentName as string) || name,
         trialEndDate: (d.trialEndDate as string) || '',
-        daysRemaining: (d.daysRemaining as number) || 0,
+        daysRemaining: count(d.daysRemaining),
         upgradeLink: d.upgradeLink as string | undefined,
       });
     case 'weekly_progress_digest':
@@ -170,9 +174,9 @@ function renderStudentTemplate(
         recipientName: (d.recipientName as string) || name,
         weekStart: (d.weekStart as string) || '',
         weekEnd: (d.weekEnd as string) || '',
-        lessonsCompleted: (d.lessonsCompleted as number) || 0,
-        songsMastered: (d.songsMastered as number) || 0,
-        practiceTime: (d.practiceTime as number) || 0,
+        lessonsCompleted: count(d.lessonsCompleted),
+        songsMastered: count(d.songsMastered),
+        practiceTime: count(d.practiceTime),
         highlights: (d.highlights as string[]) || [],
         upcomingLessons: (d.upcomingLessons as Array<{ date: string; title: string }>) || [],
       });
@@ -201,8 +205,8 @@ function renderTeacherTemplate(
     date: (d.date as string) || '',
     upcomingLessons:
       (d.upcomingLessons as Array<{ studentName: string; time: string; title: string }>) || [],
-    completedLessons: (d.completedLessons as number) || 0,
-    pendingAssignments: (d.pendingAssignments as number) || 0,
+    completedLessons: count(d.completedLessons),
+    pendingAssignments: count(d.pendingAssignments),
     recentAchievements:
       (d.recentAchievements as Array<{ studentName: string; achievement: string }>) || [],
   });
@@ -246,7 +250,7 @@ function renderGenericNotification(data: TemplateData, recipientName: string): s
 
   const detailPairs = Object.entries(data)
     .filter(([, v]) => v != null && typeof v !== 'object')
-    .map(([k, v]) => `<strong>${k}:</strong> ${String(v)}`)
+    .map(([k, v]) => `<strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}`)
     .join('<br>');
 
   const bodyContent = [

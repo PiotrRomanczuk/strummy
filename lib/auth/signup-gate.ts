@@ -17,19 +17,16 @@ export type SignUpInput = {
 };
 
 /**
- * Registration is closed to strangers, but NOT to people a teacher has already
- * added.
+ * Is a profile waiting for this address?
  *
- * There are two ways a student gets an account, and only one of them is an
- * invitation email. The other is the shadow claim: a teacher creates the
- * student as a profile with no auth user, the student registers with that same
- * address, and `handle_new_user` links the two — carrying their existing
- * lessons and repertoire across (migration 20260727110000).
+ * Since 2026-12-24 nobody registers alone, a student the teacher already added
+ * included: an account comes from an invitation only (owner's decision of
+ * 2026-12-06), and the auth server refuses every sign-up ([auth] enable_signup
+ * = false). The invited account claims the waiting profile through
+ * `handle_new_user`, with its lessons and repertoire (migration 20260727110000).
  *
- * Closing sign-up outright killed that second path, which is a regression, not
- * a feature: it is not self-service registration, because it only works for an
- * address the teacher entered first. So the gate is "is someone expecting
- * you?" rather than "are you allowed to register?".
+ * This gate stays as the app's own refusal, before anything reaches the auth
+ * server. No form calls `signUp()` today.
  *
  * The check runs with the admin client on purpose — an anonymous caller cannot
  * see shadow profiles under RLS, which is the point.
@@ -89,7 +86,7 @@ export async function checkSignUpGate(input: SignUpInput): Promise<{ error: stri
     };
   }
 
-  // Invite-only beta: nobody registers unless a teacher already added them.
+  // No profile waits for this address: refused here, without a call to the auth server.
   if (!(await findClaimableProfile(input.email))) {
     // No address in log context (backend rule 25): the domain is enough to spot abuse.
     log.warn('Blocked sign-up with no profile awaiting it', {

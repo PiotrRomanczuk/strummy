@@ -46,7 +46,7 @@ describe('Notification Monitoring Service', () => {
         {
           status: 'failed',
           notification_type: 'test',
-          error_message: 'SMTP connection failed',
+          error_message: '550 <zofia@example.com> rejected',
         },
       ];
 
@@ -87,6 +87,8 @@ describe('Notification Monitoring Service', () => {
         expect.objectContaining({
           to: 'admin@example.com',
           subject: expect.stringContaining('High Notification Failure Rate'),
+          // The mail server's answer as it came, address included.
+          html: expect.stringContaining('550 &lt;zofia@example.com&gt; rejected'),
         })
       );
     });

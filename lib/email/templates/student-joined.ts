@@ -13,8 +13,8 @@ import {
   createSectionHeading,
   createGreeting,
   createParagraph,
+  escapeHtml,
 } from './base-template';
-import { escapeHtml } from './guardian-notice';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 
 export type StudentJoinedData = {
@@ -46,7 +46,7 @@ const COPY = {
 export function generateStudentJoinedHtml(data: StudentJoinedData): string {
   const locale = data.locale ?? DEFAULT_LOCALE;
   const t = COPY[locale];
-  const student = data.studentName?.trim() ? escapeHtml(data.studentName.trim()) : t.someone;
+  const student = data.studentName?.trim() || t.someone;
   const baseUrl = getConfiguredBaseUrl();
   const studentUrl = data.studentId
     ? `${baseUrl}/dashboard/users/${encodeURIComponent(data.studentId)}`
@@ -55,8 +55,8 @@ export function generateStudentJoinedHtml(data: StudentJoinedData): string {
   const bodyContent = `
     ${createKicker(t.kicker)}
     ${createSectionHeading(t.heading(student))}
-    ${createGreeting(escapeHtml(data.teacherName), locale)}
-    ${createParagraph(`<strong>${student}</strong> ${t.body}`)}
+    ${createGreeting(data.teacherName, locale)}
+    ${createParagraph(`<strong>${escapeHtml(student)}</strong> ${t.body}`)}
   `;
 
   return generateBaseEmailHtml({
