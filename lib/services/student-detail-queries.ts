@@ -109,6 +109,8 @@ export async function getStudentRepertoire(
       'id, song_id, current_status, total_practice_minutes, last_practiced_at, added_by_student, songs:song_id(title, author)'
     )
     .eq('student_id', studentId)
+    // Deleting a song keeps the student's row (its history) but switches it off.
+    .eq('is_active', true)
     .order('last_practiced_at', { ascending: false, nullsFirst: false })
     // Tiebreaker: rows with no practice yet would otherwise come back in
     // arbitrary order, making the collapsed repertoire view non-deterministic.
