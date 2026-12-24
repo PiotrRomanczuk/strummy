@@ -92,7 +92,9 @@ describe('Lesson API - Search Route', () => {
 
       expect(response.status).toBe(200);
       expect(data.lessons).toHaveLength(2);
-      expect(mockSupabase.or).toHaveBeenCalledWith('title.ilike.%guitar%,notes.ilike.%guitar%');
+      expect(mockSupabase.or).toHaveBeenCalledWith(
+        'title.imatch."***=guitar",notes.imatch."***=guitar"'
+      );
     });
 
     it('should filter by status', async () => {

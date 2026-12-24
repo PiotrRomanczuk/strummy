@@ -15,7 +15,7 @@ describe('songs list header vs grid template', () => {
     expect(columns).toHaveLength(trackCount(SONGS_TEMPLATE(hasAction)));
   });
 
-  it('staff see mastery and added; students get the pick column instead', () => {
+  it('staff see mastery and added; students get no learner columns', () => {
     const labels = (hasAction: boolean) => songsColumns(t, filters, hasAction).map((c) => c.label);
     expect(labels(false)).toEqual(expect.arrayContaining(['colMastery', 'colAdded']));
     expect(labels(true)).not.toEqual(expect.arrayContaining(['colMastery']));

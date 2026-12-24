@@ -24,6 +24,7 @@ import {
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
+import { PG_PROFILE_HAS_SALES } from '@/lib/api/pg-error-codes';
 import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import { saveWithAccountBan } from '@/lib/auth/account-ban';
@@ -368,7 +369,14 @@ export async function getAuthEvents(rawFilters: AuthEventFilters = {}): Promise<
   return (data ?? []) as unknown as AuthEvent[];
 }
 
-export async function deleteShadowUser(rawUserId: string) {
+/**
+ * Delete a student who has no account yet. A student with sales is kept (the
+ * database refuses, SA409): that answer is returned, not thrown, because the
+ * dialog offers archiving instead and production hides the text of a throw.
+ */
+export async function deleteShadowUser(
+  rawUserId: string
+): Promise<{ error: 'has_sales' } | undefined> {
   await requireActionCaller(
     { roles: ['admin', 'teacher'], write: true },
     {
@@ -393,6 +401,7 @@ export async function deleteShadowUser(rawUserId: string) {
   // nothing was deleted.
   const { error } = await supabase.rpc('teacher_delete_shadow_student', { p_student_id: userId });
 
+  if (error?.code === PG_PROFILE_HAS_SALES) return { error: 'has_sales' };
   if (error) {
     logger.error('Error deleting shadow profile:', error);
     throw new Error(shadowRpcMessage(error, 'Failed to delete profile — try again'));

@@ -4,7 +4,7 @@
  * song, a field the match does not have keeps the song's own value, and a sync
  * stores its pending match under the columns `spotify_matches` really has.
  *
- * Real route handlers, a real teacher session (`actAs`), rows read back with
+ * Real route handlers, a real admin session (`actAs`), rows read back with
  * the service role. Only Spotify itself is faked (`searchTracks`, the external
  * API). The sync goes through `sync/stream` with `songIds`: on the shared dev
  * stack an unscoped sync would work through every song without a Spotify link.
@@ -37,13 +37,14 @@ jest.mock('@/lib/spotify', () => ({
   searchTracks: jest.fn(),
 }));
 
-type Teacher = Omit<SeededUser, 'client'>;
+type Actor = Omit<SeededUser, 'client'>;
 
 describeIfRls('Spotify matches — approve and sync on the real database', () => {
   let service: ReturnType<typeof createServiceClient>;
   const token = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const songIds: string[] = [];
-  let teacher: Teacher;
+  let admin: Actor;
+  let teacher: Actor;
 
   const seedSong = async (label: string, values: Record<string, unknown> = {}) => {
     const id = await seedRow(service, 'songs', {
@@ -79,7 +80,8 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
 
   beforeAll(async () => {
     service = createServiceClient();
-    // The route refuses demo accounts before anything else; a real teacher it is.
+    // The routes refuse demo accounts before anything else; real accounts it is.
+    admin = await createRlsUser(service, 'admin', `spotify-${token}`, { is_development: false });
     teacher = await createRlsUser(service, 'teacher', `spotify-${token}`, {
       is_development: false,
     });
@@ -88,15 +90,16 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
   afterAll(async () => {
     if (!service) return;
     const failures: string[] = [];
-    // Matches first: `reviewed_by` points at the teacher's profile and does not cascade.
+    // Matches first: `reviewed_by` points at the admin's profile and does not cascade.
     if (songIds.length > 0) {
       const matches = await service.from('spotify_matches').delete().in('song_id', songIds);
       if (matches.error) failures.push(`spotify_matches: ${matches.error.message}`);
       const songs = await service.from('songs').delete().in('id', songIds);
       if (songs.error) failures.push(`songs: ${songs.error.message}`);
     }
-    if (teacher) {
-      const { error } = await service.auth.admin.deleteUser(teacher.userId);
+    for (const person of [admin, teacher]) {
+      if (!person) continue;
+      const { error } = await service.auth.admin.deleteUser(person.userId);
       if (error) failures.push(`deleteUser: ${error.message}`);
     }
     if (failures.length > 0) throw new Error(`cleanup failed:\n${failures.join('\n')}`);
@@ -112,7 +115,7 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
       cover_image_url: `https://i.scdn.co/image/rls-${token}-a`,
     });
 
-    await actAs(teacher);
+    await actAs(admin);
     const { status, json } = await approveAs(matchId, songId);
 
     expect(status).toBe(200);
@@ -129,7 +132,27 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
       .select('status, reviewed_by')
       .eq('id', matchId)
       .single();
-    expect(match).toEqual({ status: 'approved', reviewed_by: teacher.id });
+    expect(match).toEqual({ status: 'approved', reviewed_by: admin.id });
+  });
+
+  it('a teacher is refused with 403 and the match and the song stay as they were', async () => {
+    const songId = await seedSong('teacher', { author: 'RLS teacher-own author' });
+    const matchId = await seedMatch(songId, {
+      artist_name: 'Queen',
+      url: `https://open.spotify.com/track/rls${token}t`,
+    });
+
+    await actAs(teacher);
+    const { status } = await approveAs(matchId, songId);
+
+    expect(status).toBe(403);
+    const { data: match } = await service
+      .from('spotify_matches')
+      .select('status, reviewed_by')
+      .eq('id', matchId)
+      .single();
+    expect(match).toEqual({ status: 'pending', reviewed_by: null });
+    expect((await readSong(songId)).spotify_link_url).toBeNull();
   });
 
   it('a match without a release date, length or cover keeps the values the song has', async () => {
@@ -148,7 +171,7 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
       cover_image_url: null,
     });
 
-    await actAs(teacher);
+    await actAs(admin);
     expect((await approveAs(matchId, songId)).status).toBe(200);
 
     expect(await readSong(songId)).toEqual({
@@ -166,7 +189,7 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
       release_date: '1997-05-21',
     });
 
-    await actAs(teacher);
+    await actAs(admin);
     const { status, json } = await readResponse(
       await matchAction(
         apiRequest('/api/spotify/matches/action', { body: { matchId, action: 'approve' } })
@@ -207,7 +230,7 @@ describeIfRls('Spotify matches — approve and sync on the real database', () =>
       tracks: { items: query.includes(token) ? [track] : [] },
     }));
 
-    await actAs(teacher);
+    await actAs(admin);
     const response = await syncStream(
       apiRequest('/api/spotify/sync/stream', {
         body: { songIds: [songId], enableAI: false, minConfidence: 20 },

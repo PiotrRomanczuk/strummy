@@ -158,7 +158,6 @@ describe('RepertoireStats', () => {
   it('shows coverage as steps and the songs missing data, most students first', async () => {
     await render({});
     expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('2 of 3 songs miss something.')).toBeInTheDocument();
     expect(screen.getByText('No recording').closest('section')).toHaveTextContent('Jolka');
     const waiting = screen
       .getByText('Waiting for a transcription')

@@ -307,7 +307,7 @@ if [ -d schemas ]; then
   while IFS= read -r f; do
     base=$(basename "$f")
     case "$base" in README.md|index.ts) continue ;; esac
-    if ! printf '%s' "$base" | grep -qE '^[A-Z][A-Za-z0-9]*Schema\.(test\.)?ts$'; then
+    if ! printf '%s' "$base" | grep -qE '^[A-Z][A-Za-z0-9]*Schema(\.[a-z-]+)*\.ts$'; then
       warn "C10 $f" "$f Zod schema must be PascalCase and end with Schema.ts (e.g. ContactFormSchema.ts)"
       c10=$((c10+1))
     fi

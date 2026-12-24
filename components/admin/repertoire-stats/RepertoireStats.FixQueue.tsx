@@ -11,7 +11,7 @@ import { statsHref, type StatsParams } from './repertoire-stats.helpers';
 type Props = { rules: RuleSummary[]; fillSongs: number; aiSongs: number; params: StatsParams };
 
 const row = (isActive: boolean) =>
-  `grid min-h-11 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[var(--rule-2)] px-4 py-2.5 text-inherit md:px-5 ${isActive ? 'bg-[var(--rule-2)]' : 'hover:bg-[var(--paper)]'}`;
+  `grid min-h-11 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[var(--rule-2)] px-4 py-3.5 text-inherit md:px-6 ${isActive ? 'bg-[var(--rule-2)]' : 'hover:bg-[var(--paper)]'}`;
 
 function ShortcutRow({
   href,
@@ -49,8 +49,8 @@ export async function RepertoireStatsFixQueue({ rules, fillSongs, aiSongs, param
   const link = (rule: string) =>
     statsHref(params, { rule: params.rule === rule ? null : rule, limit: 0 });
   return (
-    <StatsCard className="pt-5">
-      <div className="px-4 md:px-5">
+    <StatsCard className="pt-6">
+      <div className="px-4 md:px-6">
         <CardHead title={t('queueTitle')} sub={t('queueHint')} />
       </div>
       {fillSongs > 0 && (
@@ -105,7 +105,7 @@ export async function RepertoireStatsFixQueue({ rules, fillSongs, aiSongs, param
           );
         })}
       </ol>
-      <div className="border-t border-[var(--rule-2)] px-4 py-3 text-[12px] text-[var(--ink-3)] md:px-5">
+      <div className="border-t border-[var(--rule-2)] px-4 py-4 text-[12px] text-[var(--ink-3)] md:px-6">
         <span className="block">{t('aiHowTo')}</span>
       </div>
     </StatsCard>

@@ -821,6 +821,7 @@
     "editFormNumeralLyrics": "IV · LYRICS",
     "editFormSectionLyricsTitle": "Sections & lyrics",
     "editFormSaveButton": "Save changes",
+    "editFormPublishButton": "Publish",
     "editFormCompletionLyrics": "Lyrics",
     "productionRecordingsHeading": "Recordings",
     "productionContentPostsHeading": "Content posts",
@@ -1431,6 +1432,9 @@
     "deleteShadowYesButton": "Yes, delete",
     "deleteShadowDeletingLabel": "Deleting…",
     "deleteShadowErrorFallback": "Failed to delete",
+    "deleteShadowHasSales": "This student has recorded sales and cannot be deleted: the payment history has to stay.",
+    "deleteShadowArchiveHint": "You can archive them instead: they leave the active list and the data stays.",
+    "deleteShadowArchiveInstead": "Archive instead",
     "collaborationEyebrow": "Collaboration",
     "collaborationTitle": "Your student",
     "collaborationBody": "Ending the collaboration removes this student from your list. Their account, lessons and history stay.",
@@ -1550,7 +1554,7 @@
     "fieldsContactNumeral": "II · CONTACT",
     "fieldsContactTitle": "Contact",
     "fieldsContactStudentEmailLabel": "Student email",
-    "fieldsContactStudentEmailHint": "Stored now, sent when you're ready",
+    "fieldsContactStudentEmailHint": "We send the invite to this address right away",
     "fieldsContactStudentPhoneLabel": "Student phone",
     "fieldsContactParentNameLabel": "Parent / guardian name",
     "fieldsContactParentNameHint": "For students under 18",
@@ -1586,6 +1590,7 @@
     "createFormErrorNameRequired": "Enter the full name.",
     "createFormErrorLevelRequired": "Choose a level.",
     "createFormErrorEmailInvalid": "That does not look like an email address.",
+    "createFormErrorEmailTaken": "This address already has a Strummy profile. Check your student list; an admin can assign you another teacher's student. Or leave the field empty.",
     "createFormErrorFix": "Fix the highlighted fields.",
     "createFormErrorSaveFailed": "Could not add the student. Try again.",
     "detailTileStreak": "Practice streak",
@@ -3489,6 +3494,7 @@
     "addedToRepertoire": "Added to Repertoire!",
     "adding": "Adding...",
     "addToRepertoire": "Add to Repertoire",
+    "addToRepertoireFailed": "Could not add the song. Try again.",
     "hi": "Hi,"
   },
   "PublicHeader": {
@@ -4352,7 +4358,6 @@
     },
     "funnel": {
       "title": "Data coverage",
-      "incomplete": "{count} of {total} songs miss something.",
       "axis": "axis: 0–{total} songs",
       "step": {
         "all": "Songs in the repertoire",
@@ -4364,11 +4369,6 @@
         "link": "{count} without a link",
         "analysis": "{count} without an analysis",
         "transcription": "{count} waiting"
-      },
-      "unlocks": {
-        "link": "A link lets song2logic analyse the recording.",
-        "analysis": "Unlocks tempo, key, metre, chords, sections and progressions, and the comparison with Strummy.",
-        "transcription": "Unlocks the vocal range, bass density and the arrangement profile."
       },
       "elsewhere": "More analyses than links: {count} analyses come from a recording other than the link.",
       "target": "target ≈ {count}"
@@ -4405,9 +4405,9 @@
       "gapsOrder": "In each group, the songs most students play come first.",
       "qualityLabel": "Data quality",
       "qualityUnit": "average score",
-      "qualityBands": "{good} good · {fair} to fill · {poor} poor",
-      "qualityFill": "{count, plural, one {# value} other {# values}} to enter from recordings",
-      "seeQuality": "See the fix queue"
+      "seeQuality": "See the fix queue",
+      "shortfallsTitle": "Gaps to fill",
+      "shortfallsHint": "The quality rules most songs fail."
     },
     "mismatches": {
       "filter": "Field",
@@ -5409,6 +5409,9 @@
     "noCardTitle": "This card is not ready yet",
     "noCardBody": "The card appears once the song's recording is analysed and the song is in your repertoire.",
     "unsure": "Your teacher has not checked the chords of this part yet — they may differ from the recording.",
+    "moreControls": "More options",
+    "showShapes": "Show chord shapes",
+    "hideShapes": "Hide chord shapes",
     "loopShort": "Loop",
     "retryPlayer": "Try again",
     "playBacking": "Play with the backing",

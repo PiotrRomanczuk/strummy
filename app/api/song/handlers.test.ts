@@ -63,7 +63,7 @@ describe('Song API Handlers', () => {
         select: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        ilike: jest.fn().mockReturnThis(),
+        or: jest.fn().mockReturnThis(),
         order: jest.fn().mockReturnThis(),
         range: jest.fn().mockResolvedValue({
           data: mockSongs,
@@ -91,7 +91,7 @@ describe('Song API Handlers', () => {
         select: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        ilike: jest.fn().mockReturnThis(),
+        or: jest.fn().mockReturnThis(),
         order: jest.fn().mockReturnThis(),
         range: jest.fn().mockResolvedValue({
           data: [],
@@ -113,7 +113,7 @@ describe('Song API Handlers', () => {
       // Verify filters were applied
       expect(mockQuery.eq).toHaveBeenCalledWith('level', 'beginner');
       expect(mockQuery.eq).toHaveBeenCalledWith('key', 'C');
-      expect(mockQuery.ilike).toHaveBeenCalledWith('title', '%test%');
+      expect(mockQuery.or).toHaveBeenCalledWith('title.imatch."***=test"');
     });
 
     it('should handle database errors', async () => {
@@ -121,7 +121,7 @@ describe('Song API Handlers', () => {
         select: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        ilike: jest.fn().mockReturnThis(),
+        or: jest.fn().mockReturnThis(),
         order: jest.fn().mockReturnThis(),
         range: jest.fn().mockResolvedValue({
           data: null,

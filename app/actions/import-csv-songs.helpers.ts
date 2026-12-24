@@ -80,7 +80,7 @@ export async function findOrCreateSong(
   author: string,
   validateOnly: boolean,
   songCache: Map<string, SongCacheEntry>,
-  counters: { songsMatched: number; songsCreated: number },
+  counters: { songsMatched: number; songsCreated: number }
 ): Promise<SongMatchResult> {
   const titleLower = title.toLowerCase().trim();
 
@@ -101,11 +101,11 @@ export async function findOrCreateSong(
   let matchScore: number | undefined;
   let songCreated = false;
 
-  const { data: similar } = await supabase.rpc('find_similar_songs', {
+  const { data: similar } = (await supabase.rpc('find_similar_songs', {
     search_title: title,
     threshold: 0.3,
     max_results: 1,
-  }) as { data: SimilarSong[] | null };
+  })) as { data: SimilarSong[] | null };
 
   if (similar && similar.length > 0) {
     const best = similar[0];
@@ -119,7 +119,8 @@ export async function findOrCreateSong(
   if (!songId && !validateOnly) {
     const { data: newSong, error: songError } = await supabase
       .from('songs')
-      .insert({ title, author })
+      // Title and author only: a draft until a teacher completes it.
+      .insert({ title, author, is_draft: true })
       .select('id')
       .single();
 
@@ -127,7 +128,7 @@ export async function findOrCreateSong(
       return {
         matchStatus: 'new',
         songCreated: false,
-        error: `Failed to create song: ${songError?.message}`,
+        error: 'Failed to create song',
       };
     }
     songId = newSong.id;
@@ -140,4 +141,44 @@ export async function findOrCreateSong(
   }
 
   return { songId, matchStatus, matchedTitle, matchScore, songCreated };
+}
+
+/**
+ * Puts a song into a student's repertoire without touching what is already
+ * there: an existing entry keeps its status and history (an import must not
+ * turn a mastered song back into "to learn"); one the student had removed
+ * becomes active again. `kept` = nothing changed.
+ */
+export async function addToRepertoire(
+  supabase: SupabaseClient,
+  studentId: string,
+  songId: string,
+  teacherId: string
+): Promise<'added' | 'kept' | 'failed'> {
+  const { data: inserted, error } = await supabase
+    .from('student_repertoire')
+    .upsert(
+      {
+        student_id: studentId,
+        song_id: songId,
+        current_status: 'to_learn',
+        assigned_by: teacherId,
+        is_active: true,
+        priority: 'normal',
+      },
+      { onConflict: 'student_id,song_id', ignoreDuplicates: true }
+    )
+    .select('id');
+  if (error) return 'failed';
+  if (inserted && inserted.length > 0) return 'added';
+
+  const { data: revived, error: reviveError } = await supabase
+    .from('student_repertoire')
+    .update({ is_active: true })
+    .eq('student_id', studentId)
+    .eq('song_id', songId)
+    .eq('is_active', false)
+    .select('id');
+  if (reviveError) return 'failed';
+  return revived && revived.length > 0 ? 'added' : 'kept';
 }

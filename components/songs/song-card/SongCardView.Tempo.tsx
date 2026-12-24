@@ -38,8 +38,8 @@ export const SongCardTempo = (props: Props) => {
   const isBacking = props.source === 'backing';
   return (
     <>
-      <span className="flex items-center gap-2">
-        <span className={eyebrow}>{t('tempo')}</span>
+      <span className="flex items-center gap-2 max-md:order-last">
+        <span className={`${eyebrow} max-md:hidden`}>{t('tempo')}</span>
         {isBacking ? (
           <>
             <input
@@ -73,7 +73,11 @@ export const SongCardTempo = (props: Props) => {
           </span>
         )}
       </span>
-      <span role="group" aria-label={t('soundSource')} className={groupClass}>
+      <span
+        role="group"
+        aria-label={t('soundSource')}
+        className={`${groupClass} max-md:order-last`}
+      >
         <Button
           type="button"
           aria-pressed={!isBacking}

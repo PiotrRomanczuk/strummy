@@ -46,7 +46,10 @@ export const SongFieldsSchema = z.object({
 });
 
 export const SongCreateSchema = SongFieldsSchema.extend({ is_draft: z.boolean() });
-export const SongEditSchema = SongFieldsSchema.extend({ id: z.string().uuid() });
+export const SongEditSchema = SongFieldsSchema.extend({
+  id: z.string().uuid(),
+  is_draft: z.boolean(),
+});
 
 export type SongFieldKey = keyof z.infer<typeof SongCreateSchema> | 'id';
 

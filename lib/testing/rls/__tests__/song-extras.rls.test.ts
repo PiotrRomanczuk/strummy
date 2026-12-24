@@ -4,10 +4,11 @@
  *
  * Policies (baseline; `song_status_history` last rewritten in `20260727137000_*`,
  * `song_sections` in `20260802160100_song_sections_table.sql`):
- *   - requests and status history belong to one student: they write and read their own, staff read all;
+ *   - a student files and reads their own requests and reads their own status history (the
+ *     trigger writes it); staff read those of their own students;
  *   - song of the week and song sections are shared content every signed-in user reads; only
  *     staff (sections) or admins (song of the week) write. They have no owner to hide rows from;
- *   - Spotify match candidates are staff-only.
+ *   - Spotify match candidates are the admin's (`20261223235000_*`): nobody else reads or writes them.
  *
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
  */
@@ -75,6 +76,48 @@ describeIfRls('song side tables RLS', () => {
       expect(forged.error).not.toBeNull();
     });
 
+    it.each([
+      ['already approved', { status: 'approved' }],
+      ['with a reviewer', { reviewed_by: 'self' }],
+      ['with review notes', { review_notes: 'approved by me' }],
+      ['with a linked song', { song_id: 'song' }],
+    ])('a student cannot file a request %s', async (_case, extra) => {
+      const row = {
+        student_id: fx.studentA1.id,
+        title: 'RLS pre-reviewed request',
+        ...extra,
+        ...('reviewed_by' in extra ? { reviewed_by: fx.studentA1.id } : {}),
+        ...('song_id' in extra ? { song_id: songId } : {}),
+      };
+      const { error } = await fx.studentA1.client.from('song_requests').insert(row);
+      expect(error?.code).toBe('42501');
+      const { data } = await fx.service
+        .from('song_requests')
+        .select('id')
+        .eq('title', 'RLS pre-reviewed request');
+      expect(data).toEqual([]);
+    });
+
+    it('a request outlives the song it points at', async () => {
+      const gone = await fx.seedSong('extras-request-song');
+      const { data: request, error } = await fx.service
+        .from('song_requests')
+        .insert({ student_id: fx.studentA1.id, title: 'RLS linked request', song_id: gone })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+
+      const removed = await fx.service.from('songs').delete().eq('id', gone);
+
+      expect(removed.error).toBeNull();
+      const { data: kept } = await fx.service
+        .from('song_requests')
+        .select('song_id')
+        .eq('id', request!.id)
+        .single();
+      expect(kept).toEqual({ song_id: null });
+    });
+
     it('a student cannot approve their own request', async () => {
       const { data } = await fx.studentA1.client
         .from('song_requests')
@@ -92,8 +135,21 @@ describeIfRls('song side tables RLS', () => {
       new_status: 'started',
     });
 
-    it('a student records a status change and reads it back', async () => {
+    it('a student cannot write a status change, not even their own', async () => {
       const { error } = await fx.studentA1.client
+        .from('song_status_history')
+        .insert(change(fx.studentA1.id));
+      expect(error?.code).toBe('42501');
+      const { data } = await fx.service
+        .from('song_status_history')
+        .select('id')
+        .eq('song_id', songId);
+      expect(data).toEqual([]);
+    });
+
+    it('a student reads the history the trigger wrote for them', async () => {
+      // The service role stands in for the trigger on student_repertoire.
+      const { error } = await fx.service
         .from('song_status_history')
         .insert(change(fx.studentA1.id));
       expect(error).toBeNull();
@@ -187,20 +243,24 @@ describeIfRls('song side tables RLS', () => {
       search_query: 'rls',
     };
 
-    it('a teacher proposes a match; a student neither sees nor proposes one', async () => {
-      const { error } = await fx.teacherA.client
-        .from('spotify_matches')
-        .insert({ ...match, song_id: songId });
-      expect(error).toBeNull();
-      const read = await fx.studentA1.client
-        .from('spotify_matches')
-        .select('id')
-        .eq('song_id', songId);
-      expect(read.data).toEqual([]);
-      const insert = await fx.studentA1.client
-        .from('spotify_matches')
-        .insert({ ...match, song_id: songId, track_id: 'rls-student-track' });
-      expect(insert.error).not.toBeNull();
-    });
+    it.each(['teacherA', 'studentA1'] as const)(
+      '%s neither proposes nor sees a match',
+      async (who) => {
+        const insert = await fx[who].client
+          .from('spotify_matches')
+          .insert({ ...match, song_id: songId, track_id: `rls-${who}-track` });
+        expect(insert.error?.code).toBe('42501');
+        const read = await fx[who].client
+          .from('spotify_matches')
+          .select('id')
+          .eq('song_id', songId);
+        expect(read.data).toEqual([]);
+        const { data } = await fx.service
+          .from('spotify_matches')
+          .select('id')
+          .eq('song_id', songId);
+        expect(data).toEqual([]);
+      }
+    );
   });
 });

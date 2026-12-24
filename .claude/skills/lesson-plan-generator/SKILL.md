@@ -205,5 +205,5 @@ Falls back to the structured template above when AI is unavailable.
 
 - AI layer: `lib/ai/index.ts`, `lib/ai/agents/lesson-notes.ts`
 - Student data: `types/User.ts`, `types/StudentRepertoire.ts`
-- API endpoints: `/api/student/lessons`, `/api/song/student-songs`
+- API endpoints: `/api/student/lessons`
 - Supabase queries: `lib/supabase/`

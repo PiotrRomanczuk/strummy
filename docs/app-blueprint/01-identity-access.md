@@ -83,7 +83,7 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
 - **Google sign-in** is first-class login via `/auth/callback` — deliberately distinct from the calendar-integrations OAuth callback `/api/oauth2/callback` (see 02). A Google email matching a shadow claims it rather than duplicating.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
-- **Who may get an account**: the auth server creates one only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`); `lib/auth/signup-gate.ts` applies the same rule in the form. An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address, no first Google sign-in without an invite), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
 - **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
 - **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.
@@ -127,7 +127,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 - **API keys**: `tests/e2e/settings/api-keys.spec.ts` (B8.3 — spec exists; journey doc's ❌
   is stale).
 - **Unit/integration**: `app/actions/__tests__/{api-keys,onboarding}.test.ts`,
-  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/__tests__/actions.test.ts`
+  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/actions.test.ts`
   (lockout + rate-limit branches), `lib/auth/rate-limiter.test.ts`, shadow-transfer DB test
   (`__tests__/database/shadow-user-linking.test.ts`).
 - Gap acceptance tests are listed inline per gap; new RLS assertions belong in the

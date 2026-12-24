@@ -51,7 +51,7 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
     { kind: 'ai', count: confidentAi, icon: Sparkles },
   ];
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-4 py-3">
+    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--rule)] bg-[var(--card)] p-4 md:p-5">
       {actions
         .filter((action) => action.count > 0)
         .map(({ kind, count, icon: Icon }) =>
@@ -60,9 +60,9 @@ export function RepertoireStatsBulkActions({ fillValues, confidentAi }: Props) {
               key={kind}
               role="group"
               aria-label={t('confirmLabel')}
-              className="inline-flex flex-wrap items-center gap-2"
+              className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-[var(--gold-dim)] bg-[var(--gold-tint)] px-4 py-3"
             >
-              <span className="text-[13px]">
+              <span className="mr-auto text-[13px]">
                 {t(`${kind}Confirm`, { count, percent: CONFIDENT * 100 })}
               </span>
               <button

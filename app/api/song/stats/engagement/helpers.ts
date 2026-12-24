@@ -124,6 +124,10 @@ export async function computeTeachingStats(supabase: SupabaseClient): Promise<So
     supabase.from('student_repertoire').select('current_status, student_id'),
   ]);
 
+  // An RLS refusal or a failed query is not "no rows": zeros would look like a real answer.
+  const failed = songsRes.error ?? repRes.error;
+  if (failed) throw new Error(`teaching stats query failed (${failed.code ?? 'unknown'})`);
+
   const songs = (songsRes.data ?? []) as SongWithRelations[];
   const repRows = repRes.data ?? [];
 

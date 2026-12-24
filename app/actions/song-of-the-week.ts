@@ -1,12 +1,11 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { cleanSearchTerm } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { revalidatePath } from 'next/cache';
 import { SetSongOfTheWeekSchema } from '@/schemas/SongOfTheWeekSchema';
-import { addSongToRepertoireAction } from '@/app/actions/repertoire';
 import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { createLogger } from '@/lib/logger';
 import type { SongOfTheWeekWithSong } from '@/types/SongOfTheWeek';
@@ -125,10 +124,19 @@ export async function addSotwToRepertoire(): Promise<
     return { error: 'No song of the week is currently active' };
   }
 
-  return addSongToRepertoireAction({
-    student_id: profileId,
-    song_id: sotw.song_id,
+  // A student has no INSERT policy on student_repertoire: their own entries go
+  // through the definer function, which also returns the row that already exists.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('add_song_to_my_repertoire', {
+    p_song_id: sotw.song_id,
   });
+  if (error || !data) {
+    log.error('Failed to add SOTW to own repertoire', { songId: sotw.song_id, code: error?.code });
+    return { error: 'Could not add this song right now' };
+  }
+
+  revalidatePath('/dashboard/repertoire');
+  return { success: true, id: data.id };
 }
 
 export async function searchSongsForSotw(
@@ -150,10 +158,8 @@ export async function searchSongsForSotw(
     .order('title', { ascending: true })
     .limit(20);
 
-  const safeQuery = cleanSearchTerm(query);
-  if (safeQuery) {
-    songQuery = songQuery.or(`title.ilike.%${safeQuery}%,author.ilike.%${safeQuery}%`);
-  }
+  const search = containsFilter(['title', 'author'], query);
+  if (search) songQuery = songQuery.or(search);
 
   const { data, error } = await songQuery;
 

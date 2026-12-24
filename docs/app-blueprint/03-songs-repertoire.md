@@ -379,9 +379,6 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student
 
 ## Open questions
 
-- **Code↔schema mismatch (broken routes)**: `app/api/song/favorites` and
-  `app/api/song/admin-favorites` query a `user_favorites` table that does not exist in the
-  62-table baseline — the routes fail at runtime. Create a migration or delete the feature.
 - **Search bypasses `search_vector`**: `lib/services/songs-list-queries.ts` filters with
   ILIKE; the generated tsvector column has no reader. Switch to
   `textSearch('search_vector', …)` or accept ILIKE at this catalog size.

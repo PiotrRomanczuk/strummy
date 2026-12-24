@@ -14,6 +14,8 @@ export const PG_RAISE_EXCEPTION = 'P0001';
 export const PG_PROFILE_ANONYMIZED = 'AN409';
 /** profiles_anonymized_kept / teacher_delete_shadow_student: an anonymised profile is not deleted. */
 export const PG_ANONYMIZED_PROFILE_KEPT = 'AN410';
+/** Trigger profiles_with_sales_kept: a profile named in a sale is not deleted. */
+export const PG_PROFILE_HAS_SALES = 'SA409';
 export const PGRST_NO_ROWS = 'PGRST116';
 export const PGRST_TIMEOUT = 'PGRST301';
 /** Trigger function keep_an_active_admin: the change would leave no active admin. */

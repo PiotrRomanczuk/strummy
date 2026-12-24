@@ -21,7 +21,7 @@ type Props = {
 };
 
 const partButton = (isOn: boolean, stripe: string) =>
-  `grid min-w-0 basis-0 gap-px overflow-hidden rounded-[2px] px-1.5 pb-1.5 text-left transition-colors hover:bg-[var(--rule-2)] max-sm:basis-[28%] ${stripe} ${
+  `grid min-w-0 basis-0 gap-px overflow-hidden rounded-[2px] px-1.5 pb-1.5 text-left transition-colors hover:bg-[var(--rule-2)] max-sm:min-w-[96px] max-sm:shrink-0 max-sm:grow-0 max-sm:basis-auto ${stripe} ${
     isOn ? 'border-t-[6px] bg-[var(--rule-2)] pt-[3px]' : 'border-t-[3px] pt-1.5'
   }`;
 
@@ -35,14 +35,18 @@ export const SongCardMap = (props: Props) => {
   return (
     <section aria-labelledby="song-card-map" className={cardSection}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="song-card-map" className={sectionTitle}>
+        <h2 id="song-card-map" className={`${sectionTitle} max-md:sr-only`}>
           {t('mapTitle')}
         </h2>
-        <span className={eyebrow}>{t('mapHint')}</span>
+        <span className={`${eyebrow} max-sm:hidden`}>{t('mapHint')}</span>
       </div>
       {card.parts.length === 0 && <p className={hint}>{t('noPartsHint')}</p>}
       {card.parts.length > 0 && (
-        <div role="group" aria-label={ts('mapParts')} className="flex gap-[3px] max-sm:flex-wrap">
+        <div
+          role="group"
+          aria-label={ts('mapParts')}
+          className="flex gap-[3px] max-sm:overflow-x-auto max-sm:pb-1"
+        >
           {card.parts.map((part, i) => {
             const { key, ordinal } = partNameKey(part);
             return (

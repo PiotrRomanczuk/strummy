@@ -3,6 +3,7 @@
 # migrations-replay, DB types drift, E2E and bruno (2026-12-09, #3424): the
 # database lives and dies in the job, other PRs' migrations never reach it.
 #
+#   hosted-stack.sh reserve   keep the stack's ports free until it starts
 #   hosted-stack.sh start     write a CI-only config.toml copy, start the stack
 #   hosted-stack.sh migrate   apply supabase/migrations to the stack's `postgres`
 #   hosted-stack.sh env       export the stack's URL and keys to $GITHUB_ENV
@@ -34,12 +35,10 @@ DB_CONTAINER="supabase_db_$STACK_ID"
 source "$REPO_ROOT/scripts/database/prod-guard.sh"
 refuse_on_production_host
 
-write_config() {
-  local dir="$STACK_DIR/supabase"
-  mkdir -p "$dir/.temp"
-  # Changes against supabase/config.toml: project id; every 543xx port → 553xx;
-  # no seed and no CLI migrations (`migrate` applies them the way migrate-db.sh
-  # does); no Studio, analytics or Google sign-in (it needs a client id).
+# Changes against supabase/config.toml: project id; every 543xx port → 553xx;
+# no seed and no CLI migrations (`migrate` applies them the way migrate-db.sh
+# does); no Studio, analytics or Google sign-in (it needs a client id).
+ci_config() {
   awk -v id="$STACK_ID" '
     /^\[/ { section = $0 }
     /^project_id = / { print "project_id = \"" id "\""; next }
@@ -50,7 +49,31 @@ write_config() {
       print "enabled = false"; next
     }
     { print }
-  ' "$REPO_ROOT/supabase/config.toml" > "$dir/config.toml"
+  ' "$REPO_ROOT/supabase/config.toml"
+}
+
+# The first step after checkout in EVERY hosted job that starts a stack
+# (rls-hosted.yml and flows-hosted.yml too). The 553xx ports lie in the kernel's
+# ephemeral range (32768–60999): an outbound connection (npm, an image pull) can
+# get one as its source port and block it until 60 s after it closes. Docker
+# then fails with "failed to bind host port 0.0.0.0:55322/tcp: address already
+# in use": 38 of 4008 stack starts from 2026-12-07 to 12-24, only on the even
+# ports 55322 and 55324, which is where connect() looks first. The kernel never
+# hands out a reserved port, and binding it by number still works.
+reserve_ports() {
+  local ports before
+  ports="$(ci_config | sed -nE 's/^[a-z_]*port = ([0-9]+)$/\1/p' | sort -un | paste -sd,)"
+  [ -n "$ports" ] || { echo "no ports in the CI config.toml" >&2; exit 1; }
+  before="$(sysctl -n net.ipv4.ip_local_reserved_ports)" # the image's own, if any
+  sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${before:+$before,}$ports"
+  # A connection opened before this step keeps its port: name it.
+  ss -Htan | grep -E ":(${ports//,/|}) " | sed 's/^/already in use: /' || true
+}
+
+write_config() {
+  local dir="$STACK_DIR/supabase"
+  mkdir -p "$dir/.temp"
+  ci_config > "$dir/config.toml"
   grep -qE "^project_id = \"$STACK_ID\"$" "$dir/config.toml" &&
     grep -qE '^port = 55322$' "$dir/config.toml" ||
     { echo "CI config.toml lacks the project id or port 55322" >&2; exit 1; }
@@ -142,9 +165,10 @@ seed_accounts() {
 }
 
 case "${1:-}" in
+  reserve) reserve_ports ;;
   start) start_stack ;;
   migrate) apply_migrations ;;
   env) export_env ;;
   seed) seed_accounts ;;
-  *) echo "usage: hosted-stack.sh start|migrate|env|seed" >&2; exit 2 ;;
+  *) echo "usage: hosted-stack.sh reserve|start|migrate|env|seed" >&2; exit 2 ;;
 esac

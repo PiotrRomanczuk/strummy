@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTrack, getAudioFeatures } from '@/lib/spotify';
 import { createLogger } from '@/lib/logger';
@@ -28,36 +28,20 @@ const CreateFromSpotifySchema = z.object({
  * Creates a new song from Spotify track and links a Drive video to it
  */
 export async function POST(request: NextRequest) {
+  // Admin or teacher; the gate refuses a demo account.
+  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, ({ user }) =>
+    createFromSpotify(request, user.id)
+  );
+}
+
+async function createFromSpotify(request: NextRequest, userId: string) {
   try {
-    // Authenticate and authorize
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin, is_teacher')
-      .eq('user_id', user.id)
-      .single();
-
-    if (!profile?.is_admin && !profile?.is_teacher) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
     // Parse and validate request body
     const body = await request.json();
     const parseResult = CreateFromSpotifySchema.safeParse(body);
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: 'Invalid request', details: parseResult.error },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
     const { spotifyTrackId, driveFileId, videoMetadata } = parseResult.data;
@@ -177,7 +161,7 @@ export async function POST(request: NextRequest) {
     // Link video to new song
     const videoData = {
       song_id: song.id,
-      uploaded_by: user.id,
+      uploaded_by: userId,
       google_drive_file_id: driveFileId,
       google_drive_folder_id: folderId,
       title: videoMetadata.parsed?.title || videoMetadata.filename,
@@ -231,9 +215,6 @@ export async function POST(request: NextRequest) {
     log.error('Create from Spotify failed', {
       error: error instanceof Error ? error.message : String(error),
     });
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

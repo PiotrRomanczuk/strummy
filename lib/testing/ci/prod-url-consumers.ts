@@ -32,6 +32,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'lib/testing/rls/__tests__/default-privileges.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-sync.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-webhook.rls.test.ts',
+  'lib/testing/rls/anon-catalog.rls.test.ts',
   'lib/testing/rls/catalog.ts',
   'lib/testing/rls/env.ts',
   'lib/testing/rls/next-request.ts',
@@ -66,6 +67,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/verify/email.ts',
   'scripts/verify/lib/supabase-clients.ts',
   'tests/e2e/cross-role/api-auth-roles.spec.ts',
+  'tests/e2e/cross-role/songs-api-roles.spec.ts',
   'tests/e2e/cross-role/rls-data-isolation.spec.ts',
   'tests/e2e/manual/kuba-onboarding.spec.ts',
   'tests/e2e/prod-cleanup.audit.ts',
@@ -131,6 +133,8 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
 };
 
 export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
+  'lib/testing/ci/gen-types.unit.test.ts':
+    'quotes a CLI message that names the variable; the CLI is a stub, connects to nothing',
   'lib/testing/ci/prod-url-consumers.ts':
     'this inventory: names the variables in its patterns and reasons',
   'lib/testing/jest.global-setup.ts':

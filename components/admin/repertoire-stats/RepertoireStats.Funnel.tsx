@@ -1,9 +1,9 @@
-import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import { Progress } from '@/components/ui/progress';
 import type { Coverage } from '@/lib/repertoire-stats/coverage';
 
-import { CardHead, StatsCard, StatsLabel } from './RepertoireStatsPrimitives';
+import { StatsCard, StatsLabel } from './RepertoireStatsPrimitives';
 
 /** The transcription target: every repertoire recording song2logic can study (2026-11). */
 export const TRANSCRIPTION_TARGET = 360;
@@ -14,9 +14,15 @@ type Step = {
   missing: number | null;
 };
 
+/** A thin gold bar; the whole repertoire row is ink. The fill is at least 1% so that 9 of 468 still shows. */
+const BAR = 'h-1.5 bg-[var(--rule-2)]';
+const GOLD = '[&>[data-slot=progress-indicator]]:bg-[var(--gold)]';
+const INK = '[&>[data-slot=progress-indicator]]:bg-[var(--ink)]';
+
 /**
  * Data coverage as steps on one 0–total axis. Not a strict funnel: an analysis can come from a recording found
- * elsewhere, so there are more analyses than links.
+ * elsewhere, so there are more analyses than links. Each step reads label left, "count · percent" right, bar below
+ * (beside the label from `md`); the target is text beside the count of what is missing, never drawn over the bar.
  */
 export async function RepertoireStatsFunnel({ coverage }: { coverage: Coverage }) {
   const t = await getTranslations('RepertoireStats.funnel');
@@ -34,66 +40,43 @@ export async function RepertoireStatsFunnel({ coverage }: { coverage: Coverage }
   const percent = (count: number) => (total ? Math.round((count / total) * 100) : 0);
   return (
     <StatsCard className="p-5 md:p-6">
-      <CardHead
-        title={t('title')}
-        sub={t('incomplete', { count: coverage.incomplete, total })}
-        right={<StatsLabel className="hidden md:block">{t('axis', { total })}</StatsLabel>}
-      />
-      {steps.map((step, i) => (
-        <div
-          key={step.id}
-          className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 py-3.5 md:grid-cols-[190px_minmax(0,1fr)_120px] ${i ? 'border-t border-[var(--rule-2)]' : ''}`}
-        >
-          <div>
-            <div className="font-medium">{t(`step.${step.id}`)}</div>
-            {step.missing !== null && (
-              <div className="mt-0.5 font-mono text-[12px] text-[var(--ink-3)]">
-                {t(`missing.${step.id}`, { count: step.missing })}
-              </div>
-            )}
-          </div>
-          <div className="text-right md:order-last">
-            <span className="font-serif text-[30px] font-medium tracking-[-0.02em]">
-              {step.count}
-            </span>
-            <span className="ml-2 font-mono text-[12px] text-[var(--ink-3)]">
-              {percent(step.count)}%
-            </span>
-          </div>
-          <div className="col-span-2 md:col-span-1">
-            <div className="relative h-[22px] rounded bg-[var(--rule-2)]">
-              <div
-                className={`h-full rounded ${i ? 'bg-[var(--ink)]' : 'bg-[var(--ink-5)]'}`}
-                style={{ width: `${Math.max(percent(step.count), 1)}%` }}
-              />
-              {step.id === 'transcription' && (
-                <div
-                  title={t('target', { count: TRANSCRIPTION_TARGET })}
-                  className="absolute inset-y-0 left-0 rounded border border-dashed border-[var(--ink-4)]"
-                  style={{ width: `${(TRANSCRIPTION_TARGET / Math.max(total, 1)) * 100}%` }}
-                >
-                  <span className="absolute right-1.5 top-0.5 font-mono text-[11px] text-[var(--ink-3)]">
-                    {t('target', { count: TRANSCRIPTION_TARGET })}
-                  </span>
-                </div>
-              )}
+      <h2>
+        <StatsLabel>{t('title')}</StatsLabel>
+      </h2>
+      <div className="mt-4 space-y-4">
+        {steps.map((step) => (
+          <div
+            key={step.id}
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 md:grid-cols-[190px_minmax(0,1fr)_110px] md:gap-x-6 ${step.id === 'all' ? 'max-md:hidden' : ''}`}
+          >
+            <div className="min-w-0 text-[14.5px] font-medium md:col-start-1 md:row-start-1">
+              {t(`step.${step.id}`)}
             </div>
-            {step.id !== 'all' && (
-              <div className="mt-1.5 flex gap-1.5 text-[12.5px] text-[var(--ink-3)]">
-                <ArrowRight aria-hidden className="mt-0.5 size-3.5 shrink-0 text-[var(--gold-2)]" />
-                <span>
-                  {t(`unlocks.${step.id}`)}
-                  {step.id === 'analysis' && coverage.analysedWithoutLink > 0 && (
-                    <span className="block text-[var(--ink-4)]">
-                      {t('elsewhere', { count: coverage.analysedWithoutLink })}
-                    </span>
-                  )}
-                </span>
+            <div className="whitespace-nowrap text-right font-mono text-[13px] md:col-start-3 md:row-span-2 md:row-start-1 md:self-center">
+              {step.count} · {percent(step.count)}%
+            </div>
+            <Progress
+              value={Math.max(percent(step.count), step.count > 0 ? 1 : 0)}
+              aria-label={t(`step.${step.id}`)}
+              className={`col-span-2 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center ${BAR} ${step.id === 'all' ? INK : GOLD}`}
+            />
+            {step.missing !== null && (
+              <div className="col-span-2 text-[12.5px] text-[var(--ink-3)] md:col-span-1 md:col-start-1 md:row-start-2">
+                <span>{t(`missing.${step.id}`, { count: step.missing })}</span>
+                {step.id === 'transcription' && (
+                  <span> · {t('target', { count: TRANSCRIPTION_TARGET })}</span>
+                )}
               </div>
             )}
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
+      {coverage.analysedWithoutLink > 0 && (
+        <p className="mt-4 text-[12.5px] text-[var(--ink-4)]">
+          {t('elsewhere', { count: coverage.analysedWithoutLink })}
+        </p>
+      )}
+      <p className="mt-3 text-[12.5px] text-[var(--ink-3)]">{t('axis', { total })}</p>
     </StatsCard>
   );
 }

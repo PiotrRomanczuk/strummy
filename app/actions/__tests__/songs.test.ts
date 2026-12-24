@@ -434,7 +434,7 @@ describe('bulkSoftDeleteSongs', () => {
     expect(result.deletedCount).toBe(1);
     expect(result.success).toBe(false);
     expect(result.errors).toEqual([
-      `Failed to delete song ${SONG_ID}: rpc exploded`,
+      `Failed to delete song ${SONG_ID}`,
       'song is referenced',
       'Failed to delete song song-3',
     ]);
@@ -473,8 +473,18 @@ describe('deleteSong', () => {
   it('surfaces an RPC transport error', async () => {
     rpcResults = [{ data: null, error: { message: 'rpc exploded' } }];
 
-    expect(await deleteSong(SONG_ID)).toEqual({ success: false, error: 'rpc exploded' });
+    expect(await deleteSong(SONG_ID)).toEqual({ success: false, error: 'Failed to delete song' });
     expect(logger.error).toHaveBeenCalled();
+  });
+
+  it('refuses a demo account before touching the database', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue({ ...asTeacher, isDevelopment: true });
+
+    expect(await deleteSong(SONG_ID)).toEqual({
+      success: false,
+      error: 'This action is not available on test accounts',
+    });
+    expect(spy.rpc).not.toHaveBeenCalled();
   });
 
   it('surfaces a cascade failure reported by the RPC', async () => {

@@ -62,6 +62,7 @@ export const HeaderMore = ({
   const hasSongs = isModuleEnabled('songs');
   const hasSkills = isModuleEnabled('skills');
   const canDelete = isShadow && !isAnonymized;
+  const canArchive = canEditProfile && !isArchived;
   // With other modules off a teacher who cannot edit has nothing in the menu.
   if (!isShadow && !hasSongs && !hasSkills && !canEditProfile && !canSeeAccount) return null;
 
@@ -135,7 +136,7 @@ export const HeaderMore = ({
           {archive.error}
         </p>
       )}
-      {canEditProfile && !isArchived && (
+      {canArchive && (
         <ArchiveDialog
           isOpen={isArchiveOpen}
           onOpenChange={setIsArchiveOpen}
@@ -149,6 +150,7 @@ export const HeaderMore = ({
           userId={studentId}
           isOpen={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
+          onArchive={canArchive ? () => setIsArchiveOpen(true) : undefined}
         />
       )}
     </div>

@@ -442,9 +442,27 @@ describe('Users API - POST endpoint', () => {
     mockCaller.mockResolvedValue(mockAdminUser);
   });
 
+  type Lookup = { data: { id: string }[] | null; error: unknown };
+  const FREE: Lookup = { data: [], error: null };
+
+  /** The two service-role lookups that ask whether a profile holds an address. */
+  const mockAddressLookups = ({ byEmail = FREE, byInvite = FREE } = {}) => {
+    const eq = jest.fn((_column: string, _value: string) => ({
+      limit: () => Promise.resolve(byEmail),
+    }));
+    const ilike = jest.fn((_column: string, _pattern: string) => ({
+      limit: () => Promise.resolve(byInvite),
+    }));
+    (createAdminClient as jest.Mock).mockReturnValue({
+      from: () => ({ select: () => ({ eq, ilike }) }),
+    });
+    return { eq, ilike };
+  };
+
   /**
    * The caller's client: an insert that returns nothing to `.select()` from (a
-   * teacher cannot read the row yet), then the read of the new profile.
+   * teacher cannot read the row yet), then the read of the new profile. The
+   * invite address is free.
    */
   const mockShadowClient = (
     read: { data: unknown; error: unknown } = {
@@ -452,6 +470,7 @@ describe('Users API - POST endpoint', () => {
       error: null,
     }
   ) => {
+    mockAddressLookups();
     const insert = jest.fn((_rows: Record<string, unknown>[]) => Promise.resolve({ error: null }));
     (createClient as jest.Mock).mockResolvedValue({
       from: () => ({
@@ -572,6 +591,78 @@ describe('Users API - POST endpoint', () => {
     const response = await POST(req);
     expect(response.status).toBe(201);
     expect((await response.json()).inviteSent).toBe(false);
+  });
+
+  describe('a student added with an address a profile already has', () => {
+    const TAKEN: Lookup = { data: [{ id: 'someone' }], error: null };
+    const addStudent = async (inviteEmail: string) => {
+      const response = await POST(
+        new Request('http://localhost:3000/api/users', {
+          method: 'POST',
+          body: JSON.stringify({ email: '', full_name: 'Emma', isStudent: true, inviteEmail }),
+        })
+      );
+      return { status: response.status, body: await response.json() };
+    };
+    const refused = {
+      status: 409,
+      body: { error: 'A profile with this address already exists' },
+    };
+
+    it.each([
+      ['its own e-mail', { byEmail: TAKEN }],
+      ['the address it is invited under', { byInvite: TAKEN }],
+    ])('is refused before a second card is made: held as %s', async (_how, held) => {
+      const insert = mockShadowClient();
+      mockAddressLookups(held);
+
+      expect(await addStudent('emma@example.com')).toEqual(refused);
+      expect(insert).not.toHaveBeenCalled();
+      expect(mockSendUserInvite).not.toHaveBeenCalled();
+    });
+
+    it('is looked up the way addresses are stored: trimmed, lower-case, _ taken literally', async () => {
+      mockShadowClient();
+      const { eq, ilike } = mockAddressLookups();
+      mockSendUserInvite.mockResolvedValue({ success: true });
+
+      expect((await addStudent('  Emma_Lee@Example.COM ')).status).toBe(201);
+      expect(eq).toHaveBeenCalledWith('email', 'emma_lee@example.com');
+      expect(ilike).toHaveBeenCalledWith('invite_email', 'emma\\_lee@example.com');
+    });
+
+    it('is refused too when the same form arrives twice at once (unique address)', async () => {
+      const insert = mockShadowClient();
+      insert.mockResolvedValueOnce({
+        error: {
+          code: '23505',
+          message: 'duplicate key value violates "uq_profiles_invite_email"',
+        },
+      } as never);
+
+      expect(await addStudent('emma@example.com')).toEqual(refused);
+      expect(mockSendUserInvite).not.toHaveBeenCalled();
+    });
+
+    it('is not guessed free when the lookup fails (500, nothing written)', async () => {
+      const insert = mockShadowClient();
+      mockAddressLookups({ byInvite: { data: null, error: { message: 'connection reset' } } });
+
+      expect(await addStudent('emma@example.com')).toEqual({
+        status: 500,
+        body: { error: 'Internal server error' },
+      });
+      expect(insert).not.toHaveBeenCalled();
+    });
+
+    it('is not looked up when the student has no address', async () => {
+      mockShadowClient();
+      const { eq, ilike } = mockAddressLookups({ byEmail: TAKEN, byInvite: TAKEN });
+
+      expect((await addStudent('')).status).toBe(201);
+      expect(eq).not.toHaveBeenCalled();
+      expect(ilike).not.toHaveBeenCalled();
+    });
   });
 
   it('should persist student intake fields on the shadow profile', async () => {
@@ -1103,9 +1194,11 @@ describe('Users API - input validation', () => {
     async (term) => {
       const calls = mockListClient();
       expect((await list(`?search=${encodeURIComponent(term)}`)).status).toBe(200);
-      const filter = calls.or[0];
-      // The only syntax in the filter is the two conditions the route writes itself.
-      expect(filter).toMatch(/^email\.ilike\.%[^%,()\\"*_]*%,full_name\.ilike\.%[^%,()\\"*_]*%$/);
+      // The only syntax in the filter is the two conditions the route writes itself: what was
+      // typed stays inside each pair of quotes, with every `"` and `\` in it escaped.
+      expect(calls.or[0]).toMatch(
+        /^email\.imatch\."(?:[^"\\]|\\["\\])*",full_name\.imatch\."(?:[^"\\]|\\["\\])*"$/
+      );
     }
   );
 
