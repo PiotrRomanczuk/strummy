@@ -348,6 +348,9 @@
       "mastered": "Mastered"
     },
     "stageSaveFailed": "Could not save the stage. Try again.",
+    "songAddFailed": "Could not add the song. Try again.",
+    "songAssignFailed": "Could not assign “{title}”. Try again.",
+    "quickAssignFailed": "Could not assign {count, plural, one {# song} other {# songs}}.",
     "notesSavedAt": "✓ Saved {time}",
     "notesSaving": "Saving…",
     "notesAutosaveHint": "Saves when you leave the field.",

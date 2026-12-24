@@ -16,7 +16,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { quickAssignSongFromLesson } from './actions';
+import { bulkAssignSongsFromLesson, quickAssignSongFromLesson } from './actions';
 
 const MESSAGES = { en: enMessages.Lessons, pl: plMessages.Lessons };
 
@@ -123,6 +123,30 @@ describeIfRls('quickAssignSongFromLesson on the real database', () => {
       .eq('song_id', songId)
       .is('deleted_at', null);
     expect(count).toBe(1);
+  });
+
+  it('counts new homework, repeated homework and failures apart for several songs', async () => {
+    const already = await assign();
+    expect(already).toMatchObject({ success: true });
+    const other = await fx.seedSong('quick-assign-other');
+
+    const counts = await bulkAssignSongsFromLesson(
+      fx.lessonA.id,
+      [
+        { id: songId, title: 'Wonderwall' },
+        { id: other, title: 'Yellow' },
+        { id: '00000000-0000-4000-8000-000000000000', title: 'No such song' },
+      ],
+      fx.studentA1.id
+    );
+
+    const { data: homework } = await fx.service
+      .from('assignments')
+      .select('id, song_id')
+      .eq('lesson_id', fx.lessonA.id);
+    created.push(...(homework ?? []).map((row) => row.id).filter((id) => !created.includes(id)));
+    expect(counts).toEqual({ created: 1, skipped: 1, failed: 1 });
+    expect(homework?.map((row) => row.song_id).sort()).toEqual([songId, other].sort());
   });
 
   it('uses the teacher’s language for a student who never signed in', async () => {

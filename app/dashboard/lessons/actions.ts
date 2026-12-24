@@ -16,6 +16,8 @@ import { lessonEditableBy, loadLessonParties, canEditLesson } from '@/lib/access
 
 const songIdsSchema = z.array(z.string().uuid());
 const lessonSongStatusSchema = LessonSongStatusEnum;
+/** The song was taken off the lesson since the page was opened. */
+const SONG_NOT_ON_LESSON = 'Song is not on this lesson';
 
 export async function getAvailableSongs() {
   const supabase = await createClient();
@@ -94,6 +96,38 @@ export async function updateLessonSongs(lessonId: string, songIds: string[]) {
   revalidatePath(`/dashboard/lessons/${lessonId}`);
 }
 
+/**
+ * Puts one song on the lesson and leaves the others alone. The page sends only
+ * the song it adds: the list it shows can be older than the lesson.
+ */
+export async function addLessonSong(lessonId: string, songId: string) {
+  const { profileId, isAdmin, isTeacher, isDevelopment } = await getUserWithRolesSSR();
+  assertNotTestAccount(isDevelopment);
+
+  if (!songIdsSchema.safeParse([lessonId, songId]).success) {
+    throw new Error('Invalid lesson or song IDs');
+  }
+
+  const supabase = await createClient();
+  if (!(await lessonEditableBy(supabase, { profileId, isAdmin, isTeacher }, lessonId))) {
+    throw new Error('Lesson not found');
+  }
+
+  // Added from another page in the meantime, it keeps its stage and note.
+  const { error } = await supabase
+    .from('lesson_songs')
+    .upsert(
+      { lesson_id: lessonId, song_id: songId, status: 'to_learn' },
+      { onConflict: 'lesson_id,song_id', ignoreDuplicates: true }
+    );
+  if (error) {
+    logger.error('Error adding a lesson song:', error);
+    throw new Error('Failed to update lesson songs');
+  }
+
+  revalidatePath(`/dashboard/lessons/${lessonId}`);
+}
+
 export async function updateLessonSongStatus(
   lessonId: string,
   songId: string,
@@ -118,16 +152,19 @@ export async function updateLessonSongStatus(
     throw new Error('Lesson not found');
   }
 
-  const { error } = await supabase
+  // An update that matches no row is not an error: read back what was changed.
+  const { data: updated, error } = await supabase
     .from('lesson_songs')
     .update({ status })
     .eq('lesson_id', lessonId)
-    .eq('song_id', songId);
+    .eq('song_id', songId)
+    .select('id');
 
   if (error) {
     logger.error('Error updating lesson song status:', error);
     throw new Error('Failed to update lesson song status');
   }
+  if (updated.length === 0) throw new Error(SONG_NOT_ON_LESSON);
 
   // Cascade to student_repertoire is handled by the DB trigger
   // fn_sync_lesson_song_to_repertoire (migration 20260222000001).
@@ -160,16 +197,18 @@ export async function updateLessonSongNotes(
     return { error: 'Lesson not found' };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('lesson_songs')
     .update({ notes: parsed.data.notes })
     .eq('lesson_id', parsed.data.lessonId)
-    .eq('song_id', parsed.data.songId);
+    .eq('song_id', parsed.data.songId)
+    .select('id');
 
   if (error) {
     logger.error('Error updating lesson song notes:', error);
     return { error: 'Failed to save song notes' };
   }
+  if (updated.length === 0) return { error: SONG_NOT_ON_LESSON };
 
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return { success: true };
@@ -292,13 +331,13 @@ export async function bulkAssignSongsFromLesson(
   lessonId: string,
   songs: { id: string; title: string }[],
   studentId: string
-): Promise<{ created: number; skipped: number }> {
-  let created = 0;
-  let skipped = 0;
+): Promise<{ created: number; skipped: number; failed: number }> {
+  const counts = { created: 0, skipped: 0, failed: 0 };
   for (const song of songs) {
     const result = await quickAssignSongFromLesson(lessonId, song.id, song.title, studentId);
-    if ('success' in result) created++;
-    else skipped++;
+    if ('success' in result) counts.created++;
+    else if ('alreadyExists' in result) counts.skipped++;
+    else counts.failed++;
   }
-  return { created, skipped };
+  return counts;
 }
