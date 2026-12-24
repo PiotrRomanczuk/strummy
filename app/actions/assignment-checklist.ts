@@ -5,9 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { ChecklistSchema } from '@/schemas/AssignmentSchema';
+import { ChecklistSchema, ChecklistToggleSchema } from '@/schemas/AssignmentSchema';
 import { createLogger } from '@/lib/logger';
-import { ChecklistToggleSchema } from '@/schemas/ChecklistToggleSchema';
 
 const log = createLogger('assignment-checklist-action');
 
