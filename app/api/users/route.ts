@@ -15,7 +15,8 @@ import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIn
 import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { Constants, type Database } from '@/types/database.types';
-import { refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
+import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
+import { addressTaken, refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
 import { setShadowInviteEmail } from './shadow-invite-email';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
@@ -298,6 +299,12 @@ async function createUser(
       finalEmail = `shadow_${newId}@placeholder.com`;
 
       const inviteEmailValue = inviteEmail?.trim() || null;
+      if (inviteEmailValue) {
+        // A second card for a known address could never be claimed: the account
+        // (or the pending invite) stays with the profile that has it already.
+        const takenAddress = await refuseTakenAddress(supabaseAdmin, inviteEmailValue);
+        if (takenAddress) return takenAddress;
+      }
       const studentColumns = toProfileColumns(parsed.data);
 
       // No .select() on the insert: a teacher reads a student through that link,
@@ -327,6 +334,8 @@ async function createUser(
           message: profileError.message,
           details: profileError.details,
         });
+        // The same form sent twice at once: only the invite address is unique here.
+        if (profileError.code === PG_UNIQUE_VIOLATION) return addressTaken();
         return Response.json({ error: 'Could not create the student' }, { status: 500 });
       }
 
