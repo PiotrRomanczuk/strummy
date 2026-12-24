@@ -1,5 +1,5 @@
 ---
-description: Development workflow — Obsidian vault task tracking, commit format, PR conventions, release documentation
+description: Development workflow — task tracker, commit format, PR into dev, non-blocking CI, remote sessions, PR descriptions
 ---
 
 ## Development Workflow
@@ -28,7 +28,7 @@ the `test` preview before it reaches `main`.
 
 ## Non-Blocking CI (Ship, Don't Wait)
 
-A PR's checks take ~2 min warm — NEVER sit and watch them. Red interrupts
+A PR's checks take 10–25 minutes — NEVER sit and watch them. Red interrupts
 you; green waits for review. The loop:
 
 1. **Push and open the PR into `dev`** — then leave it. It merges once CI is
@@ -41,9 +41,11 @@ you; green waits for review. The loop:
    - Independent task → new branch off `dev`, or a worktree under
      `.claude/worktrees/` to keep the current checkout untouched.
    - Dependent task → branch off the un-merged feature branch (stacking is
-     fine). After the base PR squash-merges, rebase with
-     `git rebase --onto origin/dev <old-base-branch> <your-branch>` — squash
-     merges rewrite history, so a plain `git rebase dev` replays duplicates.
+     fine). PRs into `dev` land as merge commits, so once the base PR is
+     merged, `git rebase origin/dev` (or merging `origin/dev`) is enough. Only
+     if the base was squashed:
+     `git rebase --onto origin/dev <old-base-branch> <your-branch>`, because
+     a squash rewrites history and a plain rebase replays duplicates.
 3. **Check statuses in batches, not per-push**: `gh pr status` /
    `gh pr checks <pr>`. Remote sessions:
    `subscribe_pr_activity` on the PR — failures arrive as events; no polling.
