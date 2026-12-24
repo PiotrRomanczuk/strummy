@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import { voicingForChord } from '@/lib/music-theory/chord-voicing-lookup';
 import type { SongCard } from '@/lib/music-theory/song-card';
 import {
   chordAt,
@@ -10,10 +9,10 @@ import {
   nextChord,
   type CardPosition,
 } from '@/lib/music-theory/song-card-clock';
-import { ChordDiagram } from '@/components/skills/chord-quiz/ChordDiagram';
 
 import { chordLabel, partNameKey, shownBars } from './song-card.helpers';
 import { cardSection, eyebrow } from './song-card.styles';
+import { SongCardNowShapes } from './now/SongCardView.Now.Shapes';
 
 type Props = {
   card: SongCard;
@@ -41,54 +40,21 @@ export const SongCardNow = ({ card, position, edits = {}, isUnsure = false }: Pr
   return (
     <section aria-label={t('nowTitle')} className={cardSection}>
       <span className={eyebrow}>{t('now', { where })}</span>
-      <div className="flex flex-wrap items-end gap-6">
+      <div className="flex flex-wrap items-end gap-6 max-md:justify-between max-md:gap-3">
         <span
           aria-live="polite"
-          className={`font-serif text-[clamp(84px,10vw,128px)] font-normal leading-[0.8] tracking-[-0.04em] ${isUnsure ? 'text-[var(--ink-4)]' : 'text-[var(--ink)]'}`}
+          className={`font-serif text-[clamp(84px,10vw,128px)] max-md:text-[72px] font-normal leading-[0.8] tracking-[-0.04em] ${isUnsure ? 'text-[var(--ink-4)]' : 'text-[var(--ink)]'}`}
         >
           {chordLabel(current)}
         </span>
-        <span className="grid gap-1 border-l border-[var(--rule)] pb-1.5 pl-4">
+        <span className="grid gap-1 border-l border-[var(--rule)] pb-1.5 pl-4 max-md:border-l-0 max-md:pl-0 max-md:text-right">
           <span className={eyebrow}>{next ? t('next', { bars: next.inBars }) : t('nextNone')}</span>
           <span className="font-serif text-4xl leading-none text-[var(--ink-3)]">
             {next ? next.chord : '—'}
           </span>
         </span>
       </div>
-      <ul
-        aria-label={t('shapes')}
-        className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2"
-      >
-        {shapes.map((chord) => {
-          const voicing = voicingForChord(chord);
-          return (
-            <li
-              key={chord}
-              aria-current={chord === current ? 'true' : undefined}
-              className={`flex flex-col items-center gap-1 rounded-[10px] border p-1.5 ${
-                chord === current
-                  ? 'border-[var(--gold)] bg-[var(--gold-tint)]'
-                  : 'border-transparent'
-              }`}
-            >
-              {voicing ? (
-                <>
-                  {/* A folded chord ("Em7/D" drawn as Em7) keeps its written name above the shape's. */}
-                  {voicing.name !== chord && (
-                    <span className="font-serif text-lg font-semibold">{chord}</span>
-                  )}
-                  <ChordDiagram voicing={voicing} size="sm" />
-                </>
-              ) : (
-                <>
-                  <span className="font-serif text-lg font-semibold">{chord}</span>
-                  <span className="text-[11px] text-[var(--ink-4)]">{t('noShape')}</span>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <SongCardNowShapes chords={shapes} current={current} />
     </section>
   );
 };
