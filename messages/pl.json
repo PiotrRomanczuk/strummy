@@ -3004,6 +3004,14 @@
     "listTimeDaysAgo": "{count} {unit} temu",
     "content": {
       "lesson_reminder_24h": {
+        "title": "Nadchodząca lekcja",
+        "body": "Twoja lekcja: {date}, godz. {time}"
+      },
+      "lesson_reminder_24h_child": {
+        "title": "Nadchodząca lekcja",
+        "body": "Lekcja ({child}): {date}, godz. {time}"
+      },
+      "lesson_reminder_24h_tomorrow": {
         "title": "Lekcja jutro",
         "body": "Masz lekcję o {time}",
         "bodyNoValue": "Masz lekcję o wyznaczonej porze"

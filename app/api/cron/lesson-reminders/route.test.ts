@@ -37,6 +37,11 @@ jest.mock('next/server', () => {
   return { NextResponse: MockNextResponse, NextRequest: MockNextRequest };
 });
 
+// No missed day; what one adds is tested on the real database (route.rls.test.ts).
+jest.mock('@/lib/cron/cron-runs', () => ({
+  lastSuccessfulRun: jest.fn().mockResolvedValue(null),
+}));
+
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(),
 }));

@@ -2992,6 +2992,14 @@
     "listTimeDaysAgo": "{count}d ago",
     "content": {
       "lesson_reminder_24h": {
+        "title": "Upcoming Lesson",
+        "body": "You have a lesson on {date} at {time}"
+      },
+      "lesson_reminder_24h_child": {
+        "title": "Upcoming Lesson",
+        "body": "{child} has a lesson on {date} at {time}"
+      },
+      "lesson_reminder_24h_tomorrow": {
         "title": "Lesson Tomorrow",
         "body": "You have a lesson at {time}",
         "bodyNoValue": "You have a lesson at your scheduled time"
