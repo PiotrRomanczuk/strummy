@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
+import { guardDemoAI } from '@/lib/auth/test-account-guard';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
@@ -26,13 +27,16 @@ export async function POST(request: Request) {
     // filtering it by an auth id matched nothing and this guard 403'd
     // every caller, admins included.
     .from('profiles')
-    .select('is_admin, is_teacher')
+    .select('is_admin, is_teacher, is_development')
     .eq('user_id', user.id)
     .single();
 
   if (!profile?.is_admin && !profile?.is_teacher) {
     return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403 });
   }
+  // The match asks a model about every song.
+  const demo = guardDemoAI(profile.is_development ?? false);
+  if (demo) return new Response(JSON.stringify({ error: demo.error }), { status: 403 });
 
   // Parse request body
   const body = await request.json();

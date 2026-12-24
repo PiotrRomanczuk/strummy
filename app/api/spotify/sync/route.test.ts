@@ -62,6 +62,20 @@ describe('Spotify Sync API', () => {
     expect(res.status).toBe(403);
   });
 
+  it('refuses a demo account without matching anything', async () => {
+    mockSupabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });
+    mockSupabase.single.mockResolvedValue({
+      data: { is_admin: false, is_teacher: true, is_development: true },
+      error: null,
+    });
+
+    const res = await POST(
+      new NextRequest('http://localhost/api/spotify/sync', { method: 'POST' })
+    );
+    expect(res.status).toBe(403);
+    expect(searchSongsWithAI).not.toHaveBeenCalled();
+  });
+
   it('syncs songs successfully', async () => {
     mockSupabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });
 

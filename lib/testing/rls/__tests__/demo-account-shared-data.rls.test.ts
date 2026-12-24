@@ -201,6 +201,21 @@ describeIfRls('demo accounts and the shared data', () => {
     }
   );
 
+  it('a role on the profile does not lift the demo limits', async () => {
+    const { data: me } = await demo.auth.getUser();
+    const setAdmin = (value: boolean) =>
+      fx.service.from('profiles').update({ is_admin: value }).eq('user_id', me.user!.id);
+    expect((await setAdmin(true)).error).toBeNull();
+    try {
+      const real = await demo.from('profiles').select('id').eq('id', fx.studentA1.id);
+      expect(real.data).toEqual([]);
+      const song = await demo.from('songs').update({ title: 'changed' }).eq('id', songIds[0]);
+      expect(song.error?.message).toMatch(DEMO_REFUSED);
+    } finally {
+      expect((await setAdmin(false)).error).toBeNull();
+    }
+  });
+
   it('an ordinary teacher still reads their own student', async () => {
     const profile = await fx.teacherA.client
       .from('profiles')

@@ -8,7 +8,7 @@
 --
 -- 1. demo_account_shared_data_guard: BEFORE INSERT/UPDATE/DELETE. A demo
 --    account is one whose sign-in address is in the demo cohort's domain
---    (*@strummy.app) and which is not an admin. The address is read from
+--    (*@strummy.app), whatever its profile says. The address is read from
 --    auth.users, not from the profile. `is_development` alone would not do:
 --    the RLS fixtures carry it too, and they write as ordinary teachers.
 --      - tables everybody shares: refused;
@@ -37,7 +37,7 @@ as $$
   select exists (
     select 1 from auth.users u
     where u.id = auth.uid() and lower(u.email::text) like '%@strummy.app'
-  ) and not public.is_admin();
+  );
 $$;
 
 -- A policy runs it as the caller, so signed-in users need it. It answers only
@@ -46,7 +46,7 @@ revoke all on function public.is_demo_account() from public, anon;
 grant execute on function public.is_demo_account() to authenticated, service_role;
 
 comment on function public.is_demo_account() is
-  'Whether the caller is a public demo account (*@strummy.app, not an admin). See migration 20261224160000.';
+  'Whether the caller is a public demo account (sign-in address *@strummy.app, whatever its role). See migration 20261224160000.';
 
 create or replace function public.demo_account_shared_data_guard()
 returns trigger
