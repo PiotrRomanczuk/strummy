@@ -8,8 +8,9 @@ import { AssignmentDetailToolbar } from './AssignmentDetail.Toolbar';
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ refresh: jest.fn() })),
 }));
+const mockUpdateStatus = jest.fn();
 jest.mock('@/app/actions/assignment-status', () => ({
-  updateAssignmentStatusAction: jest.fn(),
+  updateAssignmentStatusAction: (...args: unknown[]) => mockUpdateStatus(...args),
 }));
 
 const mockSaveTemplate = jest.fn();
@@ -59,5 +60,28 @@ describe('AssignmentDetailToolbar save as template', () => {
     await answerSave({ templateId: 't9' });
 
     expect(screen.getByRole('link', { name: 'View template' })).toBeInTheDocument();
+  });
+});
+
+describe('AssignmentDetailToolbar cancel', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['is refused', () => Promise.resolve({ error: 'invalid_transition' }), /isn.t possible/i],
+    [
+      'never reaches the server',
+      () => Promise.reject(new Error('Failed to fetch')),
+      'Saving failed. Please try again.',
+    ],
+  ])('says so when the cancel %s', async (_what, answer, message) => {
+    mockUpdateStatus.mockImplementation(answer);
+    renderToolbar();
+
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel assignment' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, cancel' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(mockUpdateStatus).toHaveBeenCalledWith('a1', 'cancelled');
   });
 });

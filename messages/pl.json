@@ -2485,7 +2485,7 @@
     "quickAssignDue": "Termin",
     "quickAssignSend": "Wyślij zadanie",
     "createFormManageTemplates": "Zarządzaj szablonami →",
-    "studentActiveCount": "{count} aktywnych",
+    "studentActiveCount": "{count, plural, one {# aktywne} few {# aktywne} many {# aktywnych} other {# aktywnego}}",
     "studentPracticeEyebrow": "Jak ci idzie",
     "studentPracticeTitle": "Dziennik ćwiczeń",
     "studentPracticeOfTarget": "z {target} min celu w tym tygodniu. Tak trzymaj.",

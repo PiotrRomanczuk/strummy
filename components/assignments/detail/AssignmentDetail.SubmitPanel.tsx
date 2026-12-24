@@ -49,8 +49,11 @@ export const AssignmentSubmitPanel = async ({
           canAct={isStudentSubmitter}
         />
       )}
+      {/* Keyed by homework: beside the student's list the panel stays mounted when
+          another one is opened, and both keep state of their own. */}
       {assignment.checklist.length > 0 && (
         <ChecklistView
+          key={assignment.id}
           assignmentId={assignment.id}
           items={assignment.checklist}
           canToggle={canAct}
@@ -71,6 +74,7 @@ export const AssignmentSubmitPanel = async ({
           )}
           <div className="mt-3">
             <AssignmentStatusActions
+              key={assignment.id}
               assignmentId={assignment.id}
               currentStatus={assignment.status as AssignmentStatus}
               canManage={canManage}
