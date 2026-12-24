@@ -11,6 +11,7 @@ import { SONG_LINKS_PAGE_SIZE, SongLinkPager } from '@/components/songs/links/So
 import { SongLinkHeader } from '@/components/songs/links/SongLinkHeader';
 import { SongLinkRow } from '@/components/songs/links/SongLinkRow';
 import { SongLinkAllLinked, SongLinkLoadError } from '@/components/songs/links/SongLinkStates';
+import { keepLang, type RawLang } from '@/i18n/keep-lang';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 
@@ -18,11 +19,11 @@ import { themeFontClass } from '@/components/shared/fonts.constants';
 export default async function SongLinksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; lang?: RawLang }>;
 }) {
   const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/songs/links');
-  if (!isAdmin && !isTeacher) redirect('/dashboard/songs');
+  if (!isAdmin && !isTeacher) redirect(keepLang('/dashboard/songs', (await searchParams).lang));
 
   const requested = Number((await searchParams).page);
   const page = Number.isInteger(requested) && requested > 1 ? requested : 1;

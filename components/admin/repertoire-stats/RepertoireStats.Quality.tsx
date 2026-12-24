@@ -33,7 +33,7 @@ const BANDS: [QualityBand, string][] = [
 function Tile({ label, value, sub }: { label: string; value: number; sub: string }) {
   return (
     <StatsCard className="p-4 md:p-5">
-      <StatsLabel>{label}</StatsLabel>
+      <StatsLabel className="min-h-8">{label}</StatsLabel>
       <div className="mt-1.5 font-serif text-[30px] font-medium leading-none">{value}</div>
       <div className="mt-1.5 text-[12.5px] text-[var(--ink-3)]">{sub}</div>
     </StatsCard>
@@ -61,7 +61,7 @@ export async function RepertoireStatsQuality({ songs, report, params }: Props) {
   const title = params.rule ? t('songsFiltered', { rule: ruleName(params.rule) }) : t('songsTitle');
   return (
     <div>
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-5">
+      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
         <Tile
           label={dq('averageScore')}
           value={quality.averageScore}
@@ -82,7 +82,7 @@ export async function RepertoireStatsQuality({ songs, report, params }: Props) {
         />
       </div>
       <RepertoireStatsBulkActions fillValues={fill.values} confidentAi={confidentAi} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="space-y-5">
         <RepertoireStatsFixQueue
           rules={quality.fixQueue}
           fillSongs={fill.songs}
@@ -114,8 +114,8 @@ function SongsCard({
     </Link>
   );
   return (
-    <StatsCard className="pt-5">
-      <div className="px-4 md:px-5">
+    <StatsCard className="pt-6">
+      <div className="px-4 md:px-6">
         <CardHead title={title} sub={t('songsHint')} right={clear} />
       </div>
       <ul>
@@ -135,7 +135,7 @@ function SongsCard({
           <EmptyState variant="filtered" title={t('empty')} />
         </div>
       )}
-      <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--rule-2)] px-4 py-3 text-[var(--ink-3)] md:px-5">
+      <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--rule-2)] px-4 py-4 text-[var(--ink-3)] md:px-6">
         <span>{t('footer', { shown: shown.length, total: rows.length })}</span>
         {shown.length < rows.length && (
           <Link

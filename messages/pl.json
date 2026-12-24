@@ -4345,7 +4345,6 @@
     },
     "funnel": {
       "title": "Pokrycie danych",
-      "incomplete": "{count} z {total} piosenek czegoś brakuje.",
       "axis": "oś: 0–{total} piosenek",
       "step": {
         "all": "Piosenki w repertuarze",
@@ -4357,11 +4356,6 @@
         "link": "{count} bez linku",
         "analysis": "{count} bez analizy",
         "transcription": "{count} czeka"
-      },
-      "unlocks": {
-        "link": "Link pozwala uruchomić analizę nagrania w song2logic.",
-        "analysis": "Odblokowuje tempo, tonację, metrum, akordy, sekcje i progresje oraz porównanie ze Strummy.",
-        "transcription": "Odblokowuje skalę wokalu, gęstość basu i profil aranżacji."
       },
       "elsewhere": "Więcej analiz niż linków: {count, plural, one {# analiza pochodzi} few {# analizy pochodzą} many {# analiz pochodzi} other {# analizy pochodzi}} z innego nagrania niż link.",
       "target": "docelowo ok. {count}"
@@ -4398,9 +4392,9 @@
       "gapsOrder": "W każdej grupie najpierw piosenki grane przez najwięcej uczniów.",
       "qualityLabel": "Jakość danych",
       "qualityUnit": "średni wynik",
-      "qualityBands": "{good} dobrych · {fair} do uzupełnienia · {poor} słabych",
-      "qualityFill": "{count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}} do wpisania z nagrań",
-      "seeQuality": "Zobacz kolejkę napraw"
+      "seeQuality": "Zobacz kolejkę napraw",
+      "shortfallsTitle": "Braki do uzupełnienia",
+      "shortfallsHint": "Reguły jakości, które najwięcej piosenek nie spełnia."
     },
     "mismatches": {
       "filter": "Pole",

@@ -4345,7 +4345,6 @@
     },
     "funnel": {
       "title": "Data coverage",
-      "incomplete": "{count} of {total} songs miss something.",
       "axis": "axis: 0–{total} songs",
       "step": {
         "all": "Songs in the repertoire",
@@ -4357,11 +4356,6 @@
         "link": "{count} without a link",
         "analysis": "{count} without an analysis",
         "transcription": "{count} waiting"
-      },
-      "unlocks": {
-        "link": "A link lets song2logic analyse the recording.",
-        "analysis": "Unlocks tempo, key, metre, chords, sections and progressions, and the comparison with Strummy.",
-        "transcription": "Unlocks the vocal range, bass density and the arrangement profile."
       },
       "elsewhere": "More analyses than links: {count} analyses come from a recording other than the link.",
       "target": "target ≈ {count}"
@@ -4398,9 +4392,9 @@
       "gapsOrder": "In each group, the songs most students play come first.",
       "qualityLabel": "Data quality",
       "qualityUnit": "average score",
-      "qualityBands": "{good} good · {fair} to fill · {poor} poor",
-      "qualityFill": "{count, plural, one {# value} other {# values}} to enter from recordings",
-      "seeQuality": "See the fix queue"
+      "seeQuality": "See the fix queue",
+      "shortfallsTitle": "Gaps to fill",
+      "shortfallsHint": "The quality rules most songs fail."
     },
     "mismatches": {
       "filter": "Field",
