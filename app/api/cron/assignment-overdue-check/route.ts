@@ -56,6 +56,7 @@ export async function GET(request: Request) {
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name)
       `
       )
+      .is('deleted_at', null)
       .in('status', ['not_started', 'in_progress'])
       .lt('due_date', now.toISOString())
       .gte('due_date', windowStart.toISOString());

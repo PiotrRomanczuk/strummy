@@ -91,6 +91,7 @@ export async function GET(request: Request) {
           .from('lessons')
           .select('id, scheduled_at, title, status')
           .eq('student_id', studentId)
+          .is('deleted_at', null)
           .eq('status', 'COMPLETED')
           .gte('scheduled_at', weekStart.toISOString())
           .lte('scheduled_at', now.toISOString());
@@ -116,6 +117,7 @@ export async function GET(request: Request) {
           .from('lessons')
           .select('id, scheduled_at, title')
           .eq('student_id', studentId)
+          .is('deleted_at', null)
           .eq('status', 'SCHEDULED')
           .gte('scheduled_at', now.toISOString())
           .lte('scheduled_at', nextWeekEnd.toISOString())
