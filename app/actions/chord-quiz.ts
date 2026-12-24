@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { ChordQuizSessionSchema } from '@/schemas/ChordQuizAttemptSchema';
+import { notifyTeacherOfCompletion } from '@/lib/services/assignment-completion-notifier';
 import { createLogger } from '@/lib/logger';
 import { updateChordSRSBatch } from './chord-srs';
 
@@ -13,6 +14,49 @@ const log = createLogger('chord-quiz-actions');
 type SubmitResult = { success: true; inserted: number } | { error: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * ASG-4: stamp the drill result back onto the assignment, which completes it.
+ * Unlike the SRS update, this is the point of a drill — a failure is returned so
+ * the student can retry (attempts are append-only, so a retry is harmless).
+ * Null when it is saved.
+ */
+async function completeDrill(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  assignmentId: string,
+  score: number,
+  total: number
+): Promise<{ error: string } | null> {
+  if (!UUID_RE.test(assignmentId)) return { error: 'Invalid drill reference' };
+
+  // Read before the drill completes it: another round of the same drill is no
+  // news to the teacher.
+  const { data: homework, error: readError } = await supabase
+    .from('assignments')
+    .select('id, title, teacher_id, student_id, status')
+    .eq('id', assignmentId)
+    .maybeSingle();
+  if (readError) {
+    log.warn('Drill homework not readable, its teacher is not told', {
+      assignmentId,
+      code: readError.code,
+    });
+  }
+
+  const { error } = await supabase.rpc('student_complete_chord_drill', {
+    p_assignment_id: assignmentId,
+    p_score: score,
+    p_total: total,
+  });
+  if (error) {
+    log.error('Failed to record chord drill result', { assignmentId, error });
+    return { error: error.message };
+  }
+
+  if (homework && homework.status !== 'completed') await notifyTeacherOfCompletion(homework);
+  revalidatePath(`/dashboard/assignments/${assignmentId}`);
+  return null;
+}
 
 /**
  * Persist a batch of chord-quiz attempts for the currently authenticated student.
@@ -67,28 +111,10 @@ export async function submitChordQuizSession(
     log.warn('SRS update failed after quiz submit', { userId: user.id, error: srsResult.error });
   }
 
-  // ASG-4: stamp the drill result back onto the assignment. Unlike the SRS
-  // update, this is the point of a drill — surface a failure so the student can
-  // retry (attempts are append-only, so a retry is harmless).
   if (drillAssignmentId) {
-    if (!UUID_RE.test(drillAssignmentId)) {
-      return { error: 'Invalid drill reference' };
-    }
     const score = parsed.data.filter((a) => a.is_correct).length;
-    const { error: drillError } = await supabase.rpc('student_complete_chord_drill', {
-      p_assignment_id: drillAssignmentId,
-      p_score: score,
-      p_total: parsed.data.length,
-    });
-    if (drillError) {
-      log.error('Failed to record chord drill result', {
-        userId: user.id,
-        drillAssignmentId,
-        error: drillError,
-      });
-      return { error: drillError.message };
-    }
-    revalidatePath(`/dashboard/assignments/${drillAssignmentId}`);
+    const refusal = await completeDrill(supabase, drillAssignmentId, score, parsed.data.length);
+    if (refusal) return refusal;
   }
 
   revalidatePath('/dashboard/skills/chord-quiz');
