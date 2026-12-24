@@ -418,6 +418,7 @@
     "summaryErrorGeneric": "Something went wrong. Please try again.",
     "summaryErrorNotFound": "This lesson was not found.",
     "summaryErrorForbidden": "You do not have access to this lesson.",
+    "summaryErrorEnded": "You no longer teach this student. You can only read the summary.",
     "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
     "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
     "summaryErrorNothingToSend": "There is no summary to send.",

@@ -88,6 +88,7 @@ const config: Config = {
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
+    'lib/services/lesson-transcript-draft-access.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -190,6 +191,11 @@ const config: Config = {
     },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './lib/services/lesson-transcript-draft-access.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+    },
     './lib/services/assignments-list-db.ts': {
       branches: 65,
       functions: 100,
