@@ -9,6 +9,8 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
 /** The one answer to a taken address, whichever profile holds it and how. */
 export const ADDRESS_TAKEN = 'A profile with this address already exists';
 
+export const addressTaken = () => refuse(ADDRESS_TAKEN, 409);
+
 /** An `ilike` pattern that matches only `text` itself: `_` is common in addresses. */
 const literalPattern = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -49,7 +51,7 @@ export async function refuseTakenAddress(
     logger.error('Could not check whether the address is taken:', error);
     return refuse('Internal server error', 500);
   }
-  if (isTaken(byEmail.data) || isTaken(byInvite.data)) return refuse(ADDRESS_TAKEN, 409);
+  if (isTaken(byEmail.data) || isTaken(byInvite.data)) return addressTaken();
   return null;
 }
 
@@ -71,5 +73,5 @@ export function refuseClaimedProfile(
     profileId: profile.id,
     userId,
   });
-  return refuse(ADDRESS_TAKEN, 409);
+  return addressTaken();
 }
