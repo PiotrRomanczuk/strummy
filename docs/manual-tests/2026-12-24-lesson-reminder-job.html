@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Przypomnienie o lekcji: usunięte i poranne lekcje</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>Przypomnienie o lekcji: usunięte i poranne lekcje</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/lessons-reminder-job</code></p>
+
+<h2>Co zostało zrobione</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Nauczyciel usuwa lekcję zaplanowaną na jutro</td><td>uczeń dostaje przypomnienie</td><td>brak przypomnienia</td></tr>
+<tr><td>Lekcja między 8:00 a 8:59 latem (7:00–7:59 zimą)</td><td>część bez przypomnienia: Vercel startuje zadanie o dowolnej minucie między 6:00 a 6:59 UTC, a okno liczyło się od tej minuty. Przy losowej minucie startu lekcja o 8:30 traciła je średnio raz na cztery</td><td>jedno przypomnienie. Każde uruchomienie obsługuje lekcje przypisane do ostatniej szóstej UTC, więc spóźnione albo powtórzone po południu bierze te same lekcje</td></tr>
+<tr><td>Kolejka nie przyjęła przypomnienia</td><td>raport liczył je jako wysłane do kolejki</td><td>raport liczy je w <code>failed</code>, błąd trafia do logu</td></tr>
+</table>
+
+<h2>Jak przetestować ręcznie (stos dev)</h2>
+<ol>
+<li>Zaplanuj lekcję za 24 godziny i usuń ją. Wywołaj <code>GET /api/cron/lesson-reminders</code> z nagłówkiem <code>Authorization: Bearer $CRON_SECRET</code>. Oczekiwane: tej lekcji nie ma w <code>notification_queue</code>.</li>
+<li>Zaplanuj lekcję za 24 godziny, wywołaj <code>lesson-reminders</code>, potem <code>process-notification-queue</code>. Oczekiwane: jeden mail w Mailpicie.</li>
+<li>Wywołaj oba zadania jeszcze raz, nawet kilka godzin później. Oczekiwane: żadnego nowego maila.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+<li>Nowy zestaw na prawdziwej bazie <code>app/api/cron/lesson-reminders/route.rls.test.ts</code> (16 testów). Na kodzie sprzed zmiany 11 z nich jest czerwonych, w tym 4 tylko dlatego, że brakuje nowego pola <code>scheduledAt</code>.</li>
+<li>Każdy warunek był po kolei psuty w kodzie i za każdym razem co najmniej jeden test robił się czerwony.</li>
+</ul>
+
+<h2>Czego tu nie ma</h2>
+<ul>
+<li>Dnia, w którym zadanie nie ruszyło wcale: lekcje z tego okna nadal nie dostają przypomnienia. To osobna zmiana.</li>
+<li>Lekcji przeniesionej po wysłaniu przypomnienia: o nowym terminie nadal nic nie przychodzi. Poprawka idzie razem ze zmianami w kolejce powiadomień; tutaj dochodzi tylko pole <code>scheduledAt</code>, na którym się oprze.</li>
+<li>Wysyłki przez serwer poczty: sprawdza ją krok F03.4 w „Core flows”.</li>
+</ul>
+</body></html>

@@ -2,14 +2,50 @@
 
 Cloud sessions (Claude Code on the web, CI containers other than the `uwh`
 runner) cannot reach the `StrummyDevelopment` stack: `192.168.1.75` is LAN-only,
-and the containers' outbound traffic goes through a network-policy proxy. This
-runbook makes the **dev** stack reachable from those sessions — deliberately
+and the containers' outbound traffic goes through a network-policy proxy. They
+start their own database instead (next section). The rest of this runbook makes the **dev** stack reachable from those sessions — deliberately
 mirroring how production already works (Cloudflare tunnel in front of Kong).
 
 > **Never do any of this for the production stack (port 54321).** Prod already
 > has its tunnel; dev gets its own, clearly-dev-named hostname. The RLS test
 > harness (`lib/testing/rls/env.ts`) hard-refuses prod-shaped URLs — pick a
 > hostname that cannot be mistaken for prod (e.g. `strummy-dev-db.<domain>`).
+
+## Default: the session's own database
+
+_Since 2026-12-24._ Most work needs a database, not **the** dev database:
+
+```bash
+npm run setup:cloud            # start it (or keep a running one), write .env.local
+npm run setup:cloud -- fresh   # rebuild: after a branch switch or a new migration
+```
+
+Set `TZ=Europe/Warsaw` in the environment's variables: a few unit tests format
+dates in the machine's zone. Run the core flows against a build, as CI does; on
+`next dev` the first compile of each page outlasts the tests' timeouts:
+
+```bash
+npm run build && (npx next start -p 3300 > /tmp/next.log 2>&1 &)
+E2E_PORT=3300 npm run test:flows -- --config=playwright.remote.config.ts
+```
+
+It is the stack CI uses (`scripts/ci/hosted-stack.sh`): Postgres, GoTrue,
+PostgREST, Realtime and Mailpit in Docker on the session's VM, with test data
+only. It holds nothing between sessions, and no secret has to be added to the
+cloud environment. AI is the mock provider; Spotify, Google, inFakt and Cal.com
+are not configured.
+
+To have the images on disk before a session starts, put this in the
+environment's **Setup script** (it finishes well under the five-minute limit
+for caching), with network access that allows package managers:
+
+```bash
+#!/bin/bash
+root="$(git rev-parse --show-toplevel 2>/dev/null || find / -maxdepth 4 -type d -name strummy -not -path '/proc/*' 2>/dev/null | head -1)"
+cd "$root" && npm ci --no-audit --no-fund && bash scripts/setup/cloud-stack.sh prepare || true
+```
+
+The tunnel below is only for work that needs the shared dev stack's own data.
 
 ## Architecture
 

@@ -20,6 +20,7 @@ import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  rlsUserMetadata,
   seedRow,
   seedTwoTeachers,
   updateRow,
@@ -108,6 +109,52 @@ describeIfRls('parent-link actions — only the student’s own teacher, on the 
     await expect(resendParentInvite({ studentId: fx.studentA1.id })).resolves.toEqual(NOT_YOURS);
     await expect(unlinkParent({ studentId: fx.studentA1.id })).resolves.toEqual(NOT_YOURS);
     expect(await parentOf(fx.studentA1.id)).toBe(parentId);
+  });
+
+  // Owner decision, 2026-12-24: an admin activates the person first.
+  it.each([
+    ['with an account', true],
+    ['who never had an account', false],
+  ])('refuses a deactivated person %s as the parent, and changes nothing', async (_who, isUser) => {
+    const email = `rls-parent-off-${isUser}-${token}@guitarcrm.local`;
+    const off = { is_active: false, deleted_at: new Date().toISOString(), is_parent: false };
+    let userId: string | null = null;
+    if (isUser) {
+      const { data, error } = await fx.service.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: rlsUserMetadata(),
+      });
+      expect(error).toBeNull();
+      userId = data.user!.id;
+      await fx.service.from('profiles').update(off).eq('user_id', userId);
+    } else {
+      await seedRow(fx.service, 'profiles', { ...off, invite_email: email, is_shadow: true });
+    }
+    const person = async () =>
+      (
+        await fx.service
+          .from('profiles')
+          .select('*')
+          .eq(isUser ? 'email' : 'invite_email', email)
+      ).data;
+    const account = async () =>
+      userId && (await fx.service.auth.admin.getUserById(userId)).data.user;
+    try {
+      const before = [await person(), await account(), await parentOf(fx.studentA1.id)];
+      expect(before[0]).toHaveLength(1);
+      await actAs(fx.teacherA);
+
+      await expect(
+        inviteParent({ studentId: fx.studentA1.id, fullName: 'Ewa Nowak', email })
+      ).resolves.toEqual({ error: 'This account is deactivated. Activate it first.' });
+
+      // No link, no parent flag, no mail (the auth server dates every mail on the account).
+      expect([await person(), await account(), await parentOf(fx.studentA1.id)]).toEqual(before);
+    } finally {
+      if (userId) await fx.service.auth.admin.deleteUser(userId);
+      await fx.service.from('profiles').delete().eq('invite_email', email);
+    }
   });
 
   it('teacher A removes the parent link of their own student — the refusals are not blanket', async () => {
