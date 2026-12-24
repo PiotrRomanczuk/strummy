@@ -1,6 +1,6 @@
 ---
 created: 2026-10-14
-updated: 2026-12-09
+updated: 2026-12-24
 ---
 
 # Strummy — Design System
@@ -60,14 +60,14 @@ Consume as Tailwind arbitrary values — `bg-[var(--paper)]`, `text-[var(--ink-4
 
 ### Typography
 
-| Token                                         | Value                                                                     | Defined                                     |
-| --------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| `--serif` / `--font-serif` / `--font-display` | Fraunces (`--font-fraunces`), fallback Iowan Old Style, Georgia           | `design-tokens.css:34`, `globals.css:13,16` |
-| `--sans` / `--font-sans`                      | Geist (`--font-geist` on Strummy routes, `--font-geist-sans` on the body) | `design-tokens.css:35`, `globals.css:12`    |
-| `--mono` / `--font-mono`                      | Geist Mono (`--font-geist-mono`)                                          | `design-tokens.css:36`, `globals.css:14`    |
-| `--font-music`                                | SF Mono stack for chord/tab text                                          | `globals.css:15` (no consumers yet)         |
+| Token                                         | Value                                                           | Defined                                     |
+| --------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------- |
+| `--serif` / `--font-serif` / `--font-display` | Fraunces (`--font-fraunces`), fallback Iowan Old Style, Georgia | `design-tokens.css:34`, `globals.css:13,16` |
+| `--sans` / `--font-sans`                      | Geist (`--font-geist`)                                          | `design-tokens.css:35`, `globals.css:12`    |
+| `--mono` / `--font-mono`                      | Geist Mono (`--font-geist-mono`)                                | `design-tokens.css:36`, `globals.css:14`    |
+| `--font-music`                                | SF Mono stack for chord/tab text                                | `globals.css:15` (no consumers yet)         |
 
-Fonts load through `next/font/google`. The dashboard, auth and 404 shells apply `dashboardFontVariables` (`lib/config/dashboard-fonts.ts:30`: Geist 300–700, Geist Mono 400/500, Fraunces with the `opsz` axis); public pages pass the same three `.variable` classes alongside `theme-strummy`. `lib/fonts/` holds a 22-scheme runtime switcher (`DYNAMIC_FONT_SWITCHING = true`, `fonts.config.ts:12`, active scheme `fraunces`) applied on `<body>` by `app/layout.tsx`; the Strummy routes override it with the Fraunces/Geist set regardless of the chosen scheme.
+Fonts load through `next/font/google`, once, in `lib/config/dashboard-fonts.ts`: Geist and Geist Mono with their full weight range (no `weight` list, so bold mono text is real), Fraunces with the `opsz` axis and a real italic. `app/layout.tsx` puts all three on `<body>` with `dashboardFontVariables`, so dialogs, menus and toasts have them; the page wrappers repeat the same classes next to `theme-strummy`. Every page preloads four font files (Fraunces is two: upright and italic). A new face goes into that file and into a stylesheet: `lib/config/dashboard-fonts.unit.test.ts` fails when one is loaded but not used, or used but not loaded.
 
 Scale in use (px, Strummy layer): eyebrow/table header `10–11px` mono uppercase `letter-spacing .14–.16em`; body `13px`; tab `14px`; card title `20px` serif; page title `34px` serif `tracking-[-0.02em]` (`components/shared/ListPageHeader.tsx:34`); form title `40px` serif italic (`components/shared/form.styles.ts`); landing display `.ui-land-h1` `clamp(44px, 5.5vw, 76px)`, `.ui-land-display-{34,44,48,56}` (`design-tokens.css:953`). Tailwind class `font-serif` is the shortcut for Fraunces.
 
@@ -187,7 +187,7 @@ File naming under `components/` is fixed and enforced (`C6` in `npm run check:st
 
 | Topic  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Where                            |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Icons  | `lucide-react` only (184 files); size `size-4`/`h-4 w-4` inline with text, `h-3.5 w-3.5` in dense rows; `currentColor`. Pass `LucideIcon` as a prop (`EmptyState`, `ListPageHeader`). Brand marks: `--brand-*` tokens, `BrandMark`. The Material Symbols stylesheet in `app/layout.tsx` has no consumers.                                                                                                                                                                                                        |                                  |
+| Icons  | `lucide-react` only (184 files); size `size-4`/`h-4 w-4` inline with text, `h-3.5 w-3.5` in dense rows; `currentColor`. Pass `LucideIcon` as a prop (`EmptyState`, `ListPageHeader`). Brand marks: `--brand-*` tokens, `BrandMark`.                                                                                                                                                                                                                                                                              |                                  |
 | Motion | `framer-motion` in 7 components (bottom nav indicator, More menu, swipe rows, full-screen picker, landing reveal, theory mobile). Use the variants in `lib/animations/variants.ts` (`fadeIn`, `listItem`, `slideInBottom`, `hoverLift`, …) wrapped in `safeVariants()` / `safeMotionProps()`, which honour `hooks/useReducedMotion.ts`. CSS motion: `tw-animate-css` (`animate-in`, 15 uses), `--animate-fade-in/shimmer/accordion-*` (`globals.css:70`). Durations 150–220ms for UI, 600ms for landing reveals. |                                  |
 | Copy   | `next-intl` 4, locales `en`/`pl` (`i18n/locales.ts`), messages in `messages/{en,pl}.json` (29 namespaces: `Common`, `Dashboard`, `Lessons`, `Songs`, `Validation`, `Toasts`, …). Server components `getTranslations('Ns')`, client `useTranslations('Ns')`. **Never hardcode user-visible strings**; add the key to both files. Dates, numbers and statuses follow the viewer's locale (#892).                                                                                                                   | `i18n/request.ts`                |
 | Toasts | `sonner` `toast()`; one `<Toaster>` per shell.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `components/layout/AppShell.tsx` |
@@ -209,7 +209,7 @@ File naming under `components/` is fixed and enforced (`C6` in `npm run check:st
 ## 9. References
 
 - `app/design-tokens.css` — Strummy tokens + `ui-*` classes · `app/globals.css` — Tailwind/shadcn layer, keyframes, safe-area utilities
-- `components.json`, `postcss.config.mjs` (no `tailwind.config.*` — Tailwind 4 CSS-first) · `lib/config/dashboard-fonts.ts`, `lib/fonts/`
+- `components.json`, `postcss.config.mjs` (no `tailwind.config.*` — Tailwind 4 CSS-first) · `lib/config/dashboard-fonts.ts`
 - `.claude/rules/code-style.md` (naming, size limits, `dark:`, form UX) · `.claude/rules/structure.md` (S1–S10) · `~/.claude/rules/code-quality.md` (no inline styles)
 - `docs/app-blueprint/reference/LIST_TABLE_PATTERN.md` (2026-08-09, current) · `FORMS_SPECIFICATION.md` (field inventory, partly stale) · `UI_STANDARDS.md` (2026-07-27, naming section current, token tables stale) · `.interface-design/system.md` (2026-02-01, pre-Strummy palette — historical)
 - `docs/app-blueprint/93-design-mockup-audit.md`, `docs/2026-07-23-mockups-vs-implementation.html` — mockup → implementation history

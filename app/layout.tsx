@@ -11,11 +11,9 @@ import { PostHogPageView } from '@/components/providers/PostHogPageView';
 import { PostHogIdentify } from '@/components/providers/PostHogIdentify';
 
 import './globals.css';
+import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
-import { getFontVariableClasses, getAllFontClasses } from '@/lib/fonts';
-import { FontProvider } from '@/lib/fonts/FontProvider';
-import { DYNAMIC_FONT_SWITCHING } from '@/lib/fonts/fonts.config';
 
 const log = createLogger('Layout');
 
@@ -66,10 +64,6 @@ export default async function RootLayout({
     isDevelopment,
   });
 
-  // When dynamic switching is enabled, load all fonts
-  // Otherwise, load only the active font scheme
-  const fontClasses = DYNAMIC_FONT_SWITCHING ? getAllFontClasses() : getFontVariableClasses();
-
   const content = (
     <NextIntlClientProvider>
       {/* Inside the provider: the banner's sentences are translated. */}
@@ -103,15 +97,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-        />
-      </head>
-      <body className={`${fontClasses} font-sans antialiased`}>
-        {DYNAMIC_FONT_SWITCHING ? <FontProvider>{content}</FontProvider> : content}
-      </body>
+      <body className={`${dashboardFontVariables} font-sans antialiased`}>{content}</body>
     </html>
   );
 }
