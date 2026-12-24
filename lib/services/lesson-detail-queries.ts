@@ -64,6 +64,9 @@ export async function getLessonDetail(lessonId: string): Promise<LessonDetail | 
     )
     .eq('id', lessonId)
     .is('deleted_at', null)
+    // Unordered, a song dropped to the end of the page each time its stage or note was saved.
+    .order('created_at', { referencedTable: 'lesson_songs' })
+    .order('id', { referencedTable: 'lesson_songs' })
     .single();
 
   if (error) {

@@ -23,13 +23,16 @@ export type LessonFormValues = {
   studentId?: string;
   studentEmail?: string;
   teacherId?: string;
-  title?: string;
-  notes?: string;
+  /** On update, null clears the field; left out, it stays as it is. */
+  title?: string | null;
+  notes?: string | null;
   scheduledAt: string;
   status?: LessonInput['status'];
   durationMinutes?: number;
   format?: LessonFormat;
   songIds?: string[];
+  /** On update: the songs the form was opened with, so that it changes only what was changed in it. */
+  openedSongIds?: string[];
 };
 
 type LessonActionResult = { lessonId: string } | { error: string; ambiguous?: boolean };
@@ -149,11 +152,13 @@ export async function updateLessonAction(
     return { error: 'Failed to update lesson' };
   }
 
-  if (values.songIds) await handleLessonSongsUpdate(supabase, lessonId, values.songIds);
+  if (values.songIds) {
+    await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds);
+  }
   // The form always sends the time, so every saved edit reaches the calendar;
   // syncLessonUpdate sends only what changed and skips a lesson with no event.
   await syncLessonUpdate(supabase, data, {
-    title: updateData.title as string | undefined,
+    title: (updateData.title as string | null | undefined) ?? undefined,
     scheduled_at: updateData.scheduled_at as string | undefined,
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,

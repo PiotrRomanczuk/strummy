@@ -348,6 +348,9 @@
       "mastered": "Opanowane"
     },
     "stageSaveFailed": "Nie udało się zapisać etapu. Spróbuj ponownie.",
+    "songAddFailed": "Nie udało się dodać utworu. Spróbuj ponownie.",
+    "songAssignFailed": "Nie udało się zadać utworu „{title}”. Spróbuj ponownie.",
+    "quickAssignFailed": "Nie udało się zadać {count, plural, one {# utworu} other {# utworów}}.",
     "notesSavedAt": "✓ Zapisano {time}",
     "notesSaving": "Zapisywanie…",
     "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
@@ -415,6 +418,8 @@
     "historyCreated": "Utworzono",
     "historyStatusChanged": "Status: {to}",
     "historyStatusFromTo": "Status: {from} → {to}",
+    "historyMoved": "Termin: {from} → {to}",
+    "historyUpdated": "Zmieniono szczegóły",
     "summaryErrorGeneric": "Nie udało się wykonać operacji. Spróbuj ponownie.",
     "summaryErrorNotFound": "Nie znaleziono tej lekcji.",
     "summaryErrorForbidden": "Nie masz uprawnień do tej lekcji.",

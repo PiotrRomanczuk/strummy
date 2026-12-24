@@ -100,6 +100,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
         new Date(rows[i].scheduled_at).getTime() - new Date(rows[i - 1].scheduled_at).getTime();
       expect(gap).toBe(week);
     }
+    // The first one is at the moment the teacher typed, read on the browser's clock.
+    const typed = await page.evaluate(() => new Date('2030-04-01T10:00').getTime());
+    expect(new Date(rows[0].scheduled_at).getTime()).toBe(typed);
 
     // The student sees the whole series.
     await loginAs('student');

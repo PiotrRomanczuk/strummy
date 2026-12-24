@@ -1,4 +1,5 @@
 import { createLogger } from '@/lib/logger';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 
 import {
@@ -28,10 +29,18 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     )
     .order('created_at', { ascending: false })
     .limit(SALE_LIMIT);
-  const credits = supabase.from('lesson_credit_entries').select('student_id, delta');
+  // A balance is the sum of every entry, so the whole ledger is read, page by page.
+  const credits = fetchAllRows((from, to) => {
+    const entries = supabase.from('lesson_credit_entries').select('student_id, delta');
+    const own = isAdmin ? entries : entries.eq('teacher_id', profileId);
+    return own.order('id').range(from, to);
+  }, 'lesson ledger');
   const [saleRows, creditRows] = await Promise.all([
     isAdmin ? sales : sales.eq('teacher_id', profileId),
-    isAdmin ? credits : credits.eq('teacher_id', profileId),
+    credits.then(
+      (data) => ({ data, error: null }),
+      (error: Error) => ({ data: [], error })
+    ),
   ]);
 
   const studentIds = [
