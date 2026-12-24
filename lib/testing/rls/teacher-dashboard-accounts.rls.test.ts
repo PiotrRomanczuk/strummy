@@ -61,10 +61,11 @@ describeIfRls('needs attention and accounts not claimed yet', () => {
     return studentId;
   };
 
-  /** An account nobody signed in to. Not the demo's, which is the seeder's default. */
+  /** An account nobody signed in to, added a month ago. Not the demo's, which is the seeder's default. */
   const account = async (label: string, over: Record<string, unknown> = {}) => {
     const user = await createRlsUser(fx.service, 'student', `${label}-${token}`, {
       is_development: false,
+      created_at: daysAgo(30),
       ...over,
     });
     accounts.push(user.userId);
@@ -81,6 +82,7 @@ describeIfRls('needs attention and accounts not claimed yet', () => {
       full_name: label,
       is_student: true,
       is_shadow: true,
+      created_at: daysAgo(30),
       email: `shadow_${crypto.randomUUID()}@placeholder.com`,
       ...over,
     });

@@ -42,6 +42,25 @@ jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }),
 }));
 
+/**
+ * What the newest-practice query of `getAtRiskStudents` answers: one row per
+ * student. Its two per-student limits end the chain (songs, then sessions).
+ * That the database really picks the newest row is proven on a real one:
+ * lib/testing/rls/teacher-dashboard-practice.rls.test.ts.
+ */
+const newestPractice = (result: { data: unknown; error: unknown }) =>
+  mockLimit.mockImplementationOnce(() => ({ order: () => ({ limit: async () => result }) }));
+
+const ADDED_LONG_AGO = '2026-01-01T00:00:00.000Z';
+const practised = (id: string, song: string | null, session?: string) => ({
+  id,
+  full_name: id.toUpperCase(),
+  email: `${id}@e.c`,
+  created_at: ADDED_LONG_AGO,
+  songs: [{ last_practiced_at: song }],
+  sessions: session ? [{ created_at: session }] : [],
+});
+
 describe('teacher-dashboard-backfill-queries', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -64,19 +83,8 @@ describe('teacher-dashboard-backfill-queries', () => {
       const tenDaysAgo = new Date(now.getTime() - 10 * 86_400_000).toISOString();
       const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000).toISOString();
 
-      mockOrder.mockResolvedValueOnce({
-        data: [
-          {
-            student_id: 's1',
-            last_practiced_at: tenDaysAgo,
-            profiles: [{ full_name: 'S1', email: 's1@e.c' }],
-          },
-          {
-            student_id: 's2',
-            last_practiced_at: twoDaysAgo,
-            profiles: [{ full_name: 'S2', email: 's2@e.c' }],
-          },
-        ],
+      newestPractice({
+        data: [practised('s1', tenDaysAgo), practised('s2', twoDaysAgo)],
         error: null,
       });
 
@@ -88,7 +96,7 @@ describe('teacher-dashboard-backfill-queries', () => {
 
     it('logs error and returns empty array on repertoire error', async () => {
       mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-      mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'db err' } });
+      newestPractice({ data: null, error: { message: 'db err' } });
       const result = await getAtRiskStudents('t1', new Date());
       expect(result).toEqual([]);
       expect(logger.warn).toHaveBeenCalledWith('[teacher-dashboard-backfill] at-risk error', {
@@ -104,8 +112,9 @@ describe('teacher-dashboard-backfill-queries', () => {
       mockLt.mockResolvedValueOnce({
         data: [
           { scheduled_at: '2026-07-20T12:00:00Z' }, // Monday
-          { scheduled_at: '2026-07-20T14:00:00Z' }, // Monday
-          { scheduled_at: '2026-07-22T10:00:00Z' }, // Wednesday
+          { scheduled_at: '2026-07-20T14:00:00Z', status: 'COMPLETED' }, // Monday
+          { scheduled_at: '2026-07-22T10:00:00Z', status: 'SCHEDULED' }, // Wednesday
+          { scheduled_at: '2026-07-22T12:00:00Z', status: 'CANCELLED' }, // not taught
         ],
         error: null,
       });
@@ -205,7 +214,7 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
   describe('getAtRiskStudents', () => {
     it('logs and returns [] when the repertoire query errors', async () => {
       mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-      mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+      newestPractice({ data: null, error: { message: 'boom' } });
 
       expect(await getAtRiskStudents('t1', NOW)).toEqual([]);
       expect(logger.warn).toHaveBeenCalledWith(
@@ -214,58 +223,36 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
       );
     });
 
-    it('keeps the newest practice date when a student has several rows', async () => {
+    it.each([
+      ['a song', '2026-07-01T00:00:00.000Z', '2026-06-01T00:00:00.000Z', 19],
+      ['a session without a song', '2026-06-01T00:00:00.000Z', '2026-07-03T00:00:00.000Z', 17],
+    ])('counts from the newest practice, here %s', async (_what, song, session, days) => {
       mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-      mockOrder.mockResolvedValueOnce({
-        data: [
-          {
-            student_id: 's1',
-            last_practiced_at: '2026-06-01T00:00:00.000Z',
-            profiles: { full_name: 'Emma', email: 'emma@example.com' },
-          },
-          // Newer row for the same student — must win.
-          {
-            student_id: 's1',
-            last_practiced_at: '2026-07-01T00:00:00.000Z',
-            profiles: { full_name: 'Emma', email: 'emma@example.com' },
-          },
-          // Older row — must be ignored.
-          {
-            student_id: 's1',
-            last_practiced_at: '2026-05-01T00:00:00.000Z',
-            profiles: { full_name: 'Emma', email: 'emma@example.com' },
-          },
-        ],
-        error: null,
-      });
+      newestPractice({ data: [practised('s1', song, session)], error: null });
 
       const [student] = await getAtRiskStudents('t1', NOW);
 
-      expect(student.lastPracticedAt).toBe('2026-07-01T00:00:00.000Z');
-      expect(student.daysSincePractice).toBe(19);
+      expect(student.lastPracticedAt).toBe(song > session ? song : session);
+      expect(student.daysSincePractice).toBe(days);
     });
 
-    it('treats a never-practiced student as maximally overdue and unwraps an array join', async () => {
-      mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-      mockOrder.mockResolvedValueOnce({
-        data: [
-          {
-            student_id: 's1',
-            last_practiced_at: null,
-            profiles: [{ full_name: 'Liam', email: 'liam@example.com' }],
-          },
-          // Second null row for the same student exercises the no-op merge arm.
-          { student_id: 's1', last_practiced_at: null, profiles: null },
-        ],
+    it('treats a never-practiced student as maximally overdue', async () => {
+      mockEq.mockResolvedValueOnce({
+        data: [{ student_id: 's1' }, { student_id: 's2' }],
+        error: null,
+      });
+      newestPractice({
+        data: [practised('s2', '2025-07-01T00:00:00.000Z'), practised('s1', null)],
         error: null,
       });
 
-      const [student] = await getAtRiskStudents('t1', NOW);
+      const students = await getAtRiskStudents('t1', NOW);
 
-      expect(student).toEqual({
+      expect(students.map((s) => s.studentId)).toEqual(['s1', 's2']);
+      expect(students[0]).toEqual({
         studentId: 's1',
-        name: 'Liam',
-        email: 'liam@example.com',
+        name: 'S1',
+        email: 's1@e.c',
         lastPracticedAt: null,
         // `null`, not a 999 sentinel — the sentinel used to reach the UI as the
         // literal text "999d". The row is still surfaced and still sorts worst.
@@ -273,10 +260,10 @@ describe('teacher-dashboard-backfill-queries — branch coverage', () => {
       });
     });
 
-    it('falls back to nulls when the joined profile is missing', async () => {
+    it('keeps a student without a name or an address', async () => {
       mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-      mockOrder.mockResolvedValueOnce({
-        data: [{ student_id: 's1', last_practiced_at: null, profiles: null }],
+      newestPractice({
+        data: [{ ...practised('s1', null), full_name: null, email: null }],
         error: null,
       });
 
@@ -354,9 +341,9 @@ describe('teacher-dashboard-backfill-queries — null-data coalescing', () => {
     expect(await getAtRiskStudents('t1', new Date())).toEqual([]);
   });
 
-  it('getAtRiskStudents handles a null repertoire result', async () => {
+  it('getAtRiskStudents handles a null result', async () => {
     mockEq.mockResolvedValueOnce({ data: [{ student_id: 's1' }], error: null });
-    mockOrder.mockResolvedValueOnce({ data: null, error: null });
+    newestPractice({ data: null, error: null });
 
     expect(await getAtRiskStudents('t1', new Date())).toEqual([]);
   });
