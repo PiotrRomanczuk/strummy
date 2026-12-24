@@ -179,27 +179,28 @@ export const AssignmentSortSchema = z.object({
   direction: z.enum(['asc', 'desc']).default('asc'),
 });
 
-// Assignment status calculation helper
+/** The calendar day in Warsaw, `YYYY-MM-DD`: a due date is a day there, not a moment. */
+const warsawDay = (now: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Warsaw',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+
+/**
+ * The status to show: open homework is overdue from the day after its due date.
+ *
+ * The homework list decides the same in SQL (`assignment_list_items`). Change
+ * both together: lib/testing/rls/homework-overdue-rule.rls.test.ts compares them.
+ */
 export const calculateAssignmentStatus = (
   dueDate: string | null,
-  currentStatus: z.infer<typeof AssignmentStatusEnum>
+  currentStatus: z.infer<typeof AssignmentStatusEnum>,
+  now: Date = new Date()
 ): z.infer<typeof AssignmentStatusEnum> => {
-  // If already completed or cancelled, keep that status
-  if (currentStatus === 'completed' || currentStatus === 'cancelled') {
-    return currentStatus;
-  }
-
-  // If no due date, return current status
-  if (!dueDate) return currentStatus || 'not_started';
-
-  const now = new Date();
-  const due = new Date(dueDate);
-
-  // If overdue
-  if (due < now) {
-    return 'overdue';
-  }
-
+  if (currentStatus === 'completed' || currentStatus === 'cancelled') return currentStatus;
+  if (dueDate && dueDate.slice(0, 10) < warsawDay(now)) return 'overdue';
   return currentStatus || 'not_started';
 };
 

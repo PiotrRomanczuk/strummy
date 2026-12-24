@@ -89,8 +89,12 @@ not leave one history entry per keystroke. Every filter change resets to page 1.
 inactive column sorts ascending, clicking the active one flips `dir`. Progress
 is deliberately **not** sortable — it is a per-row checklist tally with no
 ordering behind it. With no `sort`, rows use the needs-attention default:
-overdue → not started → in progress → completed → cancelled, then by due date
-(undated last).
+overdue → open (not started or in progress) → finished (completed or
+cancelled), in each group by due date (undated last).
+
+**Overdue.** Open homework is overdue from the day **after** its due date, by the
+Warsaw calendar. The list decides it in SQL (`assignment_list_items`), the
+detail page in `calculateAssignmentStatus`; one RLS test holds them together.
 
 **Pagination.** `ASSIGNMENTS_PAGE_SIZE = 50`. The pager hides at one page and
 its ends are `aria-disabled` rather than removed, so the control does not jump.
