@@ -66,14 +66,15 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
     });
   });
 
+  // The database answers with the attempts in the window, this one included.
   describe('checkAuthRateLimit', () => {
     it('should allow first request and return correct remaining', async () => {
-      mockRpc.mockResolvedValue({ data: 0, error: null });
+      mockRpc.mockResolvedValue({ data: 1, error: null });
 
       const result = await checkAuthRateLimit('test@example.com', 'passwordReset');
 
       expect(result.allowed).toBe(true);
-      expect(result.remaining).toBe(4); // 5 - 0 - 1
+      expect(result.remaining).toBe(4); // 5 - 1
       expect(result.retryAfter).toBeUndefined();
       expect(result.resetTime).toBeGreaterThan(Date.now() - 1000);
     });
@@ -104,8 +105,31 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
       );
     });
 
-    it('should block when count reaches max attempts', async () => {
-      mockRpc.mockResolvedValue({ data: 5, error: null });
+    it('records the attempt before it counts, and refuses when it cannot be recorded', async () => {
+      const order: string[] = [];
+      mockInsert.mockImplementationOnce(async () => {
+        await Promise.resolve();
+        order.push('recorded');
+        return { error: null };
+      });
+      mockRpc.mockImplementationOnce(async () => {
+        order.push('counted');
+        return { data: 1, error: null };
+      });
+      await checkAuthRateLimit('test@example.com', 'login');
+      expect(order).toEqual(['recorded', 'counted']);
+
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      mockRpc.mockClear();
+      mockInsert.mockResolvedValueOnce({ error: { message: 'DB error' } });
+      const result = await checkAuthRateLimit('test@example.com', 'login');
+      expect(result).toMatchObject({ allowed: false, remaining: 0, retryAfter: 60 });
+      expect(mockRpc).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    });
+
+    it('should block the attempt after the last allowed one', async () => {
+      mockRpc.mockResolvedValue({ data: 6, error: null });
 
       const result = await checkAuthRateLimit('test@example.com', 'passwordReset');
 
@@ -125,12 +149,12 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
     });
 
     it('should allow when count is below max attempts', async () => {
-      mockRpc.mockResolvedValue({ data: 3, error: null });
+      mockRpc.mockResolvedValue({ data: 4, error: null });
 
       const result = await checkAuthRateLimit('test@example.com', 'passwordReset');
 
       expect(result.allowed).toBe(true);
-      expect(result.remaining).toBe(1); // 5 - 3 - 1
+      expect(result.remaining).toBe(1); // 5 - 4
     });
 
     it('should fail closed on RPC error', async () => {
@@ -156,7 +180,7 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should treat null data as 0 count', async () => {
+    it('should treat null data as this attempt alone', async () => {
       mockRpc.mockResolvedValue({ data: null, error: null });
 
       const result = await checkAuthRateLimit('test@example.com', 'passwordReset');
@@ -192,7 +216,7 @@ describe('Auth Rate Limiter (Supabase-backed)', () => {
     });
 
     it('should block signup after 3 attempts', async () => {
-      mockRpc.mockResolvedValue({ data: 3, error: null });
+      mockRpc.mockResolvedValue({ data: 4, error: null });
 
       const result = await checkAuthRateLimit('test@example.com', 'signup');
 

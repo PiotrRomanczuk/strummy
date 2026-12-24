@@ -24,6 +24,7 @@ import {
   logSignupFailure,
 } from '@/lib/auth/auth-event-logger';
 import { createLogger } from '@/lib/logger';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 
 // No address in any message or context: the auth_events log keeps who tried.
 const log = createLogger('auth');
@@ -36,11 +37,12 @@ const log = createLogger('auth');
  */
 const UNEXPECTED_ERROR = 'An unexpected error occurred';
 
+/** One person's attempts from one place, however the address was typed. */
 async function getClientIdentifier(email: string): Promise<string> {
   const headersList = await headers();
   const forwarded = headersList.get('x-forwarded-for');
   const ip = forwarded?.split(',')[0].trim() || headersList.get('x-real-ip') || 'unknown';
-  return `${email}:${ip}`;
+  return `${normalizeEmail(email)}:${ip}`;
 }
 
 function rateLimitError(operation: string, retryAfter: number) {
@@ -50,6 +52,31 @@ function rateLimitError(operation: string, retryAfter: number) {
     rateLimited: true,
     retryAfter,
   };
+}
+
+/**
+ * What a refused sign-in answers. Only a wrong password counts towards the
+ * account lock: an auth server that is down, or the right password for an
+ * address not confirmed yet, would otherwise lock the person out for 30 minutes.
+ */
+async function signInRefusal(email: string, message: string) {
+  logSigninFailure(email, message);
+
+  if (message === 'Invalid login credentials') {
+    await incrementFailedAttempts(email);
+    return {
+      error:
+        'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
+    };
+  }
+  if (message === 'Email not confirmed') {
+    return {
+      error:
+        'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
+      emailNotConfirmed: true,
+    };
+  }
+  return { error: UNEXPECTED_ERROR };
 }
 
 export async function signIn(email: string, password: string) {
@@ -84,25 +111,7 @@ export async function signIn(email: string, password: string) {
     password,
   });
 
-  if (error) {
-    await incrementFailedAttempts(email);
-    logSigninFailure(email, error.message);
-
-    if (error.message === 'Invalid login credentials') {
-      return {
-        error:
-          'Invalid email or password. If you haven\'t set a password yet, please use "Forgot password?" to create one.',
-      };
-    }
-    if (error.message === 'Email not confirmed') {
-      return {
-        error:
-          'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
-        emailNotConfirmed: true,
-      };
-    }
-    return { error: UNEXPECTED_ERROR };
-  }
+  if (error) return signInRefusal(email, error.message);
 
   if (data.user) {
     await resetFailedAttempts(email);
@@ -186,16 +195,17 @@ export async function signUp(
 }
 
 export async function resendVerificationEmail(email: string) {
+  // Shape first, as in signUp: only a real address is recorded as an attempt.
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'resendEmail');
   if (!rateLimit.allowed) {
     log.warn('Rate limit exceeded', { action: 'resendVerificationEmail' });
     return rateLimitError('resend', rateLimit.retryAfter!);
-  }
-
-  const parsed = ForgotPasswordSchema.safeParse({ email });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
   }
 
   const supabase = await createClient();
@@ -214,6 +224,11 @@ export async function resendVerificationEmail(email: string) {
 }
 
 export async function resetPassword(email: string) {
+  const parsed = ForgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
   const identifier = await getClientIdentifier(email);
   const rateLimit = await checkAuthRateLimit(identifier, 'passwordReset');
 
@@ -223,11 +238,6 @@ export async function resetPassword(email: string) {
       retryAfter: rateLimit.retryAfter,
     });
     return rateLimitError('password reset', rateLimit.retryAfter!);
-  }
-
-  const parsed = ForgotPasswordSchema.safeParse({ email });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
   }
 
   const supabase = await createClient();
