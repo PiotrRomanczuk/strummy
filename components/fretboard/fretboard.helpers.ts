@@ -46,6 +46,16 @@ export interface FretState {
   style: FretboardStyle;
 }
 
+/** What a link that says nothing opens; `stateToSearch` leaves these CAGED and style values out. */
+export const DEFAULT_STATE: FretState = {
+  key: 'A',
+  mode: 'scale',
+  scaleKey: 'pentatonic_minor',
+  chordKey: 'minor',
+  caged: 'none',
+  style: 'engraved',
+};
+
 export interface AnnotatedCell {
   note: NoteName;
   active: boolean;
