@@ -163,6 +163,29 @@ describe('SongDetail shell', () => {
     expect(screen.getByText('F')).toBeInTheDocument();
   });
 
+  it.each([
+    // A small letter is a minor chord, H is B: what the chord map and the diagrams make of it too.
+    ['{G,e,b,C}', ['G G-open', 'Em Em-open', 'Bm Bm-barre', 'C C-open']],
+    ['a7 H7 G/H', ['Am7 Am7-open', 'B7 B7-open', 'G/B G-over-B-open']],
+    ['fis, F#m', ['F#m Fsharpm-barre']],
+    ['Zwrotka: a E Refren: C', ['Am Am-open', 'E E-open', 'C C-open']],
+  ])('names and draws the chords of %p', async (chords, expected) => {
+    const { container } = await renderServerTree(
+      <SongDetail
+        song={{ ...SONG, chords }}
+        stats={STATS}
+        learners={LEARNERS}
+        related={RELATED}
+        sections={[]}
+        canSeeProduction={false}
+      />
+    );
+    const drawn = [...container.querySelectorAll('svg[data-voicing]')].map(
+      (svg) => `${svg.previousElementSibling?.textContent} ${svg.getAttribute('data-voicing')}`
+    );
+    expect(drawn).toEqual(expected);
+  });
+
   it('teacher/admin view: renders Usage + Learners cards and the Production tab', async () => {
     await renderServerTree(
       <SongDetail
