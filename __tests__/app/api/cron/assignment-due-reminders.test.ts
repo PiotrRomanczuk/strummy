@@ -62,7 +62,7 @@ function mockAssignmentsClient(result: { data: unknown; error: unknown }) {
   const lte = jest.fn().mockResolvedValue(result);
   const gte = jest.fn(() => ({ lte }));
   const inFn = jest.fn(() => ({ gte }));
-  const select = jest.fn(() => ({ in: inFn }));
+  const select = jest.fn(() => ({ is: () => ({ in: inFn }) }));
   return { from: jest.fn(() => ({ select })) };
 }
 
