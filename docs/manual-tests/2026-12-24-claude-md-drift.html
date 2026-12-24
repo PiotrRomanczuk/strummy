@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Instrukcje dla agentów zgodne z repozytorium, dwie reguły ładowane na żądanie</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: #222;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-top: 32px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      code {
+        background: #f3f3f1;
+        border-radius: 4px;
+        padding: 1px 5px;
+      }
+      pre {
+        background: #f3f3f1;
+        border-radius: 6px;
+        padding: 10px;
+        overflow-x: auto;
+        font-size: 14px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      li {
+        margin: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Instrukcje dla agentów zgodne z repozytorium, dwie reguły ładowane na żądanie</h1>
+    <p>
+      <strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>:
+      <code>chore/claude-md-drift</code> · OpenProject #4143 · zmiana dotyczy tylko plików z
+      instrukcjami, kod aplikacji bez zmian
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <code>CLAUDE.md</code> opisywał projekt sprzed kilku tygodni. Dwa polecenia były wprost
+        szkodliwe: samo <code>npx playwright test</code> (wszystkie testy na dziesięciu
+        przeglądarkach, a na końcu sprzątanie, które kasuje wiersze według wzorca w bazie z
+        <code>.env.local</code>) oraz <code>npm run seed</code> podane jako sposób na dane w bazie
+        dev (ono czyści lokalną bazę na Macu). Oba zostały zastąpione poprawnymi poleceniami i
+        ostrzeżeniem.
+      </li>
+      <li>
+        Poprawione nieaktualne miejsca, między innymi: trzy bazy na serwerze zamiast dwóch (doszła
+        <code>StrummyTest</code>) i opcjonalna baza lokalna na tych samych portach co produkcja;
+        Core flows i testy RLS na runnerach GitHuba; cztery konta ról zamiast trzech; zakaz pracy na
+        <code>test</code> i <code>dev</code>, nie tylko na <code>main</code>; merge commit zamiast
+        squasha; zadania w OpenProject; co robi <code>proxy.ts</code>; którędy uczeń zapisuje dane;
+        jak aplikacja wybiera bazę; czas sprawdzeń PR-a (10–25 minut, nie 2).
+      </li>
+      <li>
+        Te same zdania poprawione w <code>AGENTS.md</code> i <code>.claude/rules/workflow.md</code>.
+        Do <code>CLAUDE.md</code> trafiły trzy zasady, które były tylko w <code>AGENTS.md</code>:
+        raport testów ręcznych przed commitem, słownik pojęć w <code>CONTEXT.md</code> i
+        <code>npm run db:types</code> po migracji. Claude Code domyślnie nie czyta
+        <code>AGENTS.md</code>, gdy istnieje <code>CLAUDE.md</code>.
+      </li>
+      <li>
+        <code>.claude/rules/code-style.md</code> i <code>structure.md</code> miały w nagłówku klucz
+        <code>globs:</code>, którego Claude Code nie czyta, więc obie ładowały się w każdej sesji.
+        Po zmianie na <code>paths:</code> (z tymi samymi listami katalogów) ładują się dopiero przy
+        pracy z pasującym plikiem.
+      </li>
+      <li>
+        Niezależna recenzja (6 recenzentów i 3 weryfikatorów, model Opus) zgłosiła 63 uwagi; żadna
+        nie została obalona. 47 poprawiono w tym PR, w tym 6 miejsc w treści
+        <code>structure.md</code> oraz po 2 w <code>migrations.md</code> i
+        <code>playwright-testing.md</code>, które mówiły co innego niż poprawiony tekst. 9 dotyczy
+        plików spoza tego zakresu i trafiło do trackera właściciela. 7 zostało bez zmian, z powodem
+        zapisanym w zadaniu.
+      </li>
+      <li>
+        <strong>Celowo bez zmian</strong>: trzy fragmenty o sesjach zdalnych (akapit „Remote
+        sessions” w <code>CLAUDE.md</code>, to samo zdanie w <code>AGENTS.md</code> i akapit w
+        <code>workflow.md</code>). Są nieaktualne, ale przepisuje je otwarty PR #1723; zostawione
+        bajt w bajt, żeby oba PR-y scaliły się bez konfliktu w dowolnej kolejności.
+      </li>
+    </ul>
+
+    <h2>Pomiar</h2>
+    <table>
+      <tr>
+        <th></th>
+        <th>Przed</th>
+        <th>Po</th>
+      </tr>
+      <tr>
+        <td>
+          Instrukcje projektu ładowane na starcie każdej sesji (<code>CLAUDE.md</code> + reguły bez
+          <code>paths</code>)
+        </td>
+        <td>71 406 B</td>
+        <td>50 557 B (−29%)</td>
+      </tr>
+      <tr>
+        <td>w tym <code>CLAUDE.md</code></td>
+        <td>21 822 B, 334 linie</td>
+        <td>24 433 B, 325 linii (dłuższy: doszły brakujące fakty)</td>
+      </tr>
+      <tr>
+        <td>Reguły ładowane dopiero przy pasującym pliku</td>
+        <td>0</td>
+        <td>2 (<code>code-style.md</code> 6 772 B, <code>structure.md</code> 17 359 B)</td>
+      </tr>
+      <tr>
+        <td>
+          Ścieżki i polecenia <code>npm run</code> nazwane w <code>CLAUDE.md</code>,
+          <code>AGENTS.md</code> i <code>workflow.md</code>
+        </td>
+        <td>172 ścieżki, 26 poleceń</td>
+        <td>218 ścieżek, 29 poleceń; wszystkie istnieją w repo</td>
+      </tr>
+    </table>
+
+    <h2>Czy reguły ładują się wtedy, kiedy trzeba</h2>
+    <p>
+      Sonda: nowa sesja <code>claude -p</code> na modelu Haiku w katalogu repo odpowiada, czy w jej
+      instrukcjach jest zdanie występujące tylko w danym pliku. To odpowiedź modelu, nie pomiar
+      bajtów; wynik był taki sam w dwóch seriach.
+    </p>
+    <table>
+      <tr>
+        <th>Sesja</th>
+        <th><code>structure.md</code></th>
+        <th><code>code-style.md</code></th>
+        <th>kontrola (<code>workflow.md</code>)</th>
+      </tr>
+      <tr>
+        <td>Przed zmianą, bez żadnego narzędzia</td>
+        <td>załadowana</td>
+        <td>załadowana</td>
+        <td>załadowana</td>
+      </tr>
+      <tr>
+        <td>Po zmianie, bez żadnego narzędzia</td>
+        <td>nie</td>
+        <td>nie</td>
+        <td>załadowana</td>
+      </tr>
+      <tr>
+        <td>Po zmianie, po odczycie <code>hooks/useIsHydrated.ts</code></td>
+        <td>załadowana</td>
+        <td>załadowana</td>
+        <td>załadowana</td>
+      </tr>
+      <tr>
+        <td>
+          Po zmianie, po odczycie <code>scripts/ci/README.md</code> (katalog tylko z listy
+          <code>structure.md</code>)
+        </td>
+        <td>załadowana</td>
+        <td>nie</td>
+        <td>załadowana</td>
+      </tr>
+    </table>
+
+    <h2>Jak przetestować ręcznie</h2>
+    <ol>
+      <li>
+        W katalogu repo uruchom sondę bez narzędzi:
+        <pre><code>claude -p 'Do not use any tool. For each phrase say whether it appears verbatim in the instructions loaded into your context. Answer with one line: A=YES|NO B=YES|NO C=YES|NO. A: "A rule with no consequence is decoration" B: "Sub-features get sub-directories" C: "Only the owner merges into"' --model haiku --disallowedTools 'Bash Edit Write Read Glob Grep WebFetch WebSearch Agent'</code></pre>
+        Oczekiwane: <code>A=NO B=NO C=YES</code>.
+      </li>
+      <li>
+        Ta sama sonda z poleceniem „First call the Read tool once on the file
+        hooks/useIsHydrated.ts” na początku i bez <code>Read</code> na liście zakazanych narzędzi.
+        Oczekiwane: <code>A=YES B=YES C=YES</code>.
+      </li>
+      <li>
+        Każde polecenie <code>npm run</code> z instrukcji istnieje w <code>package.json</code> (brak
+        wyniku = wszystkie istnieją):
+        <pre><code>grep -oh 'npm run [a-z0-9:_-]*' CLAUDE.md AGENTS.md .claude/rules/workflow.md | awk '{print $3}' | sort -u | while read s; do node -e "process.exit(require('./package.json').scripts['$s']?0:1)" || echo "BRAK: $s"; done</code></pre>
+      </li>
+      <li>
+        Polecenia z sekcji „Commands” w <code>CLAUDE.md</code>, które nie potrzebują bazy:
+        <code>npm run check:gates</code> (kod 0), <code>npm run check:structure</code> (kod 0, około
+        pół minuty), <code>npm run db:types:check</code> na komputerze bez dostępu do bazy dev (kod
+        2 i komunikat „Cannot reach…”, czyli „nie udało się sprawdzić”, a nie „typy nieaktualne”).
+      </li>
+      <li>
+        Zgodność z PR #1723, dopóki jest otwarty:
+        <pre><code>git fetch origin pull/1723/head && git merge-tree --write-tree HEAD FETCH_HEAD</code></pre>
+        Oczekiwane: kod 0 i jedna linia z identyfikatorem drzewa, bez listy konfliktów.
+      </li>
+      <li>
+        Przeczytaj <code>CLAUDE.md</code> od początku do końca i porównaj trzy dowolne twierdzenia z
+        kodem, np. kolejność widoków w <code>app/dashboard/page.tsx</code>, listę ścieżek w zadaniu
+        <code>detect</code> w <code>.github/workflows/e2e.yml</code>, wynik
+        <code>ls scripts/ci</code>.
+      </li>
+    </ol>
+
+    <h2>Czego tu nie sprawdzono</h2>
+    <ul>
+      <li>
+        Ustawień projektu w Vercel (czy sprawdzenie „DB ready for production” jest wymagane): nie da
+        się ich odczytać z repo, zdanie w <code>CLAUDE.md</code> zostaje warunkowe.
+      </li>
+      <li>Zawartości <code>.env.local</code>: plik nie był otwierany.</li>
+      <li>Zachowania sesji w chmurze (Claude Code w przeglądarce): to zakres PR #1723.</li>
+      <li>
+        Treści reguł <code>backend.md</code> i <code>branch-safety.md</code> oraz dokumentów w
+        <code>docs/</code>: recenzja znalazła w nich nieaktualne zdania, które są poza tym PR.
+      </li>
+      <li>Przeglądarka nie była używana, więc raport nie ma zrzutów ekranu.</li>
+    </ul>
+
+    <h2>Bramki automatyczne</h2>
+    <ul>
+      <li>
+        <code>npm run lint</code>: 0 błędów, 657 ostrzeżeń (bez zmian względem <code>dev</code>);
+        <code>npm run typecheck</code>: OK
+      </li>
+      <li>
+        <code>npm run check:gates</code>: OK; <code>npm run check:structure</code>: kod 0. Lokalnie
+        zgłasza 55 ostrzeżeń sprawdzenia <code>C11</code>, które działa tylko tam, gdzie istnieje
+        nieśledzony plik <code>.env.example</code>; CI ich nie widzi.
+      </li>
+      <li>
+        <code>TZ=UTC npm test</code>: 959 zestawów, 11 908 testów zielonych. W strefie czasowej
+        innej niż w CI dwa testy formatowania dat nie przechodzą niezależnie od tej zmiany
+        (zgłoszone w trackerze).
+      </li>
+      <li><code>prettier --check</code> na siedmiu zmienionych plikach instrukcji: OK</li>
+    </ul>
+  </body>
+</html>

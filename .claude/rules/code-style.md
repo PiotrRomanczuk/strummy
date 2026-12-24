@@ -1,6 +1,11 @@
 ---
 description: Code conventions — component organization, naming, size limits, UI components, forms, styling
-globs: ['components/**', 'lib/**', 'app/**', 'hooks/**', 'schemas/**']
+paths:
+  - 'components/**/*'
+  - 'lib/**/*'
+  - 'app/**/*'
+  - 'hooks/**/*'
+  - 'schemas/**/*'
 ---
 
 ## Component Organization

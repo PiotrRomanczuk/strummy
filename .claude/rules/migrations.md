@@ -54,12 +54,14 @@ index|constraint|sequence` the same file does not recreate. Drop-then-
    `db-parity` on a PR compares the branch database (dev; StrummyTest for a
    PR into `main`) with **production + every migration the branch has and
    `main` does not** — the PR's own and those merged to `dev`/`test` waiting
-   for a release — rebuilt in a scratch database. Other open PRs may see it
-   red until yours merges — dev is then ahead by a file their branch does
-   not have. After a push to `main`, `deploy-db.yml` checks strictly that
+   for a release — rebuilt in a scratch database. It also allows for the
+   migrations of other open PRs that are already on dev (#1100), so it turns
+   red only for a change that no open PR explains, such as one left behind by
+   a closed PR. After a push to `main`, `deploy-db.yml` checks strictly that
    production == `main`'s migrations (2026-10-21 #943/#944, 2026-11-15).
 
 **Enforced:** `migrate-db.sh` (immutability, destructive gate, ≤10 pending per
 run), `deploy-db.yml` (order + approval + replay check per branch), Vercel
-Deployment Check (no alias before the DB is ready), `db-parity` /
-`migrations-replay` / `types-drift` in `e2e.yml` (against the branch database).
+Deployment Check (no alias before the DB is ready), and in `e2e.yml`:
+`db-parity` (against the branch database), `migrations-replay` and
+`types-drift` (throwaway stacks built from the branch's migrations).

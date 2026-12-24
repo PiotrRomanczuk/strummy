@@ -1,6 +1,13 @@
 ---
 description: Structural rules — module layout, naming, layers, dead code, and the enforcement each rule ships with
-globs: ['lib/**', 'components/**', 'app/**', 'hooks/**', 'schemas/**', 'types/**', 'scripts/**']
+paths:
+  - 'lib/**/*'
+  - 'components/**/*'
+  - 'app/**/*'
+  - 'hooks/**/*'
+  - 'schemas/**/*'
+  - 'types/**/*'
+  - 'scripts/**/*'
 ---
 
 ## Why this file exists
@@ -16,7 +23,7 @@ The meta-rule, learned the hard way from this codebase's own docs:
 > limit "Enforced" while 53 files exceeded it. Both were followed by agents and
 > widened the drift. If you add a rule here, add its check — or don't add it.
 
-Run the checks: `npm run check:structure` (2s, read-only).
+Run the checks: `npm run check:structure` (about half a minute, read-only).
 
 ---
 
@@ -68,8 +75,9 @@ one was live and one was dead, and nothing at the import site said which you
 were getting.
 
 **Do:** if two things genuinely need the same name, they belong to different
-domains — scope them (`components/songs/primitives.tsx` beside
-`components/lessons/primitives.tsx` is fine). Shared infrastructure gets one.
+domains — scope them (`Card` in `components/songs/SongPrimitives.tsx` beside
+`Card` in `components/lessons/LessonPrimitives.tsx` is fine). Shared
+infrastructure gets one.
 
 **Never:** duplicate a name in `lib/`. That is the coin-flip case.
 
@@ -90,9 +98,9 @@ stale reference breaking a whole feature at runtime. At least seven production
 bugs traced to it, including a completely broken invite flow.
 
 **Do:** one generated file, one generator, one CI gate. `database.types.ts` at
-the repo root is the only definition; the three `types/*` modules are deliberate
-15-line re-exports so existing `@/types/...` imports keep resolving — **do not
-add an independent definition to any of them.** `npm run db:types` regenerates
+the repo root is the only definition; `types/database.types.ts` is a deliberate
+short re-export so existing `@/types/...` imports keep resolving — **do not
+add an independent definition to it.** `npm run db:types` regenerates
 from the live dev schema; `npm run db:types:check` fails when the committed file
 is stale.
 
@@ -100,12 +108,13 @@ is stale.
 
 **Enforced:** the `types-drift` job in `e2e.yml` — deliberately **ungated**, so
 it runs on every PR rather than waiting for someone to remember a label. It
-lives there rather than `ci.yml` because it needs the dev database and
-`ubuntu-latest` cannot reach the LAN.
+generates the types from this branch's own migrations in a throwaway stack on
+`ubuntu-latest`, so another pull request's migration on the shared dev database
+cannot turn it red.
 
 ---
 
-## S5 — Deprecated means deleted or mounted, never maintained
+## S5 — Deprecated means mounted or up for review, never maintained
 
 `components/auth/AuthProvider.tsx` is marked deprecated in
 `components/auth/index.ts`, its export is commented out, nothing mounts it, and
@@ -113,9 +122,12 @@ its `useAuth` has no consumers — **and it received a TIER 0 auth fix on
 2026-07-30**. Effort went into code that does not run.
 
 **Do:** when you find yourself fixing something unmounted, stop and decide. If
-it is worth fixing, mount it. If not, delete it — git remembers.
+it is worth fixing, mount it. If not, leave it and write a review task (what it
+does, what is missing, connect or remove): it may be a finished backend that
+was never wired to the UI, and removal is the owner's decision (`backend.md`,
+"Unused code").
 
-**Never:** deprecate with a comment. A deprecation note without a removal commit
+**Never:** deprecate with a comment. A deprecation note without a review task
 is a promise nobody scheduled.
 
 **Enforced:** `C5` — modules with no importer that were edited in the last 60
@@ -132,7 +144,7 @@ version-numbered directory with no completion criterion is permanent by default.
 
 **Do:** either finish the cutover and delete the predecessor, or rename the
 directory for what it actually is (`mobile/`, `editorial/`). If a cutover is
-genuinely in flight, the planner vault owns the task — the tree should not.
+genuinely in flight, the owner's tracker owns the task — the tree should not.
 
 **Never:** ship `v2`, `new`, `old` or `legacy` as a lasting path segment.
 
