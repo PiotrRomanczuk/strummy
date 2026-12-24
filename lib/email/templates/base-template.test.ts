@@ -35,8 +35,6 @@ describe('base-template (v2 editorial letterpress)', () => {
         preheader: 'This is a test email',
         bodyContent: '<p>Hello World</p>',
         footerNote: 'Keep practicing!',
-        recipientEmail: 'test@example.com',
-        notificationType: 'lesson_reminder_24h',
         ctaButton: {
           text: 'View Lesson',
           url: 'https://example.com/lessons/123',
@@ -67,12 +65,10 @@ describe('base-template (v2 editorial letterpress)', () => {
       expect(html).not.toContain('View Lesson');
     });
 
-    it('should include unsubscribe link', () => {
+    it('should link to the notification settings', () => {
       const html = generateBaseEmailHtml({
         subject: 'Test',
         bodyContent: '<p>Test</p>',
-        recipientEmail: 'user@example.com',
-        notificationType: 'lesson_reminder_24h',
       });
 
       expect(html).toContain('Notification Settings');

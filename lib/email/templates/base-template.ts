@@ -2,7 +2,7 @@
  * Base Email Template (v2 — "editorial letterpress")
  *
  * Reusable HTML email template with consistent styling, mobile-responsive design,
- * dark mode support, and unsubscribe footer.
+ * dark mode support, and a footer with room for the unsubscribe line.
  *
  * Design tokens (from the Strummy Email Redesign v2 review, claude.ai/design):
  * - Body copy: Georgia/Times serif (survives email clients that strip web fonts)
@@ -16,10 +16,9 @@
  * ./email-template-blocks and are re-exported here for existing imports.
  */
 
-import { generateUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
-import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { SERIF, TONES, type EmailTone, createCtaButton } from './email-template-blocks';
+import { escapeHtml } from './guardian-notice';
 import { emailChrome } from './i18n';
 
 export * from './email-template-blocks';
@@ -30,9 +29,6 @@ export interface BaseEmailTemplateOptions {
   preheader?: string;
   bodyContent: string;
   footerNote?: string;
-  recipientEmail?: string;
-  recipientUserId?: string;
-  notificationType?: string;
   tone?: EmailTone;
   /** Recipient's preferred language for the chrome (tagline, footer). Defaults to English. */
   locale?: AppLocale;
@@ -62,26 +58,19 @@ export function getConfiguredBaseUrl(): string | null {
   return baseUrl ? baseUrl.replace(/\/+$/, '') : null;
 }
 
+/** Where the unsubscribe line goes. A mail that is no notification keeps the comment. */
+const UNSUBSCRIBE_SLOT = '<!-- unsubscribe -->';
+
 /**
- * Generate a signed unsubscribe link using HMAC token (prevents IDOR).
- * Falls back to the settings page if token generation fails or params are missing.
+ * Puts the unsubscribe line into the footer of a rendered mail. Done once, on the
+ * finished HTML of a notification, so that no template has to remember it.
  */
-function getUnsubscribeLink(recipientUserId?: string, notificationType?: string): string {
-  const baseUrl = getBaseUrl();
-
-  if (recipientUserId && notificationType) {
-    try {
-      const token = generateUnsubscribeToken(recipientUserId, notificationType);
-      return `${baseUrl}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`;
-    } catch (err) {
-      logger.warn('[base-template] Could not generate signed unsubscribe token', {
-        error: String(err),
-      });
-    }
-  }
-
-  // Fallback to settings page
-  return `${baseUrl}/dashboard/settings`;
+export function withUnsubscribeLine(html: string, url: string, locale: AppLocale): string {
+  return html.replace(
+    UNSUBSCRIBE_SLOT,
+    () =>
+      `<p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};"><a href="${escapeHtml(url)}" class="text-muted" style="color: #85806f; text-decoration: underline;">${emailChrome[locale].unsubscribe}</a></p>`
+  );
 }
 
 function renderDarkModeStyles(btnDark: string): string {
@@ -132,7 +121,6 @@ function renderHeader(locale: AppLocale): string {
 
 function renderFooter(
   baseUrl: string,
-  unsubscribeLink: string,
   footerNote: string | undefined,
   year: number,
   locale: AppLocale
@@ -148,9 +136,10 @@ function renderFooter(
     <p style="margin: 0 0 14px 0; font-size: 12px; font-family: ${SERIF}; letter-spacing: 0.14em; text-transform: uppercase;">
     <a href="${baseUrl}/dashboard" class="footer-link" style="color: #8a5f24; text-decoration: none;">${chrome.viewDashboard}</a>
     <span class="text-muted" style="color: #c5c0b6; letter-spacing: 0; margin: 0 10px;">&middot;</span>
-    <a href="${unsubscribeLink}" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
+    <a href="${baseUrl}/dashboard/settings" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
     </p>
     <p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">${chrome.receivingBecause}</p>
+    ${UNSUBSCRIBE_SLOT}
     <p class="text-muted" style="margin: 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">&copy; ${year} Strummy &middot; ${chrome.allRightsReserved}</p>
     </td></tr>
   `;
@@ -165,15 +154,12 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     preheader,
     bodyContent,
     footerNote,
-    recipientUserId,
-    notificationType,
     tone = 'default',
     locale = DEFAULT_LOCALE,
     ctaButton,
   } = options;
 
   const baseUrl = getBaseUrl();
-  const unsubscribeLink = getUnsubscribeLink(recipientUserId, notificationType);
   const currentYear = new Date().getFullYear();
   const t = TONES[tone];
 
@@ -212,7 +198,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     ${ctaButton ? createCtaButton(ctaButton.text, ctaButton.url, tone) : ''}
     </td></tr>
     <!-- Footer -->
-    ${renderFooter(baseUrl, unsubscribeLink, footerNote, currentYear, locale)}
+    ${renderFooter(baseUrl, footerNote, currentYear, locale)}
     </table>
     </td></tr></table>
     </body>

@@ -20,6 +20,7 @@ import {
   logNotificationSkipped,
   logError,
 } from '@/lib/notifications/notification-logger';
+import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';
 import {
   generateInAppContent,
@@ -329,6 +330,7 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
           to: deliverableEmail,
           subject,
           html: htmlContent,
+          headers: unsubscribeHeaders(recipientUserId, type, locale),
         });
 
         // Update log entry to sent

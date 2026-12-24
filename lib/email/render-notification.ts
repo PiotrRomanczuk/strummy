@@ -7,6 +7,7 @@
 
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
+import { unsubscribeUrl } from '@/lib/notifications/unsubscribe-link';
 import { generateLessonReminderHtml } from './templates/lesson-reminder';
 import { generateLessonRecapHtml, type LessonEmailData } from './templates/lesson-recap';
 import { generateLessonCancellationHtml } from './templates/lesson-cancellation';
@@ -25,11 +26,17 @@ import { generateWeeklyProgressDigestHtml } from './templates/weekly-progress-di
 import { generateCalendarConflictAlertHtml } from './templates/calendar-conflict-alert';
 import { generateWebhookExpirationNoticeHtml } from './templates/webhook-expiration-notice';
 import { generateAdminErrorAlertHtml } from './templates/admin-error-alert';
-import { generateBaseEmailHtml, createGreeting, createParagraph } from './templates/base-template';
+import {
+  generateBaseEmailHtml,
+  createGreeting,
+  createParagraph,
+  withUnsubscribeLine,
+} from './templates/base-template';
 
 type TemplateData = Record<string, unknown>;
 // profiles.email is nullable in the schema; this is display-only here.
-type Recipient = { full_name: string | null; email: string | null };
+/** `id` (profiles.id) is whose mails the footer link switches off; a sample mail has none. */
+type Recipient = { id?: string; full_name: string | null; email: string | null };
 
 function renderLessonTemplate(
   type: string,
@@ -234,14 +241,7 @@ function renderSystemTemplate(type: string, d: TemplateData, name: string): stri
 }
 
 /** Safety-net fallback for any future notification types without a dedicated template. */
-function renderGenericNotification(
-  type: NotificationType,
-  data: TemplateData,
-  recipientName: string,
-  // Nullable: profiles.email is nullable and this is only used for the
-  // "sent to" footer, which generateBaseEmailHtml already treats as optional.
-  recipientEmail: string | null
-): string {
+function renderGenericNotification(data: TemplateData, recipientName: string): string {
   const subject = 'Notification from Strummy';
 
   const detailPairs = Object.entries(data)
@@ -257,12 +257,7 @@ function renderGenericNotification(
       : '',
   ].join('');
 
-  return generateBaseEmailHtml({
-    subject,
-    bodyContent,
-    recipientEmail: recipientEmail ?? undefined,
-    notificationType: type,
-  });
+  return generateBaseEmailHtml({ subject, bodyContent });
 }
 
 /**
@@ -277,11 +272,13 @@ export function renderNotificationHtml(
 ): string {
   const name = recipient.full_name || 'there';
 
-  return (
+  const html =
     renderLessonTemplate(type, templateData, name, locale) ||
     renderStudentTemplate(type, templateData, name, locale) ||
     renderTeacherTemplate(type, templateData, name, locale) ||
     renderSystemTemplate(type, templateData, name) ||
-    renderGenericNotification(type, templateData, name, recipient.email)
-  );
+    renderGenericNotification(templateData, name);
+
+  const url = recipient.id ? unsubscribeUrl(recipient.id, type, locale) : null;
+  return url ? withUnsubscribeLine(html, url, locale) : html;
 }

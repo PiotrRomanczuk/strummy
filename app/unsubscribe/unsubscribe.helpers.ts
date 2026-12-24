@@ -16,7 +16,7 @@ export type ErrorMessageKey = (typeof KNOWN_ERROR_CODES)[number] | 'generic';
 /** The redirect codes from the API route are lowercase snake case; anything else is not echoed. */
 const SAFE_CODE = /^[a-z_]{1,40}$/;
 
-function firstValue(value: string | string[] | undefined): string | undefined {
+export function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 

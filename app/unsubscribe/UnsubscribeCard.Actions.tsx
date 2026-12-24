@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { PickMark } from '@/components/shared/BrandMark';
 import { Button } from '@/components/ui/button';
@@ -13,12 +13,13 @@ const SIGN_IN_HREF = `/sign-in?redirect=${SETTINGS_PATH}`;
  */
 export function UnsubscribeConfirm({ token, isSignedIn }: { token: string; isSignedIn: boolean }) {
   const t = useTranslations('Unsubscribe');
+  const lang = useLocale();
 
   return (
     <div className="mt-6 flex flex-col gap-2">
       <form
         method="post"
-        action={`/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`}
+        action={`/api/notifications/unsubscribe?token=${encodeURIComponent(token)}&lang=${lang}`}
       >
         <Button type="submit" size="lg" className="w-full">
           {t('confirmCta')}

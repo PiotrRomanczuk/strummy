@@ -14,6 +14,8 @@ import { sendNotification } from './notification-service';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import { isSmtpConfigured } from '@/lib/email/smtp-client';
 import transporter from '@/lib/email/smtp-client';
+import { renderNotificationHtml } from '@/lib/email/render-notification';
+import { verifyUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
 import {
   getRetryableNotifications,
   moveToDeadLetter,
@@ -153,6 +155,27 @@ describe('retryFailedNotifications', () => {
 
     expect(transporter.sendMail).toHaveBeenCalledTimes(1);
     expect(result.retried).toBe(1);
+  });
+
+  it('a retried mail can be unsubscribed from like the first one', async () => {
+    process.env.UNSUBSCRIBE_TOKEN_SECRET = 'retry-test-secret';
+    (getRetryableNotifications as jest.Mock).mockResolvedValue([failedMail({})]);
+
+    await retryFailedNotifications();
+
+    expect(renderNotificationHtml).toHaveBeenCalledWith(
+      'lesson_cancelled',
+      {},
+      expect.objectContaining({ id: 'recipient-1' }),
+      'en'
+    );
+    const { headers } = (transporter.sendMail as jest.Mock).mock.calls[0][0];
+    expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    const url = new URL(headers['List-Unsubscribe'].replace(/^<|>$/g, ''));
+    expect(verifyUnsubscribeToken(url.searchParams.get('token') ?? '')).toEqual({
+      userId: 'recipient-1',
+      type: 'lesson_cancelled',
+    });
   });
 
   it('still retries an ordinary non-student mail while student e-mails are disabled', async () => {

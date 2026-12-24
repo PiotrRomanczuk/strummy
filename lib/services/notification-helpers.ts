@@ -120,7 +120,7 @@ export function getNotificationSubject(
 export async function getNotificationHtml(
   type: NotificationType,
   templateData: Record<string, unknown>,
-  recipient: { full_name: string | null; email: string },
+  recipient: { id: string; full_name: string | null; email: string },
   locale: AppLocale = DEFAULT_LOCALE
 ): Promise<string> {
   const { renderNotificationHtml } = await import('@/lib/email/render-notification');
