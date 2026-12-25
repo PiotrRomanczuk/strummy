@@ -37,6 +37,7 @@ export type NotificationType =
   | 'payment_reminder'
   | 'payment_received'
   | 'credits_low'
+  | 'package_expiring'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -81,6 +82,7 @@ export const NOTIFICATION_CATEGORIES = {
     'payment_reminder',
     'payment_received',
     'credits_low',
+    'package_expiring',
   ] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
@@ -487,6 +489,12 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
   credits_low: {
     label: 'Lessons Running Out',
     description: 'When the paid package has one lesson left or none',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  package_expiring: {
+    label: 'Package Expiring',
+    description: 'Two weeks and three days before a package with unused lessons expires',
     defaultEnabled: true,
     category: 'lifecycle',
   },
