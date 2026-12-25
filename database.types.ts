@@ -3010,6 +3010,7 @@ export type Database = {
       }
       lessons: {
         Row: {
+          absence_billable: boolean
           calcom_booking_id: string | null
           created_at: string
           deleted_at: string | null
@@ -3030,6 +3031,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -3050,6 +3052,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -7275,6 +7278,13 @@ export type Database = {
         Returns: boolean
       }
       jsonb_diff: { Args: { left_val: Json; right_val: Json }; Returns: Json }
+      lesson_billing_status: {
+        Args: {
+          p_absence_billable: boolean
+          p_status: Database["public"]["Enums"]["lesson_status"]
+        }
+        Returns: Database["public"]["Enums"]["lesson_status"]
+      }
       lesson_counts_toward_balance: {
         Args: {
           p_billing_start_on: string

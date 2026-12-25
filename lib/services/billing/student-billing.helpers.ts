@@ -41,6 +41,8 @@ export type LedgerEntry = {
   createdAt: string;
   /** The lesson's start for `lesson` entries. */
   lessonAt: string | null;
+  /** The lesson did not take place and the teacher counted it anyway. */
+  isAbsence?: boolean;
   /** The package's name for `purchase` entries. */
   purchaseDescription: string | null;
   note: string | null;
@@ -72,7 +74,7 @@ type LedgerRow = {
   note: string | null;
   // PostgREST returns a many-to-one embed as an object; the generated client
   // types it as an array. Accept both.
-  lesson: OneOf<{ scheduled_at: string }>;
+  lesson: OneOf<{ scheduled_at: string; status?: string }>;
   purchase: OneOf<{ description: string }>;
 };
 
@@ -104,6 +106,7 @@ export const toLedgerEntry = (row: LedgerRow): LedgerEntry => ({
   reason: row.reason as LedgerReason,
   createdAt: row.created_at,
   lessonAt: one(row.lesson)?.scheduled_at ?? null,
+  isAbsence: one(row.lesson)?.status === 'CANCELLED',
   purchaseDescription: one(row.purchase)?.description ?? null,
   note: row.note,
 });
