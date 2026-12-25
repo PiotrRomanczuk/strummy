@@ -100,6 +100,20 @@ export const LESSON_MILESTONES: Record<SkillLevel, number[]> = {
 export const isMilestoneLesson = (level: SkillLevel, lessonNumber: number | null): boolean =>
   lessonNumber !== null && LESSON_MILESTONES[level].includes(lessonNumber);
 
+/**
+ * A milestone lesson is part of the roadmap even when no skill is mapped to it,
+ * so it is added in its place. A level without numbered lessons has no roadmap.
+ */
+export const withMilestoneLessons = (level: SkillLevel, lessons: LessonGroup[]): LessonGroup[] => {
+  if (!lessons.some((l) => l.lessonNumber !== null)) return lessons;
+  const missing = LESSON_MILESTONES[level]
+    .filter((number) => !lessons.some((l) => l.lessonNumber === number))
+    .map((lessonNumber) => ({ lessonNumber, skills: [] }));
+  return [...lessons, ...missing].sort(
+    (a, b) => (a.lessonNumber ?? Infinity) - (b.lessonNumber ?? Infinity)
+  );
+};
+
 export type LessonProgress = { masteredCount: number; total: number; pct: number };
 
 // Text label counts `mastered` only, matching the level-tab label

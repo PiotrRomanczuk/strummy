@@ -1508,6 +1508,7 @@
     "skillStatusMastered": "Mastered",
     "skillsLessonLabel": "Lesson {number}",
     "skillsLessonMilestone": "Milestone",
+    "skillsLessonEmpty": "No skills in this lesson yet.",
     "skillsLessonUngrouped": "Additional skills",
     "detailRepertoireEyebrow": "Repertoire",
     "repertoireStudentPicked": "Student picked",
