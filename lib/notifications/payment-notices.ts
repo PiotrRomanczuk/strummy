@@ -48,25 +48,27 @@ async function readTransferDetails(admin: AdminClient, sales: Sale[]) {
   return new Map(data.map((row) => [row.teacher_id, row.transfer_instructions]));
 }
 
-/** When the first lesson is, by sale: a new student reads it in the same mail as the price. */
+/**
+ * When the first lesson is, by sale: a new student reads it in the same mail as
+ * the price. Nothing when it was already held: the next lesson is not that one.
+ */
 async function readFirstLessons(admin: AdminClient, sales: Sale[], now: Date) {
   const starts = new Map<string, string>();
   const first = sales.filter((sale) => sale.kind === FIRST_LESSON && sale.status === 'pending');
   if (first.length === 0) return starts;
   const { data, error } = await admin
     .from('lessons')
-    .select('teacher_id, student_id, scheduled_at')
+    .select('teacher_id, student_id, scheduled_at, status')
     .in('student_id', [...new Set(first.map((sale) => sale.student_id))])
-    .eq('status', 'SCHEDULED')
+    .or(`status.eq.COMPLETED,and(status.eq.SCHEDULED,scheduled_at.gte.${now.toISOString()})`)
     .is('deleted_at', null)
-    .gte('scheduled_at', now.toISOString())
     .order('scheduled_at');
   if (error) throw new Error(`first lessons could not be read: ${error.message}`);
   for (const sale of first) {
     const lesson = data.find(
       (row) => row.teacher_id === sale.teacher_id && row.student_id === sale.student_id
     );
-    if (lesson) starts.set(sale.id, lesson.scheduled_at);
+    if (lesson?.status === 'SCHEDULED') starts.set(sale.id, lesson.scheduled_at);
   }
   return starts;
 }
