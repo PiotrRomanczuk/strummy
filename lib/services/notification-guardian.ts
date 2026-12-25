@@ -25,6 +25,7 @@ export const PARENT_COPY_TYPES: ReadonlySet<NotificationType> = new Set<Notifica
   'lesson_cancelled',
   'lesson_rescheduled',
   'credits_low',
+  'package_expiring',
 ]);
 
 type Send = (params: SendNotificationParams) => Promise<NotificationResult>;
@@ -127,9 +128,11 @@ export function guardianInAppContent(
       : `Recap from ${child}'s lesson`,
     lesson_cancelled: `${child}'s lesson on ${data.lessonDate || 'the scheduled date'} has been cancelled`,
     credits_low: `${child}: paid lessons left: ${data.lessonsLeft ?? 0}`,
+    package_expiring: `${child}: ${content.body}`,
     lesson_rescheduled: `${child}'s lesson has been moved to ${data.newDate || 'a new time'}`,
   };
-  // A parent has no lesson pages; everything about the child is on the family dashboard.
-  const actionUrl = type === 'credits_low' ? content.actionUrl : '/dashboard';
+  // A parent has no lesson pages; everything else about the child is on the family dashboard.
+  const isBilling = type === 'credits_low' || type === 'package_expiring';
+  const actionUrl = isBilling ? content.actionUrl : '/dashboard';
   return { ...content, body: bodies[type] ?? content.body, actionUrl };
 }
