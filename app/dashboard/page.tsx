@@ -103,7 +103,7 @@ async function TeacherView({
     getStudioRoster(profileId, now),
     getWeekComparison(profileId, now),
     getLibraryQuickAssign(profileId),
-    getStudentsToInvite(profileId, now),
+    getStudentsToInvite(profileId),
     getUnclaimedStudents(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
   ]);

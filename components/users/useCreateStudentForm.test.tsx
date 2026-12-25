@@ -90,7 +90,6 @@ describe('useCreateStudentForm', () => {
       expect(result.current.errors.studentEmail).toMatch(/^Ten adres ma już profil w Strummy\./)
     );
     expect(result.current.error).toBe('Popraw zaznaczone pola.');
-    expect(result.current.inviteFailedFor).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
 
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'abc' }) });

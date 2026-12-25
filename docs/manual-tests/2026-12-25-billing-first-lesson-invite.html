@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Zaproszenie do Strummy po wpłacie za pierwszą lekcję</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Zaproszenie do Strummy po wpłacie za pierwszą lekcję (OpenProject #2708)</h1>
+<p>2026-12-25 · gałąź <code>feature/billing-first-lesson-invite</code></p>
+<h2>Co się zmienia</h2><p>Zapisana wpłata za pierwszą lekcję (ręcznie albo z inFaktu) wysyła uczniowi zaproszenie do Strummy, raz. Dodanie ucznia z adresem e-mail już nie wysyła zaproszenia; formularz mówi, kiedy ono wyjdzie. Karta „Nie odebrali jeszcze konta” pokazuje na górze uczniów, którzy zapłacili, a zaproszenia nie mają.</p>
+<h2>Kroki do sprawdzenia ręcznie</h2><table><tr><th>Krok</th><th>Oczekiwane</th></tr>
+<tr><td>Dodaj ucznia z adresem e-mail</td><td>Pod polem jest tekst „Zaproszenie wyślemy po wpłacie za pierwszą lekcję…”, mail nie wychodzi</td></tr>
+<tr><td>Sprzedaj mu pierwszą lekcję i zapisz wpłatę</td><td>Na adres ucznia przychodzi jedno zaproszenie</td></tr>
+<tr><td>Cofnij wpłatę i zapisz ją jeszcze raz</td><td>Drugie zaproszenie nie przychodzi</td></tr>
+<tr><td>Dodaj ucznia i kliknij „Zaproś” na jego stronie</td><td>Zaproszenie wychodzi od razu, jak dotąd</td></tr>
+<tr><td>Sprzedaj pakiet uczniowi bez konta i zapisz wpłatę</td><td>Na pulpicie uczeń jest pierwszy na karcie: „Zapłacone, bez zaproszenia — zaproś do Strummy”</td></tr>
+</table>
+<h2>Co sprawdziły testy automatyczne</h2><p>Testy na prawdziwej bazie i serwerze logowania: jedno zaproszenie mimo dwóch zgłoszeń tej samej wpłaty, żadnego dla pakietu, dziecka, ucznia bez adresu albo z kontem, wpłata zapisana także przy awarii poczty, karta nauczyciela bez cudzych uczniów. Testy formularza i trasy dodawania ucznia. Przepływ F02 zmieniony: zaproszenie wysyła przycisk na stronie ucznia.</p>
+<h2>Czego nie sprawdzono</h2><p>Mail w prawdziwej skrzynce.</p>
+</html>

@@ -8,8 +8,8 @@
  * teacher's lessons and homework went to the profile nobody signs in to.
  * Such a student is given to the second teacher by an admin instead.
  *
- * Real route handler, real sessions; every write is read back. The one mail an
- * accepted request sends is replaced by a fake.
+ * Real route handler, real sessions; every write is read back. No request
+ * may send a mail; the send is watched.
  *
  * @see app/api/users/route.ts
  * @see app/api/users/create-user-guards.ts
@@ -48,7 +48,7 @@ describeIfRls('POST /api/users — an invite address somebody already has', () =
   const fullName = `RLS taken address ${token}`;
 
   const addStudent = async (inviteEmail: string) =>
-    readResponse<{ id?: string; error?: string; inviteSent?: boolean }>(
+    readResponse<{ id?: string; error?: string }>(
       await POST(
         apiRequest('/api/users', {
           body: { email: '', full_name: fullName, isStudent: true, inviteEmail },
@@ -120,13 +120,13 @@ describeIfRls('POST /api/users — an invite address somebody already has', () =
     expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
-  it('the same form sent twice at once adds one student and sends one invite', async () => {
+  it('the same form sent twice at once adds one student', async () => {
     const free = address('free');
     const answers = await Promise.all([addStudent(free), addStudent(free)]);
     expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
     const added = answers.find((answer) => answer.status === 201);
-    expect(added?.json.inviteSent).toBe(true);
     expect(await createdRows()).toEqual([{ id: added?.json.id, invite_email: free }]);
-    expect(inviteUserByEmail.mock.calls.map(([to]) => to)).toEqual([free]);
+    // The invitation waits for the first payment.
+    expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 });

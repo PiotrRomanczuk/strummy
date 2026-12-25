@@ -12,7 +12,6 @@ import { apiErrorResponse } from '@/lib/api/error-response';
 import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
-import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { Constants, type Database } from '@/types/database.types';
 import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
@@ -343,22 +342,9 @@ async function createUser(
 
       logShadowUserCreated(finalEmail, user.id, newId);
 
-      // A student added with an e-mail is invited right away — the separate
-      // Invite button stays for re-sends. Best-effort: the profile exists
-      // either way and the response says whether the mail went out.
-      let inviteSent = false;
-      if (inviteEmailValue) {
-        try {
-          await sendUserInvite(newId);
-          inviteSent = true;
-        } catch (inviteError) {
-          logger.warn('Shadow profile created but the invite could not be sent', {
-            profileId: newId,
-            error: inviteError instanceof Error ? inviteError.message : String(inviteError),
-          });
-        }
-      }
-      return Response.json({ ...profileData, inviteSent }, { status: 201 });
+      // No invitation here: it goes out when the first lesson is paid (owner decision
+      // 2026-12-06), or when the teacher sends it from the student's profile.
+      return Response.json(profileData, { status: 201 });
     }
 
     // Real User Creation - create in auth.users (trigger creates profile)

@@ -40,7 +40,7 @@ type Props = {
   overdueAssignments?: OverdueAssignmentRow[];
   /** Students who have not claimed their account: invited or not, they cannot log practice. */
   unclaimed?: UnclaimedStudent[];
-  /** Those of them with a lesson behind them and no invitation yet; shown first. */
+  /** Those of them who paid and were not invited; shown first. */
   toInvite?: StudentToInvite[];
   /** Past lessons with no "took place / did not" answer yet. */
   awaitingConfirmation?: number;

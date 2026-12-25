@@ -47,7 +47,7 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 **In scope (v1 — "basic full functionality", F01–F11 in [tests/flows/README.md](../tests/flows/README.md))**
 
 - Account: sign in/out, password reset, teacher onboarding wizard.
-- Roster: add a Student (with e-mail → invited at once; without → Shadow Student), claim via invite, roles.
+- Roster: add a Student (a Shadow Student until they claim an invite; a paid first lesson sends it by itself, or the teacher does), claim via invite, roles.
 - Lessons: schedule (incl. weekly repeat), edit, status; Student sees it; 24 h reminder mail.
 - Lesson content: songs with Progress Status, notes; recap mail; Repertoire materialises from Lessons.
 - Assignments: create → Student completes → Teacher notified; overdue reminder mail; templates.
@@ -75,7 +75,7 @@ Routes are those under `app/`; each step names the page it happens on.
 
 1. Sign in — `/sign-in`; Google or e-mail + password. Accounts come from an invitation; `/sign-up` leads to `/for-teachers`.
 2. Teacher onboarding wizard writes `user_preferences` — `/onboarding`.
-3. Add a Student — `/dashboard/users/new`. With an e-mail the invite is sent immediately; without one a Shadow Student is created.
+3. Add a Student — `/dashboard/users/new`. A Shadow Student is created. With an e-mail the invite goes out when the first lesson is paid, or earlier from the student's page.
 4. Student claims the invite — `/accept-invitation` → `claim_shadow_profile` relinks history.
 5. Schedule the first Lesson, optionally "repeat weekly" — `/dashboard/lessons/new`.
 6. Student signs in and sees it — `/dashboard` (student view), `/dashboard/lessons`.
@@ -128,14 +128,14 @@ levels, the row names the surface that sets it.
 
 ### 5.1 Identity & access — [01-identity-access.md](app-blueprint/01-identity-access.md)
 
-| Feature                         | Behaviour / rules                                                                                                   | Surfaces (routes)                                                   | Maturity |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
-| Auth & session                  | E-mail/password + Google; SSR cookie session; sign-out is a server route; lockout + rate limit; `auth_events` audit | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`       | mounted  |
-| Onboarding                      | Wizard writes `user_preferences`; rejects a Profile that already has a Role (no escalation)                         | `/onboarding`                                                       | mounted  |
-| Roster & Shadow Students        | Create with/without e-mail; invite on create; `claim_shadow_profile` relinks; Teaches derives from Lessons          | `/dashboard/users`, `/dashboard/users/new`, `/dashboard/users/[id]` | mounted  |
-| Roles & activation (admin)      | Role booleans → `user_roles` by trigger; active toggle                                                              | `/dashboard/users/[id]/edit`                                        | mounted  |
-| Self-service settings, API keys | Name/phone/avatar upload; bearer API keys (students may not mint)                                                   | `/dashboard/settings`, `/dashboard/profile` (redirect)              | mounted  |
-| Theme/language/timezone panel   | Actions exist, no UI consumer                                                                                       | —                                                                   | unbuilt  |
+| Feature                         | Behaviour / rules                                                                                                                   | Surfaces (routes)                                                   | Maturity |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
+| Auth & session                  | E-mail/password + Google; SSR cookie session; sign-out is a server route; lockout + rate limit; `auth_events` audit                 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`       | mounted  |
+| Onboarding                      | Wizard writes `user_preferences`; rejects a Profile that already has a Role (no escalation)                                         | `/onboarding`                                                       | mounted  |
+| Roster & Shadow Students        | Create with/without e-mail; invite after the first payment or by hand; `claim_shadow_profile` relinks; Teaches derives from Lessons | `/dashboard/users`, `/dashboard/users/new`, `/dashboard/users/[id]` | mounted  |
+| Roles & activation (admin)      | Role booleans → `user_roles` by trigger; active toggle                                                                              | `/dashboard/users/[id]/edit`                                        | mounted  |
+| Self-service settings, API keys | Name/phone/avatar upload; bearer API keys (students may not mint)                                                                   | `/dashboard/settings`, `/dashboard/profile` (redirect)              | mounted  |
+| Theme/language/timezone panel   | Actions exist, no UI consumer                                                                                                       | —                                                                   | unbuilt  |
 
 ### 5.2 Lessons & calendar — [02-lessons-calendar.md](app-blueprint/02-lessons-calendar.md)
 

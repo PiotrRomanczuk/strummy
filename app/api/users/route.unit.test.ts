@@ -58,10 +58,6 @@ jest.mock('@/lib/auth/withApiAuth', () => ({
     }
   ),
 }));
-const mockSendUserInvite = jest.fn();
-jest.mock('@/app/dashboard/actions', () => ({
-  sendUserInvite: (id: string) => mockSendUserInvite(id),
-}));
 
 describe('Users API - GET endpoint', () => {
   const mockAdminUser = {
@@ -545,13 +541,10 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(201);
     const data = await response.json();
     expect(data.is_shadow).toBe(true);
-    expect(data.inviteSent).toBe(false);
-    expect(mockSendUserInvite).not.toHaveBeenCalled();
   });
 
-  it('invites the student right away when the shadow has an invite e-mail', async () => {
-    mockShadowClient();
-    mockSendUserInvite.mockResolvedValue({ success: true });
+  it('keeps the address of a student added with an e-mail, and sends nothing yet', async () => {
+    const insert = mockShadowClient();
     const req = {
       url: 'http://localhost:3000/api/users',
       method: 'POST',
@@ -565,32 +558,10 @@ describe('Users API - POST endpoint', () => {
       ),
     } as unknown as Request;
 
-    const response = await POST(req);
-    expect(response.status).toBe(201);
-    // The route mints the shadow id itself (randomUUID) and invites that profile.
-    expect(mockSendUserInvite).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
-    expect((await response.json()).inviteSent).toBe(true);
-  });
-
-  it('still creates the shadow when the invite fails to send', async () => {
-    mockShadowClient();
-    mockSendUserInvite.mockRejectedValue(new Error('smtp down'));
-    const req = {
-      url: 'http://localhost:3000/api/users',
-      method: 'POST',
-      text: jest.fn().mockResolvedValue(
-        JSON.stringify({
-          email: '',
-          full_name: 'Emma',
-          isStudent: true,
-          inviteEmail: 'emma@example.com',
-        })
-      ),
-    } as unknown as Request;
-
-    const response = await POST(req);
-    expect(response.status).toBe(201);
-    expect((await response.json()).inviteSent).toBe(false);
+    expect((await POST(req)).status).toBe(201);
+    expect(insert).toHaveBeenCalledWith([
+      expect.objectContaining({ invite_email: 'emma@example.com', is_shadow: true }),
+    ]);
   });
 
   describe('a student added with an address a profile already has', () => {
@@ -618,13 +589,11 @@ describe('Users API - POST endpoint', () => {
 
       expect(await addStudent('emma@example.com')).toEqual(refused);
       expect(insert).not.toHaveBeenCalled();
-      expect(mockSendUserInvite).not.toHaveBeenCalled();
     });
 
     it('is looked up the way addresses are stored: trimmed, lower-case, _ taken literally', async () => {
       mockShadowClient();
       const { eq, ilike } = mockAddressLookups();
-      mockSendUserInvite.mockResolvedValue({ success: true });
 
       expect((await addStudent('  Emma_Lee@Example.COM ')).status).toBe(201);
       expect(eq).toHaveBeenCalledWith('email', 'emma_lee@example.com');
@@ -641,7 +610,6 @@ describe('Users API - POST endpoint', () => {
       } as never);
 
       expect(await addStudent('emma@example.com')).toEqual(refused);
-      expect(mockSendUserInvite).not.toHaveBeenCalled();
     });
 
     it('is not guessed free when the lookup fails (500, nothing written)', async () => {
