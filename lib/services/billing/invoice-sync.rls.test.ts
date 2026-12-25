@@ -17,6 +17,7 @@ import {
   describeIfRls,
   seedRow,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 
@@ -71,6 +72,9 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
       invoice_status: 'pending',
       ...values,
     });
+
+  /** An adult who pays for their own lessons. */
+  const payerOf = (id: string) => ({ payerId: id, studentId: id });
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
@@ -220,7 +224,7 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
     };
 
     const teacherA = issue();
-    await syncWaitingPurchases(teacherA.run.deps, payer.id, fx.teacherA.id);
+    await syncWaitingPurchases(teacherA.run.deps, payerOf(payer.id), fx.teacherA.id);
     expect(teacherA.run.calls.map((call) => call.method)).toEqual(['POST', 'POST']);
     expect(await purchaseRow(waiting)).toMatchObject({
       invoice_status: 'issued',
@@ -232,13 +236,71 @@ describeIfRls('syncPurchaseInvoice on the real database', () => {
 
     // An admin saves the buyer for every teacher: the other teacher's sale goes out too.
     const admin = issue();
-    await syncWaitingPurchases(admin.run.deps, payer.id, null);
+    await syncWaitingPurchases(admin.run.deps, payerOf(payer.id), null);
     expect(admin.run.calls).toHaveLength(2);
     expect(await purchaseRow(otherTeacher)).toMatchObject({
       invoice_status: 'issued',
       infakt_invoice_id: String(admin.docId),
     });
     expect(await purchaseRow(cancelled)).toMatchObject({ infakt_invoice_id: null });
+  });
+
+  describe('a sale made before the parent was linked', () => {
+    let child: Awaited<ReturnType<typeof createRlsUser>>;
+    let parent: Awaited<ReturnType<typeof createRlsUser>>;
+    const parentClientId = uniqueInfaktId();
+
+    beforeAll(async () => {
+      const tag = Date.now().toString(36);
+      child = await createRlsUser(fx.service, 'student', `sync-child-${tag}`);
+      parent = await createRlsUser(fx.service, 'student', `sync-parent-${tag}`, {
+        is_student: false,
+        is_parent: true,
+      });
+      extraUsers.push(child.userId, parent.userId);
+      // The parent's details are known already, from a brother or sister.
+      const { error } = await fx.service
+        .from('billing_customers')
+        .insert({ profile_id: parent.id, infakt_client_id: String(parentClientId) });
+      if (error) throw new Error(`seed billing_customers failed: ${error.message}`);
+    }, 60_000);
+
+    it('is made out to the parent by the next sync, whatever starts it', async () => {
+      const id = await seedPurchase(child.id);
+      expect(await syncPurchaseInvoice(fakeInfakt([]).deps, id)).toBe('failed');
+      expect(String((await purchaseRow(id)).invoice_error)).toMatch(/^missing_buyer: /);
+
+      await updateRow(fx.service, 'profiles', child.id, { parent_id: parent.id });
+      const docId = uniqueInfaktId();
+      const { deps, calls } = fakeInfakt([
+        { status: 201, body: doc(docId) },
+        { status: 201, body: PAY_LINK },
+      ]);
+      expect(await syncPurchaseInvoice(deps, id)).toBe('synced');
+      expect(calls[0].body).toMatchObject({ invoice: { client_id: parentClientId } });
+      expect(await purchaseRow(id)).toMatchObject({
+        payer_id: parent.id,
+        invoice_status: 'issued',
+      });
+    });
+
+    it('keeps its payer once it has a document, or while another run holds it', async () => {
+      const docId = uniqueInfaktId();
+      const issued = await seedPurchase(child.id, {
+        invoice_status: 'issued',
+        infakt_invoice_id: String(docId),
+        payment_url: PAY_LINK.payment_link,
+      });
+      const read = fakeInfakt([{ status: 200, body: doc(docId) }]);
+      expect(await syncPurchaseInvoice(read.deps, issued)).toBe('synced');
+      expect(await purchaseRow(issued)).toMatchObject({ payer_id: child.id });
+
+      const held = await seedPurchase(child.id, { invoice_status: 'issuing' });
+      const { deps, calls } = fakeInfakt([]);
+      expect(await syncPurchaseInvoice(deps, held)).toBe('busy');
+      expect(calls).toHaveLength(0);
+      expect(await purchaseRow(held)).toMatchObject({ payer_id: child.id });
+    });
   });
 
   it('records an incomplete configuration on a sale with no document', async () => {
