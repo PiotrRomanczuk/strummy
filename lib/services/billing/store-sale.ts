@@ -2,8 +2,10 @@ import 'server-only';
 
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { FIRST_LESSON } from '@/schemas/BillingSchema';
 
 import { startBillingIfUnset } from './billing-start';
+import { chargeHeldFirstLesson, releaseHeldFirstLesson } from './first-lesson-held';
 import { initialInvoiceStatus, syncPurchaseInvoice } from './invoice-sync';
 import { invoicingFromEnv } from './invoicing';
 import type { Sale } from './package-sale';
@@ -48,6 +50,10 @@ export async function storeSale(
   }
 
   await startBillingIfUnset(admin, teacherId, new Date());
+  if (sale.kind === FIRST_LESSON) {
+    const pair = { teacherId, studentId: sale.student_id };
+    await chargeHeldFirstLesson(admin, { ...pair, purchaseId: data.id });
+  }
   await syncPurchaseInvoice({ admin, invoicing }, data.id);
   return { purchaseId: data.id };
 }
@@ -75,6 +81,7 @@ export async function withdrawSale(
   }
   if (!data) return { error: 'Purchase is not awaiting payment' };
 
+  await releaseHeldFirstLesson(admin, { purchaseId: data.id, teacherId });
   await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, data.id);
   return { purchaseId: data.id, studentId: data.student_id };
 }
