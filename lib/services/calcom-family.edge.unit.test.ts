@@ -136,6 +136,7 @@ describe('resolveParentProfile — edge cases', () => {
       invite_email: 'anna.k@example.com',
       phone: null,
       is_shadow: true,
+      locale: 'pl',
       is_parent: true,
     });
   });
