@@ -95,6 +95,7 @@ const config: Config = {
     'lib/services/billing/first-lesson-held.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
+    'lib/services/billing/invoice-payer.ts',
     'lib/services/billing/invoice-payment.ts',
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
@@ -352,6 +353,13 @@ const config: Config = {
       functions: 100,
       lines: 96,
       statements: 96,
+    },
+    // The uncovered rest is a database that does not answer.
+    './lib/services/billing/invoice-payer.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 85,
+      statements: 85,
     },
     './lib/services/billing/invoice-issue.ts': {
       branches: 85,
