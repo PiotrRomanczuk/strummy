@@ -106,6 +106,9 @@ const config: Config = {
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
     'lib/services/lesson-transcript-draft-access.ts',
+    'lib/notifications/billing-notices.ts',
+    'lib/notifications/payment-notices.ts',
+    'lib/notifications/lessons-low-notices.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {

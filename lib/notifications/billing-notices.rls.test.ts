@@ -78,11 +78,13 @@ describeIfRls('billing notices on the real database', () => {
       locale: 'pl',
     });
     await updateRow(fx.service, 'profiles', fx.studentA1.id, { locale: 'pl' });
-    await seedRow(fx.service, 'billing_settings', {
+    // Keyed by the teacher: there is no `id` for seedRow to return.
+    const settings = await fx.service.from('billing_settings').insert({
       teacher_id: fx.teacherA.id,
       billing_start_on: '2035-06-01',
       transfer_instructions: 'Konto: 11 2222',
     });
+    if (settings.error) throw new Error(`seed billing_settings: ${settings.error.message}`);
   }, 60_000);
 
   afterEach(async () => {
