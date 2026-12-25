@@ -15,7 +15,7 @@ import type {
 const log = createLogger('notification-guardian');
 
 /**
- * Lesson notifications a linked parent also receives. A child booked by a
+ * Notifications about lessons a linked parent also receives. A child booked by a
  * parent through Cal.com often has no email of their own, so without this copy
  * nobody hears about the lesson at all.
  */
@@ -24,6 +24,7 @@ export const PARENT_COPY_TYPES: ReadonlySet<NotificationType> = new Set<Notifica
   'lesson_recap',
   'lesson_cancelled',
   'lesson_rescheduled',
+  'credits_low',
 ]);
 
 type Send = (params: SendNotificationParams) => Promise<NotificationResult>;
@@ -125,8 +126,10 @@ export function guardianInAppContent(
       ? `Wiadomość od nauczyciela po lekcji: ${child}`
       : `Recap from ${child}'s lesson`,
     lesson_cancelled: `${child}'s lesson on ${data.lessonDate || 'the scheduled date'} has been cancelled`,
+    credits_low: `${child}: paid lessons left: ${data.lessonsLeft ?? 0}`,
     lesson_rescheduled: `${child}'s lesson has been moved to ${data.newDate || 'a new time'}`,
   };
   // A parent has no lesson pages; everything about the child is on the family dashboard.
-  return { ...content, body: bodies[type] ?? content.body, actionUrl: '/dashboard' };
+  const actionUrl = type === 'credits_low' ? content.actionUrl : '/dashboard';
+  return { ...content, body: bodies[type] ?? content.body, actionUrl };
 }

@@ -84,8 +84,9 @@ describe('sendParentCopy', () => {
     expect(send.mock.calls[0][0].templateData.guardianFor).toBe('Emma Kowalska');
   });
 
-  it('covers exactly the four lesson notifications', () => {
+  it('covers exactly the four lesson notifications and the lessons left', () => {
     expect([...PARENT_COPY_TYPES].sort()).toEqual([
+      'credits_low',
       'lesson_cancelled',
       'lesson_recap',
       'lesson_reminder_24h',
