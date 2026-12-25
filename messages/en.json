@@ -2152,6 +2152,10 @@
         "label": "Lessons running out",
         "description": "An email when a paid package has one lesson left or none."
       },
+      "package_expiring": {
+        "label": "Package expiring",
+        "description": "An email two weeks and three days before a package with unused lessons expires."
+      },
       "teacher_daily_summary": {
         "label": "Daily summary",
         "description": "A daily summary of lessons and student activity."
@@ -3116,6 +3120,14 @@
         "title": "Lessons Running Out",
         "body": "{child}: paid lessons left: {count}"
       },
+      "package_expiring": {
+        "title": "Package Expiring",
+        "body": "\"{item}\" is valid until {date}. Lessons left: {count}"
+      },
+      "package_expiring_child": {
+        "title": "Package Expiring",
+        "body": "{child}: \"{item}\" is valid until {date}. Lessons left: {count}"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -3334,6 +3346,8 @@
     "notifPrefsTypePaymentReceivedDescription": "An email when a student pays through the link on the invoice.",
     "notifPrefsTypeCreditsLowLabel": "Lessons running out",
     "notifPrefsTypeCreditsLowDescription": "An email when a paid package has one lesson left or none.",
+    "notifPrefsTypePackageExpiringLabel": "Package expiring",
+    "notifPrefsTypePackageExpiringDescription": "An email two weeks and three days before a package with unused lessons expires.",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",

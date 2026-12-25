@@ -23,6 +23,11 @@ export const billing = {
     lowHeading: 'Kończą się opłacone lekcje',
     lessonsLeft: 'Pozostałe opłacone lekcje',
     lowOutro: 'O kolejny pakiet zapytaj nauczyciela.',
+    expiringHeading: 'Karnet niedługo straci ważność',
+    expiringIntro: 'Po ostatnim dniu ważności niewykorzystane lekcje z tego karnetu przepadają.',
+    lastDay: 'Ważny do',
+    unusedLessons: 'Niewykorzystane lekcje',
+    expiringOutro: 'Termin lekcji umów z nauczycielem.',
   },
   en: {
     kicker: 'Payments',
@@ -47,5 +52,10 @@ export const billing = {
     lowHeading: 'Paid lessons are running out',
     lessonsLeft: 'Paid lessons left',
     lowOutro: 'Ask your teacher about the next package.',
+    expiringHeading: 'Your package expires soon',
+    expiringIntro: 'Lessons of this package not used by its last day are lost.',
+    lastDay: 'Valid until',
+    unusedLessons: 'Unused lessons',
+    expiringOutro: 'Arrange a lesson with your teacher.',
   },
 } as const;
