@@ -447,6 +447,27 @@ describeIfRls('billing queries on the real database', () => {
       }
     });
 
+    it("keeps one teacher's name when the other has none", async () => {
+      const { data } = await fx.service
+        .from('profiles')
+        .select('full_name, first_name, last_name')
+        .eq('id', fx.teacherB.id)
+        .single();
+      try {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, {
+          full_name: null,
+          first_name: null,
+          last_name: null,
+        });
+        const { accounts } = await getFamilyBilling(fx.studentA1.id);
+        const nameOf = (id: string) => accounts.find((a) => a.teacherId === id)?.teacherName;
+        expect(nameOf(fx.teacherA.id)).toBeTruthy();
+        expect(nameOf(fx.teacherB.id)).toBeFalsy();
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, data ?? {});
+      }
+    });
+
     it('sums up the unpaid packages for the home card, with the lowest balance', async () => {
       await expect(getBillingSummary(fx.studentA1.id)).resolves.toEqual({
         balance: 2,

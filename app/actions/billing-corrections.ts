@@ -84,6 +84,8 @@ function finish(
 /**
  * Add or take lessons by hand: an opening balance from before Strummy, or a
  * mistake. The note is required, because the student reads it in their history.
+ * The entry goes to the caller's own account with the student, so an admin too
+ * must teach them: on anyone else it would open a second, meaningless balance.
  */
 export async function correctLessonBalance(
   input: BalanceCorrectionInput
@@ -101,7 +103,7 @@ export async function correctLessonBalance(
     .eq('id', studentId)
     .eq('is_student', true)
     .maybeSingle();
-  if (!student || (!auth.isAdmin && !(await teachesStudent(admin, auth.teacherId, studentId)))) {
+  if (!student || !(await teachesStudent(admin, auth.teacherId, studentId))) {
     return { error: 'Student not found' };
   }
 
