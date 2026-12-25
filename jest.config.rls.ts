@@ -92,6 +92,7 @@ const config: Config = {
     'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/billing-start.ts',
+    'lib/services/billing/first-lesson-held.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-payment.ts',
@@ -320,6 +321,12 @@ const config: Config = {
       functions: 50,
       lines: 90,
       statements: 90,
+    },
+    './lib/services/billing/first-lesson-held.ts': {
+      branches: 40,
+      functions: 66,
+      lines: 95,
+      statements: 95,
     },
     './lib/services/billing/package-sale.ts': {
       branches: 90,

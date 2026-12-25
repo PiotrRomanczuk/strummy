@@ -35,7 +35,7 @@ export const StudentDetailBilling = ({ studentId, billing }: Props) => {
           studentId={studentId}
           packages={billing.packages}
           firstLessonPriceCents={billing.firstLessonPriceCents}
-          isNewBuyer={billing.purchases.length === 0}
+          isNewBuyer={billing.purchases.every((sale) => sale.status === 'cancelled')}
         />
       </div>
 

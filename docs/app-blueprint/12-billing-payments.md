@@ -98,6 +98,9 @@ credit themselves.
    **First lesson** = `first_lesson_price_cents`, whatever the student's rate. It is a sale of one
    lesson (`kind = first_lesson`, at most one that is not withdrawn per student and teacher): +1
    when paid and −1 when held cancel out, so the package bought next stays whole.
+   When the first lesson was held before `billing_start_on`, selling it also takes that −1
+   (`first-lesson-held.ts`): a `lesson` entry that names the sale, kept by the rebuild and removed
+   when the sale is withdrawn.
 4. **The invoice is issued when the package is created**, with a due date of
    `payment_term_days`, and inFakt emails it to the payer. Strummy stores the invoice number and
    the payment link.
