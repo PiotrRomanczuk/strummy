@@ -23,6 +23,7 @@ import {
 } from '@/lib/testing/rls';
 import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
 import { getBillingSettings, getLessonPackages } from '../billing-queries';
+import { getStudentAccount } from '../student-account-queries';
 import { getStudentBilling } from '../student-billing-queries';
 import { getBillingSummary, getFamilyBilling } from '../family-billing-queries';
 
@@ -149,6 +150,13 @@ describeIfRls('billing queries on the real database', () => {
       ]);
     });
 
+    it('reports an account that could not be read instead of showing it as empty', async () => {
+      await expect(getStudentAccount('not-an-id', fx.teacherA.id)).resolves.toMatchObject({
+        hasLoadError: true,
+        hasActivity: false,
+      });
+    });
+
     it('reads the own billing settings', async () => {
       await expect(getBillingSettings(fx.teacherA.id)).resolves.toEqual({
         billingStartOn: '2026-01-01',
@@ -160,7 +168,7 @@ describeIfRls('billing queries on the real database', () => {
     it("sees only the own side of a shared student's account", async () => {
       const billing = await getStudentBilling(fx.studentA1.id, fx.teacherA.id);
       expect(billing.hasLoadError).toBe(false);
-      expect(billing.balance).toBe(3); // +4 bought, -1 held; B's +2 is not A's to see
+      expect(billing.balance).toBe(3); // +4 bought, -1 held; B's +2 is not A's
       expect(billing.isCounting).toBe(true);
       expect(billing.purchases.map((p) => p.status)).toEqual([
         'cancelled',
@@ -347,21 +355,46 @@ describeIfRls('billing queries on the real database', () => {
   describe('as the student', () => {
     beforeAll(() => actAs(fx.studentA1));
 
-    it('sees the whole account across both teachers and both price lists', async () => {
-      const family = await getFamilyBilling(fx.studentA1.id);
-      expect(family.balance).toBe(5);
-      expect(family.purchases).toHaveLength(5);
-      expect(family.lessonRate).toBe(110);
-      expect(family.priceList.map((p) => [p.lessonCount, p.priceCents])).toEqual([
+    it('has a separate account with each teacher: balance, sales and price list', async () => {
+      const { accounts } = await getFamilyBilling(fx.studentA1.id);
+      const of = (teacherId: string) => accounts.find((a) => a.teacherId === teacherId);
+      expect(accounts).toHaveLength(2);
+      expect(accounts.every((a) => a.teacherName)).toBe(true);
+      expect(of(fx.teacherA.id)).toMatchObject({ balance: 3, lessonRate: 110 });
+      expect(of(fx.teacherA.id)?.purchases).toHaveLength(4);
+      expect(of(fx.teacherA.id)?.priceList.map((p) => [p.lessonCount, p.priceCents])).toEqual([
         [4, 44000],
         [8, 88000],
-        [10, 110000],
       ]);
+      expect(of(fx.teacherB.id)).toMatchObject({ balance: 2 });
+      expect(of(fx.teacherB.id)?.purchases).toHaveLength(1);
+      expect(of(fx.teacherB.id)?.priceList.map((p) => p.priceCents)).toEqual([110000]);
     });
 
-    it('sums up the unpaid packages for the home card', async () => {
+    it("keeps one teacher's name when the other has none", async () => {
+      const { data } = await fx.service
+        .from('profiles')
+        .select('full_name, first_name, last_name')
+        .eq('id', fx.teacherB.id)
+        .single();
+      try {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, {
+          full_name: null,
+          first_name: null,
+          last_name: null,
+        });
+        const { accounts } = await getFamilyBilling(fx.studentA1.id);
+        const nameOf = (id: string) => accounts.find((a) => a.teacherId === id)?.teacherName;
+        expect(nameOf(fx.teacherA.id)).toBeTruthy();
+        expect(nameOf(fx.teacherB.id)).toBeFalsy();
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, data ?? {});
+      }
+    });
+
+    it('sums up the unpaid packages for the home card, with the lowest balance', async () => {
       await expect(getBillingSummary(fx.studentA1.id)).resolves.toEqual({
-        balance: 5,
+        balance: 2,
         openCount: 3,
         openAmountCents: 232000,
         nextDueOn: '2026-12-01',
@@ -373,14 +406,16 @@ describeIfRls('billing queries on the real database', () => {
     beforeAll(() => actAs(parent));
 
     it("sees the child's account as the child does", async () => {
-      const family = await getFamilyBilling(fx.studentA1.id);
-      expect(family.balance).toBe(5);
-      expect(family.purchases).toHaveLength(5);
+      const { accounts } = await getFamilyBilling(fx.studentA1.id);
+      expect(accounts.map((a) => a.balance).sort()).toEqual([2, 3]);
+      expect(accounts.flatMap((a) => a.purchases)).toHaveLength(5);
+      expect(accounts.every((a) => a.teacherName)).toBe(true);
     });
 
     it("shows one child only that child's teachers, though it may read both lists", async () => {
-      const family = await getFamilyBilling(fx.studentB1.id);
-      expect(family.priceList).toEqual([
+      const { accounts } = await getFamilyBilling(fx.studentB1.id);
+      expect(accounts.map((a) => a.teacherId)).toEqual([fx.teacherB.id]);
+      expect(accounts[0].priceList).toEqual([
         { id: pkg.ten, name: 'RLS karnet 10', lessonCount: 10, priceCents: 100000 },
       ]);
       await expect(getBillingSummary(fx.studentB1.id)).resolves.toBeNull();
@@ -391,14 +426,7 @@ describeIfRls('billing queries on the real database', () => {
     beforeAll(() => actAs(fx.studentB1));
 
     it("sees nothing of A1's account or teachers", async () => {
-      const family = await getFamilyBilling(fx.studentA1.id);
-      expect(family).toMatchObject({
-        balance: 0,
-        purchases: [],
-        ledger: [],
-        priceList: [],
-        hasActivity: false,
-      });
+      await expect(getFamilyBilling(fx.studentA1.id)).resolves.toEqual({ accounts: [] });
     });
   });
 });

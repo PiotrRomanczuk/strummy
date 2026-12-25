@@ -1,7 +1,7 @@
 import type { StudentPurchase } from './student-billing.helpers';
 
 export type BillingSummary = {
-  /** Lessons left; negative = lessons held and not paid for yet. */
+  /** Lessons left; negative = lessons held and not paid for yet. The lowest, with several teachers. */
   balance: number;
   /** Packages issued and not paid yet. */
   openCount: number;
@@ -21,12 +21,15 @@ export const openPurchases = (purchases: StudentPurchase[]): StudentPurchase[] =
 /**
  * What a home card says about billing. Null for a student whose teacher does
  * not use billing at all — a card saying "0 lessons" would only confuse them.
+ * With several teachers the balance is the lowest one, never the sum: lessons
+ * paid to one teacher do not cover another's.
  */
-export function summariseAccount(account: AccountLike): BillingSummary | null {
-  if (!account.hasActivity) return null;
-  const open = openPurchases(account.purchases);
+export function summariseAccounts(accounts: AccountLike[]): BillingSummary | null {
+  const active = accounts.filter((account) => account.hasActivity);
+  if (active.length === 0) return null;
+  const open = openPurchases(active.flatMap((account) => account.purchases));
   return {
-    balance: account.balance,
+    balance: Math.min(...active.map((account) => account.balance)),
     openCount: open.length,
     openAmountCents: open.reduce((sum, purchase) => sum + purchase.amountCents, 0),
     nextDueOn: open[0]?.dueOn ?? null,

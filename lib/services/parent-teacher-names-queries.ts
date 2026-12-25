@@ -9,7 +9,7 @@ type Named = { teacherId: string | null; teacherName: string | null };
  * back empty. `child_teacher_names` (SECURITY DEFINER) returns only id and
  * full_name, only for teachers of the caller's own child — no service role here.
  */
-async function getChildTeacherNames(childId: string): Promise<Map<string, string>> {
+export async function getChildTeacherNames(childId: string): Promise<Map<string, string>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('child_teacher_names', { p_child_id: childId });
   if (error) {
