@@ -56,10 +56,24 @@ export async function offerFirstLesson(
   return null;
 }
 
-/** No other live lesson and no other sale between the two; what was cancelled does not count. */
+/**
+ * The booked lesson is still on, and there is no earlier live lesson and no
+ * other sale between the two; what was cancelled does not count. Cal.com may
+ * repeat a booking after it was called off, and nothing would then take the
+ * sale back. "Earlier", so that of two bookings made at once one gets the sale.
+ */
 async function isNewStudent(admin: AdminClient, pair: Pair, lessonId: string): Promise<boolean> {
+  const booked = await admin
+    .from('lessons')
+    .select('created_at')
+    .eq('id', lessonId)
+    .eq('status', 'SCHEDULED')
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (booked.error) throw booked.error;
+  if (!booked.data) return false;
   const [lessons, sales] = await Promise.all([
-    otherLiveLessons(admin, pair, lessonId),
+    otherLiveLessons(admin, pair, lessonId, booked.data.created_at),
     admin
       .from('package_purchases')
       .select('id')
@@ -75,17 +89,20 @@ async function isNewStudent(admin: AdminClient, pair: Pair, lessonId: string): P
 async function otherLiveLessons(
   admin: AdminClient,
   { teacherId, studentId }: Pair,
-  lessonId: string
+  lessonId: string,
+  createdBefore?: string
 ): Promise<number> {
-  const { data, error } = await admin
+  const others = admin
     .from('lessons')
     .select('id')
     .eq('teacher_id', teacherId)
     .eq('student_id', studentId)
     .neq('id', lessonId)
     .neq('status', 'CANCELLED')
-    .is('deleted_at', null)
-    .limit(1);
+    .is('deleted_at', null);
+  const { data, error } = await (
+    createdBefore ? others.lt('created_at', createdBefore) : others
+  ).limit(1);
   if (error) throw error;
   return data.length;
 }

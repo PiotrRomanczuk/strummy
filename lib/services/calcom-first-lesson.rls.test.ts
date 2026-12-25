@@ -5,6 +5,7 @@
  * before the payment withdraws it (OpenProject #2706).
  */
 import { warsawToday } from '@/lib/services/billing/billing-dates';
+import { offerFirstLesson } from '@/lib/services/billing/first-lesson-offer';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
 import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -158,9 +159,46 @@ describeIfRls('first lesson after a Cal.com booking', () => {
     await cancelCalcomBooking(first.uid as string);
     await cancelCalcomBooking(first.uid as string);
     expect((await salesOf(studentId)).map((sale) => sale.status)).toEqual(['cancelled']);
+    // Cal.com repeats the booking after it was called off: nothing is sold for it.
+    await book(first);
+    expect((await salesOf(studentId)).map((sale) => sale.status)).toEqual(['cancelled']);
 
     await book(bookingFor(email));
     expect((await salesOf(studentId)).map((sale) => sale.status)).toEqual(['cancelled', 'pending']);
+  });
+
+  it('issues one first lesson when a new student books twice at the same moment', async () => {
+    const email = newEmail();
+    const { studentId } = await book(bookingFor(email));
+    const { data: sale } = await fx.service
+      .from('package_purchases')
+      .delete()
+      .eq('student_id', studentId)
+      .select('id')
+      .single();
+    expect(sale).not.toBeNull();
+    // The second lesson is already there when the first booking gets to the sale.
+    const { data: lessons } = await fx.service
+      .from('lessons')
+      .select('id')
+      .eq('student_id', studentId);
+    const firstId = lessons?.[0].id as string;
+    const secondId = await seedRow(fx.service, 'lessons', {
+      teacher_id: fx.teacherA.id,
+      student_id: studentId,
+      title: 'RLS druga rezerwacja',
+      scheduled_at: new Date(Date.now() + 9 * DAY).toISOString(),
+    });
+    const offer = (lessonId: string) =>
+      offerFirstLesson(createAdminClient(), {
+        teacherId: fx.teacherA.id,
+        studentId,
+        lessonId,
+        startsAt: new Date(Date.now() + 9 * DAY).toISOString(),
+      });
+    expect(await offer(secondId)).toBeNull();
+    expect(await offer(firstId)).not.toBeNull();
+    expect(await salesOf(studentId)).toHaveLength(1);
   });
 
   it('keeps the sale when the booking only moves, was paid, or the teacher issued it', async () => {

@@ -117,6 +117,19 @@ describeIfRls('billing notices on the real database', () => {
     expect(pack.template_data).not.toHaveProperty('lessonAt');
   });
 
+  it('gives no time when the first lesson was already held: the next one is another lesson', async () => {
+    await heldLesson();
+    await seedRow(fx.service, 'lessons', {
+      teacher_id: fx.teacherA.id,
+      student_id: fx.studentA1.id,
+      title: 'RLS billing notice',
+      scheduled_at: '2035-06-20T14:00:00Z',
+    });
+    const [first] = await run(await sale({ kind: 'first_lesson', lesson_count: 1 }));
+    expect(first.notification_type).toBe('payment_requested');
+    expect(first.template_data).not.toHaveProperty('lessonAt');
+  });
+
   it('asks the payer once, with everything needed to pay', async () => {
     const id = await sale({ payment_url: 'https://pay.example.test/x' });
     await run(id);
