@@ -4993,7 +4993,7 @@
     "ledgerPurchase": "Opłacone: {name}",
     "ledgerRefund": "Zwrot: {name}",
     "ledgerReason": {
-      "purchase": "Karnet",
+      "purchase": "Wpłata",
       "lesson": "Lekcja",
       "manual": "Korekta",
       "refund": "Zwrot"
