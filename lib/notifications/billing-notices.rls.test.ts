@@ -78,11 +78,13 @@ describeIfRls('billing notices on the real database', () => {
       locale: 'pl',
     });
     await updateRow(fx.service, 'profiles', fx.studentA1.id, { locale: 'pl' });
-    await seedRow(fx.service, 'billing_settings', {
+    // Keyed by the teacher: there is no `id` for seedRow to return.
+    const settings = await fx.service.from('billing_settings').insert({
       teacher_id: fx.teacherA.id,
       billing_start_on: '2035-06-01',
       transfer_instructions: 'Konto: 11 2222',
     });
+    if (settings.error) throw new Error(`seed billing_settings: ${settings.error.message}`);
   }, 60_000);
 
   afterEach(async () => {
@@ -165,12 +167,19 @@ describeIfRls('billing notices on the real database', () => {
     expect(await run(withdrawn)).toEqual([]);
     expect(await run(free)).toEqual([]);
 
-    const unreachable = await sale({ payer_id: parent.id });
-    await updateRow(fx.service, 'profiles', parent.id, { is_shadow: true });
+    // Added without an e-mail: the profile holds only a placeholder address.
+    const noAddress = await seedRow(fx.service, 'profiles', {
+      full_name: 'RLS payer without an address',
+      email: `shadow_${crypto.randomUUID()}@placeholder.com`,
+      is_parent: true,
+      is_shadow: true,
+    });
+    const unreachable = await sale({ payer_id: noAddress });
     try {
       expect(await run(unreachable)).toEqual([]);
     } finally {
-      await updateRow(fx.service, 'profiles', parent.id, { is_shadow: false });
+      await fx.service.from('package_purchases').delete().eq('id', unreachable);
+      await fx.service.from('profiles').delete().eq('id', noAddress);
     }
   });
 
