@@ -107,6 +107,9 @@ const config: Config = {
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
     'lib/services/lesson-transcript-draft-access.ts',
+    'lib/notifications/billing-notices.ts',
+    'lib/notifications/payment-notices.ts',
+    'lib/notifications/lessons-low-notices.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -322,6 +325,25 @@ const config: Config = {
       functions: 50,
       lines: 90,
       statements: 90,
+    },
+    // What billing tells people. The uncovered branches are failed reads, which throw.
+    './lib/notifications/billing-notices.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/payment-notices.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/lessons-low-notices.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/billing/first-lesson-held.ts': {
       branches: 40,
