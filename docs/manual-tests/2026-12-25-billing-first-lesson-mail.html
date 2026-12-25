@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Mail z terminem i płatnością za pierwszą lekcję</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Mail z terminem i płatnością za pierwszą lekcję (OpenProject #2707)</h1>
+  <p>2026-12-25 · gałąź <code>feature/billing-first-lesson-mail</code></p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Mail „Płatność za lekcje” dla nowego ucznia zawiera datę i godzinę pierwszej lekcji czasu
+    warszawskiego. Uczeń bez konta nie dostaje przycisku, który prowadziłby do logowania. Uczniowie
+    i rodzice z Cal.com mają ustawiony język polski. Termin płatności to najpóźniej dzień lekcji.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Nowa osoba rezerwuje lekcję w Cal.com, cena pierwszej lekcji jest ustawiona</td>
+      <td>
+        Do 10 minut później przychodzi jeden mail po polsku: lekcja, kwota, termin, dane do przelewu
+        albo przycisk „Zapłać”
+      </td>
+    </tr>
+    <tr>
+      <td>Ta sama rezerwacja wysłana ponownie przez Cal.com</td>
+      <td>Drugiego maila nie ma</td>
+    </tr>
+    <tr>
+      <td>Odwołanie rezerwacji zanim mail wyjdzie</td>
+      <td>Mail nie wychodzi</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Testy jednostkowe szablonu (PL), testy na bazie deweloperskiej: rezerwacja za 2 dni daje termin
+    płatności w dniu lekcji.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>
+    Prawdziwej wysyłki do ucznia. Maile do uczniów są nadal wyłączone przełącznikiem; żeby ten
+    wyszedł, typ payment_requested trzeba dopisać do STUDENT_EMAIL_TYPES.
+  </p>
+</html>

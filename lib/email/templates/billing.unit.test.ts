@@ -48,6 +48,20 @@ describe('payment mail', () => {
     expect(links).toEqual(['https://app.example.com/dashboard/billing']);
   });
 
+  it('gives the time of a first lesson, and no page to open to somebody without an account', () => {
+    const { text, links } = render('payment_requested', {
+      ...SALE,
+      itemName: 'Pierwsza lekcja',
+      lessonAt: 'sobota, 2 stycznia 2027, 16:00',
+      hasNoAccount: true,
+      transferInstructions: 'Konto: 11 2222',
+    });
+    expect(text).toContain('sobota, 2 stycznia 2027, 16:00');
+    expect(text).toContain('Konto: 11 2222');
+    expect(links).toEqual([]);
+    expect(render('payment_requested', SALE).text).not.toContain('Lekcja');
+  });
+
   it('sends the payer to the teacher when neither is known', () => {
     expect(render('payment_requested', SALE).text).toContain('ustal z nauczycielem');
   });

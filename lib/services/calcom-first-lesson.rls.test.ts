@@ -4,6 +4,7 @@
  * and holding the lesson leaves the balance at 0, and calling the booking off
  * before the payment withdraws it (OpenProject #2706).
  */
+import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
 import { describeIfRls, seedRow, seedTwoTeachers, type TwoTeacherFixture } from '@/lib/testing/rls';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -41,7 +42,9 @@ describeIfRls('first lesson after a Cal.com booking', () => {
   const salesOf = async (studentId: string) => {
     const { data } = await fx.service
       .from('package_purchases')
-      .select('id, teacher_id, payer_id, kind, status, lesson_count, amount_cents, created_by')
+      .select(
+        'id, teacher_id, payer_id, kind, status, lesson_count, amount_cents, due_on, created_by'
+      )
       .eq('student_id', studentId)
       .order('created_at');
     return data ?? [];
@@ -76,7 +79,11 @@ describeIfRls('first lesson after a Cal.com booking', () => {
   });
 
   it('issues one unpaid first lesson, and the paid and held lesson leaves 0', async () => {
-    const payload = bookingFor(newEmail());
+    // Sooner than the 7-day payment term.
+    const payload = bookingFor(newEmail(), {
+      startTime: new Date(Date.now() + 2 * DAY).toISOString(),
+      endTime: undefined,
+    });
     const { studentId, lessonId } = await book(payload);
     // Cal.com repeats a webhook it got no answer to.
     await book(payload);
@@ -91,6 +98,7 @@ describeIfRls('first lesson after a Cal.com booking', () => {
         status: 'pending',
         lesson_count: 1,
         amount_cents: 8000,
+        due_on: warsawToday(new Date(payload.startTime)),
         created_by: null,
       },
     ]);

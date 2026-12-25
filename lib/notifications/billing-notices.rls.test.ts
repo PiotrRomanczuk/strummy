@@ -99,6 +99,22 @@ describeIfRls('billing notices on the real database', () => {
     await fx?.cleanup();
   });
 
+  it('gives a new student the time of the first lesson, in Warsaw time', async () => {
+    const lesson = (scheduled_at: string) =>
+      seedRow(fx.service, 'lessons', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: 'RLS billing notice',
+        scheduled_at,
+      });
+    await lesson('2035-06-27T14:00:00Z');
+    await lesson('2035-06-20T14:00:00Z');
+    const [first] = await run(await sale({ kind: 'first_lesson', lesson_count: 1 }));
+    expect(first.template_data.lessonAt).toBe('środa, 20 czerwca 2035, 16:00');
+    const [pack] = await run(await sale());
+    expect(pack.template_data).not.toHaveProperty('lessonAt');
+  });
+
   it('asks the payer once, with everything needed to pay', async () => {
     const id = await sale({ payment_url: 'https://pay.example.test/x' });
     await run(id);

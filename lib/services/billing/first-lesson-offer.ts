@@ -4,6 +4,7 @@ import type { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { FIRST_LESSON } from '@/schemas/BillingSchema';
 
+import { warsawToday } from './billing-dates';
 import { loadSale } from './package-sale';
 import { FIRST_LESSON_ALREADY_SOLD, storeSale, withdrawSale } from './store-sale';
 
@@ -24,7 +25,7 @@ type Pair = { teacherId: string; studentId: string };
  */
 export async function offerFirstLesson(
   admin: AdminClient,
-  { teacherId, studentId, lessonId }: Pair & { lessonId: string }
+  { teacherId, studentId, lessonId, startsAt }: Pair & { lessonId: string; startsAt: string }
 ): Promise<{ purchaseId: string } | null> {
   try {
     if (!(await isNewStudent(admin, { teacherId, studentId }, lessonId))) return null;
@@ -38,7 +39,13 @@ export async function offerFirstLesson(
       log.info('First lesson not issued after a booking', { reason: sale.error });
       return null;
     }
-    const stored = await storeSale(admin, { sale, teacherId, createdBy: null });
+    const lessonDay = warsawToday(new Date(startsAt));
+    const stored = await storeSale(admin, {
+      // Paid by the day of the lesson at the latest, however long the usual term is.
+      sale: { ...sale, due_on: lessonDay < sale.due_on ? lessonDay : sale.due_on },
+      teacherId,
+      createdBy: null,
+    });
     if (!('error' in stored)) return stored;
     if (stored.error !== FIRST_LESSON_ALREADY_SOLD) {
       log.error('Could not issue the first lesson after a booking', { reason: stored.error });

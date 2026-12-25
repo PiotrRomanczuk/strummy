@@ -117,7 +117,10 @@ export async function processCalcomBookingPayload(
   const studentId = await resolveStudentId(admin, attendee, email, intake);
   const lessonId = await resolveLessonId(admin, teacherId, studentId, payload);
   // Adults only for now (owner decision 2026-12-06): for a child the teacher issues it by hand.
-  if (!intake.isForChild) await offerFirstLesson(admin, { teacherId, studentId, lessonId });
+  if (!intake.isForChild) {
+    const startsAt = payload.startTime;
+    await offerFirstLesson(admin, { teacherId, studentId, lessonId, startsAt });
+  }
 
   return { success: true, action: 'created', lessonId, studentId };
 }

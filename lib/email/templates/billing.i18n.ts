@@ -8,6 +8,7 @@ export const billing = {
     overdueIntro:
       'Nie widzimy jeszcze wpłaty za te lekcje. Jeśli pieniądze są już w drodze, nie musisz nic robić.',
     item: 'Za co',
+    lessonAt: 'Lekcja',
     amount: 'Kwota',
     dueOn: 'Termin',
     transfer: 'Dane do przelewu',
@@ -31,6 +32,7 @@ export const billing = {
     overdueIntro:
       'We have not seen a payment for these lessons yet. If the money is on its way, there is nothing to do.',
     item: 'For',
+    lessonAt: 'Lesson',
     amount: 'Amount',
     dueOn: 'Due',
     transfer: 'Transfer details',

@@ -64,6 +64,7 @@ function paymentMail(d: TemplateData, name: string, locale: AppLocale, isLate: b
       ${createParagraph(isLate ? t.overdueIntro : t.dueIntro)}
       ${createCardSection(`
         ${row(t.item, text(d.itemName))}
+        ${row(t.lessonAt, text(d.lessonAt))}
         ${row(t.amount, text(d.amount))}
         ${row(t.dueOn, text(d.dueDate))}
         ${transfer ? createDetailRow(t.transfer, lines(transfer)) : ''}
@@ -72,7 +73,9 @@ function paymentMail(d: TemplateData, name: string, locale: AppLocale, isLate: b
     `,
     ...(payUrl
       ? button(t.payCta, payUrl)
-      : button(t.pageCta, billingPage(child ? text(d.studentId) : undefined))),
+      : d.hasNoAccount === true
+        ? {}
+        : button(t.pageCta, billingPage(child ? text(d.studentId) : undefined))),
   });
 }
 
