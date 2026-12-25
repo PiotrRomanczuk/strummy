@@ -2142,6 +2142,22 @@
         "label": "Odpowiedź na pytanie",
         "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
       },
+      "payment_requested": {
+        "label": "Płatności do uregulowania",
+        "description": "Po zakupie pakietu: ile zapłacić, do kiedy i jak."
+      },
+      "payment_reminder": {
+        "label": "Przypomnienia o płatności",
+        "description": "Jedno przypomnienie, gdy minie termin płatności."
+      },
+      "payment_received": {
+        "label": "Wpłaty uczniów",
+        "description": "E-mail, gdy uczeń zapłaci przez link z faktury."
+      },
+      "credits_low": {
+        "label": "Kończące się lekcje",
+        "description": "E-mail, gdy z opłaconego pakietu zostaje jedna lekcja albo żadna."
+      },
       "teacher_daily_summary": {
         "label": "Dzienne podsumowanie",
         "description": "Codzienne podsumowanie lekcji i aktywności uczniów."
@@ -3096,6 +3112,28 @@
         "title": "Jest odpowiedź",
         "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
       },
+      "payment_requested": {
+        "title": "Do zapłaty",
+        "body": "„{item}”: {amount}, termin {date}",
+        "bodyNoValue": "„{item}”: {amount}"
+      },
+      "payment_reminder": {
+        "title": "Minął termin płatności",
+        "body": "„{item}”: {amount}, termin minął {date}",
+        "bodyNoValue": "„{item}”: {amount}"
+      },
+      "payment_received": {
+        "title": "Wpłata",
+        "body": "{student}: {amount} za „{item}”"
+      },
+      "credits_low": {
+        "title": "Kończą się opłacone lekcje",
+        "body": "Pozostałe opłacone lekcje: {count}"
+      },
+      "credits_low_child": {
+        "title": "Kończą się opłacone lekcje",
+        "body": "{child}: pozostałe opłacone lekcje: {count}"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -3136,7 +3174,9 @@
         "viewLogs": "Zobacz logi",
         "viewStudent": "Zobacz ucznia",
         "answerQuestion": "Odpowiedz",
-        "readAnswer": "Przeczytaj odpowiedź"
+        "readAnswer": "Przeczytaj odpowiedź",
+        "viewPayment": "Zobacz płatność",
+        "viewPayments": "Zobacz płatności"
       }
     },
     "activityTitle": "Aktywność",
@@ -3304,6 +3344,14 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
+    "notifPrefsTypePaymentRequestedLabel": "Płatności do uregulowania",
+    "notifPrefsTypePaymentRequestedDescription": "Po zakupie pakietu: ile zapłacić, do kiedy i jak.",
+    "notifPrefsTypePaymentReminderLabel": "Przypomnienia o płatności",
+    "notifPrefsTypePaymentReminderDescription": "Jedno przypomnienie, gdy minie termin płatności.",
+    "notifPrefsTypePaymentReceivedLabel": "Wpłaty uczniów",
+    "notifPrefsTypePaymentReceivedDescription": "E-mail, gdy uczeń zapłaci przez link z faktury.",
+    "notifPrefsTypeCreditsLowLabel": "Kończące się lekcje",
+    "notifPrefsTypeCreditsLowDescription": "E-mail, gdy z opłaconego pakietu zostaje jedna lekcja albo żadna.",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",

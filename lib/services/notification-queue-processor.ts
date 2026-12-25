@@ -28,7 +28,7 @@ import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
 import { checkUserPreference, sendNotification } from './notification-service';
-import { isStudentEmailEnabled } from './student-email-gate';
+import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
 import { logger } from '@/lib/logger';
 
 interface QueuedNotification {
@@ -263,7 +263,10 @@ export async function retryFailedNotifications(): Promise<{
           Record<string, unknown> | undefined;
         const isGuardianCopy = Boolean(templateData?.guardianFor);
         if (
-          (recipient.is_student || isGuardianCopy) &&
+          isStudentSideMail(notification.notification_type, {
+            isStudent: recipient.is_student,
+            isGuardianCopy,
+          }) &&
           !isStudentEmailEnabled(notification.notification_type, templateData)
         ) {
           logInfo(
