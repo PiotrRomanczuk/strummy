@@ -313,16 +313,12 @@ _Shipped 2026-12-25 (OpenProject #100)._ Four types on the existing engine (doc 
 - The mails of all but `payment_received` obey the student e-mail switch, also when a parent pays:
   they go out only for types listed in `STUDENT_EMAIL_TYPES`.
 
-### BIL-13 · Core flow F12 "Karnet i saldo"
+### BIL-13 · Core flow F13 "Karnet i saldo"
 
-**Missing**: nothing proves the loop end to end.
-
-**Approach**: `tests/flows/f12-billing.spec.ts` — the teacher sets the price list, issues a
-package, records the payment, confirms lessons until the balance goes below zero, and the
-student sees "do zapłaty". Update `tests/flows/README.md`, the product walkthrough and the FAQ
-line that says there are no payments.
-
-**Accept**: F12 green on the dev stack, with inFakt `skipped`.
+_Built 2026-12-25 (OpenProject #99)._ `tests/flows/f13-billing.spec.ts`: a teacher sets the price
+list, sells a package, records the payment and confirms lessons until the balance is below zero; the
+student sees the same balance, the package to pay and the transfer details. It uses a teacher and a
+student of its own, with inFakt `skipped`. (F12 became the own-students flow.)
 
 ### BIL-7 · Polish invoicing compliance
 
@@ -357,7 +353,7 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
   isolation; a parent reads the child's rows; `authenticated` cannot insert, update or delete;
   one credit per purchase. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
   database, including the start-date boundary by the Europe/Warsaw calendar day.
-- **E2E** (≤ 3, Desktop Chrome): F12 (BIL-13) · the student billing page (BIL-12). Never mocked;
+- **E2E** (≤ 3, Desktop Chrome): F13 (BIL-13) · the student billing page (BIL-12). Never mocked;
   inFakt is `skipped` on the dev stack and checked by hand with one real invoice.
 
 ## Open questions

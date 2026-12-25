@@ -110,7 +110,7 @@ schemas/      Zod schemas, one `XSchema.ts` per entity, barrel `index.ts`
 types/        domain TS types; `types/database.types.ts` is a 15-line re-export of root `database.types.ts`
 i18n/ messages/   next-intl config and en/pl catalogues
 supabase/     migrations/ (71 files + rollback/), config
-tests/        flows/ (F01–F11 core flows), e2e/ (per-domain Playwright), fixtures/, helpers/, sql/
+tests/        flows/ (F01–F13 core flows), e2e/ (per-domain Playwright), fixtures/, helpers/, sql/
 scripts/      ci/ database/ e2e-remote/ setup/ testing/ verify/ — invoked only via `npm run <thing>`
 ```
 
