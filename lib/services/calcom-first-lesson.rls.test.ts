@@ -190,7 +190,12 @@ describeIfRls('first lesson after a Cal.com booking', () => {
       scheduled_at: new Date(Date.now() + 9 * DAY).toISOString(),
     });
     const offer = (lessonId: string) =>
-      offerFirstLesson(createAdminClient(), { teacherId: fx.teacherA.id, studentId, lessonId });
+      offerFirstLesson(createAdminClient(), {
+        teacherId: fx.teacherA.id,
+        studentId,
+        lessonId,
+        startsAt: new Date(Date.now() + 9 * DAY).toISOString(),
+      });
     expect(await offer(secondId)).toBeNull();
     expect(await offer(firstId)).not.toBeNull();
     expect(await salesOf(studentId)).toHaveLength(1);
