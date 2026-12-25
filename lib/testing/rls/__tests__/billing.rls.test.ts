@@ -106,6 +106,9 @@ describeIfRls('billing tables RLS', () => {
     expect((await client.from('billing_settings').select('teacher_id')).data).toEqual([
       { teacher_id: fx.teacherA.id },
     ]);
+    expect((await client.from('billing_customers').select('profile_id')).data).toEqual([
+      { profile_id: fx.studentA1.id },
+    ]);
   });
 
   it("another teacher reads none of this teacher's billing", async () => {
@@ -114,6 +117,32 @@ describeIfRls('billing tables RLS', () => {
     expect((await client.from('package_purchases').select('id')).data).toEqual([]);
     expect((await client.from('lesson_credit_entries').select('id')).data).toEqual([]);
     expect((await client.from('billing_settings').select('teacher_id')).data).toEqual([]);
+    expect((await client.from('billing_customers').select('profile_id')).data).toEqual([]);
+  });
+
+  it('a teacher reads the billing customer of a payer they sold a package to', async () => {
+    // The parent pays for A1's package: no lessons and no link with the teacher.
+    const customer = await fx.service
+      .from('billing_customers')
+      .insert({ profile_id: parent.id, infakt_client_id: `rls-${parent.id}` });
+    if (customer.error) throw new Error(`seed billing_customers: ${customer.error.message}`);
+    const customersOf = async (client: typeof fx.service) =>
+      ((await client.from('billing_customers').select('profile_id')).data ?? []).map(
+        (row) => row.profile_id
+      );
+    const setPayer = (payer_id: string) =>
+      fx.service.from('package_purchases').update({ payer_id }).eq('id', purchaseId);
+    try {
+      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id]);
+      await setPayer(parent.id);
+      expect((await customersOf(fx.teacherA.client)).sort()).toEqual(
+        [fx.studentA1.id, parent.id].sort()
+      );
+      expect(await customersOf(fx.teacherB.client)).toEqual([]);
+    } finally {
+      await setPayer(fx.studentA1.id);
+      await fx.service.from('billing_customers').delete().eq('profile_id', parent.id);
+    }
   });
 
   it('the student reads their purchase, their ledger and the price list of their teacher', async () => {
