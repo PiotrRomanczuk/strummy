@@ -56,14 +56,14 @@ create trigger trg_package_purchases_validity
   before insert or update of status on public.package_purchases
   for each row execute function public.start_package_validity();
 
--- Bring the `expiry` entries of one student and teacher in line with their sales and lessons, by replaying the
--- history in order: a payment first covers lessons already held, a lesson takes from the package that expires
--- first, a refund from its own package, and what is left of a package after its last day expires. The result
--- depends only on what is stored, so it may run any number of times: a lesson confirmed after the package
--- expired, but held before, gives its credit back on the next run.
-create or replace function public.apply_package_expiry(p_teacher_id uuid, p_student_id uuid, p_today date)
-returns void
+-- What is left of each package of one student and teacher on the day after its last day, by replaying the history
+-- in order: a payment first covers lessons already held, a lesson takes from the package that expires first, a
+-- refund from its own package, and what is left of a package after its last day expires. Reads only. With a day
+-- in the future it says what will expire by then if no more lessons are held.
+create or replace function public.package_expiry_amounts(p_teacher_id uuid, p_student_id uuid, p_today date)
+returns table (sale_id uuid, lessons integer)
 language plpgsql
+stable
 security invoker
 set search_path = pg_catalog, public, pg_temp
 as $$
@@ -78,19 +78,6 @@ declare
   v_left integer[] := '{}';
   v_last_days date[] := '{}';
 begin
-  -- Every sale of this pair, in one order, as in refund_package_purchase.
-  perform 1 from public.package_purchases pp
-  where pp.teacher_id = p_teacher_id and pp.student_id = p_student_id
-  order by pp.id
-  for update;
-
-  delete from public.lesson_credit_entries e
-  using public.package_purchases pp
-  where e.reason = 'expiry' and e.purchase_id = pp.id
-    and pp.teacher_id = p_teacher_id and pp.student_id = p_student_id
-    and pp.status = 'paid'
-    and (pp.expires_on is null or pp.expires_on >= p_today);
-
   for v_event in
     select h.happened_at, h.step, h.kind, h.amount, h.sale_id, h.last_day
     from (
@@ -148,18 +135,47 @@ begin
     else
       v_i := array_position(v_sales, v_event.sale_id);
       if v_i is not null and v_left[v_i] > 0 then
-        insert into public.lesson_credit_entries (teacher_id, student_id, delta, reason, purchase_id)
-        values (p_teacher_id, p_student_id, -v_left[v_i], 'expiry', v_event.sale_id)
-        on conflict (purchase_id) where reason = 'expiry'
-        do update set delta = excluded.delta
-        where public.lesson_credit_entries.delta <> excluded.delta;
+        sale_id := v_event.sale_id;
+        lessons := v_left[v_i];
+        return next;
         v_left[v_i] := 0;
-      else
-        delete from public.lesson_credit_entries e
-        where e.purchase_id = v_event.sale_id and e.reason = 'expiry';
       end if;
     end if;
   end loop;
+end;
+$$;
+
+-- Bring the `expiry` entries of one student and teacher in line with those amounts. The result depends only on
+-- what is stored, so it may run any number of times: a lesson confirmed after the package expired, but held
+-- before, gives its credit back on the next run.
+create or replace function public.apply_package_expiry(p_teacher_id uuid, p_student_id uuid, p_today date)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog, public, pg_temp
+as $$
+begin
+  -- Every sale of this pair, in one order, as in refund_package_purchase.
+  perform 1 from public.package_purchases pp
+  where pp.teacher_id = p_teacher_id and pp.student_id = p_student_id
+  order by pp.id
+  for update;
+
+  delete from public.lesson_credit_entries e
+  using public.package_purchases pp
+  where e.reason = 'expiry' and e.purchase_id = pp.id
+    and pp.teacher_id = p_teacher_id and pp.student_id = p_student_id
+    and pp.status = 'paid'
+    and not exists (
+      select 1 from public.package_expiry_amounts(p_teacher_id, p_student_id, p_today) x where x.sale_id = pp.id
+    );
+
+  insert into public.lesson_credit_entries (teacher_id, student_id, delta, reason, purchase_id)
+  select p_teacher_id, p_student_id, -x.lessons, 'expiry', x.sale_id
+  from public.package_expiry_amounts(p_teacher_id, p_student_id, p_today) x
+  on conflict (purchase_id) where reason = 'expiry'
+  do update set delta = excluded.delta
+  where public.lesson_credit_entries.delta <> excluded.delta;
 end;
 $$;
 
@@ -332,11 +348,13 @@ end;
 $$;
 
 -- Only the server writes to the billing tables.
+revoke all on function public.package_expiry_amounts(uuid, uuid, date) from public, anon, authenticated;
 revoke all on function public.apply_package_expiry(uuid, uuid, date) from public, anon, authenticated;
 revoke all on function public.apply_due_package_expiries(date) from public, anon, authenticated;
 revoke all on function public.set_package_expiry(uuid, uuid, date, date) from public, anon, authenticated;
 revoke all on function public.undo_package_payment(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.refund_package_purchase(uuid, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.package_expiry_amounts(uuid, uuid, date) to service_role;
 grant execute on function public.apply_package_expiry(uuid, uuid, date) to service_role;
 grant execute on function public.apply_due_package_expiries(date) to service_role;
 grant execute on function public.set_package_expiry(uuid, uuid, date, date) to service_role;
