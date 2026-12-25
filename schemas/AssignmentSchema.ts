@@ -29,6 +29,12 @@ export const ChecklistItemSchema = z.object({
   id: z.string().min(1).max(64),
   text: z.string().min(1, 'Item text is required').max(200),
   done: z.boolean().default(false),
+  // Optional link to an exercise (a `songs` row, category "Ćwiczenia"). Absent
+  // on plain items; the RPC keeps the other keys of an element when ticking.
+  // A value that is not a uuid (null, a typo written by hand) reads as "no
+  // link": every reader parses the whole list at once, so one bad link must
+  // not make the list read as empty — the edit form would then save it empty.
+  song_id: z.guid().optional().catch(undefined),
 });
 
 export const ChecklistSchema = z.array(ChecklistItemSchema).max(20).default([]);
@@ -39,9 +45,20 @@ export const ChecklistInputSchema = z.array(ChecklistItemSchema).max(20).optiona
 
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 
+/** One tick: which step of which homework, on or off. */
+export const ChecklistToggleSchema = z.object({
+  assignmentId: z.guid(),
+  itemId: ChecklistItemSchema.shape.id,
+  done: z.boolean(),
+});
+
 /** Trim item text and drop blank rows before persisting an authored checklist. */
 export const sanitizeChecklist = (items: ChecklistItem[]): ChecklistItem[] =>
   items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text.length > 0);
+
+/** Ids of items with no text: saving would silently drop them (and their exercise link). */
+export const blankStepIds = (items: ChecklistItem[]): string[] =>
+  items.filter((i) => !i.text.trim()).map((i) => i.id);
 
 /** Flip exactly one item's `done` flag; text, order and membership preserved. */
 export const applyChecklistToggle = (
@@ -49,6 +66,19 @@ export const applyChecklistToggle = (
   itemId: string,
   done: boolean
 ): ChecklistItem[] => checklist.map((item) => (item.id === itemId ? { ...item, done } : item));
+
+/**
+ * The edited list with the ticks of the stored one: order, text and membership
+ * come from `edited`, `done` from the stored step with the same id. A step that
+ * is not stored yet keeps its own flag.
+ */
+export const keepStoredTicks = (
+  edited: ChecklistItem[],
+  stored: ChecklistItem[]
+): ChecklistItem[] => {
+  const doneById = new Map(stored.map((item) => [item.id, item.done]));
+  return edited.map((item) => ({ ...item, done: doneById.get(item.id) ?? item.done }));
+};
 
 /** Derived progress from a checklist: done / total (0 when empty). */
 export const checklistProgress = (

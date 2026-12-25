@@ -16,7 +16,11 @@ let authedProfile: AuthedProfile | null = null;
 
 jest.mock('@/lib/auth/withApiAuth', () => ({
   withApiAuth: jest.fn(
-    async (req: Request, handler: (authed: AuthedProfile, req: Request) => Promise<Response>) => {
+    async (
+      req: Request,
+      _options: unknown,
+      handler: (authed: AuthedProfile, req: Request) => Promise<Response>
+    ) => {
       if (!authedProfile) {
         const { NextResponse } = await import('next/server');
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -120,6 +124,18 @@ describe('POST /api/transcripts/ingest', () => {
     });
     const res = await post(VALID_BODY);
     expect(res.status).toBe(201);
+  });
+
+  it("403 when the student is another teacher's, passing isAdmin=false through", async () => {
+    authedProfile = profile({ isTeacher: true });
+    mockedIngest.mockResolvedValue({ error: 'not_your_student' });
+    const res = await post(VALID_BODY);
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({ code: 'not_your_student' });
+    expect(mockedIngest).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ teacherProfileId: 'profile-1', isAdmin: false })
+    );
   });
 
   it('404 when no student matches the email', async () => {

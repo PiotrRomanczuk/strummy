@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Generator ćwiczeń-wzorów</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Generator ćwiczeń-wzorów</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>feature/exercise-pattern-generator</code> · <strong>Zadanie:</strong> OpenProject #4064
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <p>
+      Nowy katalog <code>lib/exercises/</code>: funkcja <code>patternExercises()</code> zwraca 37
+      ćwiczeń gitarowych napisanych od zera, wyliczonych ze stroju i gam, bez cudzych tabów. Każde
+      ma stały klucz, tytuł i wskazówkę po polsku, temat, poziom, tempo i tabulaturę tekstową.
+    </p>
+    <table>
+      <tr>
+        <th>Temat</th>
+        <th>Ile</th>
+        <th>Co</th>
+      </tr>
+      <tr>
+        <td>rozgrzewka</td>
+        <td>8</td>
+        <td>„pająki” 1-2-3-4, permutacje palców, przeskakiwanie strun, zmiana pozycji</td>
+      </tr>
+      <tr>
+        <td>skale</td>
+        <td>17</td>
+        <td>
+          gamy durowe i molowe w pozycji otwartej, C-dur w tercjach, pentatonika a-moll w 5
+          pozycjach, pentatonika G-dur, sekwencja po trzy dźwięki, a-moll przez dwie oktawy
+        </td>
+      </tr>
+      <tr>
+        <td>technika</td>
+        <td>7</td>
+        <td>pasaże trójdźwięków na strunach G-B-e, hammer-on i pull-off</td>
+      </tr>
+      <tr>
+        <td>akordy i rytm</td>
+        <td>5</td>
+        <td>rozkłady akordów otwartych Em, Am, C, G, D</td>
+      </tr>
+    </table>
+    <p>
+      <strong>W aplikacji nic się jeszcze nie zmienia:</strong> żaden ekran ani skrypt nie korzysta
+      z generatora. Do bazy ćwiczenia załaduje osobny skrypt (#4065).
+    </p>
+
+    <h2>Przykład</h2>
+    <pre>
+Pentatonika a-moll, pozycja 2 (progi 7–10)
+
+e|--------------------|------8-10-8--------|------------------|
+B|--------------------|-8-10--------10-8---|------------------|
+G|----------------7-9-|------------------9-|-7----------------|
+D|-----------7-10-----|--------------------|---10-7-----------|
+A|------7-10----------|--------------------|--------10-7------|
+E|-8-10---------------|--------------------|-------------10-8-|
+
+Hammer-on i pull-off na strunie B
+
+e|-------------|-------------|-------------|-------------|
+B|-5h7p5-5h7p5-|-5h7p5-5h7p5-|-5h8p5-5h8p5-|-5h8p5-5h8p5-|
+G|-------------|-------------|-------------|-------------|
+D|-------------|-------------|-------------|-------------|
+A|-------------|-------------|-------------|-------------|
+E|-------------|-------------|-------------|-------------|</pre>
+
+    <h2>Jak sprawdzić ręcznie</h2>
+    <ol>
+      <li><code>TZ=Europe/Warsaw npx jest lib/exercises</code> — 6 zestawów, 278 testów.</li>
+      <li>
+        Najlepszy sprawdzian to gitara: po załadowaniu na bazę dev (#4065) zagraj po jednym
+        ćwiczeniu z każdego tematu i przeczytaj wskazówkę. Tytułów i wskazówek nikt jeszcze nie
+        zagrał ani nie czytał poza autorem i recenzentem.
+      </li>
+    </ol>
+
+    <h2>Sprawdzone automatycznie</h2>
+    <ul>
+      <li>
+        Ręcznie wpisane tabele progów dla pięciu pozycji pentatoniki, gam otwartych, gamy przez dwie
+        oktawy, tercji, trójdźwięków, rozkładów i „pająków” porównane z wynikiem generatora.
+      </li>
+      <li>
+        Każda tabulatura jest czytana z powrotem z tekstu i porównywana z nutami, z których
+        powstała.
+      </li>
+      <li>
+        Lista 37 kluczy wpisana w teście dosłownie: zmiana klucza albo kolejności nie przejdzie
+        niezauważona. Klucze i tematy przechodzą schematy z
+        <code>schemas/ExerciseTopicSchema.ts</code>.
+      </li>
+      <li>
+        <code>npm run typecheck</code>, <code>eslint lib/exercises</code>,
+        <code>check:lint-baseline</code>, <code>check:structure</code>: bez uwag. Pokrycie linii
+        plików z kodem: 100%.
+      </li>
+      <li>
+        Niezależna recenzja potwierdziła poprawność każdego progu w 37 tabach; jej uwagi (klucze,
+        zapis legato, liczba nut na uderzenie metronomu, sformułowania) są wdrożone.
+      </li>
+    </ul>
+
+    <h2>Znane uwagi</h2>
+    <ul>
+      <li>
+        Klucze stają się trwałe z chwilą załadowania do bazy; do tego czasu można je jeszcze
+        zmienić.
+      </li>
+      <li>Tabulatura nie niesie metrum; liczbę nut na uderzenie metronomu podaje wskazówka.</li>
+    </ul>
+  </body>
+</html>

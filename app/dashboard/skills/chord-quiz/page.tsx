@@ -16,9 +16,9 @@ import { ChordDrillSchema } from '@/schemas/AssignmentSchema';
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ drill?: string }>;
+  searchParams: Promise<{ drill?: string; mode?: string }>;
 }) {
-  const { drill: drillId } = await searchParams;
+  const { drill: drillId, mode } = await searchParams;
   const { user, profileId, isAdmin, isTeacher, isStudent } = await getUserWithRolesSSR();
   if (!user) {
     redirect('/sign-in?redirect=/dashboard/skills/chord-quiz');
@@ -37,6 +37,7 @@ export default async function Page({
       .select('id, chord_drill')
       .eq('id', drillId)
       .is('deleted_at', null)
+      .neq('status', 'cancelled')
       .single();
 
     const parsed = ChordDrillSchema.safeParse(data?.chord_drill);
@@ -48,10 +49,13 @@ export default async function Page({
         />
       );
     }
-    // Drill missing/unreadable — fall through to the normal quiz.
+    // Drill missing, cancelled or unreadable — fall through to the normal quiz.
   }
 
   const result = await getDueChordIds();
   const dueChordIds = 'chordIds' in result ? result.chordIds : [];
-  return <ChordQuiz dueChordIds={dueChordIds} {...progress} />;
+  // `?mode=review` (the home's "Powtórka" card) opens the quiz in review mode;
+  // without it the quiz starts with a random round ("Nazwij akord").
+  const initialMode = mode === 'review' ? 'review' : 'random';
+  return <ChordQuiz dueChordIds={dueChordIds} initialMode={initialMode} {...progress} />;
 }

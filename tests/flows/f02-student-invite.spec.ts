@@ -2,7 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 
 import { test, expect } from '../fixtures';
 import { extractVerifyLink, fetchMessageBody, waitForEmail } from '../helpers/mailpit';
-import { adminClient } from '../helpers/seed-ids';
+import { adminClient, getTeacherId } from '../helpers/seed-ids';
 
 /**
  * F02 — Teacher adds a student → invite → student signs up → linked.
@@ -39,9 +39,11 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   let createdAt = 0;
   let inviteLink: string | null = null;
   let studentStorage: Awaited<ReturnType<BrowserContext['storageState']>> | null = null;
+  let teacherLessonId: string | null = null;
 
   test.afterAll(async () => {
     const db = adminClient();
+    if (teacherLessonId) await db.from('lessons').delete().eq('id', teacherLessonId);
     // The invite creates the auth user (and claims the shadow) before F02.3
     // finishes, so resolve the auth id from the row rather than trusting the
     // test body reached the point where it recorded it.
@@ -71,38 +73,53 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     createdAt = Date.now();
     await page.goto('/dashboard/users/new');
     const form = page.locator('form#create-student-form');
-    // The labels are <span>s, not <label for>, so the fields go by placeholder.
+    // The labels are <span>s, not <label for>, so the fields go by placeholder / test id.
     await form.getByPlaceholder('e.g. Emma Johnson').fill(NAME);
-    await form.getByPlaceholder('student@email.com').fill(EMAIL);
+    await form.getByTestId('student-email-input').fill(EMAIL);
     // A level toggle only flips once React owns the form: use it as the
     // hydration gate so the submit cannot land on a dead page.
-    const level = form.getByRole('button', { name: /^intermediate$/i });
+    const level = form.getByRole('radio', { name: /^intermediate$/i });
     await level.click();
-    await expect(level).toHaveAttribute('aria-pressed', 'true');
+    await expect(level).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Add student' }).first().click();
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 45_000 });
     profileId = page.url().split('/').pop() ?? null;
 
-    // Adding a student with an e-mail invites them at once: GoTrue creates the
-    // invited auth user and the sign-up trigger claims the shadow in place, so
-    // the row is already linked (same id) before the student has a password.
+    // No account yet: the invitation goes out with the first payment, or when
+    // the teacher sends it (F02.2). The address waits on the profile.
     const { data } = await adminClient()
       .from('profiles')
-      .select('is_shadow, invite_email, email, is_student, user_id')
+      .select('is_shadow, invite_email, is_student, user_id')
       .eq('id', profileId!)
       .single();
-    expect(data?.is_student).toBe(true);
-    expect(data?.is_shadow).toBe(false);
-    expect(data?.invite_email).toBeNull();
-    expect(data?.email).toBe(EMAIL);
-    expect(data?.user_id).toBeTruthy();
+    expect(data).toEqual({
+      is_shadow: true,
+      invite_email: EMAIL,
+      is_student: true,
+      user_id: null,
+    });
   });
 
-  test('F02.2 the invite email is sent on create', async () => {
-    test.skip(!profileId, 'F02.1 did not create a profile');
-    // No second click: adding a student with an e-mail sends the invite.
+  test("F02.2 the invite is sent from the student's page", async ({ page, loginAs }) => {
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
+    test.setTimeout(60_000);
+    await loginAs('admin');
+    await page.goto(`/dashboard/users/${profileId}`);
+    // A click before React owns the button does nothing: repeat until the field shows.
+    const address = page.getByTestId('invite-shadow-email').filter({ visible: true });
+    await expect(async () => {
+      if (!(await address.isVisible())) {
+        await page.getByTestId('invite-shadow-open').filter({ visible: true }).click();
+      }
+      await expect(address).toHaveValue(EMAIL, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.getByTestId('invite-shadow-send').filter({ visible: true }).click();
     const mail = await waitForEmail(EMAIL, 20_000, createdAt - 2_000);
-    expect(mail.Subject).toMatch(/invite/i);
+    // The subject is the stack's GoTrue setting, not app code: a stack built
+    // from supabase/config.toml says "Zaproszenie do Strummy", the long-lived
+    // stacks on uwh still send an English one (2026-12-08). The step checks
+    // that the invite arrives; the link below is what matters.
+    expect(mail.Subject).toMatch(/zaproszenie|invite/i);
     const { html, text } = await fetchMessageBody(mail.ID);
     inviteLink = extractVerifyLink(text || html);
     expect(inviteLink, 'the invite email carries a verify link').toContain('/auth/v1/verify');
@@ -111,7 +128,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   test('F02.3 the student signs up from the invite and is linked to the shadow', async ({
     browser,
   }) => {
-    test.skip(!inviteLink, 'F02.2 did not find the invite mail');
+    expect(inviteLink, 'F02.2 did not find the invite mail').toBeTruthy();
     test.setTimeout(150_000);
 
     // The student follows the link from the mail F02.2 found.
@@ -166,7 +183,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   test('F02.4 the student sees their level and goals captured in onboarding', async ({
     browser,
   }) => {
-    test.skip(!studentStorage, 'F02.3 did not reach the onboarding page');
+    expect(studentStorage, 'F02.3 did not reach the onboarding page').toBeTruthy();
     test.setTimeout(90_000);
     const context = await browser.newContext({ storageState: studentStorage! });
     const page = await context.newPage();
@@ -232,7 +249,7 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
   });
 
   test('F02.5 the role checkbox saves (novice skill level)', async ({ page, loginAs }) => {
-    test.skip(!profileId, 'F02.1 did not create a profile');
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
     const db = adminClient();
     await db.from('profiles').update({ skill_level: 'novice' }).eq('id', profileId!);
 
@@ -241,5 +258,56 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     // Fails on main: SKILL_LEVELS lacks 'novice' → "Invalid request body".
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('F02.6 the teacher edits and archives their own student (#1178)', async ({
+    page,
+    loginAs,
+  }) => {
+    expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
+    test.setTimeout(60_000);
+    // A teacher "teaches" a student once they share a lesson (teacher_students).
+    const db = adminClient();
+    const { data: lesson, error } = await db
+      .from('lessons')
+      .insert({
+        teacher_id: await getTeacherId(db),
+        student_id: profileId!,
+        title: `Flow Lesson ${RUN}`,
+        scheduled_at: '2030-05-06T10:00:00Z',
+      })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+    teacherLessonId = lesson?.id ?? null;
+
+    await loginAs('teacher');
+    await page.goto(`/dashboard/users/${profileId}`);
+    // Edit lives in the header's "More" menu (design v2).
+    await page.getByTestId('header-more').click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.waitForURL(new RegExp(`/dashboard/users/${profileId}/edit$`), { timeout: 30_000 });
+
+    // No role toggles for a teacher, only the card and the student status.
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await page.getByPlaceholder('e.g. Emma Johnson').fill(`${NAME} edited`);
+    await page
+      .locator('select')
+      .filter({ has: page.locator('option[value="archived"]') })
+      .selectOption('archived');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
+
+    const { data } = await db
+      .from('profiles')
+      .select('full_name, student_status, is_admin, is_teacher')
+      .eq('id', profileId!)
+      .single();
+    expect(data).toEqual({
+      full_name: `${NAME} edited`,
+      student_status: 'archived',
+      is_admin: false,
+      is_teacher: false,
+    });
   });
 });

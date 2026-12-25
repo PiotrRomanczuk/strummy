@@ -2,7 +2,7 @@
  * Base Email Template (v2 — "editorial letterpress")
  *
  * Reusable HTML email template with consistent styling, mobile-responsive design,
- * dark mode support, and unsubscribe footer.
+ * dark mode support, and a footer with room for the unsubscribe line.
  *
  * Design tokens (from the Strummy Email Redesign v2 review, claude.ai/design):
  * - Body copy: Georgia/Times serif (survives email clients that strip web fonts)
@@ -16,22 +16,20 @@
  * ./email-template-blocks and are re-exported here for existing imports.
  */
 
-import { generateUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
-import { logger } from '@/lib/logger';
 import { DEFAULT_LOCALE, type AppLocale } from '@/i18n/locales';
 import { SERIF, TONES, type EmailTone, createCtaButton } from './email-template-blocks';
 import { emailChrome } from './i18n';
+import { escapeHtml } from './mail-text';
 
 export * from './email-template-blocks';
+export * from './guardian-notice';
 
 export interface BaseEmailTemplateOptions {
   subject: string;
   preheader?: string;
+  /** Markup: the building blocks a template put together. Everything else here is text. */
   bodyContent: string;
   footerNote?: string;
-  recipientEmail?: string;
-  recipientUserId?: string;
-  notificationType?: string;
   tone?: EmailTone;
   /** Recipient's preferred language for the chrome (tagline, footer). Defaults to English. */
   locale?: AppLocale;
@@ -45,38 +43,35 @@ export interface BaseEmailTemplateOptions {
  * Get the base URL for links in emails
  */
 export function getBaseUrl(): string {
-  let baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
-    'http://localhost:3000';
-
-  if (baseUrl.endsWith('/')) {
-    baseUrl = baseUrl.slice(0, -1);
-  }
-
-  return baseUrl;
+  return getConfiguredBaseUrl() ?? 'http://localhost:3000';
 }
 
 /**
- * Generate a signed unsubscribe link using HMAC token (prevents IDOR).
- * Falls back to the settings page if token generation fails or params are missing.
+ * The app URL from the environment, or null when none is set. For a call to
+ * action that must never point at a placeholder: no URL, no button.
  */
-function getUnsubscribeLink(recipientUserId?: string, notificationType?: string): string {
-  const baseUrl = getBaseUrl();
+export function getConfiguredBaseUrl(): string | null {
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE ||
+    ''
+  ).trim();
+  return baseUrl ? baseUrl.replace(/\/+$/, '') : null;
+}
 
-  if (recipientUserId && notificationType) {
-    try {
-      const token = generateUnsubscribeToken(recipientUserId, notificationType);
-      return `${baseUrl}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`;
-    } catch (err) {
-      logger.warn('[base-template] Could not generate signed unsubscribe token', {
-        error: String(err),
-      });
-    }
-  }
+/** Where the unsubscribe line goes. A mail that is no notification keeps the comment. */
+const UNSUBSCRIBE_SLOT = '<!-- unsubscribe -->';
 
-  // Fallback to settings page
-  return `${baseUrl}/dashboard/settings`;
+/**
+ * Puts the unsubscribe line into the footer of a rendered mail. Done once, on the
+ * finished HTML of a notification, so that no template has to remember it.
+ */
+export function withUnsubscribeLine(html: string, url: string, locale: AppLocale): string {
+  return html.replace(
+    UNSUBSCRIBE_SLOT,
+    () =>
+      `<p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};"><a href="${escapeHtml(url)}" class="text-muted" style="color: #85806f; text-decoration: underline;">${emailChrome[locale].unsubscribe}</a></p>`
+  );
 }
 
 function renderDarkModeStyles(btnDark: string): string {
@@ -127,7 +122,6 @@ function renderHeader(locale: AppLocale): string {
 
 function renderFooter(
   baseUrl: string,
-  unsubscribeLink: string,
   footerNote: string | undefined,
   year: number,
   locale: AppLocale
@@ -137,15 +131,16 @@ function renderFooter(
     <tr><td class="email-footer" style="background-color: #f5f3f0; padding: 24px; text-align: center; border-top: 1px solid #e2dfda;">
     ${
       footerNote
-        ? `<p class="text-secondary" style="margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: ${SERIF}; font-style: italic;">${footerNote}</p>`
+        ? `<p class="text-secondary" style="margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: ${SERIF}; font-style: italic;">${escapeHtml(footerNote)}</p>`
         : ''
     }
     <p style="margin: 0 0 14px 0; font-size: 12px; font-family: ${SERIF}; letter-spacing: 0.14em; text-transform: uppercase;">
     <a href="${baseUrl}/dashboard" class="footer-link" style="color: #8a5f24; text-decoration: none;">${chrome.viewDashboard}</a>
     <span class="text-muted" style="color: #c5c0b6; letter-spacing: 0; margin: 0 10px;">&middot;</span>
-    <a href="${unsubscribeLink}" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
+    <a href="${baseUrl}/dashboard/settings" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
     </p>
     <p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">${chrome.receivingBecause}</p>
+    ${UNSUBSCRIBE_SLOT}
     <p class="text-muted" style="margin: 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">&copy; ${year} Strummy &middot; ${chrome.allRightsReserved}</p>
     </td></tr>
   `;
@@ -160,15 +155,12 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     preheader,
     bodyContent,
     footerNote,
-    recipientUserId,
-    notificationType,
     tone = 'default',
     locale = DEFAULT_LOCALE,
     ctaButton,
   } = options;
 
   const baseUrl = getBaseUrl();
-  const unsubscribeLink = getUnsubscribeLink(recipientUserId, notificationType);
   const currentYear = new Date().getFullYear();
   const t = TONES[tone];
 
@@ -181,7 +173,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
       <meta name="x-apple-disable-message-reformatting">
       <meta name="color-scheme" content="light dark">
       <meta name="supported-color-schemes" content="light dark">
-      <title>${subject}</title>
+      <title>${escapeHtml(subject)}</title>
       <!--[if mso]>
       <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
       <style> * { font-family: Georgia, 'Times New Roman', serif !important; } </style>
@@ -191,7 +183,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     <body class="email-bg" style="margin: 0; padding: 0; background-color: #f3f2f2; -webkit-font-smoothing: antialiased;">
     ${
       preheader
-        ? `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${preheader}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>`
+        ? `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>`
         : ''
     }
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-bg" style="background-color: #f3f2f2;"><tr>
@@ -207,7 +199,7 @@ export function generateBaseEmailHtml(options: BaseEmailTemplateOptions): string
     ${ctaButton ? createCtaButton(ctaButton.text, ctaButton.url, tone) : ''}
     </td></tr>
     <!-- Footer -->
-    ${renderFooter(baseUrl, unsubscribeLink, footerNote, currentYear, locale)}
+    ${renderFooter(baseUrl, footerNote, currentYear, locale)}
     </table>
     </td></tr></table>
     </body>

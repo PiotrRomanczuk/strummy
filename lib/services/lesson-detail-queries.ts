@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { messageOf } from './lesson-summary-draft';
 
 export type LessonDetail = {
   id: string;
@@ -7,9 +8,11 @@ export type LessonDetail = {
   status: string;
   title: string | null;
   notes: string | null;
-  /** Post-lesson message to the student (lessons.summary) and when it was e-mailed. */
+  /** Post-lesson message: for the teacher the draft if there is one; and when one was last sent. */
   summary: string | null;
   summarySentAt: string | null;
+  /** `summary` is a text the student has not been sent. */
+  isSummaryDraft?: boolean;
   lessonTeacherNumber: number | null;
   durationMinutes: number | null;
   format: string | null;
@@ -57,10 +60,13 @@ export async function getLessonDetail(lessonId: string): Promise<LessonDetail | 
   const { data, error } = await supabase
     .from('lessons')
     .select(
-      'id, scheduled_at, status, title, notes, summary, summary_sent_at, lesson_teacher_number, duration_minutes, format, teacher_id, student_id, teacher:profiles!lessons_teacher_id_fkey(full_name, avatar_color), student:profiles!lessons_student_id_fkey(full_name, email, skill_level, avatar_color), lesson_songs(song_id, status, notes, songs(title, author, key, release_year))'
+      'id, scheduled_at, status, title, notes, summary, summary_generated_at, summary_sent_at, lesson_summary_drafts(body, updated_at), lesson_teacher_number, duration_minutes, format, teacher_id, student_id, teacher:profiles!lessons_teacher_id_fkey(full_name, avatar_color), student:profiles!lessons_student_id_fkey(full_name, email, skill_level, avatar_color), lesson_songs(song_id, status, notes, songs(title, author, key, release_year))'
     )
     .eq('id', lessonId)
     .is('deleted_at', null)
+    // Unordered, a song dropped to the end of the page each time its stage or note was saved.
+    .order('created_at', { referencedTable: 'lesson_songs' })
+    .order('id', { referencedTable: 'lesson_songs' })
     .single();
 
   if (error) {
@@ -88,6 +94,7 @@ export async function getLessonDetail(lessonId: string): Promise<LessonDetail | 
       };
     })
     .filter((s): s is NonNullable<typeof s> => s !== null);
+  const message = messageOf(data);
 
   return {
     id: data.id as string,
@@ -95,8 +102,9 @@ export async function getLessonDetail(lessonId: string): Promise<LessonDetail | 
     status: data.status as string,
     title: (data.title as string) ?? null,
     notes: (data.notes as string) ?? null,
-    summary: (data.summary as string | null) ?? null,
-    summarySentAt: (data.summary_sent_at as string | null) ?? null,
+    summary: message.text,
+    summarySentAt: message.sentAt,
+    isSummaryDraft: message.isDraft,
     lessonTeacherNumber: (data.lesson_teacher_number as number) ?? null,
     durationMinutes: (data.duration_minutes as number | null) ?? null,
     format: (data.format as string | null) ?? null,
@@ -138,10 +146,14 @@ export async function getLessonAssignments(lessonId: string): Promise<LessonAssi
   }));
 }
 
-/** Recent previous lessons with the same student (for the continuity card). */
+/**
+ * The latest lessons with the same student scheduled before this one (the
+ * continuity card). Without the date bound it listed later lessons too (#3749).
+ */
 export async function getLessonContinuity(
   studentId: string,
   excludeLessonId: string,
+  before: string,
   limit = 3
 ): Promise<ContinuityLesson[]> {
   const supabase = await createClient();
@@ -150,6 +162,7 @@ export async function getLessonContinuity(
     .select('id, lesson_teacher_number, scheduled_at, title, notes, status')
     .eq('student_id', studentId)
     .neq('id', excludeLessonId)
+    .lt('scheduled_at', before)
     .is('deleted_at', null)
     .order('scheduled_at', { ascending: false })
     .limit(limit);

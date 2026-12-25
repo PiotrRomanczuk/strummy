@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Design v2: karty, tabela, pager (2026-12-07)</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 16px;
+        color: #1a1613;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #e6dccb;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #fbf8f1;
+      }
+      code {
+        background: #f6f2ea;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Design v2 (opcja 1d): karty, tabela, pager</h1>
+    <p>
+      <em>2026-12-07</em> · OpenProject #2792, część 3 z 3 · gałąź
+      <code>feature/design-v2-primitives-cards-table</code>
+    </p>
+
+    <h2>Co zmieniono</h2>
+    <p>
+      Zmienił się wygląd, nie API. Wszystkie eksporty i propsy zostały. Odstępy karty
+      (<code>py-6</code>, <code>gap-6</code>, <code>px-6</code>) zostały bez zmian, żeby ekrany z
+      własnym <code>p-*</code> na <code>CardContent</code> nie dostały podwójnego paddingu.
+    </p>
+
+    <h2>Mapowanie element do fragmentu makiety 1d</h2>
+    <table>
+      <tr>
+        <th>Kod</th>
+        <th>Makieta 1d</th>
+        <th>Zmiana</th>
+      </tr>
+      <tr>
+        <td><code>components/ui/card.tsx</code> Card</td>
+        <td><code>.card</code></td>
+        <td>
+          promień 12 px (bez zmian), obrys <code>border-border</code>, tło <code>bg-card</code>, bez
+          cienia
+        </td>
+      </tr>
+      <tr>
+        <td>CardTitle</td>
+        <td><code>.h3</code> (600 14px)</td>
+        <td><code>text-sm leading-snug font-semibold</code></td>
+      </tr>
+      <tr>
+        <td>CardDescription</td>
+        <td><code>.k2</code> / <code>.sub</code></td>
+        <td><code>text-[12.5px]</code>, <code>text-muted-foreground</code></td>
+      </tr>
+      <tr>
+        <td>CardAction</td>
+        <td>akcja po prawej w <code>.chd</code></td>
+        <td>bez zmian (slot już był)</td>
+      </tr>
+      <tr>
+        <td><code>components/ui/table.tsx</code> TableHead</td>
+        <td><code>.tbl th</code></td>
+        <td>
+          mono 10 px, wersaliki, odstęp liter .12em, tło <code>bg-muted/50</code>, <code>px-4</code>
+        </td>
+      </tr>
+      <tr>
+        <td>TableCell</td>
+        <td><code>.tbl td</code></td>
+        <td><code>px-4 py-3</code>, tekst tabeli 13.5 px</td>
+      </tr>
+      <tr>
+        <td>TableRow</td>
+        <td><code>.tbl tr</code>, <code>.on td</code></td>
+        <td>
+          linia <code>border-border</code>, zaznaczenie
+          <code>data-[state=selected]:bg-primary/10</code> (złoty odcień, zmienia się z motywem)
+        </td>
+      </tr>
+      <tr>
+        <td><code>components/shared/ListPagination.tsx</code></td>
+        <td><code>.pgn</code></td>
+        <td>
+          licznik po lewej, przyciski Poprzednie/Następne po prawej (<code>buttonVariants</code>
+          outline sm), linia nad; style inline zastąpione klasami
+        </td>
+      </tr>
+    </table>
+
+    <h2>Wiersz listy</h2>
+    <p>
+      Wspólny wiersz istnieje:
+      <code>components/shared/DataList.tsx</code> (<code>DataListRow</code>). Używa inline style i
+      klas <code>ui-*</code> z <code>design-tokens.css</code> (poza zakresem), więc w tym PR nie
+      jest zmieniany. Wiersz <code>.li</code> z makiety (data w kafelku, chevron) to zadanie
+      ekranów.
+    </p>
+
+    <h2>Nieodwzorowane</h2>
+    <ul>
+      <li>
+        Kolor zaznaczenia <code>--goldtint</code>: użyto <code>bg-primary/10</code>, brak osobnego
+        tokenu.
+      </li>
+      <li>Numeracja stron w pagerze: makieta jej nie ma, komponent też nie.</li>
+      <li>Licznik „1–20 z 151”: komponent dostaje tekst od wywołującego (dziś „strona x z y”).</li>
+    </ul>
+
+    <h2>Do obejrzenia ręcznie (jasny i ciemny motyw)</h2>
+    <ol>
+      <li><code>/dashboard/lessons</code> (lista i pager)</li>
+      <li><code>/dashboard/songs</code> (pager)</li>
+      <li><code>/dashboard</code> (panel admina, karty)</li>
+      <li><code>/dashboard/admin/lab</code> (tabele)</li>
+      <li><code>/dashboard/settings</code> (karty z formularzami)</li>
+    </ol>
+
+    <h2>Test</h2>
+    <p>
+      <code>npx jest components/ui components/shared</code>: karta, tabela, pager (pierwsza,
+      środkowa, ostatnia strona, jedna strona).
+    </p>
+  </body>
+</html>

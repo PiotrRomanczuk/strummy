@@ -47,7 +47,8 @@ function studentProfile() {
 function buildSupabase(qb: ReturnType<typeof createMockQueryBuilder>) {
   return {
     from: jest.fn().mockReturnValue(qb),
-    rpc: jest.fn(),
+    // teacher_teaches_student: the caller teaches the student (own student).
+    rpc: jest.fn().mockResolvedValue({ data: true, error: null }),
   };
 }
 
@@ -125,7 +126,7 @@ describe('Lesson Handlers — Integration', () => {
       const qb = createMockQueryBuilder();
       const result = await createLessonHandler(
         asAny(buildSupabase(qb)),
-        { id: STUDENT_ID },
+        STUDENT_ID,
         studentProfile(),
         { date: '2026-06-01', student_id: STUDENT_ID, teacher_id: TEACHER_ID }
       );
@@ -136,7 +137,7 @@ describe('Lesson Handlers — Integration', () => {
       const qb = createMockQueryBuilder();
       const result = await createLessonHandler(
         asAny(buildSupabase(qb)),
-        { id: TEACHER_ID },
+        TEACHER_ID,
         teacherProfile(),
         { not: 'a-valid-lesson' }
       );
@@ -154,7 +155,7 @@ describe('Lesson Handlers — Integration', () => {
       ]);
       const result = await createLessonHandler(
         asAny(buildSupabase(qb)),
-        { id: TEACHER_ID },
+        TEACHER_ID,
         teacherProfile(),
         {
           date: '2026-06-01',
@@ -164,7 +165,8 @@ describe('Lesson Handlers — Integration', () => {
         }
       );
 
-      expect(resolveStudent).toHaveBeenCalledWith(undefined, 'new-student@example.com');
+      // A teacher's new student is linked to the teacher before the lesson.
+      expect(resolveStudent).toHaveBeenCalledWith(undefined, 'new-student@example.com', TEACHER_ID);
       expect(result.status).toBe(201);
     });
 
@@ -177,7 +179,7 @@ describe('Lesson Handlers — Integration', () => {
       const qb = createMockQueryBuilder();
       const result = await createLessonHandler(
         asAny(buildSupabase(qb)),
-        { id: TEACHER_ID },
+        TEACHER_ID,
         teacherProfile(),
         {
           date: '2026-06-01',

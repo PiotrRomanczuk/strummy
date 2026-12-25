@@ -1,20 +1,17 @@
 import { useTranslations } from 'next-intl';
 
-import {
-  formatNote,
-  getIntervalName,
-  getScaleStepFormula,
-  getSemitoneDistance,
-  SCALE_DEFINITIONS,
-  type NoteName,
-} from '@/lib/music-theory';
+import { getScaleStepFormula, getSemitoneDistance, SCALE_DEFINITIONS } from '@/lib/music-theory';
 
 import { chordDescription, scaleDescription } from './fretboard.i18n';
+import { FretboardInsights } from './Fretboard.Insights';
 import { MiniCAGED } from './MiniCAGED';
 import { sectionLabel } from './fretboard.styles';
+import { FretboardTheoryLinks } from './theory/FretboardTheoryLinks';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
-/** Right rail: the notes behind the overlay — tones, formula, CAGED windows. */
+const CARD = 'min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-4';
+
+/** Cards under the board: the notes behind the overlay — tones, formula, CAGED windows. */
 export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   const scale = fb.mode === 'scale' ? SCALE_DEFINITIONS[fb.scaleKey] : undefined;
@@ -26,59 +23,71 @@ export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
         : t('info.chromaticAbout');
 
   return (
-    <aside
-      data-testid="fb-info"
-      style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}
-    >
-      <div>
-        <div style={sectionLabel}>{fb.mode === 'chord' ? t('chord.tones') : t('scale.notes')}</div>
-        <div
-          data-testid="fb-info-notes"
-          style={{
-            marginTop: 10,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 4,
-          }}
-        >
-          {fb.activeNotes.map((note, i) => (
-            <NoteChip
-              key={`${note}-${i}`}
-              note={note}
-              isRoot={note === fb.key}
-              interval={getIntervalName(getSemitoneDistance(fb.key, note))}
-              useFlats={fb.useFlats}
-            />
-          ))}
-          {fb.activeNotes.length === 0 && (
-            <div
-              style={{
-                gridColumn: '1 / -1',
-                padding: 16,
-                color: 'var(--ink-4)',
-                fontSize: 12,
-                textAlign: 'center',
-              }}
-            >
-              {t('info.empty')}
-            </div>
-          )}
+    <aside data-testid="fb-info" className="grid min-w-0 items-start gap-4 min-[861px]:grid-cols-3">
+      <section className={`${CARD} flex flex-col gap-5`}>
+        <div>
+          <div style={sectionLabel}>
+            {fb.mode === 'chord' ? t('chord.tones') : t('scale.notes')}
+          </div>
+          <div
+            data-testid="fb-info-notes"
+            style={{
+              marginTop: 10,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 4,
+            }}
+          >
+            {fb.activeNotes.map((note, i) => (
+              <NoteChip
+                key={`${note}-${i}`}
+                name={fb.noteName(note)}
+                isRoot={note === fb.key}
+                interval={fb.intervalName(getSemitoneDistance(fb.key, note))}
+              />
+            ))}
+            {fb.activeNotes.length === 0 && (
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  padding: 16,
+                  color: 'var(--ink-4)',
+                  fontSize: 12,
+                  textAlign: 'center',
+                }}
+              >
+                {t('info.empty')}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {scale && <ScaleFormula intervals={scale.intervals} scaleKey={fb.scaleKey} />}
+        {scale && (
+          <ScaleFormula
+            intervals={scale.intervals}
+            scaleKey={fb.scaleKey}
+            intervalName={fb.intervalName}
+          />
+        )}
 
-      <CagedPositions fb={fb} />
+        <div>
+          <div style={sectionLabel}>{t('info.about')}</div>
+          <p
+            data-testid="fb-info-description"
+            style={{ marginTop: 8, fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.55 }}
+          >
+            {description}
+          </p>
+        </div>
 
-      <div>
-        <div style={sectionLabel}>{t('info.about')}</div>
-        <p
-          data-testid="fb-info-description"
-          style={{ marginTop: 8, fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.55 }}
-        >
-          {description}
-        </p>
-      </div>
+        <FretboardTheoryLinks fb={fb} />
+      </section>
+
+      <section className={CARD}>
+        <CagedPositions fb={fb} />
+      </section>
+
+      <FretboardInsights fb={fb} />
     </aside>
   );
 };
@@ -91,7 +100,7 @@ const CagedPositions = ({ fb }: { fb: FretboardExplorerApi }) => {
         <div style={sectionLabel}>{t('caged.positions')}</div>
         <span
           data-testid="fb-caged-count"
-          style={{ fontSize: 10, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}
+          style={{ fontSize: 11, color: 'var(--ink-4)', fontFamily: 'var(--mono)' }}
         >
           {t('caged.shapeCount', { count: fb.cagedPositions.length })}
         </span>
@@ -125,7 +134,15 @@ const CagedPositions = ({ fb }: { fb: FretboardExplorerApi }) => {
   );
 };
 
-const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: string }) => {
+const ScaleFormula = ({
+  intervals,
+  scaleKey,
+  intervalName,
+}: {
+  intervals: number[];
+  scaleKey: string;
+  intervalName: (semitones: number) => string;
+}) => {
   const t = useTranslations('Fretboard');
   return (
     <div>
@@ -140,7 +157,7 @@ const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: 
           lineHeight: 1.7,
         }}
       >
-        <div>{intervals.map((i) => getIntervalName(i)).join(' – ')}</div>
+        <div>{intervals.map(intervalName).join(' – ')}</div>
         <div style={{ color: 'var(--ink-4)' }}>{getScaleStepFormula(scaleKey)}</div>
       </div>
       <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 4, lineHeight: 1.4 }}>
@@ -154,15 +171,13 @@ const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: 
 };
 
 const NoteChip = ({
-  note,
+  name,
   isRoot,
   interval,
-  useFlats,
 }: {
-  note: NoteName;
+  name: string;
   isRoot: boolean;
   interval: string;
-  useFlats: boolean;
 }) => (
   <div
     data-testid="fb-note-chip"
@@ -177,7 +192,7 @@ const NoteChip = ({
     <div
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 9,
+        fontSize: 11,
         letterSpacing: '.08em',
         color: isRoot ? 'rgba(255,255,255,.75)' : 'var(--ink-4)',
       }}
@@ -190,10 +205,10 @@ const NoteChip = ({
         fontSize: 20,
         fontWeight: 500,
         marginTop: 2,
-        color: isRoot ? '#fff' : 'var(--ink)',
+        color: isRoot ? 'var(--on-accent)' : 'var(--ink)',
       }}
     >
-      {formatNote(note, useFlats)}
+      {name}
     </div>
   </div>
 );

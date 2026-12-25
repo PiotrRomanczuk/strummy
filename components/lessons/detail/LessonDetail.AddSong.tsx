@@ -4,51 +4,51 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
-import { updateLessonSongs } from '@/app/dashboard/lessons/actions';
+import { addLessonSong } from '@/app/dashboard/lessons/actions';
+import { SongSelect } from '@/components/songs/song-picker';
 import type { SongOption } from '@/lib/services/lesson-form-data';
-import { lessonGhostButton } from './lesson-detail.styles';
+import { cn } from '@/lib/utils';
+import { lessonGhostButtonClass } from './lesson-detail.styles';
 
-/** "+ Add song" ghost button; a transparent select on top picks from the library. */
+/** "+ Add song" ghost button; opens the searchable song picker over the library. */
 export const LessonAddSong = ({
   lessonId,
   currentIds,
   library,
+  className,
 }: {
   lessonId: string;
   currentIds: string[];
   library: SongOption[];
+  /** Replaces the ghost-button look (the phone's sticky bar). */
+  className?: string;
 }) => {
   const t = useTranslations('Lessons');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   return (
-    <label style={{ ...lessonGhostButton, position: 'relative', opacity: isPending ? 0.6 : 1 }}>
-      <Plus size={11} strokeWidth={1.8} aria-hidden="true" /> {t('addSong')}
-      <select
-        aria-label={t('addSong')}
-        value=""
-        disabled={isPending}
-        onChange={(e) => {
-          const id = e.target.value;
-          if (!id) return;
-          startTransition(async () => {
-            await updateLessonSongs(lessonId, [...currentIds, id]);
+    <SongSelect
+      ariaLabel={t('addSong')}
+      songs={library.filter((s) => !currentIds.includes(s.id))}
+      value=""
+      disabled={isPending}
+      className={cn('ui-tap', className ?? lessonGhostButtonClass, isPending && 'opacity-60')}
+      onChange={(id) => {
+        if (!id) return;
+        startTransition(async () => {
+          try {
+            await addLessonSong(lessonId, id);
             router.refresh();
-          });
-        }}
-        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-      >
-        <option value="" />
-        {library
-          .filter((s) => !currentIds.includes(s.id))
-          .map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.title}
-              {s.author ? ` — ${s.author}` : ''}
-            </option>
-          ))}
-      </select>
-    </label>
+          } catch {
+            // Uncaught, the error screen would replace the whole lesson page.
+            toast.error(t('songAddFailed'));
+          }
+        });
+      }}
+    >
+      <Plus size={11} strokeWidth={1.8} aria-hidden="true" /> {t('addSong')}
+    </SongSelect>
   );
 };

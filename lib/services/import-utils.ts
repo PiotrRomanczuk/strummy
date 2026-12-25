@@ -1,65 +1,12 @@
+import { randomUUID } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { normalizeEmail } from '@/lib/services/profile-email-lookup';
 // import { TablesInsert } from '@/types/database.types'; // Types are incorrect
 
-export type MatchStatus = 'MATCHED' | 'AMBIGUOUS' | 'NONE';
-
-export interface StudentMatch {
-  status: MatchStatus;
-  candidates: Array<{
-    id: string;
-    email: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    user_id: string | null;
-  }>;
-}
-
-/**
- * Match a Google Calendar attendee email to existing profiles.
- * Pass a supabaseClient (e.g. admin) for server-side/webhook contexts without a user session.
- */
-export async function matchStudentByEmail(
-  email: string,
-  supabaseClient?: SupabaseClient
-): Promise<StudentMatch> {
-  const supabase = supabaseClient ?? (await createClient());
-
-  // Use correct column names: is_student, full_name
-  const { data: profiles, error } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, user_id')
-    .eq('email', email);
-    // .eq('is_student', true); // Don't filter by is_student, we want to match any existing user to avoid duplicates
-
-  if (error || !profiles) {
-    logger.error('Error matching student:', error);
-    return { status: 'NONE', candidates: [] };
-  }
-
-  if (profiles.length === 0) {
-    return { status: 'NONE', candidates: [] };
-  }
-
-  // Map to expected format
-  const candidates = profiles.map((p) => {
-    const [firstName, ...lastNameParts] = (p.full_name || '').split(' ');
-    return {
-      id: p.id.toString(),
-      email: p.email,
-      firstName: firstName || '',
-      lastName: lastNameParts.join(' ') || '',
-      user_id: p.user_id
-    };
-  });
-
-  if (candidates.length === 1) {
-    return { status: 'MATCHED', candidates };
-  }
-
-  return { status: 'AMBIGUOUS', candidates };
-}
+/** What a caller is told when the insert fails; the database's own text is only logged. */
+export const SHADOW_CREATE_FAILED = 'Failed to create the student profile';
 
 /**
  * Create a shadow student profile (no auth user yet).
@@ -75,9 +22,17 @@ export async function createShadowStudent(
 
   const fullName = `${firstName} ${lastName}`.trim();
 
-  // Use correct column names
+  // The address also goes to invite_email: the "to invite" card and
+  // sendUserInvite read it there, like for Cal.com shadows (OP 1498).
+  const address = normalizeEmail(email);
+  // The id is made here so the insert need not return the row: the link that
+  // lets a teacher read it is added right after (20261223150000 allows the
+  // read inside the insert only for older code).
+  const profileId = randomUUID();
   const profileData = {
-    email,
+    id: profileId,
+    email: address,
+    invite_email: address || null,
     full_name: fullName,
     is_student: true,
     is_teacher: false,
@@ -86,16 +41,12 @@ export async function createShadowStudent(
     user_id: null, // Shadow profile
   };
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .insert(profileData)
-    .select('id')
-    .single();
+  const { error } = await supabase.from('profiles').insert(profileData);
 
   if (error) {
     logger.error('Error creating shadow student:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: SHADOW_CREATE_FAILED };
   }
 
-  return { success: true, profileId: data.id.toString() };
+  return { success: true, profileId };
 }

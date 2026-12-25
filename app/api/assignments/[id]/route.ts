@@ -3,10 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { AssignmentUpdateSchema } from '@/schemas/AssignmentSchema';
 import { getAssignmentHandler, updateAssignmentHandler, deleteAssignmentHandler } from './handlers';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { logger } from '@/lib/logger';
 
 /**
@@ -14,7 +11,7 @@ import { logger } from '@/lib/logger';
  * Fetch a single assignment by ID
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async ({ profileId, roles }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles }) => {
     try {
       const { id } = await params;
       const supabase = await createClient();
@@ -35,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  * Update an assignment
  */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async ({ profileId, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
@@ -74,7 +71,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withApiAuth(request, async ({ profileId, roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ profileId, roles, flags }) => {
     try {
       if (isDemoMutationBlocked(flags.isDevelopment)) {
         return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });

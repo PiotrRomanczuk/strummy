@@ -5,15 +5,13 @@ import {
   SongImportSchema,
   SongImportValidationSchema,
 } from '@/schemas/SongSchema';
-import {
-  TEST_ACCOUNT_MUTATION_ERROR,
-  isDemoMutationBlocked,
-} from '@/lib/auth/test-account-guard';
+import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
+import { BulkDeleteIdsSchema, softDeleteSongs } from '@/lib/services/song-soft-delete';
 
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, async ({ roles, flags }) => {
+  return withApiAuth(request, { allowApiKey: true }, async ({ roles, flags }) => {
     try {
       const supabase = await createClient();
       const body = await request.json();
@@ -146,35 +144,24 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  return withApiAuth(request, async ({ roles, flags }) => {
+  return withApiAuth(request, { requiredRole: 'admin' }, async ({ user }) => {
+    const parsed = BulkDeleteIdsSchema.safeParse(
+      new URL(request.url).searchParams.get('ids')?.split(',') ?? []
+    );
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Song IDs must be 1 to 100 valid ids' }, { status: 400 });
+    }
+
     try {
-      const { searchParams } = new URL(request.url);
-      const songIds = searchParams.get('ids');
-
-      if (!songIds) {
-        return NextResponse.json({ error: 'Song IDs are required' }, { status: 400 });
-      }
-
-      if (isDemoMutationBlocked(flags.isDevelopment)) {
-        return NextResponse.json({ error: TEST_ACCOUNT_MUTATION_ERROR }, { status: 403 });
-      }
-
-      if (!roles.isAdmin) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-
-      const supabase = await createClient();
-      const ids = songIds.split(',');
-      const { error } = await supabase.from('songs').delete().in('id', ids);
-
-      if (error) {
-        logger.error('Error deleting songs:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
-      }
-
+      const { deletedCount, refused } = await softDeleteSongs(
+        await createClient(),
+        parsed.data,
+        user.id
+      );
       return NextResponse.json({
-        success: true,
-        deleted_count: ids.length,
+        success: refused.length === 0,
+        deleted_count: deletedCount,
+        refused,
       });
     } catch (error) {
       logger.error('Error in bulk song delete API:', error);

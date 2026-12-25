@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Card } from '@/components/ui/card';
 import type { StudentSkill } from '@/app/actions/student-skills';
 import type { SkillLevel, SkillStatus } from '@/types/StudentSkills';
 import { SkillRow } from './SkillsChecklist.Row';
@@ -13,70 +14,68 @@ import {
 } from './skills-checklist.helpers';
 
 const LessonHeader = ({
+  level,
   lessonNumber,
-  isMilestone,
   masteredCount,
   total,
 }: {
+  level: SkillLevel;
   lessonNumber: number | null;
-  isMilestone: boolean;
   masteredCount: number;
   total: number;
 }) => {
   const t = useTranslations('Users');
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '0 22px 8px' }}>
-      <span
-        style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, fontWeight: 600 }}
-      >
+    <div className="flex items-baseline gap-2.5">
+      <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">
         {lessonNumber === null
           ? t('skillsLessonUngrouped')
           : t('skillsLessonLabel', { number: lessonNumber })}
-      </span>
-      {isMilestone ? (
-        <span
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 10,
-            textTransform: 'uppercase',
-            letterSpacing: '.08em',
-            color: 'var(--gold-2)',
-            border: '1px solid var(--gold-2)',
-            borderRadius: 999,
-            padding: '2px 8px',
-          }}
-        >
+      </h3>
+      {isMilestoneLesson(level, lessonNumber) ? (
+        <span className="rounded-[5px] bg-[var(--rule-2)] px-[7px] py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] whitespace-nowrap text-[var(--ink-3)]">
           {t('skillsLessonMilestone')}
         </span>
       ) : null}
-      <span
-        style={{
-          marginLeft: 'auto',
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          color: 'var(--ink-4)',
-        }}
-      >
-        {t('skillsProgressCount', { done: masteredCount, total })}
-      </span>
+      {total > 0 && (
+        <span className="ml-auto font-mono text-[11px] text-[var(--ink-4)]">
+          {t('skillsProgressCount', { done: masteredCount, total })}
+        </span>
+      )}
     </div>
   );
 };
 
-const LessonProgressBar = ({ pct }: { pct: number }) => (
-  <div style={{ padding: '0 22px 10px' }}>
-    <div style={{ height: 4, borderRadius: 999, background: 'var(--rule)', overflow: 'hidden' }}>
-      <div
-        style={{
-          height: '100%',
-          width: `${pct}%`,
-          borderRadius: 999,
-          background: 'var(--success)',
-        }}
-      />
-    </div>
+/** 4 px bar; the fill width is the one value that is computed at runtime. */
+const LessonProgressBar = ({ pct, label }: { pct: number; label: string }) => (
+  <div
+    role="progressbar"
+    aria-label={label}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={Math.round(pct)}
+    className="mt-1 mb-2 h-1 overflow-hidden rounded-full bg-[var(--rule)]"
+  >
+    <div className="h-full rounded-full bg-[var(--success)]" style={{ width: `${pct}%` }} />
   </div>
 );
+
+/** A milestone lesson no skill is mapped to yet: its header and one sentence. */
+const EmptyLesson = ({
+  level,
+  lessonNumber,
+}: {
+  level: SkillLevel;
+  lessonNumber: number | null;
+}) => {
+  const t = useTranslations('Users');
+  return (
+    <section className="mb-5">
+      <LessonHeader level={level} lessonNumber={lessonNumber} masteredCount={0} total={0} />
+      <p className="mt-1 mb-0 text-[13px] text-[var(--ink-3)]">{t('skillsLessonEmpty')}</p>
+    </section>
+  );
+};
 
 type Props = {
   lesson: LessonGroup;
@@ -100,8 +99,8 @@ export const SkillsChecklistLesson = ({
   onSaveNote,
   assessedOnly = false,
 }: Props) => {
+  const t = useTranslations('Users');
   const { lessonNumber, skills } = lesson;
-  const isMilestone = isMilestoneLesson(level, lessonNumber);
   // Progress is deliberately measured against the WHOLE lesson, not the visible
   // subset: "2/3 mastered" over two rendered rows is what tells a student there
   // is a third skill still to come, without listing something nobody has
@@ -110,26 +109,32 @@ export const SkillsChecklistLesson = ({
   const { masteredCount, total, pct } = lessonProgress(skills, studentSkills);
   const visibleSkills = assessedOnly ? assessedSkills(skills, studentSkills) : skills;
 
+  if (total === 0) return <EmptyLesson level={level} lessonNumber={lessonNumber} />;
+
   return (
-    <div style={{ marginBottom: 18 }}>
+    <section className="mb-5">
       <LessonHeader
+        level={level}
         lessonNumber={lessonNumber}
-        isMilestone={isMilestone}
         masteredCount={masteredCount}
         total={total}
       />
-      <LessonProgressBar pct={pct} />
-      {visibleSkills.map((skill, i) => (
-        <SkillRow
-          key={skill.id}
-          row={{ skill, studentSkill: studentSkills.find((ss) => ss.skill_id === skill.id) }}
-          isLast={i === visibleSkills.length - 1}
-          canEdit={canEdit}
-          isUpdating={isUpdating}
-          onUpdate={onUpdate}
-          onSaveNote={onSaveNote}
-        />
-      ))}
-    </div>
+      <LessonProgressBar
+        pct={pct}
+        label={t('skillsProgressCount', { done: masteredCount, total })}
+      />
+      <Card className="gap-0 divide-y divide-[var(--rule)] overflow-hidden py-0">
+        {visibleSkills.map((skill) => (
+          <SkillRow
+            key={skill.id}
+            row={{ skill, studentSkill: studentSkills.find((ss) => ss.skill_id === skill.id) }}
+            canEdit={canEdit}
+            isUpdating={isUpdating}
+            onUpdate={onUpdate}
+            onSaveNote={onSaveNote}
+          />
+        ))}
+      </Card>
+    </section>
   );
 };

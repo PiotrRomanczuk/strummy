@@ -15,13 +15,6 @@ export const chapter05: Chapter = {
           pitch: 'Utwór wpisujesz raz, a potem dopinasz do lekcji każdego ucznia.',
         },
         {
-          title: 'Utwory · podgląd w panelu',
-          shot: 't-songs-selected',
-          see: 'Dotknięcie wiersza wysuwa panel: okładka, „Britpop · 1995 · Wonderwall · Oasis”, kafle tonacja G / kapodaster próg 2 / 87 BPM / 4:18, etykiety, karta „W Twojej bibliotece · Wykorzystanie: przypisany do 7 uczniów, obecny na 12 lekcjach”. Przycisk „Otwórz pełną stronę”.',
-          why: 'Szybki podgląd bez opuszczania listy — ten sam wzorzec na komputerze stoi obok listy (rozdział 12).',
-          pitch: '„Ilu uczniów to gra” — liczba, której nauczyciel dziś nie ma.',
-        },
-        {
           title: 'Utwór · strona',
           shot: 't-song-detail',
           see: 'Akcje: Duplikuj, Edytuj, „Zadaj uczniowi”. Metryka utworu, odtwarzacz z prędkością 0,75× i pętlą, zakładki <b>Chwyty i budowa · Tekst · Produkcja</b>; karta „Akordy w utworze Wonderwall”.',

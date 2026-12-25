@@ -4,15 +4,17 @@ import { SongExportSchema } from '@/schemas/SongSchema';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 
+/** Quoted cell; a leading = + - @ is neutralised so a spreadsheet does not run it as a formula. */
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export async function GET(req: NextRequest) {
-  return withApiAuth(req, async ({ roles }) => {
+  return withApiAuth(req, { requiredRole: 'admin' }, async () => {
     try {
       const { searchParams } = new URL(req.url);
       const supabase = await createClient();
-
-      if (!roles.isAdmin && !roles.isTeacher) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
 
       // Parse export parameters
       const format = searchParams.get('format') || 'json';
@@ -49,6 +51,9 @@ export async function GET(req: NextRequest) {
           'id, title, author, level, key, chords, audio_files, gallery_images, cover_image_url, youtube_url, ultimate_guitar_link, spotify_link_url, tiktok_short_url, lyrics_with_chords, short_title, notes, category, capo_fret, strumming_pattern, tempo, time_signature, duration_ms, release_year, search_vector, deleted_at, created_at, updated_at'
         );
 
+      // The bin is not part of the library.
+      query = query.is('deleted_at', null);
+
       // Apply filters
       if (level) query = query.eq('level', level);
       if (key) query = query.eq('key', key);
@@ -59,7 +64,7 @@ export async function GET(req: NextRequest) {
 
       if (error) {
         logger.error('Error fetching songs for export:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Failed to export songs' }, { status: 500 });
       }
 
       // Process songs based on format
@@ -89,7 +94,7 @@ export async function GET(req: NextRequest) {
               csvHeaders
                 .map((header) => {
                   const value = song[header];
-                  return typeof value === 'string' ? `"${value.replace(/"/g, '""')}"` : value;
+                  return typeof value === 'string' ? csvCell(value) : value;
                 })
                 .join(',')
             ) || [];

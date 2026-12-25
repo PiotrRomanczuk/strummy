@@ -37,7 +37,7 @@ export function Header({ user, profileId, isAdmin, isTeacher, isStudent }: Heade
           </div>
           <div className="hidden xs:block">
             <h1 className="font-semibold text-sm leading-tight text-primary">Strummy</h1>
-            <p className="text-[10px] text-[#d5c4ad] leading-tight">{roleLabel}</p>
+            <p className="text-[11px] text-[#d5c4ad] leading-tight">{roleLabel}</p>
           </div>
         </Link>
 

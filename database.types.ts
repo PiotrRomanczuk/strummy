@@ -27,6 +27,88 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      account_deletion_outcomes: {
+        Row: {
+          carried_out_at: string
+          carried_out_by: string | null
+          checked_items: string[]
+          created_at: string
+          external_copies: Json
+          finished_at: string | null
+          id: string
+          lessons_cancelled: number
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          carried_out_at?: string
+          carried_out_by?: string | null
+          checked_items?: string[]
+          created_at?: string
+          external_copies?: Json
+          finished_at?: string | null
+          id?: string
+          lessons_cancelled?: number
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          carried_out_at?: string
+          carried_out_by?: string | null
+          checked_items?: string[]
+          created_at?: string
+          external_copies?: Json
+          finished_at?: string | null
+          id?: string
+          lessons_cancelled?: number
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_carried_out_by_fkey"
+            columns: ["carried_out_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "account_deletion_outcomes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       agent_execution_logs: {
         Row: {
           agent_id: string
@@ -611,6 +693,13 @@ export type Database = {
           previous_data?: Json | null
         }
         Relationships: [
+          {
+            foreignKeyName: "assignment_history_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_list_items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "assignment_history_assignment_id_fkey"
             columns: ["assignment_id"]
@@ -1275,6 +1364,402 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log_2027_01: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_02: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_03: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_04: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_05: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_06: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_07: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_08: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_09: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_10: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_11: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
+      audit_log_2027_12: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          changes: Json
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes: Json
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          changes?: Json
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["audit_entity"]
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
       audit_log_default: {
         Row: {
           action: Database["public"]["Enums"]["audit_action"]
@@ -1421,22 +1906,28 @@ export type Database = {
         Row: {
           billing_start_on: string | null
           created_at: string
+          first_lesson_price_cents: number | null
           payment_term_days: number
           teacher_id: string
+          transfer_instructions: string | null
           updated_at: string
         }
         Insert: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Update: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id?: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1638,6 +2129,7 @@ export type Database = {
           likes_count: number
           metrics_updated_at: string | null
           notes: string | null
+          owner_id: string | null
           platform: string
           published_at: string | null
           saves_count: number
@@ -1664,6 +2156,7 @@ export type Database = {
           likes_count?: number
           metrics_updated_at?: string | null
           notes?: string | null
+          owner_id?: string | null
           platform: string
           published_at?: string | null
           saves_count?: number
@@ -1690,6 +2183,7 @@ export type Database = {
           likes_count?: number
           metrics_updated_at?: string | null
           notes?: string | null
+          owner_id?: string | null
           platform?: string
           published_at?: string | null
           saves_count?: number
@@ -1703,6 +2197,27 @@ export type Database = {
           views_count?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_posts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
           {
             foreignKeyName: "content_posts_song_id_fkey"
             columns: ["song_id"]
@@ -1743,6 +2258,59 @@ export type Database = {
             columns: ["song_video_id"]
             isOneToOne: false
             referencedRelation: "song_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cron_runs: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          finished_at: string | null
+          id: string
+          job: string
+          parent_run_id: string | null
+          result: Json | null
+          started_at: string
+          status: string
+          updated_at: string
+          window_key: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          job?: string
+          parent_run_id?: string | null
+          result?: Json | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          window_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cron_runs_parent_run_id_fkey"
+            columns: ["parent_run_id"]
+            isOneToOne: false
+            referencedRelation: "cron_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -1864,6 +2432,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          owner_id: string | null
           updated_at: string
         }
         Insert: {
@@ -1873,6 +2442,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          owner_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -1882,9 +2452,32 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          owner_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "hashtag_sets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
       }
       in_app_notifications: {
         Row: {
@@ -1967,6 +2560,27 @@ export type Database = {
             referencedColumns: ["teacher_id"]
           },
         ]
+      }
+      job_leases: {
+        Row: {
+          acquired_at: string
+          expires_at: string
+          holder: string
+          name: string
+        }
+        Insert: {
+          acquired_at?: string
+          expires_at: string
+          holder: string
+          name: string
+        }
+        Update: {
+          acquired_at?: string
+          expires_at?: string
+          holder?: string
+          name?: string
+        }
+        Relationships: []
       }
       lesson_credit_entries: {
         Row: {
@@ -2140,6 +2754,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           created_at?: string
@@ -2151,6 +2766,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           created_at?: string
@@ -2162,6 +2778,7 @@ export type Database = {
           price_cents?: number
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -2270,6 +2887,35 @@ export type Database = {
           },
         ]
       }
+      lesson_summary_drafts: {
+        Row: {
+          body: string
+          created_at: string
+          lesson_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          lesson_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          lesson_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_summary_drafts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_transcripts: {
         Row: {
           body: string
@@ -2367,6 +3013,7 @@ export type Database = {
       }
       lessons: {
         Row: {
+          absence_billable: boolean
           calcom_booking_id: string | null
           created_at: string
           deleted_at: string | null
@@ -2387,6 +3034,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -2407,6 +3055,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -2601,7 +3250,9 @@ export type Database = {
       }
       notification_queue: {
         Row: {
+          claimed_at: string | null
           created_at: string
+          dedup_pending: boolean
           entity_id: string | null
           entity_type: string | null
           id: string
@@ -2615,7 +3266,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          claimed_at?: string | null
           created_at?: string
+          dedup_pending?: boolean
           entity_id?: string | null
           entity_type?: string | null
           id?: string
@@ -2629,7 +3282,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          claimed_at?: string | null
           created_at?: string
+          dedup_pending?: boolean
           entity_id?: string | null
           entity_type?: string | null
           id?: string
@@ -2674,21 +3329,26 @@ export type Database = {
           currency: string
           description: string
           due_on: string | null
+          expires_on: string | null
           id: string
           infakt_invoice_id: string | null
           invoice_error: string | null
           invoice_number: string | null
           invoice_status: string
+          kind: string
           lesson_count: number
           package_id: string | null
           paid_at: string | null
           payer_id: string | null
           payment_method: string | null
           payment_url: string | null
+          refunded_at: string | null
+          refunded_cents: number | null
           status: string
           student_id: string
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           amount_cents: number
@@ -2697,21 +3357,26 @@ export type Database = {
           currency?: string
           description: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count: number
           package_id?: string | null
           paid_at?: string | null
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id: string
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           amount_cents?: number
@@ -2720,21 +3385,26 @@ export type Database = {
           currency?: string
           description?: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count?: number
           package_id?: string | null
           paid_at?: string | null
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id?: string
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -3203,6 +3873,264 @@ export type Database = {
           },
         ]
       }
+      song_analysis_sources: {
+        Row: {
+          created_at: string
+          id: string
+          payload: Json
+          song_id: string
+          source: string
+          tool_version: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          payload: Json
+          song_id: string
+          source: string
+          tool_version: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: Json
+          song_id?: string
+          source?: string
+          tool_version?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_analysis_sources_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_analysis_sources_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_analysis_sources_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_analysis_sources_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_analysis_sources_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
+      song_card_reviews: {
+        Row: {
+          approved_groups: string[]
+          chord_edits: Json
+          created_at: string
+          recording_url: string
+          song_id: string
+          strums: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          approved_groups?: string[]
+          chord_edits?: Json
+          created_at?: string
+          recording_url: string
+          song_id: string
+          strums?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          approved_groups?: string[]
+          chord_edits?: Json
+          created_at?: string
+          recording_url?: string
+          song_id?: string
+          strums?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_card_reviews_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_card_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      song_exercises: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          note: string | null
+          part_n: number
+          recording_url: string
+          song_id: string
+          source: string
+          tempo_percent: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          name: string
+          note?: string | null
+          part_n: number
+          recording_url: string
+          song_id: string
+          source?: string
+          tempo_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          note?: string | null
+          part_n?: number
+          recording_url?: string
+          song_id?: string
+          source?: string
+          tempo_percent?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_exercises_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_exercises_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_exercises_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "song_exercises_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_exercises_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_exercises_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_exercises_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_exercises_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
       song_of_the_week: {
         Row: {
           active_from: string
@@ -3497,6 +4425,96 @@ export type Database = {
           },
         ]
       }
+      song_segments: {
+        Row: {
+          analysed_on: string | null
+          bass_bars: Json
+          beats_per_bar: number
+          bpm: number
+          created_at: string
+          feel: string
+          felt_bpm: number
+          id: string
+          part_count: number
+          parts: Json
+          recording_url: string
+          song_id: string
+          song_key: string
+          tool_version: string
+          updated_at: string
+        }
+        Insert: {
+          analysed_on?: string | null
+          bass_bars: Json
+          beats_per_bar: number
+          bpm: number
+          created_at?: string
+          feel: string
+          felt_bpm: number
+          id?: string
+          part_count: number
+          parts: Json
+          recording_url: string
+          song_id: string
+          song_key: string
+          tool_version: string
+          updated_at?: string
+        }
+        Update: {
+          analysed_on?: string | null
+          bass_bars?: Json
+          beats_per_bar?: number
+          bpm?: number
+          created_at?: string
+          feel?: string
+          felt_bpm?: number
+          id?: string
+          part_count?: number
+          parts?: Json
+          recording_url?: string
+          song_id?: string
+          song_key?: string
+          tool_version?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_segments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_segments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_segments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_segments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_segments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
       song_status_history: {
         Row: {
           changed_at: string | null
@@ -3584,6 +4602,246 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
             referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      song_suggestions: {
+        Row: {
+          confidence: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          field: string
+          id: string
+          reason: string | null
+          song_id: string
+          source: string
+          status: string
+          value: string
+        }
+        Insert: {
+          confidence: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          field: string
+          id?: string
+          reason?: string | null
+          song_id: string
+          source: string
+          status?: string
+          value: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          field?: string
+          id?: string
+          reason?: string | null
+          song_id?: string
+          source?: string
+          status?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_suggestions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_suggestions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
+      song_techniques: {
+        Row: {
+          created_at: string
+          note_count: number
+          song_id: string
+          source: string
+          techniques: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          note_count: number
+          song_id: string
+          source?: string
+          techniques: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          note_count?: number
+          song_id?: string
+          source?: string
+          techniques?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_techniques_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_techniques_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_techniques_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_techniques_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_techniques_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
+      song_transcriptions: {
+        Row: {
+          created_at: string
+          grid: Json
+          id: string
+          note_count: number
+          recording_url: string
+          song_id: string
+          stats: Json
+          tool_version: string
+          tracks: Json
+          transcribed_on: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          grid: Json
+          id?: string
+          note_count: number
+          recording_url: string
+          song_id: string
+          stats: Json
+          tool_version: string
+          tracks: Json
+          transcribed_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          grid?: Json
+          id?: string
+          note_count?: number
+          recording_url?: string
+          song_id?: string
+          stats?: Json
+          tool_version?: string
+          tracks?: Json
+          transcribed_on?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_transcriptions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_transcriptions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_transcriptions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_transcriptions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_transcriptions_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: true
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
           },
         ]
       }
@@ -3719,6 +4977,96 @@ export type Database = {
           },
         ]
       }
+      song_week_projects: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          owner_id: string
+          published_at: string | null
+          song_id: string
+          updated_at: string
+          week_start: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          published_at?: string | null
+          song_id: string
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          published_at?: string | null
+          song_id?: string
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_week_projects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+        ]
+      }
       songs: {
         Row: {
           audio_files: Json | null
@@ -3730,6 +5078,8 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           duration_ms: number | null
+          exercise_key: string | null
+          exercise_topic: string | null
           gallery_images: string[] | null
           id: string
           is_draft: boolean
@@ -3764,6 +5114,8 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           duration_ms?: number | null
+          exercise_key?: string | null
+          exercise_topic?: string | null
           gallery_images?: string[] | null
           id?: string
           is_draft?: boolean
@@ -3798,6 +5150,8 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           duration_ms?: number | null
+          exercise_key?: string | null
+          exercise_topic?: string | null
           gallery_images?: string[] | null
           id?: string
           is_draft?: boolean
@@ -4015,6 +5369,46 @@ export type Database = {
             foreignKeyName: "student_feature_access_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      student_private_notes: {
+        Row: {
+          notes: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          notes: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          notes?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_private_notes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_private_notes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "student_private_notes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "v_teacher_lesson_trends"
             referencedColumns: ["teacher_id"]
           },
@@ -4240,6 +5634,124 @@ export type Database = {
           },
           {
             foreignKeyName: "student_skills_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      student_song_progress: {
+        Row: {
+          id: string
+          lesson_id: string | null
+          marked_at: string
+          marked_by: string | null
+          part_label: string | null
+          song_id: string
+          student_id: string
+          tempo_percent: number
+        }
+        Insert: {
+          id?: string
+          lesson_id?: string | null
+          marked_at?: string
+          marked_by?: string | null
+          part_label?: string | null
+          song_id: string
+          student_id: string
+          tempo_percent: number
+        }
+        Update: {
+          id?: string
+          lesson_id?: string | null
+          marked_at?: string
+          marked_by?: string | null
+          part_label?: string | null
+          song_id?: string
+          student_id?: string
+          tempo_percent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_song_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "student_song_progress_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
@@ -4531,6 +6043,76 @@ export type Database = {
           },
         ]
       }
+      teacher_student_links: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          id: string
+          source: string
+          student_id: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          source?: string
+          student_id: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          source?: string
+          student_id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       theoretical_course_access: {
         Row: {
           course_id: string
@@ -4666,6 +6248,175 @@ export type Database = {
           {
             foreignKeyName: "theoretical_courses_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      theoretical_lesson_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          lesson_id: string
+          opened_at: string
+          opened_by: string | null
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id: string
+          opened_at?: string
+          opened_by?: string | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          opened_at?: string
+          opened_by?: string | null
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "theoretical_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "theoretical_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_opened_by_fkey"
+            columns: ["opened_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
+      theoretical_lesson_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          answered_by: string | null
+          body: string
+          created_at: string
+          id: string
+          lesson_id: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          lesson_id: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "theoretical_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "theoretical_lesson_questions_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
             referencedColumns: ["teacher_id"]
@@ -4961,6 +6712,104 @@ export type Database = {
       }
     }
     Views: {
+      assignment_list_items: {
+        Row: {
+          attention_rank: number | null
+          checklist: Json | null
+          created_at: string | null
+          deleted_at: string | null
+          description: string | null
+          due_date: string | null
+          effective_status: string | null
+          id: string | null
+          song_id: string | null
+          status: Database["public"]["Enums"]["assignment_status"] | null
+          status_rank: number | null
+          student_id: string | null
+          teacher_id: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_engagement"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "assignments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "mv_song_popularity"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "assignments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "assignments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "v_song_usage_stats"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
+      }
       lesson_counts_per_student: {
         Row: {
           student_id: string | null
@@ -5064,44 +6913,52 @@ export type Database = {
           student_id: string | null
           teacher_id: string | null
         }
+        Insert: {
+          student_id?: string | null
+          teacher_id?: string | null
+        }
+        Update: {
+          student_id?: string | null
+          teacher_id?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "lessons_student_id_fkey"
+            foreignKeyName: "teacher_student_links_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
             referencedColumns: ["teacher_id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "user_overview"
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "lessons_teacher_id_fkey"
+            foreignKeyName: "teacher_student_links_teacher_id_fkey"
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "v_teacher_lesson_trends"
@@ -5257,6 +7114,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      an_active_admin_remains: { Args: { p_except: string }; Returns: boolean }
+      anonymize_account: { Args: { p_profile_id: string }; Returns: Json }
+      anonymize_name_pattern: { Args: { p_term: string }; Returns: string }
+      anonymize_patterns: {
+        Args: { p_own: string[]; p_parent: string[]; p_phone: string }
+        Returns: Record<string, unknown>
+      }
+      anonymize_phone_pattern: { Args: { p_phone: string }; Returns: string }
+      anonymize_scrub_jsonb: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_value: Json }
+        Returns: Json
+      }
+      anonymize_scrub_text: {
+        Args: { p_patterns: string[]; p_replacements: string[]; p_text: string }
+        Returns: string
+      }
+      anonymized_profile_email: {
+        Args: { p_profile_id: string }
+        Returns: string
+      }
+      apply_due_package_expiries: { Args: { p_today: string }; Returns: number }
+      apply_package_expiry: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: undefined
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
@@ -5273,6 +7155,10 @@ export type Database = {
       }
       can_access_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
       can_manage_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
+      carry_out_account_deletion: {
+        Args: { p_admin_id: string; p_profile_id: string }
+        Returns: Json
+      }
       check_and_record_auth_rate_limit: {
         Args: { p_identifier: string; p_operation: string; p_window_ms: number }
         Returns: number
@@ -5281,6 +7167,36 @@ export type Database = {
         Args: { p_identifier: string; p_operation: string; p_window_ms: number }
         Returns: number
       }
+      child_teacher_names: {
+        Args: { p_child_id: string }
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
+      chord_quiz_days: {
+        Args: { p_student_id: string }
+        Returns: {
+          answers: number
+          correct: number
+          day: string
+          rounds: number
+        }[]
+      }
+      claim_pending_notifications: {
+        Args: { p_batch_size?: number; p_claim_ttl_seconds?: number }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          id: string
+          notification_type: Database["public"]["Enums"]["notification_type"]
+          priority: number
+          recipient_email: string
+          recipient_profile_id: string
+          scheduled_for: string
+          template_data: Json
+        }[]
+      }
       cleanup_auth_rate_limits: { Args: never; Returns: undefined }
       cleanup_old_in_app_notifications: { Args: never; Returns: number }
       create_audit_log_partition: {
@@ -5288,6 +7204,7 @@ export type Database = {
         Returns: undefined
       }
       current_profile_id: { Args: never; Returns: string }
+      current_user_has_credential: { Args: never; Returns: boolean }
       current_user_roles: {
         Args: never
         Returns: {
@@ -5295,6 +7212,14 @@ export type Database = {
           is_student: boolean
           is_teacher: boolean
         }[]
+      }
+      ensure_audit_partitions: {
+        Args: { months_ahead?: number }
+        Returns: undefined
+      }
+      ensure_teacher_student_link: {
+        Args: { p_source?: string; p_student_id: string; p_teacher_id: string }
+        Returns: undefined
       }
       find_similar_songs: {
         Args: { max_results?: number; search_title: string; threshold?: number }
@@ -5336,11 +7261,18 @@ export type Database = {
         Args: { p_song_id: string }
         Returns: boolean
       }
+      hook_before_user_created: { Args: { event: Json }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_admin_or_teacher: { Args: never; Returns: boolean }
+      is_anonymized_profile_email: {
+        Args: { p_email: string }
+        Returns: boolean
+      }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
+      is_demo_account: { Args: never; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }
+      is_last_active_admin: { Args: { p_profile_id: string }; Returns: boolean }
       is_notification_enabled: {
         Args: {
           p_notification_type: Database["public"]["Enums"]["notification_type"]
@@ -5355,11 +7287,63 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: boolean
       }
-      jsonb_diff: { Args: { left_val: Json; right_val: Json }; Returns: Json }
-      mark_overdue_assignments: { Args: never; Returns: number }
-      migrate_pending_student: {
-        Args: { p_auth_user_id: string; p_pending_id: string }
+      is_theory_lesson_course_owner: {
+        Args: { p_lesson_id: string }
         Returns: boolean
+      }
+      jsonb_diff: { Args: { left_val: Json; right_val: Json }; Returns: Json }
+      lesson_billing_status: {
+        Args: {
+          p_absence_billable: boolean
+          p_status: Database["public"]["Enums"]["lesson_status"]
+        }
+        Returns: Database["public"]["Enums"]["lesson_status"]
+      }
+      lesson_counts_toward_balance: {
+        Args: {
+          p_billing_start_on: string
+          p_deleted_at: string
+          p_scheduled_at: string
+          p_status: Database["public"]["Enums"]["lesson_status"]
+        }
+        Returns: boolean
+      }
+      mark_overdue_assignments: { Args: never; Returns: number }
+      may_attach_drive_file: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: boolean
+      }
+      may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      owns_content: { Args: { p_owner_id: string }; Returns: boolean }
+      package_expiry_amounts: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          lessons: number
+          sale_id: string
+        }[]
+      }
+      package_lessons_left: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          expired: number
+          remaining: number
+          sale_id: string
+        }[]
+      }
+      practice_session_totals: {
+        Args: { p_student_id: string }
+        Returns: {
+          session_count: number
+          total_minutes: number
+        }[]
+      }
+      profiles_invite_status: {
+        Args: { p_profile_ids: string[] }
+        Returns: {
+          has_credential: boolean
+          invite_sent_at: string
+          profile_id: string
+        }[]
       }
       profiles_signed_in: {
         Args: { p_profile_ids: string[] }
@@ -5367,10 +7351,29 @@ export type Database = {
           profile_id: string
         }[]
       }
+      rebuild_lesson_credit_entries: {
+        Args: { p_teacher_id: string }
+        Returns: undefined
+      }
       refresh_dashboard_stats: { Args: never; Returns: undefined }
       refresh_song_engagement: { Args: never; Returns: undefined }
       refresh_song_popularity: { Args: never; Returns: undefined }
       refresh_teacher_performance: { Args: never; Returns: undefined }
+      refund_package_purchase: {
+        Args: {
+          p_actor_id: string
+          p_purchase_id: string
+          p_teacher_id: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
+      release_job_lease: {
+        Args: { p_holder: string; p_name: string }
+        Returns: boolean
+      }
       remove_song_from_my_repertoire: {
         Args: { p_song_id: string }
         Returns: undefined
@@ -5385,12 +7388,61 @@ export type Database = {
           tablename: string
         }[]
       }
+      set_package_expiry: {
+        Args: {
+          p_expires_on: string
+          p_purchase_id: string
+          p_teacher_id: string
+          p_today: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
+      set_song_of_the_week: {
+        Args: {
+          p_active_until?: string
+          p_song_id: string
+          p_teacher_message?: string
+        }
+        Returns: string
+      }
+      settle_package_purchase: {
+        Args: {
+          p_actor_id?: string
+          p_method: string
+          p_paid_at: string
+          p_purchase_id: string
+          p_teacher_id?: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       soft_delete_song: { Args: { p_song_id: string }; Returns: Json }
       soft_delete_song_with_cascade: {
         Args: { song_uuid: string; user_uuid: string }
         Returns: Json
+      }
+      song_card_for_student: { Args: { p_song_id: string }; Returns: Json }
+      song_difficulty_metrics: {
+        Args: never
+        Returns: {
+          barre_share: number
+          chord_changes_per_bar: number
+          chord_count: number
+          song_id: string
+          strum_off_beat: number
+          strum_sixteenths: number
+        }[]
+      }
+      staff_may_read_profile: {
+        Args: { p_is_being_added: boolean; p_profile_id: string }
+        Returns: boolean
       }
       student_complete_chord_drill: {
         Args: { p_assignment_id: string; p_score: number; p_total: number }
@@ -5493,17 +7545,89 @@ export type Database = {
         }
         Returns: string
       }
+      teacher_delete_shadow_student: {
+        Args: { p_student_id: string }
+        Returns: undefined
+      }
+      teacher_set_shadow_invite_email: {
+        Args: { p_email: string; p_student_id: string }
+        Returns: undefined
+      }
       teacher_teaches_student: {
         Args: { _student_id: string; _teacher_id: string }
         Returns: boolean
+      }
+      teacher_update_student: {
+        Args: { p_changes: Json; p_student_id: string }
+        Returns: undefined
+      }
+      theory_answer_question: {
+        Args: { p_answer: string; p_question_id: string }
+        Returns: boolean
+      }
+      theory_ask_question: {
+        Args: { p_body: string; p_lesson_id: string }
+        Returns: string
+      }
+      theory_complete_lesson: { Args: { p_lesson_id: string }; Returns: string }
+      theory_course_granted_to: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      theory_course_outline: {
+        Args: { p_course_id: string }
+        Returns: {
+          completed_at: string
+          excerpt: string
+          has_row: boolean
+          is_open: boolean
+          lesson_id: string
+          sort_order: number
+          title: string
+        }[]
+      }
+      theory_first_closed_lesson: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: string
+      }
+      theory_lesson_is_open: { Args: { p_lesson_id: string }; Returns: boolean }
+      theory_lesson_open_for: {
+        Args: { p_lesson_id: string; p_profile_id: string }
+        Returns: boolean
+      }
+      theory_uncomplete_lesson: {
+        Args: { p_lesson_id: string }
+        Returns: boolean
+      }
+      theory_unlock_next_lesson: {
+        Args: { p_course_id: string; p_profile_id: string }
+        Returns: string
+      }
+      toggle_checklist_item: {
+        Args: { p_assignment_id: string; p_done: boolean; p_item_id: string }
+        Returns: undefined
+      }
+      transfer_instructions_for: {
+        Args: { p_student_id: string }
+        Returns: {
+          instructions: string
+          teacher_id: string
+        }[]
       }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }
         Returns: Json
       }
-      update_song_progress_from_practice: {
-        Args: { p_session_id: string }
-        Returns: undefined
+      try_acquire_job_lease: {
+        Args: { p_holder: string; p_name: string; p_ttl_seconds: number }
+        Returns: boolean
+      }
+      undo_package_payment: {
+        Args: { p_purchase_id: string; p_teacher_id: string }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
       }
     }
     Enums: {
@@ -5644,6 +7768,14 @@ export type Database = {
         | "calendar_conflict_alert"
         | "webhook_expiration_notice"
         | "admin_error_alert"
+        | "student_joined"
+        | "theory_question_asked"
+        | "theory_question_answered"
+        | "payment_requested"
+        | "payment_reminder"
+        | "payment_received"
+        | "credits_low"
+        | "package_expiring"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -5944,6 +8076,14 @@ export const Constants = {
         "calendar_conflict_alert",
         "webhook_expiration_notice",
         "admin_error_alert",
+        "student_joined",
+        "theory_question_asked",
+        "theory_question_answered",
+        "payment_requested",
+        "payment_reminder",
+        "payment_received",
+        "credits_low",
+        "package_expiring",
       ],
       song_progress_status: [
         "to_learn",

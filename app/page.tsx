@@ -1,39 +1,21 @@
 import '@/app/design-tokens.css';
 
 import type { Metadata } from 'next';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { Landing } from '@/components/landing/Landing';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
-export const metadata: Metadata = {
-  title: 'Strummy — every student, song and lesson in one place',
-  description:
-    'Lesson history, repertoire and progress for guitar teachers, so you always know where you left off. Built in Warsaw by a working teacher.',
-  alternates: { canonical: 'https://strummy.online/' },
-};
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Landing.meta');
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates: { canonical: 'https://strummy.online/' },
+  };
+}
 
 export default async function Home() {
   const { user } = await getUserWithRolesSSR();
@@ -44,7 +26,7 @@ export default async function Home() {
   }
 
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <Landing />
     </div>
   );

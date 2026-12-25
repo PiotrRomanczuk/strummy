@@ -1,0 +1,7 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Logi zgłoszeń nauczycieli</title>
+<style>body{font:15px/1.6 system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}code{background:#eee;padding:0 .3em}</style>
+<p><em>2026-12-07</em></p><h1>Logi formularza nauczycieli: kontekst bez danych osobowych</h1>
+<p>Akcja loguje przez <code>createLogger('teacher-leads')</code>: kody błędów i identyfikator zgłoszenia, bez imienia, adresu i telefonu. Zachowanie formularza bez zmian.</p>
+<h2>Jak sprawdzić ręcznie</h2><ol><li><code>npm run dev</code>, otwórz <code>/for-teachers</code>, wyślij ten sam adres testowy sześć razy.</li>
+<li>W terminalu wpis „submit failed” z <code>action</code>, <code>code</code>, <code>isRateLimited</code> i bez adresu.</li></ol>
+<h2>Testy</h2><p><code>npm run test:rls</code>: test błędu poczty sprawdza, że adres nie trafia do logu.</p></html>

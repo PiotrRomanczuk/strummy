@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding emails — manual test</title>
+<style>
+  :root { --bg:#fff; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --code:#f4f4f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17181a; --ink:#ececec; --muted:#a0a4a8; --line:#33363a; --code:#23262a; } }
+  body { background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; max-width:900px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:1.6rem; margin-bottom:4px; } h2 { margin-top:2rem; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .meta { color:var(--muted); } code, pre { background:var(--code); border-radius:4px; font-size:.9em; }
+  code { padding:1px 4px; } pre { padding:10px; overflow-x:auto; }
+  td, th { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; } table { border-collapse:collapse; width:100%; }
+  iframe { width:100%; height:820px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  figure { margin:16px 0 28px; } figcaption { color:var(--muted); font-size:.9rem; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<h1>Onboarding emails: Polish invite, welcome after setup (OpenProject 1497)</h1>
+<p class="meta"><strong>Date</strong>: 2026-12-03 · <strong>Branch</strong>: <code>fix/onboarding-emails</code> · <strong>Migration</strong>: <code>20261203135000_student_welcome_after_onboarding.sql</code></p>
+
+<h2>What changed</h2>
+<ul>
+  <li><strong>Invite email (<code>public/email/invite.html</code>)</strong> is Polish-first with a one-paragraph English summary. It names the teacher who invited (<code>{{ .Data.inviter_name }}</code>, sent as invite metadata by the dashboard invite and the shadow-profile invite) and falls back to "Twój nauczyciel gitary". The wording works for a student and for a parent. Removed: the "your history is already waiting" promise and the OTP code block (no screen accepts a code). Subject in <code>config.toml</code>: "Zaproszenie do Strummy".</li>
+  <li><strong>Welcome email</strong> is no longer queued when the invite is claimed. The trigger <code>tr_notify_student_welcome</code> now queues it once, when a signed-in student's <code>onboarding_completed</code> goes to true (the onboarding wizard's save). Template data holds only the student's and the real teacher's name, no placeholder, no link.</li>
+  <li><strong>Welcome copy</strong> is localised by the student's <code>profiles.locale</code> (Polish and English), says "Strummy" (not "Guitar CRM"), names the teacher only when known, and builds its button from <code>NEXT_PUBLIC_APP_URL</code>. No URL configured → no button (never example.com or localhost). Old queue rows with <code>loginLink: https://example.com/dashboard</code> and "Your Teacher" render correctly too: both are ignored.</li>
+  <li>In-app welcome notification: "Welcome to Strummy", links to <code>/dashboard</code>; the Polish display rule matches old and new rows.</li>
+</ul>
+
+<h2>Rendered previews</h2>
+<figure><figcaption>Invite (GoTrue), teacher name in metadata</figcaption><iframe sandbox title="Invite (GoTrue), teacher name in metadata" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;pl&quot;&gt;
+  &lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot; /&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+    &lt;title&gt;Zaproszenie do Strummy&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body style=&quot;margin: 0; padding: 0; background: #f5f3ef; font-family: Georgia, serif&quot;&gt;
+    &lt;!-- Outer wrapper --&gt;
+    &lt;table
+      width=&quot;100%&quot;
+      cellpadding=&quot;0&quot;
+      cellspacing=&quot;0&quot;
+      border=&quot;0&quot;
+      style=&quot;background: #f5f3ef; padding: 48px 16px&quot;
+    &gt;
+      &lt;tr&gt;
+        &lt;td align=&quot;center&quot;&gt;
+          &lt;!-- Card --&gt;
+          &lt;table
+            width=&quot;560&quot;
+            cellpadding=&quot;0&quot;
+            cellspacing=&quot;0&quot;
+            border=&quot;0&quot;
+            style=&quot;
+              max-width: 560px;
+              width: 100%;
+              background: #ffffff;
+              border-radius: 12px;
+              overflow: hidden;
+              border: 1px solid #e4e0d8;
+            &quot;
+          &gt;
+            &lt;!-- Header band --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #1a1a1a; padding: 28px 36px&quot;&gt;
+                &lt;table width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;
+                  &lt;tr&gt;
+                    &lt;td&gt;
+                      &lt;!-- Logo / wordmark. The mark is a PNG, not the app&#x27;s
+                           SVG: Gmail and Outlook both strip inline SVG. width/
+                           height are attributes as well as CSS because Outlook
+                           ignores the CSS, and alt is empty by design — the
+                           wordmark beside it already carries the name, so alt
+                           text would only duplicate it when images are blocked. --&gt;
+                      &lt;img
+                        src=&quot;https://strummy.online/email/pick-mark.png&quot;
+                        width=&quot;26&quot;
+                        height=&quot;26&quot;
+                        alt=&quot;&quot;
+                        style=&quot;
+                          display: inline-block;
+                          vertical-align: middle;
+                          margin-right: 10px;
+                          border: 0;
+                        &quot;
+                      /&gt;
+                      &lt;span
+                        style=&quot;
+                          vertical-align: middle;
+                          font-family: Georgia, serif;
+                          font-size: 22px;
+                          font-weight: 400;
+                          color: #f5f3ef;
+                          letter-spacing: -0.02em;
+                          font-style: italic;
+                        &quot;
+                      &gt;
+                        Strummy
+                      &lt;/span&gt;
+                    &lt;/td&gt;
+                    &lt;td align=&quot;right&quot;&gt;
+                      &lt;span
+                        style=&quot;
+                          font-family: &#x27;Courier New&#x27;, monospace;
+                          font-size: 10px;
+                          color: #7a7a72;
+                          text-transform: uppercase;
+                          letter-spacing: 0.14em;
+                        &quot;
+                      &gt;
+                        Lekcje gitary
+                      &lt;/span&gt;
+                    &lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Gold rule --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #c9a84c; height: 3px; line-height: 3px; font-size: 0&quot;&gt;
+                &amp;nbsp;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Body --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;padding: 40px 36px 32px&quot;&gt;
+                &lt;!-- Eyebrow --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0 0 8px;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 11px;
+                    color: #9a9589;
+                    text-transform: uppercase;
+                    letter-spacing: 0.16em;
+                  &quot;
+                &gt;
+                  Zaproszenie
+                &lt;/p&gt;
+
+                &lt;!-- Headline --&gt;
+                &lt;h1
+                  style=&quot;
+                    margin: 0 0 20px;
+                    font-family: Georgia, serif;
+                    font-size: 36px;
+                    font-weight: 400;
+                    color: #1a1a1a;
+                    letter-spacing: -0.02em;
+                    font-style: italic;
+                    line-height: 1.15;
+                  &quot;
+                &gt;
+                  Dołącz do&lt;br /&gt;Strummy
+                &lt;/h1&gt;
+
+                &lt;!-- Body copy --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0 0 28px;
+                    font-family: Georgia, serif;
+                    font-size: 15px;
+                    color: #4a4a42;
+                    line-height: 1.65;
+                  &quot;
+                &gt;
+                  Piotr Nowak zaprasza Cię
+                  do Strummy — aplikacji, w której zobaczysz terminy lekcji, piosenki i zadania do
+                  ćwiczenia. Jeśli jesteś rodzicem lub opiekunem ucznia, znajdziesz tu lekcje swojego
+                  dziecka. Kliknij przycisk, ustaw hasło i gotowe.
+                &lt;/p&gt;
+
+                &lt;!-- CTA button --&gt;
+                &lt;table cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin-bottom: 32px&quot;&gt;
+                  &lt;tr&gt;
+                    &lt;td style=&quot;background: #1a1a1a; border-radius: 8px&quot;&gt;
+                      &lt;a
+                        href=&quot;https://strummy.online/auth/v1/verify?token=…&amp;type=invite&quot;
+                        style=&quot;
+                          display: inline-block;
+                          padding: 14px 32px;
+                          font-family: &#x27;Courier New&#x27;, monospace;
+                          font-size: 13px;
+                          font-weight: 600;
+                          color: #f5f3ef;
+                          text-decoration: none;
+                          letter-spacing: 0.04em;
+                          text-transform: uppercase;
+                        &quot;
+                      &gt;
+                        Ustaw hasło i dołącz &amp;rarr;
+                      &lt;/a&gt;
+                    &lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+
+                &lt;!-- Divider --&gt;
+                &lt;table
+                  width=&quot;100%&quot;
+                  cellpadding=&quot;0&quot;
+                  cellspacing=&quot;0&quot;
+                  border=&quot;0&quot;
+                  style=&quot;margin-bottom: 28px&quot;
+                &gt;
+                  &lt;tr&gt;
+                    &lt;td style=&quot;border-top: 1px solid #e4e0d8&quot;&gt;&lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+
+                &lt;!-- English summary. GoTrue has one invite template and the
+                     invitee has no locale yet, so the mail is Polish-first with
+                     a short English line. No code block: no screen accepts an
+                     OTP (there is no verifyOtp in the app), only the link works. --&gt;
+                &lt;p
+                  lang=&quot;en&quot;
+                  style=&quot;
+                    margin: 0 0 20px;
+                    font-family: Georgia, serif;
+                    font-size: 13px;
+                    color: #7a7a72;
+                    line-height: 1.6;
+                  &quot;
+                &gt;
+                  &lt;strong&gt;In English:&lt;/strong&gt;
+                  Piotr Nowak
+                  has invited you to Strummy, where you
+                  will see your lessons, songs and practice work (or your child&#x27;s, if you are a
+                  parent). Use the button above to set your password.
+                &lt;/p&gt;
+
+                &lt;!-- Link fallback --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 11px;
+                    color: #9a9589;
+                    line-height: 1.6;
+                  &quot;
+                &gt;
+                  Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:&lt;br /&gt;
+                  &lt;a href=&quot;https://strummy.online/auth/v1/verify?token=…&amp;type=invite&quot; style=&quot;color: #c9a84c; word-break: break-all&quot;&gt;
+                    https://strummy.online/auth/v1/verify?token=…&amp;type=invite
+                  &lt;/a&gt;
+                &lt;/p&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Footer --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #f5f3ef; padding: 20px 36px; border-top: 1px solid #e4e0d8&quot;&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 10px;
+                    color: #b0aa9e;
+                    text-transform: uppercase;
+                    letter-spacing: 0.12em;
+                    line-height: 1.8;
+                  &quot;
+                &gt;
+                  Zaproszenie wysłane na adres ola.kowalska@example.org&amp;nbsp;&amp;middot;&amp;nbsp; Jeśli nikogo nie
+                  znasz w Strummy, zignoruj tę wiadomość.
+                &lt;/p&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+          &lt;/table&gt;
+          &lt;!-- /Card --&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/table&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure><figcaption>Invite, no inviter name (neutral fallback)</figcaption><iframe sandbox title="Invite, no inviter name (neutral fallback)" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;pl&quot;&gt;
+  &lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot; /&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+    &lt;title&gt;Zaproszenie do Strummy&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body style=&quot;margin: 0; padding: 0; background: #f5f3ef; font-family: Georgia, serif&quot;&gt;
+    &lt;!-- Outer wrapper --&gt;
+    &lt;table
+      width=&quot;100%&quot;
+      cellpadding=&quot;0&quot;
+      cellspacing=&quot;0&quot;
+      border=&quot;0&quot;
+      style=&quot;background: #f5f3ef; padding: 48px 16px&quot;
+    &gt;
+      &lt;tr&gt;
+        &lt;td align=&quot;center&quot;&gt;
+          &lt;!-- Card --&gt;
+          &lt;table
+            width=&quot;560&quot;
+            cellpadding=&quot;0&quot;
+            cellspacing=&quot;0&quot;
+            border=&quot;0&quot;
+            style=&quot;
+              max-width: 560px;
+              width: 100%;
+              background: #ffffff;
+              border-radius: 12px;
+              overflow: hidden;
+              border: 1px solid #e4e0d8;
+            &quot;
+          &gt;
+            &lt;!-- Header band --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #1a1a1a; padding: 28px 36px&quot;&gt;
+                &lt;table width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;
+                  &lt;tr&gt;
+                    &lt;td&gt;
+                      &lt;!-- Logo / wordmark. The mark is a PNG, not the app&#x27;s
+                           SVG: Gmail and Outlook both strip inline SVG. width/
+                           height are attributes as well as CSS because Outlook
+                           ignores the CSS, and alt is empty by design — the
+                           wordmark beside it already carries the name, so alt
+                           text would only duplicate it when images are blocked. --&gt;
+                      &lt;img
+                        src=&quot;https://strummy.online/email/pick-mark.png&quot;
+                        width=&quot;26&quot;
+                        height=&quot;26&quot;
+                        alt=&quot;&quot;
+                        style=&quot;
+                          display: inline-block;
+                          vertical-align: middle;
+                          margin-right: 10px;
+                          border: 0;
+                        &quot;
+                      /&gt;
+                      &lt;span
+                        style=&quot;
+                          vertical-align: middle;
+                          font-family: Georgia, serif;
+                          font-size: 22px;
+                          font-weight: 400;
+                          color: #f5f3ef;
+                          letter-spacing: -0.02em;
+                          font-style: italic;
+                        &quot;
+                      &gt;
+                        Strummy
+                      &lt;/span&gt;
+                    &lt;/td&gt;
+                    &lt;td align=&quot;right&quot;&gt;
+                      &lt;span
+                        style=&quot;
+                          font-family: &#x27;Courier New&#x27;, monospace;
+                          font-size: 10px;
+                          color: #7a7a72;
+                          text-transform: uppercase;
+                          letter-spacing: 0.14em;
+                        &quot;
+                      &gt;
+                        Lekcje gitary
+                      &lt;/span&gt;
+                    &lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Gold rule --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #c9a84c; height: 3px; line-height: 3px; font-size: 0&quot;&gt;
+                &amp;nbsp;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Body --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;padding: 40px 36px 32px&quot;&gt;
+                &lt;!-- Eyebrow --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0 0 8px;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 11px;
+                    color: #9a9589;
+                    text-transform: uppercase;
+                    letter-spacing: 0.16em;
+                  &quot;
+                &gt;
+                  Zaproszenie
+                &lt;/p&gt;
+
+                &lt;!-- Headline --&gt;
+                &lt;h1
+                  style=&quot;
+                    margin: 0 0 20px;
+                    font-family: Georgia, serif;
+                    font-size: 36px;
+                    font-weight: 400;
+                    color: #1a1a1a;
+                    letter-spacing: -0.02em;
+                    font-style: italic;
+                    line-height: 1.15;
+                  &quot;
+                &gt;
+                  Dołącz do&lt;br /&gt;Strummy
+                &lt;/h1&gt;
+
+                &lt;!-- Body copy --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0 0 28px;
+                    font-family: Georgia, serif;
+                    font-size: 15px;
+                    color: #4a4a42;
+                    line-height: 1.65;
+                  &quot;
+                &gt;
+                  Twój nauczyciel gitary zaprasza Cię
+                  do Strummy — aplikacji, w której zobaczysz terminy lekcji, piosenki i zadania do
+                  ćwiczenia. Jeśli jesteś rodzicem lub opiekunem ucznia, znajdziesz tu lekcje swojego
+                  dziecka. Kliknij przycisk, ustaw hasło i gotowe.
+                &lt;/p&gt;
+
+                &lt;!-- CTA button --&gt;
+                &lt;table cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin-bottom: 32px&quot;&gt;
+                  &lt;tr&gt;
+                    &lt;td style=&quot;background: #1a1a1a; border-radius: 8px&quot;&gt;
+                      &lt;a
+                        href=&quot;https://strummy.online/auth/v1/verify?token=…&amp;type=invite&quot;
+                        style=&quot;
+                          display: inline-block;
+                          padding: 14px 32px;
+                          font-family: &#x27;Courier New&#x27;, monospace;
+                          font-size: 13px;
+                          font-weight: 600;
+                          color: #f5f3ef;
+                          text-decoration: none;
+                          letter-spacing: 0.04em;
+                          text-transform: uppercase;
+                        &quot;
+                      &gt;
+                        Ustaw hasło i dołącz &amp;rarr;
+                      &lt;/a&gt;
+                    &lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+
+                &lt;!-- Divider --&gt;
+                &lt;table
+                  width=&quot;100%&quot;
+                  cellpadding=&quot;0&quot;
+                  cellspacing=&quot;0&quot;
+                  border=&quot;0&quot;
+                  style=&quot;margin-bottom: 28px&quot;
+                &gt;
+                  &lt;tr&gt;
+                    &lt;td style=&quot;border-top: 1px solid #e4e0d8&quot;&gt;&lt;/td&gt;
+                  &lt;/tr&gt;
+                &lt;/table&gt;
+
+                &lt;!-- English summary. GoTrue has one invite template and the
+                     invitee has no locale yet, so the mail is Polish-first with
+                     a short English line. No code block: no screen accepts an
+                     OTP (there is no verifyOtp in the app), only the link works. --&gt;
+                &lt;p
+                  lang=&quot;en&quot;
+                  style=&quot;
+                    margin: 0 0 20px;
+                    font-family: Georgia, serif;
+                    font-size: 13px;
+                    color: #7a7a72;
+                    line-height: 1.6;
+                  &quot;
+                &gt;
+                  &lt;strong&gt;In English:&lt;/strong&gt;
+                  Your guitar teacher
+                  has invited you to Strummy, where you
+                  will see your lessons, songs and practice work (or your child&#x27;s, if you are a
+                  parent). Use the button above to set your password.
+                &lt;/p&gt;
+
+                &lt;!-- Link fallback --&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 11px;
+                    color: #9a9589;
+                    line-height: 1.6;
+                  &quot;
+                &gt;
+                  Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:&lt;br /&gt;
+                  &lt;a href=&quot;https://strummy.online/auth/v1/verify?token=…&amp;type=invite&quot; style=&quot;color: #c9a84c; word-break: break-all&quot;&gt;
+                    https://strummy.online/auth/v1/verify?token=…&amp;type=invite
+                  &lt;/a&gt;
+                &lt;/p&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+
+            &lt;!-- Footer --&gt;
+            &lt;tr&gt;
+              &lt;td style=&quot;background: #f5f3ef; padding: 20px 36px; border-top: 1px solid #e4e0d8&quot;&gt;
+                &lt;p
+                  style=&quot;
+                    margin: 0;
+                    font-family: &#x27;Courier New&#x27;, monospace;
+                    font-size: 10px;
+                    color: #b0aa9e;
+                    text-transform: uppercase;
+                    letter-spacing: 0.12em;
+                    line-height: 1.8;
+                  &quot;
+                &gt;
+                  Zaproszenie wysłane na adres ola.kowalska@example.org&amp;nbsp;&amp;middot;&amp;nbsp; Jeśli nikogo nie
+                  znasz w Strummy, zignoruj tę wiadomość.
+                &lt;/p&gt;
+              &lt;/td&gt;
+            &lt;/tr&gt;
+          &lt;/table&gt;
+          &lt;!-- /Card --&gt;
+        &lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/table&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure><figcaption>Welcome, Polish student, teacher known</figcaption><iframe sandbox title="Welcome, Polish student, teacher known" srcdoc="
+    &lt;!DOCTYPE html&gt;
+    &lt;html lang=&quot;pl&quot; xmlns:o=&quot;urn:schemas-microsoft-com:office:office&quot;&gt;
+    &lt;head&gt;
+      &lt;meta charset=&quot;utf-8&quot;&gt;
+      &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+      &lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+      &lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot;&gt;
+      &lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light dark&quot;&gt;
+      &lt;title&gt;Witaj w Strummy!&lt;/title&gt;
+      &lt;!--[if mso]&gt;
+      &lt;noscript&gt;&lt;xml&gt;&lt;o:OfficeDocumentSettings&gt;&lt;o:PixelsPerInch&gt;96&lt;/o:PixelsPerInch&gt;&lt;/o:OfficeDocumentSettings&gt;&lt;/xml&gt;&lt;/noscript&gt;
+      &lt;style&gt; * { font-family: Georgia, &#x27;Times New Roman&#x27;, serif !important; } &lt;/style&gt;
+      &lt;![endif]--&gt;
+      &lt;style&gt;
+    @media (prefers-color-scheme: dark) {
+      body, .email-bg { background-color: #100e0a !important; }
+      .email-container { background-color: #17140f !important; border-color: #322d26 !important; }
+      .email-footer { background-color: #14110d !important; border-color: #322d26 !important; }
+      .text-primary { color: #ece8e0 !important; }
+      .text-secondary { color: #c9c3b8 !important; }
+      .text-muted { color: #8f887b !important; }
+      .card { border-color: #322d26 !important; }
+      .row-rule { border-color: #2a251f !important; }
+      .hairline { border-color: #322d26 !important; }
+      .kicker { color: #c99a52 !important; }
+      .kicker-urgent { color: #d98a7e !important; }
+      .btn { border-color: #c99a52 !important; }
+      .btn-a { color: #c99a52 !important; }
+      .badge-success { background-color: #22301f !important; color: #9dc79a !important; }
+      .badge-warning { background-color: #33260f !important; color: #d9ab63 !important; }
+      .badge-info { background-color: #1e2733 !important; color: #9db4cc !important; }
+      .badge-urgent { background-color: #331713 !important; color: #d98a7e !important; }
+      .badge-default { background-color: #26231e !important; color: #a19a8d !important; }
+      .footer-link { color: #c99a52 !important; }
+    }
+    @media only screen and (max-width: 620px) {
+      .email-outer { padding: 16px 8px !important; }
+      .email-content { padding: 28px 20px !important; }
+      .email-header { padding: 26px 20px !important; }
+      .email-footer { padding: 22px 20px !important; }
+    }
+  &lt;/style&gt;
+    &lt;/head&gt;
+    &lt;body class=&quot;email-bg&quot; style=&quot;margin: 0; padding: 0; background-color: #f3f2f2; -webkit-font-smoothing: antialiased;&quot;&gt;
+    &lt;div style=&quot;display: none; max-height: 0; overflow: hidden; mso-hide: all;&quot;&gt;Konto gotowe — lekcje z: Piotr Nowak&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&lt;/div&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-bg&quot; style=&quot;background-color: #f3f2f2;&quot;&gt;&lt;tr&gt;
+    &lt;td align=&quot;center&quot; class=&quot;email-outer&quot; style=&quot;padding: 40px 12px;&quot;&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-container&quot; style=&quot;width: 600px; max-width: 600px; background-color: #fdfcfa; border: 1px solid #dedbd6; border-radius: 4px; border-collapse: separate; overflow: hidden;&quot;&gt;
+    &lt;!-- Tone rule --&gt;
+    &lt;tr&gt;&lt;td style=&quot;height: 3px; line-height: 3px; font-size: 3px; background-color: #b68235;&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Header : colophon --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-header&quot; style=&quot;background-color: #1a1712; padding: 30px 24px 28px; text-align: center;&quot;&gt;
+    &lt;h1 style=&quot;color: #c99a52; margin: 0; font-size: 27px; font-weight: 400; letter-spacing: 0.04em; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Strummy&lt;/h1&gt;
+    &lt;table role=&quot;presentation&quot; align=&quot;center&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin: 12px auto 0;&quot;&gt;&lt;tr&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;td style=&quot;padding: 0 10px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: #9a927f; line-height: 1;&quot;&gt;Zarządzanie uczniami gitary&lt;/td&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;/tr&gt;&lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;!-- Content --&gt;
+    &lt;tr&gt;&lt;td class=&quot;email-content&quot; style=&quot;padding: 36px 32px 32px;&quot;&gt;
+    
+    
+    &lt;p class=&quot;kicker&quot; style=&quot;margin: 0 0 10px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #8a5f24;&quot;&gt;
+      Witamy
+    &lt;/p&gt;
+  
+    
+    &lt;h2 class=&quot;text-primary&quot; style=&quot;color: #201f1d; margin: 0 0 18px 0; font-size: 25px; font-weight: 400; line-height: 1.25; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.01em;&quot;&gt;
+      Twoje konto jest gotowe
+    &lt;/h2&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 20px 0; line-height: 1.65; font-size: 16px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Cześć Ola,
+    &lt;/p&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Konto w Strummy jest gotowe. Twój nauczyciel, &lt;strong&gt;Piotr Nowak&lt;/strong&gt;, będzie tu dodawać lekcje, piosenki i zadania do ćwiczenia.
+    &lt;/p&gt;
+  
+    
+    &lt;div class=&quot;card&quot; style=&quot;margin: 0 0 24px 0; border: 1px solid #e2dfda; border-radius: 4px; padding: 16px 20px; background-color: transparent;&quot;&gt;
+      
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;border-collapse: collapse; border-bottom: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;&lt;tr&gt;
+    &lt;td style=&quot;padding: 11px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #85806f; width: 40%; vertical-align: top;&quot; class=&quot;text-muted&quot;&gt;Nauczyciel&lt;/td&gt;
+    &lt;td style=&quot;padding: 11px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; line-height: 1.45; color: #201f1d; text-align: right;&quot; class=&quot;text-primary&quot;&gt;Piotr Nowak&lt;/td&gt;
+    &lt;/tr&gt;&lt;/table&gt;
+  
+    &lt;/div&gt;
+  
+    
+    &lt;h3 class=&quot;text-primary&quot; style=&quot;color: #201f1d; font-size: 17px; font-weight: 600; margin: 0 0 12px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Co znajdziesz w panelu
+    &lt;/h3&gt;
+  
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;border-collapse: collapse; margin-bottom: 8px;&quot;&gt;
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;i.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Lekcje&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Najbliższe terminy i to, co już przerobiliście.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;ii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Piosenki&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Utwory, których się uczysz, i Twoje postępy w każdym z nich.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Zadania&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Ćwiczenia od nauczyciela z terminami.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iv.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Dziennik ćwiczeń&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Zapisuj czas ćwiczeń i śledź swoją regularność.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  &lt;/table&gt;
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Ćwicz regularnie i pytaj nauczyciela o wszystko, co niejasne.
+    &lt;/p&gt;
+  
+  
+    
+    &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; align=&quot;center&quot; style=&quot;margin: 32px auto 4px;&quot;&gt;&lt;tr&gt;
+    &lt;td class=&quot;btn&quot; style=&quot;border: 1px solid #8a5f24; border-radius: 4px; text-align: center;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; style=&quot;display: block; padding: 13px 38px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #8a5f24; text-decoration: none;&quot; class=&quot;btn-a&quot;&gt;Przejdź do panelu&lt;/a&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+  
+    &lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Footer --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-footer&quot; style=&quot;background-color: #f5f3f0; padding: 24px; text-align: center; border-top: 1px solid #e2dfda;&quot;&gt;
+    &lt;p class=&quot;text-secondary&quot; style=&quot;margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Miłego grania!&lt;/p&gt;
+    &lt;p style=&quot;margin: 0 0 14px 0; font-size: 12px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.14em; text-transform: uppercase;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; class=&quot;footer-link&quot; style=&quot;color: #8a5f24; text-decoration: none;&quot;&gt;Przejdź do panelu&lt;/a&gt;
+    &lt;span class=&quot;text-muted&quot; style=&quot;color: #c5c0b6; letter-spacing: 0; margin: 0 10px;&quot;&gt;&amp;middot;&lt;/span&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard/settings&quot; class=&quot;text-muted&quot; style=&quot;color: #85806f; text-decoration: none;&quot;&gt;Ustawienia powiadomień&lt;/a&gt;
+    &lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;Otrzymujesz tę wiadomość, ponieważ masz konto w Strummy.&lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;&amp;copy; 2026 Strummy &amp;middot; Wszelkie prawa zastrzeżone&lt;/p&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+    &lt;/body&gt;
+    &lt;/html&gt;
+  "></iframe></figure>
+<figure><figcaption>Welcome, Polish student, no lesson yet (no teacher line)</figcaption><iframe sandbox title="Welcome, Polish student, no lesson yet (no teacher line)" srcdoc="
+    &lt;!DOCTYPE html&gt;
+    &lt;html lang=&quot;pl&quot; xmlns:o=&quot;urn:schemas-microsoft-com:office:office&quot;&gt;
+    &lt;head&gt;
+      &lt;meta charset=&quot;utf-8&quot;&gt;
+      &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+      &lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+      &lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot;&gt;
+      &lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light dark&quot;&gt;
+      &lt;title&gt;Witaj w Strummy!&lt;/title&gt;
+      &lt;!--[if mso]&gt;
+      &lt;noscript&gt;&lt;xml&gt;&lt;o:OfficeDocumentSettings&gt;&lt;o:PixelsPerInch&gt;96&lt;/o:PixelsPerInch&gt;&lt;/o:OfficeDocumentSettings&gt;&lt;/xml&gt;&lt;/noscript&gt;
+      &lt;style&gt; * { font-family: Georgia, &#x27;Times New Roman&#x27;, serif !important; } &lt;/style&gt;
+      &lt;![endif]--&gt;
+      &lt;style&gt;
+    @media (prefers-color-scheme: dark) {
+      body, .email-bg { background-color: #100e0a !important; }
+      .email-container { background-color: #17140f !important; border-color: #322d26 !important; }
+      .email-footer { background-color: #14110d !important; border-color: #322d26 !important; }
+      .text-primary { color: #ece8e0 !important; }
+      .text-secondary { color: #c9c3b8 !important; }
+      .text-muted { color: #8f887b !important; }
+      .card { border-color: #322d26 !important; }
+      .row-rule { border-color: #2a251f !important; }
+      .hairline { border-color: #322d26 !important; }
+      .kicker { color: #c99a52 !important; }
+      .kicker-urgent { color: #d98a7e !important; }
+      .btn { border-color: #c99a52 !important; }
+      .btn-a { color: #c99a52 !important; }
+      .badge-success { background-color: #22301f !important; color: #9dc79a !important; }
+      .badge-warning { background-color: #33260f !important; color: #d9ab63 !important; }
+      .badge-info { background-color: #1e2733 !important; color: #9db4cc !important; }
+      .badge-urgent { background-color: #331713 !important; color: #d98a7e !important; }
+      .badge-default { background-color: #26231e !important; color: #a19a8d !important; }
+      .footer-link { color: #c99a52 !important; }
+    }
+    @media only screen and (max-width: 620px) {
+      .email-outer { padding: 16px 8px !important; }
+      .email-content { padding: 28px 20px !important; }
+      .email-header { padding: 26px 20px !important; }
+      .email-footer { padding: 22px 20px !important; }
+    }
+  &lt;/style&gt;
+    &lt;/head&gt;
+    &lt;body class=&quot;email-bg&quot; style=&quot;margin: 0; padding: 0; background-color: #f3f2f2; -webkit-font-smoothing: antialiased;&quot;&gt;
+    &lt;div style=&quot;display: none; max-height: 0; overflow: hidden; mso-hide: all;&quot;&gt;Twoje konto w Strummy jest gotowe&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&lt;/div&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-bg&quot; style=&quot;background-color: #f3f2f2;&quot;&gt;&lt;tr&gt;
+    &lt;td align=&quot;center&quot; class=&quot;email-outer&quot; style=&quot;padding: 40px 12px;&quot;&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-container&quot; style=&quot;width: 600px; max-width: 600px; background-color: #fdfcfa; border: 1px solid #dedbd6; border-radius: 4px; border-collapse: separate; overflow: hidden;&quot;&gt;
+    &lt;!-- Tone rule --&gt;
+    &lt;tr&gt;&lt;td style=&quot;height: 3px; line-height: 3px; font-size: 3px; background-color: #b68235;&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Header : colophon --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-header&quot; style=&quot;background-color: #1a1712; padding: 30px 24px 28px; text-align: center;&quot;&gt;
+    &lt;h1 style=&quot;color: #c99a52; margin: 0; font-size: 27px; font-weight: 400; letter-spacing: 0.04em; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Strummy&lt;/h1&gt;
+    &lt;table role=&quot;presentation&quot; align=&quot;center&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin: 12px auto 0;&quot;&gt;&lt;tr&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;td style=&quot;padding: 0 10px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: #9a927f; line-height: 1;&quot;&gt;Zarządzanie uczniami gitary&lt;/td&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;/tr&gt;&lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;!-- Content --&gt;
+    &lt;tr&gt;&lt;td class=&quot;email-content&quot; style=&quot;padding: 36px 32px 32px;&quot;&gt;
+    
+    
+    &lt;p class=&quot;kicker&quot; style=&quot;margin: 0 0 10px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #8a5f24;&quot;&gt;
+      Witamy
+    &lt;/p&gt;
+  
+    
+    &lt;h2 class=&quot;text-primary&quot; style=&quot;color: #201f1d; margin: 0 0 18px 0; font-size: 25px; font-weight: 400; line-height: 1.25; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.01em;&quot;&gt;
+      Twoje konto jest gotowe
+    &lt;/h2&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 20px 0; line-height: 1.65; font-size: 16px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Cześć Ola,
+    &lt;/p&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Konto w Strummy jest gotowe. Tu znajdziesz swoje lekcje, piosenki i zadania do ćwiczenia.
+    &lt;/p&gt;
+  
+    
+    
+    &lt;h3 class=&quot;text-primary&quot; style=&quot;color: #201f1d; font-size: 17px; font-weight: 600; margin: 0 0 12px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Co znajdziesz w panelu
+    &lt;/h3&gt;
+  
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;border-collapse: collapse; margin-bottom: 8px;&quot;&gt;
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;i.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Lekcje&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Najbliższe terminy i to, co już przerobiliście.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;ii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Piosenki&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Utwory, których się uczysz, i Twoje postępy w każdym z nich.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Zadania&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Ćwiczenia od nauczyciela z terminami.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iv.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Dziennik ćwiczeń&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Zapisuj czas ćwiczeń i śledź swoją regularność.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  &lt;/table&gt;
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Ćwicz regularnie i pytaj nauczyciela o wszystko, co niejasne.
+    &lt;/p&gt;
+  
+  
+    
+    &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; align=&quot;center&quot; style=&quot;margin: 32px auto 4px;&quot;&gt;&lt;tr&gt;
+    &lt;td class=&quot;btn&quot; style=&quot;border: 1px solid #8a5f24; border-radius: 4px; text-align: center;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; style=&quot;display: block; padding: 13px 38px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #8a5f24; text-decoration: none;&quot; class=&quot;btn-a&quot;&gt;Przejdź do panelu&lt;/a&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+  
+    &lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Footer --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-footer&quot; style=&quot;background-color: #f5f3f0; padding: 24px; text-align: center; border-top: 1px solid #e2dfda;&quot;&gt;
+    &lt;p class=&quot;text-secondary&quot; style=&quot;margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Miłego grania!&lt;/p&gt;
+    &lt;p style=&quot;margin: 0 0 14px 0; font-size: 12px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.14em; text-transform: uppercase;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; class=&quot;footer-link&quot; style=&quot;color: #8a5f24; text-decoration: none;&quot;&gt;Przejdź do panelu&lt;/a&gt;
+    &lt;span class=&quot;text-muted&quot; style=&quot;color: #c5c0b6; letter-spacing: 0; margin: 0 10px;&quot;&gt;&amp;middot;&lt;/span&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard/settings&quot; class=&quot;text-muted&quot; style=&quot;color: #85806f; text-decoration: none;&quot;&gt;Ustawienia powiadomień&lt;/a&gt;
+    &lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;Otrzymujesz tę wiadomość, ponieważ masz konto w Strummy.&lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;&amp;copy; 2026 Strummy &amp;middot; Wszelkie prawa zastrzeżone&lt;/p&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+    &lt;/body&gt;
+    &lt;/html&gt;
+  "></iframe></figure>
+<figure><figcaption>Welcome, English student</figcaption><iframe sandbox title="Welcome, English student" srcdoc="
+    &lt;!DOCTYPE html&gt;
+    &lt;html lang=&quot;en&quot; xmlns:o=&quot;urn:schemas-microsoft-com:office:office&quot;&gt;
+    &lt;head&gt;
+      &lt;meta charset=&quot;utf-8&quot;&gt;
+      &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+      &lt;meta name=&quot;x-apple-disable-message-reformatting&quot;&gt;
+      &lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot;&gt;
+      &lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light dark&quot;&gt;
+      &lt;title&gt;Welcome to Strummy!&lt;/title&gt;
+      &lt;!--[if mso]&gt;
+      &lt;noscript&gt;&lt;xml&gt;&lt;o:OfficeDocumentSettings&gt;&lt;o:PixelsPerInch&gt;96&lt;/o:PixelsPerInch&gt;&lt;/o:OfficeDocumentSettings&gt;&lt;/xml&gt;&lt;/noscript&gt;
+      &lt;style&gt; * { font-family: Georgia, &#x27;Times New Roman&#x27;, serif !important; } &lt;/style&gt;
+      &lt;![endif]--&gt;
+      &lt;style&gt;
+    @media (prefers-color-scheme: dark) {
+      body, .email-bg { background-color: #100e0a !important; }
+      .email-container { background-color: #17140f !important; border-color: #322d26 !important; }
+      .email-footer { background-color: #14110d !important; border-color: #322d26 !important; }
+      .text-primary { color: #ece8e0 !important; }
+      .text-secondary { color: #c9c3b8 !important; }
+      .text-muted { color: #8f887b !important; }
+      .card { border-color: #322d26 !important; }
+      .row-rule { border-color: #2a251f !important; }
+      .hairline { border-color: #322d26 !important; }
+      .kicker { color: #c99a52 !important; }
+      .kicker-urgent { color: #d98a7e !important; }
+      .btn { border-color: #c99a52 !important; }
+      .btn-a { color: #c99a52 !important; }
+      .badge-success { background-color: #22301f !important; color: #9dc79a !important; }
+      .badge-warning { background-color: #33260f !important; color: #d9ab63 !important; }
+      .badge-info { background-color: #1e2733 !important; color: #9db4cc !important; }
+      .badge-urgent { background-color: #331713 !important; color: #d98a7e !important; }
+      .badge-default { background-color: #26231e !important; color: #a19a8d !important; }
+      .footer-link { color: #c99a52 !important; }
+    }
+    @media only screen and (max-width: 620px) {
+      .email-outer { padding: 16px 8px !important; }
+      .email-content { padding: 28px 20px !important; }
+      .email-header { padding: 26px 20px !important; }
+      .email-footer { padding: 22px 20px !important; }
+    }
+  &lt;/style&gt;
+    &lt;/head&gt;
+    &lt;body class=&quot;email-bg&quot; style=&quot;margin: 0; padding: 0; background-color: #f3f2f2; -webkit-font-smoothing: antialiased;&quot;&gt;
+    &lt;div style=&quot;display: none; max-height: 0; overflow: hidden; mso-hide: all;&quot;&gt;Your account is ready — lessons with Piotr Nowak&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&amp;nbsp;&amp;zwnj;&lt;/div&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-bg&quot; style=&quot;background-color: #f3f2f2;&quot;&gt;&lt;tr&gt;
+    &lt;td align=&quot;center&quot; class=&quot;email-outer&quot; style=&quot;padding: 40px 12px;&quot;&gt;
+    &lt;table role=&quot;presentation&quot; width=&quot;600&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; class=&quot;email-container&quot; style=&quot;width: 600px; max-width: 600px; background-color: #fdfcfa; border: 1px solid #dedbd6; border-radius: 4px; border-collapse: separate; overflow: hidden;&quot;&gt;
+    &lt;!-- Tone rule --&gt;
+    &lt;tr&gt;&lt;td style=&quot;height: 3px; line-height: 3px; font-size: 3px; background-color: #b68235;&quot;&gt;&amp;nbsp;&lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Header : colophon --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-header&quot; style=&quot;background-color: #1a1712; padding: 30px 24px 28px; text-align: center;&quot;&gt;
+    &lt;h1 style=&quot;color: #c99a52; margin: 0; font-size: 27px; font-weight: 400; letter-spacing: 0.04em; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Strummy&lt;/h1&gt;
+    &lt;table role=&quot;presentation&quot; align=&quot;center&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin: 12px auto 0;&quot;&gt;&lt;tr&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;td style=&quot;padding: 0 10px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: #9a927f; line-height: 1;&quot;&gt;Guitar Student Management&lt;/td&gt;
+    &lt;td style=&quot;width: 34px; border-top: 1px solid #4a4130; height: 1px; line-height: 1px; font-size: 1px;&quot;&gt;&amp;nbsp;&lt;/td&gt;
+    &lt;/tr&gt;&lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;!-- Content --&gt;
+    &lt;tr&gt;&lt;td class=&quot;email-content&quot; style=&quot;padding: 36px 32px 32px;&quot;&gt;
+    
+    
+    &lt;p class=&quot;kicker&quot; style=&quot;margin: 0 0 10px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #8a5f24;&quot;&gt;
+      Welcome
+    &lt;/p&gt;
+  
+    
+    &lt;h2 class=&quot;text-primary&quot; style=&quot;color: #201f1d; margin: 0 0 18px 0; font-size: 25px; font-weight: 400; line-height: 1.25; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.01em;&quot;&gt;
+      Your account is ready
+    &lt;/h2&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 20px 0; line-height: 1.65; font-size: 16px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Dear Emma,
+    &lt;/p&gt;
+  
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Your Strummy account is ready. Your teacher, &lt;strong&gt;Piotr Nowak&lt;/strong&gt;, will add your lessons, songs and practice work here.
+    &lt;/p&gt;
+  
+    
+    &lt;div class=&quot;card&quot; style=&quot;margin: 0 0 24px 0; border: 1px solid #e2dfda; border-radius: 4px; padding: 16px 20px; background-color: transparent;&quot;&gt;
+      
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;border-collapse: collapse; border-bottom: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;&lt;tr&gt;
+    &lt;td style=&quot;padding: 11px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #85806f; width: 40%; vertical-align: top;&quot; class=&quot;text-muted&quot;&gt;Your teacher&lt;/td&gt;
+    &lt;td style=&quot;padding: 11px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; line-height: 1.45; color: #201f1d; text-align: right;&quot; class=&quot;text-primary&quot;&gt;Piotr Nowak&lt;/td&gt;
+    &lt;/tr&gt;&lt;/table&gt;
+  
+    &lt;/div&gt;
+  
+    
+    &lt;h3 class=&quot;text-primary&quot; style=&quot;color: #201f1d; font-size: 17px; font-weight: 600; margin: 0 0 12px 0; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      What you&#x27;ll find on your dashboard
+    &lt;/h3&gt;
+  
+    &lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;border-collapse: collapse; margin-bottom: 8px;&quot;&gt;
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;i.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Lessons&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Your upcoming schedule and what you have covered so far.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;ii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Songs&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;The songs you are learning and your progress on each.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iii.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Assignments&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Practice work from your teacher, with due dates.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;tr&gt;
+    &lt;td style=&quot;width: 40px; vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;span style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 20px; color: #b68235; font-style: italic;&quot;&gt;iv.&lt;/span&gt;
+    &lt;/td&gt;
+    &lt;td style=&quot;vertical-align: top; padding: 13px 0; border-top: 1px solid #eceae4;&quot; class=&quot;row-rule&quot;&gt;
+      &lt;div class=&quot;text-primary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 15px; font-weight: 600; color: #201f1d;&quot;&gt;Practice log&lt;/div&gt;
+      &lt;div class=&quot;text-secondary&quot; style=&quot;font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 14px; color: #4f4b45; line-height: 1.55; margin-top: 2px;&quot;&gt;Log your practice time and keep your streak going.&lt;/div&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  &lt;/table&gt;
+    
+    &lt;p class=&quot;text-secondary&quot; style=&quot;color: #4f4b45; margin: 0 0 16px 0; line-height: 1.65; font-size: 15px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;
+      Practise regularly, and ask your teacher about anything that is unclear.
+    &lt;/p&gt;
+  
+  
+    
+    &lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; align=&quot;center&quot; style=&quot;margin: 32px auto 4px;&quot;&gt;&lt;tr&gt;
+    &lt;td class=&quot;btn&quot; style=&quot;border: 1px solid #8a5f24; border-radius: 4px; text-align: center;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; style=&quot;display: block; padding: 13px 38px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #8a5f24; text-decoration: none;&quot; class=&quot;btn-a&quot;&gt;Go to your dashboard&lt;/a&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+  
+    &lt;/td&gt;&lt;/tr&gt;
+    &lt;!-- Footer --&gt;
+    
+    &lt;tr&gt;&lt;td class=&quot;email-footer&quot; style=&quot;background-color: #f5f3f0; padding: 24px; text-align: center; border-top: 1px solid #e2dfda;&quot;&gt;
+    &lt;p class=&quot;text-secondary&quot; style=&quot;margin: 0 0 14px 0; font-size: 14px; color: #4f4b45; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; font-style: italic;&quot;&gt;Happy strumming!&lt;/p&gt;
+    &lt;p style=&quot;margin: 0 0 14px 0; font-size: 12px; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif; letter-spacing: 0.14em; text-transform: uppercase;&quot;&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard&quot; class=&quot;footer-link&quot; style=&quot;color: #8a5f24; text-decoration: none;&quot;&gt;View Dashboard&lt;/a&gt;
+    &lt;span class=&quot;text-muted&quot; style=&quot;color: #c5c0b6; letter-spacing: 0; margin: 0 10px;&quot;&gt;&amp;middot;&lt;/span&gt;
+    &lt;a href=&quot;https://strummy.online/dashboard/settings&quot; class=&quot;text-muted&quot; style=&quot;color: #85806f; text-decoration: none;&quot;&gt;Notification Settings&lt;/a&gt;
+    &lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;You&#x27;re receiving this email because you have an account with Strummy.&lt;/p&gt;
+    &lt;p class=&quot;text-muted&quot; style=&quot;margin: 0; font-size: 12px; color: #85806f; font-family: Georgia, &#x27;Times New Roman&#x27;, Times, serif;&quot;&gt;&amp;copy; 2026 Strummy &amp;middot; All rights reserved&lt;/p&gt;
+    &lt;/td&gt;&lt;/tr&gt;
+  
+    &lt;/table&gt;
+    &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+    &lt;/body&gt;
+    &lt;/html&gt;
+  "></iframe></figure>
+
+<h2>How to test manually</h2>
+<table>
+<tr><th>#</th><th>Steps</th><th>Expected</th></tr>
+<tr><td>1</td><td>After the merge reaches <code>main</code> (GoTrue fetches templates from <code>https://strummy.online/email/invite.html</code> on every stack), as a teacher on the dev stack: Users → a student without an account → set invite email to an address you read → Send invite.</td><td>The mail is in Polish, names you ("<em>Twoje imię</em> zaprasza Cię do Strummy"), has one button "Ustaw hasło i dołącz", no code block, an English paragraph below.</td></tr>
+<tr><td>2</td><td>Open the link, set the password.</td><td>No welcome email yet. <code>select * from notification_queue where notification_type='student_welcome' and recipient_profile_id = '&lt;id&gt;'</code> → 0 rows.</td></tr>
+<tr><td>3</td><td>Finish the onboarding wizard.</td><td>One <code>student_welcome</code> row, <code>template_data</code> = <code>{"studentName": …, "teacherName": "&lt;teacher of the earliest lesson&gt;"}</code>, no <code>loginLink</code>.</td></tr>
+<tr><td>4</td><td>Run the dispatcher (<code>/api/cron/process-notification-queue</code>) with <code>STUDENT_EMAILS_ENABLED=true</code>.</td><td>Welcome arrives in the student's locale (Polish for <code>locale='pl'</code>), subject "Witaj w Strummy!", button to <code>&lt;app URL&gt;/dashboard</code>.</td></tr>
+<tr><td>5</td><td>Reset <code>onboarding_completed</code> to false and finish onboarding again.</td><td>Still one welcome row (once per profile).</td></tr>
+<tr><td>6</td><td>A teacher completes onboarding.</td><td>No welcome row.</td></tr>
+</table>
+
+<h2>Automated checks</h2>
+<ul>
+  <li><code>lib/email/templates/student-welcome.unit.test.ts</code>: Polish copy, teacher name, no example.com / "Guitar CRM" / "Your Teacher", no button without an app URL, escaping, old queue rows.</li>
+  <li><code>lib/auth/invite-metadata.unit.test.ts</code>: inviter name, blank name, lookup failure never blocks the invite.</li>
+  <li><code>lib/testing/rls/__tests__/student-welcome-trigger.rls.test.ts</code> (dev stack): nothing before onboarding, one row with the real teacher name after, no second row, nothing for a teacher.</li>
+</ul>
+
+<h2>Revert of the dev-stack function (if the PR is closed)</h2>
+<p>The previous definition (20260731143000 body, search_path pinned) is restored by re-running the <code>tr_notify_student_welcome</code> block of <code>supabase/migrations/20260731143000_rename_profile_fk_columns.sql</code> followed by <code>alter function public.tr_notify_student_welcome() set search_path to 'public', 'pg_temp';</code>.</p>
+</body>
+</html>

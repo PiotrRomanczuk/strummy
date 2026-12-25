@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ReactNode, useEffect, useRef, useState, useCallback } from 'react';
 import { X, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -48,6 +49,7 @@ export function FullScreenSearchPicker<T>({
   emptyMessage = 'No results found',
   title = 'Search',
 }: FullScreenSearchPickerProps<T>) {
+  const tA11y = useTranslations('A11y');
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -56,9 +58,7 @@ export function FullScreenSearchPicker<T>({
     setQuery('');
   }
 
-  const filteredItems = query.trim()
-    ? items.filter((item) => filterFn(item, query))
-    : items;
+  const filteredItems = query.trim() ? items.filter((item) => filterFn(item, query)) : items;
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +104,7 @@ export function FullScreenSearchPicker<T>({
               size="icon"
               onClick={() => onOpenChange(false)}
               className="shrink-0 min-h-[44px] min-w-[44px]"
-              aria-label="Close search"
+              aria-label={tA11y('closeSearch')}
             >
               <X className="h-5 w-5" />
             </Button>

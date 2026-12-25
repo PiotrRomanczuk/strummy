@@ -14,7 +14,7 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; videoId: string }> }
 ) {
-  return withApiAuth(_request, async ({ user }) => {
+  return withApiAuth(_request, { allowApiKey: true }, async ({ user }) => {
     try {
       const { id: songId, videoId } = await params;
       const supabase = await createClient();

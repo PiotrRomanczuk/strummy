@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Bell, LogOut, Music } from 'lucide-react';
 
@@ -11,6 +12,7 @@ type Props = { email: string; fullName: string | null };
  * app rail they get a single bar: studio mark, "Family portal", bell, account.
  */
 export function FamilyPortalBar({ email, fullName }: Props) {
+  const tA11y = useTranslations('A11y');
   const name = fullName?.trim() || email;
   return (
     <header
@@ -54,7 +56,7 @@ export function FamilyPortalBar({ email, fullName }: Props) {
       <div style={{ flex: 1 }} />
       <Link
         href="/dashboard/notifications"
-        aria-label="Notifications"
+        aria-label={tA11y('notifications')}
         style={{
           color: 'var(--ink-3)',
           display: 'grid',
@@ -103,7 +105,7 @@ export function FamilyPortalBar({ email, fullName }: Props) {
       </SidebarUserMenu>
       <a
         href="/auth/signout"
-        aria-label="Sign out"
+        aria-label={tA11y('signOut')}
         style={{
           color: 'var(--ink-4)',
           display: 'grid',

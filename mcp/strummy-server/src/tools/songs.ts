@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { containsFilter } from '../filter-pattern.js';
 import { fail, ok } from '../format.js';
 import { getSupabase } from '../supabase.js';
 
@@ -56,13 +57,12 @@ export async function findSongs(input: z.infer<typeof findSongsInput>) {
   if (input.level) q = q.eq('level', input.level);
   if (input.key) q = q.eq('key', input.key);
   if (input.category) q = q.eq('category', input.category);
-  if (input.query) {
-    const safe = input.query.replace(/[%,]/g, ' ');
-    q = q.or(`title.ilike.%${safe}%,author.ilike.%${safe}%`);
-  }
+  const queryFilter = containsFilter(['title', 'author'], input.query);
+  if (queryFilter) q = q.or(queryFilter);
   if (input.contains_chords && input.contains_chords.length > 0) {
     for (const chord of input.contains_chords) {
-      q = q.ilike('chords', `%${chord.replace(/[%,]/g, '')}%`);
+      const chordFilter = containsFilter(['chords'], chord);
+      if (chordFilter) q = q.or(chordFilter);
     }
   }
 

@@ -50,17 +50,27 @@ describe('lesson-form-data', () => {
             full_name: 'Student Bob',
             email: 'bob@example.com',
             avatar_color: '#c08a3e',
+            skill_level: 'novice',
           },
         ],
         error: null,
       });
 
       const result = await getStudentOptions('admin1', true);
-      expect(mockSelect).toHaveBeenCalledWith('id, full_name, email, avatar_color');
+      expect(mockSelect).toHaveBeenCalledWith(
+        'id, full_name, email, avatar_color, skill_level, lesson_day_of_week, lesson_time_local, lesson_duration_minutes'
+      );
       expect(mockEq).toHaveBeenCalledWith('is_student', true);
       expect(mockOrder).toHaveBeenCalledWith('full_name', { ascending: true });
       expect(result).toEqual([
-        { id: 's1', name: 'Student Bob', email: 'bob@example.com', color: '#c08a3e' },
+        {
+          id: 's1',
+          name: 'Student Bob',
+          email: 'bob@example.com',
+          color: '#c08a3e',
+          level: 'novice',
+          slot: { day: null, time: null, minutes: null },
+        },
       ]);
     });
 
@@ -83,8 +93,22 @@ describe('lesson-form-data', () => {
       expect(mockEq).toHaveBeenCalledWith('teacher_id', 't1');
       expect(mockIn).toHaveBeenCalledWith('id', ['s1', 's2']);
       expect(result).toEqual([
-        { id: 's1', name: 'Student Bob', email: null, color: null },
-        { id: 's2', name: 'Student Alice', email: 'alice@example.com', color: null },
+        {
+          id: 's1',
+          name: 'Student Bob',
+          email: null,
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
+        {
+          id: 's2',
+          name: 'Student Alice',
+          email: 'alice@example.com',
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
       ]);
     });
 
@@ -109,7 +133,14 @@ describe('lesson-form-data', () => {
       });
 
       expect(await getStudentOptions('t1', false)).toEqual([
-        { id: 's1', name: null, email: 'bob@example.com', color: null },
+        {
+          id: 's1',
+          name: null,
+          email: 'bob@example.com',
+          color: null,
+          level: null,
+          slot: { day: null, time: null, minutes: null },
+        },
       ]);
     });
 
@@ -147,16 +178,32 @@ describe('lesson-form-data', () => {
   describe('getSongOptions', () => {
     it('returns all active songs', async () => {
       mockOrder.mockResolvedValue({
-        data: [{ id: 'song1', title: 'Wonderwall', author: 'Oasis', level: 'beginner', key: 'Em' }],
+        data: [
+          {
+            id: 'song1',
+            title: 'Wonderwall',
+            author: 'Oasis',
+            level: 'beginner',
+            key: 'Em',
+            category: 'Ćwiczenia',
+          },
+        ],
         error: null,
       });
 
       const result = await getSongOptions();
-      expect(mockSelect).toHaveBeenCalledWith('id, title, author, level, key');
+      expect(mockSelect).toHaveBeenCalledWith('id, title, author, level, key, category');
       expect(mockIs).toHaveBeenCalledWith('deleted_at', null);
       expect(mockOrder).toHaveBeenCalledWith('title', { ascending: true });
       expect(result).toEqual([
-        { id: 'song1', title: 'Wonderwall', author: 'Oasis', level: 'beginner', musicalKey: 'Em' },
+        {
+          id: 'song1',
+          title: 'Wonderwall',
+          author: 'Oasis',
+          level: 'beginner',
+          musicalKey: 'Em',
+          category: 'Ćwiczenia',
+        },
       ]);
     });
 
@@ -166,7 +213,14 @@ describe('lesson-form-data', () => {
         error: null,
       });
       expect(await getSongOptions()).toEqual([
-        { id: 'song1', title: 'Untitled Riff', author: null, level: null, musicalKey: null },
+        {
+          id: 'song1',
+          title: 'Untitled Riff',
+          author: null,
+          level: null,
+          musicalKey: null,
+          category: null,
+        },
       ]);
     });
 

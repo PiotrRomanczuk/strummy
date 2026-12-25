@@ -2,22 +2,20 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { bulkAssignSongsFromLesson } from '@/app/dashboard/lessons/actions';
 
-/** Dashed "Quick-assign from all N songs" — homework for every song in the lesson. */
+/** Dashed "Szybko zadaj oba utwory z tej lekcji": homework for every song in the lesson. */
 export const LessonQuickAssignAll = ({
   lessonId,
   studentId,
   songs,
-  hasRows,
 }: {
   lessonId: string;
   studentId: string;
   songs: { id: string; title: string }[];
-  hasRows: boolean;
 }) => {
   const t = useTranslations('Lessons');
   const router = useRouter();
@@ -28,28 +26,15 @@ export const LessonQuickAssignAll = ({
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {
-          await bulkAssignSongsFromLesson(lessonId, songs, studentId);
+          const { failed } = await bulkAssignSongsFromLesson(lessonId, songs, studentId).catch(
+            () => ({ failed: songs.length })
+          );
+          if (failed > 0) toast.error(t('quickAssignFailed', { count: failed }));
           router.refresh();
         })
       }
-      style={{
-        width: '100%',
-        marginBottom: hasRows ? 14 : 0,
-        padding: '10px 12px',
-        border: '1px dashed var(--rule)',
-        borderRadius: 8,
-        background: 'transparent',
-        color: 'var(--gold-2)',
-        fontSize: 12,
-        cursor: isPending ? 'wait' : 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        fontFamily: 'var(--sans)',
-      }}
+      className="mx-6 mb-4 mt-3 w-[calc(100%-3rem)] cursor-pointer rounded-[10px] border-[1.5px] border-dashed border-[var(--rule)] bg-transparent p-2.5 text-center text-[13px] text-[var(--ink-3)] transition-colors hover:text-[var(--ink)] disabled:cursor-wait disabled:opacity-60 max-md:min-h-11"
     >
-      <Copy size={12} strokeWidth={1.6} aria-hidden="true" />
       {t('quickAssignAll', { count: songs.length })}
     </button>
   );

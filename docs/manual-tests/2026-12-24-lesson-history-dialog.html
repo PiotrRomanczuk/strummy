@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Historia zmian lekcji po polsku</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>„Historia zmian” lekcji mówi, co się zmieniło</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/lessons-history-dialog</code></p>
+
+<h2>Co zostało zrobione</h2>
+<table>
+<tr><th>Zmiana lekcji</th><th>Przed, także w polskim interfejsie</th><th>Po</th></tr>
+<tr><td>Zakończona</td><td>„completed”</td><td>„Status: Zaplanowana → Zakończona”</td></tr>
+<tr><td>Odwołana</td><td>„cancelled”</td><td>„Status: Zaplanowana → Odwołana”</td></tr>
+<tr><td>Przeniesiona</td><td>„rescheduled”, bez terminów</td><td>„Termin: 4 maj 2032, 17:00 → 5 lip 2032, 18:30”</td></tr>
+<tr><td>Inna zmiana, na przykład tytuł</td><td>„updated”</td><td>„Zmieniono szczegóły”</td></tr>
+</table>
+<p>Historia zadania używa tego samego okna i się nie zmienia: baza zapisuje tam tylko utworzenie i zmianę statusu.</p>
+
+<h2>Jak przetestować ręcznie (stos dev)</h2>
+<ol>
+<li>Zaplanuj lekcję, przenieś ją na inny dzień, zmień tytuł, a potem ustaw status „Odwołana”.</li>
+<li>Na stronie lekcji kliknij „Historia”. Oczekiwane: cztery wpisy po polsku, przy przeniesieniu stary i nowy termin.</li>
+<li>Usuń lekcję testową.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+<li>Okno dostaje dokładnie takie wpisy, jakie zapisuje baza. Poprzedni test podawał zmianę na „zakończona” jako <code>status_changed</code>, czego baza nigdy nie zapisuje.</li>
+<li>Każda część była osobno cofana (4 zmiany) i za każdym razem co najmniej jeden test robił się czerwony.</li>
+</ul>
+</body></html>

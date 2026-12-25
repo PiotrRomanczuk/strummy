@@ -2,10 +2,8 @@ import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 
-import { formatNote, getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
+import { getDiatonicChords, type DiatonicQuality } from '@/lib/music-theory';
 
-import { shareLink, stateToSearch } from './fretboard.helpers';
-import { FretboardPresets } from './Fretboard.Presets';
 import { card, sectionLabel } from './fretboard.styles';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
@@ -41,7 +39,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
           margin: '2px 0 10px',
         }}
       >
-        {t('diatonic.heading', { key: formatNote(fb.key, fb.useFlats) })}
+        {t('diatonic.heading', { key: fb.noteName(fb.key) })}
       </h2>
       {chords.length > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
@@ -69,7 +67,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                 style={{
                   display: 'block',
                   fontFamily: 'var(--mono)',
-                  fontSize: 9,
+                  fontSize: 11,
                   color: 'var(--ink-4)',
                   letterSpacing: '.08em',
                 }}
@@ -87,8 +85,8 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
                   color: 'var(--ink)',
                 }}
               >
-                {formatNote(chord.root, fb.useFlats)}
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-4)' }}>
+                {fb.noteName(chord.root)}
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-4)' }}>
                   {chord.quality}
                 </span>
               </span>
@@ -107,17 +105,7 @@ const DiatonicChords = ({ fb }: { fb: FretboardExplorerApi }) => {
 const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
   const t = useTranslations('Fretboard');
   const [copied, setCopied] = useState(false);
-  const link = shareLink(
-    {
-      key: fb.key,
-      mode: fb.mode,
-      scaleKey: fb.scaleKey,
-      chordKey: fb.chordKey,
-      caged: fb.caged,
-      style: fb.style,
-    },
-    fb.links.base
-  );
+  const link = `${fb.links.base}${fb.query}`;
 
   const copy = async () => {
     try {
@@ -169,19 +157,6 @@ const ShareCard = ({ fb }: { fb: FretboardExplorerApi }) => {
         >
           {copied ? t('share.copied') : t('share.copy')}
         </button>
-        {fb.variant === 'dashboard' && (
-          <FretboardPresets
-            query={stateToSearch({
-              key: fb.key,
-              mode: fb.mode,
-              scaleKey: fb.scaleKey,
-              chordKey: fb.chordKey,
-              caged: fb.caged,
-              style: fb.style,
-            })}
-            basePath={fb.links.base}
-          />
-        )}
       </div>
     </section>
   );

@@ -8,37 +8,44 @@
  */
 
 import { resolveStudent } from '../lesson-edit.helpers';
-import { matchStudentByEmail, createShadowStudent } from '@/lib/services/import-utils';
+import { createShadowStudent } from '@/lib/services/import-utils';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { linkNewShadowOrRollBack } from '@/lib/services/shadow-profile';
 
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({ __admin: true })),
 }));
 
 jest.mock('@/lib/services/import-utils', () => ({
-  matchStudentByEmail: jest.fn(),
   createShadowStudent: jest.fn(),
 }));
 
-const mockMatch = matchStudentByEmail as jest.Mock;
+jest.mock('@/lib/services/shadow-profile', () => ({
+  linkNewShadowOrRollBack: jest.fn(),
+}));
+
+jest.mock('@/lib/services/profile-email-lookup', () => ({
+  ...jest.requireActual('@/lib/services/profile-email-lookup'),
+  findProfileByEmail: jest.fn(),
+}));
+
+const mockMatch = findProfileByEmail as jest.Mock;
 const mockCreateShadow = createShadowStudent as jest.Mock;
+const mockLink = linkNewShadowOrRollBack as jest.Mock;
+const TEACHER_ID = '123e4567-e89b-12d3-a456-426614174077';
 
 const STUDENT_ID = '123e4567-e89b-12d3-a456-426614174000';
 const SHADOW_ID = '123e4567-e89b-12d3-a456-426614174009';
 
-const candidate = (id: string) => ({
-  id,
-  email: 'emma.stone@example.com',
-  firstName: 'Emma',
-  lastName: 'Stone',
-  user_id: null,
-});
+const profile = (id: string, isStudent = true) => ({ id, is_student: isStudent, is_parent: false });
 
 describe('resolveStudent', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockMatch.mockResolvedValue({ status: 'NONE', candidates: [] });
+    mockMatch.mockResolvedValue(null);
     mockCreateShadow.mockResolvedValue({ success: true, profileId: SHADOW_ID });
+    mockLink.mockResolvedValue(true);
   });
 
   it('returns an explicit studentId without touching the database', async () => {
@@ -65,11 +72,11 @@ describe('resolveStudent', () => {
   it('normalizes the email before matching', async () => {
     await resolveStudent(undefined, '  Emma.Stone@Example.COM  ');
 
-    expect(mockMatch).toHaveBeenCalledWith('emma.stone@example.com', { __admin: true });
+    expect(mockMatch).toHaveBeenCalledWith({ __admin: true }, 'emma.stone@example.com');
   });
 
-  it('returns the matched profile id', async () => {
-    mockMatch.mockResolvedValue({ status: 'MATCHED', candidates: [candidate(STUDENT_ID)] });
+  it('returns the matched student id (also one found by invite_email)', async () => {
+    mockMatch.mockResolvedValue(profile(STUDENT_ID));
 
     expect(await resolveStudent(undefined, 'emma.stone@example.com')).toEqual({
       ok: true,
@@ -78,26 +85,24 @@ describe('resolveStudent', () => {
     expect(mockCreateShadow).not.toHaveBeenCalled();
   });
 
-  it('falls through to shadow creation when MATCHED carries no candidate', async () => {
-    mockMatch.mockResolvedValue({ status: 'MATCHED', candidates: [] });
+  it('refuses an address that belongs to a profile that is not a student', async () => {
+    mockMatch.mockResolvedValue(profile(STUDENT_ID, false));
 
-    expect(await resolveStudent(undefined, 'emma.stone@example.com')).toEqual({
-      ok: true,
-      studentId: SHADOW_ID,
-    });
-    expect(mockCreateShadow).toHaveBeenCalled();
-  });
-
-  it('reports ambiguity without creating a profile', async () => {
-    mockMatch.mockResolvedValue({
-      status: 'AMBIGUOUS',
-      candidates: [candidate(STUDENT_ID), candidate(SHADOW_ID)],
-    });
-
-    expect(await resolveStudent(undefined, 'emma.stone@example.com')).toEqual({
+    expect(await resolveStudent(undefined, 'teacher@example.com')).toEqual({
       ok: false,
       ambiguous: true,
-      error: 'Several students share that email — pick the existing student instead.',
+      error: 'That email belongs to an account that is not a student — pick the student instead.',
+    });
+    expect(mockCreateShadow).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed lookup without creating a profile', async () => {
+    mockMatch.mockRejectedValue(new Error('Profile lookup by email failed: boom'));
+
+    expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
+      ok: false,
+      error: 'Could not look up the student — try again',
+      serverError: true,
     });
     expect(mockCreateShadow).not.toHaveBeenCalled();
   });
@@ -129,13 +134,41 @@ describe('resolveStudent', () => {
     });
   });
 
-  it('returns the shadow-create error when creation fails', async () => {
-    mockCreateShadow.mockResolvedValue({ success: false, error: 'duplicate email' });
+  it('returns a fixed message when creation fails, never the database text', async () => {
+    mockCreateShadow.mockResolvedValue({ success: false, error: 'duplicate key value violates' });
 
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
-      error: 'duplicate email',
+      error: 'Could not create student',
+      serverError: true,
     });
+  });
+
+  it("links a teacher's new student to that teacher before the lesson", async () => {
+    expect(await resolveStudent(undefined, 'emma@example.com', TEACHER_ID)).toEqual({
+      ok: true,
+      studentId: SHADOW_ID,
+    });
+    expect(mockLink).toHaveBeenCalledWith({ __admin: true }, TEACHER_ID, SHADOW_ID);
+  });
+
+  it('refuses when the new student cannot be linked (the profile is rolled back)', async () => {
+    mockLink.mockResolvedValue(false);
+
+    expect(await resolveStudent(undefined, 'emma@example.com', TEACHER_ID)).toEqual({
+      ok: false,
+      error: 'Could not create student',
+      serverError: true,
+    });
+  });
+
+  it('never links an existing profile, and links nothing without a teacher', async () => {
+    mockMatch.mockResolvedValue(profile(STUDENT_ID));
+    await resolveStudent(undefined, 'emma@example.com', TEACHER_ID);
+    mockMatch.mockResolvedValue(null);
+    await resolveStudent(undefined, 'new@example.com');
+
+    expect(mockLink).not.toHaveBeenCalled();
   });
 
   it('falls back to a generic message when creation fails without a reason', async () => {
@@ -144,6 +177,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 
@@ -153,6 +187,7 @@ describe('resolveStudent', () => {
     expect(await resolveStudent(undefined, 'emma@example.com')).toEqual({
       ok: false,
       error: 'Could not create student',
+      serverError: true,
     });
   });
 });

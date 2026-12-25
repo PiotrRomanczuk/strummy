@@ -1,8 +1,11 @@
 import '@/app/design-tokens.css';
 
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
+import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 
+import { hasModuleSelection } from '@/lib/config/modules';
+import { ForbiddenNotice } from '@/components/dashboard/ForbiddenNotice';
+import { ModulesHome } from '@/components/dashboard/ModulesHome';
 import { AdminDashboard } from '@/components/dashboard/admin/AdminDashboard';
 import { ParentView } from '@/components/dashboard/parent';
 import { StudentDashboard } from '@/components/dashboard/student/StudentDashboard';
@@ -15,43 +18,22 @@ import { getLockedAccounts } from '@/app/actions/admin/lockout';
 import { getRecentAudit } from '@/lib/services/admin-audit-queries';
 import { getAdminPlatform } from '@/lib/services/admin-platform-queries';
 import { loadStudentHome } from '@/components/dashboard/student/student-home.data';
+import { getBillingSummary } from '@/lib/services/billing/family-billing-queries';
 import {
   calcUtilization,
   getAtRiskStudents,
   getOverdueAssignments,
   getWeekDensity,
 } from '@/lib/services/teacher-dashboard-backfill-queries';
+import { getUnclaimedStudents } from '@/lib/services/teacher-dashboard-accounts-queries';
 import { getStudentsToInvite } from '@/lib/services/teacher-invite-queries';
 import {
   getLibraryQuickAssign,
   getStudioRoster,
   getWeekComparison,
 } from '@/lib/services/teacher-dashboard-studio-queries';
-import {
-  getTeacherDayLessons,
-  summariseDayLessons,
-} from '@/lib/services/teacher-dashboard-queries';
-
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  axes: ['opsz'],
-  display: 'swap',
-});
+import { getTeacherDayLessons } from '@/lib/services/teacher-dashboard-queries';
+import { themeFontClass } from '@/components/shared/fonts.constants';
 
 function resolveActiveView(
   view: string | undefined,
@@ -110,6 +92,7 @@ async function TeacherView({
     compare,
     library,
     toInvite,
+    unclaimed,
     awaitingConfirmation,
   ] = await Promise.all([
     loadProfileName(userId),
@@ -120,22 +103,22 @@ async function TeacherView({
     getStudioRoster(profileId, now),
     getWeekComparison(profileId, now),
     getLibraryQuickAssign(profileId),
-    getStudentsToInvite(profileId, now),
+    getStudentsToInvite(profileId),
+    getUnclaimedStudents(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
   ]);
-  const stats = summariseDayLessons(lessons);
   const utilization = calcUtilization(weekDensity);
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <TeacherDashboard
         fullName={fullName}
         email={email}
         now={now}
         lessons={lessons}
-        stats={stats}
         atRisk={atRisk}
         overdueAssignments={overdueAssignments}
         toInvite={toInvite}
+        unclaimed={unclaimed}
         awaitingConfirmation={awaitingConfirmation}
         weekDensity={weekDensity}
         utilization={utilization}
@@ -158,7 +141,7 @@ async function AdminView() {
   ]);
   const lockedAccounts = lockedAccountsResult.success ? (lockedAccountsResult.accounts ?? []) : [];
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <div className={themeFontClass}>
       <AdminDashboard
         pulse={pulse}
         platform={platform}
@@ -184,13 +167,14 @@ async function StudentView({
   email: string;
 }) {
   const now = new Date();
-  const [fullName, home] = await Promise.all([
+  const [fullName, home, billing] = await Promise.all([
     loadProfileName(userId),
     loadStudentHome(profileId, now),
+    getBillingSummary(profileId),
   ]);
   return (
-    <div className={`theme-strummy ${geist.variable} ${geistMono.variable} ${fraunces.variable}`}>
-      <StudentDashboard home={home} now={now} fullName={fullName} email={email} />
+    <div className={themeFontClass}>
+      <StudentDashboard home={home} now={now} fullName={fullName} email={email} billing={billing} />
     </div>
   );
 }
@@ -200,8 +184,21 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { view, child } = await searchParams;
+  const { view, child, error } = await searchParams;
+  const notice = error === 'forbidden' ? <ForbiddenNotice /> : null;
+  const withNotice = (content: ReactNode) =>
+    notice ? (
+      <>
+        {notice}
+        {content}
+      </>
+    ) : (
+      content
+    );
   const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
+  if (user && hasModuleSelection()) {
+    return withNotice(<ModulesHome {...{ isAdmin, isTeacher, isStudent, isParent }} />);
+  }
   const activeView = resolveActiveView(
     typeof view === 'string' ? view : undefined,
     isAdmin,
@@ -211,15 +208,19 @@ export default async function DashboardPage({
   );
 
   if (activeView === 'teacher' && user) {
-    return <TeacherView userId={user.id} profileId={profileId} email={user.email ?? ''} />;
+    return withNotice(
+      <TeacherView userId={user.id} profileId={profileId} email={user.email ?? ''} />
+    );
   }
 
   if (activeView === 'student' && user) {
-    return <StudentView userId={user.id} profileId={profileId} email={user.email ?? ''} />;
+    return withNotice(
+      <StudentView userId={user.id} profileId={profileId} email={user.email ?? ''} />
+    );
   }
 
   if (activeView === 'parent' && user) {
-    return (
+    return withNotice(
       <ParentView
         profileId={profileId}
         childParam={typeof child === 'string' ? child : undefined}
@@ -228,7 +229,7 @@ export default async function DashboardPage({
   }
 
   if (activeView === 'admin' && user) {
-    return <AdminView />;
+    return withNotice(<AdminView />);
   }
 
   redirect('/sign-in?redirect=/dashboard');

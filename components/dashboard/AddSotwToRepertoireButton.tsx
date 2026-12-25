@@ -26,16 +26,18 @@ export function AddSotwToRepertoireButton() {
   const t = useTranslations('Dashboard');
   const [isAdding, setIsAdding] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleAdd = async () => {
     setIsAdding(true);
+    setFailed(false);
     try {
       const result = await addSotwToRepertoire();
-      if ('success' in result) {
-        setSuccess(true);
-      }
+      if ('success' in result) setSuccess(true);
+      else setFailed(true);
     } catch (err) {
       logger.error('Failed to add SOTW to repertoire', err);
+      setFailed(true);
     } finally {
       setIsAdding(false);
     }
@@ -44,6 +46,7 @@ export function AddSotwToRepertoireButton() {
   if (success) {
     return (
       <button
+        className="max-md:min-h-11"
         disabled
         style={{ ...buttonStyle, color: 'var(--success)', borderColor: 'var(--success)' }}
       >
@@ -53,9 +56,21 @@ export function AddSotwToRepertoireButton() {
   }
 
   return (
-    <button onClick={handleAdd} disabled={isAdding} style={buttonStyle}>
-      <Plus size={14} />
-      {isAdding ? t('adding') : t('addToRepertoire')}
-    </button>
+    <>
+      <button
+        onClick={handleAdd}
+        disabled={isAdding}
+        style={buttonStyle}
+        className="max-md:min-h-11"
+      >
+        <Plus size={14} />
+        {isAdding ? t('adding') : t('addToRepertoire')}
+      </button>
+      {failed && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {t('addToRepertoireFailed')}
+        </p>
+      )}
+    </>
   );
 }

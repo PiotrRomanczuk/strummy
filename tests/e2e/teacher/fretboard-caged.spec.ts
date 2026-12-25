@@ -49,27 +49,28 @@ test.describe('Fretboard Explorer — CAGED', { tag: ['@teacher', '@fretboard'] 
     await expect(cards).toHaveCount(5);
     await expect(page.locator('[data-testid="fb-caged-count"]')).toHaveText('5 shapes');
 
-    // Ordered by where they sit on the neck: A(0) G(2) E(5) D(7) C(9).
+    // Ordered by where they sit on the neck: A(0) G(1) E(4) D(6) C(8).
     for (const [index, shape] of ['A', 'G', 'E', 'D', 'C'].entries()) {
       await expect(cards.nth(index)).toHaveAttribute('data-testid', `fb-caged-card-${shape}`);
     }
   });
 
   test('each thumbnail names the fret window it covers', async ({ page }) => {
+    // A scale position is five frets, starting a fret below the chord shape.
     await expect(page.locator('[data-testid="fb-mini-caged-E"]')).toHaveAttribute(
       'aria-label',
-      'E shape, frets 5 to 8'
+      'E shape, frets 4 to 8'
     );
     await expect(page.locator('[data-testid="fb-mini-caged-A"]')).toHaveAttribute(
       'aria-label',
-      'A shape, frets 0 to 3'
+      'A shape, frets 0 to 4'
     );
 
     // The windows move with the key: in C the E-shape sits three frets higher.
     await page.locator('[data-testid="fb-key-C"]').click();
     await expect(page.locator('[data-testid="fb-mini-caged-E"]')).toHaveAttribute(
       'aria-label',
-      'E shape, frets 8 to 11'
+      'E shape, frets 7 to 11'
     );
   });
 

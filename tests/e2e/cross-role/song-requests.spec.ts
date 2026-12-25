@@ -1,0 +1,75 @@
+import { test, expect } from '../../fixtures';
+import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { purgeByToken } from '../../helpers/purge';
+
+/**
+ * Song requests: a student asks for a song that is not in the library, the
+ * teacher who teaches them approves one and rejects another.
+ *
+ * The app has no student-facing view of a request's status (the queue at
+ * /dashboard/songs/requests is staff-only), so the "student's side" is the
+ * request form and the stored status, read through the admin client.
+ */
+
+const token = Date.now();
+const TITLE_A = `E2E Request A ${token}`;
+const TITLE_B = `E2E Request B ${token}`;
+
+let studentId = '';
+
+const requestStatus = async (title: string): Promise<string | undefined> => {
+  const { data } = await adminClient()
+    .from('song_requests')
+    .select('status')
+    .eq('title', title)
+    .maybeSingle();
+  return data?.status;
+};
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('Song requests', { tag: ['@cross-role', '@songs'] }, () => {
+  test.beforeAll(async () => {
+    studentId = await getStudentId(adminClient());
+  });
+
+  test.afterAll(() => purgeByToken('song_requests', 'title', token));
+
+  test('R1 a student files a request in the UI', async ({ page, loginAs }) => {
+    await loginAs('student');
+    await page.goto('/dashboard/songs');
+
+    await page.getByRole('button', { name: 'Request a Song' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await dialog.getByLabel(/song title/i).fill(TITLE_A);
+    await dialog.getByLabel(/artist/i).fill('E2E Artist');
+    await dialog.getByRole('button', { name: 'Submit Request' }).click();
+    await expect(dialog.getByRole('status')).toBeVisible({ timeout: 15_000 });
+
+    // A second one, for the rejection below (straight into the table).
+    const { error } = await adminClient()
+      .from('song_requests')
+      .insert({ student_id: studentId, title: TITLE_B, artist: 'E2E Artist' });
+    expect(error, `request seed failed: ${error?.message}`).toBeNull();
+
+    expect(await requestStatus(TITLE_A)).toBe('pending');
+  });
+
+  test('R2 the teacher approves one and rejects the other', async ({ page, loginAs }) => {
+    await loginAs('teacher');
+    await page.goto('/dashboard/songs/requests');
+
+    const cardA = page.locator('article', { hasText: TITLE_A });
+    await expect(cardA).toBeVisible({ timeout: 20_000 });
+    await cardA.getByRole('button', { name: 'Approve' }).click();
+    await expect(cardA.getByText('Approved')).toBeVisible({ timeout: 15_000 });
+
+    const cardB = page.locator('article', { hasText: TITLE_B });
+    await cardB.getByRole('button', { name: 'Reject' }).click();
+    await expect(cardB.getByText('Rejected')).toBeVisible({ timeout: 15_000 });
+
+    expect(await requestStatus(TITLE_A)).toBe('approved');
+    expect(await requestStatus(TITLE_B)).toBe('rejected');
+  });
+});

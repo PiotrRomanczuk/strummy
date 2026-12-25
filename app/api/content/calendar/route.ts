@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireTeacher } from '@/app/api/content/_lib/require-teacher';
+import { dbErrorResponse } from '@/lib/api/error-response';
 import type { ContentPost } from '@/types/ContentPost';
 
 interface CalendarEntry extends ContentPost {
@@ -21,6 +22,6 @@ export async function GET(request: NextRequest) {
   if (to) query = query.lte('scheduled_at', to);
 
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return dbErrorResponse(error, 'Error loading content calendar');
   return NextResponse.json({ entries: (data ?? []) as CalendarEntry[] });
 }

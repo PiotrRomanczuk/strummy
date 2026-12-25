@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { NextRequest, NextResponse } from 'next/server';
 import { LessonStatusEnum, type LessonWithProfiles } from '@/schemas';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
@@ -40,9 +41,8 @@ export async function GET(request: NextRequest) {
       supabaseQuery = supabaseQuery.is('deleted_at', null);
 
       // Apply filters
-      if (query) {
-        supabaseQuery = supabaseQuery.or(`title.ilike.%${query}%,notes.ilike.%${query}%`);
-      }
+      const search = containsFilter(['title', 'notes'], query);
+      if (search) supabaseQuery = supabaseQuery.or(search);
 
       if (status) {
         try {

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: lessons, notes and balances</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: lessons, notes and balances</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 10 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1788</td>
+        <td>
+          The balances on the finance page and the counts above the lessons list are now right for a
+          teacher with more than 1000 lessons or ledger entries. Before, both stopped at the first
+          1000 rows: a student with 1100 credits showed 1000, and 1101 lessons showed as 1000. A
+          teacher with 25 to 30 weekly students gets there in about a year.
+        </td>
+        <td>
+          Finance, on a real database: a student with 1005 more entries gets a balance 1005 higher.
+        </td>
+      </tr>
+      <tr>
+        <td>#1798</td>
+        <td>
+          The lesson list could show one lesson twice and leave another out, and its totals stopped
+          at 1000. When two weekly series for the same student were saved at the same moment, the
+          second one was refused. All three are fixed.
+        </td>
+        <td>
+          New suites on a real database: <code>lib/services/lessons-queries.rls.test.ts</code> (15
+          tests) and <code>app/dashboard/lessons/recurring-actions.rls.test.ts</code> (8 tests), run
+          on a throwaway local database. Without the fixed order all six sort orders lose lessons;
+          with the old numbering the two-at-once test is red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1800</td>
+        <td>
+          The lesson form did not always save what the teacher typed. An emptied title or notes
+          field kept the old text, a weekly series took its hour from the server's time zone, and a
+          lost connection left the form on "Saving…" for good.
+        </td>
+        <td>
+          Series dates: 23 tests, run as on machines in UTC, Warsaw and New York. The older tests
+          ran in UTC and stayed green with every clock fault put in, so two of them now check the
+          hour in Warsaw instead of the hour on the machine that runs them.
+        </td>
+      </tr>
+      <tr>
+        <td>#1830</td>
+        <td>
+          The "Historia zmian" dialog of a lesson showed the bare words "completed", "cancelled",
+          "rescheduled" and "updated", in English also in the Polish app, and never said when a
+          moved lesson was moved from and to. It now says in the reader's language what changed.
+        </td>
+        <td>
+          The tests feed the dialog the change types the database really writes. The old test passed
+          a completed lesson as "status_changed", which the database never does, so it could not
+          notice this.
+        </td>
+      </tr>
+      <tr>
+        <td>#1795</td>
+        <td>
+          Permanent deletion of lessons and homework is reserved for administrators. The app
+          archives instead: a deleted lesson or homework leaves the lists and its row stays with the
+          history. Teachers notice no difference.
+        </td>
+        <td>
+          New suite on a real database (<code>permanent-delete-admin-only.rls.test.ts</code>, 9
+          tests): "delete" in the app archives the teacher's own lesson and homework; only an admin
+          removes a row.
+        </td>
+      </tr>
+      <tr>
+        <td>#1820</td>
+        <td>
+          A lesson completed by mistake no longer sends a recap. Completing a lesson queues a recap
+          for 30 minutes later; if the lesson was set back to another status, deleted or moved to
+          another student in that time, the recap still went out. It is now cancelled in those three
+          cases. Completing the lesson again queues a new one, with the notes as they are then.
+        </td>
+        <td>
+          On a scratch stack 8 of 9 tests are red before the migration and all are green after it;
+          it applies twice without an error, and the whole set of migrations replays from zero.
+        </td>
+      </tr>
+      <tr>
+        <td>#1829</td>
+        <td>
+          Notes no longer get lost when the device is rotated. The phone and the desktop layout of a
+          lesson are both on the page, each with its own copy of the lesson notes and of the notes
+          on songs. After a save in one layout the other still held the old text, and the next edit
+          there wrote the old text over the new one.
+        </td>
+        <td>
+          Component tests with both layouts mounted: 3 of 4 are red on today's components, all are
+          green on these; five tests for the rule itself, and three broken versions of it are each
+          caught. All lesson component tests pass (282).
+        </td>
+      </tr>
+      <tr>
+        <td>#1821</td>
+        <td>
+          The lesson page shows what is saved. Saving a stage or a note moved that song to the end
+          of the list; a song at "slow tempo" had no stage at all, and "Etap →" on the phone sent it
+          back to "Do nauki"; a stage changed elsewhere needed a reload; emptying the post-lesson
+          message closed its field, so a teacher could not delete the draft and write their own; and
+          a student had a "Dodaj notatkę" button that opened a field they cannot fill.
+        </td>
+        <td>
+          7 component tests are red before and all are green after; the order is tested on a real
+          database: both tests red before, and the one for songs added together also red without the
+          tie-break.
+        </td>
+      </tr>
+      <tr>
+        <td>#1828</td>
+        <td>
+          A lesson page or an edit form that was opened earlier no longer removes songs. "+ Dodaj
+          utwór" sent the whole list the page showed and the lesson's songs were replaced with it:
+          with the lesson open twice (a second tab, the phone beside the laptop), a song added on
+          one page disappeared, with its stage and its note, as soon as the other page added one. An
+          edit form left open did the same on any save, even when only the date was changed.
+        </td>
+        <td>
+          A suite on a real database plays two pages open at once (9 tests). With what the button
+          and the form send today, 4 of them are red; all are green with this change. The other
+          suites on the same actions stay green.
+        </td>
+      </tr>
+      <tr>
+        <td>#1822</td>
+        <td>
+          The lesson page now says when a change was not saved. Adding a song that failed used to
+          replace the whole page with the error screen; "+ Zadaj" and "Szybko zadaj…" went quiet;
+          and a stage or a note for a song that somebody had taken off the lesson in the meantime
+          was reported as saved.
+        </td>
+        <td>
+          Component tests: 7 of 12 red before, all green after. On a real database: the three action
+          tests are red on today's <code>actions.ts</code> and green on this one.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Teacher: a lesson open in two tabs, add a song in each</td>
+        <td>Reload</td>
+        <td>Both songs are on the lesson with their stages</td>
+      </tr>
+      <tr>
+        <td>Teacher: phone width, edit the notes, rotate to desktop width, edit again</td>
+        <td>Reload</td>
+        <td>The last text is kept, nothing older comes back</td>
+      </tr>
+      <tr>
+        <td>Teacher: lesson form</td>
+        <td>Empty the title and the notes, save</td>
+        <td>Both are empty afterwards</td>
+      </tr>
+      <tr>
+        <td>Lesson moved and completed</td>
+        <td>Open its history in PL and EN</td>
+        <td>Sentences in the reader's language, with the old and the new time</td>
+      </tr>
+      <tr>
+        <td>Teacher: complete a lesson, then set it back to scheduled</td>
+        <td>Look at the notification queue on the dev stack</td>
+        <td>The recap is cancelled</td>
+      </tr>
+      <tr>
+        <td>Teacher: add a song with the network off</td>
+        <td>Press</td>
+        <td>A message; the page stays</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

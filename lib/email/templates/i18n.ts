@@ -17,6 +17,8 @@ export const PILOT_TEMPLATES = [
   'lesson_reminder_24h',
   'lesson_recap',
   'assignment_due_reminder',
+  'assignment_created',
+  'assignment_completed',
 ] as const;
 
 export const emailChrome = {
@@ -25,6 +27,7 @@ export const emailChrome = {
     viewDashboard: 'View Dashboard',
     notificationSettings: 'Notification Settings',
     receivingBecause: "You're receiving this email because you have an account with Strummy.",
+    unsubscribe: 'Unsubscribe from emails of this kind',
     allRightsReserved: 'All rights reserved',
   },
   pl: {
@@ -32,9 +35,17 @@ export const emailChrome = {
     viewDashboard: 'Przejdź do panelu',
     notificationSettings: 'Ustawienia powiadomień',
     receivingBecause: 'Otrzymujesz tę wiadomość, ponieważ masz konto w Strummy.',
+    unsubscribe: 'Wypisz się z e-maili tego rodzaju',
     allRightsReserved: 'Wszelkie prawa zastrzeżone',
   },
 } as const;
+
+/** Opening line of a lesson email sent to a parent instead of (or as well as) the child. */
+export function guardianNotice(locale: AppLocale, childName: string): string {
+  return locale === 'pl'
+    ? `Ta wiadomość dotyczy lekcji ucznia: <strong>${childName}</strong>. Dostajesz ją jako rodzic lub opiekun.`
+    : `This message is about a lesson for <strong>${childName}</strong>. You receive it as their parent or guardian.`;
+}
 
 export function greeting(locale: AppLocale, name: string): string {
   return locale === 'pl' ? `Cześć ${name},` : `Dear ${name},`;
@@ -46,6 +57,7 @@ export const lessonReminder = {
     kicker: 'Lessons',
     heading: 'Your next lesson',
     intro: 'A friendly reminder about your upcoming guitar lesson &mdash; here are the details.',
+    preheader: (date: string, time: string) => `Lesson on ${date} at ${time}`,
     date: 'Date',
     time: 'Time',
     location: 'Location',
@@ -58,6 +70,7 @@ export const lessonReminder = {
     kicker: 'Lekcje',
     heading: 'Twoja najbliższa lekcja',
     intro: 'Przypominamy o nadchodzącej lekcji gry na gitarze &mdash; oto szczegóły.',
+    preheader: (date: string, time: string) => `Lekcja: ${date}, godz. ${time}`,
     date: 'Data',
     time: 'Godzina',
     location: 'Miejsce',
@@ -67,10 +80,31 @@ export const lessonReminder = {
   },
 } as const;
 
+/** Stages of a lesson song under the names the app uses (`Songs.stage*` in messages/*.json). */
+export const songStage: Record<AppLocale, Record<string, string>> = {
+  en: {
+    to_learn: 'To learn',
+    started: 'Started',
+    slow_tempo: 'Slow tempo',
+    remembered: 'Remembered',
+    with_author: 'Play-along',
+    mastered: 'Mastered',
+  },
+  pl: {
+    to_learn: 'Do nauki',
+    started: 'Rozpoczęty',
+    slow_tempo: 'Wolne tempo',
+    remembered: 'Zapamiętany',
+    with_author: 'Gra z nagraniem',
+    mastered: 'Opanowany',
+  },
+};
+
 export const lessonRecap = {
   en: {
     kicker: 'Lessons',
     heading: 'Lesson summary',
+    preheader: (date: string) => `Your lesson recap for ${date}`,
     intro: (date: string) => `Here's a summary of your lesson on <strong>${date}</strong>.`,
     topic: 'Topic',
     teacherNotes: "Teacher's notes",
@@ -83,6 +117,7 @@ export const lessonRecap = {
   pl: {
     kicker: 'Lekcje',
     heading: 'Podsumowanie lekcji',
+    preheader: (date: string) => `Podsumowanie lekcji z ${date}`,
     intro: (date: string) => `Oto podsumowanie Twojej lekcji z dnia <strong>${date}</strong>.`,
     topic: 'Temat',
     teacherNotes: 'Notatki nauczyciela',

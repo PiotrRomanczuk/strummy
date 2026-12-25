@@ -1,24 +1,55 @@
+import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { LessonInputSchema } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
+import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
 
-const ALLOWED_UPDATE_FIELDS = ['student_id', 'teacher_id', 'title', 'notes', 'scheduled_at', 'status'];
+/** Fixed refusal texts: database messages are logged, never returned. */
+export const LESSON_NOT_YOUR_STUDENT = 'You can only schedule lessons with your own students';
+const LESSON_UPDATE_FAILED = 'Failed to update lesson';
+/** Postgres insufficient_privilege: RLS or the lesson pair guard refused the write. */
+const RLS_VIOLATION = '42501';
+
+const ALLOWED_UPDATE_FIELDS = [
+  'student_id',
+  'teacher_id',
+  'title',
+  'notes',
+  'scheduled_at',
+  'status',
+];
+
+/** A teacher moving a lesson to a student without an active link gets 403 (migration 20261223160000). */
+function updateFailure(error: { code?: string; message: string }): {
+  status: number;
+  error: string;
+} {
+  if (error.code === 'PGRST116') return { error: 'Lesson not found', status: 404 };
+  if (error.code === RLS_VIOLATION) return { error: LESSON_NOT_YOUR_STUDENT, status: 403 };
+  logger.error('Lesson update failed', { code: error.code, error: error.message });
+  return { error: LESSON_UPDATE_FAILED, status: 500 };
+}
 
 export async function updateLessonHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
   profile: UserProfile | null,
   id: string,
-  body: unknown,
+  body: unknown
 ): Promise<{ lesson?: unknown; status: number; error?: string }> {
   if (!user) return { error: 'Unauthorized', status: 401 };
   if (!profile) return { error: 'Profile not found', status: 404 };
 
   if (!validateMutationPermission(profile)) {
     return { error: 'Only admins and teachers can update lessons', status: 403 };
+  }
+  // Only the lesson's own teacher (or an admin); another teacher's lesson is
+  // "not found", as RLS would answer. Checked before any side effect.
+  if (!(await lessonEditableBy(supabase, profile, id))) {
+    return { error: 'Lesson not found', status: 404 };
   }
 
   try {
@@ -29,26 +60,26 @@ export async function updateLessonHandler(
     const updateData = Object.keys(dbData)
       .filter((key) => ALLOWED_UPDATE_FIELDS.includes(key) && dbData[key] !== undefined)
       .reduce(
-        (obj, key) => { obj[key] = dbData[key]; return obj; },
-        {} as Record<string, unknown>,
+        (obj, key) => {
+          obj[key] = dbData[key];
+          return obj;
+        },
+        {} as Record<string, unknown>
       );
 
     let data;
     if (Object.keys(updateData).length > 0) {
-      const result = await supabase.from('lessons').update(updateData).eq('id', id).select().single();
-      if (result.error) {
-        return result.error.code === 'PGRST116'
-          ? { error: 'Lesson not found', status: 404 }
-          : { error: result.error.message, status: 500 };
-      }
+      const result = await supabase
+        .from('lessons')
+        .update(updateData)
+        .eq('id', id)
+        .select()
+        .single();
+      if (result.error) return updateFailure(result.error);
       data = result.data;
     } else {
       const result = await supabase.from('lessons').select().eq('id', id).single();
-      if (result.error) {
-        return result.error.code === 'PGRST116'
-          ? { error: 'Lesson not found', status: 404 }
-          : { error: result.error.message, status: 500 };
-      }
+      if (result.error) return updateFailure(result.error);
       data = result.data;
     }
 

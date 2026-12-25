@@ -1,0 +1,2500 @@
+[
+ {
+  "project": "strummy",
+  "file": "Strummy - Admin Dashboard.html",
+  "standalone": "Strummy - Admin Dashboard (Standalone).html",
+  "title_pl": "Pulpit administratora (desktop)",
+  "what": "Puls platformy, uczniowie zagrożeni, kohorty, stan usług, dziennik audytu i zaproszenia.",
+  "kind": "screen",
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/admin/AdminDashboard.tsx",
+   "components/dashboard/admin/AdminDashboard.Pulse.tsx",
+   "components/dashboard/admin/AdminDashboard.Services.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Admin Dashboard ✅ (f11); MRR/NPS zastąpione danymi, które istnieją.",
+  "funkcje": [
+   {
+    "id": 2024,
+    "confidence": "high",
+    "why": "Admin widzi pulpit administratora"
+   },
+   {
+    "id": 1636,
+    "confidence": "high",
+    "why": "Admin widzi na pulpicie puls platformy, uczniów zagrożonych i kohorty"
+   },
+   {
+    "id": 1637,
+    "confidence": "high",
+    "why": "Admin widzi na pulpicie ostatnią aktywność w systemie (dziennik audytu"
+   },
+   {
+    "id": 2181,
+    "confidence": "medium",
+    "why": "Admin widzi na pulpicie kafelek stanu usług zewnętrznych"
+   },
+   {
+    "id": 1752,
+    "confidence": "low",
+    "why": "karta zablokowanych kont na pulpicie admina"
+   }
+  ],
+  "notes": "Odchylenia zaakceptowane 2026-10-11 (brak MRR/NPS, brak \"Send report\").",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Admin Dashboard Mobile.html",
+  "standalone": "Strummy - Admin Dashboard Mobile (Standalone).html",
+  "title_pl": "Pulpit administratora (mobile)",
+  "what": "Zwarta wersja pulpitu administratora na telefon.",
+  "kind": "mobile screen",
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/admin/AdminDashboard.Mobile.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Admin Dashboard Mobile ✅ (f12).",
+  "funkcje": [
+   {
+    "id": 2024,
+    "confidence": "high",
+    "why": "Admin widzi pulpit administratora"
+   },
+   {
+    "id": 1636,
+    "confidence": "medium",
+    "why": "Admin widzi na pulpicie puls platformy, uczniów zagrożonych i kohorty"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Assignment Form.html",
+  "standalone": "Strummy - Assignment Form (Standalone).html",
+  "title_pl": "Formularz zadania domowego",
+  "what": "Nowe zadanie: wielu uczniów (pigułki), sekcje I-III, podgląd na żywo, akcje w nagłówku.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/assignments/new",
+   "/dashboard/assignments/[id]/edit"
+  ],
+  "code": [
+   "components/assignments/create/AssignmentCreate.tsx",
+   "components/assignments/create/AssignmentCreate.Preview.tsx",
+   "app/dashboard/assignments/new/page.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Assignment Form ✅ (f01).",
+  "funkcje": [
+   {
+    "id": 1665,
+    "confidence": "high",
+    "why": "Nauczyciel tworzy zadanie domowe dla swojego ucznia (formularz z check"
+   },
+   {
+    "id": 1666,
+    "confidence": "medium",
+    "why": "Nauczyciel edytuje zadanie domowe"
+   },
+   {
+    "id": 1668,
+    "confidence": "medium",
+    "why": "Nauczyciel wybiera utwór z katalogu przy zadaniu (SongSelect / SongPic"
+   },
+   {
+    "id": 1675,
+    "confidence": "low",
+    "why": "szkic opisu z AI w formularzu"
+   },
+   {
+    "id": 1652,
+    "confidence": "low",
+    "why": "AI w formularzu zadania"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Assignments Student.html",
+  "standalone": "Strummy - Assignments Student (Standalone).html",
+  "title_pl": "Zadania domowe ucznia (master-detail)",
+  "what": "Skrzynka zadań po lewej, szczegóły zadania, dziennik ćwiczeń i diagram akordów po prawej.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/assignments"
+  ],
+  "code": [
+   "components/assignments/student/StudentAssignments.Pane.tsx",
+   "components/assignments/student/StudentAssignments.List.tsx",
+   "components/assignments/student/StudentAssignments.ChordChart.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Assignments: Student ✅ (f03); bez wgrywania nagrań.",
+  "funkcje": [
+   {
+    "id": 1664,
+    "confidence": "high",
+    "why": "Uczeń widzi swoje zadania w uproszczonym widoku z tygodniem ćwiczeń i "
+   },
+   {
+    "id": 1663,
+    "confidence": "medium",
+    "why": "Nauczyciel i uczeń przeglądają listę zadań domowych (filtry, sortowani"
+   },
+   {
+    "id": 1669,
+    "confidence": "medium",
+    "why": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian"
+   },
+   {
+    "id": 1671,
+    "confidence": "low",
+    "why": "Uczeń odhacza punkty checklisty zadania"
+   },
+   {
+    "id": 2164,
+    "confidence": "low",
+    "why": "Uczeń oddaje pracę do zadania (notatka tekstowa, nagranie audio lub wi"
+   }
+  ],
+  "notes": "Brak uploadu nagrania (Funkcja 2164 dotyczy oddawania pracy).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Assignments Teacher.html",
+  "standalone": "Strummy - Assignments Teacher (Standalone).html",
+  "title_pl": "Zadania domowe nauczyciela",
+  "what": "Tablica Otwarte / Zakończone / Anulowane plus panel Quick-assign.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/assignments"
+  ],
+  "code": [
+   "components/assignments/list/QuickAssign.tsx",
+   "components/assignments/list/"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Assignments: Teacher ✅ (f02).",
+  "funkcje": [
+   {
+    "id": 1663,
+    "confidence": "high",
+    "why": "Nauczyciel i uczeń przeglądają listę zadań domowych (filtry, sortowani"
+   },
+   {
+    "id": 1667,
+    "confidence": "high",
+    "why": "Nauczyciel szybko przypisuje zadanie z listy (panel Quick Assign)"
+   },
+   {
+    "id": 1669,
+    "confidence": "low",
+    "why": "Nauczyciel, admin i uczeń oglądają szczegóły zadania z historią zmian"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Teacher.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Auth Magic Link Sent.html",
+  "standalone": "Strummy - Auth Magic Link Sent (Standalone).html",
+  "title_pl": "Auth: link wysłany (magic link)",
+  "what": "Ekran \"Sprawdź skrzynkę\" po wysłaniu linku logowania.",
+  "kind": "screen",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [
+   "/forgot-password"
+  ],
+  "code": [
+   "components/auth/ForgotPasswordForm.Sent.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Auth Magic Link Sent ✅ tylko jako stan \"Check your inbox\" resetu hasła; magic link nie istnieje.",
+  "funkcje": [
+   {
+    "id": 1754,
+    "confidence": "medium",
+    "why": "Użytkownik resetuje zapomniane hasło"
+   },
+   {
+    "id": 2202,
+    "confidence": "low",
+    "why": "Użytkownik dostaje mail z linkiem do logowania bez hasła"
+   }
+  ],
+  "notes": "Użyty zamiast flow magic-link, którego nie ma.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Magic+Link+Sent.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Auth Role Select.html",
+  "standalone": "Strummy - Auth Role Select (Standalone).html",
+  "title_pl": "Auth: wybór roli",
+  "what": "Wybór roli (nauczyciel / uczeń / rodzic) na starcie konta.",
+  "kind": "screen",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [
+   "/onboarding"
+  ],
+  "code": [
+   "components/onboarding/steps/StepRole.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Auth Role Select ✅ jako krok 1 onboardingu (tylko nauczyciel i uczeń).",
+  "funkcje": [
+   {
+    "id": 1775,
+    "confidence": "high",
+    "why": "Nowy użytkownik przechodzi onboarding i zapisuje swoją rolę oraz prefe"
+   },
+   {
+    "id": 1753,
+    "confidence": "low",
+    "why": "Odwiedzający zakłada konto (rejestracja tylko dla osób dodanych przez "
+   }
+  ],
+  "notes": "Rodzic nie ma wyboru roli: zapraszany przez nauczyciela.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Role+Select.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Auth Sign In.html",
+  "standalone": "Strummy - Auth Sign In (Standalone).html",
+  "title_pl": "Logowanie",
+  "what": "Karta logowania \"Sign in.\" na liniach pięciolinii; e-mail i hasło.",
+  "kind": "screen",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [
+   "/sign-in"
+  ],
+  "code": [
+   "app/(auth)/sign-in/page.tsx",
+   "components/auth/AuthLayout.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Auth Sign In ✅ (f15); bez Google/Apple i magic link.",
+  "funkcje": [
+   {
+    "id": 1750,
+    "confidence": "high",
+    "why": "Użytkownik loguje się e-mailem i hasłem"
+   },
+   {
+    "id": 2021,
+    "confidence": "low",
+    "why": "Odwiedzający wchodzi do konta demo jednym kliknięciem"
+   },
+   {
+    "id": 1751,
+    "confidence": "low",
+    "why": "System blokuje konto po 5 błędnych logowaniach i ogranicza tempo prób"
+   }
+  ],
+  "notes": "Przyciski Google/Apple i magic link z designu nie istnieją.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Sign+In.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Chord Quiz Design.html",
+  "standalone": "Chord Quiz Design (Standalone).html",
+  "title_pl": "Quiz akordów (5 ekranów)",
+  "what": "Strona główna quizu (seria, XP, cel), pytanie, feedback, podsumowanie, historia.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/skills",
+   "/dashboard/skills/chord-quiz",
+   "/dashboard/skills/history"
+  ],
+  "code": [
+   "components/skills/chord-quiz/ChordQuiz.Question.tsx",
+   "components/skills/chord-quiz/ChordQuiz.Results.tsx",
+   "app/dashboard/skills/chord-quiz/page.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Chord Quiz (5 screens) ✅ (f10a-d), ale bez timera, podpowiedzi/skip, trybów Hear/Build i rankingu.",
+  "funkcje": [
+   {
+    "id": 1691,
+    "confidence": "high",
+    "why": "Uczeń rozwiązuje quiz rozpoznawania akordów i zapisuje wynik sesji"
+   },
+   {
+    "id": 1693,
+    "confidence": "high",
+    "why": "Uczeń widzi hub ćwiczeń: dzienny cel, serię, najczęściej mylone akordy"
+   },
+   {
+    "id": 1694,
+    "confidence": "high",
+    "why": "Uczeń przegląda historię swoich sesji quizu akordów"
+   },
+   {
+    "id": 2075,
+    "confidence": "medium",
+    "why": "Uczeń widzi wyniki sesji quizu i swój postęp w akordach"
+   },
+   {
+    "id": 1692,
+    "confidence": "low",
+    "why": "System planuje powtórki akordów uczniowi (SM-2) i podaje, które są do "
+   }
+  ],
+  "notes": "Ekrany: quiz-home, in-quiz, feedback, summary, history (screens/*.jsx).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Fretboard Explorer.html",
+  "standalone": "Strummy - Fretboard Explorer (Standalone).html",
+  "title_pl": "Eksplorator gryfu (desktop)",
+  "what": "Szyna sterowania, gryf, skala, wzór, kształty CAGED, akordy diatoniczne, link do udostępnienia.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń",
+   "publiczny"
+  ],
+  "routes": [
+   "/dashboard/fretboard",
+   "/fretboard"
+  ],
+  "code": [
+   "components/fretboard/Fretboard.tsx",
+   "components/fretboard/FretboardPublic.tsx",
+   "components/fretboard/Fretboard.Presets.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Fretboard Explorer ✅ (f16) + Save preset.",
+  "funkcje": [
+   {
+    "id": 1695,
+    "confidence": "high",
+    "why": "Użytkownik eksploruje akordy i skale na gryfie (transpozycja, CAGED, o"
+   },
+   {
+    "id": 1696,
+    "confidence": "high",
+    "why": "Użytkownik zapisuje i usuwa własne presety widoku gryfu"
+   },
+   {
+    "id": 2077,
+    "confidence": "medium",
+    "why": "Użytkownik przegląda kształty CAGED na gryfie"
+   },
+   {
+    "id": 2076,
+    "confidence": "medium",
+    "why": "Użytkownik odsłuchuje akordy i skale na gryfie"
+   },
+   {
+    "id": 2078,
+    "confidence": "medium",
+    "why": "Użytkownik udostępnia widok gryfu linkiem"
+   },
+   {
+    "id": 1872,
+    "confidence": "medium",
+    "why": "Odwiedzający korzysta z darmowej tablicy gryfu bez konta"
+   }
+  ],
+  "notes": "Brak chipa \"showing chords for <song>\".",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Fretboard Explorer Mobile.html",
+  "standalone": "Strummy - Fretboard Explorer Mobile (Standalone).html",
+  "title_pl": "Eksplorator gryfu (mobile)",
+  "what": "Pasek tytułu, przełącznik Controls, rząd nut, siatka tonacji.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń",
+   "publiczny"
+  ],
+  "routes": [
+   "/dashboard/fretboard",
+   "/fretboard"
+  ],
+  "code": [
+   "components/fretboard/Fretboard.MobileBar.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Fretboard Explorer Mobile ✅ (f17).",
+  "funkcje": [
+   {
+    "id": 1695,
+    "confidence": "high",
+    "why": "Użytkownik eksploruje akordy i skale na gryfie (transpozycja, CAGED, o"
+   },
+   {
+    "id": 1872,
+    "confidence": "low",
+    "why": "Odwiedzający korzysta z darmowej tablicy gryfu bez konta"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Landing Page Desktop.html",
+  "standalone": "Strummy - Landing Page Desktop (Standalone).html",
+  "title_pl": "Strona główna (desktop)",
+  "what": "Hero, dzień z życia nauczyciela, funkcje, integracje, liczby, historia założyciela, beta, CTA.",
+  "kind": "screen",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [
+   "/"
+  ],
+  "code": [
+   "components/landing/Landing.tsx",
+   "components/landing/Landing.Hero.tsx",
+   "components/landing/Landing.DayInTheLife.tsx",
+   "components/landing/Landing.Founder.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Landing Page ✅ (f18); atrapy obrazów zastąpione zrzutami aplikacji.",
+  "funkcje": [
+   {
+    "id": 1871,
+    "confidence": "high",
+    "why": "Odwiedzający poznaje Strummy na stronie głównej (landing)"
+   },
+   {
+    "id": 2109,
+    "confidence": "high",
+    "why": "Odwiedzający poznaje, jak działa Strummy (kroki, dzień z życia nauczyc"
+   },
+   {
+    "id": 2110,
+    "confidence": "high",
+    "why": "Odwiedzający sprawdza, kto robi Strummy i co daje beta (założyciel, li"
+   },
+   {
+    "id": 2111,
+    "confidence": "medium",
+    "why": "Odwiedzający przechodzi z dołu strony głównej do formularza, demo, log"
+   },
+   {
+    "id": 1873,
+    "confidence": "low",
+    "why": "Nauczyciel zostawia zgłoszenie zainteresowania Strummy (/for-teachers)"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Landing Page Mobile.html",
+  "standalone": null,
+  "title_pl": "Strona główna (mobile)",
+  "what": "Ta sama treść strony głównej ułożona w jedną kolumnę.",
+  "kind": "mobile screen",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [
+   "/"
+  ],
+  "code": [
+   "components/landing/Landing.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "STATUS.md ocenia tylko wersję desktop; landing jest responsywny, ale mobilnego designu nie porównywano osobno.",
+  "funkcje": [
+   {
+    "id": 1871,
+    "confidence": "high",
+    "why": "Odwiedzający poznaje Strummy na stronie głównej (landing)"
+   },
+   {
+    "id": 2109,
+    "confidence": "medium",
+    "why": "Odwiedzający poznaje, jak działa Strummy (kroki, dzień z życia nauczyc"
+   }
+  ],
+  "notes": "Brak Standalone; wierność mobile niezweryfikowana.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson Detail.html",
+  "standalone": "Strummy - Lesson Detail (Standalone).html",
+  "title_pl": "Szczegóły lekcji (desktop)",
+  "what": "Blok daty, pasek akcji (recap, edycja, usuń), utwory ze statusem nauki, notatki, ciągłość, zadania.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/lessons/[id]"
+  ],
+  "code": [
+   "components/lessons/LessonDetail.tsx",
+   "components/lessons/detail/LessonDetail.Songs.tsx",
+   "components/lessons/detail/LessonDetail.ActionBar.tsx",
+   "components/lessons/detail/LessonDetail.Continuity.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson Detail ✅ (f04); bez \"Start live lesson\".",
+  "funkcje": [
+   {
+    "id": 1788,
+    "confidence": "high",
+    "why": "Nauczyciel i uczeń otwierają szczegóły lekcji (utwory, notatki, ciągło"
+   },
+   {
+    "id": 1794,
+    "confidence": "medium",
+    "why": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nau"
+   },
+   {
+    "id": 1795,
+    "confidence": "medium",
+    "why": "Nauczyciel zadaje utwór jako zadanie domowe prosto ze szczegółów lekcj"
+   },
+   {
+    "id": 1796,
+    "confidence": "medium",
+    "why": "Nauczyciel generuje, poprawia i wysyła uczniowi podsumowanie lekcji e-"
+   },
+   {
+    "id": 1931,
+    "confidence": "medium",
+    "why": "Nauczyciel i uczeń widzą poprzednią i następną lekcję (ciągłość)"
+   },
+   {
+    "id": 1928,
+    "confidence": "low",
+    "why": "Nauczyciel poprawia notatki lekcji na stronie lekcji"
+   },
+   {
+    "id": 1932,
+    "confidence": "medium",
+    "why": "Nauczyciel prowadzi status nauki i notatki utworu na lekcji"
+   }
+  ],
+  "notes": "Przycisk \"Start live lesson\" z designu odpowiada Funkcji 1937 (Planowana, patrz Tablet Live Lesson).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson Detail Mobile.html",
+  "standalone": "Strummy - Lesson Detail Mobile (Standalone).html",
+  "title_pl": "Szczegóły lekcji (mobile)",
+  "what": "Pasek wstecz, blok daty, karta ucznia, zwarte sekcje.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/lessons/[id]"
+  ],
+  "code": [
+   "components/lessons/detail/LessonDetail.Mobile.tsx",
+   "components/lessons/detail/LessonDetail.MobileParts.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson Detail Mobile ✅ (f19).",
+  "funkcje": [
+   {
+    "id": 1788,
+    "confidence": "high",
+    "why": "Nauczyciel i uczeń otwierają szczegóły lekcji (utwory, notatki, ciągło"
+   },
+   {
+    "id": 1794,
+    "confidence": "low",
+    "why": "Nauczyciel dopina utwory do lekcji i prowadzi ich status nauki (do nau"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson Form.html",
+  "standalone": "Strummy - Lesson Form (Standalone).html",
+  "title_pl": "Formularz lekcji",
+  "what": "Pigułki uczniów, data/godzina/czas osobno, przełącznik cykliczności, siatka kart utworów, notatki z AI.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/lessons/new",
+   "/dashboard/lessons/[id]/edit"
+  ],
+  "code": [
+   "components/lessons/form/",
+   "app/dashboard/lessons/new/page.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson Form ✅ (f05).",
+  "funkcje": [
+   {
+    "id": 1789,
+    "confidence": "high",
+    "why": "Nauczyciel tworzy lekcję w formularzu (uczeń z listy albo nowy e-mail,"
+   },
+   {
+    "id": 1790,
+    "confidence": "medium",
+    "why": "Nauczyciel edytuje lekcję (termin, status, notatki, utwory) w formular"
+   },
+   {
+    "id": 1791,
+    "confidence": "medium",
+    "why": "Nauczyciel tworzy serię lekcji cyklicznych (co tydzień) przy zapisie f"
+   },
+   {
+    "id": 1792,
+    "confidence": "medium",
+    "why": "Nauczyciel generuje szkic notatek do lekcji AI w formularzu"
+   },
+   {
+    "id": 1651,
+    "confidence": "low",
+    "why": "Nauczyciel generuje notatki z lekcji przez AI w formularzu lekcji"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson List.html",
+  "standalone": "Strummy - Lesson List (Standalone).html",
+  "title_pl": "Lista lekcji (desktop)",
+  "what": "Płaska tabela w kolejności kolumn z designu, filtry, linia notatek, kolorowe awatary.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/lessons"
+  ],
+  "code": [
+   "components/lessons/LessonsList.tsx",
+   "components/lessons/LessonsList.Panel.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson List ✅ (f06).",
+  "funkcje": [
+   {
+    "id": 1787,
+    "confidence": "high",
+    "why": "Nauczyciel, uczeń i admin przeglądają listę lekcji z filtrami, sortowa"
+   },
+   {
+    "id": 1926,
+    "confidence": "medium",
+    "why": "Nauczyciel podgląda lekcję w panelu bocznym listy, bez wchodzenia w le"
+   },
+   {
+    "id": 1930,
+    "confidence": "low",
+    "why": "Nauczyciel przegląda historię zmian lekcji"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson List Mobile.html",
+  "standalone": "Strummy - Lesson List Mobile (Standalone).html",
+  "title_pl": "Lista lekcji (mobile)",
+  "what": "Karty pogrupowane dniami, filtry-pigułki.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/lessons"
+  ],
+  "code": [
+   "components/lessons/LessonsList.Mobile.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson List Mobile ✅ (f20).",
+  "funkcje": [
+   {
+    "id": 1927,
+    "confidence": "high",
+    "why": "Użytkownik przegląda lekcje na telefonie (lista mobilna z filtrem stat"
+   },
+   {
+    "id": 1787,
+    "confidence": "medium",
+    "why": "Nauczyciel, uczeń i admin przeglądają listę lekcji z filtrami, sortowa"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson List Student.html",
+  "standalone": "Strummy - Lesson List Student (Standalone).html",
+  "title_pl": "Lista lekcji ucznia",
+  "what": "Ta sama lista z kolumną \"Nauczyciel\", widok ucznia.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/lessons"
+  ],
+  "code": [
+   "components/lessons/LessonsList.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Lesson List: Student ✅ (f21).",
+  "funkcje": [
+   {
+    "id": 1787,
+    "confidence": "high",
+    "why": "Nauczyciel, uczeń i admin przeglądają listę lekcji z filtrami, sortowa"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List+Student.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lesson Card.html",
+  "standalone": null,
+  "title_pl": "Karta lekcji (Na głos, 1180x820)",
+  "what": "Otwarta przez całą lekcję karta: lista rzeczy do wypowiedzenia na głos, żeby szkic AI z transkrypcji (utwory, status, praca domowa) wyszedł poprawnie; stany start/mid/done, jasny i ciemny.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "Brak komponentu ani trasy na origin/dev (git grep \"Karta lekcji\" / SayList pusty). Design z grudnia 2026, nowszy niż STATUS.md.",
+  "funkcje": [
+   {
+    "id": 1718,
+    "confidence": "medium",
+    "why": "karta mówi, co powiedzieć, by szkic z transkryptu był poprawny"
+   },
+   {
+    "id": 1716,
+    "confidence": "medium",
+    "why": "zasila transkrypt, z którego powstaje szkic lekcji"
+   },
+   {
+    "id": 1719,
+    "confidence": "low",
+    "why": "szkic po nagraniu jest potem zatwierdzany"
+   }
+  ],
+  "notes": "Pokrewne: Lista na głos i Na głos 1080x1920 (te same SL_GROUPS, lcPalette).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Card.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Lista na glos.html",
+  "standalone": null,
+  "title_pl": "Lista \"Na głos\" (pełna i boczna)",
+  "what": "Stała lista zdań do wypowiedzenia na lekcji (z lukami: tytuł, wykonawca, status, praca domowa), układ pełny i boczny 420x820 obok kart.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "Brak implementacji na origin/dev; SayList istnieje tylko w makiecie.",
+  "funkcje": [
+   {
+    "id": 1718,
+    "confidence": "medium",
+    "why": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe"
+   },
+   {
+    "id": 1716,
+    "confidence": "medium",
+    "why": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do l"
+   }
+  ],
+  "notes": "Warianty: full, side (start/mid/done, ciemny).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lista+na+glos.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Na glos 1080x1920.html",
+  "standalone": null,
+  "title_pl": "Lista \"Na głos\" (pion 1080x1920)",
+  "what": "Ta sama lista w układzie pionowym na monitor w pionie; środek lekcji i start w ciemnym motywie.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "Brak implementacji na origin/dev.",
+  "funkcje": [
+   {
+    "id": 1718,
+    "confidence": "medium",
+    "why": "Nauczyciel generuje szkic lekcji z transkryptu (utwory, zadanie domowe"
+   },
+   {
+    "id": 1716,
+    "confidence": "medium",
+    "why": "Rejestrator wysyła transkrypt nagrania lekcji, a system dopina go do l"
+   }
+  ],
+  "notes": "Wariant układu portrait listy Na głos.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Na+glos+1080x1920.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Notifications.html",
+  "standalone": null,
+  "title_pl": "Powiadomienia / aktywność (desktop)",
+  "what": "Kanał aktywności z filtrami, dzienny skrót, kafelki rodzajów, pasek nieprzeczytanych.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/notifications"
+  ],
+  "code": [
+   "components/notifications/Notifications.tsx",
+   "components/notifications/NotificationCenter.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Notifications Mobile ✅ (f22); wersja desktop ta sama strona. Filtry Lessons/Practice/System, bez billing i akcji inline.",
+  "funkcje": [
+   {
+    "id": 1811,
+    "confidence": "high",
+    "why": "Użytkownik przegląda skrzynkę powiadomień w aplikacji i oznacza je jak"
+   },
+   {
+    "id": 1812,
+    "confidence": "medium",
+    "why": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w to"
+   }
+  ],
+  "notes": "Bez Standalone; desktop-owa wersja canvasu Notifications.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Notifications Mobile.html",
+  "standalone": "Strummy - Notifications Mobile (Standalone).html",
+  "title_pl": "Powiadomienia (mobile)",
+  "what": "Kanał aktywności na telefon: chipy filtrów, dzienny skrót, kafelki, pasek nieprzeczytanych.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/notifications"
+  ],
+  "code": [
+   "components/notifications/Notifications.tsx",
+   "components/notifications/Notifications.List.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Notifications Mobile ✅ (f22).",
+  "funkcje": [
+   {
+    "id": 1811,
+    "confidence": "high",
+    "why": "Użytkownik przegląda skrzynkę powiadomień w aplikacji i oznacza je jak"
+   },
+   {
+    "id": 1812,
+    "confidence": "low",
+    "why": "Użytkownik widzi dzwonek z licznikiem i listą powiadomień na żywo w to"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Onboarding Student.html",
+  "standalone": "Strummy - Onboarding Student (Standalone).html",
+  "title_pl": "Onboarding ucznia",
+  "what": "Kroki: rola, poziom, cele, dostępność, gotowe.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/onboarding"
+  ],
+  "code": [
+   "components/onboarding/Onboarding.tsx",
+   "components/onboarding/steps/"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Onboarding Student ✅ (f23).",
+  "funkcje": [
+   {
+    "id": 1775,
+    "confidence": "high",
+    "why": "Nowy użytkownik przechodzi onboarding i zapisuje swoją rolę oraz prefe"
+   },
+   {
+    "id": 2018,
+    "confidence": "high",
+    "why": "Uczeń w onboardingu podaje poziom, cele i dostępność"
+   },
+   {
+    "id": 2019,
+    "confidence": "low",
+    "why": "Uczeń dostaje mail powitalny po onboardingu"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Student.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Onboarding Teacher.html",
+  "standalone": "Strummy - Onboarding Teacher (Standalone).html",
+  "title_pl": "Onboarding nauczyciela",
+  "what": "Kroki: rola, studio, grafik, podgląd.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/onboarding"
+  ],
+  "code": [
+   "components/onboarding/Onboarding.tsx",
+   "components/onboarding/steps/StepStudio.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Onboarding Teacher ✅ (f24).",
+  "funkcje": [
+   {
+    "id": 1775,
+    "confidence": "high",
+    "why": "Nowy użytkownik przechodzi onboarding i zapisuje swoją rolę oraz prefe"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Teacher.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Parent Dashboard.html",
+  "standalone": "Strummy - Parent Dashboard (Standalone).html",
+  "title_pl": "Panel rodzica",
+  "what": "Portal rodzinny: ćwiczenia dziecka, lekcje, notatka, zadania.",
+  "kind": "screen",
+  "roles": [
+   "rodzic"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/parent/ParentDashboard.Hero.tsx",
+   "components/dashboard/parent/ParentDashboard.Practice.tsx",
+   "components/dashboard/parent/ParentDashboard.Note.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Parent Dashboard ✅ (f25); rozliczenia \"wkrótce\", bez \"Reply to teacher\".",
+  "funkcje": [
+   {
+    "id": 1763,
+    "confidence": "high",
+    "why": "Rodzic widzi panel rodzinny z lekcjami, zadaniami, utworami i ćwiczeni"
+   },
+   {
+    "id": 2034,
+    "confidence": "medium",
+    "why": "Rodzic przełącza się między dziećmi"
+   },
+   {
+    "id": 2035,
+    "confidence": "medium",
+    "why": "Rodzic widzi zadania domowe i utwory dziecka"
+   },
+   {
+    "id": 2036,
+    "confidence": "medium",
+    "why": "Rodzic widzi ćwiczenia dziecka"
+   },
+   {
+    "id": 1837,
+    "confidence": "medium",
+    "why": "Rodzic widzi tydzień ćwiczeń dziecka na swoim pulpicie"
+   },
+   {
+    "id": 2097,
+    "confidence": "low",
+    "why": "Rodzic widzi umiejętności dziecka ocenione przez nauczyciela"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Settings.html",
+  "standalone": null,
+  "title_pl": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+  "what": "Ustawienia studia i konta z lewą nawigacją; domyślnie zakładka Billing & plan.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "admin"
+  ],
+  "routes": [
+   "/dashboard/settings",
+   "/dashboard/settings/notifications"
+  ],
+  "code": [
+   "components/settings/Settings.tsx",
+   "components/settings/billing/BillingSettings.tsx",
+   "components/settings/notification-preferences/NotificationPreferences.tsx",
+   "components/settings/ApiKeyManager.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): zakładki w kodzie: Profile / Notifications / Integrations / API keys + Płatności (cennik karnetów); Members, Branding, Security i plan Billing nie istnieją.",
+  "funkcje": [
+   {
+    "id": 1776,
+    "confidence": "high",
+    "why": "Użytkownik edytuje swoje dane w Ustawieniach (imię, telefon)"
+   },
+   {
+    "id": 1813,
+    "confidence": "high",
+    "why": "Użytkownik ustawia, które typy powiadomień chce dostawać"
+   },
+   {
+    "id": 1679,
+    "confidence": "medium",
+    "why": "zakładka billing w designie = cennik karnetów w kodzie"
+   },
+   {
+    "id": 1638,
+    "confidence": "low",
+    "why": "Nauczyciel lub admin zarządza kluczami API (tworzy, widzi, usuwa)"
+   },
+   {
+    "id": 2041,
+    "confidence": "medium",
+    "why": "zakładka Security w designie; 2FA Planowana"
+   },
+   {
+    "id": 2042,
+    "confidence": "low",
+    "why": "Użytkownik wybiera motyw i preferencje wyglądu w Ustawieniach"
+   }
+  ],
+  "notes": "Szersza, nowsza wersja canvasu niż src/settings.jsx (Studio/Members/Billing/Branding/Integrations).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Settings Branding.html",
+  "standalone": null,
+  "title_pl": "Ustawienia: Branding",
+  "what": "Logo, kolory i e-mail studia.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/settings"
+  ],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Settings: \"Studio info / Members / Billing / Branding\" nie zbudowane.",
+  "funkcje": [],
+  "notes": "Brak Funkcji o brandingu studia.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Branding.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Settings Integrations.html",
+  "standalone": "Strummy - Settings Integrations (Standalone).html",
+  "title_pl": "Ustawienia: Integracje",
+  "what": "Karty integracji: Spotify, Google Calendar, Stripe, Zoom, Apple Music, webhooki.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/settings"
+  ],
+  "code": [
+   "components/settings/IntegrationsSection.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Settings Integrations ✅ (f26), ale tylko Google Calendar i Spotify; Stripe, Zoom, Apple Music, webhooks nie istnieją.",
+  "funkcje": [
+   {
+    "id": 1800,
+    "confidence": "high",
+    "why": "Nauczyciel łączy i rozłącza konto Google Calendar (OAuth offline)"
+   },
+   {
+    "id": 1615,
+    "confidence": "low",
+    "why": "Admin łączy konto Spotify (OAuth) i podgląda „teraz gra”"
+   },
+   {
+    "id": 2131,
+    "confidence": "low",
+    "why": "Uczeń płaci kartą lub cyklicznie przez Stripe (odłożone)"
+   }
+  ],
+  "notes": "Stripe = Funkcja 2131 (Planowana, odłożona).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Integrations.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Settings Members.html",
+  "standalone": null,
+  "title_pl": "Ustawienia: Członkowie",
+  "what": "Lista nauczycieli, uczniów i ról studia.",
+  "kind": "screen",
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/dashboard/settings"
+  ],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "Brak zakładki Members w kodzie; użytkownicy są w /dashboard/users.",
+  "funkcje": [
+   {
+    "id": 1764,
+    "confidence": "low",
+    "why": "Nauczyciel lub admin przegląda i filtruje listę uczniów"
+   },
+   {
+    "id": 1770,
+    "confidence": "low",
+    "why": "Admin zaprasza nowego nauczyciela lub admina"
+   }
+  ],
+  "notes": "Funkcje powiązane tylko luźno (lista użytkowników / zaproszenia).",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Members.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song Detail.html",
+  "standalone": "Strummy - Song Detail (Standalone).html",
+  "title_pl": "Szczegóły utworu",
+  "what": "Odtwarzacz z falą, pasek metadanych, zakładki Chords / Lyrics / Production, Quick assign, uczniowie.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/songs/[id]"
+  ],
+  "code": [
+   "components/songs/SongDetail.tsx",
+   "components/songs/SongAudioPlayer.tsx",
+   "components/songs/SongDetail.ContentTabs.tsx",
+   "components/songs/SongHero.HeaderActions.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Song Detail ✅ (f27); pętla całego utworu, nie A↔B.",
+  "funkcje": [
+   {
+    "id": 1580,
+    "confidence": "high",
+    "why": "Użytkownik otwiera stronę utworu"
+   },
+   {
+    "id": 1971,
+    "confidence": "medium",
+    "why": "Użytkownik odsłuchuje nagranie utworu na stronie utworu"
+   },
+   {
+    "id": 1969,
+    "confidence": "medium",
+    "why": "Użytkownik widzi akordy utworu i diagramy chwytów"
+   },
+   {
+    "id": 1970,
+    "confidence": "medium",
+    "why": "Użytkownik czyta tekst i tabulaturę utworu"
+   },
+   {
+    "id": 1973,
+    "confidence": "low",
+    "why": "Uczeń widzi swój postęp w utworze na stronie utworu"
+   },
+   {
+    "id": 1972,
+    "confidence": "low",
+    "why": "Użytkownik otwiera linki i materiały utworu (YouTube, Ultimate Guitar,"
+   },
+   {
+    "id": 1606,
+    "confidence": "low",
+    "why": "Nauczyciel przypisuje utwór uczniom (quick assign) i dodaje do repertu"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song Form A.html",
+  "standalone": "Strummy - Song Form A (Standalone).html",
+  "title_pl": "Formularz utworu (wariant A, desktop)",
+  "what": "Rząd tożsamości, trudność, tonacja, linki, kapodaster, chipy akordów, notatki AI, obrazy.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/songs/new",
+   "/dashboard/songs/[id]/edit"
+  ],
+  "code": [
+   "components/songs/form/SongForm.Aside.tsx",
+   "components/songs/form/SongForm.Fields.Chords.tsx",
+   "app/dashboard/songs/new/page.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Song Form A ✅ (f07).",
+  "funkcje": [
+   {
+    "id": 1588,
+    "confidence": "high",
+    "why": "Nauczyciel dodaje nowy utwór do katalogu"
+   },
+   {
+    "id": 1589,
+    "confidence": "medium",
+    "why": "Nauczyciel edytuje dane utworu"
+   },
+   {
+    "id": 1590,
+    "confidence": "medium",
+    "why": "Nauczyciel generuje i poprawia notatki do utworu przez AI"
+   },
+   {
+    "id": 1591,
+    "confidence": "medium",
+    "why": "Nauczyciel uzupełnia formularz utworu danymi ze Spotify"
+   },
+   {
+    "id": 1592,
+    "confidence": "low",
+    "why": "System ostrzega nauczyciela o utworze o podobnym tytule"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song Form B.html",
+  "standalone": "Strummy - Song Form B (Standalone).html",
+  "title_pl": "Formularz utworu (wariant B \"Manuscript\")",
+  "what": "Alternatywny kierunek formularza utworu.",
+  "kind": "exploration",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Song Form B 🧭 eksploracja, celowo niezbudowana.",
+  "funkcje": [],
+  "notes": "Produkcja idzie za wariantem A.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+B.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song Form Mobile.html",
+  "standalone": "Strummy - Song Form Mobile (Standalone).html",
+  "title_pl": "Formularz utworu (mobile, kreator \"Canto\")",
+  "what": "Kreator w czterech krokach, Back/Next, podkreślone pola.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/songs/new"
+  ],
+  "code": [
+   "components/songs/form/"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Song Form Mobile ✅ (f28); kroki II-IV używają istniejących pól.",
+  "funkcje": [
+   {
+    "id": 1588,
+    "confidence": "medium",
+    "why": "Nauczyciel dodaje nowy utwór do katalogu"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song List.html",
+  "standalone": null,
+  "title_pl": "Lista utworów (desktop)",
+  "what": "Biblioteka z wyszukiwarką, sortowaniem, zakładkami kategorii, filtrami i prawym panelem szczegółów.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/songs"
+  ],
+  "code": [
+   "components/songs/SongsList.tsx",
+   "components/songs/SongsList.CategoryTabs.tsx",
+   "components/songs/SongsList.Panel.tsx",
+   "components/songs/SongsList.Filters.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "Brak wiersza w STATUS.md; kod ma zakładki kategorii, filtry i panel boczny jak w makiecie (nieporównane zrzutem).",
+  "funkcje": [
+   {
+    "id": 1579,
+    "confidence": "high",
+    "why": "Użytkownik przegląda i filtruje katalog utworów"
+   },
+   {
+    "id": 1967,
+    "confidence": "medium",
+    "why": "Użytkownik wyszukuje i filtruje utwory w katalogu"
+   },
+   {
+    "id": 1968,
+    "confidence": "medium",
+    "why": "Użytkownik podgląda utwór w panelu bocznym katalogu"
+   }
+  ],
+  "notes": "Wierność tylko z lektury struktury kodu, bez porównania wizualnego.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Song List Mobile.html",
+  "standalone": null,
+  "title_pl": "Lista utworów (mobile)",
+  "what": "Biblioteka utworów w ramce iOS.",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/songs"
+  ],
+  "code": [
+   "components/songs/SongsList.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "Brak dedykowanego komponentu mobilnego (jest LessonsList.Mobile, ale nie SongsList.Mobile); nieporównane.",
+  "funkcje": [
+   {
+    "id": 1579,
+    "confidence": "medium",
+    "why": "Użytkownik przegląda i filtruje katalog utworów"
+   }
+  ],
+  "notes": "Bez Standalone.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Statystyki repertuaru.html",
+  "standalone": null,
+  "title_pl": "Statystyki repertuaru (admin)",
+  "what": "Pokrycie danych, tabela utworów, niezgodności z nagraniami, progresje, kontekst (tempo, tonacje), układ aranżacji; frame mobile 390.",
+  "kind": "screen",
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/dashboard/admin/repertoire-stats"
+  ],
+  "code": [
+   "components/admin/repertoire-stats/RepertoireStats.tsx",
+   "components/admin/repertoire-stats/RepertoireStats.Funnel.tsx",
+   "components/admin/repertoire-stats/RepertoireStats.Mismatches.tsx",
+   "components/admin/repertoire-stats/RepertoireStats.Progressions.tsx",
+   "components/admin/repertoire-stats/RepertoireStats.Arrangement.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "Brak w STATUS.md (2026-10); moduły RepertoireStats.* odpowiadają widokom designu (stats/overview, diff, songs, context, progressions, arrangement).",
+  "funkcje": [
+   {
+    "id": 1621,
+    "confidence": "high",
+    "why": "Admin przegląda statystyki repertuaru i jakość danych utworów"
+   },
+   {
+    "id": 1979,
+    "confidence": "medium",
+    "why": "Admin przegląda raport jakości danych utworów i poprawia braki"
+   },
+   {
+    "id": 1623,
+    "confidence": "low",
+    "why": "Admin rozstrzyga propozycje AI uzupełnienia gatunku, poziomu i autora"
+   },
+   {
+    "id": 1622,
+    "confidence": "low",
+    "why": "Admin uzupełnia puste pola utworu wartością z nagrania"
+   },
+   {
+    "id": 1620,
+    "confidence": "low",
+    "why": "Admin hurtowo uzupełnia tempo i gatunek utworów ze Spotify"
+   },
+   {
+    "id": 2062,
+    "confidence": "low",
+    "why": "Uczeń ćwiczy wzory bicia z licznikiem"
+   }
+  ],
+  "notes": "Frame mobile 390 (stats/extras.jsx) w tym samym pliku.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Student Dashboard.html",
+  "standalone": "Strummy - Student Dashboard (Standalone).html",
+  "title_pl": "Pulpit ucznia (desktop)",
+  "what": "Odliczanie do lekcji, tydzień ćwiczeń, zestaw na dziś, recap i praca domowa, repertuar, seria, osiągnięcia.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/student/StudentDashboard.tsx",
+   "components/dashboard/student/StudentDashboard.Countdown.tsx",
+   "components/dashboard/student/StudentDashboard.PracticeSet.tsx",
+   "components/dashboard/student/StudentDashboard.LastLesson.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Student Dashboard ✅ (f29); osiągnięcia wyliczane, nie zapisywane.",
+  "funkcje": [
+   {
+    "id": 1762,
+    "confidence": "high",
+    "why": "Uczeń widzi pulpit: następna lekcja, zestaw ćwiczeń, repertuar i utwór"
+   },
+   {
+    "id": 1609,
+    "confidence": "medium",
+    "why": "Uczeń widzi swój repertuar na pulpicie"
+   },
+   {
+    "id": 1611,
+    "confidence": "medium",
+    "why": "Uczeń widzi utwór tygodnia na pulpicie"
+   },
+   {
+    "id": 1838,
+    "confidence": "medium",
+    "why": "Uczeń widzi na pulpicie zestaw ćwiczeń na dziś, serię dni i osiągnięci"
+   },
+   {
+    "id": 2027,
+    "confidence": "medium",
+    "why": "Uczeń widzi zestaw ćwiczeń na dziś"
+   },
+   {
+    "id": 2028,
+    "confidence": "medium",
+    "why": "Uczeń widzi swoją aktywność i postęp tygodnia"
+   },
+   {
+    "id": 1686,
+    "confidence": "low",
+    "why": "Uczeń i rodzic widzą na pulpicie kartę salda lekcji"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Student Dashboard Mobile.html",
+  "standalone": "Strummy - Student Dashboard Mobile (Standalone).html",
+  "title_pl": "Pulpit ucznia (mobile)",
+  "what": "Zwarta wersja pulpitu ucznia.",
+  "kind": "mobile screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/student/StudentDashboard.Mobile.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Student Dashboard Mobile ✅ (f30).",
+  "funkcje": [
+   {
+    "id": 1762,
+    "confidence": "high",
+    "why": "Uczeń widzi pulpit: następna lekcja, zestaw ćwiczeń, repertuar i utwór"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Student Detail -Healthy-.html",
+  "standalone": "Strummy - Student Detail -Healthy- (Standalone).html",
+  "title_pl": "Karta ucznia: zdrowy",
+  "what": "Kafelki statystyk, ćwiczenia, następna lekcja, notatki nauczyciela, aktywność (Maya Chen).",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/users/[id]"
+  ],
+  "code": [
+   "components/users/StudentDetail.tsx",
+   "components/users/StudentDetail.StatTiles.tsx",
+   "components/users/StudentDetail.PracticeMinutes.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Student Detail (healthy / at risk) ✅ (f31); Balance zastąpiony liczbą lekcji.",
+  "funkcje": [
+   {
+    "id": 1765,
+    "confidence": "high",
+    "why": "Nauczyciel lub admin otwiera kartę ucznia (statystyki, repertuar, lekc"
+   },
+   {
+    "id": 2029,
+    "confidence": "medium",
+    "why": "Nauczyciel widzi lekcje ucznia na jego karcie"
+   },
+   {
+    "id": 2030,
+    "confidence": "medium",
+    "why": "Nauczyciel widzi ćwiczenia ucznia na jego karcie"
+   },
+   {
+    "id": 2031,
+    "confidence": "medium",
+    "why": "Nauczyciel prowadzi prywatną notatkę o uczniu"
+   },
+   {
+    "id": 1605,
+    "confidence": "medium",
+    "why": "Nauczyciel widzi i prowadzi repertuar ucznia na karcie ucznia"
+   },
+   {
+    "id": 1836,
+    "confidence": "medium",
+    "why": "Nauczyciel przegląda ćwiczenia ucznia w karcie ucznia (wykres, seria, "
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Student Detail -At Risk-.html",
+  "standalone": "Strummy - Student Detail -At Risk- (Standalone).html",
+  "title_pl": "Karta ucznia: zagrożony",
+  "what": "Ta sama karta ze stanem \"at risk\" i banerem do kontaktu (Marcus Reed).",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/users/[id]"
+  ],
+  "code": [
+   "components/users/StudentDetail.tsx",
+   "components/users/StudentDetail.NextLesson.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Student Detail ✅ (f31).",
+  "funkcje": [
+   {
+    "id": 1765,
+    "confidence": "high",
+    "why": "Nauczyciel lub admin otwiera kartę ucznia (statystyki, repertuar, lekc"
+   },
+   {
+    "id": 2025,
+    "confidence": "medium",
+    "why": "Nauczyciel widzi uczniów wymagających uwagi"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-At+Risk-.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Student Form.html",
+  "standalone": "Strummy - Student Form (Standalone).html",
+  "title_pl": "Formularz ucznia",
+  "what": "Cztery sekcje, kolory awatarów, podgląd; akcje w nagłówku.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard/users/new"
+  ],
+  "code": [
+   "components/users/CreateStudentForm.tsx",
+   "components/users/CreateStudentForm.Preview.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Student Form ✅ (f09); B1 naprawiony.",
+  "funkcje": [
+   {
+    "id": 1767,
+    "confidence": "high",
+    "why": "Nauczyciel lub admin dodaje ucznia (także profil-cień bez konta)"
+   },
+   {
+    "id": 1768,
+    "confidence": "low",
+    "why": "Nauczyciel lub admin wysyła uczniowi zaproszenie e-mailem (także profi"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Form.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Teacher Dashboard.html",
+  "standalone": "Strummy - Teacher Dashboard (Standalone).html",
+  "title_pl": "Pulpit nauczyciela (desktop)",
+  "what": "Powitanie, \"kręgosłup dnia\", wymagają uwagi, gęstość tygodnia, ten tydzień vs poprzedni, lista uczniów, biblioteka.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/teacher/TeacherDashboard.tsx",
+   "components/dashboard/teacher/TeacherDaySpine.tsx",
+   "components/dashboard/teacher/TeacherDashboard.NeedsAttention.tsx",
+   "components/dashboard/teacher/TeacherDashboard.WeekCompare.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Teacher Dashboard ✅ (f33).",
+  "funkcje": [
+   {
+    "id": 1761,
+    "confidence": "high",
+    "why": "Nauczyciel widzi pulpit dnia: lekcje, uczniowie wymagający uwagi i zal"
+   },
+   {
+    "id": 2025,
+    "confidence": "high",
+    "why": "Nauczyciel widzi uczniów wymagających uwagi"
+   },
+   {
+    "id": 2026,
+    "confidence": "high",
+    "why": "Nauczyciel porównuje tydzień i jego obłożenie"
+   },
+   {
+    "id": 1760,
+    "confidence": "low",
+    "why": "Zalogowany użytkownik trafia na pulpit właściwy dla swojej roli i może"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Teacher Dashboard Mobile.html",
+  "standalone": "Strummy - Teacher Dashboard Mobile (Standalone).html",
+  "title_pl": "Pulpit nauczyciela (mobile)",
+  "what": "Hero następnej lekcji, oś dnia, lista \"wymaga uwagi\".",
+  "kind": "mobile screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "components/dashboard/teacher/TeacherDashboard.Mobile.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Teacher Dashboard Mobile ✅ (f34).",
+  "funkcje": [
+   {
+    "id": 1761,
+    "confidence": "high",
+    "why": "Nauczyciel widzi pulpit dnia: lekcje, uczniowie wymagający uwagi i zal"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard+Mobile.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Teacher Direction A.html",
+  "standalone": "Strummy - Teacher Direction A (Standalone).html",
+  "title_pl": "Pulpit nauczyciela: kierunek A",
+  "what": "Dashboard z kartami KPI (eksploracja).",
+  "kind": "exploration",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Teacher Direction A 🧭 niewybrany.",
+  "funkcje": [],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Direction+A.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Teacher Direction B.html",
+  "standalone": "Strummy - Teacher Direction B (Standalone).html",
+  "title_pl": "Pulpit nauczyciela: kierunek B",
+  "what": "Dashboard w stylu gazety \"The Studio, daily\" na pięciolinii (eksploracja).",
+  "kind": "exploration",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "design-mockups/STATUS.md (2026-10-10/11): Teacher Direction B 🧭 niewybrany.",
+  "funkcje": [],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Direction+B.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Tablet Live Lesson.html",
+  "standalone": null,
+  "title_pl": "Lekcja na żywo (iPad na pulpicie, 1180x820)",
+  "what": "Poziomy widok iPada czytelny z 3 m: duże karty akordów, licznik, zaznaczanie części i tempa.",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "tasks/design-preview/tablet.md (2026-06-08): not-started; brak komponentu na origin/dev.",
+  "funkcje": [
+   {
+    "id": 1937,
+    "confidence": "high",
+    "why": "Nauczyciel prowadzi lekcję na tablecie: karta utworu, zaznaczanie częś"
+   },
+   {
+    "id": 2691,
+    "confidence": "low",
+    "why": "ściąga przed lekcją (pokrewne, bez designu)"
+   }
+  ],
+  "notes": "Funkcja 1937 jest Planowana (#95); \"Start live lesson\" z Lesson Detail wskazuje tu.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Tablet+Live+Lesson.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Empty State.html",
+  "standalone": null,
+  "title_pl": "Pulpit nauczyciela: stan pusty",
+  "what": "Nowy nauczyciel: checklista startowa (zaproś uczniów, repertuar, kalendarz, rozliczenia).",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "git grep po treściach checklisty (\"Invite your students\") na origin/dev: brak.",
+  "funkcje": [],
+  "notes": "Powiązane z pulpitem nauczyciela (1761), ale to osobny stan; bez wyraźnej Funkcji.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Empty+State.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Loading State.html",
+  "standalone": null,
+  "title_pl": "Pulpit nauczyciela: ładowanie (szkielet)",
+  "what": "Szkielet pulpitu nauczyciela podczas ładowania.",
+  "kind": "component",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [
+   "/dashboard"
+  ],
+  "code": [
+   "app/dashboard/loading.tsx",
+   "components/shared/LoadingScreen.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "Kod ma ogólny LoadingScreen, nie szkielet kształtu pulpitu.",
+  "funkcje": [
+   {
+    "id": 2276,
+    "confidence": "medium",
+    "why": "Użytkownik widzi spójny ekran ładowania i ekran błędu trasy zamiast pu"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Loading+State.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Podsumowanie lekcji PDF.dc.html",
+  "standalone": null,
+  "title_pl": "Podsumowanie lekcji (PDF A4), runda 3",
+  "what": "Strona o jednym utworze: karta utworu z mapą części, tabulatura ćwiczenia, śpiewnik z akordami; dla ucznia po lekcji.",
+  "kind": "print/PDF",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "git grep PDF w app/ i lib/: brak generatora (jest tylko e-mail lesson-recap i skill student-export).",
+  "funkcje": [
+   {
+    "id": 1796,
+    "confidence": "medium",
+    "why": "podsumowanie lekcji dla ucznia (dziś e-mail), PDF to ten sam artefakt"
+   },
+   {
+    "id": 1933,
+    "confidence": "low",
+    "why": "wysyłka podsumowania"
+   }
+  ],
+  "notes": "Starsza runda; zastąpiona przez v2 (v2 pisze \"Co było słabe w rundach 1-3\").",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF.dc.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Podsumowanie lekcji PDF v2.dc.html",
+  "standalone": null,
+  "title_pl": "Podsumowanie lekcji (PDF A4) v2",
+  "what": "Dwustronicowa kartka dla dorosłego ucznia: plan tygodnia dzień po dniu, notatnik z lekcji, checklisty z tempem, nagrania i QR; wariant dla rodzica odłożony.",
+  "kind": "print/PDF",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie wdrożony",
+  "evidence": "Brak generatora PDF na origin/dev.",
+  "funkcje": [
+   {
+    "id": 1796,
+    "confidence": "medium",
+    "why": "podsumowanie lekcji dla ucznia"
+   },
+   {
+    "id": 1933,
+    "confidence": "low",
+    "why": "wysyłka podsumowania"
+   }
+  ],
+  "notes": "Aktualna wersja (runda 4), następca v1.",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Podsumowanie+lekcji+PDF+v2.dc.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Logo Final (The Pick).html",
+  "standalone": null,
+  "title_pl": "Logo: \"The Pick\" (finał)",
+  "what": "Ostateczne logo (kostka) w jasnym i ciemnym wariancie oraz marka i favicon.",
+  "kind": "marketing/brand",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [],
+  "code": [
+   "components/shared/BrandMark.tsx",
+   "components/dashboard/sidebar/Sidebar.BrandTile.tsx",
+   "public/favicon-light.svg",
+   "public/favicon-dark.svg"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "PickMark w sidebarze, favicony light/dark i pick-mark.png w e-mailach.",
+  "funkcje": [
+   {
+    "id": 1876,
+    "confidence": "low",
+    "why": "Użytkownik instaluje Strummy jako aplikację (PWA: manifest i ikony)"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Logo+Final+%28The+Pick%29.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - Logo & Favicon.html",
+  "standalone": null,
+  "title_pl": "Logo i favicon: eksploracja",
+  "what": "Warianty logo i favicon do wyboru.",
+  "kind": "exploration",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "Poprzedza \"Logo Final (The Pick)\".",
+  "funkcje": [],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Logo+%26+Favicon.html"
+ },
+ {
+  "project": "strummy",
+  "file": "Strummy - FB Ad Fliers.html",
+  "standalone": null,
+  "title_pl": "Ulotki reklamowe Facebook",
+  "what": "Reklamy \"For guitar teachers\" z hasłem \"Never wonder what were we doing last time\".",
+  "kind": "marketing/brand",
+  "roles": [
+   "publiczny"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "Materiał reklamowy, bez odpowiednika w aplikacji.",
+  "funkcje": [],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+FB+Ad+Fliers.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "Strummy Email Redesign.dc.html",
+  "standalone": null,
+  "title_pl": "Przegląd redesignu e-maili (v1 vs v2)",
+  "what": "Plansza z uzasadnieniem (tony, typografia, dark mode) i porównaniem siedmiu e-maili v1 z v2.",
+  "kind": "exploration",
+  "roles": [
+   "uczeń",
+   "nauczyciel",
+   "admin"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/base-template.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "base-template.ts opisuje się jako v2 \"editorial letterpress\" (tokeny z tego przeglądu); PR #645.",
+  "funkcje": [
+   {
+    "id": 1826,
+    "confidence": "medium",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "Plansza przeglądowa; wdrożenie w poszczególnych szablonach.",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=Strummy+Email+Redesign.dc.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/base-template.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: szablon bazowy",
+  "what": "Wspólna ramka e-maila: nagłówek-kolofon, 3 tony, stopka z wypisem.",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń",
+   "nauczyciel",
+   "admin"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/base-template.ts",
+   "lib/email/templates/email-template-blocks.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "base-template.ts \"v2 — editorial letterpress\".",
+  "funkcje": [
+   {
+    "id": 1826,
+    "confidence": "high",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   },
+   {
+    "id": 1815,
+    "confidence": "low",
+    "why": "System kieruje powiadomienie na właściwy kanał (e-mail / w aplikacji) "
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fbase-template.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/lesson-reminder.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: przypomnienie o lekcji",
+  "what": "Przypomnienie o lekcji 24 h wcześniej.",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/lesson-reminder.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "lesson-reminder.ts na bazie v2.",
+  "funkcje": [
+   {
+    "id": 1819,
+    "confidence": "high",
+    "why": "System przypomina uczniowi o lekcji 24 godziny wcześniej"
+   },
+   {
+    "id": 1826,
+    "confidence": "low",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Flesson-reminder.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/assignment-overdue-alert.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: zadanie przeterminowane",
+  "what": "Alert o przeterminowanym zadaniu (ton pilny, czerwona linia).",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/assignment-overdue-alert.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "assignment-overdue-alert.ts na bazie v2.",
+  "funkcje": [
+   {
+    "id": 1677,
+    "confidence": "high",
+    "why": "System alarmuje ucznia o przeterminowanym zadaniu"
+   },
+   {
+    "id": 1826,
+    "confidence": "low",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fassignment-overdue-alert.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/song-mastery-achievement.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: opanowanie utworu",
+  "what": "Gratulacje za opanowanie utworu (ton świętujący).",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/song-mastery-achievement.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "song-mastery-achievement.ts na bazie v2.",
+  "funkcje": [
+   {
+    "id": 2207,
+    "confidence": "high",
+    "why": "Uczeń dostaje gratulacje w aplikacji za opanowanie utworu"
+   },
+   {
+    "id": 1826,
+    "confidence": "low",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "Funkcja 2207 mówi o powiadomieniu w aplikacji; e-mail to osobny szablon.",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fsong-mastery-achievement.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/weekly-insights.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: tygodniowe podsumowanie nauczyciela",
+  "what": "Kafelki statystyk, osiągnięcia i punkty do działania (poniedziałek).",
+  "kind": "e-mail",
+  "roles": [
+   "nauczyciel"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/weekly-insights.ts",
+   "lib/email/send-weekly-insights.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "weekly-insights.ts: \"Sent weekly to teachers\".",
+  "funkcje": [
+   {
+    "id": 1822,
+    "confidence": "high",
+    "why": "Nauczyciel dostaje w poniedziałek tygodniowe podsumowanie pracy e-mail"
+   },
+   {
+    "id": 1826,
+    "confidence": "low",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fweekly-insights.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/student-welcome.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: powitanie ucznia",
+  "what": "Mail powitalny po onboardingu.",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/student-welcome.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "student-welcome.ts; commit ba9903de (polski mail powitalny).",
+  "funkcje": [
+   {
+    "id": 2019,
+    "confidence": "high",
+    "why": "Uczeń dostaje mail powitalny po onboardingu"
+   },
+   {
+    "id": 1826,
+    "confidence": "low",
+    "why": "System renderuje szablony e-maili wszystkich 17 typów powiadomień (PL/"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fstudent-welcome.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v2/admin-error-alert.html",
+  "standalone": null,
+  "title_pl": "E-mail v2: alert błędu systemu (admin)",
+  "what": "Notatka operacyjna: ton pilny, blok z śladem błędu.",
+  "kind": "e-mail",
+  "roles": [
+   "admin"
+  ],
+  "routes": [],
+  "code": [
+   "lib/email/templates/admin-error-alert.ts"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "admin-error-alert.ts na bazie v2.",
+  "funkcje": [
+   {
+    "id": 1824,
+    "confidence": "medium",
+    "why": "Admin dostaje alerty o zdrowiu systemu powiadomień i dzienne podsumowa"
+   },
+   {
+    "id": 1633,
+    "confidence": "low",
+    "why": "System zapisuje ostrzeżenia i błędy aplikacji do dziennika i Sentry"
+   }
+  ],
+  "notes": "Nie rozstrzygnięto, która Funkcja jest głównym wysyłającym alert (1824 = zdrowie powiadomień).",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fadmin-error-alert.html"
+ },
+ {
+  "project": "strummy-emails",
+  "file": "emails/v1/ (6 plików: admin-error-alert, assignment-overdue-alert, lesson-reminder, student-welcome, song-mastery-achievement, weekly-insights)",
+  "standalone": null,
+  "title_pl": "E-maile v1 (stan sprzed redesignu)",
+  "what": "Renderowane kopie dawnych szablonów jako punkt odniesienia.",
+  "kind": "e-mail",
+  "roles": [
+   "uczeń",
+   "nauczyciel",
+   "admin"
+  ],
+  "routes": [],
+  "code": [],
+  "implemented": "nie dotyczy",
+  "evidence": "Zastąpione przez v2 (base-template.ts v2).",
+  "funkcje": [],
+  "notes": "Archiwum odniesienia, nie do wdrożenia.",
+  "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv1%2F+%286+plik%C3%B3w%3A+admin-error-alert%2C+assignment-overdue-alert%2C+lesson-reminder%2C+student-welcome%2C+song-mastery-achievement%2C+weekly-insights%29"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "file": "Karta utworu w Strummy.dc.html",
+  "standalone": null,
+  "title_pl": "Karta utworu w Strummy",
+  "what": "Odtwarzacz, mapa utworu z częściami, siatka taktów z akordami i biciem, pętla części, kapodaster, zatwierdzanie akordów przez nauczyciela, stan \"nagranie niedostępne\".",
+  "kind": "screen",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/songs/[id]/card"
+  ],
+  "code": [
+   "components/songs/song-card/SongCardView.tsx",
+   "components/songs/song-card/SongCardView.Map.tsx",
+   "components/songs/song-card/SongCardView.Review.tsx",
+   "components/songs/song-card/SongCardCapo.tsx",
+   "app/dashboard/songs/[id]/card/page.tsx"
+  ],
+  "implemented": "wdrożony wg designu",
+  "evidence": "Komponenty song-card/* odpowiadają elementom makiety (Map, Review, Capo, Player, Rhythm); Funkcje 1586/1587 Działa.",
+  "funkcje": [
+   {
+    "id": 1586,
+    "confidence": "high",
+    "why": "Nauczyciel i uczeń ćwiczą z kartą utworu (nagranie, takty, tempo, pętl"
+   },
+   {
+    "id": 1587,
+    "confidence": "high",
+    "why": "Nauczyciel poprawia kartę utworu (akordy taktu, bicia, zatwierdzenie g"
+   },
+   {
+    "id": 1581,
+    "confidence": "medium",
+    "why": "Nauczyciel czyta mapę utworu (części, powtórzenia, stopnie)"
+   },
+   {
+    "id": 1974,
+    "confidence": "medium",
+    "why": "Nauczyciel i uczeń ćwiczą w zwolnionym tempie na karcie utworu"
+   },
+   {
+    "id": 1975,
+    "confidence": "medium",
+    "why": "Nauczyciel i uczeń ćwiczą rytm i bicie na karcie utworu"
+   },
+   {
+    "id": 1976,
+    "confidence": "medium",
+    "why": "Nauczyciel i uczeń wybierają część utworu z mapy na karcie"
+   },
+   {
+    "id": 1978,
+    "confidence": "low",
+    "why": "Nauczyciel zapisuje ćwiczenie z fragmentu karty utworu"
+   },
+   {
+    "id": 1977,
+    "confidence": "low",
+    "why": "Uczeń otwiera kartę utworu ze swojego repertuaru"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "file": "Karta utworu.dc.html",
+  "standalone": null,
+  "title_pl": "Karta utworu: wzorzec z tabu Guitar Pro",
+  "what": "Wcześniejszy wzorzec karty: pętla części, bicie/bas/perkusja, tabulatura części (alphaTab), piano-roll \"Nuty w czasie\".",
+  "kind": "exploration",
+  "roles": [
+   "nauczyciel",
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/songs/[id]/card"
+  ],
+  "code": [
+   "components/songs/SongTranscriptionCard.Roll.tsx",
+   "components/songs/song-card/SongCardView.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "Piano-roll istnieje jako karta Transkrypcja na stronie utworu; tabulatura alphaTab tylko w Lab admina (components/lab/tab-viewer); sama karta idzie za nowszą \"Karta utworu w Strummy\".",
+  "funkcje": [
+   {
+    "id": 1582,
+    "confidence": "medium",
+    "why": "Nauczyciel czyta transkrypcję nagrania utworu (piano roll)"
+   },
+   {
+    "id": 1625,
+    "confidence": "low",
+    "why": "Admin przegląda zebrane tabulatury (Lab: tabs, AlphaTab)"
+   },
+   {
+    "id": 1586,
+    "confidence": "low",
+    "why": "Nauczyciel i uczeń ćwiczą z kartą utworu (nagranie, takty, tempo, pętl"
+   }
+  ],
+  "notes": "Poprzednik \"Karty utworu w Strummy\"; część pomysłów (tab części) niewdrożona.",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu.dc.html"
+ },
+ {
+  "project": "song2logic-karta-utworu",
+  "file": "Mapa nauki.dc.html",
+  "standalone": null,
+  "title_pl": "Mapa nauki (\"Co dalej?\")",
+  "what": "Cztery widoki: chwyty w repertuarze (znane/nieznane), następny chwyt, drzewko następnego utworu, układy akordów i wzory bicia.",
+  "kind": "screen",
+  "roles": [
+   "uczeń"
+  ],
+  "routes": [
+   "/dashboard/chord-map"
+  ],
+  "code": [
+   "components/chord-map/ChordMap.tsx",
+   "components/chord-map/ChordMap.Next.tsx",
+   "components/chord-map/ChordMap.Songs.tsx"
+  ],
+  "implemented": "częściowo",
+  "evidence": "Mapa akordów i \"najlepszy nowy chwyt\" są w kodzie; drzewko \"co dalej\", układy akordów i wzory bicia to Funkcje Planowane.",
+  "funkcje": [
+   {
+    "id": 1701,
+    "confidence": "high",
+    "why": "Uczeń widzi mapę akordów: znane chwyty, piosenki do zagrania i najleps"
+   },
+   {
+    "id": 1981,
+    "confidence": "high",
+    "why": "Uczeń wybiera następny utwór z drzewka „co dalej”"
+   },
+   {
+    "id": 1983,
+    "confidence": "high",
+    "why": "Użytkownik przegląda utwory o tym samym układzie stopni"
+   },
+   {
+    "id": 1982,
+    "confidence": "medium",
+    "why": "System podpowiada uczniowi następny utwór"
+   },
+   {
+    "id": 2062,
+    "confidence": "medium",
+    "why": "Uczeń ćwiczy wzory bicia z licznikiem"
+   },
+   {
+    "id": 1702,
+    "confidence": "low",
+    "why": "Nauczyciel sprawdza mapę akordów konkretnego ucznia i wybiera następny"
+   }
+  ],
+  "notes": "",
+  "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html"
+ },
+ {
+  "project": "classical-design-system",
+  "file": "(cały projekt: styles.css, foundations/, components/, templates/)",
+  "standalone": null,
+  "title_pl": "Classical design system",
+  "what": "System: Cormorant Garamond + Lora, hairlines, akcent #b68235, komponenty (przyciski, formularze, tabela, karty, nawigacja) i szablony landing/deck.",
+  "kind": "design system",
+  "roles": [],
+  "routes": [],
+  "code": [
+   "lib/email/templates/base-template.ts"
+  ],
+  "implemented": "częściowo",
+  "evidence": "Aplikacja używa własnych tokenów Fraunces/Geist (STATUS.md); z Classical korzystają projekty e-maili i karty utworu (_ds/), a base-template.ts ma jego tokeny (#f3f2f2, #b68235).",
+  "funkcje": [],
+  "notes": "Jedna pozycja dla całego systemu.",
+  "open_url": "https://claude.ai/design/p/203309d0-bcb8-45cb-aae2-25501824b772?file=%28ca%C5%82y+projekt%3A+styles.css%2C+foundations%2F%2C+components%2F%2C+templates%2F%29"
+ }
+]

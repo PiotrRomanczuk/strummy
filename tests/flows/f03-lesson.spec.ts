@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { reminderWindow } from '@/lib/notifications/reminder-window';
 import { pickLessonStudentById, setLessonWhen } from '../helpers/lesson-form';
 import { runCron } from '../helpers/cron';
 import { isMailpitSmtpConfigured, MAILPIT_SMTP_REQUIRED, waitForEmail } from '../helpers/mailpit';
@@ -75,11 +76,11 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
     await page.locator('#lesson-title').fill(weeklyTitle);
     await setLessonWhen(page, '2030-04-01T10:00');
 
-    // The repeat control is a checkbox that reveals the week count.
-    await page.getByTestId('lesson-repeat-weekly-checkbox').check();
+    // The repeat control is a toggle button that reveals the week count.
+    await page.getByTestId('lesson-repeat-weekly-checkbox').click();
     await expect(page.getByTestId('lesson-repeat-weeks-select')).toBeVisible();
     await page.getByTestId('lesson-repeat-weeks-select').selectOption('4');
-    await page.getByRole('button', { name: 'Schedule lesson' }).click();
+    await page.getByRole('button', { name: 'Schedule 4 lessons' }).click();
     // A series has no single lesson to land on: back to the list.
     await page.waitForURL(/\/dashboard\/lessons$/, { timeout: 30_000 });
 
@@ -100,6 +101,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
         new Date(rows[i].scheduled_at).getTime() - new Date(rows[i - 1].scheduled_at).getTime();
       expect(gap).toBe(week);
     }
+    // The first one is at the moment the teacher typed, read on the browser's clock.
+    const typed = await page.evaluate(() => new Date('2030-04-01T10:00').getTime());
+    expect(new Date(rows[0].scheduled_at).getTime()).toBe(typed);
 
     // The student sees the whole series.
     await loginAs('student');
@@ -113,9 +117,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
     test.skip(!isMailpitSmtpConfigured(), MAILPIT_SMTP_REQUIRED);
     test.setTimeout(90_000);
     const db = adminClient();
-    // Inside the reminder window: the cron takes every lesson that reaches the
-    // 24 h mark before its next (daily) run, i.e. 24–48 h ahead.
-    const scheduledAt = new Date(Date.now() + 30 * 60 * 60 * 1000).toISOString();
+    // The middle of the window a run started now takes.
+    const { start, end } = reminderWindow(new Date());
+    const scheduledAt = new Date((start.getTime() + end.getTime()) / 2).toISOString();
     const { data: lesson, error } = await db
       .from('lessons')
       .insert({
@@ -144,6 +148,9 @@ test.describe('F03 lesson', { tag: ['@flow'] }, () => {
       .select('id', { count: 'exact', head: true })
       .eq('entity_id', lesson!.id)
       .eq('notification_type', 'lesson_reminder_24h')
+      // Only the student's own row: the linked parent gets a copy of the reminder
+      // (PARENT_COPY_TYPES in notification-guardian.ts) as a second sent row.
+      .eq('recipient_profile_id', studentId)
       .eq('status', 'sent');
     expect(count).toBe(1);
   });

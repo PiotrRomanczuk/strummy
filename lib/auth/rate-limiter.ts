@@ -5,6 +5,7 @@
  * Stateless per invocation — works correctly on Vercel serverless.
  */
 
+import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 
@@ -46,60 +47,61 @@ export interface RateLimitResult {
   remaining: number;
   resetTime: number;
   retryAfter?: number;
+  /** Refused because the database did not answer, not for too many attempts. */
+  isUnchecked?: boolean;
+}
+
+/** How long to ask the caller to wait when the limit itself could not be checked. */
+const RETRY_AFTER_FAILURE_SECONDS = 60;
+
+/** Asks once more when a request fails: one dropped connection must not keep a person out. */
+async function withOneRetry<T extends { error: unknown }>(request: () => PromiseLike<T>) {
+  const answer = await request();
+  return answer.error ? request() : answer;
 }
 
 /**
- * Check if a request should be rate limited, then record the attempt.
- * Fails closed on DB errors (blocks request on error for security).
+ * Record this attempt, then decide by the number of attempts in the window,
+ * this one included. The order matters: every attempt is stored before anybody
+ * counts, so the limit also holds for attempts that arrive at the same moment.
+ * Fails closed: an attempt that cannot be recorded or counted, tried twice, is
+ * refused as `isUnchecked`. Nothing is kept of it, so the next one starts afresh.
  */
 export async function checkAuthRateLimit(
   identifier: string,
   operation: keyof typeof AUTH_RATE_LIMITS
 ): Promise<RateLimitResult> {
   const config = AUTH_RATE_LIMITS[operation];
-  const now = Date.now();
+  const resetTime = Date.now() + config.windowMs;
+  const refuse = (retryAfter: number) => ({ allowed: false, remaining: 0, resetTime, retryAfter });
+  const refuseUnchecked = (reason: string, error: unknown) => {
+    logger.error(`[RateLimit] ${reason}`, error);
+    return { ...refuse(RETRY_AFTER_FAILURE_SECONDS), isUnchecked: true };
+  };
 
   try {
     const supabase = createAdminClient();
 
-    // Check current count
-    const { data: count, error: countError } = await supabase.rpc(
-      'check_auth_rate_limit' as never,
-      { p_identifier: identifier, p_operation: operation, p_window_ms: config.windowMs } as never
+    // No `attempted_at`: the window is measured by the database's clock.
+    const { error: recordError } = await withOneRetry(() =>
+      supabase.from('auth_rate_limits').insert({ identifier, operation })
     );
+    if (recordError) return refuseUnchecked('Could not record an attempt', recordError);
 
-    if (countError) {
-      // Fail closed — block on DB error for security
-      logger.error('[RateLimit] DB error during rate limit check', countError);
-      return { allowed: false, remaining: 0, resetTime: now + config.windowMs, retryAfter: 60 };
-    }
+    const { data: count, error: countError } = await withOneRetry(() =>
+      supabase.rpc('check_auth_rate_limit', {
+        p_identifier: identifier,
+        p_operation: operation,
+        p_window_ms: config.windowMs,
+      })
+    );
+    if (countError) return refuseUnchecked('Could not count the attempts', countError);
 
-    const currentCount = (count as number) ?? 0;
-
-    // Record this attempt
-    await supabase
-      .from('auth_rate_limits' as never)
-      .insert({ identifier, operation, attempted_at: new Date().toISOString() } as never);
-
-    if (currentCount >= config.maxAttempts) {
-      const retryAfter = Math.ceil(config.windowMs / 1000);
-      return {
-        allowed: false,
-        remaining: 0,
-        resetTime: now + config.windowMs,
-        retryAfter,
-      };
-    }
-
-    return {
-      allowed: true,
-      remaining: config.maxAttempts - currentCount - 1,
-      resetTime: now + config.windowMs,
-    };
+    const used = count ?? 1;
+    if (used > config.maxAttempts) return refuse(Math.ceil(config.windowMs / 1000));
+    return { allowed: true, remaining: config.maxAttempts - used, resetTime };
   } catch (err) {
-    // Fail closed — block on unexpected error for security
-    logger.error('[RateLimit] Unexpected error during rate limit check:', err);
-    return { allowed: false, remaining: 0, resetTime: now + config.windowMs, retryAfter: 60 };
+    return refuseUnchecked('Unexpected error during rate limit check:', err);
   }
 }
 

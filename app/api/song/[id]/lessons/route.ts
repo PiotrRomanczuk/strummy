@@ -10,7 +10,7 @@ const log = createLogger('SongLessonsAPI');
  * Get all lessons that use this song
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withApiAuth(request, async () => {
+  return withApiAuth(request, { allowApiKey: true }, async () => {
     try {
       const { id: songId } = await params;
       const supabase = await createClient();

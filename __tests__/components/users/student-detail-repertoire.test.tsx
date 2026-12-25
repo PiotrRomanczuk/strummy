@@ -5,7 +5,8 @@
  * with the repertoire row id + { current_status }.
  */
 import React from 'react';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import type { StudentRepertoireRow } from '@/lib/services/student-detail-queries';
@@ -20,7 +21,7 @@ jest.mock('@/app/actions/repertoire', () => ({
   updateRepertoireEntryAction: (...args: unknown[]) => mockUpdateRepertoireEntryAction(...args),
 }));
 
-import { StudentDetailRepertoire } from '@/components/users/StudentDetail.Repertoire';
+import { StudentDetailRepertoire } from '@/components/users/student-detail/StudentDetail.Repertoire';
 import { renderWithIntl as render } from '@/lib/testing/intl-test-utils';
 
 const buildRow = (overrides: Partial<StudentRepertoireRow> = {}): StudentRepertoireRow => ({
@@ -34,7 +35,21 @@ const buildRow = (overrides: Partial<StudentRepertoireRow> = {}): StudentReperto
   ...overrides,
 });
 
+/** Radix Select needs pointer-capture and scrollIntoView, which jsdom lacks. */
+const pickStage = async (name: RegExp) => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('combobox', { name: /status for wonderwall/i }));
+  await user.click(await screen.findByRole('option', { name }));
+};
+
 describe('StudentDetailRepertoire', () => {
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.setPointerCapture = () => undefined;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
   beforeEach(() => {
     mockUpdateRepertoireEntryAction.mockReset();
     mockRefresh.mockReset();
@@ -57,7 +72,7 @@ describe('StudentDetailRepertoire', () => {
     const select = screen.getByRole('combobox', { name: /status for wonderwall/i });
     expect(select).toBeInTheDocument();
 
-    fireEvent.change(select, { target: { value: 'mastered' } });
+    await pickStage(/mastered/i);
 
     await waitFor(() => {
       expect(mockUpdateRepertoireEntryAction).toHaveBeenCalledWith('repertoire-1', {
@@ -75,15 +90,14 @@ describe('StudentDetailRepertoire', () => {
 
     render(<StudentDetailRepertoire repertoire={[buildRow()]} canEdit={true} />);
 
-    const select: HTMLSelectElement = screen.getByRole('combobox', {
-      name: /status for wonderwall/i,
-    });
-    fireEvent.change(select, { target: { value: 'mastered' } });
+    await pickStage(/mastered/i);
 
     await waitFor(() => {
       expect(screen.getByText('Nope')).toBeInTheDocument();
     });
-    expect(select.value).toBe('to_learn');
+    expect(screen.getByRole('combobox', { name: /status for wonderwall/i })).toHaveTextContent(
+      'To learn'
+    );
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 

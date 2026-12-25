@@ -1,0 +1,662 @@
+{
+ "2024": [
+  {
+   "file": "Strummy - Admin Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html",
+   "title_pl": "Pulpit administratora (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Admin Dashboard Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard+Mobile.html",
+   "title_pl": "Pulpit administratora (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1636": [
+  {
+   "file": "Strummy - Admin Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html",
+   "title_pl": "Pulpit administratora (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1637": [
+  {
+   "file": "Strummy - Admin Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Admin+Dashboard.html",
+   "title_pl": "Pulpit administratora (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1665": [
+  {
+   "file": "Strummy - Assignment Form.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html",
+   "title_pl": "Formularz zadania domowego",
+   "kind": "screen"
+  }
+ ],
+ "1666": [
+  {
+   "file": "Strummy - Assignment Form.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignment+Form.html",
+   "title_pl": "Formularz zadania domowego",
+   "kind": "screen"
+  }
+ ],
+ "1664": [
+  {
+   "file": "Strummy - Assignments Student.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html",
+   "title_pl": "Zadania domowe ucznia (master-detail)",
+   "kind": "screen"
+  }
+ ],
+ "1663": [
+  {
+   "file": "Strummy - Assignments Student.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Student.html",
+   "title_pl": "Zadania domowe ucznia (master-detail)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Assignments Teacher.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Teacher.html",
+   "title_pl": "Zadania domowe nauczyciela",
+   "kind": "screen"
+  }
+ ],
+ "1667": [
+  {
+   "file": "Strummy - Assignments Teacher.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Assignments+Teacher.html",
+   "title_pl": "Zadania domowe nauczyciela",
+   "kind": "screen"
+  }
+ ],
+ "1754": [
+  {
+   "file": "Strummy - Auth Magic Link Sent.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Magic+Link+Sent.html",
+   "title_pl": "Auth: link wysłany (magic link)",
+   "kind": "screen"
+  }
+ ],
+ "1775": [
+  {
+   "file": "Strummy - Auth Role Select.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Role+Select.html",
+   "title_pl": "Auth: wybór roli",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Onboarding Student.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Student.html",
+   "title_pl": "Onboarding ucznia",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Onboarding Teacher.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Teacher.html",
+   "title_pl": "Onboarding nauczyciela",
+   "kind": "screen"
+  }
+ ],
+ "1750": [
+  {
+   "file": "Strummy - Auth Sign In.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Auth+Sign+In.html",
+   "title_pl": "Logowanie",
+   "kind": "screen"
+  }
+ ],
+ "1691": [
+  {
+   "file": "Chord Quiz Design.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html",
+   "title_pl": "Quiz akordów (5 ekranów)",
+   "kind": "screen"
+  }
+ ],
+ "1693": [
+  {
+   "file": "Chord Quiz Design.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html",
+   "title_pl": "Quiz akordów (5 ekranów)",
+   "kind": "screen"
+  }
+ ],
+ "1694": [
+  {
+   "file": "Chord Quiz Design.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Chord+Quiz+Design.html",
+   "title_pl": "Quiz akordów (5 ekranów)",
+   "kind": "screen"
+  }
+ ],
+ "1695": [
+  {
+   "file": "Strummy - Fretboard Explorer.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+   "title_pl": "Eksplorator gryfu (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Fretboard Explorer Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer+Mobile.html",
+   "title_pl": "Eksplorator gryfu (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1696": [
+  {
+   "file": "Strummy - Fretboard Explorer.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+   "title_pl": "Eksplorator gryfu (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1872": [
+  {
+   "file": "Strummy - Fretboard Explorer.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Fretboard+Explorer.html",
+   "title_pl": "Eksplorator gryfu (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1871": [
+  {
+   "file": "Strummy - Landing Page Desktop.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html",
+   "title_pl": "Strona główna (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Landing Page Mobile.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Mobile.html",
+   "title_pl": "Strona główna (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "2109": [
+  {
+   "file": "Strummy - Landing Page Desktop.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html",
+   "title_pl": "Strona główna (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "2110": [
+  {
+   "file": "Strummy - Landing Page Desktop.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Landing+Page+Desktop.html",
+   "title_pl": "Strona główna (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1788": [
+  {
+   "file": "Strummy - Lesson Detail.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail.html",
+   "title_pl": "Szczegóły lekcji (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Lesson Detail Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Detail+Mobile.html",
+   "title_pl": "Szczegóły lekcji (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1789": [
+  {
+   "file": "Strummy - Lesson Form.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html",
+   "title_pl": "Formularz lekcji",
+   "kind": "screen"
+  }
+ ],
+ "1790": [
+  {
+   "file": "Strummy - Lesson Form.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+Form.html",
+   "title_pl": "Formularz lekcji",
+   "kind": "screen"
+  }
+ ],
+ "1787": [
+  {
+   "file": "Strummy - Lesson List.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List.html",
+   "title_pl": "Lista lekcji (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Lesson List Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List+Mobile.html",
+   "title_pl": "Lista lekcji (mobile)",
+   "kind": "mobile screen"
+  },
+  {
+   "file": "Strummy - Lesson List Student.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List+Student.html",
+   "title_pl": "Lista lekcji ucznia",
+   "kind": "screen"
+  }
+ ],
+ "1927": [
+  {
+   "file": "Strummy - Lesson List Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Lesson+List+Mobile.html",
+   "title_pl": "Lista lekcji (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1811": [
+  {
+   "file": "Strummy - Notifications.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications.html",
+   "title_pl": "Powiadomienia / aktywność (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Notifications Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Notifications+Mobile.html",
+   "title_pl": "Powiadomienia (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "2018": [
+  {
+   "file": "Strummy - Onboarding Student.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Onboarding+Student.html",
+   "title_pl": "Onboarding ucznia",
+   "kind": "screen"
+  }
+ ],
+ "1763": [
+  {
+   "file": "Strummy - Parent Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Parent+Dashboard.html",
+   "title_pl": "Panel rodzica",
+   "kind": "screen"
+  }
+ ],
+ "1776": [
+  {
+   "file": "Strummy - Settings.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+   "title_pl": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+   "kind": "screen"
+  }
+ ],
+ "1813": [
+  {
+   "file": "Strummy - Settings.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings.html",
+   "title_pl": "Ustawienia (Billing, Members, Branding, Integrations, Profile, Notifications, Security)",
+   "kind": "screen"
+  }
+ ],
+ "1800": [
+  {
+   "file": "Strummy - Settings Integrations.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Settings+Integrations.html",
+   "title_pl": "Ustawienia: Integracje",
+   "kind": "screen"
+  }
+ ],
+ "1580": [
+  {
+   "file": "Strummy - Song Detail.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Detail.html",
+   "title_pl": "Szczegóły utworu",
+   "kind": "screen"
+  }
+ ],
+ "1588": [
+  {
+   "file": "Strummy - Song Form A.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html",
+   "title_pl": "Formularz utworu (wariant A, desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Song Form Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+Mobile.html",
+   "title_pl": "Formularz utworu (mobile, kreator \"Canto\")",
+   "kind": "mobile screen"
+  }
+ ],
+ "1589": [
+  {
+   "file": "Strummy - Song Form A.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+Form+A.html",
+   "title_pl": "Formularz utworu (wariant A, desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1579": [
+  {
+   "file": "Strummy - Song List.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List.html",
+   "title_pl": "Lista utworów (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Song List Mobile.html",
+   "project": "strummy",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Song+List+Mobile.html",
+   "title_pl": "Lista utworów (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1621": [
+  {
+   "file": "Strummy - Statystyki repertuaru.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Statystyki+repertuaru.html",
+   "title_pl": "Statystyki repertuaru (admin)",
+   "kind": "screen"
+  }
+ ],
+ "1762": [
+  {
+   "file": "Strummy - Student Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard.html",
+   "title_pl": "Pulpit ucznia (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Student Dashboard Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Dashboard+Mobile.html",
+   "title_pl": "Pulpit ucznia (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "1765": [
+  {
+   "file": "Strummy - Student Detail -Healthy-.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-Healthy-.html",
+   "title_pl": "Karta ucznia: zdrowy",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Student Detail -At Risk-.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Detail+-At+Risk-.html",
+   "title_pl": "Karta ucznia: zagrożony",
+   "kind": "screen"
+  }
+ ],
+ "1767": [
+  {
+   "file": "Strummy - Student Form.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Student+Form.html",
+   "title_pl": "Formularz ucznia",
+   "kind": "screen"
+  }
+ ],
+ "1761": [
+  {
+   "file": "Strummy - Teacher Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard.html",
+   "title_pl": "Pulpit nauczyciela (desktop)",
+   "kind": "screen"
+  },
+  {
+   "file": "Strummy - Teacher Dashboard Mobile.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard+Mobile.html",
+   "title_pl": "Pulpit nauczyciela (mobile)",
+   "kind": "mobile screen"
+  }
+ ],
+ "2025": [
+  {
+   "file": "Strummy - Teacher Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard.html",
+   "title_pl": "Pulpit nauczyciela (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "2026": [
+  {
+   "file": "Strummy - Teacher Dashboard.html",
+   "project": "strummy",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Teacher+Dashboard.html",
+   "title_pl": "Pulpit nauczyciela (desktop)",
+   "kind": "screen"
+  }
+ ],
+ "1937": [
+  {
+   "file": "Strummy - Tablet Live Lesson.html",
+   "project": "strummy",
+   "implemented": "nie wdrożony",
+   "open_url": "https://claude.ai/design/p/40c432dc-2ce4-454c-9951-85656d2b4cff?file=Strummy+-+Tablet+Live+Lesson.html",
+   "title_pl": "Lekcja na żywo (iPad na pulpicie, 1180x820)",
+   "kind": "screen"
+  }
+ ],
+ "1826": [
+  {
+   "file": "emails/v2/base-template.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fbase-template.html",
+   "title_pl": "E-mail v2: szablon bazowy",
+   "kind": "e-mail"
+  }
+ ],
+ "1819": [
+  {
+   "file": "emails/v2/lesson-reminder.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Flesson-reminder.html",
+   "title_pl": "E-mail v2: przypomnienie o lekcji",
+   "kind": "e-mail"
+  }
+ ],
+ "1677": [
+  {
+   "file": "emails/v2/assignment-overdue-alert.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fassignment-overdue-alert.html",
+   "title_pl": "E-mail v2: zadanie przeterminowane",
+   "kind": "e-mail"
+  }
+ ],
+ "2207": [
+  {
+   "file": "emails/v2/song-mastery-achievement.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fsong-mastery-achievement.html",
+   "title_pl": "E-mail v2: opanowanie utworu",
+   "kind": "e-mail"
+  }
+ ],
+ "1822": [
+  {
+   "file": "emails/v2/weekly-insights.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fweekly-insights.html",
+   "title_pl": "E-mail v2: tygodniowe podsumowanie nauczyciela",
+   "kind": "e-mail"
+  }
+ ],
+ "2019": [
+  {
+   "file": "emails/v2/student-welcome.html",
+   "project": "strummy-emails",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/8bbd0596-96af-4c0a-9fbc-3c96fd9f43ba?file=emails%2Fv2%2Fstudent-welcome.html",
+   "title_pl": "E-mail v2: powitanie ucznia",
+   "kind": "e-mail"
+  }
+ ],
+ "1586": [
+  {
+   "file": "Karta utworu w Strummy.dc.html",
+   "project": "song2logic-karta-utworu",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+   "title_pl": "Karta utworu w Strummy",
+   "kind": "screen"
+  }
+ ],
+ "1587": [
+  {
+   "file": "Karta utworu w Strummy.dc.html",
+   "project": "song2logic-karta-utworu",
+   "implemented": "wdrożony wg designu",
+   "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Karta+utworu+w+Strummy.dc.html",
+   "title_pl": "Karta utworu w Strummy",
+   "kind": "screen"
+  }
+ ],
+ "1701": [
+  {
+   "file": "Mapa nauki.dc.html",
+   "project": "song2logic-karta-utworu",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+   "title_pl": "Mapa nauki (\"Co dalej?\")",
+   "kind": "screen"
+  }
+ ],
+ "1981": [
+  {
+   "file": "Mapa nauki.dc.html",
+   "project": "song2logic-karta-utworu",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+   "title_pl": "Mapa nauki (\"Co dalej?\")",
+   "kind": "screen"
+  }
+ ],
+ "1983": [
+  {
+   "file": "Mapa nauki.dc.html",
+   "project": "song2logic-karta-utworu",
+   "implemented": "częściowo",
+   "open_url": "https://claude.ai/design/p/2cbbef46-44d1-4e86-bec7-9e35b050641b?file=Mapa+nauki.dc.html",
+   "title_pl": "Mapa nauki (\"Co dalej?\")",
+   "kind": "screen"
+  }
+ ]
+}

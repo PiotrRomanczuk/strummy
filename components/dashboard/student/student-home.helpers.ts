@@ -1,4 +1,5 @@
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
+import { shiftDay, studioDay } from '@/lib/utils/studio-day';
 
 const DAY_MS = 86_400_000;
 
@@ -11,26 +12,51 @@ export const countdownLabel = (iso: string, now: Date): string => {
   return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
 };
 
-export type WeekStripDay = { date: string; minutes: number; isToday: boolean };
+/** Days / hours / minutes left to `iso`, never negative — the hero formats them per locale. */
+export const countdownParts = (iso: string, now: Date) => {
+  const mins = Math.max(0, Math.round((Date.parse(iso) - now.getTime()) / 60_000));
+  return {
+    days: Math.floor(mins / 1440),
+    hours: Math.floor((mins % 1440) / 60),
+    minutes: mins % 60,
+  };
+};
 
-// Same UTC day keys as `bucketPracticeByDay`, so the strip lines up with its buckets.
-const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+export type GreetingKey =
+  | 'greetingStillHere'
+  | 'greetingMorning'
+  | 'greetingAfternoon'
+  | 'greetingEvening'
+  | 'greetingLateNight';
+
+/** The `StudentHome` message key for the time of day; the words live in messages/. */
+export const greetingKeyFor = (now: Date): GreetingKey => {
+  const h = now.getHours();
+  if (h < 5) return 'greetingStillHere';
+  if (h < 12) return 'greetingMorning';
+  if (h < 17) return 'greetingAfternoon';
+  if (h < 22) return 'greetingEvening';
+  return 'greetingLateNight';
+};
+
+/** Maps the app locale to one `toLocaleDateString` understands ('en' → 'en-US'). */
+export const dateLocaleFor = (locale: string): string =>
+  locale.toLowerCase().startsWith('en') ? 'en-US' : locale;
+
+export type WeekStripDay = { date: string; minutes: number; isToday: boolean };
 
 /** Monday → Sunday of the current week, with the practice minutes logged each day. */
 export const weekStrip = (days: PracticeDay[], now: Date): WeekStripDay[] => {
   const byDate = new Map(days.map((d) => [d.date, d.minutes]));
-  const monday = new Date(now);
-  monday.setHours(12, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const today = dayKey(now);
+  const today = studioDay(now);
+  const daysSinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday.getTime() + i * DAY_MS);
-    const key = dayKey(d);
-    return { date: key, minutes: byDate.get(key) ?? 0, isToday: key === today };
+    const date = shiftDay(today, i - daysSinceMonday);
+    return { date, minutes: byDate.get(date) ?? 0, isToday: date === today };
   });
 };
 
-const STREAK_BADGES = [3, 7, 14, 30, 60, 100];
+export const STREAK_BADGES = [3, 7, 14, 30, 60, 100];
 
 /** The next streak milestone and how far away it is. */
 export const nextStreakBadge = (streak: number): { target: number; remaining: number } => {

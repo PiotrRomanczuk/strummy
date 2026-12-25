@@ -1,5 +1,9 @@
-import { Mail } from 'lucide-react';
+'use client';
+
 import { useTranslations } from 'next-intl';
+import FormAlert from '@/components/shared/FormAlert';
+import { Button } from '@/components/ui/button';
+import { formatCooldown, useResendCooldown } from '@/components/auth/useResendCooldown';
 
 type Props = {
   email: string;
@@ -10,158 +14,97 @@ type Props = {
   error?: string | null;
 };
 
-/** Claude Design "Check your inbox" state, used once the reset link has gone out. */
+const EYEBROW = 'font-mono text-[11px] uppercase tracking-[.14em] text-[var(--ink-4)]';
+
+/** Numbered "Co dalej" list: open the mail, click the link, set the password. */
+function NextSteps() {
+  const t = useTranslations('Auth');
+  const steps = [
+    t.rich('step1', { b: (chunks) => <strong className="font-medium">{chunks}</strong> }),
+    t.rich('step2', { em: (chunks) => <em className="not-italic">{chunks}</em> }),
+    t('step3'),
+  ];
+  return (
+    <div>
+      <div className={EYEBROW}>{t('whatNext')}</div>
+      <ol className="m-0 mt-3.5 grid list-none gap-2.5 p-0 text-[13.5px] text-[var(--ink-2)]">
+        {steps.map((step, index) => (
+          <li key={index} className="relative pl-8 leading-[22px]">
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-0 grid h-[22px] w-[22px] place-items-center rounded-full bg-[var(--gold-tint)] font-mono text-[11px] font-semibold text-[var(--gold-ink,var(--gold-2))]"
+            >
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Resend button: locked while sending and for 60 s after each send (design 1d). */
+function ResendButton({ isResending, onResend }: Pick<Props, 'isResending' | 'onResend'>) {
+  const t = useTranslations('Auth');
+  const cooldown = useResendCooldown();
+  const label = isResending
+    ? t('sendingShort')
+    : cooldown.isLocked
+      ? t('resendLinkIn', { time: formatCooldown(cooldown.remaining) })
+      : t('resendLink');
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      className="px-3 text-[13px] sm:min-w-0 sm:flex-1"
+      disabled={isResending || cooldown.isLocked}
+      onClick={() => {
+        cooldown.restart();
+        onResend();
+      }}
+      data-testid="forgot-resend"
+    >
+      {label}
+    </Button>
+  );
+}
+
+/** Design 1c/1d: "Sprawdź skrzynkę" with the numbered next steps and a resend that unlocks after 60 s. */
 export function ForgotPasswordSent({ email, isResending, onResend, onChangeEmail, error }: Props) {
   const t = useTranslations('Auth');
   return (
-    <div role="status">
-      <div
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: '50%',
-          background: 'var(--gold-tint)',
-          border: '1px solid var(--gold-dim)',
-          display: 'grid',
-          placeItems: 'center',
-          marginBottom: 18,
-        }}
-      >
-        <Mail size={28} strokeWidth={1.4} color="var(--gold-2)" />
+    <div role="status" className="flex flex-col gap-4" data-testid="forgot-sent">
+      <div>
+        <div className={`${EYEBROW} mb-1.5`}>{t('forgotEyebrow')}</div>
+        <h1 className="m-0 mb-2 font-[family-name:var(--serif)] text-[26px] font-normal leading-[1.12] tracking-[-0.02em] sm:text-[30px]">
+          {t('checkInbox')}
+        </h1>
+        <p className="m-0 text-[13.5px] text-[var(--ink-3)]">{t('sentTo')}</p>
       </div>
-      <h1
-        style={{
-          margin: '0 0 8px',
-          fontFamily: 'var(--serif)',
-          fontWeight: 400,
-          fontSize: 30,
-          letterSpacing: '-0.02em',
-          lineHeight: 1.1,
-        }}
-      >
-        {t('checkInbox')}
-      </h1>
-      <p style={{ margin: '0 0 4px', fontSize: 14, color: 'var(--ink-3)' }}>{t('sentTo')}</p>
-      <p
-        style={{
-          margin: '0 0 24px',
-          fontFamily: 'var(--mono)',
-          fontSize: 14,
-          fontWeight: 500,
-          wordBreak: 'break-all',
-        }}
-      >
+      <div className="break-all rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3 font-mono text-[13px]">
         {email}
-      </p>
-
-      <div
-        style={{
-          padding: '14px 16px',
-          background: 'var(--paper)',
-          border: '1px solid var(--rule)',
-          borderRadius: 10,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--ink-4)',
-            textTransform: 'uppercase',
-            letterSpacing: '.14em',
-            marginBottom: 8,
-          }}
-        >
-          {t('whatNext')}
-        </div>
-        <ol
-          style={{
-            margin: 0,
-            paddingLeft: 20,
-            listStyle: 'decimal',
-            fontSize: 13,
-            color: 'var(--ink-2)',
-            lineHeight: 1.65,
-          }}
-        >
-          <li>
-            {t.rich('step1', {
-              b: (chunks) => <strong style={{ fontWeight: 500 }}>{chunks}</strong>,
-            })}
-          </li>
-          <li>
-            {t.rich('step2', {
-              em: (chunks) => <em style={{ color: 'var(--gold-2)' }}>{chunks}</em>,
-            })}
-          </li>
-          <li>{t('step3')}</li>
-        </ol>
       </div>
-
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginTop: 22,
-        }}
-      >
-        <button
+      <NextSteps />
+      <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row">
+        <Button
           type="button"
+          variant="secondary"
+          size="lg"
+          className="px-3 text-[13px] sm:min-w-0 sm:flex-1"
           onClick={onChangeEmail}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--ink-4)',
-            fontSize: 13,
-            cursor: 'pointer',
-            textDecoration: 'underline',
-            padding: 0,
-          }}
         >
           {t('useDifferentEmail')}
-        </button>
-        <button
-          type="button"
-          onClick={onResend}
-          disabled={isResending}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--gold-2)',
-            fontSize: 13,
-            cursor: 'pointer',
-            fontWeight: 500,
-            padding: 0,
-          }}
-        >
-          {isResending ? t('sendingShort') : t('resendLink')}
-        </button>
+        </Button>
+        <ResendButton isResending={isResending} onResend={onResend} />
       </div>
-      {error && (
-        <p role="alert" style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--danger)' }}>
-          {error}
-        </p>
-      )}
-
-      <div
-        style={{
-          marginTop: 24,
-          padding: '10px 12px',
-          background: 'var(--gold-tint)',
-          border: '1px solid var(--gold-dim)',
-          borderRadius: 8,
-          fontSize: 12,
-          color: 'var(--ink-3)',
-          lineHeight: 1.5,
-        }}
-      >
+      {error && <FormAlert type="error" message={error} />}
+      <p className="m-0 text-[13px] text-[var(--ink-3)]">
         {t.rich('notSeeing', {
-          b: (chunks) => (
-            <strong style={{ color: 'var(--ink-2)', fontWeight: 500 }}>{chunks}</strong>
-          ),
+          b: (chunks) => <strong className="font-medium text-[var(--ink-2)]">{chunks}</strong>,
         })}
-      </div>
+      </p>
     </div>
   );
 }

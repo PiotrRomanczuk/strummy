@@ -10,6 +10,8 @@ import {
   createSectionHeading,
   createGreeting,
   createParagraph,
+  createGuardianNotice,
+  escapeHtml,
   createCardSection,
 } from './base-template';
 import type { LessonRescheduledData } from '@/types/notifications';
@@ -20,9 +22,12 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
   const bodyContent = `
     ${createKicker('Lessons')}
     ${createSectionHeading('Lesson rescheduled')}
+    ${data.guardianFor ? createGuardianNotice(data.guardianFor, data.locale) : ''}
     ${createGreeting(studentName)}
     ${createParagraph(
-      'Your guitar lesson time has been changed. Please make note of the new date and time below.'
+      data.guardianFor
+        ? `The time of the guitar lesson for ${escapeHtml(data.guardianFor)} has been changed. Please make note of the new date and time below.`
+        : 'Your guitar lesson time has been changed. Please make note of the new date and time below.'
     )}
 
     ${createCardSection(`
@@ -31,7 +36,7 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
           Previous time
         </p>
         <p style="margin: 0; color: #85806f; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 15px; text-decoration: line-through;">
-          ${oldDate} at ${oldTime}
+          ${escapeHtml(oldDate)} at ${escapeHtml(oldTime)}
         </p>
       </div>
 
@@ -46,13 +51,13 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
           New time
         </p>
         <p style="margin: 0; color: #201f1d; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 18px; font-weight: 700;">
-          ${newDate} at ${newTime}
+          ${escapeHtml(newDate)} at ${escapeHtml(newTime)}
         </p>
       </div>
     `)}
 
     ${createParagraph(
-      `Your teacher ${teacherName} is looking forward to seeing you at the new time. If you have any questions or concerns about this change, please contact them directly.`
+      `Your teacher ${escapeHtml(teacherName)} is looking forward to seeing you at the new time. If you have any questions or concerns about this change, please contact them directly.`
     )}
   `;
 

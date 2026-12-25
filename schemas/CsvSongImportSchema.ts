@@ -18,7 +18,10 @@ export type CsvSongRow = z.infer<typeof CsvSongRowSchema>;
 
 export const CsvSongImportRequestSchema = z.object({
   studentId: z.string().uuid('Student ID must be a valid UUID'),
-  rows: z.array(CsvSongRowSchema).min(1, 'At least one row is required'),
+  rows: z
+    .array(CsvSongRowSchema)
+    .min(1, 'At least one row is required')
+    .max(500, 'At most 500 rows per import'),
   validateOnly: z.boolean().default(false),
   repertoireOnly: z.boolean().default(false),
 });

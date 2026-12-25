@@ -176,12 +176,22 @@ test.describe('Notifications Inbox', { tag: ['@admin', '@notifications'] }, () =
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(390 + 5);
 
-    // "Mark read" control is present with an actually tappable target
-    const markReadBtn = page.getByRole('button', { name: /Mark read/i }).first();
-    await expect(markReadBtn).toBeVisible({ timeout: 10_000 });
-    const box = await markReadBtn.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThan(0);
-    expect(box!.height).toBeGreaterThan(0);
+    // Phones have no "Mark read" link (design v2 1e): a touch on an unread row
+    // marks it read. Tap the row and check the database, the source of truth.
+    await expect(page.getByRole('button', { name: /Mark read/i })).toHaveCount(0);
+    await page.locator('.ui-row', { hasText: 'E2E Notification 1' }).click();
+    await expect
+      .poll(
+        async () => {
+          const { data } = await db
+            .from('in_app_notifications')
+            .select('is_read')
+            .eq('id', insertedIds[0])
+            .single();
+          return data?.is_read;
+        },
+        { timeout: 15_000 }
+      )
+      .toBe(true);
   });
 });

@@ -1,25 +1,23 @@
 import type { SkillLevel, StudentJourneyData, TeacherStudioData } from '@/types/onboarding';
 
+/** One step of a wizard path. Titles and subtitles live in `messages/*` (`Onboarding.steps.<key>`). */
 export interface WizardStep {
   key: string;
-  title: string;
-  sub: string;
 }
 
 /** Student path: role → one combined "guitar journey" screen → done. */
-export const STUDENT_STEPS: WizardStep[] = [
-  { key: 'role', title: 'Your role', sub: 'Teacher or student' },
-  { key: 'journey', title: 'Your guitar journey', sub: 'Level, goals & practice' },
-  { key: 'done', title: 'Done', sub: 'See your first lesson plan' },
-];
+export const STUDENT_STEPS: WizardStep[] = [{ key: 'role' }, { key: 'journey' }, { key: 'done' }];
 
-/** Teacher path mirrors the batch-02 mockup: role → studio setup → done. */
+/**
+ * Teacher path (design v2 2a–2d): role → about you → studio → done. There is
+ * no "first lesson" step: it led to pages an account awaiting approval cannot
+ * open, and its fields were never saved.
+ */
 export const TEACHER_STEPS: WizardStep[] = [
-  { key: 'role', title: 'Your role', sub: 'Teacher or student' },
-  { key: 'about', title: 'About you', sub: 'Name, instrument, experience' },
-  { key: 'studio', title: 'Your studio', sub: 'Name, location, branding' },
-  { key: 'schedule', title: 'Schedule first lesson', sub: 'Pick a time' },
-  { key: 'done', title: 'Done', sub: "You're ready to teach" },
+  { key: 'role' },
+  { key: 'about' },
+  { key: 'studio' },
+  { key: 'done' },
 ];
 
 export interface LevelOption {
@@ -76,23 +74,43 @@ export const GOAL_LABELS: Record<string, string> = Object.fromEntries(
 
 export const PRACTICE_TARGETS = [10, 15, 20, 30, 45, 60];
 export const LESSON_LENGTHS = [30, 45, 60, 90];
+/** Styles a teacher takes students for; labels in `Onboarding.teaches.<key>`. */
 export const TEACHES_OPTIONS = [
-  'Acoustic',
-  'Electric',
-  'Classical',
-  'Bass',
-  'Ukulele',
-  'Theory',
-  'Songwriting',
+  'acoustic',
+  'electric',
+  'classical',
+  'bass',
+  'ukulele',
+  'theory',
+  'songwriting',
 ];
+
+export const DEFAULT_TIMEZONE = 'Europe/Warsaw';
+
+/**
+ * IANA zones offered in the studio step, home zone first. Labels live in
+ * `Onboarding.timezones.<id with "/" as "_">`.
+ */
 export const TIMEZONE_OPTIONS = [
-  'Pacific (UTC-7)',
-  'Mountain (UTC-6)',
-  'Central (UTC-5)',
-  'Eastern (UTC-4)',
-  'GMT (UTC+0)',
-  'Central Europe (UTC+2)',
+  'Europe/Warsaw',
+  'Europe/London',
+  'Europe/Dublin',
+  'Europe/Berlin',
+  'Europe/Paris',
+  'Europe/Prague',
+  'Europe/Vilnius',
+  'Europe/Kyiv',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Toronto',
+  'Australia/Sydney',
+  'UTC',
 ];
+
+/** Message key of a zone label: next-intl keys cannot be looked up through a "/" path. */
+export const timezoneKey = (zone: string): string => zone.replace('/', '_');
 
 export const DEFAULT_STUDENT: StudentJourneyData = {
   skillLevel: 'beginner',
@@ -103,13 +121,13 @@ export const DEFAULT_STUDENT: StudentJourneyData = {
 
 export const DEFAULT_TEACHER: TeacherStudioData = {
   displayName: '',
-  instrument: 'Guitar',
+  instrument: '',
   yearsExperience: '',
   studioName: '',
   tagline: '',
   city: '',
-  timezone: 'Pacific (UTC-7)',
-  teaches: ['Acoustic'],
+  timezone: DEFAULT_TIMEZONE,
+  teaches: ['acoustic'],
   defaultLessonMinutes: 45,
   guitars: [],
 };

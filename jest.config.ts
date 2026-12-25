@@ -28,7 +28,10 @@ const config: Config = {
   // Module name mapping for absolute imports
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
-    // Mock heavy dependencies for performance
+    // Legacy alias: the unit config swaps the Supabase client for a stub. Do not add
+    // new tests that rely on it for code touching data — those run on the real dev
+    // database (`npm run test:rls`, `docs/BACKEND_STANDARDS.md`); stubs are for
+    // external services, the clock and randomness.
     '^@supabase/supabase-js$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     '^@/lib/supabase$': '<rootDir>/lib/testing/__mocks__/supabase.ts',
     // Pure-ESM packages: mock instead of transforming the full transitive dep tree
@@ -39,6 +42,7 @@ const config: Config = {
     // Stylesheet imports (e.g. driver.js/dist/driver.css) are build-time assets
     '\\.css$': '<rootDir>/lib/testing/__mocks__/empty-style.ts',
     '^react-markdown$': '<rootDir>/lib/testing/__mocks__/react-markdown.tsx',
+    '^remark-gfm$': '<rootDir>/lib/testing/__mocks__/remark-gfm.ts',
   },
 
   // Test discovery — `.integration.test.*` and `.e2e.test.*` are excluded via
@@ -49,9 +53,12 @@ const config: Config = {
     '<rootDir>/app/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/components/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/schemas/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/i18n/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/__tests__/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/backfill/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/scripts/database/seeding/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/e2e-remote/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/scripts/test-stack/**/*.test.{js,jsx,ts,tsx}',
   ],
 
   // Performance optimizations
@@ -101,9 +108,16 @@ const config: Config = {
   // Two tiers:
   //  1. `global` — a floor for everything NOT matched by a path key below.
   //     Note Jest REMOVES every path-matched file from the global bucket, so
-  //     these numbers describe the remainder, not the whole repo. Measured at
-  //     53.6 lines / 77.4 branches / 59.2 functions on 2026-07-20; set a little
-  //     under that so ordinary work does not trip the gate.
+  //     these numbers describe the remainder, not the whole repo.
+  //     2026-12-07 (#3038), from `npm run test:ci` (579 suites): repo total
+  //     74.73 statements / 87.71 branches / 79.27 functions / 74.73 lines; the
+  //     remainder this gate checks (total minus the 41 locked files below)
+  //     71.02 statements / 84.75 branches / 77.10 functions / 71.02 lines.
+  //     Rule: per metric min(floor(remainder - 1), target) and never below the
+  //     number that was there; targets branches 70, functions 75, lines 80,
+  //     statements 80. Lines and statements sit at floor(71.02 - 1) = 70, below
+  //     their 80 target; functions and branches are already at theirs.
+  //     Ratchet upward: raise when the measurement allows, never lower.
   //  2. Per-file 100s — the Assignments / Lessons / Songs / Students core
   //     (docs/app-blueprint/91-testing-strategy.md, "Core Coverage Target").
   //     These are locked so the core can never silently regress.
@@ -116,10 +130,16 @@ const config: Config = {
   coverageThreshold: {
     global: {
       branches: 70,
-      functions: 55,
-      lines: 50,
-      statements: 50,
+      functions: 75,
+      lines: 70,
+      statements: 70,
     },
+    // Files whose tests moved to the real dev database keep their lock in
+    // jest.config.rls.ts, measured by the `rls` CI job (app/actions/lesson-edit.ts,
+    // app/actions/assignment-status.ts since 2026-11-25; also
+    // app/actions/billing-purchases.ts and lib/services/billing/*-queries.ts;
+    // lib/services/assignments-list-db.ts since 2026-12-09).
+    //
     // ── app/actions/
     './app/actions/assignment-checklist.ts': {
       branches: 100,
@@ -133,28 +153,13 @@ const config: Config = {
       lines: 100,
       statements: 100,
     },
-    './app/actions/assignment-status.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './app/actions/assignment-templates.ts': {
-      branches: 100,
-      functions: 100,
-      lines: 100,
-      statements: 100,
-    },
-    './app/actions/assignments.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/lesson-edit.helpers.ts': {
       branches: 100,
       functions: 100,
       lines: 100,
       statements: 100,
     },
-    './app/actions/lesson-edit.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/repertoire.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
-    './app/actions/self-rating.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-edit.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-form.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './app/actions/song-requests.ts': {
@@ -208,6 +213,12 @@ const config: Config = {
       statements: 100,
     },
     './lib/services/assignment-template-queries.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/services/assignment-list-query.ts': {
       branches: 100,
       functions: 100,
       lines: 100,
@@ -306,7 +317,6 @@ const config: Config = {
       statements: 100,
     },
     './schemas/LessonSchema.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
-    './schemas/SelfRatingSchema.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './schemas/SongRequestSchema.ts': {
       branches: 100,
       functions: 100,
@@ -335,20 +345,17 @@ const config: Config = {
   testPathIgnorePatterns: [
     '/node_modules/',
     '/.next/',
-    '/database/',
     worktreeIgnorePattern,
     '.integration.test.',
     '.e2e.test.',
     '.rls.test.',
-    '__tests__/auth/credentials.test.ts',
-    'scripts/database/shadow-user-linking.test.ts',
 
     // ─── Quarantined: rotted tests revealed when testMatch was broadened ───
-    // Each of these files exists on disk but has not run for some time and
-    // currently fails (stale mocks, renamed components, drifted assertions,
-    // outdated Supabase query builder shapes). Triage backlog — see
-    // tasks/test-coverage-analysis.md §3 and §P0. Remove an entry only after
-    // the file passes locally.
+    // The quarantine list is empty (verified 2026-12-07: all 579 suites run and
+    // pass). A file added here exists on disk but currently fails (stale mocks,
+    // renamed components, drifted assertions, outdated Supabase query builder
+    // shapes). Triage backlog — see tasks/test-coverage-analysis.md §3 and §P0.
+    // Remove an entry only after the file passes locally.
   ],
 
   // Transform files

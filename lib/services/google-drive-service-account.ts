@@ -1,5 +1,6 @@
 import { google, drive_v3 } from 'googleapis';
 import { withRetry, DEFAULT_RETRY_CONFIG } from '@/lib/ai/retry';
+import { GOOGLE_TRANSPORTER_OPTIONS } from '@/lib/google-http-timeout';
 
 let cachedClient: drive_v3.Drive | null = null;
 
@@ -23,6 +24,7 @@ export function getServiceAccountDriveClient(): drive_v3.Drive {
   const auth = new google.auth.GoogleAuth({
     credentials,
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
+    clientOptions: { transporterOptions: GOOGLE_TRANSPORTER_OPTIONS },
   });
 
   cachedClient = google.drive({ version: 'v3', auth });
@@ -80,10 +82,7 @@ export async function listFilesInFolder(
  * Find a subfolder by name inside a parent folder.
  * Returns the folder ID or null if not found.
  */
-export async function findFolderByName(
-  parentId: string,
-  name: string
-): Promise<string | null> {
+export async function findFolderByName(parentId: string, name: string): Promise<string | null> {
   const drive = getServiceAccountDriveClient();
 
   const res = await withRetry(async () => {

@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formStyles as s } from '@/components/shared/form.styles';
+import { LessonFormSegmented } from './LessonForm.Segmented';
+import { FIELD, LABEL } from './lesson-form.styles';
 
 const LESSON_STATUS_KEYS = [
   { value: 'SCHEDULED', labelKey: 'statusScheduled' },
@@ -11,7 +12,7 @@ const LESSON_STATUS_KEYS = [
   { value: 'CANCELLED', labelKey: 'statusCancelled' },
 ];
 
-/** Edit-mode status select — takes the Repeats slot (recurrence is create-only). */
+/** Edit-mode status switch — takes the Repeats slot (recurrence is create-only). */
 export const LessonFormStatus = ({
   value,
   onChange,
@@ -21,22 +22,19 @@ export const LessonFormStatus = ({
 }) => {
   const t = useTranslations('Lessons');
   return (
-    <div style={{ ...s.field, marginBottom: 0 }}>
-      <label style={s.label} htmlFor="lesson-status">
+    <div className={FIELD}>
+      <span className={LABEL} id="lesson-status-label">
         {t('colStatus')}
-      </label>
-      <select
-        id="lesson-status"
-        style={s.input}
+      </span>
+      <LessonFormSegmented
+        labelledBy="lesson-status-label"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {LESSON_STATUS_KEYS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {t(opt.labelKey)}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={LESSON_STATUS_KEYS.map((opt) => ({
+          value: opt.value,
+          label: t(opt.labelKey),
+        }))}
+      />
     </div>
   );
 };

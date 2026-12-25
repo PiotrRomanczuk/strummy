@@ -44,7 +44,7 @@ const ResourceRow = ({
         style={{
           display: 'block',
           fontFamily: 'var(--mono)',
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--ink-4)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -58,6 +58,7 @@ const ResourceRow = ({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      className="ui-tap"
       style={{
         fontFamily: 'var(--sans)',
         fontSize: 12,

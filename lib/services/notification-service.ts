@@ -8,19 +8,19 @@
  * - Comprehensive logging
  */
 
-'use server';
+import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
-import { getDeliverableEmail } from '@/lib/email/recipient';
+import { getDeliverableEmail, undeliverableReason, withheldReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import {
   logNotificationSent,
   logNotificationFailed,
-  logNotificationQueued,
   logNotificationSkipped,
   logError,
 } from '@/lib/notifications/notification-logger';
+import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';
 import {
   generateInAppContent,
@@ -35,16 +35,19 @@ import { DEFAULT_LOCALE, isAppLocale } from '@/i18n/locales';
 import type {
   NotificationType,
   SendNotificationParams,
-  QueueNotificationParams,
   NotificationResult,
 } from '@/types/notifications';
 import type { Json } from '@/types/database.types';
-import { isStudentEmailEnabled } from './student-email-gate';
+import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
+import {
+  combineWithParentCopy,
+  guardianInAppContent,
+  sendParentCopy,
+} from './notification-guardian';
 
 // ============================================================================
 // STUDENT EMAIL KILL SWITCH — lib/services/student-email-gate.ts
 // ============================================================================
-
 
 // ============================================================================
 // MAIN NOTIFICATION FUNCTIONS
@@ -57,6 +60,15 @@ import { isStudentEmailEnabled } from './student-email-gate';
 export async function sendNotification(
   params: SendNotificationParams
 ): Promise<NotificationResult> {
+  const result = await sendToRecipient(params);
+  // Nobody is notified about somebody who has left, the parent included.
+  if (result.isWithheld) return result;
+  const parentCopy = await sendParentCopy(params, sendToRecipient);
+  return combineWithParentCopy(result, parentCopy);
+}
+
+/** One recipient, one notification: preferences, channel, in-app row, e-mail. */
+async function sendToRecipient(params: SendNotificationParams): Promise<NotificationResult> {
   const { type, recipientUserId, templateData, entityType, entityId, alwaysInApp } = params;
 
   try {
@@ -65,7 +77,9 @@ export async function sendNotification(
     // 1. Get recipient info (include is_student for student email kill switch)
     const { data: recipient, error: recipientError } = await supabase
       .from('profiles')
-      .select('id, email, full_name, is_student, is_shadow, invite_email, locale')
+      .select(
+        'id, email, full_name, is_student, is_shadow, invite_email, is_development, is_active, deleted_at, locale'
+      )
       .eq('id', recipientUserId)
       .single();
 
@@ -79,6 +93,17 @@ export async function sendNotification(
         success: false,
         error: 'Recipient not found',
       };
+    }
+
+    // Asked here and not only by the producers: the account may have been
+    // closed after this notification was queued.
+    const withheld = withheldReason(recipient);
+    if (withheld) {
+      logNotificationSkipped(recipientUserId, type, withheld, {
+        entity_type: entityType,
+        entity_id: entityId,
+      });
+      return { success: true, skipped: true, isWithheld: true };
     }
 
     // profiles.email is nullable — the old hand-written types wrongly declared
@@ -96,6 +121,7 @@ export async function sendNotification(
       return {
         success: false,
         error: 'Recipient has no email address',
+        errorCode: 'no_email_address',
       };
     }
 
@@ -147,8 +173,16 @@ export async function sendNotification(
     // 3. Get delivery channel (email, in-app, or both)
     let deliveryChannel = await getDeliveryChannel(recipientUserId, type);
 
-    // Student email kill switch: force in-app only for students when emails disabled
-    if (recipient.is_student && !isStudentEmailEnabled(type, templateData)) {
+    // Student email kill switch: force in-app only for students when emails
+    // disabled. A parent's copy of a student's notification counts as student
+    // mail — the switch gates the whole student side, not just one address.
+    if (
+      isStudentSideMail(type, {
+        isStudent: recipient.is_student,
+        isGuardianCopy: params.isGuardianCopy,
+      }) &&
+      !isStudentEmailEnabled(type, templateData)
+    ) {
       if (deliveryChannel === 'email' || deliveryChannel === 'both') {
         const originalChannel = deliveryChannel;
         deliveryChannel = 'in_app';
@@ -173,7 +207,9 @@ export async function sendNotification(
 
     // 4. Send via in-app if enabled (or demanded by the caller)
     if (deliveryChannel === 'in_app' || deliveryChannel === 'both' || alwaysInApp) {
-      const inAppContent = generateInAppContent(type, templateData);
+      const inAppContent = params.isGuardianCopy
+        ? guardianInAppContent(type, templateData)
+        : generateInAppContent(type, templateData);
       const inAppNotification = await createInAppNotification({
         type,
         recipientUserId,
@@ -181,6 +217,7 @@ export async function sendNotification(
         entityType,
         entityId: entityId || '',
         priority: getPriorityForType(type),
+        preferActionUrl: params.isGuardianCopy,
       });
       results.inApp = !!inAppNotification;
     }
@@ -274,22 +311,25 @@ export async function sendNotification(
       // 5.4b. Deliverable-email chokepoint (ADR-0002 §3, spec 06 §6.2).
       // Shadow profiles with no invite_email (or placeholder addresses) are
       // skipped — never bounced to shadow_*@placeholder.com.
-      const deliverableEmail = getDeliverableEmail({
+      // Demo/development accounts get no mail either (rule 29).
+      const deliverableProfile = {
         is_shadow: recipient.is_shadow ?? false,
         email: recipient.email,
         invite_email: recipient.invite_email ?? null,
-      });
+        is_development: recipient.is_development,
+        is_active: recipient.is_active,
+        deleted_at: recipient.deleted_at,
+      };
+      const deliverableEmail = getDeliverableEmail(deliverableProfile);
 
       if (!deliverableEmail) {
+        const reason = undeliverableReason(deliverableProfile) ?? 'skipped: no deliverable email';
         await supabase
           .from('notification_log')
-          .update({
-            status: 'skipped',
-            error_message: 'skipped_shadow: no deliverable email (un-invited shadow)',
-          })
+          .update({ status: 'skipped', error_message: reason })
           .eq('id', logEntry.id);
 
-        logNotificationSkipped(recipientUserId, type, 'skipped_shadow: no deliverable email', {
+        logNotificationSkipped(recipientUserId, type, reason, {
           notification_id: logEntry.id,
           entity_type: entityType,
           entity_id: entityId,
@@ -310,6 +350,7 @@ export async function sendNotification(
           to: deliverableEmail,
           subject,
           html: htmlContent,
+          headers: unsubscribeHeaders(recipientUserId, type, locale),
         });
 
         // Update log entry to sent
@@ -377,87 +418,8 @@ export async function sendNotification(
   }
 }
 
-/**
- * Queue a notification for future delivery
- */
-export async function queueNotification(
-  params: QueueNotificationParams
-): Promise<NotificationResult> {
-  const {
-    type,
-    recipientUserId,
-    templateData,
-    entityType,
-    entityId,
-    priority = 5,
-    scheduledFor = new Date(),
-  } = params;
-
-  try {
-    const supabase = createAdminClient();
-
-    const { data: queueEntry, error: queueError } = await supabase
-      .from('notification_queue')
-      .insert({
-        notification_type: type,
-        recipient_profile_id: recipientUserId,
-        template_data: templateData as unknown as Json,
-        scheduled_for: scheduledFor.toISOString(),
-        priority,
-        entity_type: entityType,
-        entity_id: entityId,
-        status: 'pending',
-      })
-      .select('id')
-      .single();
-
-    if (queueError || !queueEntry) {
-      logError(
-        'Failed to queue notification',
-        queueError instanceof Error ? queueError : new Error('Failed to queue notification'),
-        {
-          profile_id: recipientUserId,
-          notification_type: type,
-          entity_type: entityType,
-          entity_id: entityId,
-        }
-      );
-      return {
-        success: false,
-        error: 'Failed to queue notification',
-      };
-    }
-
-    logNotificationQueued(
-      queueEntry.id,
-      recipientUserId,
-      type,
-      scheduledFor.toISOString(),
-      priority,
-      {
-        entity_type: entityType,
-        entity_id: entityId,
-      }
-    );
-
-    return {
-      success: true,
-      logId: queueEntry.id,
-    };
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    logError('queueNotification error', error instanceof Error ? error : new Error(errorMessage), {
-      profile_id: recipientUserId,
-      notification_type: type,
-      entity_type: entityType,
-      entity_id: entityId,
-    });
-    return {
-      success: false,
-      error: errorMessage,
-    };
-  }
-}
+/** Queue a notification for future delivery (moved to its own module 2026-12-07). */
+export { queueNotification } from '@/lib/notifications/queue-notification';
 
 /**
  * Cancel pending queued notifications for a specific entity
@@ -497,6 +459,24 @@ export async function cancelPendingQueueEntries(
       { entity_type: entityType, entity_id: entityId, notification_type: notificationType }
     );
   }
+}
+
+/**
+ * For a caller that writes the in-app row itself: the person's account is open
+ * and they have not switched this type off. Unknown profile → false.
+ */
+export async function acceptsNotification(
+  profileId: string,
+  notificationType: NotificationType
+): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('profiles')
+    .select('is_active, deleted_at')
+    .eq('id', profileId)
+    .maybeSingle();
+  if (error) logError('acceptsNotification: profile lookup failed', new Error(error.message));
+  if (!data || withheldReason(data)) return false;
+  return checkUserPreference(profileId, notificationType);
 }
 
 /**

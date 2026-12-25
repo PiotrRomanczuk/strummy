@@ -8,6 +8,8 @@
  * keeping the client render hydration-safe.
  */
 
+import { lastStudioDays, studioDay } from '@/lib/utils/studio-day';
+
 const DAY_MS = 86_400_000;
 
 export type HealthStatus = 'on_track' | 'watch' | 'at_risk';
@@ -34,10 +36,26 @@ export type StudentHealth = {
   lastPracticedAt: string | null;
 };
 
+/**
+ * A student who has never practiced is not flagged at risk until they have had
+ * this many days since being added — they have not had a chance yet.
+ */
+export const NEW_STUDENT_GRACE_DAYS = 7;
+
 /** Health from the most recent practice (tiers: see practiceTier). */
-export function computeHealth(lastPracticedAt: string | null, now: Date): StudentHealth {
+export function computeHealth(
+  lastPracticedAt: string | null,
+  now: Date,
+  addedAt: string | null = null
+): StudentHealth {
   if (!lastPracticedAt) {
-    return { status: 'at_risk', daysSincePractice: null, lastPracticedAt: null };
+    const addedDays = addedAt ? (now.getTime() - new Date(addedAt).getTime()) / DAY_MS : Infinity;
+    const isNew = addedDays < NEW_STUDENT_GRACE_DAYS;
+    return {
+      status: isNew ? 'on_track' : 'at_risk',
+      daysSincePractice: null,
+      lastPracticedAt: null,
+    };
   }
   const days = Math.floor((now.getTime() - new Date(lastPracticedAt).getTime()) / DAY_MS);
   return {
@@ -58,11 +76,24 @@ export function latestPracticedAt(rows: { lastPracticedAt: string | null }[]): s
   return latest;
 }
 
-/** A single day's practice total. `date` is a UTC `YYYY-MM-DD` key. */
+/**
+ * Latest timestamp among several practice sources (repertoire rows and logged
+ * practice sessions), so a session logged today counts even when no repertoire
+ * row has been touched.
+ */
+export function latestOf(...dates: (string | null | undefined)[]): string | null {
+  let latest: string | null = null;
+  for (const d of dates) {
+    if (d && (!latest || new Date(d) > new Date(latest))) latest = d;
+  }
+  return latest;
+}
+
+/** A single day's practice total. `date` is the studio's day, `YYYY-MM-DD`. */
 export type PracticeDay = { date: string; minutes: number };
 
-const dayKey = (iso: string | Date): string =>
-  (typeof iso === 'string' ? new Date(iso) : iso).toISOString().slice(0, 10);
+/** How far back a streak is counted, on the student's own page and on the teacher's card. */
+export const PRACTICE_HISTORY_DAYS = 120;
 
 /**
  * Zero-filled trailing-`days` buckets (oldest → newest) from raw sessions.
@@ -73,18 +104,13 @@ export function bucketPracticeByDay(
   days: number,
   now: Date
 ): PracticeDay[] {
-  const buckets = new Map<string, number>();
-  const keys: string[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const key = dayKey(new Date(now.getTime() - i * DAY_MS));
-    keys.push(key);
-    buckets.set(key, 0);
-  }
+  const buckets = new Map(lastStudioDays(days, now).map((date) => [date, 0]));
   for (const session of sessions) {
-    const key = dayKey(session.createdAt);
-    if (buckets.has(key)) buckets.set(key, (buckets.get(key) ?? 0) + session.durationMinutes);
+    const date = studioDay(session.createdAt);
+    const minutes = buckets.get(date);
+    if (minutes !== undefined) buckets.set(date, minutes + session.durationMinutes);
   }
-  return keys.map((date) => ({ date, minutes: buckets.get(date) ?? 0 }));
+  return [...buckets].map(([date, minutes]) => ({ date, minutes }));
 }
 
 /** Minutes practiced over the trailing 7 days of a bucketed series. */

@@ -89,6 +89,10 @@ describeIfRls('billing tables RLS', () => {
     // Rows cascade from the fixture's profiles; the parent link must go first
     // so deleting the parent does not trip on the child.
     await fx?.service.from('profiles').update({ parent_id: null }).eq('id', fx.studentA1.id);
+    // Accounts made outside the fixture are not in cleanup(); delete them by id.
+    for (const user of [parent, stranger]) {
+      if (user) await fx?.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 
@@ -102,6 +106,9 @@ describeIfRls('billing tables RLS', () => {
     expect((await client.from('billing_settings').select('teacher_id')).data).toEqual([
       { teacher_id: fx.teacherA.id },
     ]);
+    expect((await client.from('billing_customers').select('profile_id')).data).toEqual([
+      { profile_id: fx.studentA1.id },
+    ]);
   });
 
   it("another teacher reads none of this teacher's billing", async () => {
@@ -110,6 +117,31 @@ describeIfRls('billing tables RLS', () => {
     expect((await client.from('package_purchases').select('id')).data).toEqual([]);
     expect((await client.from('lesson_credit_entries').select('id')).data).toEqual([]);
     expect((await client.from('billing_settings').select('teacher_id')).data).toEqual([]);
+    expect((await client.from('billing_customers').select('profile_id')).data).toEqual([]);
+  });
+
+  it("a teacher reads the billing customer of a student's parent, and of a payer they sold to", async () => {
+    // The parent is linked to A1. The stranger is linked to nobody: only a sale makes them visible.
+    const payers = [parent.id, stranger.id];
+    const seeded = await fx.service
+      .from('billing_customers')
+      .insert(payers.map((id) => ({ profile_id: id, infakt_client_id: `rls-${id}` })));
+    if (seeded.error) throw new Error(`seed billing_customers: ${seeded.error.message}`);
+    const customersOf = async (client: typeof fx.service) =>
+      ((await client.from('billing_customers').select('profile_id')).data ?? [])
+        .map((row) => row.profile_id)
+        .sort();
+    const setPayer = (payer_id: string) =>
+      fx.service.from('package_purchases').update({ payer_id }).eq('id', purchaseId);
+    try {
+      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id, parent.id].sort());
+      await setPayer(stranger.id);
+      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id, ...payers].sort());
+      expect(await customersOf(fx.teacherB.client)).toEqual([]);
+    } finally {
+      await setPayer(fx.studentA1.id);
+      await fx.service.from('billing_customers').delete().in('profile_id', payers);
+    }
   });
 
   it('the student reads their purchase, their ledger and the price list of their teacher', async () => {

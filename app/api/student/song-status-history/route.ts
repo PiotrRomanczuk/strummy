@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { z } from 'zod';
+import { withApiAuth } from '@/lib/auth/withApiAuth';
+import { parseId } from '@/lib/api/validate-id';
 import { logger } from '@/lib/logger';
 
 interface Song {
@@ -29,41 +32,38 @@ interface SongSummary {
   recentChanges: StatusChange[];
 }
 
+const LimitSchema = z.coerce.number().int().min(1).max(200).catch(50);
+
+/**
+ * A student's song status history. A student reads their own; a teacher or an
+ * admin names a student and gets what RLS lets them see (their own students).
+ */
 export async function GET(req: Request) {
+  return withApiAuth(req, async ({ profileId, roles }) => statusHistory(req, profileId, roles));
+}
+
+async function statusHistory(
+  req: Request,
+  profileId: string,
+  roles: { isAdmin: boolean; isTeacher: boolean }
+) {
   try {
-    const supabase = await createClient();
-
-    // Get authenticated user
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
-    const studentId = searchParams.get('studentId');
-    const limit = parseInt(searchParams.get('limit') || '50');
-
-    // Check if user is admin/teacher via profiles table boolean flags
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, is_admin, is_teacher')
-      .eq('user_id', user.id)
-      .single();
-
-    const isAdminOrTeacher = profile?.is_admin || profile?.is_teacher;
-    // song_status_history.student_id is FK'd to profiles.id, so the caller's
-    // own default must be their profile id, not their auth uid.
-    const callerProfileId = profile?.id ?? user.id;
-    const targetStudentId = studentId || callerProfileId;
+    const limit = LimitSchema.parse(searchParams.get('limit') ?? undefined);
+    // song_status_history.student_id is a profile id, never the auth id.
+    const requested = searchParams.get('studentId');
+    const targetStudentId = requested || profileId;
+    if (requested) {
+      const parsed = parseId(requested, 'Student');
+      if (!parsed.ok) return parsed.response;
+    }
 
     // If not admin/teacher, can only see own data
-    if (!isAdminOrTeacher && targetStudentId !== callerProfileId) {
+    if (!roles.isAdmin && !roles.isTeacher && targetStudentId !== profileId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
+
+    const supabase = await createClient();
 
     // Get comprehensive status history with song details
     const { data, error } = await supabase

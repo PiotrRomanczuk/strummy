@@ -22,42 +22,72 @@ export const levelFor = (xp: number): { level: number; toNext: number } => {
 /** Hearts left after `wrong` misses in a session. */
 export const heartsLeft = (wrong: number): number => Math.max(0, HEARTS_PER_SESSION - wrong);
 
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** One day of play: a Warsaw calendar day (`YYYY-MM-DD`) and what was answered on it. */
+export type QuizDay = { day: string; answers: number; correct: number; rounds: number };
+
+/** The Warsaw calendar day of a moment, whatever zone the process runs in. */
+export const warsawDay = (at: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Warsaw',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+
+/**
+ * A calendar day as a whole number, so the day before is always one less. Going
+ * back 24 hours instead skipped or repeated a day when the clocks changed.
+ */
+const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 
 /**
  * Consecutive days with at least one answer, ending today — or yesterday when
  * today has none yet (the streak is still alive until midnight).
  */
-export const quizStreak = (answeredAt: string[], now: Date): number => {
-  const days = new Set(answeredAt.map((iso) => dayKey(new Date(iso))));
-  const cursor = new Date(now);
-  if (!days.has(dayKey(cursor))) cursor.setTime(cursor.getTime() - DAY_MS);
+export const quizStreak = (days: string[], today: string): number => {
+  const played = new Set(days.map(dayNumber));
+  let cursor = dayNumber(today);
+  if (!played.has(cursor)) cursor -= 1;
   let streak = 0;
-  while (days.has(dayKey(cursor))) {
+  while (played.has(cursor)) {
     streak += 1;
-    cursor.setTime(cursor.getTime() - DAY_MS);
+    cursor -= 1;
   }
   return streak;
 };
 
-/** Longest run of consecutive answer days in the history. */
-export const bestStreak = (answeredAt: string[]): number => {
-  const days = [...new Set(answeredAt.map((iso) => dayKey(new Date(iso))))].sort();
+/** Longest run of consecutive days in the whole history. */
+export const bestStreak = (days: string[]): number => {
+  const played = [...new Set(days.map(dayNumber))].sort((a, b) => a - b);
   let best = 0;
   let run = 0;
-  let prev: number | null = null;
-  for (const d of days) {
-    const t = Date.parse(`${d}T12:00:00`);
-    run = prev != null && Math.round((t - prev) / DAY_MS) === 1 ? run + 1 : 1;
+  played.forEach((day, i) => {
+    run = i > 0 && day - played[i - 1] === 1 ? run + 1 : 1;
     best = Math.max(best, run);
-    prev = t;
-  }
+  });
   return best;
 };
 
-/**
- * A quiz session is saved in one insert, so every attempt in it shares one
- * `created_at` — distinct timestamps count sessions.
- */
-export const sessionCount = (answeredAt: string[]): number => new Set(answeredAt).size;
+/** Answers per day in `weekCount` columns, Monday to Sunday; the last column holds today. */
+export const heatmapWeeks = (days: QuizDay[], today: string, weekCount: number): number[][] => {
+  const weekday = (dayNumber(today) + 3) % 7; // 1970-01-01 was a Thursday; Monday is 0
+  const start = dayNumber(today) - weekday - (weekCount - 1) * 7;
+  const weeks = Array.from({ length: weekCount }, () => Array<number>(7).fill(0));
+  for (const { day, answers } of days) {
+    const index = dayNumber(day) - start;
+    if (index >= 0 && index < weekCount * 7) weeks[Math.floor(index / 7)][index % 7] = answers;
+  }
+  return weeks;
+};
+
+/** Totals over the last `count` calendar days, today included. */
+export const totalOfLastDays = (days: QuizDay[], today: string, count: number) => {
+  const total = { answers: 0, correct: 0, rounds: 0 };
+  for (const day of days) {
+    if (dayNumber(day.day) <= dayNumber(today) - count) continue;
+    total.answers += day.answers;
+    total.correct += day.correct;
+    total.rounds += day.rounds;
+  }
+  return total;
+};
