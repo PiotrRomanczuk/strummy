@@ -156,6 +156,19 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
       values: ['child', 'count'],
     },
   ],
+  package_expiring: [
+    {
+      title: 'Package Expiring',
+      pattern: /^"(.*)" is valid until (.+)\. Lessons left: (\d+)$/,
+      values: ['item', 'date', 'count'],
+    },
+    {
+      key: 'package_expiring_child', // gitleaks:allow
+      title: 'Package Expiring',
+      pattern: /^(.+): "(.*)" is valid until (.+)\. Lessons left: (\d+)$/,
+      values: ['child', 'item', 'date', 'count'],
+    },
+  ],
   trial_ending_reminder: {
     title: 'Trial Ending Soon',
     pattern: /^Your trial period ends (.*)$/,

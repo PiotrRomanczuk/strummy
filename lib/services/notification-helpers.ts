@@ -120,6 +120,10 @@ export function getNotificationSubject(
         : `Payment received: ${data.studentName}, ${data.amount}`,
     credits_low: () =>
       locale === 'pl' ? 'Kończą się opłacone lekcje' : 'Your paid lessons are running out',
+    package_expiring: (data) =>
+      locale === 'pl'
+        ? `Karnet ważny do ${data.lastDay}: ${data.itemName}`
+        : `Valid until ${data.lastDay}: ${data.itemName}`,
     teacher_daily_summary: (data) => `Daily Summary - ${data.date}`,
     weekly_progress_digest: () => 'Your Weekly Progress Report',
     calendar_conflict_alert: () => 'Calendar Conflict Detected',
