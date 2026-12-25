@@ -38,6 +38,7 @@ const account = (overrides: Partial<TeacherAccount> = {}): TeacherAccount => ({
   lessonRate: null,
   hasActivity: true,
   priceList: [],
+  transferInstructions: null,
   ...overrides,
 });
 const billing = (overrides: Partial<TeacherAccount> = {}): FamilyBillingData => ({

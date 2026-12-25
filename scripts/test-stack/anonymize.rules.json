@@ -165,7 +165,8 @@
         "payment_term_days",
         "teacher_id",
         "updated_at"
-      ]
+      ],
+      "text": ["transfer_instructions"]
     },
     "chord_quiz_attempts": {
       "keep": [

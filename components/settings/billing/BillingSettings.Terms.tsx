@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, type FormEvent, type ReactNode } from 'react';
+import { useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -8,23 +8,16 @@ import { saveBillingSettings } from '@/app/actions/billing-settings';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import type { BillingSettings } from '@/lib/services/billing/billing-queries';
 import { centsToPlnInput, parsePlnToCents } from '@/lib/services/billing/package-price';
 
+import { BillingSettingsRow } from './BillingSettings.Row';
+import { BillingSettingsTransfer } from './BillingSettings.Transfer';
+
 type Props = { settings: BillingSettings };
 
 type SaveState = 'idle' | 'saved' | 'failed' | 'invalidPrice';
-
-const Row = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
-  <div className="grid gap-1.5 border-b border-border px-5 py-4 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6">
-    <Label htmlFor={id} className="sm:pt-2.5">
-      {label}
-    </Label>
-    <div className="grid content-start gap-2">{children}</div>
-  </div>
-);
 
 const FirstLessonPriceRow = ({
   priceCents,
@@ -35,7 +28,7 @@ const FirstLessonPriceRow = ({
 }) => {
   const t = useTranslations('Billing');
   return (
-    <Row id="billing-first-lesson-price" label={t('firstLessonPriceLabel')}>
+    <BillingSettingsRow id="billing-first-lesson-price" label={t('firstLessonPriceLabel')}>
       <Input
         id="billing-first-lesson-price"
         name="firstLessonPrice"
@@ -51,7 +44,7 @@ const FirstLessonPriceRow = ({
       >
         {t('firstLessonPriceHint')}
       </p>
-    </Row>
+    </BillingSettingsRow>
   );
 };
 
@@ -79,6 +72,7 @@ export const BillingSettingsTerms = ({ settings }: Props) => {
         billingStartOn: String(fields.get('billingStartOn') ?? ''),
         paymentTermDays: String(fields.get('paymentTermDays') ?? ''),
         firstLessonPrice,
+        transferInstructions: String(fields.get('transferInstructions') ?? ''),
       });
       if ('error' in result) {
         setState('failed');
@@ -100,7 +94,7 @@ export const BillingSettingsTerms = ({ settings }: Props) => {
         </CardTitle>
       </CardHeader>
       <form onSubmit={submit}>
-        <Row id="billing-start-on" label={t('startLabel')}>
+        <BillingSettingsRow id="billing-start-on" label={t('startLabel')}>
           <Input
             id="billing-start-on"
             name="billingStartOn"
@@ -115,8 +109,8 @@ export const BillingSettingsTerms = ({ settings }: Props) => {
           >
             {t('startHint')}
           </p>
-        </Row>
-        <Row id="billing-payment-term" label={t('termLabel')}>
+        </BillingSettingsRow>
+        <BillingSettingsRow id="billing-payment-term" label={t('termLabel')}>
           <Input
             id="billing-payment-term"
             type="number"
@@ -128,11 +122,12 @@ export const BillingSettingsTerms = ({ settings }: Props) => {
             defaultValue={settings.paymentTermDays}
             required
           />
-        </Row>
+        </BillingSettingsRow>
         <FirstLessonPriceRow
           priceCents={settings.firstLessonPriceCents}
           isInvalid={state === 'invalidPrice'}
         />
+        <BillingSettingsTransfer instructions={settings.transferInstructions} />
         <div className="flex items-center justify-end gap-3 px-5 py-3.5">
           {state === 'saved' && (
             <span role="status" className="text-[13px] text-success">

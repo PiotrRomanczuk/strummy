@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   actAs,
+  actAsAnonymous,
   createRlsUser,
   describeIfRls,
   seedRow,
@@ -22,6 +23,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
+import { createClient } from '@/lib/supabase/server';
 import { getBillingSettings, getLessonPackages } from '../billing-queries';
 import { getStudentAccount } from '../student-account-queries';
 import { getStudentBilling } from '../student-billing-queries';
@@ -162,6 +164,7 @@ describeIfRls('billing queries on the real database', () => {
         billingStartOn: '2026-01-01',
         paymentTermDays: 14,
         firstLessonPriceCents: null,
+        transferInstructions: null,
       });
     });
 
@@ -338,6 +341,7 @@ describeIfRls('billing queries on the real database', () => {
         billingStartOn: null,
         paymentTermDays: 7,
         firstLessonPriceCents: null,
+        transferInstructions: null,
       });
     });
 
@@ -369,6 +373,62 @@ describeIfRls('billing queries on the real database', () => {
       expect(of(fx.teacherB.id)).toMatchObject({ balance: 2 });
       expect(of(fx.teacherB.id)?.purchases).toHaveLength(1);
       expect(of(fx.teacherB.id)?.priceList.map((p) => p.priceCents)).toEqual([110000]);
+    });
+
+    it('gets the transfer details of a teacher only while that teacher waits for a payment', async () => {
+      const details = async () =>
+        Object.fromEntries(
+          (await getFamilyBilling(fx.studentA1.id)).accounts.map((a) => [
+            a.teacherId,
+            a.transferInstructions,
+          ])
+        );
+      const pendingWithA = () =>
+        fx.service
+          .from('package_purchases')
+          .select('id')
+          .eq('teacher_id', fx.teacherA.id)
+          .eq('student_id', fx.studentA1.id)
+          .eq('status', 'pending');
+      const settings = (transfer_instructions: string | null) =>
+        fx.service
+          .from('billing_settings')
+          .update({ transfer_instructions })
+          .eq('teacher_id', fx.teacherA.id);
+      const ids = ((await pendingWithA()).data ?? []).map((row) => row.id);
+      try {
+        await settings('Konto RLS 11 2222');
+        expect(await details()).toEqual({
+          [fx.teacherA.id]: 'Konto RLS 11 2222',
+          [fx.teacherB.id]: null,
+        });
+        // The rest of the settings row stays the teacher's own.
+        await expect(getBillingSettings(fx.teacherA.id)).resolves.toMatchObject({
+          transferInstructions: null,
+        });
+        await actAs(fx.studentB1);
+        await expect(getFamilyBilling(fx.studentA1.id)).resolves.toEqual({ accounts: [] });
+        await actAs(parent);
+        expect((await details())[fx.teacherA.id]).toBe('Konto RLS 11 2222');
+        // Called directly: only the family gets the text, not even its author, and never a visitor.
+        const direct = async (client: typeof fx.service) =>
+          (await client.rpc('transfer_instructions_for', { p_student_id: fx.studentA1.id })).data;
+        expect(await direct(fx.studentA1.client)).toEqual([
+          { teacher_id: fx.teacherA.id, instructions: 'Konto RLS 11 2222' },
+        ]);
+        expect(await direct(fx.studentB1.client)).toEqual([]);
+        expect(await direct(fx.teacherA.client)).toEqual([]);
+        expect(await direct(fx.teacherB.client)).toEqual([]);
+        actAsAnonymous();
+        expect(await direct(await createClient())).toBeNull();
+        await actAs(fx.studentA1);
+        await fx.service.from('package_purchases').update({ status: 'cancelled' }).in('id', ids);
+        expect((await details())[fx.teacherA.id]).toBeNull();
+      } finally {
+        await actAs(fx.studentA1);
+        await fx.service.from('package_purchases').update({ status: 'pending' }).in('id', ids);
+        await settings(null);
+      }
     });
 
     it("keeps one teacher's name when the other has none", async () => {

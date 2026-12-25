@@ -14,12 +14,17 @@ export const LessonPackageActiveSchema = z.object({
   isActive: z.boolean(),
 });
 
+/** Longest text of the transfer details; the database holds the same limit. */
+export const TRANSFER_INSTRUCTIONS_MAX = 500;
+
 export const BillingSettingsInputSchema = z.object({
   /** ISO date, or empty: lessons do not touch the balance. */
   billingStartOn: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   paymentTermDays: z.coerce.number().int().min(0).max(90),
   /** Price in zł text; empty: not sold on its own. Left out: the saved price stays. */
   firstLessonPrice: z.string().trim().max(12).optional(),
+  /** Shown to families with an unpaid package; empty: none. Left out: the saved text stays. */
+  transferInstructions: z.string().trim().max(TRANSFER_INSTRUCTIONS_MAX).optional(),
 });
 export type BillingSettingsInput = z.input<typeof BillingSettingsInputSchema>;
 

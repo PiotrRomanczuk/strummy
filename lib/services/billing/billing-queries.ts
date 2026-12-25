@@ -17,6 +17,8 @@ export type BillingSettings = {
   paymentTermDays: number;
   /** Price of the separately paid first lesson. Null: not sold on its own. */
   firstLessonPriceCents: number | null;
+  /** Where to send a transfer, as families read it. Null: not written down. */
+  transferInstructions: string | null;
 };
 
 export const DEFAULT_PAYMENT_TERM_DAYS = 7;
@@ -49,7 +51,7 @@ export async function getBillingSettings(teacherProfileId: string): Promise<Bill
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('billing_settings')
-    .select('billing_start_on, payment_term_days, first_lesson_price_cents')
+    .select('billing_start_on, payment_term_days, first_lesson_price_cents, transfer_instructions')
     .eq('teacher_id', teacherProfileId)
     .maybeSingle();
 
@@ -58,5 +60,6 @@ export async function getBillingSettings(teacherProfileId: string): Promise<Bill
     billingStartOn: data?.billing_start_on ?? null,
     paymentTermDays: data?.payment_term_days ?? DEFAULT_PAYMENT_TERM_DAYS,
     firstLessonPriceCents: data?.first_lesson_price_cents ?? null,
+    transferInstructions: data?.transfer_instructions ?? null,
   };
 }
