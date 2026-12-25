@@ -85,24 +85,35 @@ test.describe('F02 student invite', { tag: ['@flow'] }, () => {
     await page.waitForURL(/\/dashboard\/users\/[0-9a-f-]{36}$/, { timeout: 45_000 });
     profileId = page.url().split('/').pop() ?? null;
 
-    // Adding a student with an e-mail invites them at once: GoTrue creates the
-    // invited auth user and the sign-up trigger claims the shadow in place, so
-    // the row is already linked (same id) before the student has a password.
+    // No account yet: the invitation goes out with the first payment, or when
+    // the teacher sends it (F02.2). The address waits on the profile.
     const { data } = await adminClient()
       .from('profiles')
-      .select('is_shadow, invite_email, email, is_student, user_id')
+      .select('is_shadow, invite_email, is_student, user_id')
       .eq('id', profileId!)
       .single();
-    expect(data?.is_student).toBe(true);
-    expect(data?.is_shadow).toBe(false);
-    expect(data?.invite_email).toBeNull();
-    expect(data?.email).toBe(EMAIL);
-    expect(data?.user_id).toBeTruthy();
+    expect(data).toEqual({
+      is_shadow: true,
+      invite_email: EMAIL,
+      is_student: true,
+      user_id: null,
+    });
   });
 
-  test('F02.2 the invite email is sent on create', async () => {
+  test("F02.2 the invite is sent from the student's page", async ({ page, loginAs }) => {
     expect(profileId, 'F02.1 did not create a profile').toBeTruthy();
-    // No second click: adding a student with an e-mail sends the invite.
+    test.setTimeout(60_000);
+    await loginAs('admin');
+    await page.goto(`/dashboard/users/${profileId}`);
+    // A click before React owns the button does nothing: repeat until the field shows.
+    const address = page.getByTestId('invite-shadow-email').filter({ visible: true });
+    await expect(async () => {
+      if (!(await address.isVisible())) {
+        await page.getByTestId('invite-shadow-open').filter({ visible: true }).click();
+      }
+      await expect(address).toHaveValue(EMAIL, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.getByTestId('invite-shadow-send').filter({ visible: true }).click();
     const mail = await waitForEmail(EMAIL, 20_000, createdAt - 2_000);
     // The subject is the stack's GoTrue setting, not app code: a stack built
     // from supabase/config.toml says "Zaproszenie do Strummy", the long-lived

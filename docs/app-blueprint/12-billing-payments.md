@@ -108,6 +108,8 @@ credit themselves.
    teacher issues it by hand (owner decision 2026-12-06: adults first).
    It is due on the day of the lesson at the latest. The `payment_requested` mail carries the
    lesson's date and Warsaw time; a student without an account gets no "open Strummy" button.
+   Paying it invites the student to Strummy, once, however the payment was recorded
+   (`first-lesson-invite.ts`); a child or a student without an address is not invited.
 4. **The invoice is issued when the package is created**, with a due date of
    `payment_term_days`, and inFakt emails it to the payer. Strummy stores the invoice number and
    the payment link.

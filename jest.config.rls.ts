@@ -110,6 +110,8 @@ const config: Config = {
     'lib/services/song-request-review.ts',
     'lib/services/lesson-transcript-draft-access.ts',
     'lib/notifications/billing-notices.ts',
+    'lib/services/billing/first-lesson-invite.ts',
+    'lib/services/teacher-invite-queries.ts',
     'lib/notifications/payment-notices.ts',
     'lib/notifications/lessons-low-notices.ts',
   ],
@@ -346,6 +348,19 @@ const config: Config = {
       functions: 100,
       lines: 100,
       statements: 100,
+    },
+    // The uncovered rest is the log line for a failed read.
+    './lib/services/billing/first-lesson-invite.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/teacher-invite-queries.ts': {
+      branches: 33,
+      functions: 100,
+      lines: 83,
+      statements: 83,
     },
     './lib/services/billing/first-lesson-held.ts': {
       branches: 40,
