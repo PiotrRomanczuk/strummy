@@ -494,7 +494,8 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
   },
   package_expiring: {
     label: 'Package Expiring',
-    description: 'Two weeks and three days before a package with unused lessons expires',
+    description:
+      'Two weeks before a package expires and again three days before, if it has unused lessons',
     defaultEnabled: true,
     category: 'lifecycle',
   },
