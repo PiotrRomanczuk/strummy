@@ -90,6 +90,7 @@ const config: Config = {
     'app/actions/tasks.ts',
     'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/services/billing/billing-start.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
     'lib/services/billing/invoice-payment.ts',
@@ -97,6 +98,7 @@ const config: Config = {
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/services/billing/package-sale.ts',
     'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
@@ -304,6 +306,19 @@ const config: Config = {
       functions: 100,
       lines: 94,
       statements: 94,
+    },
+    // The uncovered rest is the log line of a failed write.
+    './lib/services/billing/billing-start.ts': {
+      branches: 50,
+      functions: 50,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/billing/package-sale.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     './lib/services/billing/family-billing-queries.ts': {
       branches: 69,
