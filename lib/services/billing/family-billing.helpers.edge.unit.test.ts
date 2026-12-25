@@ -1,5 +1,5 @@
-import { openPurchases, summariseAccount } from '../family-billing.helpers';
-import type { StudentPurchase } from '../student-billing.helpers';
+import { openPurchases, summariseAccounts } from './family-billing.helpers';
+import type { StudentPurchase } from './student-billing.helpers';
 
 const purchase = (overrides: Partial<StudentPurchase>): StudentPurchase => ({
   id: 'p',
@@ -87,15 +87,15 @@ describe('openPurchases — edge cases', () => {
   });
 });
 
-describe('summariseAccount — edge cases', () => {
+describe('summariseAccounts — edge cases', () => {
   it('returns null for an account with no activity, even if purchases are present', () => {
     expect(
-      summariseAccount({ balance: 3, purchases: [purchase({})], hasActivity: false })
+      summariseAccounts([{ balance: 3, purchases: [purchase({})], hasActivity: false }])
     ).toBeNull();
   });
 
   it('summarises an active account with no purchases as zero open packages', () => {
-    expect(summariseAccount({ balance: 0, purchases: [], hasActivity: true })).toEqual({
+    expect(summariseAccounts([{ balance: 0, purchases: [], hasActivity: true }])).toEqual({
       balance: 0,
       openCount: 0,
       openAmountCents: 0,
@@ -104,30 +104,36 @@ describe('summariseAccount — edge cases', () => {
   });
 
   it('keeps a negative balance (lessons held but not paid for)', () => {
-    expect(summariseAccount({ balance: -2, purchases: [], hasActivity: true })?.balance).toBe(-2);
+    expect(summariseAccounts([{ balance: -2, purchases: [], hasActivity: true }])?.balance).toBe(
+      -2
+    );
   });
 
   it('counts only pending packages in the open total', () => {
-    const summary = summariseAccount({
-      balance: 1,
-      hasActivity: true,
-      purchases: [
-        purchase({ id: 'a', amountCents: 10000 }),
-        purchase({ id: 'b', amountCents: 25000 }),
-        purchase({ id: 'c', amountCents: 99999, status: 'paid' }),
-        purchase({ id: 'd', amountCents: 88888, status: 'cancelled' }),
-      ],
-    });
+    const summary = summariseAccounts([
+      {
+        balance: 1,
+        hasActivity: true,
+        purchases: [
+          purchase({ id: 'a', amountCents: 10000 }),
+          purchase({ id: 'b', amountCents: 25000 }),
+          purchase({ id: 'c', amountCents: 99999, status: 'paid' }),
+          purchase({ id: 'd', amountCents: 88888, status: 'cancelled' }),
+        ],
+      },
+    ]);
     expect(summary?.openCount).toBe(2);
     expect(summary?.openAmountCents).toBe(35000);
   });
 
   it('handles a zero-amount package', () => {
-    const summary = summariseAccount({
-      balance: 0,
-      hasActivity: true,
-      purchases: [purchase({ amountCents: 0 })],
-    });
+    const summary = summariseAccounts([
+      {
+        balance: 0,
+        hasActivity: true,
+        purchases: [purchase({ amountCents: 0 })],
+      },
+    ]);
     expect(summary).toMatchObject({ openCount: 1, openAmountCents: 0 });
   });
 
@@ -135,30 +141,34 @@ describe('summariseAccount — edge cases', () => {
     const purchases = Array.from({ length: 500 }, (_, i) =>
       purchase({ id: `p${i}`, amountCents: 1999 })
     );
-    expect(summariseAccount({ balance: 0, purchases, hasActivity: true })?.openAmountCents).toBe(
+    expect(summariseAccounts([{ balance: 0, purchases, hasActivity: true }])?.openAmountCents).toBe(
       500 * 1999
     );
   });
 
   it('reports the earliest due date, not the first one in the input', () => {
-    const summary = summariseAccount({
-      balance: 0,
-      hasActivity: true,
-      purchases: [
-        purchase({ dueOn: '2027-01-02' }),
-        purchase({ dueOn: '2026-12-31' }),
-        purchase({ dueOn: null }),
-      ],
-    });
+    const summary = summariseAccounts([
+      {
+        balance: 0,
+        hasActivity: true,
+        purchases: [
+          purchase({ dueOn: '2027-01-02' }),
+          purchase({ dueOn: '2026-12-31' }),
+          purchase({ dueOn: null }),
+        ],
+      },
+    ]);
     expect(summary?.nextDueOn).toBe('2026-12-31');
   });
 
   it('has no next due date when every open package is undated', () => {
-    const summary = summariseAccount({
-      balance: 0,
-      hasActivity: true,
-      purchases: [purchase({ dueOn: null }), purchase({ dueOn: null })],
-    });
+    const summary = summariseAccounts([
+      {
+        balance: 0,
+        hasActivity: true,
+        purchases: [purchase({ dueOn: null }), purchase({ dueOn: null })],
+      },
+    ]);
     expect(summary).toMatchObject({ openCount: 2, nextDueOn: null });
   });
 
@@ -168,7 +178,7 @@ describe('summariseAccount — edge cases', () => {
       purchase({ id: 'a', dueOn: '2026-11-01' }),
     ];
     const copy = purchases.map((p) => ({ ...p }));
-    summariseAccount({ balance: 0, purchases, hasActivity: true });
+    summariseAccounts([{ balance: 0, purchases, hasActivity: true }]);
     expect(purchases).toEqual(copy);
   });
 });

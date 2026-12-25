@@ -60,7 +60,10 @@ All money columns are **integer grosze** (`*_cents`), currency fixed to `PLN`.
 | `billing_customers`     | `profile_id pk, infakt_client_id unique`                                                                                                                                                                                                                                                                                                            | The payer's client record in inFakt                                                                                                  |
 
 **Derived, not stored**: a student's balance = `sum(lesson_credit_entries.delta)`. Storing it
-would let it drift from its own history.
+would let it drift from its own history. The balance belongs to the
+student–teacher pair: a package bought from one teacher never pays for another's lessons. A family
+with several teachers sees one section per teacher; the home card shows the lowest balance.
+_(owner's decision, built 2026-12-25)_
 
 **`invoice_status`**: `pending` (not sent to inFakt yet) · `issuing` (a sync run holds the sale
 while it calls inFakt; with `invoice_error = orphan_document: …` inFakt issued a document Strummy

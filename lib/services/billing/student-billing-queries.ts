@@ -68,7 +68,7 @@ export async function getStudentBilling(
   teacherProfileId: string
 ): Promise<StudentBilling> {
   const [account, packages, settings, buyer] = await Promise.all([
-    getStudentAccount(studentId),
+    getStudentAccount(studentId, teacherProfileId),
     getLessonPackages(teacherProfileId),
     getBillingSettings(teacherProfileId),
     getBuyerState(studentId),

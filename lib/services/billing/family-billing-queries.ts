@@ -1,72 +1,117 @@
 import { createClient } from '@/lib/supabase/server';
 import { createLogger } from '@/lib/logger';
+import { getChildTeacherNames } from '@/lib/services/parent-teacher-names-queries';
 
 import { packagePriceCents } from './package-price';
 import { getStudentAccount, type StudentAccount } from './student-account-queries';
-import { summariseAccount, type BillingSummary } from './family-billing.helpers';
+import { summariseAccounts, type BillingSummary } from './family-billing.helpers';
 
 const log = createLogger('family-billing-queries');
 
 /** A package on the teacher's price list, priced for this student. */
 export type PriceListItem = { id: string; name: string; lessonCount: number; priceCents: number };
 
-export type FamilyBilling = StudentAccount & { priceList: PriceListItem[] };
+/** A student's account with one of their teachers, and what that teacher sells. */
+export type TeacherAccount = StudentAccount & {
+  teacherId: string;
+  teacherName: string | null;
+  priceList: PriceListItem[];
+};
+
+export type FamilyBilling = { accounts: TeacherAccount[] };
 
 /**
- * The student's or parent's view of one student's billing. RLS shows the
- * student (or the parent, through `is_child_of_parent`) only their own rows, and
- * only the active price list of teachers they have lessons with.
+ * The student's or parent's view of one student's billing, one account per
+ * teacher: a balance is never shared between teachers. RLS shows the student
+ * (or the parent, through `is_child_of_parent`) only their own rows, and only
+ * the active price list of teachers they have lessons with.
  */
 export async function getFamilyBilling(studentId: string): Promise<FamilyBilling> {
-  const [account, priceList] = await Promise.all([
-    getStudentAccount(studentId),
-    getPriceListFor(studentId),
+  const { all, current } = await getTeacherIds(studentId);
+  const [accounts, names, priceLists] = await Promise.all([
+    Promise.all(all.map((teacherId) => getStudentAccount(studentId, teacherId))),
+    getTeacherNames(studentId, all),
+    getPriceLists(current),
   ]);
   return {
-    ...account,
-    priceList: priceList.map((pkg) => ({
-      ...pkg,
-      priceCents: packagePriceCents({
-        lessonRate: account.lessonRate,
-        lessonCount: pkg.lessonCount,
-        priceCents: pkg.priceCents,
-      }),
-    })),
+    accounts: all
+      .map((teacherId, i) => ({
+        ...accounts[i],
+        teacherId,
+        teacherName: names.get(teacherId) ?? null,
+        priceList: (priceLists.get(teacherId) ?? []).map((pkg) => ({
+          ...pkg,
+          priceCents: packagePriceCents({ ...pkg, lessonRate: accounts[i].lessonRate }),
+        })),
+      }))
+      .sort((a, b) => (a.teacherName ?? '').localeCompare(b.teacherName ?? '')),
   };
-}
-
-/**
- * Active packages of this student's own teachers. Filtered by teacher, not only
- * by RLS: a parent may read the price lists of every child's teacher, and one
- * child's page should not show another child's teacher.
- */
-async function getPriceListFor(studentId: string): Promise<PriceListItem[]> {
-  const supabase = await createClient();
-  const { data: lessons, error: lessonsError } = await supabase
-    .from('lessons')
-    .select('teacher_id')
-    .eq('student_id', studentId)
-    .is('deleted_at', null);
-  if (lessonsError) log.error('Failed to load the teachers of a student', { error: lessonsError });
-  const teacherIds = [...new Set((lessons ?? []).map((row) => row.teacher_id))];
-  if (teacherIds.length === 0) return [];
-
-  const { data, error } = await supabase
-    .from('lesson_packages')
-    .select('id, name, lesson_count, price_cents')
-    .in('teacher_id', teacherIds)
-    .eq('is_active', true)
-    .order('lesson_count', { ascending: true });
-  if (error) log.error('Failed to load the price list', { error });
-  return (data ?? []).map((pkg) => ({
-    id: pkg.id,
-    name: pkg.name,
-    lessonCount: pkg.lesson_count,
-    priceCents: pkg.price_cents,
-  }));
 }
 
 /** The few numbers a home card needs. Null when billing was never used for this student. */
 export async function getBillingSummary(studentId: string): Promise<BillingSummary | null> {
-  return summariseAccount(await getStudentAccount(studentId));
+  const { all } = await getTeacherIds(studentId);
+  return summariseAccounts(
+    await Promise.all(all.map((teacherId) => getStudentAccount(studentId, teacherId)))
+  );
+}
+
+/**
+ * Teachers this student has lessons with (`current`), and everyone they ever
+ * settled with (`all`): a balance does not vanish with the last lesson.
+ */
+async function getTeacherIds(studentId: string): Promise<{ all: string[]; current: string[] }> {
+  const supabase = await createClient();
+  const [lessons, entries, sales] = await Promise.all([
+    supabase
+      .from('lessons')
+      .select('teacher_id')
+      .eq('student_id', studentId)
+      .is('deleted_at', null),
+    supabase.from('lesson_credit_entries').select('teacher_id').eq('student_id', studentId),
+    supabase.from('package_purchases').select('teacher_id').eq('student_id', studentId),
+  ]);
+  for (const { error } of [lessons, entries, sales]) {
+    if (error) log.error('Failed to load the teachers of a student', { error });
+  }
+  const idsOf = (rows: { teacher_id: string }[] | null) => (rows ?? []).map((r) => r.teacher_id);
+  const current = [...new Set(idsOf(lessons.data))];
+  return { current, all: [...new Set([...current, ...idsOf(entries.data), ...idsOf(sales.data)])] };
+}
+
+/** A student may read their teachers' profiles; a parent gets the names through an RPC. */
+async function getTeacherNames(studentId: string, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length < 2) return new Map(); // One teacher needs no heading.
+  const supabase = await createClient();
+  const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids);
+  const named = (data ?? []).flatMap((p) => (p.full_name ? [[p.id, p.full_name] as const] : []));
+  return named.length === ids.length ? new Map(named) : getChildTeacherNames(studentId);
+}
+
+/**
+ * Active packages of these teachers. Filtered by teacher, not only by RLS: a
+ * parent may read the price lists of every child's teacher, and one child's
+ * page should not show another child's teacher.
+ */
+async function getPriceLists(teacherIds: string[]): Promise<Map<string, PriceListItem[]>> {
+  const lists = new Map<string, PriceListItem[]>();
+  if (teacherIds.length === 0) return lists;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('lesson_packages')
+    .select('id, teacher_id, name, lesson_count, price_cents')
+    .in('teacher_id', teacherIds)
+    .eq('is_active', true)
+    .order('lesson_count', { ascending: true });
+  if (error) log.error('Failed to load the price list', { error });
+  for (const pkg of data ?? []) {
+    const item = {
+      id: pkg.id,
+      name: pkg.name,
+      lessonCount: pkg.lesson_count,
+      priceCents: pkg.price_cents,
+    };
+    lists.set(pkg.teacher_id, [...(lists.get(pkg.teacher_id) ?? []), item]);
+  }
+  return lists;
 }

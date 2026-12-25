@@ -1,6 +1,6 @@
-import { formatBillingDay } from '../billing-dates';
-import { openPurchases, summariseAccount } from '../family-billing.helpers';
-import type { StudentPurchase } from '../student-billing.helpers';
+import { formatBillingDay } from './billing-dates';
+import { openPurchases, summariseAccounts } from './family-billing.helpers';
+import type { StudentPurchase } from './student-billing.helpers';
 
 const purchase = (overrides: Partial<StudentPurchase>): StudentPurchase => ({
   id: 'p',
@@ -32,28 +32,32 @@ describe('openPurchases', () => {
   });
 });
 
-describe('summariseAccount', () => {
+describe('summariseAccounts', () => {
   it('is null when billing was never used — no card for that student', () => {
-    expect(summariseAccount({ balance: 0, purchases: [], hasActivity: false })).toBeNull();
+    expect(summariseAccounts([{ balance: 0, purchases: [], hasActivity: false }])).toBeNull();
   });
 
   it('adds up what is due and picks the nearest due date', () => {
     expect(
-      summariseAccount({
-        balance: -2,
-        hasActivity: true,
-        purchases: [
-          purchase({ amountCents: 48000, dueOn: '2026-11-28' }),
-          purchase({ amountCents: 90000, dueOn: '2026-11-21' }),
-          purchase({ amountCents: 1, status: 'paid' }),
-        ],
-      })
+      summariseAccounts([
+        {
+          balance: -2,
+          hasActivity: true,
+          purchases: [
+            purchase({ amountCents: 48000, dueOn: '2026-11-28' }),
+            purchase({ amountCents: 90000, dueOn: '2026-11-21' }),
+            purchase({ amountCents: 1, status: 'paid' }),
+          ],
+        },
+      ])
     ).toEqual({ balance: -2, openCount: 2, openAmountCents: 138000, nextDueOn: '2026-11-21' });
   });
 
   it('reports nothing due once everything is paid', () => {
     expect(
-      summariseAccount({ balance: 3, hasActivity: true, purchases: [purchase({ status: 'paid' })] })
+      summariseAccounts([
+        { balance: 3, hasActivity: true, purchases: [purchase({ status: 'paid' })] },
+      ])
     ).toEqual({ balance: 3, openCount: 0, openAmountCents: 0, nextDueOn: null });
   });
 });
@@ -62,5 +66,10 @@ describe('formatBillingDay', () => {
   it('keeps the calendar day whatever the time zone', () => {
     expect(formatBillingDay('2026-11-21', 'pl')).toBe('21.11.2026');
     expect(formatBillingDay('2026-01-01', 'en-US')).toBe('1/1/2026');
+  });
+
+  it('takes the lowest balance of several teachers, never the sum', () => {
+    const account = (balance: number) => ({ balance, purchases: [], hasActivity: true });
+    expect(summariseAccounts([account(5), account(-1)])?.balance).toBe(-1);
   });
 });
