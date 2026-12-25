@@ -15,16 +15,19 @@ type AdminClient = ReturnType<typeof createAdminClient>;
  *
  * Today's lessons already confirmed before the sale have no ledger entry yet;
  * the rebuild adds it, as it does when the date is saved in the settings.
+ *
+ * Call it after the sale is stored: a refused sale must not start anything. A
+ * failure here is logged and does not undo the sale; the next sale tries again.
  */
 export async function startBillingIfUnset(
   admin: AdminClient,
   teacherId: string,
   now: Date
-): Promise<{ ok: true } | { error: string }> {
+): Promise<void> {
   const created = await admin
     .from('billing_settings')
     .upsert({ teacher_id: teacherId }, { onConflict: 'teacher_id', ignoreDuplicates: true });
-  if (created.error) return failed(created.error);
+  if (created.error) return logFailure(created.error);
 
   const started = await admin
     .from('billing_settings')
@@ -32,14 +35,13 @@ export async function startBillingIfUnset(
     .eq('teacher_id', teacherId)
     .is('billing_start_on', null)
     .select('teacher_id');
-  if (started.error) return failed(started.error);
-  if (started.data.length === 0) return { ok: true };
+  if (started.error) return logFailure(started.error);
+  if (started.data.length === 0) return;
 
   const rebuilt = await admin.rpc('rebuild_lesson_credit_entries', { p_teacher_id: teacherId });
-  return rebuilt.error ? failed(rebuilt.error) : { ok: true };
+  if (rebuilt.error) logFailure(rebuilt.error);
 }
 
-function failed(error: { message: string }): { error: string } {
+function logFailure(error: { message: string }): void {
   log.error('Failed to start counting lessons', { error });
-  return { error: 'Could not start counting lessons' };
 }
