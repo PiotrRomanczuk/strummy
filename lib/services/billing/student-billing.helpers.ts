@@ -35,6 +35,8 @@ export type StudentPurchase = {
   validDays: number | null;
   /** The last day it can be used, `YYYY-MM-DD`; set when it is paid. */
   expiresOn: string | null;
+  /** Lessons left of this package. Only in the teacher's view, for a refund. */
+  lessonsLeft?: number;
   createdAt: string;
 };
 
@@ -130,15 +132,14 @@ export const balanceState = (balance: number): BalanceState => {
 };
 
 /**
- * What refunding a sale would give back now: the lessons still left on the
- * balance (never more than were sold) and their even share of the price. The
- * same rule as `refund_package_purchase` in the database, which decides.
+ * What refunding a sale would give back now: the lessons left of that package
+ * and their even share of the price. The same rule as `refund_package_purchase`
+ * in the database, which decides.
  */
 export function refundPreview(
-  sale: Pick<StudentPurchase, 'lessonCount' | 'amountCents'>,
-  balance: number
+  sale: Pick<StudentPurchase, 'lessonCount' | 'amountCents' | 'lessonsLeft'>
 ): { lessons: number; cents: number } | null {
-  const lessons = Math.min(sale.lessonCount, balance);
+  const lessons = sale.lessonsLeft ?? 0;
   if (lessons <= 0) return null;
   return { lessons, cents: Math.round((sale.amountCents * lessons) / sale.lessonCount) };
 }

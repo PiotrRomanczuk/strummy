@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 
 import { getBillingSettings, getLessonPackages } from './billing-queries';
 import { invoicingFromEnv } from './invoicing';
+import { withLessonsLeft } from './package-lessons-left';
 import { packagePriceCents } from './package-price';
 import { PAYER_COLUMNS, payerIdOf } from './payer';
 import { getStudentAccount } from './student-account-queries';
@@ -78,7 +79,7 @@ export async function getStudentBilling(
     hasLoadError: account.hasLoadError,
     balance: account.balance,
     isCounting: settings.billingStartOn !== null,
-    purchases: account.purchases,
+    purchases: await withLessonsLeft(studentId, teacherProfileId, account.purchases),
     ledger: account.ledger,
     buyer,
     firstLessonPriceCents: account.purchases.some(

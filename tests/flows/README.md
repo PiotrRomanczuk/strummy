@@ -1,6 +1,6 @@
 ---
 created: 2026-10-11
-updated: 2026-10-12
+updated: 2026-12-25
 ---
 
 # Core flows — the definition of "basic full functionality"
@@ -28,15 +28,15 @@ Rules for a flow spec: it drives the UI as the real roles (`loginAs`), it seeds 
 ## Scope
 
 "Basic" = a teacher runs lessons with a handful of students and both sides see the same
-truth. In scope: F01–F11. Out of scope until there are users: Cal.com intake, Google Calendar
+truth. In scope: F01–F13. Out of scope until there are users: Cal.com intake, Google Calendar
 sync, AI surfaces, parent portal, Spotify/UG import and the admin stats stubs
 (`SHOW_AI_FEATURES` and `SHOW_PRACTICE_FEATURES` stay as they are; the flows just don't
 depend on them).
 
-## The flows and their state on 2026-10-12
+## The flows and their state
 
-Every step of F01–F11 is a real test: **50 steps, 0 fixme, 0 TODO skips.** Full run on `main`
-(`9ff6c10e`, 2026-10-12) against the dev stack with SMTP pointed at Mailpit (below): **50 passed,
+Every step is a real test: **60 steps, 0 fixme, 0 TODO skips** (2026-12-25). Full run on `main` (`9ff6c10e`,
+2026-10-12, F01–F11) against the dev stack with SMTP pointed at Mailpit (below): **50 passed,
 0 skipped, 0 failed**. (Earlier "40" was a miscount; the table always summed to more.) Run it
 while no CI E2E job is using the shared dev stack — its seed and teardown race a local run. In CI the
 `Core flows (Desktop Chrome)` job runs the same suite on every PR.

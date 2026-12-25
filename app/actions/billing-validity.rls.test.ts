@@ -4,6 +4,7 @@
  * change of the last day.
  *
  * @see supabase/migrations/20261225160000_package_validity.sql
+ * @see supabase/migrations/20261225180000_refund_per_package.sql
  */
 import {
   actAs,
@@ -241,6 +242,32 @@ describeIfRls('package validity on the real database', () => {
       expect(await balance()).toBe(8); // Refused also before the daily job has run.
     });
 
+    it('another package that has just expired is not refunded with this one', async () => {
+      const old = await sale(40, 30);
+      const purchaseId = await sale(35, null);
+      await heldLesson(5);
+      await actAs(fx.teacherA);
+      // The daily job has not run yet: seven lessons on the balance, four of them expired.
+      expect(await balance()).toBe(7);
+      await expect(refundPackagePurchase({ purchaseId })).resolves.toEqual({ ok: true });
+      expect((await entries()).find((row) => row.reason === 'refund')?.delta).toBe(-3);
+      await expire();
+      expect(await expired(old)).toBe(-4);
+      expect(await balance()).toBe(0);
+    });
+
+    it('a refund does not move the lessons already held to another package', async () => {
+      const unlimited = await sale(20, null);
+      const limited = await sale(10, 30);
+      await heldLesson(5);
+      await heldLesson(4);
+      await actAs(fx.teacherA);
+      await expect(refundPackagePurchase({ purchaseId: limited })).resolves.toEqual({ ok: true });
+      expect(await balance()).toBe(4);
+      await expect(refundPackagePurchase({ purchaseId: unlimited })).resolves.toEqual({ ok: true });
+      expect(await balance()).toBe(0);
+    });
+
     it('the payment can still be taken back, with the expiry', async () => {
       const purchaseId = await sale(40, 30);
       await expire();
@@ -338,6 +365,7 @@ describeIfRls('package validity on the real database', () => {
       const calls = await Promise.all([
         client.rpc('apply_package_expiry', pair),
         client.rpc('package_expiry_amounts', pair),
+        client.rpc('package_lessons_left', pair),
         client.rpc('apply_due_package_expiries', { p_today: today() }),
         client.rpc('set_package_expiry', {
           p_purchase_id: fx.studentA1.id,
@@ -346,7 +374,7 @@ describeIfRls('package validity on the real database', () => {
           p_today: today(),
         }),
       ]);
-      expect(calls.map((call) => call.error?.code)).toEqual(['42501', '42501', '42501', '42501']);
+      expect(calls.map((call) => call.error?.code)).toEqual(Array(5).fill('42501'));
     }
   });
 });

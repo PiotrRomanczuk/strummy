@@ -7322,6 +7322,14 @@ export type Database = {
           sale_id: string
         }[]
       }
+      package_lessons_left: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          expired: number
+          remaining: number
+          sale_id: string
+        }[]
+      }
       practice_session_totals: {
         Args: { p_student_id: string }
         Returns: {

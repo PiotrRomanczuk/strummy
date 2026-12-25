@@ -43,7 +43,7 @@ export const StudentDetailBilling = ({ studentId, billing }: Props) => {
 
       <StudentBillingBuyer studentId={studentId} buyer={billing.buyer} />
 
-      <StudentBillingPurchases purchases={billing.purchases} balance={billing.balance} />
+      <StudentBillingPurchases purchases={billing.purchases} />
       <StudentBillingLedger ledger={billing.ledger} studentId={studentId} />
     </div>
   );
