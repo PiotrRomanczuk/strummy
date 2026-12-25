@@ -180,6 +180,23 @@ describeIfRls('billing corrections on the real database', () => {
       ).resolves.toEqual({ error: 'Student not found' });
       expect(await balance()).toBe(0);
     });
+
+    it('is refused to an admin who does not teach the student', async () => {
+      try {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: true });
+        await actAs(fx.teacherB);
+        await expect(
+          correctLessonBalance({ studentId: fx.studentA1.id, delta: 5, note: 'nie moje' })
+        ).resolves.toEqual({ error: 'Student not found' });
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: false });
+      }
+      const { count } = await fx.service
+        .from('lesson_credit_entries')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', fx.studentA1.id);
+      expect(count).toBe(0);
+    });
   });
 
   it("another teacher cannot undo or refund this teacher's sale", async () => {
