@@ -2,7 +2,8 @@
  * From a Cal.com booking to a paid first lesson, on the real dev stack: the
  * booking of a new student issues exactly one unpaid first lesson, paying it
  * and holding the lesson leaves the balance at 0, and calling the booking off
- * before the payment withdraws it (OpenProject #2706).
+ * before the payment withdraws it (OpenProject #2706). The invitation that a
+ * paid first lesson sends (#2708) is replaced by a fake: a real one makes an account.
  */
 import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { offerFirstLesson } from '@/lib/services/billing/first-lesson-offer';
@@ -18,6 +19,7 @@ const DAY = 86_400_000;
 
 describeIfRls('first lesson after a Cal.com booking', () => {
   let fx: TwoTeacherFixture;
+  let invites: jest.SpyInstance;
   const previousTeacher = process.env.CALCOM_TEACHER_PROFILE_ID;
   const students = new Set<string>();
   let count = 0;
@@ -60,10 +62,14 @@ describeIfRls('first lesson after a Cal.com booking', () => {
   beforeAll(async () => {
     fx = await seedTwoTeachers();
     process.env.CALCOM_TEACHER_PROFILE_ID = fx.teacherA.id;
+    invites = jest
+      .spyOn(Object.getPrototypeOf(fx.service.auth.admin), 'inviteUserByEmail')
+      .mockResolvedValue({ data: { user: null }, error: null });
   }, 60_000);
   beforeEach(() => setPrice(8000));
 
   afterAll(async () => {
+    invites?.mockRestore();
     if (previousTeacher === undefined) delete process.env.CALCOM_TEACHER_PROFILE_ID;
     else process.env.CALCOM_TEACHER_PROFILE_ID = previousTeacher;
     if (!fx) return;
@@ -112,6 +118,7 @@ describeIfRls('first lesson after a Cal.com booking', () => {
       teacherId: fx.teacherA.id,
     });
     expect(settled).not.toHaveProperty('error');
+    expect(invites.mock.calls.map(([to]) => to)).toEqual([payload.attendees[0].email]);
     const held = await fx.service
       .from('lessons')
       .update({ status: 'COMPLETED', scheduled_at: new Date().toISOString() })
