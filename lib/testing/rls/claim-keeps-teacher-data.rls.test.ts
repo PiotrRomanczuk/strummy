@@ -117,7 +117,7 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
 
   it('the profile id, card, private note, lesson and teacher stay; only the account is new', async () => {
     await actAs(fx.teacherA);
-    const { status, json } = await readResponse<{ id: string; inviteSent: boolean }>(
+    const { status, json } = await readResponse<{ id: string }>(
       await POST(
         apiRequest('/api/users', {
           body: {
@@ -141,8 +141,10 @@ describeIfRls('joining from an invitation keeps what the teacher wrote', () => {
         })
       )
     );
-    expect({ status, inviteSent: json.inviteSent }).toEqual({ status: 201, inviteSent: true });
+    expect(status).toBe(201);
     profileIds.push(json.id);
+    // The invitation waits for the first payment, or for the teacher to send it.
+    expect(send).not.toHaveBeenCalled();
     const lessonId = await seedRow(fx.service, 'lessons', {
       teacher_id: fx.teacherA.id,
       student_id: json.id,
