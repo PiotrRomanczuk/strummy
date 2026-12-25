@@ -1,3 +1,14 @@
+/** Mail to whoever pays for the lessons: family mail also when the payer is a parent, who is no student. */
+const PAYER_TYPES: ReadonlySet<string> = new Set(['payment_requested', 'payment_reminder']);
+
+/** Does the student e-mail switch decide about this mail? A parent's copy is student mail too. */
+export function isStudentSideMail(
+  type: string,
+  recipient: { isStudent: boolean | null; isGuardianCopy?: boolean }
+): boolean {
+  return Boolean(recipient.isStudent || recipient.isGuardianCopy) || PAYER_TYPES.has(type);
+}
+
 /**
  * Student e-mail kill switch (one definition for the notification service and
  * the queue processor).
@@ -13,9 +24,15 @@
  * recap that carries the teacher's summary is e-mailed — otherwise each lesson
  * would send two e-mails.
  */
-export function isStudentEmailEnabled(type: string, templateData?: Record<string, unknown>): boolean {
+export function isStudentEmailEnabled(
+  type: string,
+  templateData?: Record<string, unknown>
+): boolean {
   if (process.env.STUDENT_EMAILS_ENABLED === 'true') return true;
-  const allowed = (process.env.STUDENT_EMAIL_TYPES ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+  const allowed = (process.env.STUDENT_EMAIL_TYPES ?? '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
   if (!allowed.includes(type)) return false;
   return type !== 'lesson_recap' || Boolean(templateData?.summary);
 }

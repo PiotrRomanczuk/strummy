@@ -38,7 +38,7 @@ import type {
   NotificationResult,
 } from '@/types/notifications';
 import type { Json } from '@/types/database.types';
-import { isStudentEmailEnabled } from './student-email-gate';
+import { isStudentEmailEnabled, isStudentSideMail } from './student-email-gate';
 import {
   combineWithParentCopy,
   guardianInAppContent,
@@ -177,7 +177,10 @@ async function sendToRecipient(params: SendNotificationParams): Promise<Notifica
     // disabled. A parent's copy of a student's notification counts as student
     // mail — the switch gates the whole student side, not just one address.
     if (
-      (recipient.is_student || params.isGuardianCopy) &&
+      isStudentSideMail(type, {
+        isStudent: recipient.is_student,
+        isGuardianCopy: params.isGuardianCopy,
+      }) &&
       !isStudentEmailEnabled(type, templateData)
     ) {
       if (deliveryChannel === 'email' || deliveryChannel === 'both') {
