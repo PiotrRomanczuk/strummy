@@ -3,6 +3,7 @@ import {
   buildStudentRows,
   csvAmount,
   incomeFileName,
+  lowestBalances,
   monthIncome,
   paidSales,
   parseMonth,
@@ -23,6 +24,31 @@ const sale = (values: Partial<FinanceSale>): FinanceSale => ({
   createdAt: '2026-11-01T10:00:00Z',
   paymentMethod: 'transfer',
   ...values,
+});
+
+describe('lowestBalances', () => {
+  const entry = (student_id: string, teacher_id: string, delta: number) => ({
+    student_id,
+    teacher_id,
+    delta,
+  });
+
+  it('never lets lessons paid to one teacher cover a debt with another', () => {
+    const balances = lowestBalances([
+      entry('s1', 'a', 5),
+      entry('s1', 'b', -1),
+      entry('s2', 'a', 4),
+      entry('s2', 'a', -1),
+    ]);
+    expect([...balances]).toEqual([
+      ['s1', -1],
+      ['s2', 3],
+    ]);
+  });
+
+  it('has nothing to say without entries', () => {
+    expect(lowestBalances([]).size).toBe(0);
+  });
 });
 
 describe('student state and rows', () => {
