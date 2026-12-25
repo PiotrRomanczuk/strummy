@@ -115,6 +115,7 @@ const config: Config = {
     'lib/services/teacher-invite-queries.ts',
     'lib/notifications/payment-notices.ts',
     'lib/notifications/lessons-low-notices.ts',
+    'lib/notifications/package-expiring-notices.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -358,6 +359,12 @@ const config: Config = {
       statements: 100,
     },
     './lib/notifications/lessons-low-notices.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/package-expiring-notices.ts': {
       branches: 75,
       functions: 100,
       lines: 100,

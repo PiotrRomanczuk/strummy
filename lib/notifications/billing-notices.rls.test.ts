@@ -23,6 +23,8 @@ const NOW = new Date('2035-06-14T06:10:00Z');
 const YESTERDAY = '2035-06-13T15:00:00Z';
 const LONG_AGO = '2035-05-01T10:00:00Z';
 
+const REFUNDED = { status: 'refunded', refunded_at: YESTERDAY, refunded_cents: 48000 };
+
 type Row = Record<string, unknown>;
 
 describeIfRls('billing notices on the real database', () => {
@@ -45,8 +47,8 @@ describeIfRls('billing notices on the real database', () => {
     });
 
   /** Runs the job once and returns what it queued about one sale. */
-  const run = async (purchaseId: string) => {
-    await queueBillingNotices(admin, NOW);
+  const run = async (purchaseId: string, now = NOW) => {
+    await queueBillingNotices(admin, now);
     const { data, error } = await fx.service
       .from('notification_queue')
       .select('notification_type, recipient_profile_id, template_data')
@@ -67,6 +69,24 @@ describeIfRls('billing notices on the real database', () => {
       status: 'COMPLETED',
       scheduled_at,
     });
+
+  const paidPackage = async (lesson_count: number, values: Row = {}) => {
+    const id = await sale({
+      lesson_count,
+      status: 'paid',
+      paid_at: LONG_AGO,
+      payment_method: 'transfer',
+      ...values,
+    });
+    await seedRow(fx.service, 'lesson_credit_entries', {
+      teacher_id: fx.teacherA.id,
+      student_id: fx.studentA1.id,
+      delta: lesson_count,
+      reason: 'purchase',
+      purchase_id: id,
+    });
+    return id;
+  };
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
@@ -196,24 +216,6 @@ describeIfRls('billing notices on the real database', () => {
   });
 
   describe('lessons running out', () => {
-    const paidPackage = async (lesson_count: number, values: Row = {}) => {
-      const id = await sale({
-        lesson_count,
-        status: 'paid',
-        paid_at: LONG_AGO,
-        payment_method: 'transfer',
-        ...values,
-      });
-      await seedRow(fx.service, 'lesson_credit_entries', {
-        teacher_id: fx.teacherA.id,
-        student_id: fx.studentA1.id,
-        delta: lesson_count,
-        reason: 'purchase',
-        purchase_id: id,
-      });
-      return id;
-    };
-
     it('tells the student when one lesson is left, once per package', async () => {
       const id = await paidPackage(2);
       expect(await run(id)).toEqual([]);
@@ -251,6 +253,69 @@ describeIfRls('billing notices on the real database', () => {
       await heldLesson('2035-06-13T17:00:00Z');
       await sale({ created_at: LONG_AGO });
       expect(await run(used)).toEqual([]);
+    });
+  });
+
+  describe('a package near its last day', () => {
+    const paidIn = (expires_on: string, values: Row = {}) =>
+      paidPackage(4, { expires_on, ...values });
+    const on = (day: string) => new Date(`${day}T06:10:00Z`);
+
+    it('is told two weeks before and three days before, once each', async () => {
+      const id = await paidIn('2035-06-28');
+      await heldLesson('2035-06-02T15:00:00Z');
+      expect(await run(id, on('2035-06-13'))).toEqual([]);
+      const [first, ...more] = await run(id, NOW);
+      expect(more).toEqual([]);
+      expect(first).toMatchObject({
+        notification_type: 'package_expiring',
+        recipient_profile_id: fx.studentA1.id,
+        template_data: { itemName: 'RLS karnet 4', lastDay: '28.06.2035', lessonsLeft: 3 },
+      });
+      // The queue keeps one waiting row per sale: the first mail has gone out by then.
+      await fx.service.from('notification_queue').update({ status: 'sent' }).eq('entity_id', id);
+      expect(await run(id, on('2035-06-24'))).toHaveLength(1);
+      expect(await run(id, on('2035-06-25'))).toHaveLength(2);
+      expect(await run(id, on('2035-06-26'))).toHaveLength(2);
+      expect(await run(id, on('2035-06-29'))).toHaveLength(2);
+    });
+
+    it('is told again when the teacher moves the last day', async () => {
+      const id = await paidIn('2035-06-28');
+      await run(id);
+      await fx.service.from('notification_queue').update({ status: 'sent' }).eq('entity_id', id);
+      await updateRow(fx.service, 'package_purchases', id, { expires_on: '2035-07-20' });
+      expect(await run(id)).toHaveLength(1);
+      expect(await run(id, on('2035-07-10'))).toHaveLength(2);
+    });
+
+    it('counts only the lessons of that package, and is quiet when none are left', async () => {
+      const soon = await paidIn('2035-06-28', { lesson_count: 4 });
+      const later = await paidPackage(8);
+      expect(await run(soon)).toMatchObject([{ template_data: { lessonsLeft: 4 } }]);
+      expect(await run(later)).toEqual([]);
+
+      const used = await paidIn('2035-06-27');
+      for (const hour of [10, 11, 12, 13, 14, 15, 16, 17]) {
+        await heldLesson(`2035-06-03T${hour}:00:00Z`);
+      }
+      expect(await run(used)).toEqual([]);
+    });
+
+    it('a short package is told only three days before, an unpaid or returned one never', async () => {
+      const short = await paidIn('2035-06-24', { paid_at: '2035-06-12T10:00:00Z' });
+      expect(await run(short)).toEqual([]);
+      expect(await run(short, on('2035-06-21'))).toHaveLength(1);
+      const returned = await paidIn('2035-06-16', REFUNDED);
+      expect(await run(returned)).toEqual([]);
+    });
+
+    it('a notice that waited is dropped once the package is returned', async () => {
+      const id = await paidIn('2035-06-28');
+      const notice = { notification_type: 'package_expiring', entity_id: id };
+      expect(await outdatedReminderReason(admin, notice)).toBeNull();
+      await updateRow(fx.service, 'package_purchases', id, REFUNDED);
+      expect(await outdatedReminderReason(admin, notice)).toContain('no longer open');
     });
   });
 });

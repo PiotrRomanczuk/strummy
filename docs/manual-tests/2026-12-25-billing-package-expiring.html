@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Powiadomienie o kończącej się ważności karnetu: wysyłanie</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Powiadomienie o kończącej się ważności karnetu: wysyłanie (OpenProject #4187)</h1>
+  <p>2026-12-25 · gałąź <code>feature/billing-package-expiring</code></p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Uczeń i jego rodzic dostają wiadomość 14 dni i 3 dni przed ostatnim dniem ważności karnetu,
+    jeśli zostały w nim lekcje. Wiadomość podaje, ile lekcji z tego karnetu przepadnie. Karnet ważny
+    dwa tygodnie lub krócej daje tylko drugą wiadomość.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>
+        Opłacony karnet ucznia: „Zmień ważność” na datę za 10 dni, potem uruchom kolejkę powiadomień
+        (dzienne zadanie „dispatcher”)
+      </td>
+      <td>Uczeń ma w aplikacji wpis z nazwą karnetu, datą i liczbą lekcji</td>
+    </tr>
+    <tr>
+      <td>Uruchom kolejkę drugi raz</td>
+      <td>Nie ma drugiego wpisu</td>
+    </tr>
+    <tr>
+      <td>Zmień ważność na datę za 2 dni i uruchom kolejkę</td>
+      <td>Jest drugi wpis, z nową datą</td>
+    </tr>
+    <tr>
+      <td>Uczeń z podpiętym rodzicem</td>
+      <td>Rodzic ma ten sam wpis z imieniem dziecka, przycisk otwiera rozliczenia dziecka</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Na bazie deweloperskiej (<code>billing-notices.rls.test.ts</code>): dzień każdej wiadomości, raz
+    na termin, ponownie po zmianie daty, liczba lekcji tylko z tego karnetu, cisza po wykorzystaniu
+    lekcji i po zwrocie, wiadomość znika z kolejki, gdy karnet zwrócono.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>Kroków nie przeklikano w przeglądarce. Wyglądu maila w prawdziwej skrzynce.</p>
+</html>

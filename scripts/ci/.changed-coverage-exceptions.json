@@ -20,6 +20,7 @@
     "lib/invoicing/infakt-types.ts": "Types only: erased at compile time, no line runs",
     "lib/notifications/billing-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/notifications/lessons-low-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
+    "lib/notifications/package-expiring-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/notifications/payment-notices.ts": "Reads billing tables and queues notices on the real database: lib/notifications/billing-notices.rls.test.ts (100% lines on the dev stack, 2026-12-25); locked in jest.config.rls.ts",
     "lib/services/admin-audit-queries.ts": "Covered by lib/services/admin-audit-queries.rls.test.ts (real audit_log + RLS, 100% lines); its pure logic is in admin-audit.helpers.ts with unit tests.",
     "lib/services/admin-platform-queries.ts": "Reads the platform figures under an admin session; tested on the real database in lib/services/admin-platform-queries.rls.test.ts (100% lines, 2026-12-24), locked in jest.config.rls.ts. No Supabase stub for a query module.",
