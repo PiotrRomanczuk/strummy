@@ -7686,6 +7686,10 @@ export type Database = {
         | "student_joined"
         | "theory_question_asked"
         | "theory_question_answered"
+        | "payment_requested"
+        | "payment_reminder"
+        | "payment_received"
+        | "credits_low"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -7989,6 +7993,10 @@ export const Constants = {
         "student_joined",
         "theory_question_asked",
         "theory_question_answered",
+        "payment_requested",
+        "payment_reminder",
+        "payment_received",
+        "credits_low",
       ],
       song_progress_status: [
         "to_learn",
