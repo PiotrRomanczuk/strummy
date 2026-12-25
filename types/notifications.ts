@@ -32,6 +32,11 @@ export type NotificationType =
   // Theory questions (in-app only)
   | 'theory_question_asked'
   | 'theory_question_answered'
+  // Billing: the first two go to the payer, then the teacher, then the student
+  | 'payment_requested'
+  | 'payment_reminder'
+  | 'payment_received'
+  | 'credits_low'
   // Digest notifications
   | 'teacher_daily_summary'
   | 'weekly_progress_digest'
@@ -72,6 +77,10 @@ export const NOTIFICATION_CATEGORIES = {
     'student_joined',
     'theory_question_asked',
     'theory_question_answered',
+    'payment_requested',
+    'payment_reminder',
+    'payment_received',
+    'credits_low',
   ] as const,
   digests: ['teacher_daily_summary', 'weekly_progress_digest'] as const,
   system: ['calendar_conflict_alert', 'webhook_expiration_notice', 'admin_error_alert'] as const,
@@ -457,6 +466,30 @@ export const NOTIFICATION_TYPE_INFO: Record<NotificationType, NotificationTypeIn
     defaultEnabled: true,
     category: 'lifecycle',
   },
+  payment_requested: {
+    label: 'Payment Due',
+    description: 'What to pay, by when and how, after a package is sold',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  payment_reminder: {
+    label: 'Payment Overdue',
+    description: 'One reminder after the payment date has passed',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  payment_received: {
+    label: 'Payment Received',
+    description: 'When a student pays through the link on the invoice',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
+  credits_low: {
+    label: 'Lessons Running Out',
+    description: 'When the paid package has one lesson left or none',
+    defaultEnabled: true,
+    category: 'lifecycle',
+  },
   teacher_daily_summary: {
     label: 'Daily Summary',
     description: 'Daily summary of lessons and student activity',
@@ -503,6 +536,7 @@ export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   teacher_daily_summary: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
+  payment_received: ['teacher', 'admin'],
   calendar_conflict_alert: ['teacher', 'admin'],
   webhook_expiration_notice: ['teacher', 'admin'],
   admin_error_alert: ['admin'],

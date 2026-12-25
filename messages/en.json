@@ -2142,6 +2142,22 @@
         "label": "Theory answer",
         "description": "In the app, when your teacher answers your question under a theory chapter."
       },
+      "payment_requested": {
+        "label": "Payments due",
+        "description": "After a package is sold: how much to pay, by when and how."
+      },
+      "payment_reminder": {
+        "label": "Payment reminders",
+        "description": "One reminder after the payment date has passed."
+      },
+      "payment_received": {
+        "label": "Student payments",
+        "description": "An email when a student pays through the link on the invoice."
+      },
+      "credits_low": {
+        "label": "Lessons running out",
+        "description": "An email when a paid package has one lesson left or none."
+      },
       "teacher_daily_summary": {
         "label": "Daily summary",
         "description": "A daily summary of lessons and student activity."
@@ -3084,6 +3100,28 @@
         "title": "Question Answered",
         "body": "Your question about \"{chapter}\" has an answer"
       },
+      "payment_requested": {
+        "title": "Payment Due",
+        "body": "\"{item}\" for {amount} is due {date}",
+        "bodyNoValue": "\"{item}\" for {amount} is due soon"
+      },
+      "payment_reminder": {
+        "title": "Payment Overdue",
+        "body": "\"{item}\" for {amount} was due {date}",
+        "bodyNoValue": "\"{item}\" for {amount} was due recently"
+      },
+      "payment_received": {
+        "title": "Payment Received",
+        "body": "{student} paid {amount} for \"{item}\""
+      },
+      "credits_low": {
+        "title": "Lessons Running Out",
+        "body": "Paid lessons left: {count}"
+      },
+      "credits_low_child": {
+        "title": "Lessons Running Out",
+        "body": "{child}: paid lessons left: {count}"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -3124,7 +3162,9 @@
         "viewLogs": "View Logs",
         "viewStudent": "View student",
         "answerQuestion": "Answer",
-        "readAnswer": "Read Answer"
+        "readAnswer": "Read Answer",
+        "viewPayment": "View Payment",
+        "viewPayments": "View Payments"
       }
     },
     "activityTitle": "Activity",
@@ -3292,6 +3332,14 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
+    "notifPrefsTypePaymentRequestedLabel": "Payments due",
+    "notifPrefsTypePaymentRequestedDescription": "After a package is sold: how much to pay, by when and how.",
+    "notifPrefsTypePaymentReminderLabel": "Payment reminders",
+    "notifPrefsTypePaymentReminderDescription": "One reminder after the payment date has passed.",
+    "notifPrefsTypePaymentReceivedLabel": "Student payments",
+    "notifPrefsTypePaymentReceivedDescription": "An email when a student pays through the link on the invoice.",
+    "notifPrefsTypeCreditsLowLabel": "Lessons running out",
+    "notifPrefsTypeCreditsLowDescription": "An email when a paid package has one lesson left or none.",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",

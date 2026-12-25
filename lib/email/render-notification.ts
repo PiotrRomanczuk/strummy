@@ -20,6 +20,7 @@ import { generateSongMasteryAchievementHtml } from './templates/song-mastery-ach
 import { generateMilestoneReachedHtml } from './templates/milestone-reached';
 import { generateStudentWelcomeHtml } from './templates/student-welcome';
 import { generateStudentJoinedHtml } from './templates/student-joined';
+import { renderBillingTemplate } from './templates/billing';
 import { generateTrialEndingReminderHtml } from './templates/trial-ending-reminder';
 import { generateTeacherDailySummaryHtml } from './templates/teacher-daily-summary';
 import { generateWeeklyProgressDigestHtml } from './templates/weekly-progress-digest';
@@ -285,6 +286,7 @@ export function renderNotificationHtml(
     renderLessonTemplate(type, templateData, name, locale) ||
     renderStudentTemplate(type, templateData, name, locale) ||
     renderTeacherTemplate(type, templateData, name, locale) ||
+    renderBillingTemplate(type, templateData, name, locale) ||
     renderSystemTemplate(type, templateData, name) ||
     renderGenericNotification(templateData, name);
 

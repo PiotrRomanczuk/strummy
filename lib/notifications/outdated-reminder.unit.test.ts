@@ -7,7 +7,13 @@
 
 import { outdatedReminderReason } from './outdated-reminder';
 
-it.each(['lesson_reminder_24h', 'assignment_due_reminder', 'assignment_overdue_alert'])(
+it.each([
+  'lesson_reminder_24h',
+  'assignment_due_reminder',
+  'assignment_overdue_alert',
+  'payment_requested',
+  'payment_reminder',
+])(
   '%s: throws when the database does not answer, so nothing is sent on a guess',
   async (notification_type) => {
     const error = { message: 'connection reset' };

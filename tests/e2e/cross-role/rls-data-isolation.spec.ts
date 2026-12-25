@@ -173,7 +173,13 @@ test.describe(
       admin = serviceClient();
 
       // A song is needed for student_repertoire (song_id NOT NULL).
-      const { data: song } = await admin.from('songs').select('id').limit(1).maybeSingle();
+      const { data: song } = await admin
+        .from('songs')
+        .select('id')
+        .is('deleted_at', null)
+        .order('created_at')
+        .limit(1)
+        .maybeSingle();
       songId = song?.id ?? null;
       if (!songId) {
         const { data: created } = await admin

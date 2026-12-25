@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Powiadomienia o płatnościach: treści i e-maile</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Powiadomienia o płatnościach: treści i e-maile (OpenProject #100)</h1>
+<p>2026-12-25 · gałąź <code>feature/billing-notification-types</code> · migracja <code>20261225140000_notification_types_billing.sql</code></p>
+<h2>Co się zmienia</h2><p>Cztery nowe rodzaje powiadomień: do zapłaty, minął termin, wpłata, kończą się lekcje. Każde ma e-mail i wpis w aplikacji po polsku i angielsku. Maile o płatnościach podlegają temu samemu wyłącznikowi co maile do uczniów, także gdy płaci rodzic. Nic ich jeszcze nie wysyła: to robi następna zmiana.</p>
+<h2>Kroki do sprawdzenia ręcznie</h2><table><tr><th>Krok</th><th>Oczekiwane</th></tr>
+<tr><td>Wejdź na podgląd e-maila w teście billing.unit.test.ts (payment_requested z linkiem)</td><td>Kwota, termin i przycisk „Zapłać”</td></tr>
+<tr><td>To samo bez linku, z danymi do przelewu</td><td>Dane do przelewu w osobnych wierszach, przycisk „Zobacz płatności”</td></tr>
+<tr><td>Bez linku i bez danych do przelewu</td><td>„Sposób płatności ustal z nauczycielem.”</td></tr>
+</table>
+<h2>Co sprawdziły testy automatyczne</h2><p>Testy jednostkowe: treść i przycisk każdego maila, znaki specjalne w nazwach, tematy w dwóch językach, tłumaczenie wpisów w aplikacji, wyłącznik maili.</p>
+<h2>Czego nie sprawdzono</h2><p>Wygląd maili w prawdziwej skrzynce.</p>
+</html>
