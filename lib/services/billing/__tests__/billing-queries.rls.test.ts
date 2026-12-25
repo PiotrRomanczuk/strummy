@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   actAs,
+  actAsAnonymous,
   createRlsUser,
   describeIfRls,
   seedRow,
@@ -22,6 +23,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
+import { createClient } from '@/lib/supabase/server';
 import { getBillingSettings, getLessonPackages } from '../billing-queries';
 import { getStudentAccount } from '../student-account-queries';
 import { getStudentBilling } from '../student-billing-queries';
@@ -408,6 +410,17 @@ describeIfRls('billing queries on the real database', () => {
         await expect(getFamilyBilling(fx.studentA1.id)).resolves.toEqual({ accounts: [] });
         await actAs(parent);
         expect((await details())[fx.teacherA.id]).toBe('Konto RLS 11 2222');
+        // Called directly: only the family gets the text, not even its author, and never a visitor.
+        const direct = async (client: typeof fx.service) =>
+          (await client.rpc('transfer_instructions_for', { p_student_id: fx.studentA1.id })).data;
+        expect(await direct(fx.studentA1.client)).toEqual([
+          { teacher_id: fx.teacherA.id, instructions: 'Konto RLS 11 2222' },
+        ]);
+        expect(await direct(fx.studentB1.client)).toEqual([]);
+        expect(await direct(fx.teacherA.client)).toEqual([]);
+        expect(await direct(fx.teacherB.client)).toEqual([]);
+        actAsAnonymous();
+        expect(await direct(await createClient())).toBeNull();
         await actAs(fx.studentA1);
         await fx.service.from('package_purchases').update({ status: 'cancelled' }).in('id', ids);
         expect((await details())[fx.teacherA.id]).toBeNull();
