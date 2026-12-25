@@ -50,7 +50,8 @@ async function readTransferDetails(admin: AdminClient, sales: Sale[]) {
 
 /**
  * When the first lesson is, by sale: a new student reads it in the same mail as
- * the price. Nothing when it was already held: the next lesson is not that one.
+ * the price. Nothing when it is over, also when nobody marked it as held yet:
+ * the next lesson is not that one.
  */
 async function readFirstLessons(admin: AdminClient, sales: Sale[], now: Date) {
   const starts = new Map<string, string>();
@@ -60,7 +61,7 @@ async function readFirstLessons(admin: AdminClient, sales: Sale[], now: Date) {
     .from('lessons')
     .select('teacher_id, student_id, scheduled_at, status')
     .in('student_id', [...new Set(first.map((sale) => sale.student_id))])
-    .or(`status.eq.COMPLETED,and(status.eq.SCHEDULED,scheduled_at.gte.${now.toISOString()})`)
+    .neq('status', 'CANCELLED')
     .is('deleted_at', null)
     .order('scheduled_at');
   if (error) throw new Error(`first lessons could not be read: ${error.message}`);
@@ -68,7 +69,8 @@ async function readFirstLessons(admin: AdminClient, sales: Sale[], now: Date) {
     const lesson = data.find(
       (row) => row.teacher_id === sale.teacher_id && row.student_id === sale.student_id
     );
-    if (lesson?.status === 'SCHEDULED') starts.set(sale.id, lesson.scheduled_at);
+    const isAhead = lesson?.status === 'SCHEDULED' && new Date(lesson.scheduled_at) >= now;
+    if (isAhead) starts.set(sale.id, lesson.scheduled_at);
   }
   return starts;
 }

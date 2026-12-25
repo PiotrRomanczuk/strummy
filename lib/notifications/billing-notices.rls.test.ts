@@ -98,6 +98,8 @@ describeIfRls('billing notices on the real database', () => {
       locale: 'pl',
     });
     await updateRow(fx.service, 'profiles', fx.studentA1.id, { locale: 'pl' });
+    // The fixture's lesson is today's; these tests live in 2035, where it would be the first one.
+    await updateRow(fx.service, 'lessons', fx.lessonA.id, { status: 'CANCELLED' });
     // Keyed by the teacher: there is no `id` for seedRow to return.
     const settings = await fx.service.from('billing_settings').insert({
       teacher_id: fx.teacherA.id,
@@ -137,14 +139,20 @@ describeIfRls('billing notices on the real database', () => {
     expect(pack.template_data).not.toHaveProperty('lessonAt');
   });
 
-  it('gives no time when the first lesson was already held: the next one is another lesson', async () => {
-    await heldLesson();
-    await seedRow(fx.service, 'lessons', {
-      teacher_id: fx.teacherA.id,
-      student_id: fx.studentA1.id,
-      title: 'RLS billing notice',
-      scheduled_at: '2035-06-20T14:00:00Z',
-    });
+  it.each([
+    ['held', 'COMPLETED'],
+    ['over and not marked yet', 'SCHEDULED'],
+  ])('gives no time when the first lesson is %s: the next one is another', async (_, status) => {
+    const lesson = (scheduled_at: string, values = {}) =>
+      seedRow(fx.service, 'lessons', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: 'RLS billing notice',
+        scheduled_at,
+        ...values,
+      });
+    await lesson(YESTERDAY, { status });
+    await lesson('2035-06-20T14:00:00Z');
     const [first] = await run(await sale({ kind: 'first_lesson', lesson_count: 1 }));
     expect(first.notification_type).toBe('payment_requested');
     expect(first.template_data).not.toHaveProperty('lessonAt');
