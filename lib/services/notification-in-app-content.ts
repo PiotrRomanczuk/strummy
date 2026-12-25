@@ -44,6 +44,19 @@ export function entityDetailUrl(
 }
 
 /**
+ * When the lesson is, in full. Never "tomorrow": the notice is also read on the day
+ * itself, and after a missed run it is written on that day.
+ */
+export function lessonMoment(
+  d: Record<string, unknown>,
+  whenUnknown = 'your scheduled time'
+): string {
+  return d.lessonDate && d.lessonTime
+    ? `on ${d.lessonDate} at ${d.lessonTime}`
+    : `at ${d.lessonTime || whenUnknown}`;
+}
+
+/**
  * Generate in-app notification content from template data
  */
 export function generateInAppContent(
@@ -53,8 +66,8 @@ export function generateInAppContent(
   const contentMap: Record<NotificationType, (d: Record<string, unknown>) => InAppContent> = {
     // Lesson notifications
     lesson_reminder_24h: (d) => ({
-      title: 'Lesson Tomorrow',
-      body: `You have a lesson at ${d.lessonTime || 'your scheduled time'}`,
+      title: 'Upcoming Lesson',
+      body: `You have a lesson ${lessonMoment(d)}`,
       icon: '📅',
       variant: 'info' as const,
       actionUrl: '/dashboard/lessons',
@@ -170,6 +183,27 @@ export function generateInAppContent(
       actionLabel: 'View Student',
     }),
 
+    // Theory questions. The link goes to the place where the thread is shown.
+    theory_question_asked: (d) => ({
+      title: 'New Question',
+      body: `${d.studentName || 'A student'} asked about "${d.lessonTitle || 'a chapter'}"`,
+      icon: '❓',
+      variant: 'info' as const,
+      actionUrl: d.courseId ? `/dashboard/theory/${d.courseId}#questions` : '/dashboard/theory',
+      actionLabel: 'Answer',
+    }),
+    theory_question_answered: (d) => ({
+      title: 'Question Answered',
+      body: `Your question about "${d.lessonTitle || 'a chapter'}" has an answer`,
+      icon: '💬',
+      variant: 'success' as const,
+      actionUrl:
+        d.courseId && d.lessonId
+          ? `/dashboard/theory/${d.courseId}/${d.lessonId}#questions`
+          : '/dashboard/theory',
+      actionLabel: 'Read Answer',
+    }),
+
     // Digest notifications
     teacher_daily_summary: (d) => ({
       title: 'Daily Summary',
@@ -247,6 +281,8 @@ export function getPriorityForType(type: NotificationType): number {
     lesson_rescheduled: 7,
     student_welcome: 7,
     student_joined: 6,
+    theory_question_asked: 6,
+    theory_question_answered: 6,
     webhook_expiration_notice: 7,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,

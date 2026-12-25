@@ -9,7 +9,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-fraunces), 'Iowan Old Style', Georgia, serif;
   --font-music: 'SF Mono', 'SFMono-Regular', ui-monospace, 'Menlo', 'Monaco', 'Consolas', monospace;
@@ -162,7 +162,8 @@
      surface consistent with the rest of the palette. */
   --accent: hsl(42 40% 91%);
   --accent-foreground: hsl(0 0% 15%);
-  --destructive: hsl(0 84% 60%);
+  /* The design token --danger (#b84a3a): white text on it is 5.1:1. */
+  --destructive: #b84a3a;
   --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(40 10% 88%);
   --input: hsl(40 10% 88%);
@@ -215,8 +216,10 @@
   /* UIX-2 — see the light-theme note above. */
   --accent: #33302a;
   --accent-foreground: #e5e2e1;
-  --destructive: #ffb4ab;
-  --destructive-foreground: hsl(0 0% 100%);
+  /* The design token --danger in the dark theme (#e8806e); text on it is the
+     dark #3b201c (5.5:1), as the destructive Button already does. */
+  --destructive: #e8806e;
+  --destructive-foreground: #3b201c;
   --border: #504534;
   --input: #0e0e0e;
   --ring: #ffd183;
@@ -437,6 +440,62 @@
 
   .landing-float {
     animation: landing-float 6s ease-in-out infinite;
+  }
+
+  /* Entrances that run from the first paint: only a start state, so the element's own style is the end.
+     Text that is the page's largest paint starts above opacity 0 (--landing-enter-from), or the
+     browser counts it as painted only when its animation ends. */
+  @keyframes landing-enter {
+    from {
+      opacity: var(--landing-enter-from, 0);
+      translate: 0 var(--landing-enter-y, 24px);
+    }
+  }
+
+  @keyframes landing-underline {
+    from {
+      background-size: 0% 2px;
+    }
+  }
+
+  @keyframes landing-pop {
+    from {
+      opacity: 0;
+      scale: 0;
+    }
+  }
+
+  @keyframes landing-string {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(-1.5px);
+    }
+    75% {
+      transform: translateY(1.5px);
+    }
+  }
+
+  /* The founder portrait eases back from a slight zoom; at rest it is unscaled. */
+  @keyframes landing-settle {
+    from {
+      scale: 1.1;
+    }
+    to {
+      scale: 1;
+    }
+  }
+
+  @keyframes landing-dot {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 
   @keyframes landing-float {

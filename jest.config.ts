@@ -42,6 +42,7 @@ const config: Config = {
     // Stylesheet imports (e.g. driver.js/dist/driver.css) are build-time assets
     '\\.css$': '<rootDir>/lib/testing/__mocks__/empty-style.ts',
     '^react-markdown$': '<rootDir>/lib/testing/__mocks__/react-markdown.tsx',
+    '^remark-gfm$': '<rootDir>/lib/testing/__mocks__/remark-gfm.ts',
   },
 
   // Test discovery — `.integration.test.*` and `.e2e.test.*` are excluded via
@@ -52,8 +53,10 @@ const config: Config = {
     '<rootDir>/app/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/components/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/schemas/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/i18n/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/__tests__/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/backfill/**/*.test.{js,jsx,ts,tsx}',
+    '<rootDir>/scripts/database/seeding/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/e2e-remote/**/*.test.{js,jsx,ts,tsx}',
     '<rootDir>/scripts/test-stack/**/*.test.{js,jsx,ts,tsx}',
   ],
@@ -342,13 +345,10 @@ const config: Config = {
   testPathIgnorePatterns: [
     '/node_modules/',
     '/.next/',
-    '/database/',
     worktreeIgnorePattern,
     '.integration.test.',
     '.e2e.test.',
     '.rls.test.',
-    '__tests__/auth/credentials.test.ts',
-    'scripts/database/shadow-user-linking.test.ts',
 
     // ─── Quarantined: rotted tests revealed when testMatch was broadened ───
     // The quarantine list is empty (verified 2026-12-07: all 579 suites run and

@@ -40,20 +40,6 @@ const KNOWN_FINDINGS: readonly KnownFinding[] = [
     reason: TRACKED,
   },
   {
-    tablename: 'profiles',
-    cmd: 'SELECT',
-    bare_policy: 'profiles_select_staff',
-    scoped_sibling: 'profiles_select_own_teacher',
-    reason: TRACKED,
-  },
-  {
-    tablename: 'profiles',
-    cmd: 'SELECT',
-    bare_policy: 'profiles_select_staff',
-    scoped_sibling: 'profiles_select_parent',
-    reason: TRACKED,
-  },
-  {
     tablename: 'song_videos',
     cmd: 'SELECT',
     bare_policy: 'song_videos_select_staff',

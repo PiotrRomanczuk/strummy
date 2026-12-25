@@ -27,3 +27,14 @@ export async function updateRow(
   const { error } = await service.from(table).update(values).eq('id', id);
   if (error) throw new Error(`update ${table} ${id} failed: ${error.message}`);
 }
+
+/**
+ * The unclaimed profile an invite needs: the auth server creates an account
+ * only for an address a profile waits for (migration 20261222210000). Call it
+ * before `inviteUserByEmail` or a link for a new address (`signUp` is refused
+ * for everybody); `auth.admin.createUser` does not need it. The account claims the row, so
+ * deleting the auth user removes it. Returns the profile id.
+ */
+export function seedExpectedInvitee(service: SupabaseClient, email: string): Promise<string> {
+  return seedRow(service, 'profiles', { invite_email: email, is_shadow: true });
+}

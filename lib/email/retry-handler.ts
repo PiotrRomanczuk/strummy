@@ -263,6 +263,18 @@ export async function moveToDeadLetter(
 }
 
 /**
+ * The rows whose pause is over, one condition per attempt already made. Asked in
+ * the query: picking the oldest rows first and then looking which are due let
+ * mails waiting out a 24-hour pause hide the ones that could go.
+ */
+function dueForRetry(now: number): string {
+  return BACKOFF_SCHEDULE_MINUTES.map((minutes, attempts) => {
+    const lastAttempt = new Date(now - minutes * 60_000).toISOString();
+    return `and(retry_count.eq.${attempts},updated_at.lte."${lastAttempt}")`;
+  }).join(',');
+}
+
+/**
  * Get failed notifications ready for retry
  *
  * @param limit - Maximum number of notifications to retrieve
@@ -278,7 +290,7 @@ export async function getRetryableNotifications(limit: number = 50): Promise<Not
         'id, notification_type, recipient_profile_id, recipient_email, status, subject, template_data, sent_at, error_message, retry_count, max_retries, entity_type, entity_id, created_at, updated_at'
       )
       .eq('status', 'failed')
-      .lt('retry_count', MAX_RETRY_ATTEMPTS)
+      .or(dueForRetry(Date.now()))
       .order('created_at', { ascending: true })
       .limit(limit);
 

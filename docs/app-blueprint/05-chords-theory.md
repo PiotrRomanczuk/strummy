@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-22
+updated: 2026-12-24
 domain: Chords, Theory & Fretboard
 tables:
   [
@@ -9,6 +9,8 @@ tables:
     theoretical_courses,
     theoretical_lessons,
     theoretical_course_access,
+    theoretical_lesson_progress,
+    theoretical_lesson_questions,
   ]
 maturity: mixed
 ---
@@ -34,13 +36,15 @@ Three self-service learning tools orbiting the core loop, all currently hidden f
 DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`. `chord_srs` added by migration
 `20260619200001_chord_srs.sql`.
 
-| Table                       | Role                                                                                                                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chord_quiz_attempts`       | Append-only answer log: `student_id`, `chord_id` (text key into the static `CHORD_SHAPES` library — **not** a DB FK), `selected_answer`, `is_correct`, optional `response_time_ms`.     |
-| `chord_srs`                 | One row per (student, chord): SM-2 state — `repetitions`, `interval_days` (real), `ease_factor` (default 2.5), `next_review_at`, `last_reviewed_at`. "Due" ≡ `next_review_at <= now()`. |
-| `theoretical_courses`       | Course shell: title/description/cover, `level`, `created_by`, `is_published` + `published_at`, `sort_order`, soft delete `deleted_at`.                                                  |
-| `theoretical_lessons`       | Ordered content pages per course: `content` text (markdown-ish), `excerpt`, own `is_published`, `sort_order`, soft delete.                                                              |
-| `theoretical_course_access` | Explicit grant: (course_id, user_id, granted_by, granted_at). A student sees a course only if **published AND granted**.                                                                |
+| Table                          | Role                                                                                                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chord_quiz_attempts`          | Append-only answer log: `student_id`, `chord_id` (text key into the static `CHORD_SHAPES` library — **not** a DB FK), `selected_answer`, `is_correct`, optional `response_time_ms`.               |
+| `chord_srs`                    | One row per (student, chord): SM-2 state — `repetitions`, `interval_days` (real), `ease_factor` (default 2.5), `next_review_at`, `last_reviewed_at`. "Due" ≡ `next_review_at <= now()`.           |
+| `theoretical_courses`          | Course shell: title/description/cover, `level`, `created_by`, `is_published` + `published_at`, `sort_order`, soft delete `deleted_at`.                                                            |
+| `theoretical_lessons`          | Ordered content pages per course: `content` text (markdown-ish), `excerpt`, own `is_published`, `sort_order`, soft delete.                                                                        |
+| `theoretical_course_access`    | Explicit grant: (course_id, user_id, granted_by, granted_at). A student sees a course only if **published AND granted**.                                                                          |
+| `theoretical_lesson_progress`  | One row per (lesson, student) once the chapter is open: `opened_at`, `opened_by` (the teacher, when opened ahead of the order), `completed_at`. Written only by the `theory_*` functions.         |
+| `theoretical_lesson_questions` | One row per question a student asked under a chapter, with the course author's answer (`answer`, `answered_by`, `answered_at`). Written only by `theory_ask_question` / `theory_answer_question`. |
 
 ## Behavior & rules
 
@@ -51,6 +55,13 @@ DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`. `chord_srs` added by migra
 whole session in one round-trip: `submitChordQuizSession` (`app/actions/chord-quiz.ts`) validates
 via `ChordQuizSessionSchema`, inserts the attempt batch (student_id always from the session,
 never the payload), and calls `updateChordSRSBatch`.
+
+### Streak, daily goal and history
+
+Days of play are counted in the database: `chord_quiz_days(student)` returns one row per Warsaw
+calendar day (answers, right answers, rounds), with the caller's rights. The quiz home and the
+history build the streak, today's numbers and the heatmap from it. Never count days from the
+answers themselves: the API returns at most 1000 rows, and a 60-day streak read as 34.
 
 ### SM-2 scheduling (`lib/music-theory/srs.ts`)
 
@@ -73,6 +84,77 @@ nudge anywhere outside the quiz page itself (CHT-1).
 Authoring components live in `components/theory/` (course form, lesson form, access manager,
 chapter reader).
 
+**Music blocks in a chapter.** A chapter is Markdown; a fenced code block with one of these names
+is drawn by the reader instead of shown as text (`components/theory/reader/blocks/`). A block that
+does not parse stays a code block, so a typo is visible.
+
+| Block   | Body                                                                 | Draws                                                     |
+| ------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `bars`  | optional `keys: A, E, G`, then one degree per bar (`I I IV V`, `\|`) | a grid of bars; with keys, a switch that names the chords |
+| `chord` | one `Name shape` per line (`Am x02210`, `C 8-10-10-9-8-8`), up to 4  | chord diagrams side by side                               |
+| `strum` | optional metre (`4/4`), then `D`, `U` or `-` per slot                | arrows with the count; `-` is a move without a hit        |
+| `check` | question, a `---` line, answer                                       | a question whose answer shows on request                  |
+
+Keys and chord roots are written with English note names (`B`, `Bb`); the reader shows them in the
+user's naming (`H`, `B` in Polish).
+
+**Courses kept in the repo.** Course text is a directory of chapter files (`NN-name.md`: `title` and
+`excerpt` in the frontmatter, Markdown below) under `scripts/backfill/`; a course script lists the
+course's title, description and level and calls `theory-course-import.ts`, which writes them to
+`theoretical_courses` and `theoretical_lessons`. New rows are drafts unless `--publish` is given; a
+re-run updates chapters by title and never deletes. Scripts: `2026-12-theory-scales-course.ts` (one
+course), `2026-12-theory-lesson-courses.ts` (five: warm-up and technique, chords and rhythm,
+scales and arpeggios, blues, rock licks) and `2026-12-theory-notebook-course.ts` (the course first
+written in the app and already published: importing it updates its eight chapters in place). Run
+with `--dry-run` first.
+
+**Interactivity review.** Every chapter is checked for what the student can play, hear or click
+instead of only read, and ships with at least one interactive block (`fretboard`, `bars`, `chord`,
+`strum` or `check`). A plain-text tab does not count. Enforced for the courses kept in the repo by
+`scripts/backfill/theory-lesson-courses.test.ts` (`interactiveBlocks` in
+`theory-course-core.ts`); a chapter written in the app is not checked.
+
+### Chapter progress
+
+Chapters of a course open in order for a student (`20261221120000_theory_lesson_progress.sql`).
+`theoretical_lesson_progress` holds one row per student and opened chapter; the database
+remembers which chapters are open and which are finished, not "the number the student is on",
+so the author can add or reorder chapters of a course in progress and nothing closes.
+
+A published chapter is open when it has a row, when a later chapter of the course has one (a
+chapter added or moved before the student's position is open and shown as "new"), or when it is
+the first published chapter. Finishing a chapter (`theory_complete_lesson`) opens the first
+closed one once no opened chapter is left unfinished; "finished" can be taken back
+(`theory_uncomplete_lesson`) and the chapter stays open. The course author or an admin opens the
+next chapter for one student ahead of the order (`theory_unlock_next_lesson`). Students who had
+a course before the table existed keep every published chapter (one-time backfill).
+
+The student's course page and reader take the chapter list from `theory_course_outline`
+(locked chapters by title only); the reader ends with "finish and go on"
+(`app/dashboard/theory/progress-actions.ts`, `components/theory/reader/ChapterReader.Finish.tsx`).
+The "Student access" card shows each student's finished and open chapters with "Unlock next"
+(`components/theory/theory-progress.helpers.ts`).
+
+### Chapter questions
+
+A student asks the course author about a chapter, under the chapter
+(`20261221140100_theory_lesson_questions.sql`). `theoretical_lesson_questions` holds one row per
+question with at most one answer. The student asks through `theory_ask_question` — only under a
+chapter of a granted course that is open for them, and with at most five of their questions
+under one chapter waiting for an answer (parallel requests queue on an advisory lock,
+`20261223090000_theory_ask_question_lock.sql`). The course author or an admin answers, or corrects the
+answer, through `theory_answer_question`.
+
+The student's thread and field are the card under the chapter
+(`components/theory/questions/ChapterQuestions.tsx`); the author's list of every question of a
+course, with a "without an answer" filter and the answer in place, is on the course page
+(`CourseQuestions.tsx`), shown to the author and admins only. Actions: `app/dashboard/theory/question-actions.ts`.
+
+Both sides are told in the app only, never by e-mail (owner decision 2026-12-21): the author
+when a student asks (`theory_question_asked`), the student for the first answer
+(`theory_question_answered`). The notice honours the recipient's preference for its type
+(`lib/services/theory-question-notify.ts`).
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all
@@ -81,7 +163,12 @@ chapter reader).
 - `theoretical_courses`: staff see all non-deleted (`tc_select_admin`/`tc_select_teacher`);
   students only `is_published AND deleted_at IS NULL AND` an access-grant row exists
   (`tc_select_student`). Insert staff-only; update/delete creator-or-admin. Lessons and access
-  rows follow the same pattern (`tl_*`, `tca_*` — students read own grants).
+  rows follow the same pattern (`tl_*`, `tca_*` — students read own grants). A student reads a
+  lesson only when it is also open for them (`theory_lesson_is_open`).
+- `theoretical_lesson_progress`: read by its student, the course author and admins
+  (`tlp_select`); no write policy — every write goes through the `theory_*` definer functions.
+- `theoretical_lesson_questions`: read by the student who asked, the course author and admins
+  (`tlq_select`); no write policy — asked and answered through the two definer functions.
 
 ### Fretboard
 

@@ -4,19 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useSearchParams } from 'next/navigation';
 
-import {
-  getActiveCAGEDShapes,
-  getChordNotes,
-  getScaleNotes,
-  type CagedPosition,
-  type NoteName,
-} from '@/lib/music-theory';
+import { getChordNotes, getScaleNotes, type NoteName } from '@/lib/music-theory';
 
-import { LAST_FRET, type FretboardStyle } from './fretboard.constants';
+import type { FretboardStyle } from './fretboard.constants';
 import {
   annotateBoard,
   parseStateFromSearch,
   stateToSearch,
+  DEFAULT_STATE,
   FRETBOARD_PATHS,
   type AnnotatedCell,
   type BoardCell,
@@ -25,16 +20,10 @@ import {
   type FretState,
 } from './fretboard.helpers';
 import { keepLangParam } from './fretboard-url.helpers';
+import { parseViewFromSearch, withView, type FretView } from './fretboard-view.helpers';
 import { useFretboardPlayback, type FretboardPlayback } from './useFretboardPlayback';
-
-const DEFAULT_STATE: FretState = {
-  key: 'A',
-  mode: 'scale',
-  scaleKey: 'pentatonic_minor',
-  chordKey: 'minor',
-  caged: 'none',
-  style: 'engraved',
-};
+import { useFretboardNames, type FretboardNames } from './useFretboardNames';
+import { useFretboardPositions, type BoardPosition } from './useFretboardPositions';
 
 export interface SelectedCell extends BoardCell {
   note: NoteName;
@@ -62,38 +51,48 @@ const LINKS: Record<FretboardVariant, FretboardLinks> = {
   public: { base: FRETBOARD_PATHS.public, quiz: '/sign-in?demo=true' },
 };
 
-export interface FretboardExplorerApi extends FretState {
+export interface FretboardExplorerApi extends FretState, FretboardNames {
   setKey: (note: NoteName) => void;
   setMode: (mode: FretMode) => void;
   setScaleKey: (key: string) => void;
   setChordKey: (key: string) => void;
   setCaged: (value: CagedSelection) => void;
   setStyle: (value: FretboardStyle) => void;
-  useFlats: boolean;
-  setUseFlats: (value: boolean) => void;
   showIntervals: boolean;
   setShowIntervals: (value: boolean) => void;
   hideNonScale: boolean;
   setHideNonScale: (value: boolean) => void;
   highlightRoot: boolean;
   setHighlightRoot: (value: boolean) => void;
+  positionOnly: boolean;
+  setPositionOnly: (value: boolean) => void;
+  /** Cells kept bright while one position is in focus (null: whole board). */
+  focusCells: ReadonlySet<string> | null;
   selected: SelectedCell | null;
   selectCell: (row: number, fret: number, note: NoteName) => void;
   activeNotes: NoteName[];
   board: AnnotatedCell[][];
-  cagedPositions: CagedPosition[];
-  cagedZones: CagedPosition[];
+  cagedPositions: BoardPosition[];
+  cagedZones: BoardPosition[];
   playback: FretboardPlayback;
   links: FretboardLinks;
   variant: FretboardVariant;
+  /** How the board is shown, as links and presets carry it. */
+  view: FretView;
+  /** The whole view as a query (`?key=A&…&intervals=1`): link, preset, URL bar. */
+  query: string;
 }
 
 export function useFretboardExplorer(
-  variant: FretboardVariant = 'dashboard'
+  variant: FretboardVariant = 'dashboard',
+  /** A fixed view (`?key=…`) for a board embedded in a page: not read from or written to the URL. */
+  embeddedQuery?: string
 ): FretboardExplorerApi {
   // Seed state from the URL on first render (consistent across SSR/hydration).
   const searchParams = useSearchParams();
-  const initial = parseStateFromSearch(searchParams.toString(), DEFAULT_STATE);
+  const seed = embeddedQuery ?? searchParams.toString();
+  const initial = parseStateFromSearch(seed, DEFAULT_STATE);
+  const initialView = parseViewFromSearch(seed);
 
   const [key, setKey] = useState<NoteName>(initial.key);
   const [mode, setMode] = useState<FretMode>(initial.mode);
@@ -101,20 +100,10 @@ export function useFretboardExplorer(
   const [chordKey, setChordKey] = useState(initial.chordKey);
   const [caged, setCaged] = useState<CagedSelection>(initial.caged);
   const [style, setStyle] = useState<FretboardStyle>(initial.style);
-  const [useFlats, setUseFlats] = useState(false);
-  const [showIntervals, setShowIntervals] = useState(false);
-  const [hideNonScale, setHideNonScale] = useState(false);
-  const [highlightRoot, setHighlightRoot] = useState(true);
+  const [showIntervals, setShowIntervals] = useState(initialView.showIntervals);
+  const [hideNonScale, setHideNonScale] = useState(initialView.hideNonScale);
+  const [highlightRoot, setHighlightRoot] = useState(initialView.highlightRoot);
   const [selected, setSelected] = useState<SelectedCell | null>(null);
-
-  // Persist state to the URL so the current view is shareable.
-  useEffect(() => {
-    const search = keepLangParam(
-      stateToSearch({ key, mode, scaleKey, chordKey, caged, style }),
-      window.location.search
-    );
-    window.history.replaceState(null, '', `${window.location.pathname}${search}`);
-  }, [key, mode, scaleKey, chordKey, caged, style]);
 
   const activeNotes = useMemo<NoteName[]>(() => {
     if (mode === 'scale') return getScaleNotes(key, scaleKey);
@@ -122,17 +111,46 @@ export function useFretboardExplorer(
     return [];
   }, [mode, key, scaleKey, chordKey]);
 
-  const board = useMemo(() => annotateBoard(key, activeNotes), [key, activeNotes]);
+  const names = useFretboardNames({
+    fbKey: key,
+    mode,
+    scaleKey,
+    chordKey,
+    activeNotes,
+    initialFlats: initialView.flats,
+    initialNaming: initialView.naming,
+  });
+  const { noteName, intervalName } = names;
+  const board = useMemo(
+    () => annotateBoard(key, activeNotes, { noteName, intervalName }),
+    [key, activeNotes, noteName, intervalName]
+  );
 
-  const cagedPositions = useMemo(() => getActiveCAGEDShapes(key, LAST_FRET), [key]);
+  const positions = useFretboardPositions({
+    key,
+    mode,
+    activeNotes,
+    caged,
+    setCaged,
+    initialPositionOnly: initialView.positionOnly,
+  });
+  const view: FretView = {
+    showIntervals,
+    hideNonScale,
+    highlightRoot,
+    positionOnly: positions.positionOnly,
+    flats: names.flatsChoice,
+    naming: names.namingChoice,
+  };
+  const query = withView(stateToSearch({ key, mode, scaleKey, chordKey, caged, style }), view);
 
-  const cagedZones = useMemo(() => {
-    if (caged === 'none') return [];
-    if (caged === 'all') return cagedPositions;
-    return cagedPositions.filter((position) => position.shape === caged);
-  }, [caged, cagedPositions]);
-
-  const playback = useFretboardPlayback(board);
+  // Persist the view to the URL so what is on screen is what a copied link opens.
+  useEffect(() => {
+    if (embeddedQuery !== undefined) return;
+    const search = keepLangParam(query, window.location.search);
+    window.history.replaceState(null, '', `${window.location.pathname}${search}`);
+  }, [query, embeddedQuery]);
+  const playback = useFretboardPlayback(positions.run);
   const { pluck } = playback;
 
   const selectCell = useCallback(
@@ -156,22 +174,26 @@ export function useFretboardExplorer(
     setCaged,
     style,
     setStyle,
-    useFlats,
-    setUseFlats,
+    ...names,
     showIntervals,
     setShowIntervals,
     hideNonScale,
     setHideNonScale,
     highlightRoot,
     setHighlightRoot,
+    positionOnly: positions.positionOnly,
+    setPositionOnly: positions.setPositionOnly,
+    focusCells: positions.focusCells,
     selected,
     selectCell,
     activeNotes,
     board,
-    cagedPositions,
-    cagedZones,
+    cagedPositions: positions.positions,
+    cagedZones: positions.zones,
     playback,
     links: LINKS[variant],
     variant,
+    view,
+    query,
   };
 }

@@ -24,6 +24,10 @@ type Props = {
   deletionScheduledFor: string | null;
 };
 
+// The texts of this card describe what carrying out a request does
+// (anonymize_account, migration 20261223170000; OpenProject #1882, D5). They
+// are privacy wording: to be read by a GDPR person before they are final, and
+// to change together with the function.
 export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
   const t = useTranslations('Settings');
   const format = useFormatter();
@@ -79,6 +83,9 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
                 })}
               </AlertDescription>
             </Alert>
+            <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-3)]">
+              {t('dangerZoneWhatHappens')}
+            </p>
             <div className="flex justify-end">
               <Button type="button" variant="secondary" onClick={handleCancel} disabled={loading}>
                 {loading ? t('dangerZoneCancellingButton') : t('dangerZoneCancelButton')}
@@ -99,7 +106,12 @@ export const SettingsDangerZone = ({ deletionScheduledFor }: Props) => {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t('dangerZoneDialogTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>{t('dangerZoneDeleteConfirm')}</AlertDialogDescription>
+                  <AlertDialogDescription asChild>
+                    <div className="grid gap-2">
+                      <p>{t('dangerZoneDeleteConfirm')}</p>
+                      <p>{t('dangerZoneWhatHappens')}</p>
+                    </div>
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t('dangerZoneDialogCancel')}</AlertDialogCancel>

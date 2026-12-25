@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Zakładanie konta: adres czekającego profilu</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#1d1b16}h1{font-size:26px}h2{font-size:19px;margin-top:30px}code{background:#f1ede4;padding:1px 5px;border-radius:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;vertical-align:top}</style></head><body>
+<h1>Zakładanie konta: adres czekającego profilu</h1>
+<p><em>2026-12-22</em> · OpenProject #4052 · gałąź <code>feature/module-registry</code></p>
+<h2>Co zostało zrobione</h2>
+<p><code>POST /api/users</code> zakładało konto po sprawdzeniu tylko jednego z dwóch pól adresu profilu. Teraz:</p>
+<ol>
+<li>Nauczyciel dodaje ucznia bez konta i wysyła zaproszenie; żądanie z adresem e-mail od nauczyciela dostaje 403. Formularz „Dodaj ucznia” zawsze działał w ten sposób.</li>
+<li>Adres, który jakikolwiek profil ma jako e-mail albo jako adres zaproszenia (bez względu na wielkość liter), daje 409 przed założeniem konta. Błąd samego sprawdzenia daje 500 i konto nie powstaje.</li>
+<li>Profil, który istniał przed żądaniem, nie jest łączony z wywołującym ani nadpisywany (409).</li>
+</ol>
+<p>Kod: <code>app/api/users/create-user-guards.ts</code> (nowy), <code>app/api/users/route.ts</code>.</p>
+<h2>Jak sprawdzić ręcznie (stos dev)</h2>
+<table><tr><th>Krok</th><th>Oczekiwane</th></tr>
+<tr><td>Jako nauczyciel: Uczniowie → Dodaj ucznia, bez adresu konta</td><td>Uczeń powstaje jak dotąd, jest na liście</td></tr>
+<tr><td>Jako nauczyciel: <code>POST /api/users</code> z polem <code>email</code></td><td>403</td></tr>
+<tr><td>Jako admin: <code>POST /api/users</code> z adresem, pod którym czeka zaproszenie innego profilu (dowolna wielkość liter)</td><td>409, profil bez zmian, konto nie powstaje</td></tr>
+<tr><td>Jako admin: <code>POST /api/users</code> z nowym adresem</td><td>201; to samo żądanie drugi raz: 409</td></tr></table>
+<h2>Testy automatyczne</h2>
+<ul><li><code>app/api/users/route.rls.test.ts</code> — 11 testów na bazie dev (dwóch nauczycieli, admin), 11/11.</li>
+<li><code>app/api/users/route.unit.test.ts</code> — m.in. odmowa dla istniejącego profilu po założeniu konta i błąd każdego z dwóch sprawdzeń.</li>
+<li>Cały zestaw: 10 707 testów, typy, bramki.</li></ul>
+<h2>Znane ograniczenie</h2>
+<p>Jeśli profil powstanie dokładnie między sprawdzeniem a założeniem konta, trasa odmawia, ale konto zostaje podpięte do tego profilu (wpis w logu z oboma identyfikatorami). Naprawa ręczna: osobne zadanie w trackerze.</p>
+<p>Recenzja niezależna (Opus) przed commitem: cztery uwagi, wszystkie wprowadzone.</p>
+</body></html>

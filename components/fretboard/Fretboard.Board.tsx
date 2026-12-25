@@ -3,8 +3,6 @@ import { useTranslations } from 'next-intl';
 
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
-import { formatNote } from '@/lib/music-theory';
-
 import { FRET_COLUMNS } from './fretboard.helpers';
 import { FretboardSVG } from './FretboardSVG';
 import { BOARD_GEOMETRY } from './fretboard.constants';
@@ -30,12 +28,12 @@ export const FretboardBoard = ({ fb }: { fb: FretboardExplorerApi }) => {
           <FretboardSVG
             board={fb.board}
             mode={fb.mode}
-            useFlats={fb.useFlats}
             showIntervals={fb.showIntervals}
             hideNonScale={fb.hideNonScale}
             highlightRoot={fb.highlightRoot}
             style={fb.style}
             cagedZones={fb.cagedZones}
+            focusCells={fb.focusCells}
             playingCell={fb.playback.playingCell}
             selectedCell={fb.selected}
             onSelect={fb.selectCell}
@@ -61,7 +59,7 @@ export const FretboardBoard = ({ fb }: { fb: FretboardExplorerApi }) => {
           <span data-testid="fb-tapped" style={{ color: selected ? 'var(--gold-2)' : 'inherit' }}>
             {selected
               ? t(selected.fret === 0 ? 'board.tappedOpen' : 'board.tapped', {
-                  note: formatNote(selected.note, fb.useFlats),
+                  note: fb.noteName(selected.note),
                   string: selected.row + 1,
                   fret: selected.fret,
                 })

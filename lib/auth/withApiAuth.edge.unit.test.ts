@@ -37,6 +37,8 @@ type ProfileRow = {
   is_student: Flag;
   is_parent: Flag;
   is_development: Flag;
+  is_active?: boolean;
+  deleted_at?: string | null;
 };
 
 const row = (flags: Partial<Omit<ProfileRow, 'id'>> = {}): ProfileRow => ({
@@ -93,6 +95,20 @@ describe('withApiAuth — refusals before the handler', () => {
     const response = await withApiAuth(request(), handler);
 
     expect(response.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Partial<ProfileRow>]>([
+    ['a deactivated profile', { is_active: false, deleted_at: '2026-12-23T10:00:00Z' }],
+    ['a soft-deleted profile', { deleted_at: '2026-12-23T10:00:00Z' }],
+  ])('refuses %s with 401, whatever its roles (OpenProject #4060)', async (_label, state) => {
+    authAs({ user: USER, status: 200, via: 'session' });
+    profileLookup({ data: row({ is_admin: true, ...state }), error: null });
+
+    const response = await withApiAuth(request(), handler);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Unauthorized' });
     expect(handler).not.toHaveBeenCalled();
   });
 

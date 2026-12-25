@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LandingCountUp } from './motion/LandingCountUp';
+
 /** Sidebar, page header and stat tiles of the hero's mock dashboard (decorative). */
 export const HeroSidebar = () => (
   <aside
@@ -47,9 +49,9 @@ export const HeroStatsRow = async () => {
   const t = await getTranslations('Landing.heroDashboardChrome');
 
   const stats = [
-    { label: t('statsLessonsToday'), value: '3', sub: t('statsLessonsTodaySub') },
-    { label: t('statsActiveStudents'), value: '27', sub: t('statsActiveStudentsSub') },
-    { label: t('statsStudioStreak'), value: '11', sub: t('statsStudioStreakSub') },
+    { label: t('statsLessonsToday'), value: 3, sub: t('statsLessonsTodaySub') },
+    { label: t('statsActiveStudents'), value: 27, sub: t('statsActiveStudentsSub') },
+    { label: t('statsStudioStreak'), value: 11, sub: t('statsStudioStreakSub') },
   ];
 
   return (
@@ -61,7 +63,7 @@ export const HeroStatsRow = async () => {
         >
           <div className="font-medium uppercase tracking-[.1em]">{s.label}</div>
           <div className="mt-1.5 font-[family-name:var(--serif)] text-[28px] leading-none text-[var(--ink)]">
-            {s.value}
+            <LandingCountUp value={s.value} />
           </div>
           <div className="mt-1.5">{s.sub}</div>
         </div>

@@ -11,6 +11,7 @@ import {
   type AppLocale,
 } from '@/i18n/locales';
 import { cspScriptSrc } from '@/lib/config/csp-script-src';
+import { isRouteEnabled } from '@/lib/config/modules';
 
 /**
  * `?lang=pl` on any matched route. Campaign links are pasted into places that
@@ -51,9 +52,8 @@ const CSP_HEADER = [
   "default-src 'self'",
   // Scripts: see lib/config/csp-script-src.ts (eval only in dev, #3747).
   cspScriptSrc(process.env.NODE_ENV),
-  // Styles: self + Tailwind requires unsafe-inline for runtime styles;
-  // Google Fonts stylesheet for Material Symbols Outlined (loaded in app/layout.tsx)
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  // Styles: self + Tailwind requires unsafe-inline for runtime styles
+  "style-src 'self' 'unsafe-inline'",
   // Images: self, data URIs, Supabase storage (cloud + configured stacks), Spotify CDN
   // Avatars: Google sign-in (lh3.googleusercontent.com) and the demo cohort (i.pravatar.cc).
   `img-src 'self' data: https://*.supabase.co https://i.scdn.co https://lh3.googleusercontent.com https://i.pravatar.cc ${supabaseOrigins}`.trim(),
@@ -62,8 +62,8 @@ const CSP_HEADER = [
   // data: covers inline clips (the audio-player E2E uses a data: WAV); media
   // cannot execute code, so this widens nothing that matters.
   `media-src 'self' blob: data: https://*.supabase.co ${supabaseOrigins}`.trim(),
-  // Fonts: self + Google Fonts file host (gstatic) for Material Symbols glyphs
-  "font-src 'self' https://fonts.gstatic.com",
+  // Fonts: self only; next/font serves every font from our own origin
+  "font-src 'self'",
   // API connections: self, Supabase REST + realtime (cloud + configured stacks), Google OAuth, Sentry
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://sentry.io https://*.sentry.io https://us.i.posthog.com https://us-assets.i.posthog.com ${supabaseOrigins}`.trim(),
   // Frames: only the privacy-enhanced YouTube player of the song card (SNG-17). Who may frame Strummy itself
@@ -83,7 +83,37 @@ const CSP_HEADER = [
 // localhost test stays green.
 const CSP_HEADER_HTTPS = `${CSP_HEADER}; upgrade-insecure-requests`;
 
+function setSecurityHeaders(request: NextRequest, response: NextResponse) {
+  const isHttps =
+    request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
+  response.headers.set('Content-Security-Policy', isHttps ? CSP_HEADER_HTTPS : CSP_HEADER);
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+}
+
+/** 404 for a switched-off module (lib/config/modules.ts), null when the path is on. */
+function blockDisabledModule(request: NextRequest): NextResponse | null {
+  const { pathname } = request.nextUrl;
+  if (isRouteEnabled(pathname)) return null;
+  log.info(`Module switched off: ${pathname}`);
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+  // No such route exists, so Next renders app/not-found.tsx with status 404.
+  const response = NextResponse.rewrite(new URL('/module-disabled', request.url));
+  setSecurityHeaders(request, response);
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  const blocked = blockDisabledModule(request);
+  if (blocked) return blocked;
+  // API routes are matched for the module check only: they authenticate
+  // themselves, so they skip the session, locale and header work below.
+  if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+
   log.info(`${request.method} ${request.nextUrl.pathname}`);
   log.debug('Request cookies', {
     cookies: request.cookies
@@ -279,14 +309,7 @@ export async function proxy(request: NextRequest) {
     });
   }
 
-  // Security headers
-  const isHttps =
-    request.nextUrl.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-  response.headers.set('Content-Security-Policy', isHttps ? CSP_HEADER_HTTPS : CSP_HEADER);
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  setSecurityHeaders(request, response);
 
   return response;
 }
@@ -296,7 +319,7 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
+     * - api (API routes — matched separately below, for the module check)
      * - ingest (PostHog reverse proxy — see next.config.ts rewrites)
      * - monitoring (Sentry tunnelRoute — see next.config.ts). Excluded per
      *   Sentry's documented guidance, and because otherwise every browser
@@ -325,5 +348,10 @@ export const config = {
      * out in campaign links, so it must never silently fall out of the match.
      */
     '/fretboard',
+    /*
+     * API routes, for the module check only (lib/config/modules.ts). Machine
+     * endpoints are always on, so they never pay for the extra hop.
+     */
+    '/api/((?!auth/|cron/|health|oauth2/|webhooks/).*)',
   ],
 };

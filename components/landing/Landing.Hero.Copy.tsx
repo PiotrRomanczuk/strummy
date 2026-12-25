@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { SAMPLE_STUDENTS } from './landing.data';
 import { ArrowRight, SampleAvatar } from './Landing.primitives';
+import { LandingWords } from './motion/LandingWords';
 
 type HeroRole = 'teacher' | 'student';
 
@@ -86,9 +87,14 @@ export const HeroCopy = () => {
       </div>
 
       <h1 className="mt-3 mb-0 text-balance font-[family-name:var(--serif)] text-[clamp(38px,4.6vw,64px)] font-normal leading-[1.06] tracking-[-0.025em] text-[var(--ink)]">
-        {t(`${role}.headlinePrefix`)}
-        <em className="italic text-[var(--gold-2)]">{t(`${role}.headlineEmphasis`)}</em>
-        {t(`${role}.headlineSuffix`)}
+        <LandingWords
+          key={role}
+          parts={[
+            { text: t(`${role}.headlinePrefix`) },
+            { text: t(`${role}.headlineEmphasis`), emphasis: true },
+            { text: t(`${role}.headlineSuffix`) },
+          ]}
+        />
       </h1>
 
       <p className="mt-5 mb-0 max-w-[480px] text-pretty text-[17px] leading-relaxed text-[var(--ink-3)]">

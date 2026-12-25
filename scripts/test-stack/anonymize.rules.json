@@ -1,6 +1,9 @@
 {
   "partitions": { "audit_log": "^audit_log_(\\d{4}_\\d{2}|default)$" },
   "tables": {
+    "account_deletion_outcomes": {
+      "truncate": true
+    },
     "agent_execution_logs": {
       "keep": [
         "agent_id",
@@ -315,6 +318,10 @@
     "lesson_songs": {
       "keep": ["created_at", "id", "lesson_id", "repertoire_id", "song_id", "status", "updated_at"],
       "text": ["notes"]
+    },
+    "lesson_summary_drafts": {
+      "keep": ["created_at", "lesson_id", "updated_at"],
+      "text": ["body"]
     },
     "lesson_transcripts": {
       "keep": [
@@ -673,6 +680,8 @@
         "created_at",
         "deleted_at",
         "duration_ms",
+        "exercise_key",
+        "exercise_topic",
         "gallery_images",
         "id",
         "is_draft",
@@ -822,6 +831,30 @@
         "title",
         "updated_at"
       ]
+    },
+    "theoretical_lesson_progress": {
+      "keep": [
+        "completed_at",
+        "created_at",
+        "id",
+        "lesson_id",
+        "opened_at",
+        "opened_by",
+        "profile_id",
+        "updated_at"
+      ]
+    },
+    "theoretical_lesson_questions": {
+      "keep": [
+        "answered_at",
+        "answered_by",
+        "created_at",
+        "id",
+        "lesson_id",
+        "profile_id",
+        "updated_at"
+      ],
+      "text": ["answer", "body"]
     },
     "theoretical_lessons": {
       "keep": [

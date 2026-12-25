@@ -3,6 +3,7 @@
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { bulkAssignSongsFromLesson } from '@/app/dashboard/lessons/actions';
 
@@ -25,7 +26,10 @@ export const LessonQuickAssignAll = ({
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {
-          await bulkAssignSongsFromLesson(lessonId, songs, studentId);
+          const { failed } = await bulkAssignSongsFromLesson(lessonId, songs, studentId).catch(
+            () => ({ failed: songs.length })
+          );
+          if (failed > 0) toast.error(t('quickAssignFailed', { count: failed }));
           router.refresh();
         })
       }

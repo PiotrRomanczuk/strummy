@@ -8,6 +8,8 @@ import { BetaCard } from './Landing.BetaCard';
 import { FinalCTA } from './Landing.FinalCTA';
 import { FounderStory } from './Landing.Founder';
 import { LandingStrips } from './Landing.Strips';
+import { LandingFaq } from './getting-started/LandingFaq';
+import { LandingGettingStarted } from './getting-started/LandingGettingStarted';
 
 /**
  * The public marketing landing page — direction (matches the app's
@@ -25,6 +27,8 @@ export const Landing = () => (
       <FeatureShowcases />
       <LandingStrips />
       <FounderStory />
+      <LandingGettingStarted />
+      <LandingFaq />
       <BetaCard />
       <FinalCTA />
     </main>

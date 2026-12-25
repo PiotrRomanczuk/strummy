@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { mapSupabaseError } from '@/lib/api/errors';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { applySortAndPagination } from '@/lib/database/query-helpers';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { TablesInsert } from '@/types/database.types';
 
 // Re-export so existing imports from this module continue to work
@@ -54,9 +55,10 @@ function validateSortField(sortBy?: string): string {
 }
 
 /**
- * Apply filters to Supabase query
+ * The list's filters on a `songs` query. The counts beside the list go through here too, so a number on a chip or a
+ * tab always means the songs it opens.
  */
-function applyFilters(
+export function applySongFilters(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   query: any,
   params: {
@@ -71,9 +73,11 @@ function applyFilters(
   let result = query;
   if (params.level) result = result.eq('level', params.level);
   if (params.key) result = result.eq('key', params.key);
-  if (params.author) result = result.eq('author', params.author);
+  const author = containsFilter(['author'], params.author);
+  if (author) result = result.or(author);
   if (params.category) result = result.eq('category', params.category);
-  if (params.search) result = result.ilike('title', `%${params.search}%`);
+  const search = containsFilter(['title'], params.search);
+  if (search) result = result.or(search);
   if (params.ids) result = result.in('id', params.ids);
   return result;
 }
@@ -82,7 +86,10 @@ export async function getSongsHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
   profile: { isAdmin?: boolean } | null,
-  query: SongQueryParams
+  query: SongQueryParams,
+  // Set only by a caller that reads with the service role: RLS hides drafts
+  // from a student by itself, and the in-app list must show the ones given to them.
+  opts: { publishedOnly?: boolean } = {}
 ): Promise<SongResult> {
   if (!user) {
     return { error: 'Unauthorized', status: 401 };
@@ -107,7 +114,9 @@ export async function getSongsHandler(
   // Filter out soft-deleted songs
   dbQuery = dbQuery.is('deleted_at', null);
 
-  dbQuery = applyFilters(dbQuery, { level, key, author, search, category, ids });
+  if (opts.publishedOnly) dbQuery = dbQuery.eq('is_draft', false);
+
+  dbQuery = applySongFilters(dbQuery, { level, key, author, search, category, ids });
   dbQuery = applySortAndPagination(dbQuery, validatedSortBy, sortOrder, page, limit);
 
   const { data: songs, error, count } = await dbQuery;

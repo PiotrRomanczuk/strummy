@@ -11,13 +11,31 @@ const log = createLogger('shadow-profile');
 /** Refusal for an address some profile already holds; it says nothing about that profile. */
 export const SHADOW_ADDRESS_TAKEN = 'A profile with this email address already exists';
 
-/** Refusal when the new student could not be linked to its teacher; nothing is left behind. */
+/** Refusal when the new student could not be created or linked; nothing is left behind. */
 export const SHADOW_LINK_FAILED = 'Failed to create the student profile';
 
 /** Remove the profile this call just created (it has no account, lessons or links yet). */
 async function rollBackShadowProfile(admin: SupabaseClient<Database>, profileId: string) {
   const { error } = await admin.from('profiles').delete().eq('id', profileId).is('user_id', null);
   if (error) log.error('Could not roll back the unlinked shadow profile', { error, profileId });
+}
+
+/**
+ * Link a profile this request just created to its teacher. Without the link
+ * the teacher could not schedule, invite or see the student (a student without
+ * an active link is assigned only by an admin), and a retry would be refused as
+ * a taken address — so on failure the new profile is rolled back.
+ */
+export async function linkNewShadowOrRollBack(
+  admin: SupabaseClient<Database>,
+  teacherId: string,
+  profileId: string
+): Promise<boolean> {
+  const { error } = await linkStudentToTeacher(admin, teacherId, profileId);
+  if (!error) return true;
+  log.error('Could not link the new student to its teacher', { error });
+  await rollBackShadowProfile(admin, profileId);
+  return false;
 }
 
 /** The signed-in teacher or admin creating the profile (a PROFILE id). */
@@ -45,19 +63,14 @@ export async function createShadowProfileFor(
   const displayName = address.split('@')[0] || 'New';
   const created = await createShadowStudent(address, displayName, '', admin);
   if (!created.success || !created.profileId) {
-    throw new Error(`Failed to create the student profile: ${created.error ?? 'unknown error'}`);
+    throw new Error(SHADOW_LINK_FAILED);
   }
 
-  if (creator.isTeacher) {
-    const { error } = await linkStudentToTeacher(admin, creator.profileId, created.profileId);
-    // Without the link the teacher could not invite or see the student they
-    // just created, and a retry would be refused as a taken address — so the
-    // new profile is rolled back and the creation reported as failed.
-    if (error) {
-      log.error('Could not link the new student to its teacher', { error });
-      await rollBackShadowProfile(admin, created.profileId);
-      throw new Error(SHADOW_LINK_FAILED);
-    }
+  if (
+    creator.isTeacher &&
+    !(await linkNewShadowOrRollBack(admin, creator.profileId, created.profileId))
+  ) {
+    throw new Error(SHADOW_LINK_FAILED);
   }
   return created.profileId;
 }

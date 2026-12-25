@@ -14,6 +14,8 @@ type Props = {
   total: number;
   breakdown: SongsListResult['breakdown'];
   filters: SongsListFilters;
+  /** A student's desktop list keeps the search and the level chips only (design v2). */
+  isStudent?: boolean;
 };
 
 /**
@@ -22,7 +24,12 @@ type Props = {
  * level chips with counts, the author field and "Clear filters" when anything
  * is active. On phones everything but the search folds into the disclosure.
  */
-export const SongsListFiltersBar = async ({ total, breakdown, filters }: Props) => {
+export const SongsListFiltersBar = async ({
+  total,
+  breakdown,
+  filters,
+  isStudent = false,
+}: Props) => {
   const t = await getTranslations('Songs');
   const activeCount = [
     filters.level,
@@ -45,7 +52,10 @@ export const SongsListFiltersBar = async ({ total, breakdown, filters }: Props) 
         clearLabel={t('listV2.filtersClear')}
         showLabel={t('listV2.filtersShow', { count: total })}
       >
-        <SongsListFiltersForm filters={filters} />
+        {/* Same breakpoint as the grid collapse (`design-tokens.css`): phones keep the full form. */}
+        <div className={isStudent ? 'contents min-[861px]:hidden' : 'contents'}>
+          <SongsListFiltersForm filters={filters} />
+        </div>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 max-md:order-first md:mt-1 md:basis-full">
           <FilterChipRow
             label={t('filterLevelLabel')}
@@ -57,7 +67,9 @@ export const SongsListFiltersBar = async ({ total, breakdown, filters }: Props) 
               count: breakdown[lvl],
             }))}
           />
-          <SongsListAuthorField key={filters.author ?? ''} filters={filters} />
+          <div className={isStudent ? 'contents min-[861px]:hidden' : 'contents'}>
+            <SongsListAuthorField key={filters.author ?? ''} filters={filters} />
+          </div>
         </div>
       </SongsListFiltersDisclosure>
     </div>

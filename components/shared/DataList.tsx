@@ -104,6 +104,10 @@ type DataListProps = {
   attached?: boolean;
   /** Tighter header; pair with `dense` on every `DataListRow`. */
   dense?: boolean;
+  /** A plain list: no column-header strip (its rows carry their own meta line). */
+  hideHeader?: boolean;
+  /** Layout classes for the card (e.g. a breakpoint where it stops hanging off the tabs). */
+  className?: string;
 };
 
 export const DataList = ({
@@ -113,25 +117,29 @@ export const DataList = ({
   children,
   attached = false,
   dense = false,
+  hideHeader = false,
+  className,
 }: DataListProps) => {
   const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
 
   return (
-    <div style={attached ? attachedCardStyle : cardStyle}>
+    <div style={attached ? attachedCardStyle : cardStyle} className={className}>
       {!hasRows ? (
         <div style={emptyStyle}>{empty}</div>
       ) : (
         <>
           {/* Header is desktop-only: once the grid collapses there are no
               columns left for it to label. */}
-          <div
-            className="ui-datalist-grid ui-datalist-desktop"
-            style={{ ...headerStyle, ...(dense ? denseStyle : null), ...cols(template) }}
-          >
-            {columns.map((c, i) => (
-              <DataListHeaderCell key={`${c.label}-${i}`} column={c} />
-            ))}
-          </div>
+          {!hideHeader && (
+            <div
+              className="ui-datalist-grid ui-datalist-desktop"
+              style={{ ...headerStyle, ...(dense ? denseStyle : null), ...cols(template) }}
+            >
+              {columns.map((c, i) => (
+                <DataListHeaderCell key={`${c.label}-${i}`} column={c} />
+              ))}
+            </div>
+          )}
           {children}
         </>
       )}

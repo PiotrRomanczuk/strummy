@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { SongImportForm } from '@/components/users/student-import/SongImportForm';
 import { canReadStudent } from '@/lib/access/student-card-access';
+import { isModuleEnabled } from '@/lib/config/modules';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getStudentProfile } from '@/lib/services/student-detail-queries';
 import { createClient } from '@/lib/supabase/server';
@@ -13,6 +14,8 @@ import { themeFontClass } from '@/components/shared/fonts.constants';
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function SongImportPage({ params }: PageProps) {
+  // The page lives under the student, but the work belongs to another module.
+  if (!isModuleEnabled('songs')) notFound();
   const { id } = await params;
   const { user, profileId, isAdmin, isTeacher } = await getUserWithRolesSSR();
 

@@ -41,6 +41,7 @@ describe('getUserWithRolesSSR', () => {
         profileId: '',
         roles: { isAdmin: true, isTeacher: true, isStudent: false },
         flags: { isParent: false, isDevelopment: false },
+        isActive: true,
       });
 
       const result = await getUserWithRolesSSR();
@@ -67,6 +68,7 @@ describe('getUserWithRolesSSR', () => {
         profileId: '',
         roles: { isAdmin: false, isTeacher: true, isStudent: false },
         flags: { isParent: false, isDevelopment: false },
+        isActive: true,
       });
 
       const result = await getUserWithRolesSSR();
@@ -93,6 +95,7 @@ describe('getUserWithRolesSSR', () => {
         profileId: '',
         roles: { isAdmin: false, isTeacher: false, isStudent: true },
         flags: { isParent: false, isDevelopment: false },
+        isActive: true,
       });
 
       const result = await getUserWithRolesSSR();
@@ -129,6 +132,25 @@ describe('getUserWithRolesSSR', () => {
       const result = await getUserWithRolesSSR();
 
       expect(result).toEqual({ ...baseEmpty, user: mockUser });
+    });
+  });
+
+  // OpenProject #4060: a session issued before the deactivation passes no
+  // check built on this, the action gate among them.
+  describe('Deactivated profile', () => {
+    it('answers as no user at all, not as a user without a profile', async () => {
+      const mockUser = { id: 'deactivated-user-id', email: 'gone@example.com' };
+
+      mockSupabase.auth.getUser.mockResolvedValue({ data: { user: mockUser }, error: null });
+      (loadAuthedProfile as jest.Mock).mockResolvedValue({
+        user: mockUser,
+        profileId: 'profile-gone',
+        roles: { isAdmin: true, isTeacher: true, isStudent: false },
+        flags: { isParent: false, isDevelopment: false },
+        isActive: false,
+      });
+
+      await expect(getUserWithRolesSSR()).resolves.toEqual(baseEmpty);
     });
   });
 

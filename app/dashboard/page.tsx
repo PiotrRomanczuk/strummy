@@ -3,7 +3,9 @@ import '@/app/design-tokens.css';
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 
+import { hasModuleSelection } from '@/lib/config/modules';
 import { ForbiddenNotice } from '@/components/dashboard/ForbiddenNotice';
+import { ModulesHome } from '@/components/dashboard/ModulesHome';
 import { AdminDashboard } from '@/components/dashboard/admin/AdminDashboard';
 import { ParentView } from '@/components/dashboard/parent';
 import { StudentDashboard } from '@/components/dashboard/student/StudentDashboard';
@@ -23,6 +25,7 @@ import {
   getOverdueAssignments,
   getWeekDensity,
 } from '@/lib/services/teacher-dashboard-backfill-queries';
+import { getUnclaimedStudents } from '@/lib/services/teacher-dashboard-accounts-queries';
 import { getStudentsToInvite } from '@/lib/services/teacher-invite-queries';
 import {
   getLibraryQuickAssign,
@@ -89,6 +92,7 @@ async function TeacherView({
     compare,
     library,
     toInvite,
+    unclaimed,
     awaitingConfirmation,
   ] = await Promise.all([
     loadProfileName(userId),
@@ -100,6 +104,7 @@ async function TeacherView({
     getWeekComparison(profileId, now),
     getLibraryQuickAssign(profileId),
     getStudentsToInvite(profileId, now),
+    getUnclaimedStudents(profileId, now),
     countLessonsAwaitingConfirmation(profileId, now),
   ]);
   const utilization = calcUtilization(weekDensity);
@@ -113,6 +118,7 @@ async function TeacherView({
         atRisk={atRisk}
         overdueAssignments={overdueAssignments}
         toInvite={toInvite}
+        unclaimed={unclaimed}
         awaitingConfirmation={awaitingConfirmation}
         weekDensity={weekDensity}
         utilization={utilization}
@@ -190,6 +196,9 @@ export default async function DashboardPage({
       content
     );
   const { user, profileId, isAdmin, isTeacher, isStudent, isParent } = await getUserWithRolesSSR();
+  if (user && hasModuleSelection()) {
+    return withNotice(<ModulesHome {...{ isAdmin, isTeacher, isStudent, isParent }} />);
+  }
   const activeView = resolveActiveView(
     typeof view === 'string' ? view : undefined,
     isAdmin,

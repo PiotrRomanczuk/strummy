@@ -48,6 +48,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read # the release-freeze step reads the test → main PR's label
 
 jobs:
   quality-gates:
@@ -62,7 +63,7 @@ jobs:
     # self-hosted jobs entirely by the `guard` job below — but this job never
     # needed to be there in the first place. Moved back 2026-08-05.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     # Version-bump commits change only package.json; re-running the suite for
     # them buys nothing. (head_commit is null on pull_request, so PRs always run.)
     if: "!startsWith(github.event.head_commit.message, 'chore: bump version')"
@@ -82,6 +83,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # In this job, not its own: this is a required check on test, a new job
+      # would block nothing until someone edits branch protection.
+      - name: Release freeze
+        if: github.event_name == 'pull_request' && github.base_ref == 'test'
+        run: bash scripts/ci/check-release-freeze.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
 
       - uses: actions/setup-node@v7
         with:
@@ -193,8 +205,8 @@ jobs:
       # locks are enforced before the merge — and merging to main deploys to
       # production. Twice on 2026-08-09 a PR that ran only --changedSince tests was
       # green and main went red minutes later on a lock the PR never ran; "a
-      # threshold that runs only after you can act on it is a comment". It costs
-      # ~90s more per PR. --maxWorkers=100% because jest.config.ts's '50%' (tuned
+      # threshold that runs only after you can act on it is a comment". It takes ~16 of
+      # the job's ~19.5 min (Dec 2026). --maxWorkers=100% because jest.config.ts's '50%' (tuned
       # for an 8-core Mac) left a 2-4 vCPU runner on one worker (run 30456166861:
       # the suite took 390s of a 624s job).
       - name: Unit tests + coverage thresholds

@@ -60,7 +60,11 @@ export const usePracticeLogForm = () => {
       if (Object.keys(found).length > 0) return;
 
       startTransition(async () => {
-        const result = await logPracticeSession(buildPracticeInput(values));
+        // No answer at all (offline, a deploy in between) is a failed save too: without the
+        // catch React replaces the page with the error screen and the typed note is gone.
+        const result = await logPracticeSession(buildPracticeInput(values)).catch(() => ({
+          error: t('saveError'),
+        }));
         // The action's text is already Polish and fixed (#2897).
         if ('error' in result) {
           setSaveError(result.error || t('saveError'));

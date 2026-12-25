@@ -8,7 +8,7 @@ import FormAlert from '@/components/shared/FormAlert';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { SHOW_AI_FEATURES } from '@/lib/config/features';
-import type { ChecklistItem, SubmissionType } from '@/schemas/AssignmentSchema';
+import { blankStepIds, type ChecklistItem, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
 import { AssignmentCreateExtras } from './AssignmentCreate.Extras';
@@ -84,6 +84,7 @@ export const AssignmentCreate = ({
     dailyTargetMinutes,
     submissionType,
     alsoSaveAsTemplate,
+    onSent: (sent) => setStudentIds((ids) => ids.filter((id) => !sent.includes(id))),
   });
 
   const toggleStudent = (id: string) => {
@@ -91,9 +92,7 @@ export const AssignmentCreate = ({
     if (fieldErrors.student) clearFieldError('student');
   };
   const firstName = students.find((stu) => stu.id === studentIds[0])?.name ?? '';
-  const invalidStepIds = fieldErrors.hasEmptyStep
-    ? checklist.filter((item) => !item.text.trim()).map((item) => item.id)
-    : [];
+  const invalidStepIds = fieldErrors.hasEmptyStep ? blankStepIds(checklist) : [];
   const changeChecklist = (items: ChecklistItem[]) => {
     setChecklist(items);
     if (fieldErrors.hasEmptyStep) clearFieldError('hasEmptyStep');
@@ -199,6 +198,7 @@ export const AssignmentCreate = ({
             invalidStepIds={invalidStepIds}
             chordIds={chordIds}
             templates={templates}
+            songs={songs}
             alsoSaveAsTemplate={alsoSaveAsTemplate}
             disabled={isSaving}
             onTitle={setTitle}

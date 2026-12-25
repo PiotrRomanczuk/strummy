@@ -8,6 +8,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@/lib/services/import-utils', () => ({ createShadowStudent: jest.fn() }));
+jest.mock('@/lib/services/shadow-profile', () => ({ linkNewShadowOrRollBack: jest.fn() }));
 jest.mock('@/lib/services/profile-email-lookup', () => ({
   ...jest.requireActual('@/lib/services/profile-email-lookup'),
   findProfileByEmail: jest.fn(),
@@ -74,7 +75,11 @@ describe('resolveStudent: e-mail matches', () => {
       new Error('Profile lookup by email failed: ada@example.com')
     );
     const result = await resolveStudent(undefined, 'ada@example.com');
-    expect(result).toEqual({ ok: false, error: 'Could not look up the student — try again' });
+    expect(result).toEqual({
+      ok: false,
+      error: 'Could not look up the student — try again',
+      serverError: true,
+    });
     expect(createShadowStudent).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();
   });
@@ -99,7 +104,11 @@ describe('resolveStudent: new shadow student names', () => {
   });
 
   it.each([
-    ['a failure with a message', { success: false, error: 'duplicate key' }, 'duplicate key'],
+    [
+      'a failure with a database message',
+      { success: false, error: 'duplicate key' },
+      'Could not create student',
+    ],
     ['a failure with no message', { success: false }, 'Could not create student'],
     ['a success with no profile id', { success: true }, 'Could not create student'],
   ])('reports %s', async (_label, created, error) => {
@@ -107,6 +116,7 @@ describe('resolveStudent: new shadow student names', () => {
     await expect(resolveStudent(undefined, 'new@example.com')).resolves.toEqual({
       ok: false,
       error,
+      serverError: true,
     });
   });
 });

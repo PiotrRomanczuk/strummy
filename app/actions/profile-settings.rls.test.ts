@@ -37,10 +37,15 @@ describeIfRls('profile settings actions on the real database', () => {
   const profileOf = async (user: Login) => {
     const { data } = await service
       .from('profiles')
-      .select('full_name, first_name, locale')
+      .select('full_name, first_name, last_name, locale')
       .eq('id', user.id)
       .single();
-    return data as { full_name: string; first_name: string | null; locale: string };
+    return data as {
+      full_name: string;
+      first_name: string | null;
+      last_name: string | null;
+      locale: string;
+    };
   };
 
   beforeAll(async () => {
@@ -75,6 +80,109 @@ describeIfRls('profile settings actions on the real database', () => {
     });
     expect(await profileOf(other)).toEqual(before);
     expect(revalidatedPaths).toContain('/dashboard/settings');
+  });
+
+  it('stores the name the way the self route does: kept as sent, or derived from the halves', async () => {
+    await actAs(owner);
+    const withName = (fields: Record<string, string>) => updateProfileNameAction({}, form(fields));
+
+    expect(await withName({ full_name: 'RLS Dr Ada', first_name: 'Ada', last_name: 'L' })).toEqual({
+      saved: true,
+    });
+    expect(await profileOf(owner)).toMatchObject({ full_name: 'RLS Dr Ada', last_name: 'L' });
+
+    expect(await withName({ first_name: 'Grace', last_name: 'Hopper' })).toEqual({ saved: true });
+    expect(await profileOf(owner)).toMatchObject({ full_name: 'Grace Hopper' });
+
+    // One half: the other is read from the stored row.
+    expect(await withName({ first_name: 'Ada' })).toEqual({ saved: true });
+    expect(await profileOf(owner)).toMatchObject({
+      full_name: 'Ada Hopper',
+      first_name: 'Ada',
+      last_name: 'Hopper',
+    });
+
+    expect(await withName({ full_name: 'a'.repeat(121) })).toMatchObject({
+      fieldErrors: { full_name: expect.any(String) },
+    });
+    expect((await profileOf(owner)).full_name).toBe('Ada Hopper');
+  });
+
+  it('removes the own phone and picture when the form sends them empty, and only then', async () => {
+    const contact = async (user: Login) => {
+      const { data, error } = await service
+        .from('profiles')
+        .select('phone, avatar_url')
+        .eq('id', user.id)
+        .single();
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const filled = { phone: '+48 123 456 789', avatar_url: 'https://cdn.example.com/rls-old.png' };
+    for (const user of [owner, other]) {
+      const { error } = await service.from('profiles').update(filled).eq('id', user.id);
+      if (error) throw new Error(error.message);
+    }
+    await actAs(owner);
+
+    expect(await updateProfileNameAction({}, form({ full_name: 'RLS Ada' }))).toEqual({
+      saved: true,
+    });
+    expect(await contact(owner)).toEqual(filled);
+
+    expect(
+      await updateProfileNameAction({}, form({ full_name: 'RLS Ada', phone: '', avatar_url: '' }))
+    ).toEqual({ saved: true });
+    expect(await contact(owner)).toEqual({ phone: null, avatar_url: null });
+    expect(await contact(other)).toEqual(filled);
+  });
+
+  describe('the picture address rule follows the upload switch', () => {
+    const NAME = 'NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED';
+    const saved = process.env[NAME];
+    const EXTERNAL = 'https://cdn.example.com/rls-me.png';
+    const storedAvatar = async () => {
+      const { data } = await service
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', owner.id)
+        .single();
+      return data?.avatar_url ?? null;
+    };
+    const save = (fields: Record<string, string>) =>
+      updateProfileNameAction({}, form({ full_name: 'RLS Ada', ...fields }));
+
+    afterEach(async () => {
+      if (saved === undefined) delete process.env[NAME];
+      else process.env[NAME] = saved;
+      await service.from('profiles').update({ avatar_url: null }).eq('id', owner.id);
+    });
+
+    it('stores an external https address only while uploading is off', async () => {
+      await actAs(owner);
+      delete process.env[NAME];
+      expect(await save({ avatar_url: EXTERNAL })).toMatchObject({
+        fieldErrors: { avatar_url: expect.any(String) },
+      });
+      expect(await storedAvatar()).toBeNull();
+
+      process.env[NAME] = 'false';
+      expect(await save({ avatar_url: EXTERNAL })).toEqual({ saved: true });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+    });
+
+    it('lets an unchanged stored external address through while uploading is on', async () => {
+      await actAs(owner);
+      await service.from('profiles').update({ avatar_url: EXTERNAL }).eq('id', owner.id);
+      delete process.env[NAME];
+
+      expect(await save({ avatar_url: EXTERNAL, first_name: 'Ada' })).toEqual({ saved: true });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+      expect(await save({ avatar_url: 'https://cdn.example.com/other.png' })).toMatchObject({
+        fieldErrors: { avatar_url: expect.any(String) },
+      });
+      expect(await storedAvatar()).toBe(EXTERNAL);
+    });
   });
 
   it('persists the language for the signed-in owner only', async () => {

@@ -42,7 +42,7 @@ shipped — this doc records the verified current state.
 | `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
 | `api_keys`              | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
 | `user_history`          | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
-| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Staff read only; written only through `profiles.notes` by staff or the service role.                            |
+| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Read by an admin and the student's teachers; written only through `profiles.notes`, see below.                  |
 
 Key `profiles` columns beyond the basics: role flags (`is_admin`/`is_teacher`/`is_student`,
 synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_active`
@@ -54,7 +54,10 @@ deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
 
 `profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
 moves any text written to it into `student_private_notes` (a blank value clears the
-note). Row-level security hands the whole profile row to the student, their parent
+note). It does so only for a row that is saved, and only for an admin, a teacher of the
+student (or one adding a new student) and the service role; others get 42501.
+
+Row-level security hands the whole profile row to the student, their parent
 (`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
 notes cannot live on it (#1096). Readers query `student_private_notes` directly.
 
@@ -83,8 +86,11 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
 - **Google sign-in** is first-class login via `/auth/callback` — deliberately distinct from the calendar-integrations OAuth callback `/api/oauth2/callback` (see 02). A Google email matching a shadow claims it rather than duplicating.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
+- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address, no first Google sign-in without an invite), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
+- **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.
-- **Self-edit**: `PUT /api/users/profile` (self-only) accepts `first_name/last_name/full_name/phone/avatar_url`, 400s on empty body. Admin edit is the separate `PUT /api/users/[id]` (partial payload; flags never clobbered).
+- **Self-edit**: `PUT /api/users/profile` (self-only) accepts `first_name/last_name/full_name/phone/avatar_url/locale`; any other field is a 400, as is an empty body. `full_name` is kept as sent, or derived from first/last (the stored row supplies a missing half) — the settings form action stores it the same way (`lib/services/profile-self-name.ts`). The picture address rule follows the upload switch (`NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED`): own storage while uploading is on, any https address while it is off. Admin edit is the separate `PUT /api/users/[id]` (partial payload; flags never clobbered).
 - **Parent accounts**: a teacher or admin links a parent to a student and invites them from the student page ("Parent or guardian" card, `app/actions/parent-link.ts`): an existing parent with that address is reused, otherwise a shadow profile (`is_parent`, `invite_email`) is created and claimed by the invite like any shadow. An address that belongs to a student or staff, or the student's own, is refused. An invited parent skips onboarding — `app/onboarding/page.tsx` sends a parent who is not also a student straight to the family dashboard, so they never see the role step. Cal.com bookings "for my child" create the same parent/child pair without an invite (#1091 follow-ups in #1094).
 
 ## UI surfaces
@@ -124,7 +130,7 @@ _Shipped 2026-07-19: IDA-1 (`user_settings` retired) · IDA-2 (avatar upload via
 - **API keys**: `tests/e2e/settings/api-keys.spec.ts` (B8.3 — spec exists; journey doc's ❌
   is stale).
 - **Unit/integration**: `app/actions/__tests__/{api-keys,onboarding}.test.ts`,
-  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/__tests__/actions.test.ts`
+  `app/actions/admin/__tests__/lockout.test.ts`, `app/auth/actions.test.ts`
   (lockout + rate-limit branches), `lib/auth/rate-limiter.test.ts`, shadow-transfer DB test
   (`__tests__/database/shadow-user-linking.test.ts`).
 - Gap acceptance tests are listed inline per gap; new RLS assertions belong in the

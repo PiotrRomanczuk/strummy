@@ -8,11 +8,16 @@ import type { AssignmentActionError } from '@/lib/services/assignment-action-err
 import {
   AssignmentInputSchema,
   ChecklistSchema,
+  keepStoredTicks,
   type ChecklistItem,
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 import { getVoicingById } from '@/lib/music-theory/chord-voicings';
-import { notifyAssignmentCreated } from '@/lib/services/assignment-created-notifier';
+import {
+  CREATED_ASSIGNMENT_SELECT,
+  notifyAssignmentCreated,
+  type CreatedAssignment,
+} from '@/lib/services/assignment-created-notifier';
 import { createLogger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
@@ -25,7 +30,9 @@ export type AssignmentFormValues = {
   description?: string;
   dueDate?: string;
   songId?: string | null;
+  /** The lesson the homework belongs to. null = none; undefined = untouched on update. */
   lessonId?: string | null;
+  /** On update a step that is already stored keeps its stored tick (see `checklistToSave`). */
   checklist?: ChecklistItem[];
   /** Chord IDs to drill. undefined = untouched, [] = clear the drill (ASG-4). */
   chordDrillChordIds?: string[];
@@ -96,17 +103,46 @@ export async function createAssignmentAction(
   const { data, error } = await supabase
     .from('assignments')
     .insert(parsed.data)
-    .select('id, title, due_date, student_id')
+    .select(CREATED_ASSIGNMENT_SELECT)
     .single();
   if (error || !data) {
     log.error('Failed to insert assignment', { code: error?.code });
     return { error: 'failed' };
   }
 
-  await notifyAssignmentCreated(data.id as string, data.student_id as string, data.title as string);
+  const created = data as unknown as CreatedAssignment;
+  await notifyAssignmentCreated(created);
 
   revalidatePath('/dashboard/assignments');
-  return { assignmentId: data.id as string };
+  return { assignmentId: created.id };
+}
+
+/**
+ * The checklist an edit stores: the submitted steps with the ticks the database
+ * holds now. The form cannot tick a step, it only carries the ticks it loaded,
+ * so writing it as sent undid whatever the student ticked in the meantime.
+ */
+async function checklistToSave(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  assignmentId: string,
+  submitted: ChecklistItem[]
+): Promise<{ items: ChecklistItem[] } | { error: AssignmentActionError }> {
+  const edited = ChecklistSchema.safeParse(submitted);
+  if (!edited.success) return { error: 'invalid' };
+
+  const { data, error } = await supabase
+    .from('assignments')
+    .select('checklist')
+    .eq('id', assignmentId)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (error) {
+    log.error('Failed to read the stored checklist', { code: error.code });
+    return { error: 'failed' };
+  }
+  if (!data) return { error: 'not_found' };
+  const stored = ChecklistSchema.safeParse(data.checklist).data ?? [];
+  return { items: keepStoredTicks(edited.data, stored) };
 }
 
 /** Update an assignment's editable fields (teacher/admin only). */
@@ -122,14 +158,8 @@ export async function updateAssignmentAction(
     description: values.description || null,
     due_date: toIso(values.dueDate) ?? null,
     song_id: values.songId || null,
-    lesson_id: values.lessonId || null,
     updated_at: new Date().toISOString(),
   };
-  if (values.checklist !== undefined) {
-    const checklist = ChecklistSchema.safeParse(values.checklist);
-    if (!checklist.success) return { error: 'invalid' };
-    updatePayload.checklist = checklist.data;
-  }
   if (values.chordDrillChordIds !== undefined) {
     updatePayload.chord_drill = toChordDrill(values.chordDrillChordIds);
   }
@@ -139,8 +169,15 @@ export async function updateAssignmentAction(
   if (values.submissionType !== undefined) {
     updatePayload.submission_type = values.submissionType;
   }
+  // The edit form has no lesson field, so an absent id must not unlink the homework.
+  if (values.lessonId !== undefined) updatePayload.lesson_id = values.lessonId || null;
 
   const supabase = await createClient();
+  if (values.checklist !== undefined) {
+    const checklist = await checklistToSave(supabase, assignmentId, values.checklist);
+    if ('error' in checklist) return checklist;
+    updatePayload.checklist = checklist.items;
+  }
   const { data, error } = await supabase
     .from('assignments')
     .update(updatePayload)

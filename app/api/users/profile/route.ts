@@ -3,18 +3,33 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { apiErrorResponse } from '@/lib/api/error-response';
 import { z } from 'zod';
 import { PhoneSchema } from '@/schemas/shared/phone';
+import { avatarUrlSchema } from '@/schemas/shared/avatar-url';
+import { FirstNameSchema, FullNameSchema, LastNameSchema } from '@/schemas/shared/profile-name';
+import { resolveFullName } from '@/lib/services/profile-self-name';
+import { allowedAvatarOrigins } from '@/lib/storage/avatar-origins';
+import { isAvatarUploadEnabled } from '@/lib/storage/avatar-upload-flag';
+import { LOCALES } from '@/i18n/locales';
 import type { TablesUpdate } from '@/types/database.types';
 
-const ProfileUpdateSchema = z.object({
-  first_name: z.string().max(100).optional(),
-  last_name: z.string().max(100).optional(),
-  full_name: z.string().max(255).optional(),
-  phone: PhoneSchema,
-  avatar_url: z.string().url().optional().nullable(),
-});
+/**
+ * What a person may change about themselves. Strict: any other key (roles,
+ * email, parent, status, notes...) refuses the request instead of being
+ * dropped quietly, so a client that sends one finds out.
+ */
+const ProfileUpdateSchema = () =>
+  z
+    .object({
+      first_name: FirstNameSchema.optional(),
+      last_name: LastNameSchema.optional(),
+      full_name: FullNameSchema.optional(),
+      phone: PhoneSchema,
+      avatar_url: avatarUrlSchema(allowedAvatarOrigins(), isAvatarUploadEnabled()).optional(),
+      locale: z.enum(LOCALES).optional(),
+    })
+    .strict();
 
 const PROFILE_COLUMNS =
-  'id, email, first_name, last_name, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_active, deletion_requested_at, created_at, updated_at';
+  'id, email, first_name, last_name, full_name, phone, avatar_url, is_admin, is_teacher, is_student, is_active, locale, deletion_requested_at, created_at, updated_at';
 
 export async function GET(request: Request) {
   return withApiAuth(request, async ({ user }) => {
@@ -35,46 +50,48 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  return withApiAuth(request, async ({ user }) => {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return apiErrorResponse('Invalid JSON body', 400);
-    }
+  return withApiAuth(
+    request,
+    async ({ user }) => {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return apiErrorResponse('Invalid JSON body', 400);
+      }
 
-    const parsed = ProfileUpdateSchema.safeParse(body);
+      const parsed = ProfileUpdateSchema().safeParse(body);
+      if (!parsed.success) {
+        return apiErrorResponse(
+          'Validation failed',
+          400,
+          parsed.error.flatten().fieldErrors as Record<string, string[]>
+        );
+      }
 
-    if (!parsed.success) {
-      return apiErrorResponse(
-        'Validation failed',
-        400,
-        parsed.error.flatten().fieldErrors as Record<string, string[]>
-      );
-    }
+      const supabase = await createTypedClient();
+      const updates: TablesUpdate<'profiles'> = { ...parsed.data };
+      if (updates.full_name === undefined) {
+        const derived = await resolveFullName(supabase, user.id, parsed.data);
+        if (derived.error === 'invalid') return apiErrorResponse('Validation failed', 400);
+        if (derived.error) return apiErrorResponse('Failed to update profile', 500);
+        if (derived.fullName !== undefined) updates.full_name = derived.fullName;
+      }
+      if (Object.keys(updates).length === 0) return apiErrorResponse('No fields to update', 400);
 
-    const updates: TablesUpdate<'profiles'> = {};
-    if (parsed.data.first_name !== undefined) updates.first_name = parsed.data.first_name;
-    if (parsed.data.last_name !== undefined) updates.last_name = parsed.data.last_name;
-    if (parsed.data.full_name !== undefined) updates.full_name = parsed.data.full_name;
-    if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
-    if (parsed.data.avatar_url !== undefined) updates.avatar_url = parsed.data.avatar_url;
+      // `profiles.id` is an independent PK from `auth.uid()` since the July 27
+      // rebuild — `user.id` here is the auth session id, so match on `user_id`.
+      const { data, error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('user_id', user.id)
+        .select(PROFILE_COLUMNS)
+        .single();
 
-    if (Object.keys(updates).length === 0) return apiErrorResponse('No fields to update', 400);
+      if (error) return apiErrorResponse('Failed to update profile', 500);
 
-    const supabase = await createTypedClient();
-
-    // `profiles.id` is an independent PK from `auth.uid()` since the July 27
-    // rebuild — `user.id` here is the auth session id, so match on `user_id`.
-    const { data, error } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('user_id', user.id)
-      .select(PROFILE_COLUMNS)
-      .single();
-
-    if (error) return apiErrorResponse('Failed to update profile', 500);
-
-    return Response.json(data, { status: 200 });
-  });
+      return Response.json(data, { status: 200 });
+    },
+    { blockDemo: true }
+  );
 }

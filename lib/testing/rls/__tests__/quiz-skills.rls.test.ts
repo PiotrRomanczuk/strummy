@@ -5,8 +5,8 @@
  * Policies (baseline, rewritten in `20260727130000_legacy_policies_profile_space.sql`):
  *   - quiz attempts and SRS state: a student writes and reads only their own rows; staff read all;
  *   - `student_skills`: staff manage, a student reads only their own;
- *   - `skills`: a shared catalogue everyone reads, only staff write — it has no owner, so there is
- *     no "someone else's row" to hide; the suite pins who may write instead.
+ *   - `skills`: a shared catalogue everyone reads; who may write it is pinned in
+ *     ../skills-catalogue.rls.test.ts.
  *
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
  */
@@ -119,16 +119,6 @@ describeIfRls('quiz and skills RLS', () => {
         .from('skills')
         .insert({ name: skillName('student'), category: 'technique' });
       expect(error).not.toBeNull();
-    });
-
-    it('a teacher adds a skill to the catalogue', async () => {
-      const { data, error } = await fx.teacherA.client
-        .from('skills')
-        .insert({ name: skillName('teacher'), category: 'technique' })
-        .select('id')
-        .single();
-      expect(error).toBeNull();
-      skillIds.push(data!.id);
     });
 
     it('a teacher assesses a student; only that student sees the assessment', async () => {

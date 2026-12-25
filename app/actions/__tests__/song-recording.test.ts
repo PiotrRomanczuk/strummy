@@ -25,6 +25,7 @@ const mockSelectSingle = jest.fn();
 let songRow: SongRow | null = { recording_queued_at: null, recorded_at: null };
 let updateError: { message: string } | null = null;
 let fetchError: { message: string } | null = null;
+let savedRows = (id: string): { id: string }[] => [{ id }];
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(() =>
@@ -33,7 +34,14 @@ jest.mock('@/lib/supabase/server', () => ({
         update: (data: Partial<SongRow>) => {
           mockUpdate(data);
           return {
-            eq: (_field: string, _value: string) => Promise.resolve({ error: updateError }),
+            eq: (_field: string, value: string) => ({
+              // The action reads the row back: no row means nothing was saved.
+              select: () =>
+                Promise.resolve({
+                  data: updateError ? null : savedRows(value),
+                  error: updateError,
+                }),
+            }),
           };
         },
         select: (_fields: string) => ({
@@ -76,6 +84,7 @@ beforeEach(() => {
   songRow = { recording_queued_at: null, recorded_at: null };
   updateError = null;
   fetchError = null;
+  savedRows = (id) => [{ id }];
 });
 
 describe('setSongRecordingState', () => {
@@ -137,14 +146,23 @@ describe('setSongRecordingState', () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('returns the supabase error when the update fails', async () => {
+  it('returns a fixed error, not the database message, when the update fails', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue(teacherSession);
     updateError = { message: 'permission denied for table songs' };
 
     const result = await setSongRecordingState(SONG_ID, 'queued');
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('permission denied for table songs');
+    expect(result.error).toBe('Failed to update the recording state');
+  });
+
+  it('fails when no row was updated', async () => {
+    mockGetUserWithRolesSSR.mockResolvedValue(teacherSession);
+    savedRows = () => [];
+
+    const result = await setSongRecordingState(SONG_ID, 'queued');
+
+    expect(result).toMatchObject({ success: false, state: 'idle', error: 'Song not found' });
   });
 });
 

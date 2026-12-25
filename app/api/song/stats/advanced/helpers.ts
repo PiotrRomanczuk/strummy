@@ -37,8 +37,14 @@ const TEMPO_BUCKETS = [
 const MINOR_SUFFIX = 'm';
 
 const METADATA_FIELDS: (keyof SongRow)[] = [
-  'author', 'level', 'key', 'tempo', 'category',
-  'chords', 'strumming_pattern', 'release_year',
+  'author',
+  'level',
+  'key',
+  'tempo',
+  'category',
+  'chords',
+  'strumming_pattern',
+  'release_year',
 ];
 
 export function computeOverview(songs: SongRow[]) {
@@ -61,13 +67,10 @@ export function computeOverview(songs: SongRow[]) {
     totalSongs: songs.length,
     uniqueAuthors: authors.size,
     uniqueCategories: categories.size,
-    metadataCompleteness: totalPossible > 0
-      ? Math.round((totalFilled / totalPossible) * 1000) / 10
-      : 0,
+    metadataCompleteness:
+      totalPossible > 0 ? Math.round((totalFilled / totalPossible) * 1000) / 10 : 0,
     recentSongs30d: recent,
-    avgSongsPerAuthor: authors.size > 0
-      ? Math.round((songs.length / authors.size) * 100) / 100
-      : 0,
+    avgSongsPerAuthor: authors.size > 0 ? Math.round((songs.length / authors.size) * 100) / 100 : 0,
   };
 }
 
@@ -76,15 +79,20 @@ export function computeTempoStats(songs: SongRow[]): SongStatsTempoStats {
 
   if (tempos.length === 0) {
     return {
-      mean: 0, median: 0, stdDev: 0, min: 0, max: 0,
-      songsWithTempo: 0, histogram: [],
+      mean: 0,
+      median: 0,
+      stdDev: 0,
+      min: 0,
+      max: 0,
+      songsWithTempo: 0,
+      histogram: [],
     };
   }
 
   const histogram = TEMPO_BUCKETS.map((bucket) => ({
     bucket: bucket.label,
-    count: tempos.filter((t) =>
-      t >= bucket.min && (bucket.max === Infinity ? true : t < bucket.max)
+    count: tempos.filter(
+      (t) => t >= bucket.min && (bucket.max === Infinity ? true : t < bucket.max)
     ).length,
   })).filter((b) => b.count > 0);
 
@@ -179,9 +187,7 @@ export function computeSunburst(songs: SongRow[]): SongStatsSunburstNode {
 }
 
 export function computeReleaseYearStats(songs: SongRow[]): SongStatsReleaseYear {
-  const years = songs
-    .map((s) => s.release_year)
-    .filter((y): y is number => y != null && y > 0);
+  const years = songs.map((s) => s.release_year).filter((y): y is number => y != null && y > 0);
 
   if (years.length === 0) {
     return { decades: [], earliest: null, latest: null, median: null };

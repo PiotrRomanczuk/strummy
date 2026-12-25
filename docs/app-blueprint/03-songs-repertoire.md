@@ -143,7 +143,7 @@ reload lands exactly where the user was.
 | `key`      | Musical key                             | unset        |
 | `author`   | Author contains                         | unset        |
 | `category` | Genre/category tab                      | "All"        |
-| `search`   | Title/author search                     | empty        |
+| `search`   | Title contains                          | empty        |
 | `sort`     | Sort key **and** direction in one value | `newest`     |
 | `page`     | 1-based                                 | page 1       |
 
@@ -156,10 +156,12 @@ itself.
 rather than nine. No Apply button — the list is the feedback. Level counts are
 computed **ignoring the level filter** but respecting the others, so a user can
 see how many songs sit behind each level _before_ switching to it; without that
-every option except the active one reads `0`.
+every option except the active one reads `0`. The list and every count beside it
+go through one `applySongFilters`, so a number is always the songs it opens.
 
 **Category tabs** are derived from the data, not an enum — `category` is free
-text. "All" leads with the unfiltered total, the rest sort by count, and
+text. "All" leads with the total of all categories (the other filters still
+apply; songs without a category count too), the rest sort by count, and
 clicking the active tab clears it. Tabs toggle; they do not trap.
 
 **Sorting.** Title, Author, Level, Key and Added are sortable column headers.
@@ -175,7 +177,8 @@ _alongside_ them; the Added column reuses `oldest`/`newest` as its own pair.
 
 **Pagination.** Server-side, `SONGS_PAGE_SIZE = 50`, hidden at one page, ends
 `aria-disabled` rather than removed so the control does not jump. No numbered
-page links.
+page links. A page past the end shows the last page. Rows that tie in the sort
+are ordered by id, so every song is on exactly one page.
 
 **Clicking a row** opens `/dashboard/songs/[id]`; Back returns to the same
 filters and page. (A slide-in panel at `?selected=<id>` did this until
@@ -379,9 +382,6 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student
 
 ## Open questions
 
-- **Code↔schema mismatch (broken routes)**: `app/api/song/favorites` and
-  `app/api/song/admin-favorites` query a `user_favorites` table that does not exist in the
-  62-table baseline — the routes fail at runtime. Create a migration or delete the feature.
 - **Search bypasses `search_vector`**: `lib/services/songs-list-queries.ts` filters with
   ILIKE; the generated tsvector column has no reader. Switch to
   `textSearch('search_vector', …)` or accept ILIKE at this catalog size.

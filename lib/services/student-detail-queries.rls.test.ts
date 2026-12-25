@@ -9,9 +9,8 @@
  * the page's own reads end up empty for the wrong teacher and the wrong
  * student — and full for the right teacher, so the empties mean something.
  *
- * Not asserted: the profile row itself and its parent fields. Every teacher
- * still reads every profile (`profiles_select_staff`, pinned as a known gap
- * in core-tables.rls.test.ts and profiles.rls.test.ts).
+ * Not asserted here: the profile row itself and its parent. Who reads those
+ * (`profiles_select_staff`) is in profiles-staff-read.rls.test.ts.
  *
  * @see app/dashboard/users/[id]/page.tsx
  */
@@ -152,6 +151,27 @@ describeIfRls('student page reads — own teacher only, on the real database', (
   it("student B1 gets none of student A1's data either", async () => {
     await actAs(fx.studentB1);
     expect(await pageOfA1()).toEqual(nothing);
+  });
+
+  it('a song deleted from the library leaves the page, instead of staying as "Untitled"', async () => {
+    const songId = await fx.seedSong(`deleted ${token}`);
+    await seedRow(fx.service, 'student_repertoire', {
+      student_id: fx.studentA1.id,
+      song_id: songId,
+    });
+    await actAs(fx.teacherA);
+    const songIds = async () =>
+      (await getStudentRepertoire(fx.studentA1.id)).map((row) => row.songId);
+    expect(await songIds()).toEqual(expect.arrayContaining([songId]));
+
+    const { data } = await fx.service.rpc('soft_delete_song_with_cascade', {
+      song_uuid: songId,
+      user_uuid: fx.teacherA.id,
+    });
+    expect(data).toMatchObject({ success: true });
+    const left = await songIds();
+    expect(left).toHaveLength(1);
+    expect(left).not.toContain(songId);
   });
 
   it('after teacher A ends the collaboration, their side-table reads stop too', async () => {

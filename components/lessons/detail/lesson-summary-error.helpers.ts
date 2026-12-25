@@ -7,6 +7,7 @@
 const SUMMARY_ERROR_KEYS: Record<string, string> = {
   'Lesson not found': 'summaryErrorNotFound',
   Forbidden: 'summaryErrorForbidden',
+  'This collaboration has ended': 'summaryErrorEnded',
   'Empty or too long': 'summaryErrorTextInvalid',
   'The lesson has no songs or notes to summarise yet': 'summaryErrorNothingToSummarise',
   'No summary to send': 'summaryErrorNothingToSend',

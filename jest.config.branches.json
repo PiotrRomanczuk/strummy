@@ -2,7 +2,7 @@
 	"testCategories": {
 		"core": {
 			"description": "Core functionality tests that should always run",
-			"patterns": ["__tests__/setup.test.ts", "__tests__/schemas"],
+			"patterns": ["__tests__/schemas"],
 			"dependencies": []
 		},
 		"auth": {

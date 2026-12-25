@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import {
@@ -45,17 +46,19 @@ export async function GET(request: Request) {
     const now = new Date();
     const windowStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-    const { data: assignments, error } = await supabase
+    const { data: found, error } = await supabase
       .from('assignments')
       .select(
         `
         id,
         title,
         due_date,
+        teacher_id,
         student_id,
         student_profile:profiles!assignments_student_id_fkey(id, email, full_name)
       `
       )
+      .is('deleted_at', null)
       .in('status', ['not_started', 'in_progress'])
       .lt('due_date', now.toISOString())
       .gte('due_date', windowStart.toISOString());
@@ -71,7 +74,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (!assignments || assignments.length === 0) {
+    const assignments = await withoutEndedPairs(supabase, found);
+    if (assignments.length === 0) {
       logCronComplete('assignment-overdue-check', Date.now() - startTime, {
         assignments_found: 0,
       });
@@ -102,15 +106,16 @@ export async function GET(request: Request) {
         const dueDateFormatted = formatLongDate(dueDate, 'en');
 
         // Calculate days overdue
-        const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
+        const daysOverdue = Math.floor((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
 
-        await queueNotification({
+        const result = await queueNotification({
           type: 'assignment_overdue_alert',
           recipientUserId: assignment.student_id,
           templateData: {
             studentName: assignment.student_profile?.full_name || 'Student',
             assignmentTitle: assignment.title,
             dueDate: dueDateFormatted,
+            dueOn: assignment.due_date,
             daysOverdue,
             assignmentLink: `${baseUrl}/dashboard/assignments/${assignment.id}`,
           },
@@ -118,6 +123,7 @@ export async function GET(request: Request) {
           entityId: assignment.id,
           priority: 7, // High priority
         });
+        if (!result.success) throw new Error(result.error ?? 'Failed to queue notification');
 
         queued++;
       } catch (notificationError) {

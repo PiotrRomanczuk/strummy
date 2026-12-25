@@ -74,14 +74,19 @@ function mockProfilesClient(opts: {
       limit: jest.fn().mockResolvedValue(opts.uploader),
     }),
   };
-  const allAdminsChain = {
-    eq: jest.fn().mockResolvedValue(opts.allAdmins ?? { data: [], error: null }),
+  // Like the database, it returns only the columns the route asks for.
+  const allAdminsChain = (columns: string) => {
+    const { data, error } = opts.allAdmins ?? { data: [], error: null };
+    const picked = (data as Record<string, unknown>[] | null)?.map((row) =>
+      Object.fromEntries(columns.split(', ').map((column) => [column, row[column]]))
+    );
+    return { eq: jest.fn().mockResolvedValue({ data: picked ?? null, error }) };
   };
 
   let selectCallCount = 0;
-  const select = jest.fn(() => {
+  const select = jest.fn((columns: string) => {
     selectCallCount++;
-    return selectCallCount === 1 ? uploaderChain : allAdminsChain;
+    return selectCallCount === 1 ? uploaderChain : allAdminsChain(columns);
   });
 
   return { from: jest.fn(() => ({ select })) };
@@ -183,6 +188,36 @@ describe('GET /api/cron/drive-video-scan', () => {
         actionUrl: '/dashboard/admin/drive-videos?tab=review',
       })
     );
+  });
+
+  it('does not notify a deactivated or deleted admin', async () => {
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockProfilesClient({
+        uploader: { data: [{ id: 'admin-1' }], error: null },
+        allAdmins: {
+          data: [
+            { id: 'admin-1', is_active: true, deleted_at: null },
+            { id: 'admin-off', is_active: false, deleted_at: null },
+            { id: 'admin-gone', is_active: true, deleted_at: '2026-12-24T10:00:00Z' },
+          ],
+          error: null,
+        },
+      })
+    );
+    (syncDriveVideosToSongs as jest.Mock).mockResolvedValue({
+      totalFiles: 1,
+      matched: 0,
+      reviewQueue: 1,
+      unmatched: 0,
+      skipped: 0,
+    });
+
+    await GET(makeRequest());
+
+    const notified = (createInAppNotification as jest.Mock).mock.calls.map(
+      ([params]) => params.recipientUserId
+    );
+    expect(notified).toEqual(['admin-1']);
   });
 
   it('returns 200 (not 500) when syncDriveVideosToSongs throws', async () => {

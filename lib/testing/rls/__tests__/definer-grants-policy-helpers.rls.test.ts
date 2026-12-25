@@ -23,7 +23,9 @@ const HELPERS: ReadonlyArray<[string, Record<string, unknown>]> = [
   ['current_profile_id', {}],
   ['is_demo_profile', { profile_id: NO_ID }],
   ['is_development_viewer', {}],
+  ['is_demo_account', {}], // 20261224160000
   ['owns_content', { p_owner_id: NO_ID }],
+  ['staff_may_read_profile', { p_profile_id: NO_ID, p_is_being_added: false }], // 20261223150000
 ];
 
 /** Tables whose policies call the helpers above. */

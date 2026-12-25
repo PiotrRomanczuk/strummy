@@ -2,6 +2,7 @@ import { createTranslator } from 'next-intl';
 
 import enMessages from '@/messages/en.json';
 import plMessages from '@/messages/pl.json';
+import { formatLongDate, formatTime } from '@/lib/email/recipient-dates';
 import { generateInAppContent } from '@/lib/services/notification-in-app-content';
 import type { NotificationType } from '@/types/notifications';
 import {
@@ -32,7 +33,7 @@ const stored = (type: NotificationType, data: Record<string, unknown>): Notifica
 };
 
 const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
-  ['lesson_reminder_24h', { lessonTime: '4:00 PM' }],
+  ['lesson_reminder_24h', { lessonDate: 'Tuesday, December 15, 2026', lessonTime: '4:00 PM' }],
   ['lesson_recap', { lessonTitle: 'Barre chords' }],
   ['lesson_cancelled', { lessonDate: 'Mon, Dec 1' }],
   ['lesson_rescheduled', { newDate: 'Tue 5:00 PM' }],
@@ -44,6 +45,8 @@ const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
   ['milestone_reached', { milestone: '10 lessons' }],
   ['student_welcome', { studentName: 'Ola' }],
   ['trial_ending_reminder', { daysRemaining: 'in 3 days' }],
+  ['theory_question_asked', { studentName: 'Emma Wright', lessonTitle: 'Open chords' }],
+  ['theory_question_answered', { lessonTitle: 'Open chords' }],
   ['teacher_daily_summary', { completedLessons: 4 }],
   ['weekly_progress_digest', { lessonsCompleted: 5, songsMastered: 2 }],
   ['calendar_conflict_alert', { conflictDate: 'Dec 2' }],
@@ -109,6 +112,59 @@ describe('localizeNotification', () => {
       tPl
     );
     expect(text.body).toBe(`Zadanie „Etiuda” jest po terminie o ${expected}`);
+  });
+
+  describe('a lesson reminder names the day, never "tomorrow"', () => {
+    /** The notice as the job writes it for a Polish reader. */
+    const reminder = (at: string) => {
+      const date = new Date(at);
+      return stored('lesson_reminder_24h', {
+        lessonDate: formatLongDate(date, 'pl'),
+        lessonTime: formatTime(date, 'pl'),
+      });
+    };
+
+    // After a colon the day needs no "we wtorek" / "w środę" form.
+    it.each([
+      ['2026-12-14T16:00:00Z', 'poniedziałek, 14 grudnia 2026, godz. 17:00'],
+      ['2026-12-15T16:00:00Z', 'wtorek, 15 grudnia 2026, godz. 17:00'],
+      ['2027-01-06T08:30:00Z', 'środa, 6 stycznia 2027, godz. 9:30'],
+      ['2027-07-01T15:00:00Z', 'czwartek, 1 lipca 2027, godz. 17:00'],
+      ['2027-02-26T16:00:00Z', 'piątek, 26 lutego 2027, godz. 17:00'],
+      ['2027-05-08T10:15:00Z', 'sobota, 8 maja 2027, godz. 12:15'],
+      // Still Saturday in UTC, Sunday in Warsaw.
+      ['2027-08-14T22:05:00Z', 'niedziela, 15 sierpnia 2027, godz. 0:05'],
+    ])('reads naturally in Polish: %s', (at, when) => {
+      expect(localizeNotification(reminder(at), tPl)).toMatchObject({
+        title: 'Nadchodząca lekcja',
+        body: `Twoja lekcja: ${when}`,
+      });
+    });
+
+    it("tells a parent whose lesson it is, in the parent's language", () => {
+      const row = {
+        ...reminder('2026-12-15T16:00:00Z'),
+        body: 'Zosia has a lesson on wtorek, 15 grudnia 2026 at 17:00',
+      };
+      expect(localizeNotification(row, tPl).body).toBe(
+        'Lekcja (Zosia): wtorek, 15 grudnia 2026, godz. 17:00'
+      );
+    });
+
+    it('still translates the notices stored before the day was named', () => {
+      const row = {
+        notification_type: 'lesson_reminder_24h',
+        title: 'Lesson Tomorrow',
+        body: 'You have a lesson at 17:00',
+        action_label: 'View Lesson',
+      };
+      expect(localizeNotification(row, tPl)).toEqual({
+        title: 'Lekcja jutro',
+        body: 'Masz lekcję o 17:00',
+        actionLabel: 'Zobacz lekcję',
+      });
+      expect(localizeNotification(row, tEn)).toMatchObject({ title: row.title, body: row.body });
+    });
   });
 
   it('leaves rows with custom text untouched', () => {

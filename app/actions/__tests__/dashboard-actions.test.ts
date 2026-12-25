@@ -121,6 +121,11 @@ const mockAdminProfileSingle = jest.fn(() =>
   Promise.resolve({ data: { id: INVITED_PROFILE_ID }, error: null })
 );
 
+// The profile (with its account) that inviteUser finds by address. Default: none.
+const mockAccountByEmail = jest.fn((): Promise<{ data: unknown; error: unknown }> =>
+  Promise.resolve({ data: null, error: null })
+);
+
 const mockResetPasswordForEmail = jest.fn(
   (_email: string, _opts: unknown): Promise<{ error: unknown }> => Promise.resolve({ error: null })
 );
@@ -130,6 +135,10 @@ const mockAdminInsert = jest.fn();
 const mockAdminInsertSingle = jest.fn(() =>
   Promise.resolve({ data: { id: 'new-shadow-profile-id' } as unknown, error: null as unknown })
 );
+// What a bare awaited `insert(row)` resolves to (the shadow profile insert
+// does not chain `.select()`: the id is made before the insert).
+const mockAdminInsertResult = jest.fn(() => ({ error: null as unknown }));
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const mockAdminRpc = jest.fn((_fn: string, _args: unknown) => Promise.resolve({ error: null }));
 
 // The shadow-profile address lookup and the teacher–student relation are the
@@ -147,7 +156,13 @@ jest.mock('@/lib/access/teacher-student-check', () => ({
   getTeacherStudentIds: (...args: unknown[]) => mockGetTeacherStudentIds(...args),
 }));
 
+const mockIsDeactivatedInvitee = jest.fn();
+jest.mock('@/lib/auth/deactivated-invitee', () => ({
+  isDeactivatedInvitee: (...args: unknown[]) => mockIsDeactivatedInvitee(...args),
+}));
+
 beforeEach(() => {
+  mockIsDeactivatedInvitee.mockResolvedValue(false);
   mockFindProfileByEmail.mockResolvedValue(null);
   mockCanActOnStudent.mockResolvedValue(true);
   mockGetTeacherStudentIds.mockResolvedValue([]);
@@ -188,7 +203,10 @@ jest.mock('@/lib/supabase/admin', () => ({
       },
       insert: (row: unknown) => {
         mockAdminInsert(row);
-        return { select: () => ({ single: () => mockAdminInsertSingle() }) };
+        // Awaitable on its own, and still chainable with `.select().single()`.
+        return Object.assign(Promise.resolve(mockAdminInsertResult()), {
+          select: () => ({ single: () => mockAdminInsertSingle() }),
+        });
       },
       select: (fields: string) => {
         mockAdminSelect(fields);
@@ -197,6 +215,7 @@ jest.mock('@/lib/supabase/admin', () => ({
             mockAdminSelectEq(field, value);
             return {
               single: () => mockAdminProfileSingle(),
+              maybeSingle: () => mockAccountByEmail(),
             };
           },
         };
@@ -232,10 +251,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-student-id' } },
       error: null,
@@ -244,8 +259,10 @@ describe('inviteUser - Authorization Tests', () => {
     const result = await inviteUser('student@example.com', 'New Student', 'student');
 
     expect(result.success).toBe(true);
-    // The invitee chooses a password on first sign-in (#3732).
+    // The invitee chooses a password on first sign-in (#3732), on the page the
+    // link leads to: without redirectTo it opened the site root.
     expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith('student@example.com', {
+      redirectTo: expect.stringMatching(/^https?:\/\/[^/]+\/accept-invitation$/),
       data: expect.objectContaining({ password_pending: true }),
     });
     // The caller's own profile is resolved by the action gate (loadAuthedProfile,
@@ -266,10 +283,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-teacher-id' } },
       error: null,
@@ -288,10 +301,6 @@ describe('inviteUser - Authorization Tests', () => {
 
     mockSingle.mockResolvedValue({
       data: { is_admin: true },
-    });
-
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
     });
 
     mockAdminInviteUserByEmail.mockResolvedValue({
@@ -384,10 +393,6 @@ describe('inviteUser - Authorization Tests', () => {
       data: { is_admin: true },
     });
 
-    mockAdminListUsers.mockResolvedValue({
-      data: { users: [] },
-    });
-
     mockAdminInviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'new-orphan-auth-id' } },
       error: null,
@@ -402,6 +407,122 @@ describe('inviteUser - Authorization Tests', () => {
     );
 
     expect(mockAdminUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns a refusal for a deactivated person before reading or writing anything else', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-auth' } } });
+    mockSingle.mockResolvedValue({ data: { is_admin: true } });
+    mockIsDeactivatedInvitee.mockResolvedValueOnce(true);
+
+    await expect(inviteUser('off@example.com', 'Off', 'teacher')).resolves.toEqual({
+      success: false,
+      error: 'accountDeactivated',
+    });
+
+    expect(mockIsDeactivatedInvitee).toHaveBeenCalledWith(expect.anything(), 'off@example.com');
+    expect(mockAdminSelect).not.toHaveBeenCalled();
+    expect(mockAdminInsert).not.toHaveBeenCalled();
+    expect(mockAdminUpdate).not.toHaveBeenCalled();
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  describe('an address that already has an account (#4053)', () => {
+    beforeEach(() => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-auth' } } });
+      mockSingle.mockResolvedValue({ data: { is_admin: true } });
+    });
+
+    // A `once` answer that a failing case left unread must not reach the next test.
+    afterEach(() => {
+      mockAdminProfileSingle.mockReset();
+      mockAdminProfileSingle.mockResolvedValue({ data: { id: INVITED_PROFILE_ID }, error: null });
+      mockRpc.mockReset();
+      mockRpc.mockResolvedValue({ data: [], error: null });
+    });
+
+    const BOSS_PROFILE = '0b1e7a11-5555-4555-8555-000000000005';
+    /** The person holds the address and an account; `isActive` and the credential vary. */
+    const existingBoss = ({ canSignIn = false, isActive = true } = {}) => {
+      mockAccountByEmail.mockResolvedValueOnce({
+        data: { id: 'boss-profile', user_id: 'boss-auth', full_name: 'Boss', phone: '1' },
+        error: null,
+      });
+      const account = { email: 'boss@example.com', last_sign_in_at: null };
+      mockAdminGetUserById.mockResolvedValueOnce({ data: { user: account }, error: null });
+      mockAdminProfileSingle.mockResolvedValueOnce({
+        data: { id: BOSS_PROFILE, is_active: isActive } as never,
+        error: null,
+      });
+      if (!isActive) return;
+      // What sendUserInvite reads: the profile, then whether they can sign in.
+      mockAdminProfileSingle.mockResolvedValueOnce({
+        data: { email: 'boss@example.com', is_shadow: false, user_id: 'boss-auth' } as never,
+        error: null,
+      });
+      mockRpc.mockResolvedValueOnce({
+        data: canSignIn ? [{ profile_id: BOSS_PROFILE }] : [],
+        error: null,
+      });
+    };
+
+    it('only adds the role: no other flag is written and no mail is sent', async () => {
+      existingBoss({ canSignIn: true });
+
+      await expect(inviteUser('Boss@Example.com', 'Typed', 'teacher', '2')).resolves.toEqual({
+        success: true,
+        userId: 'boss-auth',
+      });
+
+      expect(mockAdminSelectEq).toHaveBeenCalledWith('email', 'boss@example.com');
+      expect(mockAdminUpdate.mock.calls).toEqual([[{ is_teacher: true }]]);
+      expect(mockAdminEq).toHaveBeenCalledWith('id', 'boss-profile');
+      expect(mockAdminListUsers).not.toHaveBeenCalled();
+      expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    // The first mail got lost, or its link led nowhere: "Teacher invited" has to be true.
+    it('sends the mail again to a person who has never been able to sign in', async () => {
+      existingBoss();
+      mockAdminInviteUserByEmail.mockResolvedValue({ data: {}, error: null });
+
+      await expect(inviteUser('boss@example.com', 'Boss', 'teacher')).resolves.toEqual({
+        success: true,
+        userId: 'boss-auth',
+      });
+
+      expect(mockAdminUpdate.mock.calls).toEqual([[{ is_teacher: true }]]);
+      expect(mockAdminInviteUserByEmail).toHaveBeenCalledTimes(1);
+      expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
+        'boss@example.com',
+        expect.objectContaining({ redirectTo: expect.stringMatching(/\/accept-invitation$/) })
+      );
+    });
+
+    it('does not claim success when that mail cannot be sent', async () => {
+      existingBoss();
+      mockAdminInviteUserByEmail.mockResolvedValue({ data: {}, error: { message: 'smtp down' } });
+
+      await expect(inviteUser('boss@example.com', 'Boss', 'teacher')).rejects.toThrow('smtp down');
+    });
+
+    it('does not write to a deactivated person', async () => {
+      existingBoss({ isActive: false });
+
+      await inviteUser('boss@example.com', 'Boss', 'teacher');
+      expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+      expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+    });
+
+    it('stops when the lookup fails instead of inviting a new person', async () => {
+      mockAccountByEmail.mockResolvedValueOnce({ data: null, error: { message: 'secret' } });
+
+      await expect(inviteUser('boss@example.com', 'Boss', 'teacher')).rejects.toThrow(
+        'Failed to invite user: the address could not be checked'
+      );
+
+      expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+      expect(mockAdminUpdate).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -428,13 +549,15 @@ describe('createShadowUser - Authorization Tests', () => {
 
     const result = await createShadowUser('  Shadow@Example.com ');
 
-    expect(result).toEqual({ success: true, userId: 'new-shadow-profile-id' });
     // The other insert is the auth_events log line (logShadowUserCreated).
     const profileRows = mockAdminInsert.mock.calls
       .map(([inserted]) => inserted as Record<string, unknown>)
       .filter((inserted) => 'is_shadow' in inserted);
     expect(profileRows).toHaveLength(1);
     const row = profileRows[0];
+    // The id is made before the insert: the one returned is the one inserted.
+    expect(row.id).toEqual(expect.stringMatching(UUID_PATTERN));
+    expect(result).toEqual({ success: true, userId: row.id });
     expect(row).toEqual(
       expect.objectContaining({
         email: 'shadow@example.com',
@@ -458,11 +581,13 @@ describe('createShadowUser - Authorization Tests', () => {
 
     const result = await createShadowUser('shadow@example.com');
 
-    expect(result.userId).toBe('new-shadow-profile-id');
-    expect(mockAdminInsert).toHaveBeenCalledWith(expect.objectContaining({ is_shadow: true }));
+    expect(result.userId).toEqual(expect.stringMatching(UUID_PATTERN));
+    expect(mockAdminInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ is_shadow: true, id: result.userId })
+    );
     expect(mockAdminRpc).toHaveBeenCalledWith('ensure_teacher_student_link', {
       p_teacher_id: 'teacher-profile',
-      p_student_id: 'new-shadow-profile-id',
+      p_student_id: result.userId,
       p_source: 'created',
     });
     expectNoExistingProfileTouched();
@@ -492,8 +617,8 @@ describe('createShadowUser - Authorization Tests', () => {
     mockSingle.mockResolvedValue({
       data: { id: 'teacher-profile', is_admin: false, is_teacher: true },
     });
-    mockAdminInsertSingle.mockResolvedValueOnce({
-      data: null,
+    // The profile insert is awaited directly, so its error comes from insert().
+    mockAdminInsertResult.mockReturnValueOnce({
       error: { message: 'duplicate key value violates unique constraint' },
     });
 
@@ -767,7 +892,12 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     // Regression guard: these took `userId` (a profiles.id) before, which is a
     // different id space post-rebuild and silently addressed the wrong user.
     expect(mockAdminGetUserById).toHaveBeenCalledWith(authUserId);
-    expect(mockAdminUpdateUserById).toHaveBeenCalledWith(authUserId, { email_confirm: false });
+    // An unconfirmed address gets the invite again; the account is left alone.
+    expect(mockAdminInviteUserByEmail).toHaveBeenCalledWith(
+      'invited.student@example.com',
+      expect.anything()
+    );
+    expect(mockAdminUpdateUserById).not.toHaveBeenCalled();
   });
 
   it('inviteShadowUser persists invite_email through the scoped RPC, then sends through the admin-read path', async () => {
@@ -815,6 +945,33 @@ describe('sendUserInvite / inviteShadowUser - RLS regression (2026-07-30)', () =
     await expect(inviteShadowUser(shadowProfileId, 'real.student@example.com')).rejects.toThrow(
       'Only unclaimed (shadow) profiles can be changed here'
     );
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  // GoTrue refuses an address that has an account. The card used to be saved
+  // with it first, and then nobody could claim the card.
+  it('refuses an address another profile holds, before anything is saved or sent', async () => {
+    mockFindProfileByEmail.mockResolvedValueOnce({ id: 'somebody-else' });
+
+    await expect(inviteShadowUser(shadowProfileId, ' Taken@Example.com ')).resolves.toEqual({
+      success: false,
+      error: 'addressTaken',
+    });
+    expect(mockFindProfileByEmail).toHaveBeenCalledWith(expect.anything(), 'taken@example.com');
+    expect(mockRpc).not.toHaveBeenCalledWith('teacher_set_shadow_invite_email', expect.anything());
+    expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it('says the same when somebody takes the address between the check and the save', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: '23505', message: 'duplicate key value violates "uq_profiles_invite_email"' },
+    });
+
+    await expect(inviteShadowUser(shadowProfileId, 'taken@example.com')).resolves.toEqual({
+      success: false,
+      error: 'addressTaken',
+    });
     expect(mockAdminInviteUserByEmail).not.toHaveBeenCalled();
   });
 

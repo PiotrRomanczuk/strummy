@@ -1,23 +1,19 @@
 /**
  * A song's chords as guitar shapes a student either knows or not: "Em7", "e",
- * "Em/B" and "Em" are all the Em shape. Read from `songs.chords`, which teachers
- * fill by hand in several dialects: "Am, G", "Bm F# A", "{G,e,b,C}", Polish
- * names ("fis", "h", "H"), section labels and repeat marks ("Refren: a d x2").
+ * "Em/B" and "Em" are all the Em shape. How the field is written and what each
+ * name means in English is in `chord-names.ts`.
  *
  * Chords are taken as written: a sheet with a capo already names the shapes.
  * Extensions, sus/add and slash basses fold into the triad, because a student
  * who plays Em plays Em7 with one finger lifted; a diminished shape stays apart
  * and an augmented one folds into its major triad (the catalogue has a handful).
  *
- * Polish naming is read for H and the -is/-es endings only. A plain "B"/"b" stays
- * the English B/Bm: the teachers' fields that use it ("{G,e,b,C}") mean that, and
- * reading it as B-flat would need the whole field to declare its dialect.
- *
  * A token is a chord only when everything after the root is chord vocabulary
- * (`CHORD_SUFFIX`), so a pasted tab line ("e|--0--|") or a word that starts with
+ * (`isChordName`), so a pasted tab line ("e|--0--|") or a word that starts with
  * A–G ("Chorus", "Bridge") makes the whole field unreadable rather than a C or a B.
  */
 
+import { chordTokens, englishChordName, isChordName } from './chord-names';
 import { parseChord } from './chord-parser';
 import { NOTE_TO_SEMITONE } from './chromatic';
 
@@ -30,40 +26,12 @@ export const MAX_SHAPES_PER_SONG = 10;
 const MAJOR_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const MINOR_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 
-// Polish/German names: H is B, "is" sharpens, "es"/"s" flattens ("fis", "Cis", "es", "as").
-const POLISH_ROOT = /^([A-Ha-h])(is|es|s)?(?![a-z])/;
-const SECTION_LABEL = /:$/;
-// After the root: quality, extensions, alterations, sus/add — then an optional slash bass.
-// "6/9" is an extension, not a slash bass.
-const CHORD_SUFFIX = /^(?:maj|Maj|min|dim|aug|sus|add|m|M|o|°|\+|[#b]|\d|\/\d)*(?:\/[A-G][#b]?)?$/;
-const CHORD_ROOT = /^[A-G][#b]?/;
-const NOISE = /^(?:\|+|\/+|-+|x\d+|\d+x|N\.?C\.?)$/i;
 const PARENTHESISED = /\([^)]*\)/g;
-
-const pitchName = (letter: string, accidental: string | undefined): string => {
-  const base = letter.toUpperCase() === 'H' ? 'B' : letter.toUpperCase();
-  if (accidental === 'is') return `${base}#`;
-  if (accidental === 'es' || accidental === 's') return `${base}b`;
-  return base;
-};
-
-/** "fis" → "F#m", "h7" → "Bm7", "Cis" → "C#", "H" → "B"; anything else unchanged. */
-export function englishChordName(token: string): string {
-  const match = token.match(POLISH_ROOT);
-  if (!match) return token;
-  const [whole, letter, accidental] = match;
-  const isMinorByCase = letter === letter.toLowerCase();
-  const isPolish = Boolean(accidental) || letter.toUpperCase() === 'H' || isMinorByCase;
-  if (!isPolish) return token;
-  const rest = token.slice(whole.length);
-  return `${pitchName(letter, accidental)}${isMinorByCase ? 'm' : ''}${rest}`;
-}
 
 /** The shape of one chord token, or null when the token is not a chord. */
 export function chordShape(token: string): ChordShape | null {
   const name = englishChordName(token);
-  const root = name.match(CHORD_ROOT)?.[0];
-  if (!root || !CHORD_SUFFIX.test(name.slice(root.length))) return null;
+  if (!isChordName(name)) return null;
   const chord = parseChord(name);
   if (!chord) return null;
   const pitch = NOTE_TO_SEMITONE[chord.root];
@@ -73,14 +41,6 @@ export function chordShape(token: string): ChordShape | null {
   return MAJOR_NAMES[pitch];
 }
 
-const tokens = (field: string): string[] =>
-  field
-    .replace(PARENTHESISED, ' ')
-    .replace(/[{}"']/g, ' ')
-    // "Am-G" is two chords: a hyphen between names is a separator, not a minor sign.
-    .split(/[\s,;]+|-(?=[A-Ha-h])/)
-    .filter((token) => token && !SECTION_LABEL.test(token) && !NOISE.test(token));
-
 /**
  * The distinct shapes of a `songs.chords` field, in first-seen order. Null when
  * the field holds anything that is not a chord (a pasted tab, "Various") or
@@ -89,7 +49,7 @@ const tokens = (field: string): string[] =>
 export function chordShapes(field: string | null | undefined): ChordShape[] | null {
   if (!field?.trim()) return null;
   const shapes: ChordShape[] = [];
-  for (const token of tokens(field)) {
+  for (const token of chordTokens(field.replace(PARENTHESISED, ' '))) {
     const shape = chordShape(token);
     if (!shape) return null;
     if (!shapes.includes(shape)) shapes.push(shape);

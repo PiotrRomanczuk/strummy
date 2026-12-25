@@ -108,6 +108,9 @@ test.describe('Song card', { tag: ['@cross-role', '@access-control'] }, () => {
       page.getByRole('button', { name: /Approve chords|Zatwierdź akordy/ })
     ).toBeVisible();
     await expect(page.getByRole('button', { name: /^(Bar|Takt) 1: Em$/ })).toBeVisible();
+    // On a phone the practice link sits behind the "more options" button of the transport bar.
+    const more = page.getByRole('button', { name: /More options|Więcej opcji/ });
+    if (await more.isVisible()) await more.click();
     await expect(
       page.getByRole('button', { name: /Practice link|Link do ćwiczenia/ })
     ).toBeVisible();

@@ -34,13 +34,15 @@ type PracticeSessionRow = Omit<PracticeSessionWithSong, 'song' | 'canUndo'> & {
   song: SongRef | SongRef[] | null;
 };
 
+const STUDIO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' });
+
+/**
+ * The same rule as the database's (`practice_sessions_delete_own_today`): the
+ * day on the studio's clock, whatever zone this process runs in. Otherwise the
+ * page offers an undo that is refused, or hides one that would work.
+ */
 export function isLoggedToday(createdAt: string, now = new Date()): boolean {
-  const created = new Date(createdAt);
-  return (
-    created.getFullYear() === now.getFullYear() &&
-    created.getMonth() === now.getMonth() &&
-    created.getDate() === now.getDate()
-  );
+  return STUDIO_DAY.format(new Date(createdAt)) === STUDIO_DAY.format(now);
 }
 
 export function sessionFromRow(row: PracticeSessionRow): PracticeSessionWithSong {
@@ -55,6 +57,19 @@ export function sessionFromRow(row: PracticeSessionRow): PracticeSessionWithSong
     created_at: row.created_at,
     canUndo: isLoggedToday(row.created_at),
   };
+}
+
+/** All sessions a student ever logged, with or without a song, under the caller's RLS. Null when it cannot be read. */
+export async function readPracticeTotals(studentId: string): Promise<PracticeTotals | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc('practice_session_totals', { p_student_id: studentId })
+    .single<{ session_count: number; total_minutes: number }>();
+  if (error) {
+    log.error('Failed to read practice totals', { code: error.code });
+    return null;
+  }
+  return { sessionCount: data?.session_count ?? 0, totalMinutes: data?.total_minutes ?? 0 };
 }
 
 /**
@@ -73,21 +88,13 @@ export async function readPracticeHistory(studentId: string): Promise<PracticeHi
       .eq('student_id', studentId)
       .order('created_at', { ascending: false })
       .limit(PRACTICE_HISTORY_LIMIT),
-    supabase
-      .rpc('practice_session_totals', { p_student_id: studentId })
-      .single<{ session_count: number; total_minutes: number }>(),
+    readPracticeTotals(studentId),
   ]);
 
-  const error = list.error ?? totals.error;
-  if (error) {
-    log.error('Failed to read practice history', { code: error.code });
-    return null;
-  }
+  if (list.error) log.error('Failed to read practice history', { code: list.error.code });
+  if (list.error || !totals) return null;
   return {
     sessions: (list.data as unknown as PracticeSessionRow[]).map(sessionFromRow),
-    totals: {
-      sessionCount: totals.data?.session_count ?? 0,
-      totalMinutes: totals.data?.total_minutes ?? 0,
-    },
+    totals,
   };
 }

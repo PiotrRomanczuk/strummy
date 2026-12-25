@@ -20,6 +20,8 @@ export type NotificationTextTranslator = (
 ) => string;
 
 type BodyRule = {
+  /** Message key under `content`, when it is not the notification type itself. */
+  key?: string;
   /** The English title `generateInAppContent` wrote for this type. */
   title: string;
   /** The English body template, with one capture group per value. */
@@ -30,13 +32,29 @@ type BodyRule = {
   placeholder?: { value: string; at: number };
 };
 
-const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
-  lesson_reminder_24h: {
-    title: 'Lesson Tomorrow',
-    pattern: /^You have a lesson at (.+)$/,
-    values: ['time'],
-    placeholder: { value: 'your scheduled time', at: 0 },
-  },
+const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
+  lesson_reminder_24h: [
+    {
+      title: 'Upcoming Lesson',
+      pattern: /^You have a lesson on (.+) at (.+)$/,
+      values: ['date', 'time'],
+    },
+    {
+      // The parent's copy (lib/services/notification-guardian.ts).
+      key: 'lesson_reminder_24h_child', // gitleaks:allow
+      title: 'Upcoming Lesson',
+      pattern: /^(.+) has a lesson on (.+) at (.+)$/,
+      values: ['child', 'date', 'time'],
+    },
+    {
+      // Older rows, from before the notice named the day.
+      key: 'lesson_reminder_24h_tomorrow', // gitleaks:allow
+      title: 'Lesson Tomorrow',
+      pattern: /^You have a lesson at (.+)$/,
+      values: ['time'],
+      placeholder: { value: 'your scheduled time', at: 0 },
+    },
+  ],
   lesson_recap: {
     title: 'Lesson Recap',
     pattern: /^Recap from your lesson: (.+)$/,
@@ -97,6 +115,16 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule>> = {
     pattern: /^(.*) set a password and can now sign in$/,
     values: ['name'],
   },
+  theory_question_asked: {
+    title: 'New Question',
+    pattern: /^(.*) asked about "(.*)"$/,
+    values: ['student', 'chapter'],
+  },
+  theory_question_answered: {
+    title: 'Question Answered',
+    pattern: /^Your question about "(.*)" has an answer$/,
+    values: ['chapter'],
+  },
   trial_ending_reminder: {
     title: 'Trial Ending Soon',
     pattern: /^Your trial period ends (.*)$/,
@@ -145,6 +173,8 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'Renew Now': 'renewNow',
   'View Logs': 'viewLogs',
   'View Student': 'viewStudent',
+  Answer: 'answerQuestion',
+  'Read Answer': 'readAnswer',
 };
 
 export type NotificationTextSource = {
@@ -163,24 +193,25 @@ export type NotificationText = {
 /** Values the messages use in a plural; everything else stays text. */
 const COUNT_VALUES = new Set(['count', 'lessons', 'songs']);
 
+/** The body in the active language; one that matches no template comes back as stored. */
 function translateBody(
   type: NotificationType,
-  rule: BodyRule,
+  rules: BodyRule[],
   body: string,
   t: NotificationTextTranslator
-): string | null {
-  const match = rule.pattern.exec(body);
-  if (!match) return null;
-
-  const captured = match.slice(1);
-  const values: Record<string, string | number> = {};
-  rule.values.forEach((name, index) => {
-    values[name] = COUNT_VALUES.has(name) ? Number(captured[index]) : captured[index];
-  });
-
-  const isPlaceholder =
-    rule.placeholder && captured[rule.placeholder.at] === rule.placeholder.value;
-  return t(`content.${type}.${isPlaceholder ? 'bodyNoValue' : 'body'}`, values);
+): string {
+  for (const rule of rules) {
+    const captured = rule.pattern.exec(body)?.slice(1);
+    if (!captured) continue;
+    const values: Record<string, string | number> = {};
+    rule.values.forEach((name, index) => {
+      values[name] = COUNT_VALUES.has(name) ? Number(captured[index]) : captured[index];
+    });
+    const isPlaceholder =
+      rule.placeholder && captured[rule.placeholder.at] === rule.placeholder.value;
+    return t(`content.${rule.key ?? type}.${isPlaceholder ? 'bodyNoValue' : 'body'}`, values);
+  }
+  return body;
 }
 
 /**
@@ -192,12 +223,13 @@ export function localizeNotification(
   t: NotificationTextTranslator
 ): NotificationText {
   const type = n.notification_type as NotificationType;
-  const rule = BODY_RULES[type];
+  const rules = [BODY_RULES[type] ?? []].flat();
+  const titleRule = rules.find((rule) => rule.title === n.title);
   const actionKey = n.action_label ? ACTION_LABEL_KEYS[n.action_label] : undefined;
 
   return {
-    title: rule && n.title === rule.title ? t(`content.${type}.title`) : n.title,
-    body: rule && n.body ? (translateBody(type, rule, n.body, t) ?? n.body) : n.body,
+    title: titleRule ? t(`content.${titleRule.key ?? type}.title`) : n.title,
+    body: n.body && translateBody(type, rules, n.body, t),
     actionLabel: actionKey ? t(`content.actions.${actionKey}`) : n.action_label,
   };
 }

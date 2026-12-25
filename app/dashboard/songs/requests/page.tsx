@@ -6,13 +6,18 @@ import { ArrowLeft } from 'lucide-react';
 import { getSongRequests } from '@/app/actions/song-requests';
 import { SongRequestList } from '@/components/songs/requests/SongRequestList';
 import { SongRequestLoadError } from '@/components/songs/requests/SongRequestStates';
+import { keepLang, type RawLang } from '@/i18n/keep-lang';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 /** Staff queue of the students' requests for songs that are not in the library yet. */
-export default async function SongRequestsPage() {
+export default async function SongRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: RawLang }>;
+}) {
   const { user, isAdmin, isTeacher } = await getUserWithRolesSSR();
   if (!user) redirect('/sign-in?redirect=/dashboard/songs/requests');
-  if (!isAdmin && !isTeacher) redirect('/dashboard/songs');
+  if (!isAdmin && !isTeacher) redirect(keepLang('/dashboard/songs', (await searchParams).lang));
 
   const t = await getTranslations('Songs');
   const { requests, error } = await getSongRequests('pending');

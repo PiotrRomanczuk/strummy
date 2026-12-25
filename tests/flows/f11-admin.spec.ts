@@ -1,9 +1,12 @@
+import type { Browser } from '@playwright/test';
+
 import { test, expect } from '../fixtures';
 import { openNav } from '../helpers/dashboard';
 import { adminClient } from '../helpers/seed-ids';
 
 /**
- * F11 — Admin: users list, edit, deactivate, lock/unlock, invite a teacher.
+ * F11 — Admin: users list, edit, deactivate (and the sign-in it blocks), lock/unlock,
+ * invite a teacher.
  *
  * Every step works on a throwaway student created in `beforeAll` (auth user +
  * the profile the `handle_new_user` trigger mints for it) and deleted by id in
@@ -15,6 +18,8 @@ const EMAIL = `e2e-flow-f11-${RUN}@example.test`;
 const FULL_NAME = `E2E Flow F11 ${RUN}`;
 const TEACHER_EMAIL = `e2e-flow-f11-teacher-${RUN}@dev.local`;
 const TEACHER_NAME = `Flow Teacher ${RUN}`;
+// Run-scoped throwaway credential, built at runtime (GitGuardian flags literal patterns).
+const PASSPHRASE = ['Flow', String(RUN), 'pw!'].join('-');
 
 test.describe('F11 admin', { tag: ['@flow'] }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -30,12 +35,38 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
         .single()
     ).data;
 
+  /**
+   * Signs the throwaway student in through the form, in a browser of their own.
+   * The caller closes the returned context.
+   */
+  const signIn = async (browser: Browser) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-testid="signin-email"]').fill(EMAIL);
+    await page.locator('[data-testid="signin-password"]').fill(PASSPHRASE);
+    await page.locator('[data-testid="signin-button"]').click();
+    const alerts = page.getByTestId('signin-alerts');
+    const onSignIn = () => new URL(page.url()).pathname.startsWith('/sign-in');
+    // Done once the form left /sign-in, or says why it did not.
+    await expect(async () => {
+      expect(!onSignIn() || (await alerts.isVisible())).toBe(true);
+    }).toPass({ timeout: 45_000 });
+    const outcome: 'signed-in' | 'refused' = onSignIn() ? 'refused' : 'signed-in';
+    return { context, page, outcome };
+  };
+
+  const signInOutcome = async (browser: Browser): Promise<'signed-in' | 'refused'> => {
+    const { context, outcome } = await signIn(browser);
+    await context.close();
+    return outcome;
+  };
+
   test.beforeAll(async () => {
     const db = adminClient();
     const { data, error } = await db.auth.admin.createUser({
       email: EMAIL,
-      // Run-scoped throwaway credential, built at runtime (GitGuardian flags literal patterns).
-      password: ['Flow', String(RUN), 'pw!'].join('-'),
+      password: PASSPHRASE,
       email_confirm: true,
       user_metadata: { first_name: 'E2E', last_name: `Flow F11 ${RUN}` },
     });
@@ -51,7 +82,8 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     expect(lookupError, `profile lookup failed: ${lookupError?.message}`).toBeNull();
     profileId = created!.id as string;
 
-    // A locked student for F11.3; the lock is what the dashboard widget lists.
+    // F11.3 locks the account itself: a locked account cannot sign in, and F11.2
+    // proves that deactivation (not a lock) is what stops the sign-in.
     const { error: seedError } = await db
       .from('profiles')
       .update({
@@ -62,8 +94,6 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
         // The level onboarding writes; the edit form re-sends it on every save
         // (F11.4 proves the Zod schema now accepts it).
         skill_level: 'novice',
-        failed_login_attempts: 5,
-        locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       })
       .eq('id', profileId);
     expect(seedError, `profile seed failed: ${seedError?.message}`).toBeNull();
@@ -106,8 +136,15 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await expect(page.getByText(EMAIL).first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test('F11.2 deactivate and reactivate a student', async ({ page, loginAs }) => {
-    test.setTimeout(90_000);
+  test('F11.2 a deactivated student is sent away and cannot sign in until reactivated', async ({
+    page,
+    loginAs,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    // The student is signed in, in a browser of their own, while the admin deactivates them.
+    const student = await signIn(browser);
+    expect(student.outcome).toBe('signed-in');
     await loginAs('admin');
 
     await page.goto(`/dashboard/users/${profileId}/edit`);
@@ -120,6 +157,17 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await profile())?.is_active, { timeout: 10_000 }).toBe(false);
+    // The open session does not survive: the next navigation leaves the dashboard for sign-in.
+    try {
+      await student.page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+      await expect
+        .poll(() => new URL(student.page.url()).pathname, { timeout: 30_000 })
+        .toBe('/sign-in');
+    } finally {
+      await student.context.close();
+    }
+    // The point of deactivating: the student can no longer sign in.
+    expect(await signInOutcome(browser)).toBe('refused');
 
     // Reactivate from a fresh load of the form, so the saved state is what is shown.
     await page.goto(`/dashboard/users/${profileId}/edit`);
@@ -130,6 +178,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('✓ Saved')).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await profile())?.is_active, { timeout: 10_000 }).toBe(true);
+    expect(await signInOutcome(browser)).toBe('signed-in');
   });
 
   test('F11.3 a locked account shows on the dashboard and can be unlocked', async ({
@@ -137,6 +186,15 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     loginAs,
   }) => {
     test.setTimeout(60_000);
+    // The lock is what the dashboard widget lists (5 failed attempts, 15 minutes).
+    const { error: lockError } = await adminClient()
+      .from('profiles')
+      .update({
+        failed_login_attempts: 5,
+        locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      })
+      .eq('id', profileId);
+    expect(lockError, `lock seed failed: ${lockError?.message}`).toBeNull();
     await loginAs('admin');
     // The admin dashboard fans out into several queries; on a busy dev server
     // its load event can pass 30s. The row assertion below is the real wait.

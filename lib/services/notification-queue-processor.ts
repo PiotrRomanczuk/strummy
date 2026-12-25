@@ -14,6 +14,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import transporter, { isSmtpConfigured, MAIL_FROM, MAIL_REPLY_TO } from '@/lib/email/smtp-client';
 import { getDeliverableEmail, undeliverableReason } from '@/lib/email/recipient';
 import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
+import { outdatedReminderReason } from '@/lib/notifications/outdated-reminder';
 import {
   getRetryableNotifications,
   updateNotificationRetry,
@@ -21,10 +22,12 @@ import {
   shouldMoveToDeadLetter,
   moveToDeadLetter,
 } from '@/lib/email/retry-handler';
+import { isAlreadyDelivered } from '@/lib/notifications/queue-dedup';
 import { logBatchProcessed, logError, logInfo } from '@/lib/notifications/notification-logger';
+import { unsubscribeHeaders } from '@/lib/notifications/unsubscribe-link';
 import type { NotificationType } from '@/types/notifications';
 import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from '@/i18n/locales';
-import { sendNotification } from './notification-service';
+import { checkUserPreference, sendNotification } from './notification-service';
 import { isStudentEmailEnabled } from './student-email-gate';
 import { logger } from '@/lib/logger';
 
@@ -41,7 +44,7 @@ interface QueuedNotification {
 async function getNotificationHtml(
   type: NotificationType,
   templateData: Record<string, unknown>,
-  recipient: { full_name: string | null; email: string | null },
+  recipient: { id: string; full_name: string | null; email: string | null },
   locale: AppLocale = DEFAULT_LOCALE
 ): Promise<string> {
   const { renderNotificationHtml } = await import('@/lib/email/render-notification');
@@ -89,32 +92,27 @@ export async function processQueuedNotifications(
     // Process each notification
     for (const notification of queuedNotifications) {
       try {
-        // Dedup check: skip if already sent manually for this entity
-        if (notification.entity_type && notification.entity_id) {
-          const { data: existing } = await supabase
-            .from('notification_log')
-            .select('id')
-            .eq('notification_type', notification.notification_type as NotificationType)
-            .eq('entity_type', notification.entity_type)
-            .eq('entity_id', notification.entity_id)
-            .eq('status', 'sent')
-            .limit(1);
+        if (await isAlreadyDelivered(notification)) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(
+            `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
+          );
+          processed++;
+          continue;
+        }
 
-          if (existing && existing.length > 0) {
-            await supabase
-              .from('notification_queue')
-              .update({
-                status: 'cancelled',
-                processed_at: new Date().toISOString(),
-              })
-              .eq('id', notification.id);
-
-            logInfo(
-              `Skipped duplicate notification ${notification.id} — already sent for ${notification.entity_type}:${notification.entity_id}`
-            );
-            processed++;
-            continue;
-          }
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_queue')
+            .update({ status: 'cancelled', processed_at: new Date().toISOString() })
+            .eq('id', notification.id);
+          logInfo(`Cancelled reminder ${notification.id} — ${outdated}`);
+          processed++;
+          continue;
         }
 
         const result = await sendNotification({
@@ -130,7 +128,7 @@ export async function processQueuedNotifications(
         await supabase
           .from('notification_queue')
           .update({
-            status: result.success ? 'sent' : 'failed',
+            status: result.isWithheld ? 'skipped' : result.success ? 'sent' : 'failed',
             processed_at: new Date().toISOString(),
           })
           .eq('id', notification.id);
@@ -206,12 +204,21 @@ export async function retryFailedNotifications(): Promise<{
           continue;
         }
 
+        const outdated = await outdatedReminderReason(supabase, notification);
+        if (outdated) {
+          await supabase
+            .from('notification_log')
+            .update({ status: 'skipped', error_message: outdated })
+            .eq('id', notification.id);
+          continue;
+        }
+
         // Get recipient info (include is_student for student email kill switch,
         // is_shadow + invite_email for the deliverable-email chokepoint)
         const { data: recipient } = await supabase
           .from('profiles')
           .select(
-            'id, email, full_name, is_student, is_shadow, invite_email, is_development, locale'
+            'id, email, full_name, is_student, is_shadow, invite_email, is_development, is_active, deleted_at, locale'
           )
           .eq('id', notification.recipient_profile_id)
           .single();
@@ -221,6 +228,34 @@ export async function retryFailedNotifications(): Promise<{
         }
 
         const locale = isAppLocale(recipient.locale) ? recipient.locale : DEFAULT_LOCALE;
+
+        // Deliverable-email chokepoint: un-invited shadows are skipped (not
+        // retried), never bounced to a placeholder address (spec 06 §6.2).
+        // Demo/development accounts get no mail either (rule 29). Asked before the
+        // student switch, which only holds a mail back: this one is closed for good.
+        const deliverableProfile = {
+          is_shadow: recipient.is_shadow ?? false,
+          email: recipient.email,
+          invite_email: recipient.invite_email ?? null,
+          is_development: recipient.is_development,
+          is_active: recipient.is_active,
+          deleted_at: recipient.deleted_at,
+        };
+        const deliverableEmail = getDeliverableEmail(deliverableProfile);
+        // Nor does a mail go out that the person has switched off since it failed.
+        const isWanted = await checkUserPreference(
+          notification.recipient_profile_id,
+          notification.notification_type as NotificationType
+        );
+        if (!deliverableEmail || !isWanted) {
+          const reason = undeliverableReason(deliverableProfile) ?? 'User preference disabled';
+          logInfo(`Skipping notification ${notification.id} — ${reason}`);
+          await supabase
+            .from('notification_log')
+            .update({ status: 'skipped', error_message: reason })
+            .eq('id', notification.id);
+          continue;
+        }
 
         // Student email kill switch: skip retry for students when emails
         // disabled. A parent's copy (template_data.guardianFor) counts as student mail.
@@ -244,33 +279,13 @@ export async function retryFailedNotifications(): Promise<{
           continue;
         }
 
-        // Deliverable-email chokepoint: un-invited shadows are skipped (not
-        // retried), never bounced to a placeholder address (spec 06 §6.2).
-        // Demo/development accounts get no mail either (rule 29).
-        const deliverableProfile = {
-          is_shadow: recipient.is_shadow ?? false,
-          email: recipient.email,
-          invite_email: recipient.invite_email ?? null,
-          is_development: recipient.is_development,
-        };
-        const deliverableEmail = getDeliverableEmail(deliverableProfile);
-        if (!deliverableEmail) {
-          const reason = undeliverableReason(deliverableProfile) ?? 'skipped';
-          logInfo(`Skipping notification ${notification.id} — ${reason}`);
-          await supabase
-            .from('notification_log')
-            .update({ status: 'skipped', error_message: reason })
-            .eq('id', notification.id);
-          continue;
-        }
-
         // Generate email content
         const htmlContent = await getNotificationHtml(
           notification.notification_type as NotificationType,
           notification.template_data as Record<string, unknown>,
           // profiles.email is nullable; deliverableEmail is the resolved,
           // non-placeholder address the guard above already proved exists.
-          { full_name: recipient.full_name, email: deliverableEmail },
+          { id: recipient.id, full_name: recipient.full_name, email: deliverableEmail },
           locale
         );
 
@@ -303,6 +318,11 @@ export async function retryFailedNotifications(): Promise<{
           to: deliverableEmail,
           subject: notification.subject,
           html: htmlContent,
+          headers: unsubscribeHeaders(
+            recipient.id,
+            notification.notification_type as NotificationType,
+            locale
+          ),
         });
 
         // Update to sent (using retry handler)

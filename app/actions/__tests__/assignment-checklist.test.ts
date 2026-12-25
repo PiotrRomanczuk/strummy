@@ -2,7 +2,7 @@
  * Checklist toggle server action tests.
  *
  * Mirrors app/actions/__tests__/assignments.test.ts. Verifies the write-path
- * split (student → SECURITY DEFINER RPC, teacher/admin → owned update),
+ * split (student → SECURITY DEFINER RPC, teacher/admin → RPC under RLS),
  * ownership/existence guards, and the pure toggle merge.
  *
  * @see app/actions/assignment-checklist.ts
@@ -127,20 +127,25 @@ describe('toggleChecklistItemAction', () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/dashboard/assignments/${ASSIGNMENT_ID}`);
   });
 
-  it('routes an owning teacher through a plain update with the flipped item', async () => {
-    mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
+  // Writing the whole list back lost a tick made at the same moment
+  // (lib/testing/rls/checklist-tick-teacher.rls.test.ts shows it on the database).
+  it.each([
+    ['an owning teacher', asTeacher],
+    ['an admin', { ...asTeacher, profileId: 'admin', isAdmin: true, isTeacher: false }],
+  ])('routes %s through the one-step function, never a whole-list update', async (_who, caller) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(caller);
     fetchRow();
 
     const result = await toggleChecklistItemAction(ASSIGNMENT_ID, 'a', true);
 
     expect(result).toEqual({ success: true });
-    expect(mockUpdate).toHaveBeenCalledWith({
-      checklist: [
-        { id: 'a', text: 'Learn intro', done: true },
-        { id: 'b', text: 'Play at 80 bpm', done: false },
-      ],
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('toggle_checklist_item', {
+      p_assignment_id: ASSIGNMENT_ID,
+      p_item_id: 'a',
+      p_done: true,
     });
-    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects a toggle of an item that does not exist', async () => {
@@ -197,6 +202,27 @@ describe('toggleChecklistItemAction', () => {
     expect(result).toEqual({ error: 'Unauthorized' });
   });
 
+  // The browser sends these values; the types end at the network.
+  it.each([
+    ['no value for the tick', ASSIGNMENT_ID, 'a', null],
+    ['a missing tick', ASSIGNMENT_ID, 'a', undefined],
+    ['a tick that is text', ASSIGNMENT_ID, 'a', 'true'],
+    ['a tick that is a number', ASSIGNMENT_ID, 'a', 1],
+    ['an empty step id', ASSIGNMENT_ID, '', true],
+    ['a step id over 64 characters', ASSIGNMENT_ID, 'x'.repeat(65), true],
+    ['an assignment id that is not a uuid', 'not-a-uuid', 'a', true],
+  ])('refuses %s before reading anything', async (_what, assignmentId, itemId, done) => {
+    mockGetUserWithRolesSSR.mockResolvedValue(asStudent);
+    fetchRow();
+
+    const result = await toggleChecklistItemAction(assignmentId, itemId, done as boolean);
+
+    expect(result).toEqual({ error: 'Invalid checklist tick' });
+    expect(mockSingle).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('rejects test-account mutations', async () => {
     mockGetUserWithRolesSSR.mockResolvedValue({ ...asStudent, isDevelopment: true });
 
@@ -247,7 +273,7 @@ describe('toggleChecklistItemAction', () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
-  it('surfaces a generic error when the teacher update fails', async () => {
+  it("surfaces a generic error when the teacher's tick fails", async () => {
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     fetchRow();
     mockWriteResult.mockResolvedValue({ error: { message: 'row is locked' } });
@@ -255,7 +281,7 @@ describe('toggleChecklistItemAction', () => {
     const result = await toggleChecklistItemAction(ASSIGNMENT_ID, 'b', true);
 
     expect(result).toEqual({ error: 'Failed to update checklist' });
-    expect(mockUpdate).toHaveBeenCalled();
+    expect(mockRpc).toHaveBeenCalled();
     expect(mockLogError).toHaveBeenCalled();
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });

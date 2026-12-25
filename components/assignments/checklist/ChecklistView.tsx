@@ -8,18 +8,28 @@ import { toggleChecklistItemAction } from '@/app/actions/assignment-checklist';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import type { ChecklistItem } from '@/schemas/AssignmentSchema';
+import type { ChecklistExercise } from '@/lib/services/checklist-exercises';
+import { applyChecklistToggle, type ChecklistItem } from '@/schemas/AssignmentSchema';
+import { ChecklistExerciseTab } from './ChecklistView.Exercise';
 
 type Props = {
   assignmentId: string;
   items: ChecklistItem[];
   canToggle: boolean;
+  /** Exercises linked from items via `song_id`; unresolved ids render as plain items. */
+  exercises?: ChecklistExercise[];
 };
 
 /** Read/tick view of a checklist. Ticking routes through the server action
  * (student → SECURITY DEFINER RPC; teacher/admin → owned update). Optimistic
  * with rollback and a message when the save fails. */
-export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props) => {
+export const ChecklistView = ({
+  assignmentId,
+  items: initial,
+  canToggle,
+  exercises = [],
+}: Props) => {
+  const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const router = useRouter();
   const t = useTranslations('Assignments');
   const [items, setItems] = useState(initial);
@@ -29,7 +39,7 @@ export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props
   const toggle = (id: string, done: boolean) => {
     if (!canToggle || pending) return;
     const prev = items;
-    setItems(items.map((i) => (i.id === id ? { ...i, done } : i)));
+    setItems(applyChecklistToggle(items, id, done));
     setHasError(false);
     startTransition(async () => {
       const res = await toggleChecklistItemAction(assignmentId, id, done).catch(() => null);
@@ -68,6 +78,9 @@ export const ChecklistView = ({ assignmentId, items: initial, canToggle }: Props
                 {item.text}
               </span>
             </Label>
+            <ChecklistExerciseTab
+              exercise={item.song_id ? exerciseById.get(item.song_id) : undefined}
+            />
           </li>
         ))}
       </ul>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Testy zapisu: funkcje ucznia, preferencje, archiwizacja</title>
+    <style>
+      body {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        max-width: 820px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 2rem;
+      }
+      code,
+      pre {
+        background: #f1efe9;
+        border-radius: 4px;
+        padding: 0.1rem 0.3rem;
+      }
+      pre {
+        padding: 0.7rem;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.3rem 0.6rem;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Testy zapisu: funkcje ucznia, preferencje, archiwizacja</h1>
+    <p>
+      <strong>Data:</strong> 2026-12-23 · <strong>Gałąź:</strong>
+      <code>test/users-features-prefs-archive</code> · <strong>Zadanie:</strong> OpenProject #4085
+    </p>
+
+    <h2>Co zostało zrobione</h2>
+    <ul>
+      <li>
+        <strong>Poprawka:</strong> wyłączenie funkcji dla ucznia, którego nauczyciel nie prowadzi,
+        wcześniej kończyło się „sukcesem" mimo że nic się nie zmieniało. Teraz akcja najpierw
+        sprawdza prawo do ucznia (ten sam helper co gdzie indziej) i zwraca błąd „Forbidden".
+      </li>
+      <li>
+        Testy jednostkowe akcji: zły klucz, zły id, odmowa, podwójne przełączenie, konto demo.
+      </li>
+      <li>
+        Testy RLS na prawdziwej bazie dev: <code>user_preferences</code> (zapis, zmiana, usunięcie
+        przez właściciela, innego ucznia, obu nauczycieli, anonima), archiwizacja
+        (<code>student_status</code>) i funkcje ucznia po zakończeniu współpracy.
+      </li>
+      <li>Test: drugi zapis onboardingu tego samego ucznia jest odrzucony i nic nie zapisuje.</li>
+    </ul>
+
+    <h2>Zachowanie zapisane w testach</h2>
+    <table>
+      <tr>
+        <th>Rzecz</th>
+        <th>Jak jest</th>
+      </tr>
+      <tr>
+        <td>Usunięcie preferencji</td>
+        <td>Brak reguły DELETE: nikt, także właściciel, nie usunie wiersza.</td>
+      </tr>
+      <tr>
+        <td>Nauczyciel i preferencje</td>
+        <td>Tylko odczyt; zapis odrzucony.</td>
+      </tr>
+      <tr>
+        <td>Archiwizacja już zarchiwizowanego</td>
+        <td>Bez błędu, stan bez zmian.</td>
+      </tr>
+      <tr>
+        <td>Uczeń zmienia własny status</td>
+        <td>Odrzucone.</td>
+      </tr>
+      <tr>
+        <td>Drugi zapis onboardingu</td>
+        <td>„Onboarding is already complete for this account".</td>
+      </tr>
+    </table>
+
+    <h2>Jak sprawdzić</h2>
+    <pre>
+npm run test:rls -- app/actions/student-features.rls.test.ts \
+  lib/testing/rls/__tests__/user-preferences.rls.test.ts \
+  lib/testing/rls/__tests__/student-status.rls.test.ts
+npx jest app/actions/student-features.test.ts app/actions/__tests__/onboarding.test.ts</pre>
+    <p>Wynik: RLS 31 testów, jednostkowe 35 testów, wszystko na zielono.</p>
+  </body>
+</html>

@@ -1,10 +1,11 @@
 'use server';
 
+import { sameText } from '@/lib/supabase/filter-pattern';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { assertNotTestAccount } from '@/lib/auth/test-account-guard';
+import { assertNotTestAccount, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { SongStatusEnum } from '@/schemas/LessonSchema';
 import { logger } from '@/lib/logger';
 
@@ -205,8 +206,8 @@ export async function checkSongDuplicate(params: {
     .from('songs')
     .select('id, title, author')
     .is('deleted_at', null)
-    .ilike('title', title)
-    .ilike('author', author)
+    .filter('title', 'imatch', sameText(title))
+    .filter('author', 'imatch', sameText(author))
     .limit(1);
 
   if (params.excludeId) {
@@ -227,7 +228,9 @@ export type DeleteSongResult = { success: true } | { success: false; error: stri
  * same path as bulkSoftDeleteSongs, for the song detail page's delete button.
  */
 export async function deleteSong(songId: string): Promise<DeleteSongResult> {
-  const { isAdmin, isTeacher, user } = await getUserWithRolesSSR();
+  const { isAdmin, isTeacher, user, isDevelopment } = await getUserWithRolesSSR();
+  const blocked = guardTestAccountMutation(isDevelopment);
+  if (blocked) return blocked;
 
   if (!isAdmin && !isTeacher) {
     return { success: false, error: 'Unauthorized' };
@@ -245,7 +248,7 @@ export async function deleteSong(songId: string): Promise<DeleteSongResult> {
 
   if (error) {
     logger.error('Failed to delete song:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to delete song' };
   }
 
   const result = data as { success: boolean; error?: string };
@@ -294,7 +297,8 @@ export async function bulkSoftDeleteSongs(songIds: string[]): Promise<BulkDelete
     });
 
     if (error) {
-      errors.push(`Failed to delete song ${songId}: ${error.message}`);
+      logger.error('Failed to delete song:', error);
+      errors.push(`Failed to delete song ${songId}`);
       continue;
     }
 
@@ -354,12 +358,17 @@ export async function setSongRecordingState(
         ? { recording_queued_at: now, recorded_at: null }
         : { recording_queued_at: null, recorded_at: now };
 
-  const { error } = await supabase.from('songs').update(update).eq('id', songId);
+  const { data: saved, error } = await supabase
+    .from('songs')
+    .update(update)
+    .eq('id', songId)
+    .select('id');
 
   if (error) {
     logger.error('Failed to update song recording state:', error);
-    return IDLE_RESULT(error.message);
+    return IDLE_RESULT('Failed to update the recording state');
   }
+  if (!saved || saved.length === 0) return IDLE_RESULT('Song not found');
 
   revalidatePath('/dashboard/songs');
 
@@ -419,6 +428,8 @@ export async function duplicateSongAction(songId: string): Promise<DuplicateSong
       title: `Copy of ${source.title}`,
       is_draft: true,
       deleted_at: null,
+      // The key belongs to the row the repo's exercise loader wrote; a copy is a new exercise.
+      exercise_key: null,
       recording_queued_at: null,
       recorded_at: null,
     })

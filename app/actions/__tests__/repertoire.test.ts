@@ -440,7 +440,7 @@ describe('removeFromRepertoireAction', () => {
     const qb = createMockQueryBuilder({ student_id: studentCtx.userId });
     // Override delete terminal resolution to return no error
     qb.then = jest.fn((resolve: (v: unknown) => void) =>
-      resolve({ data: null, error: null, count: 0 })
+      resolve({ data: [{ student_id: studentCtx.userId }], error: null, count: 1 })
     );
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
@@ -451,28 +451,23 @@ describe('removeFromRepertoireAction', () => {
   });
 
   it('returns error on DB failure', async () => {
-    // First call (select) succeeds, second call (delete) fails
-    const selectQb = createMockQueryBuilder({ student_id: studentCtx.userId });
-    const deleteQb = createMockQueryBuilder(null, { message: 'FK violation' });
-
-    let callCount = 0;
-    const client = {
-      auth: {
-        getUser: jest.fn().mockResolvedValue({
-          data: { user: teacherCtx.user },
-          error: null,
-        }),
-      },
-      from: jest.fn(() => {
-        callCount++;
-        // First from() call is select, second is delete
-        return callCount === 1 ? selectQb : deleteQb;
-      }),
-    };
-    (createClient as jest.Mock).mockResolvedValue(client);
+    buildClient(teacherCtx.user, {
+      student_repertoire: createMockQueryBuilder(null, { message: 'FK violation' }),
+    });
 
     const result = await removeFromRepertoireAction(REPERTOIRE_ID);
-    expect(result).toEqual({ error: 'FK violation' });
+    expect(result).toEqual({ error: 'Could not remove the song from the repertoire' });
+  });
+
+  it('reports not found when the database removed no row (RLS refusal)', async () => {
+    const qb = createMockQueryBuilder(null);
+    qb.then = jest.fn((resolve: (v: unknown) => void) => resolve({ data: [], error: null }));
+    buildClient(teacherCtx.user, { student_repertoire: qb });
+
+    const result = await removeFromRepertoireAction(REPERTOIRE_ID);
+
+    expect(result).toEqual({ error: 'Repertoire entry not found' });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 
@@ -747,12 +742,34 @@ describe('repertoire write failures', () => {
     builder.eq = jest
       .fn()
       .mockReturnValueOnce(builder)
-      .mockResolvedValue({ error: { message: 'update denied' } });
+      .mockReturnValue({
+        select: () => Promise.resolve({ data: null, error: { message: 'update denied' } }),
+      });
     buildClient(studentCtx.user, { student_repertoire: builder });
 
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
 
-    expect(result).toEqual({ error: 'update denied' });
+    expect(result).toEqual({ error: 'Could not save the repertoire entry' });
+  });
+});
+
+describe('updateRepertoireEntryAction — a write the database refused', () => {
+  it.each([[[]], [null]])('reports a refusal when no row was updated (%p)', async (rows) => {
+    asTeacherOnce();
+    const builder = createMockQueryBuilder({
+      id: REPERTOIRE_ID,
+      student_id: studentCtx.userId,
+    });
+    builder.eq = jest
+      .fn()
+      .mockReturnValueOnce(builder)
+      .mockReturnValue({ select: () => Promise.resolve({ data: rows, error: null }) });
+    buildClient(studentCtx.user, { student_repertoire: builder });
+
+    const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
+
+    expect(result).toEqual({ error: 'You cannot change this repertoire entry' });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 

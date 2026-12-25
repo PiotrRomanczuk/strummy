@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { FretboardBoard } from './Fretboard.Board';
 import { FretboardInfoPanel } from './Fretboard.InfoPanel';
 import { FretboardMobileBar, FretboardMobileNotes } from './Fretboard.MobileBar';
-import { FretboardPresets } from './Fretboard.Presets';
+import { FretboardPresets } from './presets/Fretboard.Presets';
 import { PlayButton } from './Fretboard.Playback';
 import { KeyGrid } from './Fretboard.Selectors';
 import { FretboardSettingsSheet } from './Fretboard.Sheet';
@@ -29,6 +29,7 @@ export const FretboardPhone = ({ fb }: { fb: FretboardExplorerApi }) => {
           setKey={fb.setKey}
           useFlats={fb.useFlats}
           setUseFlats={fb.setUseFlats}
+          keyName={fb.keyName}
         />
         <PlayButton
           playing={fb.playback.playing}

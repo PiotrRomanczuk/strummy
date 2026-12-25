@@ -1,16 +1,21 @@
 'use server';
 
+import { isDeactivatedInvitee } from '@/lib/auth/deactivated-invitee';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
+import { appBaseUrl } from '@/lib/config/app-base-url';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logInviteSent, logInviteFailed, logShadowUserCreated } from '@/lib/auth/auth-event-logger';
 import type { AuthEvent } from '@/components/dashboard/admin/auth-events/auth-events.helpers';
 import { logger } from '@/lib/logger';
 import {
+  ALREADY_SIGNED_IN,
   dispatchInvite,
   resolveInviteDelivery,
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
+import { createExpectedProfile, removeExpectedProfile } from '@/lib/services/expected-profile';
+import { addRoleToExistingAccount } from '@/lib/services/existing-account-role';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import type { z } from 'zod';
 import {
@@ -20,9 +25,14 @@ import {
   ProfileIdSchema,
 } from '@/schemas/DashboardUserActionSchema';
 import { createShadowProfileFor } from '@/lib/services/shadow-profile';
+import { findProfileByEmail } from '@/lib/services/profile-email-lookup';
 import { requireInviteScope } from '@/lib/auth/invite-scope';
 import { shadowRpcMessage } from '@/lib/auth/shadow-rpc-errors';
+import { PG_PROFILE_HAS_SALES, PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
+import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
+import { saveWithAccountBan } from '@/lib/auth/account-ban';
+import { keepAnActiveAdmin } from '@/lib/auth/last-admin-guard';
 import type { TablesUpdate } from '@/types/database.types';
 
 // Every export of this file is a server action, so each one establishes its
@@ -59,8 +69,12 @@ const parseInvite = (email: string, fullName: string, role: string, phone?: stri
     'Failed to invite user: invalid input'
   );
 
+/** The refusal is returned: Next strips the text of a thrown error in a production build. */
+type InviteUserResult =
+  { success: true; userId: string } | { success: false; error: 'accountDeactivated' };
+
 export async function sendUserInvite(rawUserId: string) {
-  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const currentUser = caller.user;
   const supabase = await createClient();
@@ -116,21 +130,12 @@ export async function sendUserInvite(rawUserId: string) {
     ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
     : 'invite';
 
-  // APP_URL is a server-only env var (no NEXT_PUBLIC_ prefix) so it is read at
-  // runtime, not baked at build time. Fall back to NEXT_PUBLIC_APP_URL for
-  // local dev where the server var may not be set.
-  const baseUrl =
-    process.env.APP_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    'http://localhost:3000';
-
   const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
   const inviteError = await dispatchInvite(
     supabaseAdmin,
     inviteAddress,
     delivery,
-    baseUrl,
+    appBaseUrl(),
     metadata
   );
   if (inviteError) {
@@ -142,19 +147,33 @@ export async function sendUserInvite(rawUserId: string) {
   return { success: true, delivery };
 }
 
+/** Returned, not thrown: Next strips the text of a thrown error in a production build. */
+type AddressTaken = { success: false; error: 'addressTaken' };
+const ADDRESS_TAKEN: AddressTaken = { success: false, error: 'addressTaken' };
+
 /**
  * Invite an unclaimed (shadow) Profile: persist the real invite_email on the
  * shadow row, then dispatch the invite. Teacher/admin only (RLS + sendUserInvite
- * re-check). Surfaces errors to the caller; nothing is swallowed.
+ * re-check). An address somebody else holds is refused before it is saved;
+ * other failures throw.
  */
-export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
+export async function inviteShadowUser(
+  rawUserId: string,
+  inviteEmail: string
+): Promise<AddressTaken | Awaited<ReturnType<typeof sendUserInvite>>> {
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
   const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
-  const caller = await requireActionCaller({ roles: INVITER.roles }, INVITER.texts);
+  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
-  await requireInviteScope(supabase, createAdminClient(), inviterOf(caller), userId);
+  const supabaseAdmin = createAdminClient();
+  await requireInviteScope(supabase, supabaseAdmin, inviterOf(caller), userId);
+
+  // GoTrue refuses an address that has an account, but only after it was saved
+  // here: the card would keep an address nobody can claim it with.
+  const holder = await findProfileByEmail(supabaseAdmin, trimmed);
+  if (holder && holder.id !== userId) return ADDRESS_TAKEN;
 
   // A teacher may not UPDATE a student's profile row (RLS): the RPC checks
   // "own student" and raises when nothing changed, instead of a silent no-op.
@@ -165,10 +184,37 @@ export async function inviteShadowUser(rawUserId: string, inviteEmail: string) {
 
   if (updateError) {
     logger.error('Error setting invite_email on shadow profile:', updateError);
+    if (updateError.code === PG_UNIQUE_VIOLATION) return ADDRESS_TAKEN;
     throw new Error(shadowRpcMessage(updateError, 'Could not save the invite email — try again'));
   }
 
   return sendUserInvite(userId);
+}
+
+/**
+ * The account is there from an earlier invite, but its owner may never have got
+ * in (a lost mail, a dead link): send the mail again. Whoever can sign in needs
+ * none, and a deactivated person is not written to.
+ */
+async function mailAgainIfNeverSignedIn(
+  supabaseAdmin: ReturnType<typeof createAdminClient>,
+  authUserId: string
+) {
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .select('id, is_active')
+    .eq('user_id', authUserId)
+    .single();
+  if (profileError) {
+    logger.error('Could not read the profile of an invited account:', profileError);
+    throw new Error('Failed to invite user: the role is saved, but no mail was sent');
+  }
+  if (!profile.is_active) return;
+  try {
+    await sendUserInvite(profile.id);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== ALREADY_SIGNED_IN) throw error;
+  }
 }
 
 export async function inviteUser(
@@ -176,37 +222,46 @@ export async function inviteUser(
   rawFullName: string,
   rawRole: 'student' | 'teacher' | 'admin' = 'student',
   rawPhone?: string
-) {
+): Promise<InviteUserResult> {
   const { user: currentUser } = await requireActionCaller(
-    { roles: ['admin'] },
+    { roles: ['admin'], write: true },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
   );
   const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
 
   const supabaseAdmin = createAdminClient();
-
-  const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-  const existingUser = existingUsers.users.find((u) => u.email === email);
-
-  let authUserId = existingUser?.id;
-
-  if (!authUserId) {
-    const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      email,
-      {
-        // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
-        data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
-      }
-    );
-
-    if (inviteError) {
-      logInviteFailed(email, currentUser.id, inviteError.message);
-      throw new Error(`Failed to invite user: ${inviteError.message}`);
-    }
-    if (!authData.user) throw new Error('User creation failed');
-    authUserId = authData.user.id;
-    logInviteSent(email, currentUser.id, authUserId);
+  if (await isDeactivatedInvitee(supabaseAdmin, email)) {
+    return { success: false, error: 'accountDeactivated' };
   }
+
+  // A person who already has an account keeps their other roles.
+  const person = { email, fullName, phone, role };
+  const existingUserId = await addRoleToExistingAccount(supabaseAdmin, person, currentUser.id);
+  if (existingUserId) {
+    await mailAgainIfNeverSignedIn(supabaseAdmin, existingUserId);
+    return { success: true, userId: existingUserId };
+  }
+
+  // The auth server refuses an address no profile is waiting for.
+  const expectedId = await createExpectedProfile(supabaseAdmin, person);
+  const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+    email,
+    {
+      // Without it the link leads to the site root, which ignores the token.
+      redirectTo: `${appBaseUrl()}/accept-invitation`,
+      // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
+      data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
+    }
+  );
+
+  if (inviteError) {
+    await removeExpectedProfile(supabaseAdmin, expectedId);
+    logInviteFailed(email, currentUser.id, inviteError.message);
+    throw new Error(`Failed to invite user: ${inviteError.message}`);
+  }
+  if (!authData.user) throw new Error('User creation failed');
+  const authUserId = authData.user.id;
+  logInviteSent(email, currentUser.id, authUserId);
 
   const updates: TablesUpdate<'profiles'> = {
     full_name: fullName,
@@ -246,7 +301,7 @@ export async function inviteUser(
 
 export async function createShadowUser(rawEmail: string) {
   const caller = await requireActionCaller(
-    { roles: ['admin', 'teacher'] },
+    { roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: 'Unauthorized',
       forbidden: 'Unauthorized: Only teachers and admins can create shadow users',
@@ -269,66 +324,41 @@ export async function createShadowUser(rawEmail: string) {
 }
 
 /**
- * Soft-delete (deactivate) a Profile. Sets is_active=false + deleted_at and
- * bans the auth user indefinitely. NEVER hard-deletes the profile or auth user —
- * lesson/assignment/repertoire FKs are preserved (MASTER_SPEC ledger D-09).
- * Reactivation is the admin PUT /api/users/[id] with isActive=true.
+ * Soft-delete (deactivate) a Profile: bans the sign-in account, then sets
+ * is_active=false + deleted_at — the same steps and guarantees as DELETE
+ * /api/users/[id] (`saveWithAccountBan`: no ban means no deactivation, a failed
+ * profile update lifts the ban again). Every failure throws fixed text; nothing
+ * answers success unless both steps happened. NEVER hard-deletes the profile or
+ * auth user — lesson/assignment/repertoire FKs are preserved (MASTER_SPEC ledger
+ * D-09). Reactivation is the admin PUT /api/users/[id] with isActive=true.
  */
 export async function deleteUser(rawUserId: string) {
-  // `userId` is a profiles.id (target), while `user.id` is an auth id (caller).
-  // These only coincided for pre-rebuild accounts, so the self-deactivation
-  // guard below compares the caller's own profiles.id against `userId`
-  // instead of the raw auth id.
-  const caller = await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
+  // `userId` is a profiles.id (target), while `user.id` is an auth id (caller):
+  // the self-deactivation guard compares the caller's own profiles.id.
+  const caller = await requireActionCaller({ roles: ['admin'], write: true }, ADMIN_ONLY);
   const userId = parseOrThrow(
     ProfileIdSchema,
     rawUserId,
     'Failed to deactivate user: invalid profile id'
   );
 
-  if (caller.profileId === userId) {
-    throw new Error('You cannot deactivate your own account');
-  }
+  if (caller.profileId === userId) throw new Error('You cannot deactivate your own account');
 
+  // The admin client: the caller was checked to be an admin above, and the ban
+  // exists only there. The database refuses the last active admin too (#4086).
   const supabaseAdmin = createAdminClient();
-
-  // Resolve the target's AUTH id before mutating: auth.admin takes an
-  // auth.users id, but `userId` is a profiles.id. Post-rebuild these are
-  // independent id spaces, so passing the profile id made getUserById miss,
-  // silently skipping the ban — the account stayed able to sign in.
-  const { data: targetProfile } = await supabaseAdmin
-    .from('profiles')
-    .select('user_id')
-    .eq('id', userId)
-    .single();
-
-  const { error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .update({ is_active: false, deleted_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (profileError) {
-    logger.error('Error deactivating profile:', profileError);
-    throw new Error(`Failed to deactivate user: ${profileError.message}`);
-  }
-
-  // A shadow profile has no auth account yet — nothing to ban, and that is not
-  // a failure. Anything else MUST be banned or deactivation is cosmetic.
-  if (!targetProfile?.user_id) {
-    return { success: true };
-  }
-
-  const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(targetProfile.user_id, {
-    ban_duration: '876000h', // ~100 years = indefinite
-  });
-
-  if (banError) {
-    logger.error('Error banning auth user:', banError);
-    return {
-      success: true,
-      warning: 'Profile deactivated but login ban failed — user may still sign in',
-    };
-  }
+  const { error } = await keepAnActiveAdmin(
+    { removesAdmin: true, isOnlyAdmin: () => isOnlyActiveAdmin(supabaseAdmin, userId) },
+    () =>
+      supabaseAdmin
+        .from('profiles')
+        .update({ is_active: false, deleted_at: new Date().toISOString() })
+        .eq('id', userId)
+        .select('id')
+        .single(),
+    (update) => saveWithAccountBan(userId, false, update)
+  );
+  if (error) throw new Error(error);
 
   return { success: true };
 }
@@ -387,9 +417,16 @@ export async function getAuthEvents(rawFilters: AuthEventFilters = {}): Promise<
   return (data ?? []) as unknown as AuthEvent[];
 }
 
-export async function deleteShadowUser(rawUserId: string) {
+/**
+ * Delete a student who has no account yet. A student with sales is kept (the
+ * database refuses, SA409): that answer is returned, not thrown, because the
+ * dialog offers archiving instead and production hides the text of a throw.
+ */
+export async function deleteShadowUser(
+  rawUserId: string
+): Promise<{ error: 'has_sales' } | undefined> {
   await requireActionCaller(
-    { roles: ['admin', 'teacher'] },
+    { roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: AUTH_REQUIRED,
       forbidden: 'Unauthorized: Only admins and teachers can delete shadow profiles',
@@ -412,6 +449,7 @@ export async function deleteShadowUser(rawUserId: string) {
   // nothing was deleted.
   const { error } = await supabase.rpc('teacher_delete_shadow_student', { p_student_id: userId });
 
+  if (error?.code === PG_PROFILE_HAS_SALES) return { error: 'has_sales' };
   if (error) {
     logger.error('Error deleting shadow profile:', error);
     throw new Error(shadowRpcMessage(error, 'Failed to delete profile — try again'));

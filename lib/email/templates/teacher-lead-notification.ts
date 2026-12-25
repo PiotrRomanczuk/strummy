@@ -19,6 +19,8 @@ import {
   createSectionHeading,
   createStatusBadge,
   generateBaseEmailHtml,
+  escapeHtml,
+  markup,
 } from './base-template';
 
 export interface TeacherLeadNotificationData {
@@ -58,19 +60,11 @@ const LOCALE_LABELS: Record<string, string> = {
   en: 'angielski',
 };
 
-const EM_DASH = '&mdash;';
+const EM_DASH = '—';
 
 function label(value: string | null | undefined, map: Record<string, string>): string {
   if (!value) return EM_DASH;
   return map[value] ?? value;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificationData): string {
@@ -87,12 +81,9 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
     leadId,
   } = data;
 
-  const safeName = escapeHtml(fullName);
-  const safeEmail = escapeHtml(email);
-
   const bodyContent = `
-    ${createKicker('Nowy kontakt &middot; Formularz dla nauczycieli')}
-    ${createSectionHeading(safeName)}
+    ${createKicker('Nowy kontakt · Formularz dla nauczycieli')}
+    ${createSectionHeading(fullName)}
     ${createParagraph(
       wantsContact
         ? 'Nauczyciel wypełnił formularz po obejrzeniu demo i zgodził się na kontakt.'
@@ -106,13 +97,15 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
         // address is still shown — you need to know who wrote in — but reaching
         // them takes a deliberate copy-paste rather than one stray tap.
         wantsContact
-          ? `<a href="mailto:${safeEmail}" style="color: #201f1d;">${safeEmail}</a>`
-          : safeEmail
+          ? markup(
+              `<a href="mailto:${escapeHtml(email)}" style="color: #201f1d;">${escapeHtml(email)}</a>`
+            )
+          : email
       )}
-      ${createDetailRow('Telefon', phone ? escapeHtml(phone) : EM_DASH)}
+      ${createDetailRow('Telefon', phone || EM_DASH)}
       ${createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))}
       ${createDetailRow('Liczba uczniów', label(studentCount, STUDENT_COUNT_LABELS))}
-      ${createDetailRow('Skąd trafił', source ? escapeHtml(source) : EM_DASH)}
+      ${createDetailRow('Skąd trafił', source || EM_DASH)}
       ${createDetailRow('Język', label(locale, LOCALE_LABELS))}
       <div style="padding-top: 14px;">
         ${
@@ -123,11 +116,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
       </div>
     `)}
 
-    ${
-      biggestPain
-        ? createListBox('Co zjada mu najwięcej czasu', 1, [{ text: escapeHtml(biggestPain) }])
-        : ''
-    }
+    ${biggestPain ? createListBox('Co zjada mu najwięcej czasu', 1, [{ text: biggestPain }]) : ''}
   `;
 
   return generateBaseEmailHtml({

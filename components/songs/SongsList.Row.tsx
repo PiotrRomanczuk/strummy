@@ -6,6 +6,7 @@ import type { SongLearnerSummary } from '@/lib/services/song-detail-queries';
 
 import { AlbumThumb } from './AlbumThumb';
 import { SongRowCells } from './SongsList.Row.Cells';
+import { StudentSongMeta } from './student-list/StudentSongMeta';
 import { levelLabel } from './song-format.helpers';
 import { SONGS_TEMPLATE, titleMetaClass } from './songs-row.styles';
 
@@ -65,11 +66,17 @@ export const SongRow = async ({
           <AlbumThumb songId={song.id} coverImageUrl={song.cover_image_url} />
           <span className="min-w-0">
             <span className="block">{title}</span>
-            {titleMeta && <span className={titleMetaClass}>{titleMeta}</span>}
+            {/* The student's desktop row shows author · key · level instead (design v2). */}
+            {titleMeta && (
+              <span className={`${titleMetaClass}${action ? ' ui-datalist-mobile-meta' : ''}`}>
+                {titleMeta}
+              </span>
+            )}
+            {action && <StudentSongMeta song={song} />}
           </span>
         </span>
       </DataListTitle>
-      <SongRowCells song={song} learnerSummary={learnerSummary} isStudentView={Boolean(action)} />
+      {!action && <SongRowCells song={song} learnerSummary={learnerSummary} />}
       {action && <DataListActionCell testId="song-row-action">{action}</DataListActionCell>}
     </DataListRow>
   );

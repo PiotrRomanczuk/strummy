@@ -59,6 +59,13 @@ describe('CreateStudentForm', () => {
     expect(screen.getByRole('group', { name: /length|duration/i })).toBeInTheDocument();
   });
 
+  // POST /api/users invites at once (F02.1/F02.2); the hint used to promise "sent when you're ready".
+  it('says under the e-mail field that the invite goes out right away', () => {
+    renderWithIntl(<CreateStudentForm />);
+    const contact = within(screen.getByTestId('student-card-contact'));
+    expect(contact.getByText('We send the invite to this address right away')).toBeInTheDocument();
+  });
+
   it('folds the guardian fields under a toggle and counts them once opened', () => {
     renderWithIntl(<CreateStudentForm />);
     expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();
@@ -116,6 +123,25 @@ describe('CreateStudentForm', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.inviteEmail).toBe('sam@example.com');
     expect(body.lessonRate).toBe(80);
+  });
+
+  it('stops at a rate that is not an amount, then sends one typed with a comma', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: 'id-4' }) });
+    renderWithIntl(<CreateStudentForm />);
+    const rate = screen.getByTestId('lesson-rate-input');
+
+    fillName('Sam Lee');
+    fireEvent.change(rate, { target: { value: '80 an hour' } });
+    fireEvent.click(screen.getByTestId('create-student-submit'));
+    expect(screen.getByText('Enter an amount, e.g. 120 or 120.50.')).toBeInTheDocument();
+    expect(rate).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(rate, { target: { value: '80,50' } });
+    expect(rate).toHaveAttribute('aria-invalid', 'false');
+    fireEvent.click(screen.getByTestId('create-student-submit'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).lessonRate).toBe(80.5);
   });
 
   it('sends the selected level in the payload', async () => {
@@ -184,9 +210,9 @@ describe('CreateStudentForm', () => {
       mockSendUserInvite.mockRejectedValueOnce(new Error('Failed to send invite: smtp down'));
       submitWithEmail();
       fireEvent.click(await screen.findByRole('button', { name: 'Retry invitation' }));
-      expect(
-        await screen.findByText('Still not sent: Failed to send invite: smtp down')
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Still not sent. Try again in a moment.')).toBeInTheDocument();
+      // Production replaces a thrown text with an English paragraph for developers.
+      expect(screen.queryByText(/smtp down/)).not.toBeInTheDocument();
       expect(mockPush).not.toHaveBeenCalled();
     });
 

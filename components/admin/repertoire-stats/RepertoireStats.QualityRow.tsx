@@ -35,7 +35,7 @@ export async function RepertoireStatsQualityRow({ song, quality, suggestions, ai
         ? keyLabel(suggestion.value, names, t)
         : suggestion.value;
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-[var(--rule-2)] px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:px-5">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-[var(--rule-2)] px-4 py-4 md:grid-cols-[auto_minmax(0,1fr)_auto] md:px-6">
       <span className="self-start">
         <QualityScorePill score={quality.score} band={quality.band} label={dq('badgeEyebrow')} />
       </span>

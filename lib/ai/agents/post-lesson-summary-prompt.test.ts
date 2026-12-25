@@ -14,6 +14,24 @@ describe('polishDate', () => {
     expect(polishDate('2026-10-27T15:30:00Z')).toBe('27 października');
     expect(polishDate('2026-01-05')).toBe('5 stycznia');
   });
+
+  it('names the day it is in Warsaw, every hour of the year and across both clock changes', () => {
+    const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'numeric' });
+    const months = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+    const wrong: string[] = [];
+    // 2028 is a leap year.
+    for (let at = Date.UTC(2028, 0, 1); at < Date.UTC(2029, 0, 1); at += 3_600_000) {
+      const [d, m] = day.format(at).split('/').map(Number);
+      const iso = new Date(at).toISOString();
+      if (polishDate(iso) !== `${d} ${months[m - 1]}`) wrong.push(`${iso} → ${polishDate(iso)}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('gives back a text that is not a date', () => {
+    expect(polishDate('jutro')).toBe('jutro');
+    expect(polishDate('')).toBe('');
+  });
 });
 
 describe('buildSummaryUserMessage', () => {

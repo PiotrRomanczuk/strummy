@@ -24,7 +24,8 @@ const toggleVariants = cva(
         sm: 'h-8 min-w-8 px-1.5',
         lg: 'h-10 min-w-10 px-2.5',
         // Segmented chips: 36 px, 44 px on phones, tight text.
-        segment: 'min-h-9 px-2 py-1.5 text-xs leading-tight max-md:min-h-11 max-md:text-sm',
+        segment:
+          'min-h-9 px-2 py-1.5 text-center text-xs leading-tight whitespace-normal max-md:min-h-11 max-md:text-sm',
       },
     },
     defaultVariants: {

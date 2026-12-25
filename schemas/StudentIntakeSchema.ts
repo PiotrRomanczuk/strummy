@@ -55,7 +55,17 @@ export const BILLING_CYCLE_SUFFIX: Record<BillingCycle, string> = {
   monthly: '/mo',
 };
 
-const optionalTrimmed = (max: number) => z.string().trim().max(max).optional();
+/** zł per lesson; the form checks the same limit the API applies. */
+export const MAX_LESSON_RATE = 100_000;
+
+/**
+ * An address as the API checks it (`inviteEmail` of POST /api/users,
+ * `parentEmail` below). The form uses the same rule, so it never lets through
+ * what the API then refuses without saying which field is wrong.
+ */
+export const IntakeEmailSchema = z.string().trim().toLowerCase().email();
+
+const optionalTrimmed = (max: number) => z.string().trim().max(max).nullable().optional();
 
 /**
  * The optional student metadata fields, in the camelCase shape the client
@@ -68,22 +78,25 @@ export const StudentIntakeFieldsSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Start date must be YYYY-MM-DD')
     .optional()
-    .or(z.literal('')),
+    .or(z.literal(''))
+    .or(z.null()),
   avatarColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Avatar color must be a hex value')
     .optional()
-    .or(z.literal('')),
+    .or(z.literal(''))
+    .or(z.null()),
   parentName: optionalTrimmed(200),
-  parentEmail: z.string().email('Invalid parent email').optional().or(z.literal('')),
+  parentEmail: z.string().email('Invalid parent email').optional().or(z.literal('')).or(z.null()),
   lessonDayOfWeek: z.number().int().min(1).max(7).nullable().optional(),
   lessonTimeLocal: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Lesson time must be HH:MM')
     .optional()
-    .or(z.literal('')),
+    .or(z.literal(''))
+    .or(z.null()),
   lessonDurationMinutes: z.number().int().positive().max(600).optional(),
-  lessonRate: z.number().nonnegative().max(100000).optional(),
+  lessonRate: z.number().nonnegative().max(MAX_LESSON_RATE).nullable().optional(),
   billingCycle: z.enum(BILLING_CYCLES).optional(),
 });
 
@@ -91,15 +104,23 @@ export type StudentIntakeFields = z.infer<typeof StudentIntakeFieldsSchema>;
 
 /**
  * Maps validated camelCase intake fields to the snake_case profiles columns.
- * Only defined, non-empty values are emitted so partial updates never clobber
- * existing data with nulls. The "Goals / notes" textarea maps to `notes`.
+ * Only defined, non-empty values are emitted so a partial update never
+ * clobbers existing data. An explicit `null` is the one way to clear a field
+ * (the edit form sends it for a field that was filled and has been emptied).
+ * The "Goals / notes" textarea maps to `notes`; there the clear signal is an
+ * empty string, because trg_profiles_move_private_notes ignores null and
+ * deletes the private note on an empty value.
  */
 export function toProfileColumns(
-  fields: StudentIntakeFields & { goals?: string }
-): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
+  fields: StudentIntakeFields & { goals?: string | null }
+): Record<string, string | number | null> {
+  const out: Record<string, string | number | null> = {};
   const put = (key: string, value: string | number | null | undefined) => {
-    if (value === undefined || value === null) return;
+    if (value === undefined) return;
+    if (value === null) {
+      out[key] = key === 'notes' ? '' : null;
+      return;
+    }
     if (typeof value === 'string' && value.trim() === '') return;
     out[key] = value;
   };
@@ -110,7 +131,8 @@ export function toProfileColumns(
   put('avatar_color', fields.avatarColor);
   put('parent_name', fields.parentName);
   put('parent_email', fields.parentEmail);
-  put('lesson_day_of_week', fields.lessonDayOfWeek);
+  // The weekday is picked from a fixed list, never cleared: null stays "leave alone".
+  put('lesson_day_of_week', fields.lessonDayOfWeek ?? undefined);
   put('lesson_time_local', fields.lessonTimeLocal);
   put('lesson_duration_minutes', fields.lessonDurationMinutes);
   put('lesson_rate', fields.lessonRate);

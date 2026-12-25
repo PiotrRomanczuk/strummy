@@ -15,9 +15,9 @@ export function useCancelAssignment(assignmentId: string) {
 
   const confirm = async () => {
     setError('');
-    const result = await updateAssignmentStatusAction(assignmentId, 'cancelled');
-    if ('error' in result) {
-      setError(t(`actionErrors.${result.error}`));
+    const result = await updateAssignmentStatusAction(assignmentId, 'cancelled').catch(() => null);
+    if (!result || 'error' in result) {
+      setError(t(`actionErrors.${result?.error ?? 'failed'}`));
       return;
     }
     router.refresh();

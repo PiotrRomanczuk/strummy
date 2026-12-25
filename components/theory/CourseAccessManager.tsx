@@ -13,19 +13,34 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { CourseAccessRow } from './CourseAccessManager.Row';
+import { useChapterUnlock } from './useChapterUnlock';
 import { displayName, useCourseAccess } from './useCourseAccess';
+import { emptyProgress, type StudentProgress } from './theory-progress.helpers';
 import type { CourseAccessRecord, CourseAccessStudent } from './theory.types';
 
 interface CourseAccessManagerProps {
   courseId: string;
   accessList: CourseAccessRecord[];
   students: CourseAccessStudent[];
+  /** Chapter progress by profile id; a student with no row yet has the first chapter open. */
+  progress?: Record<string, StudentProgress>;
+  /** Published chapters of the course. */
+  chapterCount?: number;
 }
 
 /** "Student access" card (design v2 2a): list, in-row revoke confirmation, grant, always a visible result. */
-export function CourseAccessManager({ courseId, accessList, students }: CourseAccessManagerProps) {
+export function CourseAccessManager({
+  courseId,
+  accessList,
+  students,
+  progress = {},
+  chapterCount = 0,
+}: CourseAccessManagerProps) {
   const t = useTranslations('Theory');
   const a = useCourseAccess(courseId, accessList, students);
+  const u = useChapterUnlock(courseId, a.setNotice);
+  const nameOf = (record: CourseAccessRecord) =>
+    record.user ? displayName(record.user) : t('accessManagerUnknownName');
   const selectId = `grant-${courseId}`;
 
   return (
@@ -41,7 +56,10 @@ export function CourseAccessManager({ courseId, accessList, students }: CourseAc
               <CourseAccessRow
                 key={record.id}
                 record={record}
-                name={record.user ? displayName(record.user) : t('accessManagerUnknownName')}
+                name={nameOf(record)}
+                progress={progress[record.profile_id] ?? emptyProgress(chapterCount)}
+                isUnlocking={u.unlockingId === record.profile_id}
+                onUnlock={() => u.unlock(record.profile_id, nameOf(record))}
                 isConfirming={a.confirmingId === record.profile_id}
                 isBusy={a.revokingId === record.profile_id}
                 onAsk={() => a.setConfirmingId(record.profile_id)}

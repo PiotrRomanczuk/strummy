@@ -7,8 +7,16 @@ import type { RepertoireSong } from '@/lib/repertoire-stats/repertoire-song';
 
 import { RepertoireStatsFunnel } from './RepertoireStats.Funnel';
 import { RepertoireStatsGapGroup } from './RepertoireStats.GapGroup';
-import { OverviewHeadline, OverviewMetre, OverviewQuality } from './RepertoireStats.OverviewCards';
+import {
+  OverviewHeadline,
+  OverviewMetre,
+  OverviewQuality,
+  OverviewShortfalls,
+} from './RepertoireStats.OverviewCards';
 import { csvHref, statsHref, type StatsParams } from './repertoire-stats.helpers';
+
+/** Fix-queue rules listed in the overview; the quality view has the whole queue. */
+const SHORTFALLS = 3;
 
 type Props = { songs: RepertoireSong[]; params: StatsParams; quality: QualityReportInput };
 
@@ -19,7 +27,7 @@ export async function RepertoireStatsOverview({ songs, params, quality }: Props)
   const mismatches = mismatchListOf(songs, null);
   return (
     <div>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
         <RepertoireStatsFunnel coverage={coverage} />
         <div className="flex flex-col gap-5">
           <OverviewQuality report={quality} href={statsHref(params, { view: 'quality' })} />
@@ -31,10 +39,17 @@ export async function RepertoireStatsOverview({ songs, params, quality }: Props)
             href={statsHref(params, { view: 'mismatches' })}
             action={t('seeMismatches')}
           />
-          <OverviewMetre songs={songs} />
         </div>
       </div>
-      <div className="mb-3.5 mt-8 flex flex-wrap items-baseline justify-between gap-2">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <OverviewShortfalls
+          rules={quality.quality.fixQueue.slice(0, SHORTFALLS)}
+          hrefOf={(rule) => statsHref(params, { view: 'quality', rule, limit: 0 })}
+          csv={csvHref(params)}
+        />
+        <OverviewMetre songs={songs} />
+      </div>
+      <div className="mb-3.5 mt-10 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-serif text-[20px] font-medium">{t('gapsTitle')}</h2>
         <span className="text-[var(--ink-3)]">{t('gapsOrder')}</span>
       </div>

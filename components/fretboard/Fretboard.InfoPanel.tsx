@@ -1,18 +1,12 @@
 import { useTranslations } from 'next-intl';
 
-import {
-  formatNote,
-  getIntervalName,
-  getScaleStepFormula,
-  getSemitoneDistance,
-  SCALE_DEFINITIONS,
-  type NoteName,
-} from '@/lib/music-theory';
+import { getScaleStepFormula, getSemitoneDistance, SCALE_DEFINITIONS } from '@/lib/music-theory';
 
 import { chordDescription, scaleDescription } from './fretboard.i18n';
 import { FretboardInsights } from './Fretboard.Insights';
 import { MiniCAGED } from './MiniCAGED';
 import { sectionLabel } from './fretboard.styles';
+import { FretboardTheoryLinks } from './theory/FretboardTheoryLinks';
 import type { FretboardExplorerApi } from './useFretboardExplorer';
 
 const CARD = 'min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-4';
@@ -47,10 +41,9 @@ export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
             {fb.activeNotes.map((note, i) => (
               <NoteChip
                 key={`${note}-${i}`}
-                note={note}
+                name={fb.noteName(note)}
                 isRoot={note === fb.key}
-                interval={getIntervalName(getSemitoneDistance(fb.key, note))}
-                useFlats={fb.useFlats}
+                interval={fb.intervalName(getSemitoneDistance(fb.key, note))}
               />
             ))}
             {fb.activeNotes.length === 0 && (
@@ -69,7 +62,13 @@ export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
           </div>
         </div>
 
-        {scale && <ScaleFormula intervals={scale.intervals} scaleKey={fb.scaleKey} />}
+        {scale && (
+          <ScaleFormula
+            intervals={scale.intervals}
+            scaleKey={fb.scaleKey}
+            intervalName={fb.intervalName}
+          />
+        )}
 
         <div>
           <div style={sectionLabel}>{t('info.about')}</div>
@@ -80,6 +79,8 @@ export const FretboardInfoPanel = ({ fb }: { fb: FretboardExplorerApi }) => {
             {description}
           </p>
         </div>
+
+        <FretboardTheoryLinks fb={fb} />
       </section>
 
       <section className={CARD}>
@@ -133,7 +134,15 @@ const CagedPositions = ({ fb }: { fb: FretboardExplorerApi }) => {
   );
 };
 
-const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: string }) => {
+const ScaleFormula = ({
+  intervals,
+  scaleKey,
+  intervalName,
+}: {
+  intervals: number[];
+  scaleKey: string;
+  intervalName: (semitones: number) => string;
+}) => {
   const t = useTranslations('Fretboard');
   return (
     <div>
@@ -148,7 +157,7 @@ const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: 
           lineHeight: 1.7,
         }}
       >
-        <div>{intervals.map((i) => getIntervalName(i)).join(' – ')}</div>
+        <div>{intervals.map(intervalName).join(' – ')}</div>
         <div style={{ color: 'var(--ink-4)' }}>{getScaleStepFormula(scaleKey)}</div>
       </div>
       <div style={{ fontSize: 11, color: 'var(--ink-4)', marginTop: 4, lineHeight: 1.4 }}>
@@ -162,15 +171,13 @@ const ScaleFormula = ({ intervals, scaleKey }: { intervals: number[]; scaleKey: 
 };
 
 const NoteChip = ({
-  note,
+  name,
   isRoot,
   interval,
-  useFlats,
 }: {
-  note: NoteName;
+  name: string;
   isRoot: boolean;
   interval: string;
-  useFlats: boolean;
 }) => (
   <div
     data-testid="fb-note-chip"
@@ -201,7 +208,7 @@ const NoteChip = ({
         color: isRoot ? 'var(--on-accent)' : 'var(--ink)',
       }}
     >
-      {formatNote(note, useFlats)}
+      {name}
     </div>
   </div>
 );

@@ -120,3 +120,78 @@ describe('useUserEditForm', () => {
     expect(result.current.errors.fullName).toBeUndefined();
   });
 });
+
+describe('useUserEditForm: the rate per lesson', () => {
+  it('saves a rate typed with a decimal comma', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser()), { wrapper });
+    act(() => result.current.setField('lessonRate', '120,50'));
+    await act(() => result.current.save());
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).lessonRate).toBe(120.5);
+    expect(result.current.saved).toBe(true);
+  });
+
+  // It used to answer "✓ Saved" and keep the old rate.
+  it('does not save a rate it cannot read, and says so at the field', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser()), { wrapper });
+    act(() => result.current.setField('lessonRate', '120 za godzinę'));
+    await act(() => result.current.save());
+
+    expect(result.current.errors.lessonRate).toBe('Podaj kwotę, np. 120 albo 120,50.');
+    expect(result.current.saved).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUserEditForm: clearing a field', () => {
+  it('sends null for a text field that had a value and was emptied', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const user = makeUser({ parentName: 'Guardian', parentEmail: 'g@example.test', goals: 'Goal' });
+    const { result } = renderHook(() => useUserEditForm(user), { wrapper });
+    act(() => {
+      result.current.setField('parentName', '');
+      result.current.setField('parentEmail', '  ');
+      result.current.setField('goals', '');
+      result.current.setField('lessonTime', '');
+    });
+    await act(() => result.current.save());
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body).toMatchObject({
+      parentName: null,
+      parentEmail: null,
+      goals: null,
+      lessonTimeLocal: null,
+    });
+    // untouched and never-filled fields are not cleared
+    expect(body.lessonRate).toBe(120);
+    expect(body).not.toHaveProperty('startDate');
+  });
+
+  it('clears a field that was filled and saved earlier in the same visit', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser({ goals: null })), { wrapper });
+    act(() => result.current.setField('goals', 'Play a song'));
+    await act(() => result.current.save());
+    act(() => result.current.setField('goals', ''));
+    await act(() => result.current.save());
+
+    const first = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    const second = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(first.goals).toBe('Play a song');
+    expect(second.goals).toBeNull();
+  });
+
+  it('does not move the comparison point when a save fails', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser({ goals: 'Goal' })), { wrapper });
+    act(() => result.current.setField('goals', ''));
+    await act(() => result.current.save());
+    await act(() => result.current.save());
+
+    const second = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(second.goals).toBeNull();
+  });
+});

@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { avatarColorFor } from '@/components/shared/avatar-color.helpers';
 import { ListPageHeader } from '@/components/shared/ListPageHeader';
+import { cn } from '@/lib/utils';
 import { SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
 import type { StudentPreferences, StudentProfile } from '@/lib/services/student-detail-queries';
 import type { StudentHealth } from '@/lib/services/student-health.helpers';
@@ -16,13 +17,25 @@ import { HEALTH_LABEL_KEY, HealthBadge, formatDate, initialsFor } from '../stude
 type Props = {
   profile: StudentProfile;
   preferences: StudentPreferences | null;
-  health: StudentHealth;
+  /** Null when practice tracking is off: no health badge. */
+  health: StudentHealth | null;
   /** Display name, already resolved with its fallbacks. */
   name: string;
+  /** Anonymised profile: no marker address, no "unclaimed" badge. */
+  isAnonymized?: boolean;
 };
 
-const MetaItem = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
-  <span className="flex items-center gap-1.5">
+const MetaItem = ({
+  icon,
+  children,
+  isDesktopOnly = false,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  /** Design v2 1f: a phone shows only instrument · level under the name. */
+  isDesktopOnly?: boolean;
+}) => (
+  <span className={cn('flex items-center gap-1.5', isDesktopOnly && 'max-md:hidden')}>
     {icon}
     {children}
   </span>
@@ -33,14 +46,20 @@ const IdentityAvatar = ({ profile, name }: { profile: StudentProfile; name: stri
     aria-hidden="true"
     // The one runtime value: the student's own colour has no class equivalent.
     style={{ backgroundColor: avatarColorFor(name, profile.avatarColor) }}
-    className="grid size-14 shrink-0 place-items-center rounded-full font-[family-name:var(--serif)] text-xl font-medium text-[var(--on-accent)] md:size-16 md:text-[22px]"
+    className="grid size-14 shrink-0 place-items-center rounded-full max-md:hidden font-[family-name:var(--serif)] text-xl font-medium text-[var(--on-accent)] md:size-16 md:text-[22px]"
   >
     {initialsFor(profile.fullName, profile.email)}
   </div>
 );
 
 /** Avatar in the student's colour, title, health badge, meta line and the "about" chips. */
-export const StudentHeaderIdentity = async ({ profile, preferences, health, name }: Props) => {
+export const StudentHeaderIdentity = async ({
+  profile,
+  preferences,
+  health,
+  name,
+  isAnonymized = false,
+}: Props) => {
   const [t, locale] = await Promise.all([getTranslations('Users'), getLocale()]);
   const rawLevel = profile.skillLevel ?? preferences?.skillLevel ?? null;
   const level = rawLevel ? labelFor(LEVEL_KEYS, rawLevel, t) : null;
@@ -49,10 +68,10 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
 
   const badges = (
     <>
-      {SHOW_PRACTICE_FEATURES && (
+      {SHOW_PRACTICE_FEATURES && health && (
         <HealthBadge status={health.status} label={t(HEALTH_LABEL_KEY[health.status])} />
       )}
-      {profile.isShadow && <ShadowBadge />}
+      {profile.isShadow && !isAnonymized && <ShadowBadge />}
     </>
   );
   const meta = (
@@ -64,20 +83,24 @@ export const StudentHeaderIdentity = async ({ profile, preferences, health, name
           </MetaItem>
         )}
         {since && (
-          <MetaItem icon={<Calendar size={14} aria-hidden="true" />}>
+          <MetaItem icon={<Calendar size={14} aria-hidden="true" />} isDesktopOnly>
             {t('detailSince', { date: formatDate(since, locale) })}
           </MetaItem>
         )}
-        {profile.email && (
-          <MetaItem icon={<Mail size={14} aria-hidden="true" />}>{profile.email}</MetaItem>
+        {profile.email && !isAnonymized && (
+          <MetaItem icon={<Mail size={14} aria-hidden="true" />} isDesktopOnly>
+            {profile.email}
+          </MetaItem>
         )}
         {profile.phone && (
-          <MetaItem icon={<Phone size={14} aria-hidden="true" />}>
+          <MetaItem icon={<Phone size={14} aria-hidden="true" />} isDesktopOnly>
             <span className="font-[family-name:var(--mono)]">{profile.phone}</span>
           </MetaItem>
         )}
       </div>
-      <StudentAboutLine preferences={preferences} />
+      <div className="max-md:hidden">
+        <StudentAboutLine preferences={preferences} />
+      </div>
     </>
   );
 
@@ -99,13 +122,17 @@ export const StudentHeaderBreadcrumb = async ({ name }: { name: string }) => {
   return (
     <nav
       aria-label={t('detailBreadcrumbAria')}
-      className="flex items-center gap-2 text-[13px] text-[var(--ink-4)]"
+      className="flex items-center gap-2 text-[13px] text-[var(--ink-4)] max-md:-my-2"
     >
-      <Link href="/dashboard/users" className="text-inherit no-underline hover:text-[var(--ink)]">
+      {/* Phone (design v2 1f): "← UCZNIOWIE" above the name, which is the title already. */}
+      <Link
+        href="/dashboard/users"
+        className="text-inherit no-underline hover:text-[var(--ink)] max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:gap-1.5 max-md:font-[family-name:var(--mono)] max-md:text-[11px] max-md:uppercase max-md:tracking-[.14em] max-md:before:content-['←']"
+      >
         {t('detailBreadcrumbStudents')}
       </Link>
-      <ChevronRight size={14} className="text-[var(--ink-5)]" aria-hidden="true" />
-      <span className="font-medium text-[var(--ink)]">{name}</span>
+      <ChevronRight size={14} className="text-[var(--ink-5)] max-md:hidden" aria-hidden="true" />
+      <span className="font-medium text-[var(--ink)] max-md:hidden">{name}</span>
     </nav>
   );
 };

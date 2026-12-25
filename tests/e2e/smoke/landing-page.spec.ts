@@ -119,10 +119,12 @@ test.describe('Landing Page Content', { tag: ['@smoke', '@prod-safe'] }, () => {
     await expect(page.getByRole('heading', { name: /Play more/i })).toBeVisible();
 
     // The interest form is the conversion step: there is no account to create.
-    await expect(page.getByRole('link', { name: /Tell me what you need/i })).toHaveAttribute(
-      'href',
-      '/for-teachers'
-    );
+    // Asked twice with the same words: under "Getting started" and in the final band.
+    const contact = page.getByRole('link', { name: /Tell me what you need/i });
+    await expect(contact).toHaveCount(2);
+    for (const link of await contact.all()) {
+      await expect(link).toHaveAttribute('href', '/for-teachers');
+    }
 
     // Existing teachers and their students are not who this page is for, but
     // they still need a way in.

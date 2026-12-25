@@ -1,5 +1,5 @@
 ---
-description: Development workflow — Obsidian vault task tracking, commit format, PR conventions, release documentation
+description: Development workflow — task tracker, commit format, PR into dev, non-blocking CI, remote sessions, PR descriptions
 ---
 
 ## Development Workflow
@@ -13,8 +13,10 @@ description: Development workflow — Obsidian vault task tracking, commit forma
    A PR into `dev` merges without the owner once CI is green and the
    independent `pr-review` agent gave "✅ Można scalać" for its head commit
    (owner decision 2026-11-22). **Only the owner merges into `main`**, after
-   checking `test`; that merge deploys to **Vercel production** — no
-   `production` branch, no release train, no tag.
+   checking `test`; that merge deploys to **Vercel production** and is tagged
+   `release-YYYY-MM-DD` by CI. While the `test` → `main` PR carries the label
+   `release-frozen`, `dev` does not enter `test`; corrections go `fix/*` →
+   `test` → `dev` (`branch-safety.md`, "A release").
 7. **Verify on `strummy.online`** right after the merge into `main` -- crons run on
    production deployments and _will_ email students once
    `STUDENT_EMAILS_ENABLED=true` is set.
@@ -26,7 +28,7 @@ the `test` preview before it reaches `main`.
 
 ## Non-Blocking CI (Ship, Don't Wait)
 
-A PR's checks take ~2 min warm — NEVER sit and watch them. Red interrupts
+A PR's checks take 10–25 minutes — NEVER sit and watch them. Red interrupts
 you; green waits for review. The loop:
 
 1. **Push and open the PR into `dev`** — then leave it. It merges once CI is
@@ -39,9 +41,11 @@ you; green waits for review. The loop:
    - Independent task → new branch off `dev`, or a worktree under
      `.claude/worktrees/` to keep the current checkout untouched.
    - Dependent task → branch off the un-merged feature branch (stacking is
-     fine). After the base PR squash-merges, rebase with
-     `git rebase --onto origin/dev <old-base-branch> <your-branch>` — squash
-     merges rewrite history, so a plain `git rebase dev` replays duplicates.
+     fine). PRs into `dev` land as merge commits, so once the base PR is
+     merged, `git rebase origin/dev` (or merging `origin/dev`) is enough. Only
+     if the base was squashed:
+     `git rebase --onto origin/dev <old-base-branch> <your-branch>`, because
+     a squash rewrites history and a plain rebase replays duplicates.
 3. **Check statuses in batches, not per-push**: `gh pr status` /
    `gh pr checks <pr>`. Remote sessions:
    `subscribe_pr_activity` on the PR — failures arrive as events; no polling.
@@ -57,18 +61,21 @@ skip vault steps, note the skip in the PR body, and leave a follow-up so the
 vault gets updated from the Mac. Never fail or stall a task over an
 unreachable local-only path.
 
-The `uwh` dev stack is LAN-only by default, but MAY be reachable if the
-environment is configured with the dev tunnel (`docs/remote-dev-db-access.md`):
-check for `RLS_TEST_SUPABASE_URL` in the environment and probe it
-(`curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/"` —
-401 means reachable) before deciding. Reachable → `npm run test:rls` and
-API-level dev-DB work run normally. Not reachable → push the branch: the RLS
-suites run on a GitHub-hosted runner with a fresh stack (`rls-hosted.yml`),
-and `e2e.yml` runs parity next to the dev stack on the self-hosted runner.
-psql-level work (applying migrations) always stays on `uwh` either way.
+The `uwh` dev stack is LAN-only; a remote session uses its own database
+instead. `npm run setup:cloud` starts a throwaway Supabase stack in the
+session (every migration of the branch, seed, the four role logins) and writes
+`.env.local`. Then `npm run dev` and `npm run test:rls` work normally; run
+`test:flows` against a build (`docs/remote-dev-db-access.md`). Run
+`npm run setup:cloud -- fresh` after switching a branch or adding a migration;
+plain `npm run setup:cloud` brings the stack back in a resumed session. AI
+answers come from the mock provider and mail lands in Mailpit; other external
+APIs are not configured, so say in the PR body when a change to one was not
+exercised.
+Applying migrations to `StrummyDevelopment` itself stays with `deploy-db.yml`.
 
 ## PR Descriptions
 
-There are no release notes any more -- the PR body is what a reader has. Write
+The GitHub Release of each merge into `main` is only a list of PR titles -- the
+PR title and body are what a reader has. Write
 3–5 lines: what works now, what did not work before, any manual step (env var,
 migration). Screenshots for UI changes.

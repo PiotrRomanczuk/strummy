@@ -19,6 +19,7 @@ import '@/tests/helpers/no-log-persist';
 import {
   actAs,
   actAsAnonymous,
+  createRlsUser,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
@@ -32,7 +33,7 @@ import {
   type SeededApiKey,
 } from '@/lib/testing/rls/api-request';
 import { GET, POST } from './route';
-import { GET as GET_ONE } from './[id]/route';
+import { GET as GET_ONE, PUT } from './[id]/route';
 
 type LessonList = { lessons: { id: string }[] };
 
@@ -43,6 +44,9 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = `RLS api lesson ${token}`;
   const createdLessonIds: string[] = [];
+  let untaught: { id: string; userId: string; email: string } | undefined;
+  let former: { id: string; userId: string } | undefined;
+  let formerLessonId = '';
 
   const pairCount = async (teacherId: string, studentId: string) => {
     const { count } = await fx.service
@@ -66,6 +70,30 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     }
     keyA = await seedApiKey(fx.service, fx.teacherA.userId, `lessons-a-${token}`);
     keyB = await seedApiKey(fx.service, fx.teacherB.userId, `lessons-b-${token}`);
+    untaught = await createRlsUser(fx.service, 'student', `untaught-${token}`);
+    // A's collaboration with `former` ended: the first lesson (service role)
+    // started it, "End collaboration" closed the link.
+    former = await createRlsUser(fx.service, 'student', `former-${token}`);
+    const { data: old, error: oldError } = await fx.service
+      .from('lessons')
+      .insert({
+        teacher_id: fx.teacherA.id,
+        student_id: former.id,
+        title,
+        scheduled_at: '2031-02-01T10:00:00.000Z',
+      })
+      .select('id')
+      .single();
+    expect(oldError).toBeNull();
+    formerLessonId = old?.id ?? '';
+    createdLessonIds.push(formerLessonId);
+    const { error: endError } = await fx.service
+      .from('teacher_student_links')
+      .update({ ended_at: new Date().toISOString() })
+      .eq('teacher_id', fx.teacherA.id)
+      .eq('student_id', former.id)
+      .is('ended_at', null);
+    expect(endError).toBeNull();
   }, 60_000);
 
   afterAll(async () => {
@@ -74,6 +102,8 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       await fx.service.from('lessons').delete().in('id', createdLessonIds);
     }
     await deleteApiKeys(fx.service, [keyA?.id, keyB?.id].filter(Boolean) as string[]);
+    if (untaught) await fx.service.auth.admin.deleteUser(untaught.userId);
+    if (former) await fx.service.auth.admin.deleteUser(former.userId);
     await fx.cleanup();
   });
 
@@ -174,6 +204,42 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
       expect(await pairCount(fx.teacherB.id, fx.studentA1.id)).toBe(0);
     });
 
+    it("teacher B's API key cannot book a student nobody teaches (403, no lesson, no link)", async () => {
+      actAsAnonymous();
+      const studentId = untaught?.id ?? '';
+      const { status, json } = await readResponse(
+        await postLesson(keyB.key, lessonFor(fx.teacherB.id, studentId))
+      );
+      expect(status).toBe(403);
+      expect(json.error).toBe('You can only create lessons for your own students');
+      expect(await pairCount(fx.teacherB.id, studentId)).toBe(0);
+      const { count } = await fx.service
+        .from('teacher_student_links')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', studentId);
+      expect(count).toBe(0);
+    });
+
+    it('teacher B cannot reach an unlinked existing student by e-mail (403, no lesson, no link)', async () => {
+      actAsAnonymous();
+      const studentId = untaught?.id ?? '';
+      const byEmail = {
+        teacher_id: fx.teacherB.id,
+        student_email: untaught?.email,
+        title,
+        scheduled_at: '2031-03-04T15:00:00.000Z',
+      };
+      const { status, json } = await readResponse(await postLesson(keyB.key, byEmail));
+      expect(status).toBe(403);
+      expect(json.error).toBe('You can only create lessons for your own students');
+      expect(await pairCount(fx.teacherB.id, studentId)).toBe(0);
+      const { count } = await fx.service
+        .from('teacher_student_links')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', studentId);
+      expect(count).toBe(0);
+    });
+
     it('teacher B cannot write a lesson in teacher A’s name (403)', async () => {
       actAsAnonymous();
       const { status, json } = await readResponse(
@@ -204,6 +270,43 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
         .eq('id', json.id as string)
         .single();
       expect(row).toEqual({ teacher_id: fx.teacherA.id, student_id: fx.studentA1.id, title });
+    });
+  });
+
+  describe('PUT /api/lessons/[id] after a collaboration ended', () => {
+    const LESSON_COLUMNS = 'teacher_id, student_id, scheduled_at, status, notes, deleted_at';
+    const put = (id: string, body: Record<string, unknown>) =>
+      PUT(apiRequest(`/api/lessons/${id}`, { method: 'PUT', body }), {
+        params: Promise.resolve({ id }),
+      });
+    const readFormer = async () => {
+      const { data, error } = await fx.service
+        .from('lessons')
+        .select(LESSON_COLUMNS)
+        .eq('id', formerLessonId)
+        .single();
+      expect(error).toBeNull();
+      return data;
+    };
+
+    it.each([
+      ['edit the notes', { notes: 'po zakończeniu' }],
+      ['reschedule', { scheduled_at: '2031-02-02T10:00:00.000Z' }],
+      ['complete', { status: 'COMPLETED' }],
+    ])('the former teacher cannot %s (403), the row is unchanged', async (_case, body) => {
+      const before = await readFormer();
+      await actAs(fx.teacherA);
+      const { status, json } = await readResponse(await put(formerLessonId, body));
+      expect(status).toBe(403);
+      expect(json.error).toBe('You can only schedule lessons with your own students');
+      expect(await readFormer()).toEqual(before);
+      const { count } = await fx.service
+        .from('teacher_student_links')
+        .select('id', { count: 'exact', head: true })
+        .eq('teacher_id', fx.teacherA.id)
+        .eq('student_id', former?.id ?? '')
+        .is('ended_at', null);
+      expect(count).toBe(0);
     });
   });
 });

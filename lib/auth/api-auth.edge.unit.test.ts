@@ -2,7 +2,7 @@
  * @jest-environment node
  *
  * Edge cases of lib/auth/api-auth.ts (the happy paths are in
- * __tests__/api-auth.test.ts). Every credential is built at run time so no
+ * api-auth.test.ts). Every credential is built at run time so no
  * key-shaped literal reaches the repo.
  */
 import { hashApiKey } from '@/lib/api-keys';

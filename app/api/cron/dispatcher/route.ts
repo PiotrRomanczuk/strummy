@@ -9,8 +9,8 @@
  * first; the notification-queue processor runs AFTER they have all settled, so
  * what they enqueue is delivered in the same run instead of waiting a day.
  *
- * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS`
- * (lib/notifications/reminder-window.ts) in step with it.
+ * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS` and
+ * `DISPATCHER_HOUR_UTC` (lib/notifications/reminder-window.ts) in step with it.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -32,6 +32,7 @@ import {
   sendDailyReportOnce,
   sendWeeklyInsightsOnce,
 } from '@/lib/cron/owner-mails';
+import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
@@ -116,6 +117,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'prune-system-logs',
       fn: () => runPruneSystemLogs(authRequest).then((r) => r.json()),
     },
+    // audit_log is partitioned by month: create the coming months' partitions.
+    { name: 'ensure-audit-partitions', fn: ensureAuditPartitions },
     // inFakt: issue what is missing, record payments the webhook missed.
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
     {

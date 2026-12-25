@@ -76,12 +76,13 @@ export function useStudentStatusSave(userId: string, setIsOpen: (isOpen: boolean
     (studentStatus: 'active' | 'archived') => {
       setError('');
       startTransition(async () => {
+        // A lost connection rejects: uncaught, it would replace the card with the error screen.
         const res = await fetch(`/api/users/${userId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ studentStatus }),
-        });
-        if (!res.ok) {
+        }).catch(() => null);
+        if (!res?.ok) {
           setError(t('archiveStudentError'));
           return;
         }

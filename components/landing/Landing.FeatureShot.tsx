@@ -4,12 +4,13 @@ import { SAMPLE_STUDENTS } from './landing.data';
 import { FeatureShotPanels } from './Landing.FeatureShot.Panels';
 import { BrowserFrame } from './Landing.frames';
 import { HealthDot, SampleAvatar } from './Landing.primitives';
+import { LandingCountUp } from './motion/LandingCountUp';
 
 const STATS = [
-  { key: 'Songs', value: '14' },
-  { key: 'Practice', value: '11' },
-  { key: 'Lessons', value: '48' },
-  { key: 'Skill', value: '62' },
+  { key: 'Songs', value: 14 },
+  { key: 'Practice', value: 11 },
+  { key: 'Lessons', value: 48 },
+  { key: 'Skill', value: 62 },
 ] as const;
 
 /** Static mock of the student-profile screen for feature row 01. */
@@ -53,7 +54,7 @@ export const FeatureShotStudent = async () => {
             >
               <div className="uppercase tracking-[.1em]">{t(`stats${stat.key}Label`)}</div>
               <div className="font-[family-name:var(--serif)] text-[22px] leading-none text-[var(--ink)]">
-                {stat.value}
+                <LandingCountUp value={stat.value} />
               </div>
               <div>{t(`stats${stat.key}Sub`)}</div>
             </div>

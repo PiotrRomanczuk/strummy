@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
+import { isRouteEnabled } from '@/lib/config/modules';
 
 export interface MenuItem {
   id: string;
@@ -95,7 +96,7 @@ function hideNonCore(
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((item) => !hidden.includes(item.id)),
+      items: g.items.filter((item) => !hidden.includes(item.id) && isRouteEnabled(item.path)),
     }))
     .filter((g) => g.items.length > 0);
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
+import { unstable_rethrow } from 'next/navigation';
 
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthHashErrorBanner } from '@/components/auth/AuthHashErrorBanner';
@@ -11,11 +12,9 @@ import { PostHogPageView } from '@/components/providers/PostHogPageView';
 import { PostHogIdentify } from '@/components/providers/PostHogIdentify';
 
 import './globals.css';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { dashboardFontVariables } from '@/lib/config/dashboard-fonts';
+import { getUserWithRolesSSR, SIGNED_OUT } from '@/lib/getUserWithRolesSSR';
 import { createLogger } from '@/lib/logger';
-import { getFontVariableClasses, getAllFontClasses } from '@/lib/fonts';
-import { FontProvider } from '@/lib/fonts/FontProvider';
-import { DYNAMIC_FONT_SWITCHING } from '@/lib/fonts/fonts.config';
 
 const log = createLogger('Layout');
 
@@ -49,6 +48,22 @@ export const viewport = {
   viewportFit: 'cover' as const,
 };
 
+/**
+ * Who is signed in, for the chrome around the page and for analytics. A profile
+ * that cannot be read must not fail here, above every error boundary: the page
+ * reads it again and fails where `error.tsx` can say so, and /sign-in can still
+ * explain why the dashboard was refused.
+ */
+async function whoIsSignedIn(): ReturnType<typeof getUserWithRolesSSR> {
+  try {
+    return await getUserWithRolesSSR();
+  } catch (error) {
+    unstable_rethrow(error);
+    log.error('Could not read the signed-in profile; the page renders without the shell', error);
+    return SIGNED_OUT;
+  }
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -56,8 +71,7 @@ export default async function RootLayout({
 }>) {
   log.debug('RootLayout rendering');
   const locale = await getLocale();
-  const { user, profileId, isAdmin, isTeacher, isStudent, isDevelopment } =
-    await getUserWithRolesSSR();
+  const { user, profileId, isAdmin, isTeacher, isStudent, isDevelopment } = await whoIsSignedIn();
   log.debug('User roles', {
     userId: user?.id,
     isAdmin,
@@ -65,10 +79,6 @@ export default async function RootLayout({
     isStudent,
     isDevelopment,
   });
-
-  // When dynamic switching is enabled, load all fonts
-  // Otherwise, load only the active font scheme
-  const fontClasses = DYNAMIC_FONT_SWITCHING ? getAllFontClasses() : getFontVariableClasses();
 
   const content = (
     <NextIntlClientProvider>
@@ -103,15 +113,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-        />
-      </head>
-      <body className={`${fontClasses} antialiased`}>
-        {DYNAMIC_FONT_SWITCHING ? <FontProvider>{content}</FontProvider> : content}
-      </body>
+      <body className={`${dashboardFontVariables} font-sans antialiased`}>{content}</body>
     </html>
   );
 }

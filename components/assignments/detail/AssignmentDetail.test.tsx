@@ -465,6 +465,24 @@ describe('AssignmentDetail', () => {
       expect(screen.queryByRole('link', { name: /Start chord drill/ })).not.toBeInTheDocument();
     });
 
+    it('offers no start once the assignment is cancelled', async () => {
+      await renderServerTree(
+        <AssignmentDetail
+          assignment={buildAssignment({
+            status: 'cancelled',
+            chordDrill: { chord_ids: ['C', 'G'] },
+            chordDrillResult: null,
+          })}
+          canManage={false}
+          canAct={true}
+          history={[]}
+        />
+      );
+
+      expect(screen.getByText('Chord drill · 2 chords')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Start chord drill/ })).not.toBeInTheDocument();
+    });
+
     it('shows the captured score once a result exists', async () => {
       await renderServerTree(
         <AssignmentDetail

@@ -4,7 +4,8 @@
  * chord map and in the chord diagram lookup.
  */
 
-import { chordShape, chordShapes, englishChordName } from './chord-shape';
+import { englishChordName } from './chord-names';
+import { chordShape, chordShapes } from './chord-shape';
 
 describe('chordShape: one name per pitch class', () => {
   it.each([
@@ -88,6 +89,62 @@ describe('Polish names with accidentals', () => {
     expect(chordShape('B')).toBe('B');
     expect(chordShape('Bb')).toBe('Bb');
     expect(chordShape('H')).toBe('B');
+  });
+});
+
+describe('every root under its Polish name', () => {
+  it.each([
+    ['c', 'C', 'Cm', 'C'],
+    ['cis', 'Cis', 'C#m', 'C#'],
+    ['d', 'D', 'Dm', 'D'],
+    ['es', 'Es', 'Ebm', 'Eb'],
+    ['e', 'E', 'Em', 'E'],
+    ['f', 'F', 'Fm', 'F'],
+    ['fis', 'Fis', 'F#m', 'F#'],
+    ['g', 'G', 'Gm', 'G'],
+    ['gis', 'Gis', 'G#m', 'Ab'],
+    ['a', 'A', 'Am', 'A'],
+    ['h', 'H', 'Bm', 'B'],
+  ])('%s and %s are %s and %s, with a seventh too', (lower, upper, minor, major) => {
+    for (const suffix of ['', '7']) {
+      expect(chordShape(`${lower}${suffix}`)).toBe(minor);
+      expect(chordShape(`${upper}${suffix}`)).toBe(major);
+      // "Hm", "Fism": the upper-case name with the minor sign.
+      expect(chordShape(`${upper}m${suffix}`)).toBe(minor);
+    }
+    expect(chordShape(`${upper}sus4`)).toBe(major);
+  });
+
+  it.each([
+    ['c#', 'C#m'],
+    ['f#', 'F#m'],
+    ['g#7', 'G#m'],
+  ])(
+    'reads %s, a lower-case name with the sharp sign, as %s and not as the chord below it',
+    (token, expected) => {
+      expect(chordShape(token)).toBe(expected);
+    }
+  );
+
+  it('does not guess at a lower-case name that already says minor', () => {
+    // "c#m, a, e": here lower case is just lazy typing, and "a" would be A major.
+    expect(chordShape('c#m')).toBeNull();
+    expect(chordShape('am')).toBeNull();
+  });
+
+  it.each([
+    ['G/H', 'G/B'],
+    ['D/fis', 'D/F#'],
+    ['e/H', 'Em/B'],
+    ['C/Es', 'C/Eb'],
+    ['F♯m/E', 'F#m/E'],
+    ['D6/9', 'D6/9'],
+  ])('writes the slash chord %s as %s', (token, expected) => {
+    expect(englishChordName(token)).toBe(expected);
+  });
+
+  it('keeps a song on the chord map when its field uses Hm, G/H or the ♯ sign', () => {
+    expect(chordShapes('Am, Hm7, G/H, F♯m')).toEqual(['Am', 'Bm', 'G', 'F#m']);
   });
 });
 

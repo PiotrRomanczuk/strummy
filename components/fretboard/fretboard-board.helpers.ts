@@ -1,5 +1,3 @@
-import { formatNote } from '@/lib/music-theory';
-
 import { BOARD_GEOMETRY, DISPLAY_STRINGS } from './fretboard.constants';
 import {
   FRET_COLUMNS,
@@ -45,9 +43,9 @@ export function boardGeometry(width: number, height: number): BoardGeometry {
   };
 }
 
-/** The label shown on a marker: interval name or (enharmonic) note name. */
-export function cellLabel(cell: AnnotatedCell, showIntervals: boolean, useFlats: boolean): string {
-  return showIntervals ? cell.interval : formatNote(cell.note, useFlats);
+/** The label shown on a marker: interval name or the note as written. */
+export function cellLabel(cell: AnnotatedCell, showIntervals: boolean): string {
+  return showIntervals ? cell.interval : cell.name;
 }
 
 /**
@@ -61,8 +59,7 @@ export function cellAriaLabel(
   cell: AnnotatedCell,
   isRootCell: boolean,
   row: number,
-  fret: number,
-  useFlats: boolean
+  fret: number
 ): string {
   const key = isRootCell
     ? fret === 0
@@ -71,8 +68,11 @@ export function cellAriaLabel(
     : fret === 0
       ? 'board.cellAriaOpen'
       : 'board.cellAria';
-  return t(key, { note: formatNote(cell.note, useFlats), string: row + 1, fret });
+  return t(key, { note: cell.name, string: row + 1, fret });
 }
+
+/** Identity of a board cell in sets of cells (`row-fret`). */
+export const cellKey = (row: number, fret: number) => `${row}-${fret}`;
 
 /** How a position is drawn, in one word. */
 export type MarkerVariant = 'hidden' | 'root' | 'active' | 'chromatic' | 'dim';
@@ -83,6 +83,8 @@ export interface DerivedMarkerState {
   isRootCell: boolean;
   isPlaying: boolean;
   isSelected: boolean;
+  /** One position is in focus and this cell is not part of it. */
+  isOutsideFocus: boolean;
   variant: MarkerVariant;
   cx: number;
   cy: number;
@@ -96,6 +98,8 @@ export interface MarkerStateInput {
   mode: FretMode;
   hideNonScale: boolean;
   highlightRoot: boolean;
+  /** Cells of the focused position (`row-fret`); null when none is focused. */
+  focusCells?: ReadonlySet<string> | null;
   playingCell: BoardCell | null;
   selectedCell: BoardCell | null;
 }
@@ -116,6 +120,7 @@ export function deriveMarkerState({
   mode,
   hideNonScale,
   highlightRoot,
+  focusCells = null,
   playingCell,
   selectedCell,
 }: MarkerStateInput): DerivedMarkerState {
@@ -129,6 +134,7 @@ export function deriveMarkerState({
     isRootCell,
     isPlaying: playingCell?.row === row && playingCell?.fret === fret,
     isSelected: selectedCell?.row === row && selectedCell?.fret === fret,
+    isOutsideFocus: focusCells !== null && !focusCells.has(cellKey(row, fret)),
     variant: hidden
       ? 'hidden'
       : isRootCell

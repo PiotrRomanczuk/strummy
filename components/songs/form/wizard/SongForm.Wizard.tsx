@@ -48,7 +48,7 @@ export const SongWizardHeader = ({
         <span className="basis-1/3 text-center font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
           {isEdit ? t('wizardEditSong') : t('wizardNewSong')}
         </span>
-        {isEdit || !onDraft ? (
+        {!onDraft ? (
           <span className="basis-1/3" aria-hidden="true" />
         ) : (
           <Button
@@ -105,6 +105,8 @@ type FooterProps = {
   formId: string;
   isPending: boolean;
   isEdit?: boolean;
+  /** The last step's button; defaults to "Zapisz zmiany" (edit) or "Utwórz" (create). */
+  submitLabel?: string;
   onCreate: (event: MouseEvent) => void;
 };
 
@@ -115,6 +117,7 @@ export const SongWizardFooter = ({
   formId,
   isPending,
   isEdit = false,
+  submitLabel,
   onCreate,
 }: FooterProps) => {
   const t = useTranslations('Songs');
@@ -144,7 +147,9 @@ export const SongWizardFooter = ({
           data-testid="song-save-mobile"
         >
           <Check size={13} />{' '}
-          {isPending ? t('formSavingButton') : isEdit ? t('editFormSaveButton') : t('wizardCreate')}
+          {isPending
+            ? t('formSavingButton')
+            : (submitLabel ?? (isEdit ? t('editFormSaveButton') : t('wizardCreate')))}
         </Button>
       ) : (
         <Button

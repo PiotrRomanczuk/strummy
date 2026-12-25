@@ -1,6 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { bucketPracticeByDay, type PracticeDay } from './student-health.helpers';
+import { lastStudioDays, studioDayQueryStart } from '@/lib/utils/studio-day';
+import {
+  bucketPracticeByDay,
+  PRACTICE_HISTORY_DAYS,
+  type PracticeDay,
+} from './student-health.helpers';
 
 /**
  * Server-only queries backing the student-detail health surface (practice
@@ -54,17 +59,17 @@ export async function getStudentPracticeSessions(
 
 export async function getStudentPracticeHistory(
   studentId: string,
-  days = 14,
+  days = PRACTICE_HISTORY_DAYS,
   now: Date = new Date()
 ): Promise<PracticeDay[]> {
   const supabase = await createClient();
-  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
   const { data, error } = await supabase
     .from('practice_sessions')
     .select('created_at, duration_minutes')
     .eq('student_id', studentId)
-    .gte('created_at', since)
-    .order('created_at', { ascending: true });
+    .gte('created_at', studioDayQueryStart(lastStudioDays(days, now)[0]))
+    // Newest first: past the API's 1000 rows the oldest days are cut, not today.
+    .order('created_at', { ascending: false });
 
   if (error) {
     logger.warn('[student-health-queries] history error', { error: error.message });
@@ -88,6 +93,7 @@ export async function getStudentNextLesson(
     .select('id, scheduled_at, status, title')
     .eq('student_id', studentId)
     .is('deleted_at', null)
+    .neq('status', 'CANCELLED')
     .gte('scheduled_at', now.toISOString())
     .order('scheduled_at', { ascending: true })
     .limit(1)

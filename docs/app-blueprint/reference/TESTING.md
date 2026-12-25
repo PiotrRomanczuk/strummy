@@ -39,7 +39,7 @@ npm run test:coverage    # with coverage report
 
 # Integration (Jest, mocked Supabase)
 npm run test:integration
-npm run test:integration -- --testPathPatterns="lessons/__tests__/route.integration"
+npm run test:integration -- --testPathPatterns="lessons/route.integration"
 
 # All Jest (unit + integration)
 npm run test:all
@@ -164,7 +164,7 @@ Per-journey plans. Most scenarios are covered at the integration layer (Jest); t
 
 ### Teacher — Lessons (P0)
 
-- **Integration** (`app/api/lessons/__tests__/route.integration.test.ts`): create (valid → 201; missing student/teacher/scheduled_at → 400; student → 403), update (notes/status → 200; `handleLessonSongsUpdate` inserts `status: to_learn`; `RESCHEDULED` rejected by Zod), delete (soft-delete sets `deleted_at`, never hard delete; student → 403; unauth → 401), access control (teacher scoped via `.in(student_id)`; admin sees all; unauth list → 401), utils (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves), recap email (`sendLessonSummaryEmail` → `lesson_recap` + cancels queue; missing lesson → error).
+- **Integration** (`app/api/lessons/route.integration.test.ts`): create (valid → 201; missing student/teacher/scheduled_at → 400; student → 403), update (notes/status → 200; `handleLessonSongsUpdate` inserts `status: to_learn`; `RESCHEDULED` rejected by Zod), delete (soft-delete sets `deleted_at`, never hard delete; student → 403; unauth → 401), access control (teacher scoped via `.in(student_id)`; admin sees all; unauth list → 401), utils (`prepareLessonForDb` merges date+time → `scheduled_at`, strips undefined; `transformLessonData` splits/preserves), recap email (`sendLessonSummaryEmail` → `lesson_recap` + cancels queue; missing lesson → error).
 - **E2E** (`tests/e2e/teacher-full-journey.spec.ts`): (1) **Create happy path** — create lesson with 2 songs, verify detail (title/student/notes/songs, lesson #), edit → "Save Changes" → notes updated. (2) **Live Mode** — start lesson, advance song statuses on StatusStepper (to_learn → started → mastered, skips allowed), autosave notes (2000ms debounce → "Notes saved"), end lesson (no status change). (3) **Delete with confirm** — delete → accept `confirm()` → gone from list.
 - **Known gaps**: lesson form shows ALL students (list page scopes correctly); no date-range filter, duplicate detection, teacher auto-fill, or "Complete Lesson" in Live Mode; repertoire forward-sync trigger untested (needs local Supabase).
 
@@ -180,7 +180,7 @@ Three separate features (≤10 E2E each). CI uses a dedicated Google test accoun
 
 ### Teacher — Assignments (P0 CRUD / P2 Templates)
 
-- **Integration** (`app/api/assignments/__tests__/route.integration.test.ts`, 43 scenarios) covers all CRUD + templates; **no E2E** (fully covered at integration layer).
+- **Integration** (`app/api/assignments/route.integration.test.ts`, 43 scenarios) covers all CRUD + templates; **no E2E** (fully covered at integration layer).
 - **J8 CRUD** (`/dashboard/assignments`): list (title/student/status/due, status filter not_started|in_progress|completed|overdue) → create (validate required title) → detail → edit → delete. Overdue auto-detected by `assignment-overdue-check` cron.
 - **J9 Templates** (`/dashboard/assignments/templates`): create template → pre-fill a new assignment from it → delete. Teacher sees only own templates.
 
@@ -221,7 +221,7 @@ Covered at integration layer (`repertoire` 35, `song-of-the-week` 30); **no E2E*
 
 ### Cross-Role (P0 lifecycle/RBAC, P1 MFA)
 
-Covered at integration layer (`role-access-control` 12, `teacher-isolation` 8, `multi-role-visibility` 6); **no E2E** (MFA needs real auth stack).
+Covered at integration layer (`role-access-control` 12, `handlers.teacher-isolation` 8, `handlers.roles` 6); **no E2E** (MFA needs real auth stack).
 
 - **J26 Full lifecycle**: admin invites → student accepts (password setup, mismatch validated, expired link errors) → onboarding → admin sees Active student with prefs.
 - **J27 MFA** (TOTP via `otplib`): enroll (QR + secret + recovery codes) → sign-in challenge → success; wrong/expired code errors; repeated failures rate-limited; unenroll removes challenge.

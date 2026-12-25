@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import type { AssignmentDetail } from '@/lib/services/assignment-detail-queries';
+import { getChecklistExercises } from '@/lib/services/checklist-exercises';
 import { assignmentStatusLabel } from '@/lib/services/assignments-queries';
 import type { AssignmentStatus } from '@/schemas/AssignmentSchema';
 import { AssignmentStatusActions } from '../status/AssignmentStatusActions';
@@ -27,7 +28,10 @@ export const AssignmentSubmitPanel = async ({
   canAct,
   effectiveStatus,
 }: Props) => {
-  const t = await getTranslations('Assignments');
+  const [t, exercises] = await Promise.all([
+    getTranslations('Assignments'),
+    getChecklistExercises(assignment.checklist),
+  ]);
   const isStudentSubmitter = canAct && !canManage;
   const isTerminal = effectiveStatus === 'completed' || effectiveStatus === 'cancelled';
   const hasWorkItems = Boolean(assignment.chordDrill) || assignment.checklist.length > 0;
@@ -43,13 +47,18 @@ export const AssignmentSubmitPanel = async ({
           drill={assignment.chordDrill}
           result={assignment.chordDrillResult}
           canAct={isStudentSubmitter}
+          isCancelled={effectiveStatus === 'cancelled'}
         />
       )}
+      {/* Keyed by homework: beside the student's list the panel stays mounted when
+          another one is opened, and both keep state of their own. */}
       {assignment.checklist.length > 0 && (
         <ChecklistView
+          key={assignment.id}
           assignmentId={assignment.id}
           items={assignment.checklist}
           canToggle={canAct}
+          exercises={exercises}
         />
       )}
 
@@ -66,6 +75,7 @@ export const AssignmentSubmitPanel = async ({
           )}
           <div className="mt-3">
             <AssignmentStatusActions
+              key={assignment.id}
               assignmentId={assignment.id}
               currentStatus={assignment.status as AssignmentStatus}
               canManage={canManage}

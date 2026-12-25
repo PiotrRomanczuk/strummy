@@ -19,10 +19,10 @@ export interface MarkersProps {
   geometry: BoardGeometry;
   tokens: FretboardStyleTokens;
   mode: FretMode;
-  useFlats: boolean;
   showIntervals: boolean;
   hideNonScale: boolean;
   highlightRoot: boolean;
+  focusCells: ReadonlySet<string> | null;
   playingCell: BoardCell | null;
   selectedCell: BoardCell | null;
   onSelect: (row: number, fret: number, note: NoteName) => void;
@@ -58,8 +58,8 @@ export const FretboardMarkers = ({ board, ...rest }: MarkersProps) => {
 };
 
 const Marker = (props: MarkerProps) => {
-  const { cell, row, fret, geometry, tokens, useFlats, showIntervals, onSelect, t } = props;
-  const { hidden, labelled, isRootCell, isPlaying, isSelected, variant, cx, cy } =
+  const { cell, row, fret, geometry, tokens, showIntervals, onSelect, t } = props;
+  const { hidden, labelled, isRootCell, isPlaying, isSelected, isOutsideFocus, variant, cx, cy } =
     deriveMarkerState(props);
 
   const handleKeyDown = (event: KeyboardEvent<SVGGElement>) => {
@@ -78,15 +78,17 @@ const Marker = (props: MarkerProps) => {
       data-interval={cell.interval}
       data-hidden={hidden}
       data-marker={variant}
+      data-outside-position={isOutsideFocus}
       role="button"
       tabIndex={hidden ? -1 : 0}
-      aria-label={cellAriaLabel(t, cell, isRootCell, row, fret, useFlats)}
+      aria-label={cellAriaLabel(t, cell, isRootCell, row, fret)}
       aria-hidden={hidden}
       onClick={() => onSelect(row, fret, cell.note)}
       onKeyDown={handleKeyDown}
       style={{
         cursor: 'pointer',
-        opacity: hidden ? 0 : 1,
+        // Out of the focused position: still there and tappable, just quiet.
+        opacity: hidden ? 0 : isOutsideFocus ? 0.18 : 1,
         pointerEvents: hidden ? 'none' : 'auto',
       }}
     >
@@ -107,7 +109,7 @@ const Marker = (props: MarkerProps) => {
           isRootCell={isRootCell}
           isActive={cell.active}
           isSelected={isSelected}
-          label={cellLabel(cell, showIntervals, useFlats)}
+          label={cellLabel(cell, showIntervals)}
         />
       ) : (
         <circle

@@ -8,6 +8,8 @@
  * keeping the client render hydration-safe.
  */
 
+import { lastStudioDays, studioDay } from '@/lib/utils/studio-day';
+
 const DAY_MS = 86_400_000;
 
 export type HealthStatus = 'on_track' | 'watch' | 'at_risk';
@@ -87,11 +89,11 @@ export function latestOf(...dates: (string | null | undefined)[]): string | null
   return latest;
 }
 
-/** A single day's practice total. `date` is a UTC `YYYY-MM-DD` key. */
+/** A single day's practice total. `date` is the studio's day, `YYYY-MM-DD`. */
 export type PracticeDay = { date: string; minutes: number };
 
-const dayKey = (iso: string | Date): string =>
-  (typeof iso === 'string' ? new Date(iso) : iso).toISOString().slice(0, 10);
+/** How far back a streak is counted, on the student's own page and on the teacher's card. */
+export const PRACTICE_HISTORY_DAYS = 120;
 
 /**
  * Zero-filled trailing-`days` buckets (oldest → newest) from raw sessions.
@@ -102,18 +104,13 @@ export function bucketPracticeByDay(
   days: number,
   now: Date
 ): PracticeDay[] {
-  const buckets = new Map<string, number>();
-  const keys: string[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const key = dayKey(new Date(now.getTime() - i * DAY_MS));
-    keys.push(key);
-    buckets.set(key, 0);
-  }
+  const buckets = new Map(lastStudioDays(days, now).map((date) => [date, 0]));
   for (const session of sessions) {
-    const key = dayKey(session.createdAt);
-    if (buckets.has(key)) buckets.set(key, (buckets.get(key) ?? 0) + session.durationMinutes);
+    const date = studioDay(session.createdAt);
+    const minutes = buckets.get(date);
+    if (minutes !== undefined) buckets.set(date, minutes + session.durationMinutes);
   }
-  return keys.map((date) => ({ date, minutes: buckets.get(date) ?? 0 }));
+  return [...buckets].map(([date, minutes]) => ({ date, minutes }));
 }
 
 /** Minutes practiced over the trailing 7 days of a bucketed series. */

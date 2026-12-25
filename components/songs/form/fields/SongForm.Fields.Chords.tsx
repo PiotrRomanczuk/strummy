@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import { ALL_CHORD_NAMES } from '@/lib/music-theory/chord-voicings';
 import { songChipBoxClass } from '../song-form.styles';
 
-/** Parses the DB's comma-separated `chords` string into a chip list. */
+/** Parses the DB's comma-separated `chords` string into a chip list; older songs hold it in braces, "{G,e,b,C}". */
 export const parseChordsString = (chords: string): string[] =>
   chords
+    .replace(/[{}"]/g, '')
     .split(',')
     .map((c) => c.trim())
     .filter(Boolean);

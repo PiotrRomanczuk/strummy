@@ -11,6 +11,7 @@ import { FieldMessage } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
 import { uploadAvatar, validateAvatarFile } from '@/lib/storage/avatar';
+import { isAvatarUploadEnabled } from '@/lib/storage/avatar-upload-flag';
 import { initialsOf } from '../settings.helpers';
 
 type Props = {
@@ -28,9 +29,10 @@ type Props = {
  * File upload needs a Supabase Storage service. Self-hosted stacks can run
  * without one (the StudentManager stack has no storage-api container, so the
  * bucket 503s), and an upload button that always fails is worse than no button.
- * Set NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED=false there; the URL field still works.
+ * Set NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED=false there; the URL field still works
+ * (and then takes any https address — see `lib/storage/avatar-upload-flag.ts`).
  */
-const isUploadEnabled = process.env.NEXT_PUBLIC_AVATAR_UPLOAD_ENABLED !== 'false';
+const isUploadEnabled = isAvatarUploadEnabled();
 
 /**
  * Avatar preview + upload button; the address field stays as the second way

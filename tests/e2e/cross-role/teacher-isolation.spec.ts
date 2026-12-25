@@ -17,9 +17,9 @@ import { adminClient, getTeacherId } from '../../helpers/seed-ids';
  * answers; the roster is `teacher_students` (#1258). The control test proves
  * the same pages do show the data to its own teacher.
  *
- * Not asserted: the other teacher can still open the student's profile page
- * (every teacher reads every profile — known gap, pinned in
- * lib/testing/rls/__tests__/core-tables.rls.test.ts).
+ * The student's card and edit page are refused the same way: a teacher reads
+ * only the profiles of students they teach or taught (OpenProject #1477), and
+ * the page answers "not found", the same as for a missing id.
  */
 
 /** One run of the group. `--repeat-each` runs the group again in the same worker. */
@@ -178,6 +178,26 @@ test.describe('Teacher isolation in the app', { tag: ['@security', '@cross-role'
       });
       await expect(page.getByText(names.lesson)).toHaveCount(0);
       await expect(page.getByText(names.homework)).toHaveCount(0);
+    }
+  });
+
+  test("another teacher gets the not-found page for that student's card and edit page", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const { names, ids } = current();
+    await signInAsOtherTeacher(page);
+    for (const path of [
+      `/dashboard/users/${ids.foreignStudent}`,
+      `/dashboard/users/${ids.foreignStudent}/edit`,
+    ]) {
+      await page.goto(path);
+      // The edit route redirects to the card, which answers "No such student".
+      await expect(page.getByText(/No such student|Nie ma takiego/i).first()).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByText(names.foreignStudent)).toHaveCount(0);
+      await expect(page.getByPlaceholder('e.g. Emma Johnson')).toHaveCount(0);
     }
   });
 

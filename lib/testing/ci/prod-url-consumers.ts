@@ -26,10 +26,13 @@ export const GUARD_NAMES = [
 ];
 
 export const ADDRESS_CONSUMERS: readonly string[] = [
+  'lib/testing/rls/__tests__/anonymize-account.rls.test.ts',
+  'lib/testing/rls/__tests__/audit-log-partitions.rls.test.ts',
   'lib/testing/rls/__tests__/calcom-webhook.rls.test.ts',
   'lib/testing/rls/__tests__/default-privileges.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-sync.rls.test.ts',
   'lib/testing/rls/__tests__/google-calendar-webhook.rls.test.ts',
+  'lib/testing/rls/anon-catalog.rls.test.ts',
   'lib/testing/rls/catalog.ts',
   'lib/testing/rls/env.ts',
   'lib/testing/rls/next-request.ts',
@@ -43,6 +46,7 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/backfill/2026-11-song-transcriptions.ts',
   'scripts/backfill/2026-12-song-genres-deezer.ts',
   'scripts/backfill/__tests__/shadow-dedup.integration.test.ts',
+  'scripts/backfill/theory-course-import.ts',
   'scripts/ci/hosted-stack.sh',
   'scripts/ci/run-bruno.sh',
   'scripts/database/gen-types.sh',
@@ -59,10 +63,12 @@ export const ADDRESS_CONSUMERS: readonly string[] = [
   'scripts/database/validate-migrations.sh',
   'scripts/drive/sync-drive-videos.ts',
   'scripts/import/whatsapp/seed.py',
+  'scripts/setup/cloud-stack.sh',
   'scripts/testing/run-security-tests.sh',
   'scripts/verify/email.ts',
   'scripts/verify/lib/supabase-clients.ts',
   'tests/e2e/cross-role/api-auth-roles.spec.ts',
+  'tests/e2e/cross-role/songs-api-roles.spec.ts',
   'tests/e2e/cross-role/rls-data-isolation.spec.ts',
   'tests/e2e/manual/kuba-onboarding.spec.ts',
   'tests/e2e/prod-cleanup.audit.ts',
@@ -92,6 +98,7 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
   'scripts/backfill/2026-11-song-techniques.ts': BACKFILL,
   'scripts/backfill/2026-11-song-transcriptions.ts': BACKFILL,
   'scripts/backfill/2026-12-song-genres-deezer.ts': BACKFILL,
+  'scripts/backfill/theory-course-import.ts': BACKFILL,
   'scripts/backfill/__tests__/shadow-dedup.integration.test.ts':
     'opt-in integration test; not guarded yet; classified in the task tracker (3037)',
   'scripts/ci/run-bruno.sh':
@@ -127,6 +134,8 @@ export const KNOWN_UNGUARDED: Readonly<Record<string, string>> = {
 };
 
 export const NOT_CONSUMERS: Readonly<Record<string, string>> = {
+  'lib/testing/ci/gen-types.unit.test.ts':
+    'quotes a CLI message that names the variable; the CLI is a stub, connects to nothing',
   'lib/testing/ci/prod-url-consumers.ts':
     'this inventory: names the variables in its patterns and reasons',
   'lib/testing/jest.global-setup.ts':

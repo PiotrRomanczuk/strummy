@@ -8,6 +8,7 @@ import { checkRateLimit, checkSystemRateLimit } from '@/lib/email/rate-limiter';
 import { isSmtpConfigured } from '@/lib/email/smtp-client';
 import { createAdminClient } from '@/lib/supabase/admin';
 import transporter from '@/lib/email/smtp-client';
+import { verifyUnsubscribeToken } from '@/lib/notifications/unsubscribe-token';
 
 // Mock dependencies
 jest.mock('@/lib/supabase/admin', () => ({
@@ -207,6 +208,34 @@ describe('notification-service', () => {
         })
       );
       expect(mockCreateInAppNotification).not.toHaveBeenCalled();
+    });
+
+    it('lets the recipient unsubscribe: a link in the mail and the headers a mail app reads', async () => {
+      const previousSecret = process.env.UNSUBSCRIBE_TOKEN_SECRET;
+      process.env.UNSUBSCRIBE_TOKEN_SECRET = 'service-test-secret';
+      mockSupabase.single
+        .mockResolvedValueOnce({ data: { ...mockRecipient, locale: 'pl' }, error: null })
+        .mockResolvedValueOnce({ data: { enabled: true }, error: null })
+        .mockResolvedValueOnce({ data: { delivery_channel: 'email' }, error: null })
+        .mockResolvedValueOnce({ data: { id: 'log-123' }, error: null });
+      (transporter.sendMail as jest.Mock).mockClear().mockResolvedValue({ messageId: 'msg-1' });
+
+      await sendNotification({
+        type: 'lesson_recap',
+        recipientUserId: 'user-123',
+        templateData: { studentName: 'John' },
+      });
+      const { headers, html } = (transporter.sendMail as jest.Mock).mock.calls[0][0];
+
+      expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+      const url = new URL(headers['List-Unsubscribe'].replace(/^<|>$/g, ''));
+      expect(url.pathname).toBe('/api/notifications/unsubscribe');
+      expect(verifyUnsubscribeToken(url.searchParams.get('token') ?? '')).toEqual({
+        userId: 'user-123',
+        type: 'lesson_recap',
+      });
+      expect(html).toContain('Wypisz się z e-maili tego rodzaju');
+      process.env.UNSUBSCRIBE_TOKEN_SECRET = previousSecret;
     });
 
     it('writes the in-app row for an email-only channel when alwaysInApp is set', async () => {

@@ -7,7 +7,8 @@ import { DIAGRAM_TOKENS, type DiagramTokens } from './chord-diagram.styles';
 type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 interface ChordDiagramProps {
-  voicing: ChordVoicing;
+  /** Only what is drawn, so a shape typed in a theory chapter fits as well as a curated voicing. */
+  voicing: Pick<ChordVoicing, 'name' | 'frets' | 'fingers' | 'baseFret' | 'barre'>;
   size?: Size;
   /** When true, hides the chord name above the diagram (used during quiz). */
   hideName?: boolean;
