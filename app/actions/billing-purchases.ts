@@ -3,13 +3,12 @@
 import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { createLogger } from '@/lib/logger';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
-import { startBillingIfUnset } from '@/lib/services/billing/billing-start';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
-import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
+import { syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { loadSale } from '@/lib/services/billing/package-sale';
+import { storeSale, withdrawSale } from '@/lib/services/billing/store-sale';
 import {
   PackagePurchaseCreateSchema,
   PackagePurchaseIdSchema,
@@ -17,11 +16,6 @@ import {
   type PackagePurchaseCreateInput,
   type PackagePurchasePaidInput,
 } from '@/schemas/BillingSchema';
-
-const log = createLogger('billing-purchases');
-
-/** Only `package_purchases_first_lesson_once_idx` can refuse a new sale this way. */
-const UNIQUE_VIOLATION = '23505';
 
 type PurchaseResult = { purchaseId: string } | { error: string };
 
@@ -50,28 +44,15 @@ export async function createPackagePurchase(
   const admin = createAdminClient();
   const sale = await loadSale(admin, { ...auth, ...parsed.data });
   if ('error' in sale) return sale;
-  const invoicing = invoicingFromEnv();
 
-  const { data, error } = await admin
-    .from('package_purchases')
-    .insert({
-      ...sale,
-      teacher_id: auth.teacherId,
-      invoice_status: initialInvoiceStatus(invoicing),
-      created_by: auth.teacherId,
-    })
-    .select('id')
-    .single();
-  if (error?.code === UNIQUE_VIOLATION) return { error: 'First lesson already sold' };
-  if (error) {
-    log.error('Failed to create package purchase', { error });
-    return { error: 'Could not save' };
-  }
-
-  await startBillingIfUnset(admin, auth.teacherId, new Date());
-  await syncPurchaseInvoice({ admin, invoicing }, data.id);
+  const stored = await storeSale(admin, {
+    sale,
+    teacherId: auth.teacherId,
+    createdBy: auth.teacherId,
+  });
+  if ('error' in stored) return stored;
   revalidateStudent(sale.student_id);
-  return { purchaseId: data.id };
+  return stored;
 }
 
 /**
@@ -117,22 +98,11 @@ export async function cancelPackagePurchase(input: {
   const parsed = PackagePurchaseIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from('package_purchases')
-    .update({ status: 'cancelled' })
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .eq('status', 'pending')
-    .select('id, student_id')
-    .maybeSingle();
-  if (error) {
-    log.error('Failed to cancel package purchase', { error });
-    return { error: 'Could not save' };
-  }
-  if (!data) return { error: 'Purchase is not awaiting payment' };
-
-  await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, data.id);
-  revalidateStudent(data.student_id);
-  return { purchaseId: data.id };
+  const withdrawn = await withdrawSale(createAdminClient(), {
+    purchaseId: parsed.data.purchaseId,
+    teacherId: auth.teacherId,
+  });
+  if ('error' in withdrawn) return withdrawn;
+  revalidateStudent(withdrawn.studentId);
+  return { purchaseId: withdrawn.purchaseId };
 }

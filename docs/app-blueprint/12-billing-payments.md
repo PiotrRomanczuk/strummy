@@ -98,6 +98,11 @@ credit themselves.
    **First lesson** = `first_lesson_price_cents`, whatever the student's rate. It is a sale of one
    lesson (`kind = first_lesson`, at most one that is not withdrawn per student and teacher): +1
    when paid and −1 when held cancel out, so the package bought next stays whole.
+   **After a Cal.com booking** of a new adult student Strummy issues it by itself (2026-12-25,
+   `first-lesson-offer.ts`), when the teacher has set the price and the student has no other lesson
+   with them and bought nothing yet. Such a sale has `created_by` null. Calling the booking off
+   withdraws it while it is unpaid; a sale the teacher issued by hand stays. For a child the
+   teacher issues it by hand (owner decision 2026-12-06: adults first).
 4. **The invoice is issued when the package is created**, with a due date of
    `payment_term_days`, and inFakt emails it to the payer. Strummy stores the invoice number and
    the payment link.
