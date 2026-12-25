@@ -86,6 +86,24 @@ it('says how many paid lessons are left, also below zero', () => {
   expect(render('credits_low', { lessonsLeft: -1 }).text).toContain('lekcje: -1');
 });
 
+it('says until when the package is valid and how many lessons would be lost', () => {
+  const data = { itemName: 'Pakiet 4', lastDay: '8.01.2027', lessonsLeft: 3 };
+  const student = render('package_expiring', data);
+  for (const value of ['Anna Nowak', 'Pakiet 4', '8.01.2027', 'Niewykorzystane lekcje', '3']) {
+    expect(student.text).toContain(value);
+  }
+  expect(student.links).toEqual(['https://app.example.com/dashboard/billing']);
+
+  const parent = render(
+    'package_expiring',
+    { ...data, guardianFor: 'Ola', studentId: 'c-1' },
+    'en'
+  );
+  expect(parent.text).toContain('Ola');
+  expect(parent.text).toContain('Your package expires soon');
+  expect(parent.links).toEqual(['https://app.example.com/dashboard/billing?child=c-1']);
+});
+
 it('leaves other types to the other templates', () => {
   expect(renderBillingTemplate('lesson_recap', {}, 'Anna')).toBeNull();
   expect(
@@ -98,8 +116,9 @@ it.each([
   ['payment_reminder', 'Minął termin płatności: Pakiet 4', 'Overdue: Pakiet 4'],
   ['payment_received', 'Wpłata: Ola Kos, 480,00 zł', 'Payment received: Ola Kos, 480,00 zł'],
   ['credits_low', 'Kończą się opłacone lekcje', 'Your paid lessons are running out'],
+  ['package_expiring', 'Karnet ważny do 5.01.2027: Pakiet 4', 'Valid until 5.01.2027: Pakiet 4'],
 ] as const)('%s has a subject in both languages', (type, pl, en) => {
-  const data = { ...SALE, studentName: 'Ola Kos' };
+  const data = { ...SALE, studentName: 'Ola Kos', lastDay: '5.01.2027' };
   expect(getNotificationSubject(type, data, 'pl')).toBe(pl);
   expect(getNotificationSubject(type, data, 'en')).toBe(en);
 });
