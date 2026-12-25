@@ -295,14 +295,15 @@ consent, before the key reaches production.
 
 ### BIL-12 · Billing notifications
 
-_Shipped 2026-12-25 (OpenProject #100)._ Four types on the existing engine (doc 07):
+_Shipped 2026-12-25 (OpenProject #100, #4187)._ Five types on the existing engine (doc 07):
 
-| Type                | To                               | When                                                               |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------ |
-| `payment_requested` | whoever pays (student or parent) | after a sale, with the payment link or the transfer details        |
-| `payment_reminder`  | the same                         | once, the day after the payment date                               |
-| `payment_received`  | teacher                          | a payment came through inFakt (not one the teacher recorded)       |
-| `credits_low`       | student, copy to a linked parent | one paid lesson left or none after a held lesson, once per package |
+| Type                | To                               | When                                                                    |
+| ------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| `payment_requested` | whoever pays (student or parent) | after a sale, with the payment link or the transfer details             |
+| `payment_reminder`  | the same                         | once, the day after the payment date                                    |
+| `payment_received`  | teacher                          | a payment came through inFakt (not one the teacher recorded)            |
+| `credits_low`       | student, copy to a linked parent | one paid lesson left or none after a held lesson, once per package      |
+| `package_expiring`  | student, copy to a linked parent | 14 days and 3 days before the last day of a package with unused lessons |
 
 - Billing does not know about notices. `lib/notifications/billing-notices.ts` reads its tables just
   before the queue is drained, so a sale withdrawn at once is never announced and the payment link is
@@ -310,6 +311,9 @@ _Shipped 2026-12-25 (OpenProject #100)._ Four types on the existing engine (doc 
 - Each notice is given once per sale and person. A waiting request is dropped when the sale is paid or
   withdrawn before the mail goes out (`outdated-reminder.ts`).
 - `credits_low` stays quiet after the first lesson and while the next package waits for payment.
+- `package_expiring` says how many lessons of that package would be lost (`package_expiry_amounts`, the
+  calculation the daily job uses). A package valid for two weeks or less gets only the second notice; a
+  last day moved by the teacher starts both again.
 - The mails of all but `payment_received` obey the student e-mail switch, also when a parent pays:
   they go out only for types listed in `STUDENT_EMAIL_TYPES`.
 

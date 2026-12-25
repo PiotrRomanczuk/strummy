@@ -77,8 +77,8 @@ describeIfRls('repeated notifications', () => {
   let other: SeededUser;
 
   /**
-   * What a notification is about. A reminder goes out only while its lesson or
-   * homework is open, so those get a real one; the rest only need an id.
+   * What a notification is about. A reminder goes out only while its lesson,
+   * homework or package is open, so those get a real one; the rest only need an id.
    */
   async function subjectOf(type: NotificationType) {
     const pair = { teacher_id: fx.teacherA.id, student_id: student.id };
@@ -87,6 +87,18 @@ describeIfRls('repeated notifications', () => {
     }
     if (type === 'assignment_due_reminder' || type === 'assignment_overdue_alert') {
       return seedRow(db, 'assignments', { ...pair, title: 'RLS dedup', due_date: due11.dueOn });
+    }
+    if (type === 'package_expiring') {
+      return seedRow(db, 'package_purchases', {
+        ...pair,
+        description: 'RLS dedup',
+        lesson_count: 4,
+        amount_cents: 0,
+        status: 'paid',
+        paid_at: '2035-06-01T10:00:00Z',
+        payment_method: 'transfer',
+        expires_on: twoWeeks.expiresOn,
+      });
     }
     return randomUUID();
   }
@@ -142,6 +154,7 @@ describeIfRls('repeated notifications', () => {
 
   afterAll(async () => {
     delete process.env.STUDENT_EMAILS_ENABLED;
+    if (fx) await db.from('package_purchases').delete().eq('teacher_id', fx.teacherA.id);
     await fx?.cleanup();
   });
 

@@ -2154,7 +2154,7 @@
       },
       "package_expiring": {
         "label": "Kończąca się ważność karnetu",
-        "description": "E-mail dwa tygodnie i trzy dni przed końcem ważności karnetu, w którym zostały lekcje."
+        "description": "E-mail dwa tygodnie przed końcem ważności karnetu i ponownie trzy dni przed nim, jeśli zostały w nim lekcje."
       },
       "teacher_daily_summary": {
         "label": "Dzienne podsumowanie",
@@ -3360,7 +3360,7 @@
     "notifPrefsTypeCreditsLowLabel": "Kończące się lekcje",
     "notifPrefsTypeCreditsLowDescription": "E-mail, gdy z opłaconego pakietu zostaje jedna lekcja albo żadna.",
     "notifPrefsTypePackageExpiringLabel": "Kończąca się ważność karnetu",
-    "notifPrefsTypePackageExpiringDescription": "E-mail dwa tygodnie i trzy dni przed końcem ważności karnetu, w którym zostały lekcje.",
+    "notifPrefsTypePackageExpiringDescription": "E-mail dwa tygodnie przed końcem ważności karnetu i ponownie trzy dni przed nim, jeśli zostały w nim lekcje.",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",

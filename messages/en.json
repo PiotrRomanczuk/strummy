@@ -2154,7 +2154,7 @@
       },
       "package_expiring": {
         "label": "Package expiring",
-        "description": "An email two weeks and three days before a package with unused lessons expires."
+        "description": "An email two weeks before a package expires and again three days before, if it still has unused lessons."
       },
       "teacher_daily_summary": {
         "label": "Daily summary",
@@ -3348,7 +3348,7 @@
     "notifPrefsTypeCreditsLowLabel": "Lessons running out",
     "notifPrefsTypeCreditsLowDescription": "An email when a paid package has one lesson left or none.",
     "notifPrefsTypePackageExpiringLabel": "Package expiring",
-    "notifPrefsTypePackageExpiringDescription": "An email two weeks and three days before a package with unused lessons expires.",
+    "notifPrefsTypePackageExpiringDescription": "An email two weeks before a package expires and again three days before, if it still has unused lessons.",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",
