@@ -16,6 +16,7 @@ import {
 } from '@/lib/testing/rls';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
+import { getStudentBilling } from '@/lib/services/billing/student-billing-queries';
 import {
   correctLessonBalance,
   refundPackagePurchase,
@@ -127,14 +128,39 @@ describeIfRls('billing corrections on the real database', () => {
       });
     });
 
+    it('gives back what is left of that package, not of a newer one at another price', async () => {
+      const older = await paidSale({ lesson_count: 1, amount_cents: 15000, description: 'RLS 1' });
+      const newer = await paidSale({ lesson_count: 10, amount_cents: 100000 });
+      await entry(-3);
+      const left = async () => {
+        const { purchases } = await getStudentBilling(fx.studentA1.id, fx.teacherA.id);
+        return new Map(purchases.map((sale) => [sale.id, sale.lessonsLeft]));
+      };
+      expect(await left()).toEqual(
+        new Map([
+          [older, 0],
+          [newer, 8],
+        ])
+      );
+      await expect(refundPackagePurchase({ purchaseId: older })).resolves.toEqual({
+        error: 'Every lesson of this package was held',
+      });
+      expect(await saleRow(older)).toMatchObject({ status: 'paid', refunded_cents: null });
+      expect(await balance()).toBe(8);
+
+      await expect(refundPackagePurchase({ purchaseId: newer })).resolves.toEqual({ ok: true });
+      expect(await saleRow(newer)).toMatchObject({ status: 'refunded', refunded_cents: 80000 });
+      expect(await balance()).toBe(0);
+    });
+
     it('never gives the same lessons back twice when two refunds race', async () => {
       const sales = [await paidSale(), await paidSale()];
       await entry(-5);
       const results = await Promise.all(
         sales.map((purchaseId) => refundPackagePurchase({ purchaseId }))
       );
-      expect(results).toContainEqual({ ok: true });
-      expect(results).toContainEqual({ error: 'Every lesson of this package was held' });
+      // Five lessons used up the first package and one lesson of the second.
+      expect(results).toEqual([{ error: 'Every lesson of this package was held' }, { ok: true }]);
       expect(await balance()).toBe(0);
     });
 

@@ -133,7 +133,7 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 - "Cofnij wpłatę" (`undo_package_payment`): the sale awaits payment again and its credit is gone.
   Refused once the sale has an inFakt document, which already knows about the payment.
 - "Zwrot" (`refund_package_purchase`): the sale becomes `refunded` and the lessons left leave the
-  balance as one `refund` entry. Lessons left = the smaller of the balance and the lessons sold;
+  balance as one `refund` entry. Lessons left = what remains of that package (`package_lessons_left`);
   money given back = their share of the price (`refunded_cents`). Strummy records the refund only:
   the transfer and the correction of the invoice are made outside it. A refunded sale stays
   refunded when inFakt keeps reporting the invoice as paid; income counts what was kept.
@@ -152,7 +152,7 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 - "Zmień ważność" (`set_package_expiry`) moves the last day or lifts the limit. Expired lessons come
   back at once when the new day has not passed.
 - An expired package is not refunded; its payment can still be taken back.
-  A refund first takes expired lessons off the balance, so it never pays for them (`20261225180000`).
+  A refund counts the same way, package by package (`20261225180000`).
 - The first lesson sold on its own never expires. Packages sold before this change have no limit.
 
 ## UI surfaces

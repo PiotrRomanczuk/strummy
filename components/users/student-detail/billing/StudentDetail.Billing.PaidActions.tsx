@@ -26,17 +26,15 @@ import {
 
 import { useBillingAction } from './useBillingAction';
 
-type Props = { purchase: StudentPurchase; balance: number };
+type Props = { purchase: StudentPurchase };
 
-/** A paid sale: take back a payment recorded by mistake, or refund the lessons still left. */
-export const StudentBillingPaidActions = ({ purchase, balance }: Props) => {
+/** A paid sale: take back a payment recorded by mistake, or refund the lessons left of it. */
+export const StudentBillingPaidActions = ({ purchase }: Props) => {
   const t = useTranslations('Billing');
   const locale = useLocale();
   const [asking, setAsking] = useState<'undo' | 'refund' | null>(null);
   const { run, hasFailed, isBusy } = useBillingAction();
-  const refund = isExpired(purchase, warsawToday(new Date()))
-    ? null
-    : refundPreview(purchase, balance);
+  const refund = isExpired(purchase, warsawToday(new Date())) ? null : refundPreview(purchase);
   const canUndo = canUndoPayment(purchase);
   if (!canUndo && !refund) return null;
 

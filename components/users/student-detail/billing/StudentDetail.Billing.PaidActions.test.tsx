@@ -41,10 +41,11 @@ const SALE: StudentPurchase = {
   refundedCents: null,
   validDays: null,
   expiresOn: null,
+  lessonsLeft: 3,
   createdAt: '2026-12-01T10:00:00Z',
 };
-const renderActions = (over: Partial<StudentPurchase> = {}, balance = 3) =>
-  renderPolish(<StudentBillingPaidActions purchase={{ ...SALE, ...over }} balance={balance} />);
+const renderActions = (over: Partial<StudentPurchase> = {}) =>
+  renderPolish(<StudentBillingPaidActions purchase={{ ...SALE, ...over }} />);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -88,8 +89,8 @@ describe('a paid package', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Fakturę skoryguj w inFakt.');
   });
 
-  it('offers no refund once every lesson was held', () => {
-    renderActions({}, 0);
+  it('offers no refund once every lesson of this package was held', () => {
+    renderActions({ lessonsLeft: 0 });
     expect(screen.queryByRole('button', { name: 'Zwrot' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cofnij wpłatę' })).toBeInTheDocument();
   });

@@ -13,7 +13,7 @@ import { StudentBillingPaidActions } from './StudentDetail.Billing.PaidActions';
 import { StudentBillingPendingActions } from './StudentDetail.Billing.PendingActions';
 import { StudentBillingValidity } from './StudentDetail.Billing.Validity';
 
-type Props = { purchases: StudentPurchase[]; balance: number };
+type Props = { purchases: StudentPurchase[] };
 
 const STATUS_TONE = {
   pending: 'gold',
@@ -23,7 +23,7 @@ const STATUS_TONE = {
 } as const;
 
 /** Sold packages, newest first: an unpaid one can be paid by hand or withdrawn, a paid one undone or refunded. */
-export const StudentBillingPurchases = ({ purchases, balance }: Props) => {
+export const StudentBillingPurchases = ({ purchases }: Props) => {
   const t = useTranslations('Billing');
 
   return (
@@ -34,7 +34,7 @@ export const StudentBillingPurchases = ({ purchases, balance }: Props) => {
       ) : (
         <ul className="m-0 list-none divide-y divide-[var(--rule-2)] p-0">
           {purchases.map((purchase) => (
-            <PurchaseRow key={purchase.id} purchase={purchase} balance={balance} />
+            <PurchaseRow key={purchase.id} purchase={purchase} />
           ))}
         </ul>
       )}
@@ -42,7 +42,7 @@ export const StudentBillingPurchases = ({ purchases, balance }: Props) => {
   );
 };
 
-const PurchaseRow = ({ purchase, balance }: { purchase: StudentPurchase; balance: number }) => {
+const PurchaseRow = ({ purchase }: { purchase: StudentPurchase }) => {
   const t = useTranslations('Billing');
   const locale = useLocale();
 
@@ -67,7 +67,7 @@ const PurchaseRow = ({ purchase, balance }: { purchase: StudentPurchase; balance
       {purchase.status === 'pending' && <StudentBillingPendingActions purchaseId={purchase.id} />}
       {purchase.status === 'paid' && (
         <>
-          <StudentBillingPaidActions purchase={purchase} balance={balance} />
+          <StudentBillingPaidActions purchase={purchase} />
           <StudentBillingValidity purchase={purchase} />
         </>
       )}
