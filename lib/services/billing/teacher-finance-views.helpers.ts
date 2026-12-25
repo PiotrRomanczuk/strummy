@@ -21,6 +21,22 @@ export type StudentRow = {
   lastPayment: { paidAt: string; amountCents: number; method: string | null } | null;
 };
 
+export type LedgerEntry = { student_id: string; teacher_id: string; delta: number };
+
+/**
+ * Each student's balance from ledger entries. An admin reads the entries of
+ * every teacher: lessons paid to one do not cover another's, so a student of
+ * several gets the lowest balance, never the sum (as on the home card).
+ */
+export function lowestBalances(entries: LedgerEntry[]): Map<string, number> {
+  const perTeacher = new Map<string, Map<string, number>>();
+  for (const { student_id, teacher_id, delta } of entries) {
+    const sums = perTeacher.get(student_id) ?? new Map<string, number>();
+    perTeacher.set(student_id, sums.set(teacher_id, (sums.get(teacher_id) ?? 0) + delta));
+  }
+  return new Map([...perTeacher].map(([id, sums]) => [id, Math.min(...sums.values())]));
+}
+
 /**
  * Sales that brought money in, the latest payment first. A refunded one counts
  * with what was kept; given back in full, it is not income.
