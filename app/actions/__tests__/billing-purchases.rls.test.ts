@@ -308,6 +308,14 @@ describeIfRls('billing purchase actions on the real database', () => {
           status: 'COMPLETED',
         });
 
+      /** A student nothing was sold to and who held no lesson yet. */
+      const startOver = async () => {
+        for (const table of ['package_purchases', 'lesson_credit_entries', 'lessons'] as const) {
+          const { error } = await fx.service.from(table).delete().eq('student_id', fx.studentA1.id);
+          if (error) throw new Error(error.message);
+        }
+      };
+
       it('is refused until it has a price', async () => {
         await setPrice(null);
         await actAs(fx.teacherA);
@@ -316,9 +324,9 @@ describeIfRls('billing purchase actions on the real database', () => {
 
       it('leaves the package whole: it counts from the second lesson', async () => {
         await setPrice(9900);
+        await startOver();
         await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: 150 });
         await actAs(fx.teacherA);
-        const start = await balance();
         const first = await sellFirst();
         await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: null });
         if (!('purchaseId' in first)) throw new Error(first.error);
@@ -339,9 +347,9 @@ describeIfRls('billing purchase actions on the real database', () => {
         await markPackagePurchasePaid({ purchaseId: four.purchaseId, method: 'transfer' });
 
         await holdLesson();
-        expect((await balance()) - start).toBe(4);
+        expect(await balance()).toBe(4);
         await holdLesson();
-        expect((await balance()) - start).toBe(3);
+        expect(await balance()).toBe(3);
       });
 
       it('is sold once per student, and again after the sale was withdrawn', async () => {
@@ -359,6 +367,48 @@ describeIfRls('billing purchase actions on the real database', () => {
 
         await cancelPackagePurchase({ purchaseId: sold.purchaseId });
         await expect(sellFirst()).resolves.toEqual({ purchaseId: expect.any(String) });
+      });
+
+      it('covers a first lesson held before the billing start, and nothing else', async () => {
+        const { service, teacherA, studentA1 } = fx;
+        await startOver();
+        const heldDaysAgo = (days: number) =>
+          seedRow(service, 'lessons', {
+            teacher_id: teacherA.id,
+            student_id: studentA1.id,
+            scheduled_at: new Date(Date.now() - days * 86_400_000).toISOString(),
+            status: 'COMPLETED',
+          });
+        const trial = await heldDaysAgo(3);
+        await heldDaysAgo(2);
+        await setPrice(9900);
+        await actAs(teacherA);
+        expect(await balance()).toBe(0);
+
+        // Withdrawn, the sale takes its charge with it.
+        const withdrawn = await sellFirst();
+        if (!('purchaseId' in withdrawn)) throw new Error(withdrawn.error);
+        expect(await balance()).toBe(-1);
+        await cancelPackagePurchase({ purchaseId: withdrawn.purchaseId });
+        expect(await balance()).toBe(0);
+
+        const first = await sellFirst();
+        if (!('purchaseId' in first)) throw new Error(first.error);
+        await markPackagePurchasePaid({ purchaseId: first.purchaseId, method: 'transfer' });
+        const four = await createPackagePurchase({ studentId: studentA1.id, packageId: pkg.four });
+        if (!('purchaseId' in four)) throw new Error(four.error);
+        await markPackagePurchasePaid({ purchaseId: four.purchaseId, method: 'transfer' });
+        expect(await balance()).toBe(4);
+
+        // Saving the settings rebuilds the ledger and an edit runs the trigger: the charge stays.
+        await service.rpc('rebuild_lesson_credit_entries', { p_teacher_id: teacherA.id });
+        await updateRow(service, 'lessons', trial, {
+          scheduled_at: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+        });
+        expect(await balance()).toBe(4);
+        // The lesson turns out not to have taken place: the paid one is still to come.
+        await updateRow(service, 'lessons', trial, { status: 'CANCELLED' });
+        expect(await balance()).toBe(5);
       });
 
       it("is not sold to another teacher's student", async () => {

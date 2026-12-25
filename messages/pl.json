@@ -4979,7 +4979,7 @@
     "ledgerLesson": "Lekcja {date}",
     "ledgerPurchase": "Opłacone: {name}",
     "ledgerReason": {
-      "purchase": "Karnet",
+      "purchase": "Wpłata",
       "lesson": "Lekcja",
       "manual": "Korekta",
       "refund": "Zwrot"
