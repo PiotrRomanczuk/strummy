@@ -241,6 +241,14 @@ export function generateInAppContent(
       actionUrl: billingUrl(d),
       actionLabel: 'View Payments',
     }),
+    package_expiring: (d) => ({
+      title: 'Package Expiring',
+      body: `"${d.itemName || 'Lessons'}" is valid until ${d.lastDay}. Lessons left: ${d.lessonsLeft ?? 0}`,
+      icon: '⏳',
+      variant: 'warning' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payments',
+    }),
 
     // Digest notifications
     teacher_daily_summary: (d) => ({
@@ -326,6 +334,7 @@ export function getPriorityForType(type: NotificationType): number {
     payment_reminder: 7,
     payment_received: 6,
     credits_low: 6,
+    package_expiring: 6,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,
 
