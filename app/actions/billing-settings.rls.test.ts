@@ -21,11 +21,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
-import {
-  saveBillingSettings,
-  saveLessonPackage,
-  setLessonPackageActive,
-} from './billing-settings';
+import { saveBillingSettings, saveLessonPackage, setLessonPackageActive } from './billing-settings';
 
 type Login = { email: string; password: string; id: string; userId: string };
 
@@ -222,6 +218,32 @@ describeIfRls('billing settings actions on the real database', () => {
         billing_start_on: '2026-11-01',
         payment_term_days: 14,
       });
+    });
+
+    it('saves, keeps, refuses and clears the price of the first lesson', async () => {
+      const priceOf = async () => {
+        const { data } = await fx.service
+          .from('billing_settings')
+          .select('first_lesson_price_cents')
+          .eq('teacher_id', fx.teacherA.id)
+          .single();
+        return data?.first_lesson_price_cents;
+      };
+      const save = (firstLessonPrice?: string) =>
+        saveBillingSettings({
+          billingStartOn: '2026-11-01',
+          paymentTermDays: 14,
+          ...(firstLessonPrice === undefined ? {} : { firstLessonPrice }),
+        });
+      await actAs(fx.teacherA);
+      await expect(save('99,50')).resolves.toEqual({ ok: true });
+      expect(await priceOf()).toBe(9950);
+      await expect(save()).resolves.toEqual({ ok: true });
+      expect(await priceOf()).toBe(9950);
+      await expect(save('99o')).resolves.toEqual({ error: 'Invalid price' });
+      expect(await priceOf()).toBe(9950);
+      await expect(save('')).resolves.toEqual({ ok: true });
+      expect(await priceOf()).toBeNull();
     });
 
     it('moving the start date rebuilds held-lesson entries and keeps purchase credit', async () => {

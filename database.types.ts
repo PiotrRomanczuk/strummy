@@ -1906,6 +1906,7 @@ export type Database = {
         Row: {
           billing_start_on: string | null
           created_at: string
+          first_lesson_price_cents: number | null
           payment_term_days: number
           teacher_id: string
           updated_at: string
@@ -1913,6 +1914,7 @@ export type Database = {
         Insert: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id: string
           updated_at?: string
@@ -1920,6 +1922,7 @@ export type Database = {
         Update: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id?: string
           updated_at?: string
@@ -3322,6 +3325,7 @@ export type Database = {
           invoice_error: string | null
           invoice_number: string | null
           invoice_status: string
+          kind: string
           lesson_count: number
           package_id: string | null
           paid_at: string | null
@@ -3345,6 +3349,7 @@ export type Database = {
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count: number
           package_id?: string | null
           paid_at?: string | null
@@ -3368,6 +3373,7 @@ export type Database = {
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count?: number
           package_id?: string | null
           paid_at?: string | null

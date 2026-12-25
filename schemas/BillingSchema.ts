@@ -18,13 +18,18 @@ export const BillingSettingsInputSchema = z.object({
   /** ISO date, or empty: lessons do not touch the balance. */
   billingStartOn: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   paymentTermDays: z.coerce.number().int().min(0).max(90),
+  /** Price in zł text; empty: not sold on its own. Left out: the saved price stays. */
+  firstLessonPrice: z.string().trim().max(12).optional(),
 });
 export type BillingSettingsInput = z.input<typeof BillingSettingsInputSchema>;
 
-/** Sell one package from the teacher's price list to a student. */
+/** The one sale that is not on the price list: the separately paid first lesson. */
+export const FIRST_LESSON = 'first_lesson';
+
+/** Sell one package from the teacher's price list, or the first lesson, to a student. */
 export const PackagePurchaseCreateSchema = z.object({
   studentId: z.string().uuid(),
-  packageId: z.string().uuid(),
+  packageId: z.union([z.string().uuid(), z.literal(FIRST_LESSON)]),
 });
 export type PackagePurchaseCreateInput = z.input<typeof PackagePurchaseCreateSchema>;
 

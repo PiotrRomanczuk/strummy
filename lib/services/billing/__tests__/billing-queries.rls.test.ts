@@ -151,6 +151,7 @@ describeIfRls('billing queries on the real database', () => {
       await expect(getBillingSettings(fx.teacherA.id)).resolves.toEqual({
         billingStartOn: '2026-01-01',
         paymentTermDays: 14,
+        firstLessonPriceCents: null,
       });
     });
 
@@ -248,6 +249,7 @@ describeIfRls('billing queries on the real database', () => {
       await expect(getBillingSettings(fx.teacherA.id)).resolves.toEqual({
         billingStartOn: null,
         paymentTermDays: 7,
+        firstLessonPriceCents: null,
       });
     });
 

@@ -5,12 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
-import { dueOnFor } from '@/lib/services/billing/billing-dates';
 import { startBillingIfUnset } from '@/lib/services/billing/billing-start';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
 import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
-import { packagePriceCents } from '@/lib/services/billing/package-price';
 import { loadSale } from '@/lib/services/billing/package-sale';
 import {
   PackagePurchaseCreateSchema,
@@ -22,12 +20,16 @@ import {
 
 const log = createLogger('billing-purchases');
 
+/** Only `package_purchases_first_lesson_once_idx` can refuse a new sale this way. */
+const UNIQUE_VIOLATION = '23505';
+
 type PurchaseResult = { purchaseId: string } | { error: string };
 
 const revalidateStudent = (studentId: string) => revalidatePath(`/dashboard/users/${studentId}`);
 
 /**
- * Sell a package from the caller's price list. The price is fixed now — the
+ * Sell a package from the caller's price list, or the separately paid first
+ * lesson (once per student). The price is fixed now — the
  * student's own `lesson_rate` overrides the list price — and copied into the
  * sale, so later price-list edits never change it. The first sale also starts
  * the counting of held lessons when the teacher has not set the day.
@@ -46,9 +48,8 @@ export async function createPackagePurchase(
   if (!parsed.success) return { error: 'Invalid request' };
 
   const admin = createAdminClient();
-  const sale = await loadSale(admin, auth.teacherId, auth.isAdmin, parsed.data);
+  const sale = await loadSale(admin, { ...auth, ...parsed.data });
   if ('error' in sale) return sale;
-  const { pkg, student, paymentTermDays } = sale;
   const started = await startBillingIfUnset(admin, auth.teacherId, new Date());
   if ('error' in started) return started;
   const invoicing = invoicingFromEnv();
@@ -56,30 +57,21 @@ export async function createPackagePurchase(
   const { data, error } = await admin
     .from('package_purchases')
     .insert({
+      ...sale,
       teacher_id: auth.teacherId,
-      student_id: student.id,
-      payer_id: student.id,
-      package_id: pkg.id,
-      description: pkg.name,
-      lesson_count: pkg.lesson_count,
-      amount_cents: packagePriceCents({
-        lessonRate: student.lesson_rate,
-        lessonCount: pkg.lesson_count,
-        priceCents: pkg.price_cents,
-      }),
-      due_on: dueOnFor(new Date(), paymentTermDays),
       invoice_status: initialInvoiceStatus(invoicing),
       created_by: auth.teacherId,
     })
     .select('id')
     .single();
+  if (error?.code === UNIQUE_VIOLATION) return { error: 'First lesson already sold' };
   if (error || !data) {
     log.error('Failed to create package purchase', { error });
     return { error: error?.message ?? 'Could not save' };
   }
 
   await syncPurchaseInvoice({ admin, invoicing }, data.id);
-  revalidateStudent(student.id);
+  revalidateStudent(sale.student_id);
   return { purchaseId: data.id };
 }
 

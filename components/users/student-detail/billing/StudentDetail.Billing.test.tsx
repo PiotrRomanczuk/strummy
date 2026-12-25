@@ -6,11 +6,14 @@
 
 import React from 'react';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import type { StudentBilling } from '@/lib/services/billing/student-billing-queries';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
+
+import { createPackagePurchase } from '@/app/actions/billing-purchases';
 
 import { StudentDetailBilling } from './StudentDetail.Billing';
 
@@ -27,6 +30,7 @@ jest.mock('@/app/actions/billing-invoices', () => ({
 
 const PURCHASE = (status: StudentPurchase['status']): StudentPurchase => ({
   id: `pu-${status}`,
+  kind: 'package',
   description: 'Karnet 4 lekcje',
   lessonCount: 4,
   amountCents: 48000,
@@ -47,6 +51,7 @@ const BILLING = (over: Partial<StudentBilling> = {}): StudentBilling => ({
   isCounting: true,
   purchases: [],
   ledger: [],
+  firstLessonPriceCents: null,
   packages: [{ id: 'p1', name: 'Karnet 4 lekcje', lessonCount: 4, priceCents: 48000 }],
   buyer: { isInvoicingEnabled: false, hasBuyer: false, firstName: '', lastName: '' },
   ...over,
@@ -122,8 +127,30 @@ describe('StudentDetailBilling (design v2 1d)', () => {
     const [lesson, purchase] = screen.getAllByTestId('ledger-row');
     expect(lesson).toHaveTextContent('Lekcja');
     expect(lesson).toHaveTextContent('−1');
-    expect(purchase).toHaveTextContent('Karnet „Karnet 4 lekcje”');
+    expect(purchase).toHaveTextContent('Opłacone: Karnet 4 lekcje');
     expect(purchase).toHaveTextContent('+4');
+  });
+
+  it('offers the first lesson first to a new buyer, and sells it by its own key', async () => {
+    (createPackagePurchase as jest.Mock).mockResolvedValue({ purchaseId: 'x' });
+    renderBilling(BILLING({ firstLessonPriceCents: 9900 }));
+    const options = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(options[0]).toMatch(/Pierwsza lekcja \(osobno\) · 99,00\s*zł/);
+    await userEvent.click(screen.getByRole('button', { name: 'Wystaw pierwszą lekcję' }));
+    expect(createPackagePurchase).toHaveBeenCalledWith({
+      studentId: 's1',
+      packageId: 'first_lesson',
+    });
+  });
+
+  it('puts the first lesson last once something was sold, and hides it without a price', () => {
+    const { unmount } = renderBilling(
+      BILLING({ firstLessonPriceCents: 9900, purchases: [PURCHASE('paid')] })
+    );
+    expect(screen.getByTestId('sell-package')).toHaveTextContent('Wystaw karnet');
+    unmount();
+    renderBilling(BILLING());
+    expect(screen.queryByText(/Pierwsza lekcja/)).not.toBeInTheDocument();
   });
 
   it('shows the existing empty messages', () => {
