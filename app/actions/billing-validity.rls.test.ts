@@ -4,6 +4,7 @@
  * change of the last day.
  *
  * @see supabase/migrations/20261225160000_package_validity.sql
+ * @see supabase/migrations/20261225180000_refund_after_expiry.sql
  */
 import {
   actAs,
@@ -239,6 +240,20 @@ describeIfRls('package validity on the real database', () => {
         error: 'The package has expired',
       });
       expect(await balance()).toBe(8); // Refused also before the daily job has run.
+    });
+
+    it('another package that has just expired is not refunded with this one', async () => {
+      const old = await sale(40, 30);
+      const purchaseId = await sale(35, null);
+      await heldLesson(5);
+      await actAs(fx.teacherA);
+      // The daily job has not run yet: seven lessons on the balance, four of them expired.
+      expect(await balance()).toBe(7);
+      await expect(refundPackagePurchase({ purchaseId })).resolves.toEqual({ ok: true });
+      expect(await expired(old)).toBe(-4);
+      const refund = (await entries()).find((row) => row.reason === 'refund');
+      expect(refund?.delta).toBe(-3);
+      expect(await balance()).toBe(0);
     });
 
     it('the payment can still be taken back, with the expiry', async () => {

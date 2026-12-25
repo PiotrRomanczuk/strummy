@@ -152,6 +152,7 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 - "Zmień ważność" (`set_package_expiry`) moves the last day or lifts the limit. Expired lessons come
   back at once when the new day has not passed.
 - An expired package is not refunded; its payment can still be taken back.
+  A refund first takes expired lessons off the balance, so it never pays for them (`20261225180000`).
 - The first lesson sold on its own never expires. Packages sold before this change have no limit.
 
 ## UI surfaces
