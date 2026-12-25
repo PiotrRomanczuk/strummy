@@ -151,7 +151,7 @@ describeIfRls('billing purchase actions on the real database', () => {
           studentId: fx.studentA1.id,
           packageId: hundred,
         });
-        expect(result).toEqual({ error: expect.stringMatching(/out of range/) });
+        expect(result).toEqual({ error: 'Could not save' });
         const { data } = await fx.service
           .from('package_purchases')
           .select('id')
@@ -423,6 +423,15 @@ describeIfRls('billing purchase actions on the real database', () => {
       });
       expect(await purchaseRow(purchaseId)).toMatchObject({ status: 'pending', paid_at: null });
       expect(await creditsFor(purchaseId)).toEqual([]);
+    });
+
+    it('refuses ids that are not ids before touching the database', async () => {
+      await actAs(fx.teacherA);
+      const refused = { error: 'Invalid request' };
+      await expect(createPackagePurchase({ studentId: 'x', packageId: 'y' })).resolves.toEqual(
+        refused
+      );
+      await expect(cancelPackagePurchase({ purchaseId: 'x' })).resolves.toEqual(refused);
     });
 
     it('refuses a payment method a teacher cannot record by hand', async () => {
