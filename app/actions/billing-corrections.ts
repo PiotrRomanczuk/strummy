@@ -103,8 +103,6 @@ export async function correctLessonBalance(
   if (!student || (!auth.isAdmin && !(await teachesStudent(admin, auth.teacherId, studentId)))) {
     return { error: 'Student not found' };
   }
-  const started = await startBillingIfUnset(admin, auth.teacherId, new Date());
-  if ('error' in started) return started;
 
   const { error } = await admin.from('lesson_credit_entries').insert({
     teacher_id: auth.teacherId,
@@ -118,6 +116,7 @@ export async function correctLessonBalance(
     log.error('Failed to correct a lesson balance', { error });
     return { error: 'Could not save' };
   }
+  await startBillingIfUnset(admin, auth.teacherId, new Date());
   revalidateStudent(studentId);
   return { ok: true };
 }
