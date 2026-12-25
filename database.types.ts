@@ -3332,6 +3332,8 @@ export type Database = {
           payer_id: string | null
           payment_method: string | null
           payment_url: string | null
+          refunded_at: string | null
+          refunded_cents: number | null
           status: string
           student_id: string
           teacher_id: string
@@ -3356,6 +3358,8 @@ export type Database = {
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id: string
           teacher_id: string
@@ -3380,6 +3384,8 @@ export type Database = {
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id?: string
           teacher_id?: string
@@ -7311,6 +7317,17 @@ export type Database = {
       refresh_song_engagement: { Args: never; Returns: undefined }
       refresh_song_popularity: { Args: never; Returns: undefined }
       refresh_teacher_performance: { Args: never; Returns: undefined }
+      refund_package_purchase: {
+        Args: {
+          p_actor_id: string
+          p_purchase_id: string
+          p_teacher_id: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
       release_job_lease: {
         Args: { p_holder: string; p_name: string }
         Returns: boolean
@@ -7543,6 +7560,13 @@ export type Database = {
       try_acquire_job_lease: {
         Args: { p_holder: string; p_name: string; p_ttl_seconds: number }
         Returns: boolean
+      }
+      undo_package_payment: {
+        Args: { p_purchase_id: string; p_teacher_id: string }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
       }
     }
     Enums: {

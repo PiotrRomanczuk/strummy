@@ -51,13 +51,13 @@ ma".
 
 All money columns are **integer grosze** (`*_cents`), currency fixed to `PLN`.
 
-| Table                   | Key columns                                                                                                                                                                                                                                                                                                 | Notes                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `lesson_packages`       | `teacher_id, name, lesson_count (1–100), price_cents, is_active`                                                                                                                                                                                                                                            | The teacher's price list                                                                         |
-| `package_purchases`     | `teacher_id, student_id, payer_id, kind (package · first_lesson), package_id null, description, lesson_count, amount_cents, status (pending · paid · cancelled), payment_method (infakt · transfer · cash · other), due_on, paid_at, invoice_status, infakt_invoice_id unique, invoice_number, payment_url` | One sold package. Name, count and amount are copied at sale time                                 |
-| `lesson_credit_entries` | `teacher_id, student_id, delta (≠ 0), reason (purchase · lesson · manual · refund), purchase_id, lesson_id, note`                                                                                                                                                                                           | The ledger. Unique per `purchase_id` where `reason = purchase`, per `lesson_id` where `= lesson` |
-| `billing_settings`      | `teacher_id pk, billing_start_on, payment_term_days (default 7), first_lesson_price_cents null`                                                                                                                                                                                                             | One row per teacher                                                                              |
-| `billing_customers`     | `profile_id pk, infakt_client_id unique`                                                                                                                                                                                                                                                                    | The payer's client record in inFakt                                                              |
+| Table                   | Key columns                                                                                                                                                                                                                                                                                                                                         | Notes                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `lesson_packages`       | `teacher_id, name, lesson_count (1–100), price_cents, is_active`                                                                                                                                                                                                                                                                                    | The teacher's price list                                                                                                             |
+| `package_purchases`     | `teacher_id, student_id, payer_id, kind (package · first_lesson), package_id null, description, lesson_count, amount_cents, status (pending · paid · cancelled · refunded), payment_method (infakt · transfer · cash · other), due_on, paid_at, refunded_at, refunded_cents, invoice_status, infakt_invoice_id unique, invoice_number, payment_url` | One sold package. Name, count and amount are copied at sale time                                                                     |
+| `lesson_credit_entries` | `teacher_id, student_id, delta (≠ 0), reason (purchase · lesson · manual · refund), purchase_id, lesson_id, note`                                                                                                                                                                                                                                   | The ledger. Unique per `purchase_id` where `reason = purchase`, per `lesson_id` where `= lesson`, per `purchase_id` where `= refund` |
+| `billing_settings`      | `teacher_id pk, billing_start_on, payment_term_days (default 7), first_lesson_price_cents null`                                                                                                                                                                                                                                                     | One row per teacher                                                                                                                  |
+| `billing_customers`     | `profile_id pk, infakt_client_id unique`                                                                                                                                                                                                                                                                                                            | The payer's client record in inFakt                                                                                                  |
 
 **Derived, not stored**: a student's balance = `sum(lesson_credit_entries.delta)`. Storing it
 would let it drift from its own history.
@@ -110,17 +110,27 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
    invoice.
 7. **VAT rate or exemption basis comes from configuration**, not code (BIL-7).
 8. **Demo and dev accounts** are blocked by `guardTestAccountMutation` as everywhere else.
+9. **Mistakes have three ways back** (2026-12-25).
+   - "Cofnij wpłatę" (`undo_package_payment`): the sale awaits payment again and its credit is gone.
+     Refused once the sale has an inFakt document, which already knows about the payment.
+   - "Zwrot" (`refund_package_purchase`): the sale becomes `refunded` and the lessons left leave the
+     balance as one `refund` entry. Lessons left = the smaller of the balance and the lessons sold;
+     money given back = their share of the price (`refunded_cents`). Strummy records the refund only:
+     the transfer and the correction of the invoice are made outside it. A refunded sale stays
+     refunded when inFakt keeps reporting the invoice as paid; income counts what was kept.
+   - "Popraw saldo": a `manual` entry of ±1–100 lessons with a required reason, visible in the
+     family's balance history.
 
 ## UI surfaces
 
 All four surfaces exist. The pay link and invoice numbers appear once BIL-11 fills `payment_url` and `invoice_number`.
 
-| Surface                                     | Role            | What it shows                                                                          |
-| ------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
-| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term                   |
-| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance, ledger history, "Wystaw karnet", "Wpłata", invoice number and status, "Ponów" |
-| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history      |
-| Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing |
+| Surface                                     | Role            | What it shows                                                                                                                       |
+| ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term                                                                |
+| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
+| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history                                                   |
+| Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing                                              |
 
 Polish copy from day one through next-intl; amounts in zł, never `$`.
 

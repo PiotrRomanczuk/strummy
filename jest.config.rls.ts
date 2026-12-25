@@ -61,6 +61,7 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/billing-corrections.ts',
     'app/actions/billing-invoices.ts',
     'app/actions/assignment-templates.ts',
     'app/actions/fretboard-presets.ts',
@@ -263,6 +264,12 @@ const config: Config = {
       functions: 100,
       lines: 80,
       statements: 80,
+    },
+    './app/actions/billing-corrections.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 94,
+      statements: 94,
     },
     './app/actions/billing-purchases.ts': {
       branches: 80,

@@ -13,7 +13,7 @@ const log = createLogger('student-account-queries');
 const LEDGER_LIMIT = 50;
 
 const PURCHASE_COLUMNS =
-  'id, kind, description, lesson_count, amount_cents, status, payment_method, payment_url, invoice_status, invoice_number, invoice_error, due_on, paid_at, created_at';
+  'id, kind, description, lesson_count, amount_cents, status, payment_method, payment_url, invoice_status, invoice_number, invoice_error, due_on, paid_at, refunded_cents, created_at';
 
 const LEDGER_COLUMNS =
   'id, delta, reason, created_at, note, lesson:lessons(scheduled_at), purchase:package_purchases(description)';

@@ -25,7 +25,7 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
   const sales = supabase
     .from('package_purchases')
     .select(
-      'id, student_id, description, amount_cents, status, due_on, paid_at, created_at, payment_method'
+      'id, student_id, description, amount_cents, refunded_cents, status, due_on, paid_at, created_at, payment_method'
     )
     .order('created_at', { ascending: false })
     .limit(SALE_LIMIT);
@@ -64,7 +64,7 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     studentId: row.student_id,
     studentName: nameOf.get(row.student_id) ?? '',
     description: row.description,
-    amountCents: row.amount_cents,
+    amountCents: row.amount_cents - (row.refunded_cents ?? 0),
     status: row.status as FinanceSale['status'],
     dueOn: row.due_on,
     paidAt: row.paid_at,
