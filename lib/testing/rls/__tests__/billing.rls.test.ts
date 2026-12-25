@@ -120,28 +120,27 @@ describeIfRls('billing tables RLS', () => {
     expect((await client.from('billing_customers').select('profile_id')).data).toEqual([]);
   });
 
-  it('a teacher reads the billing customer of a payer they sold a package to', async () => {
-    // The parent pays for A1's package: no lessons and no link with the teacher.
-    const customer = await fx.service
+  it("a teacher reads the billing customer of a student's parent, and of a payer they sold to", async () => {
+    // The parent is linked to A1. The stranger is linked to nobody: only a sale makes them visible.
+    const payers = [parent.id, stranger.id];
+    const seeded = await fx.service
       .from('billing_customers')
-      .insert({ profile_id: parent.id, infakt_client_id: `rls-${parent.id}` });
-    if (customer.error) throw new Error(`seed billing_customers: ${customer.error.message}`);
+      .insert(payers.map((id) => ({ profile_id: id, infakt_client_id: `rls-${id}` })));
+    if (seeded.error) throw new Error(`seed billing_customers: ${seeded.error.message}`);
     const customersOf = async (client: typeof fx.service) =>
-      ((await client.from('billing_customers').select('profile_id')).data ?? []).map(
-        (row) => row.profile_id
-      );
+      ((await client.from('billing_customers').select('profile_id')).data ?? [])
+        .map((row) => row.profile_id)
+        .sort();
     const setPayer = (payer_id: string) =>
       fx.service.from('package_purchases').update({ payer_id }).eq('id', purchaseId);
     try {
-      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id]);
-      await setPayer(parent.id);
-      expect((await customersOf(fx.teacherA.client)).sort()).toEqual(
-        [fx.studentA1.id, parent.id].sort()
-      );
+      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id, parent.id].sort());
+      await setPayer(stranger.id);
+      expect(await customersOf(fx.teacherA.client)).toEqual([fx.studentA1.id, ...payers].sort());
       expect(await customersOf(fx.teacherB.client)).toEqual([]);
     } finally {
       await setPayer(fx.studentA1.id);
-      await fx.service.from('billing_customers').delete().eq('profile_id', parent.id);
+      await fx.service.from('billing_customers').delete().in('profile_id', payers);
     }
   });
 

@@ -26,7 +26,12 @@ export const StudentBillingBuyer = ({ studentId, buyer }: Props) => {
   return (
     <BillingCard testId="billing-buyer">
       <BillingCardHead title={t('buyerTitle')} />
-      <div className="px-4 py-4 md:px-[18px]">
+      <div className="flex flex-col gap-3 px-4 py-4 md:px-[18px]">
+        {buyer.isParent && (
+          <p className="text-sm" data-testid="billing-buyer-parent">
+            {t('buyerParent')}
+          </p>
+        )}
         {buyer.hasBuyer ? (
           <p className="text-sm text-[var(--ink-3)]" data-testid="billing-buyer-saved">
             {t('buyerSaved')}

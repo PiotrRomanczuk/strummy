@@ -10,6 +10,8 @@
  * by the balance trigger). B gave A1 two lessons by hand (+2) and has one
  * unpaid package. Student B1 (B's only) shares a parent with A1.
  */
+import { randomUUID } from 'node:crypto';
+
 import {
   actAs,
   createRlsUser,
@@ -26,7 +28,7 @@ import { getBillingSummary, getFamilyBilling } from '../family-billing-queries';
 
 describeIfRls('billing queries on the real database', () => {
   let fx: TwoTeacherFixture;
-  let parent: { email: string; password: string; userId: string };
+  let parent: { id: string; email: string; password: string; userId: string };
   const pkg = { four: '', eight: '', retired: '', ten: '' };
 
   beforeAll(async () => {
@@ -216,10 +218,52 @@ describeIfRls('billing queries on the real database', () => {
       const { buyer } = await getStudentBilling(fx.studentA1.id, fx.teacherA.id);
       expect(buyer).toEqual({
         isInvoicingEnabled: false,
+        isParent: false,
         hasBuyer: false,
         firstName: '',
         lastName: '',
       });
+    });
+
+    it("asks for the linked parent's details, not the child's", async () => {
+      const savedEnv = { ...process.env };
+      try {
+        Object.assign(process.env, {
+          INFAKT_API_KEY: 'fake-key-not-real',
+          INFAKT_API_URL: INFAKT_SANDBOX_URL,
+        });
+        await updateRow(fx.service, 'profiles', parent.id, {
+          first_name: 'Ewa',
+          last_name: 'Testowa',
+        });
+        const buyer = async () => (await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).buyer;
+        const expected = { isInvoicingEnabled: true, isParent: true, firstName: 'Ewa' };
+        expect(await buyer()).toMatchObject({ ...expected, hasBuyer: false });
+
+        // No sale yet: the policy lets the teacher of the child see the parent's row all the same.
+        const { error } = await fx.service
+          .from('billing_customers')
+          .insert({ profile_id: parent.id, infakt_client_id: `rls-${parent.id}` });
+        expect(error).toBeNull();
+        expect(await buyer()).toMatchObject({ ...expected, hasBuyer: true });
+      } finally {
+        process.env = savedEnv;
+        await fx.service.from('billing_customers').delete().eq('profile_id', parent.id);
+      }
+    });
+
+    it('has no invoice details for a student it cannot see', async () => {
+      const savedEnv = { ...process.env };
+      try {
+        Object.assign(process.env, {
+          INFAKT_API_KEY: 'fake-key-not-real',
+          INFAKT_API_URL: INFAKT_SANDBOX_URL,
+        });
+        const { buyer } = await getStudentBilling(randomUUID(), fx.teacherA.id);
+        expect(buyer).toMatchObject({ isParent: false, hasBuyer: false, firstName: '' });
+      } finally {
+        process.env = savedEnv;
+      }
     });
 
     it('reads the invoice details state once inFakt is configured', async () => {
@@ -239,11 +283,13 @@ describeIfRls('billing queries on the real database', () => {
       });
       try {
         await updateRow(fx.service, 'profiles', fx.studentA1.id, {
+          parent_id: null,
           first_name: null,
           last_name: null,
         });
         expect((await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).buyer).toEqual({
           isInvoicingEnabled: true,
+          isParent: false,
           hasBuyer: false,
           firstName: '',
           lastName: '',
@@ -259,6 +305,7 @@ describeIfRls('billing queries on the real database', () => {
         if (error) throw new Error(`seed billing_customers failed: ${error.message}`);
         expect((await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).buyer).toEqual({
           isInvoicingEnabled: true,
+          isParent: false,
           hasBuyer: true,
           firstName: 'Jan',
           lastName: 'Testowy',
@@ -266,7 +313,10 @@ describeIfRls('billing queries on the real database', () => {
       } finally {
         process.env = savedEnv;
         await fx.service.from('billing_customers').delete().eq('profile_id', fx.studentA1.id);
-        await updateRow(fx.service, 'profiles', fx.studentA1.id, names ?? {});
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, {
+          ...names,
+          parent_id: parent.id,
+        });
       }
     });
   });

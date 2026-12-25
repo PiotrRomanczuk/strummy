@@ -5107,6 +5107,7 @@
       "unknown": "{message}"
     },
     "buyerTitle": "Dane do faktury",
+    "buyerParent": "Płatnikiem jest rodzic: faktury za lekcje tego ucznia są na jego dane.",
     "buyerHint": "Faktury za karnety wystawia inFakt na tę osobę. Imię, nazwisko i miejscowość trafiają tylko do inFakt, Strummy ich nie przechowuje.",
     "buyerSaved": "Dane do faktury są zapisane w inFakt. Zmienisz je w aplikacji inFakt.",
     "buyerFirstName": "Imię",

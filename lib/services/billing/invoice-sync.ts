@@ -4,6 +4,7 @@ import {
   recordInvoiceFailure,
 } from './invoice-claim';
 import { ensurePaymentLink, issuePurchaseDocument } from './invoice-issue';
+import { withCurrentPayer } from './invoice-payer';
 import { ensurePaidInInfakt, settleIfPaidInInfakt, type PaymentStep } from './invoice-payment';
 import { loadPurchaseRecord, type PurchaseRecord } from './invoice-purchase';
 import { withdrawFromInfakt } from './invoice-withdraw';
@@ -63,8 +64,10 @@ export async function syncPurchaseInvoice(
   let current = purchase;
   const isNewDocument = !purchase.infakt_invoice_id;
   if (isNewDocument) {
-    if (!(await claimPurchaseForIssuing(deps.admin, purchase.id))) return 'busy';
-    const issued = await issuePurchaseDocument(deps.admin, client, purchase);
+    const sale = await withCurrentPayer(deps.admin, purchase);
+    if (typeof sale === 'string') return sale;
+    if (!(await claimPurchaseForIssuing(deps.admin, sale.id))) return 'busy';
+    const issued = await issuePurchaseDocument(deps.admin, client, sale);
     if (!issued) return 'failed';
     // "Wpłata" or "Anuluj" may have landed while inFakt was answering.
     current = (await loadPurchaseRecord(deps.admin, purchase.id)) ?? issued;
@@ -102,18 +105,19 @@ async function clearRecoveredFailure(admin: InvoiceDeps['admin'], purchase: Purc
 }
 
 /**
- * Issue every open sale of this payer that waited for "Dane do faktury".
+ * Issue every open sale that waited for "Dane do faktury": the payer's, and the student's own, sold
+ * before that payer was linked.
  * `teacherId` limits it to one teacher's sales (null: every teacher, for an admin).
  */
 export async function syncWaitingPurchases(
   deps: InvoiceDeps,
-  payerId: string,
+  { payerId, studentId }: { payerId: string; studentId: string },
   teacherId: string | null
 ): Promise<void> {
   let query = deps.admin
     .from('package_purchases')
     .select('id')
-    .eq('payer_id', payerId)
+    .or(`payer_id.eq.${payerId},student_id.eq.${studentId}`)
     .in('status', ['pending', 'paid'])
     .in('invoice_status', [...OPEN_INVOICE_STATUSES])
     .is('infakt_invoice_id', null);
