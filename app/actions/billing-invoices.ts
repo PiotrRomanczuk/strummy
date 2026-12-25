@@ -6,11 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
-import {
-  moveWaitingPurchases,
-  syncPurchaseInvoice,
-  syncWaitingPurchases,
-} from '@/lib/services/billing/invoice-sync';
+import { syncPurchaseInvoice, syncWaitingPurchases } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { PAYER_COLUMNS, payerEmailOf, payerIdOf } from '@/lib/services/billing/payer';
 import {
@@ -106,8 +102,7 @@ export async function saveBillingCustomer(
   }
 
   const teacherId = auth.isAdmin ? null : auth.teacherId;
-  await moveWaitingPurchases(admin, { studentId, payerId, teacherId });
-  await syncWaitingPurchases({ admin, invoicing }, payerId, teacherId);
+  await syncWaitingPurchases({ admin, invoicing }, { payerId, studentId }, teacherId);
 
   revalidateStudent(studentId);
   return { ok: true };
