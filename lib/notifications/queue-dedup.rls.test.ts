@@ -45,6 +45,9 @@ const due11 = { dueOn: '2035-06-11', assignmentTitle: 'Scales' };
 const due18 = { ...due11, dueOn: '2035-06-18' };
 const week10 = { weekEndsOn: '2035-06-10' };
 const week17 = { weekEndsOn: '2035-06-17' };
+const twoWeeks = { expiresOn: '2035-06-25', stage: 'first' };
+const threeDays = { ...twoWeeks, stage: 'last' };
+const extended = { ...twoWeeks, expiresOn: '2035-07-25' };
 
 const REPEATS: [what: string, type: NotificationType, first: Data, second: Data, told: 1 | 2][] = [
   ['a reminder of the same lesson', 'lesson_reminder_24h', monday, monday, 1],
@@ -60,6 +63,9 @@ const REPEATS: [what: string, type: NotificationType, first: Data, second: Data,
   ['the digest of the same week', 'weekly_progress_digest', week10, week10, 1],
   ['the digest of the next week', 'weekly_progress_digest', week10, week17, 2],
   ['a first digest without its week', 'weekly_progress_digest', {}, week17, 2],
+  ['a package near its end, the same notice', 'package_expiring', twoWeeks, twoWeeks, 1],
+  ['a package three days before its end', 'package_expiring', twoWeeks, threeDays, 2],
+  ['a package whose last day moved', 'package_expiring', twoWeeks, extended, 2],
   ['a second recap of one lesson', 'lesson_recap', { lessonDate: 'x' }, { lessonDate: 'y' }, 1],
   ['the same new homework', 'assignment_created', due11, due18, 1],
 ];
@@ -71,8 +77,8 @@ describeIfRls('repeated notifications', () => {
   let other: SeededUser;
 
   /**
-   * What a notification is about. A reminder goes out only while its lesson or
-   * homework is open, so those get a real one; the rest only need an id.
+   * What a notification is about. A reminder goes out only while its lesson,
+   * homework or package is open, so those get a real one; the rest only need an id.
    */
   async function subjectOf(type: NotificationType) {
     const pair = { teacher_id: fx.teacherA.id, student_id: student.id };
@@ -81,6 +87,18 @@ describeIfRls('repeated notifications', () => {
     }
     if (type === 'assignment_due_reminder' || type === 'assignment_overdue_alert') {
       return seedRow(db, 'assignments', { ...pair, title: 'RLS dedup', due_date: due11.dueOn });
+    }
+    if (type === 'package_expiring') {
+      return seedRow(db, 'package_purchases', {
+        ...pair,
+        description: 'RLS dedup',
+        lesson_count: 4,
+        amount_cents: 0,
+        status: 'paid',
+        paid_at: '2035-06-01T10:00:00Z',
+        payment_method: 'transfer',
+        expires_on: twoWeeks.expiresOn,
+      });
     }
     return randomUUID();
   }
@@ -136,6 +154,7 @@ describeIfRls('repeated notifications', () => {
 
   afterAll(async () => {
     delete process.env.STUDENT_EMAILS_ENABLED;
+    if (fx) await db.from('package_purchases').delete().eq('teacher_id', fx.teacherA.id);
     await fx?.cleanup();
   });
 

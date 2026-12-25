@@ -42,8 +42,6 @@ export function useCreateStudentForm() {
   const [errors, setErrors] = useState<StudentFieldErrors>({});
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
-  /** Id of a student that was saved but whose invite e-mail did not go out. */
-  const [inviteFailedFor, setInviteFailedFor] = useState<string | null>(null);
 
   const setField: SetStudentField = useCallback((key, value) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -66,8 +64,6 @@ export function useCreateStudentForm() {
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      // Already saved: a second submit would create a duplicate student.
-      if (inviteFailedFor) return;
       const nextErrors = validateStudentIntake(values, t);
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors);
@@ -85,7 +81,6 @@ export function useCreateStudentForm() {
           const body = (await res.json()) as {
             id?: string;
             error?: string;
-            inviteSent?: boolean;
             linkError?: string;
           };
           // Someone already has this address: another card for it could not be claimed.
@@ -97,12 +92,6 @@ export function useCreateStudentForm() {
           if (!res.ok) throw new Error(body.error ?? 'create failed');
           // Created but not linked: the teacher could not open the profile.
           if (body.linkError) throw new Error(body.linkError);
-          // The student exists either way; a failed invite must not look like
-          // a sent one. Stay here and offer a retry (InviteFailed panel).
-          if (values.studentEmail.trim() && body.inviteSent === false && body.id) {
-            setInviteFailedFor(body.id);
-            return;
-          }
           router.push(`/dashboard/users/${body.id}`);
         } catch {
           // The API's own text is English and not for display; show the Polish one.
@@ -110,7 +99,7 @@ export function useCreateStudentForm() {
         }
       });
     },
-    [values, buildPayload, router, inviteFailedFor, t]
+    [values, buildPayload, router, t]
   );
 
   const previewName = useMemo(() => values.fullName.trim(), [values.fullName]);
@@ -123,6 +112,5 @@ export function useCreateStudentForm() {
     setField,
     handleSubmit,
     previewName,
-    inviteFailedFor,
   };
 }

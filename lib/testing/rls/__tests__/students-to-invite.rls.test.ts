@@ -1,127 +1,91 @@
 /**
- * "Students to invite" card on the real dev database (#1264, #1201).
- *
- * A teacher's card lists shadow students from past lessons. A student added by
- * the Google Calendar import (address in `invite_email`) or by the lesson form
- * before 2026-12-03 (address only in `email`) must appear; a placeholder
- * address, a cancelled lesson, a claimed account and another teacher's student
- * must not. The query runs as the signed-in teacher, so RLS decides what is
+ * Who the teacher's "no account yet" card shows first (#1264, #2708), on the
+ * real dev database: students who paid and still have no account. Paying for
+ * the first lesson invites by itself, so these were not reached. A student who
+ * has not paid, one with an account and another teacher's student must not be
+ * there. The query runs as the signed-in teacher, so RLS decides what is
  * visible at all.
  */
 
 import '@/tests/helpers/no-log-persist';
-import { actAs, createRlsUser, createServiceClient, describeIfRls } from '../index';
-import { readRlsEnv } from '../env';
-import { createShadowStudent } from '@/lib/services/import-utils';
+import { getStudentsToInvite } from '@/lib/services/teacher-invite-queries';
 
-const past = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+import {
+  actAs,
+  describeIfRls,
+  RLS_EMAIL_DOMAIN,
+  seedRow,
+  seedTwoTeachers,
+  updateRow,
+  type TwoTeacherFixture,
+} from '../index';
 
 describeIfRls('students to invite — real database', () => {
-  const service = createServiceClient();
-  const token = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
-  const mail = (name: string) => `invite-${name}-${token}@guitarcrm.local`;
+  let fx: TwoTeacherFixture;
   const profileIds: string[] = [];
-  const authIds: string[] = [];
-  const lessonIds: string[] = [];
+  const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-  type Seeded = Awaited<ReturnType<typeof createRlsUser>>;
-  let teacher: Seeded;
-  let otherTeacher: Seeded;
-  let getStudentsToInvite: (
-    id: string,
-    now: Date
-  ) => Promise<{ studentId: string; email: string }[]>;
-
-  async function shadow(name: string, fields: Record<string, unknown>) {
-    const { data, error } = await service
-      .from('profiles')
-      .insert({ full_name: `RLS ${name} ${token}`, is_student: true, is_shadow: true, ...fields })
-      .select('id')
-      .single();
-    if (error || !data) throw new Error(`shadow ${name}: ${error?.message}`);
-    profileIds.push(data.id);
-    return data.id as string;
-  }
-
-  async function lessonFor(teacherId: string, studentId: string, extra = {}) {
-    const { data, error } = await service
-      .from('lessons')
-      .insert({
-        teacher_id: teacherId,
-        student_id: studentId,
-        scheduled_at: past(2),
-        duration_minutes: 60,
-        status: 'COMPLETED',
-        ...extra,
-      })
-      .select('id')
-      .single();
-    if (error || !data) throw new Error(`lesson: ${error?.message}`);
-    lessonIds.push(data.id);
-  }
+  /** A student of this teacher without an account. */
+  const shadow = async (teacherId: string, name: string) => {
+    const id = await seedRow(fx.service, 'profiles', {
+      full_name: `RLS ${name} ${token}`,
+      invite_email: `rls-to-invite-${name}-${token}@${RLS_EMAIL_DOMAIN}`,
+      is_student: true,
+      is_shadow: true,
+    });
+    profileIds.push(id);
+    const link = await fx.service
+      .from('teacher_students')
+      .insert({ teacher_id: teacherId, student_id: id });
+    if (link.error) throw new Error(`link: ${link.error.message}`);
+    return id;
+  };
+  const sale = (teacherId: string, studentId: string, status: 'paid' | 'pending' = 'paid') =>
+    seedRow(fx.service, 'package_purchases', {
+      teacher_id: teacherId,
+      student_id: studentId,
+      payer_id: studentId,
+      description: 'RLS to invite',
+      lesson_count: 4,
+      amount_cents: 48000,
+      status,
+      ...(status === 'paid'
+        ? { paid_at: new Date().toISOString(), payment_method: 'transfer' }
+        : {}),
+    });
 
   beforeAll(async () => {
-    teacher = await createRlsUser(service, 'teacher', `inv-t-${token}`, { is_development: false });
-    otherTeacher = await createRlsUser(service, 'teacher', `inv-o-${token}`, {
-      is_development: false,
-    });
-    authIds.push(teacher.userId, otherTeacher.userId);
-    const env = readRlsEnv();
-    if (!env) throw new Error('RLS env missing');
-    await actAs(teacher); // points the app at the dev stack, signs the teacher in
-    ({ getStudentsToInvite } = await import('@/lib/services/teacher-invite-queries'));
+    fx = await seedTwoTeachers();
   }, 60_000);
-
   afterAll(async () => {
-    if (lessonIds.length) await service.from('lessons').delete().in('id', lessonIds);
-    if (profileIds.length) await service.from('profiles').delete().in('id', profileIds);
-    for (const id of authIds) await service.auth.admin.deleteUser(id);
+    if (!fx) return;
+    const teachers = [fx.teacherA.id, fx.teacherB.id];
+    await fx.service.from('package_purchases').delete().in('teacher_id', teachers);
+    if (profileIds.length) await fx.service.from('profiles').delete().in('id', profileIds);
+    await fx.cleanup();
   }, 60_000);
 
-  it('lists the shadow students the calendar and the lesson form made, each at their real address', async () => {
-    // The calendar import writes invite_email; the old lesson form only email.
-    const created = await createShadowStudent(mail('calendar'), 'Cal', 'Guest', service);
-    if (!created.profileId) throw new Error(created.error);
-    profileIds.push(created.profileId);
-    const legacy = await shadow('legacy', { email: mail('legacy'), invite_email: null });
-    const placeholder = await shadow('placeholder', {
-      email: `shadow_${crypto.randomUUID()}@placeholder.com`,
-      invite_email: null,
-    });
-    const cancelled = await shadow('cancelled', { invite_email: mail('cancelled') });
-    // A claimed student has a sign-in account and is no longer a shadow.
-    const claimedUser = await createRlsUser(service, 'student', `inv-c-${token}`, {
-      invite_email: mail('claimed'),
-    });
-    authIds.push(claimedUser.userId);
-    const claimed = claimedUser.id;
-    const foreign = await shadow('foreign', { invite_email: mail('foreign') });
+  it("lists who paid and has no account, once, and nobody of another teacher's", async () => {
+    const paid = await shadow(fx.teacherA.id, 'paid');
+    const waiting = await shadow(fx.teacherA.id, 'waiting');
+    const foreign = await shadow(fx.teacherB.id, 'foreign');
+    // The account of a child is the parent's, so a child is not invited.
+    const child = await shadow(fx.teacherA.id, 'child');
+    const parent = await shadow(fx.teacherA.id, 'parent');
+    await updateRow(fx.service, 'profiles', parent, { is_parent: true, is_student: false });
+    await updateRow(fx.service, 'profiles', child, { parent_id: parent });
+    await sale(fx.teacherA.id, child);
+    await sale(fx.teacherA.id, paid);
+    await sale(fx.teacherA.id, paid);
+    await sale(fx.teacherA.id, waiting, 'pending');
+    await sale(fx.teacherA.id, fx.studentA1.id);
+    await sale(fx.teacherB.id, foreign);
 
-    await lessonFor(teacher.id, created.profileId);
-    await lessonFor(teacher.id, legacy);
-    await lessonFor(teacher.id, placeholder);
-    await lessonFor(teacher.id, cancelled, { status: 'CANCELLED' });
-    await lessonFor(teacher.id, claimed);
-    await lessonFor(otherTeacher.id, foreign);
-    await lessonFor(teacher.id, created.profileId, {
-      scheduled_at: new Date(Date.now() + 86_400_000).toISOString(),
-      status: 'SCHEDULED',
-    });
+    await actAs(fx.teacherA);
+    expect(await getStudentsToInvite(fx.teacherA.id)).toEqual([{ studentId: paid }]);
+    expect(await getStudentsToInvite(fx.teacherB.id)).toEqual([]);
 
-    await actAs(teacher);
-    const listed = await getStudentsToInvite(teacher.id, new Date());
-    const mine = listed.filter((s) => profileIds.includes(s.studentId));
-
-    expect(mine.map((s) => s.studentId).sort()).toEqual([created.profileId, legacy].sort());
-    expect(mine.find((s) => s.studentId === legacy)?.email).toBe(mail('legacy'));
-    expect(mine.find((s) => s.studentId === created.profileId)?.email).toBe(mail('calendar'));
-  });
-
-  it('shows another teacher nothing of this teacher’s students', async () => {
-    await actAs(otherTeacher);
-    const listed = await getStudentsToInvite(otherTeacher.id, new Date());
-    const foreignToThem = listed.filter((s) => s.email.endsWith(`${token}@guitarcrm.local`));
-    // Only their own shadow student can appear — never the first teacher's.
-    expect(foreignToThem.map((s) => s.email)).toEqual([mail('foreign')]);
+    await actAs(fx.teacherB);
+    expect(await getStudentsToInvite(fx.teacherB.id)).toEqual([{ studentId: foreign }]);
   });
 });

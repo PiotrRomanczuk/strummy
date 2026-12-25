@@ -12,15 +12,19 @@ const log = createLogger('lesson-attendance');
 
 type AttendanceResult = { lessonId: string } | { error: string };
 
-const OUTCOME_STATUS = { held: 'COMPLETED', not_held: 'CANCELLED' } as const;
+const OUTCOME_VALUES = {
+  held: { status: 'COMPLETED' },
+  not_held: { status: 'CANCELLED' },
+  not_held_billable: { status: 'CANCELLED', absence_billable: true },
+} as const;
 
 /** Statuses a lesson can be in while it still waits for the teacher's answer. */
 const UNCONFIRMED_STATUSES = ['SCHEDULED', 'IN_PROGRESS'];
 
 /**
- * Record whether a past lesson took place. A no-show and a cancellation are the
- * same answer here (owner decision 2026-11-12: neither is charged), so there
- * are two outcomes, not three.
+ * Record whether a past lesson took place. One that did not is not charged,
+ * unless the teacher says to count it (owner decision 2026-12-06): then it takes
+ * a paid lesson from the balance like a held one.
  *
  * The update is conditional on the lesson still being unconfirmed and already
  * started: a second click, or a click on a lesson that was rescheduled into the
@@ -43,7 +47,7 @@ export async function confirmLessonAttendance(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lessons')
-    .update({ status: OUTCOME_STATUS[parsed.data.outcome] })
+    .update(OUTCOME_VALUES[parsed.data.outcome])
     .eq('id', parsed.data.lessonId)
     .in('status', UNCONFIRMED_STATUSES)
     .lte('scheduled_at', new Date().toISOString())

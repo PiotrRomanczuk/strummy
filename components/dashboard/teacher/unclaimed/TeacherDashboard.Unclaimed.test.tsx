@@ -58,7 +58,7 @@ describe('UnclaimedStudentsCard', () => {
   });
 
   it.each([
-    ['afterFirstLesson', 'Po pierwszej lekcji — zaproś do Strummy'],
+    ['paid', 'Zapłacone, bez zaproszenia — zaproś do Strummy'],
     ['expired', 'Zaproszenie wygasło'],
     ['notInvited', 'Bez zaproszenia'],
     ['neverSignedIn', 'Bez pierwszego logowania'],
@@ -78,7 +78,7 @@ describe('UnclaimedStudentsCard', () => {
   });
 
   it('sends the first invitation to the address on the profile', async () => {
-    await renderCard([row({ isResend: false, state: 'not_invited', reason: 'afterFirstLesson' })]);
+    await renderCard([row({ isResend: false, state: 'not_invited', reason: 'paid' })]);
     await click('Zaproś →');
     expect(jest.mocked(inviteShadowUser).mock.calls).toEqual([['s1', 'ola@example.com']]);
     expect(sendUserInvite).not.toHaveBeenCalled();

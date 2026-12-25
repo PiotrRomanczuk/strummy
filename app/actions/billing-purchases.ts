@@ -3,15 +3,12 @@
 import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { createLogger } from '@/lib/logger';
-import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
-import { dueOnFor } from '@/lib/services/billing/billing-dates';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
-import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
+import { syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
-import { packagePriceCents } from '@/lib/services/billing/package-price';
-import { DEFAULT_PAYMENT_TERM_DAYS } from '@/lib/services/billing/billing-queries';
+import { loadSale } from '@/lib/services/billing/package-sale';
+import { storeSale, withdrawSale } from '@/lib/services/billing/store-sale';
 import {
   PackagePurchaseCreateSchema,
   PackagePurchaseIdSchema,
@@ -20,63 +17,16 @@ import {
   type PackagePurchasePaidInput,
 } from '@/schemas/BillingSchema';
 
-const log = createLogger('billing-purchases');
-
 type PurchaseResult = { purchaseId: string } | { error: string };
 
 const revalidateStudent = (studentId: string) => revalidatePath(`/dashboard/users/${studentId}`);
 
-type AdminClient = ReturnType<typeof createAdminClient>;
-
-type Sale = {
-  pkg: { id: string; name: string; lesson_count: number; price_cents: number };
-  student: { id: string; lesson_rate: number | null };
-  paymentTermDays: number;
-};
-
-/** The package (the caller's own, still on sale), the student and the payment term of a sale. */
-async function loadSale(
-  admin: AdminClient,
-  teacherId: string,
-  isAdmin: boolean,
-  input: PackagePurchaseCreateInput
-): Promise<Sale | { error: string }> {
-  const [pkg, student, settings] = await Promise.all([
-    admin
-      .from('lesson_packages')
-      .select('id, name, lesson_count, price_cents')
-      .eq('id', input.packageId)
-      .eq('teacher_id', teacherId)
-      .eq('is_active', true)
-      .maybeSingle(),
-    admin
-      .from('profiles')
-      .select('id, lesson_rate')
-      .eq('id', input.studentId)
-      .eq('is_student', true)
-      .maybeSingle(),
-    admin
-      .from('billing_settings')
-      .select('payment_term_days')
-      .eq('teacher_id', teacherId)
-      .maybeSingle(),
-  ]);
-  if (!pkg.data) return { error: 'Package not found' };
-  if (!student.data) return { error: 'Student not found' };
-  if (!isAdmin && !(await teachesStudent(admin, teacherId, student.data.id))) {
-    return { error: 'Student not found' };
-  }
-  return {
-    pkg: pkg.data,
-    student: student.data,
-    paymentTermDays: settings.data?.payment_term_days ?? DEFAULT_PAYMENT_TERM_DAYS,
-  };
-}
-
 /**
- * Sell a package from the caller's price list. The price is fixed now — the
+ * Sell a package from the caller's price list, or the separately paid first
+ * lesson (once per student). The price is fixed now — the
  * student's own `lesson_rate` overrides the list price — and copied into the
- * sale, so later price-list edits never change it.
+ * sale, so later price-list edits never change it. The first sale also starts
+ * the counting of held lessons when the teacher has not set the day.
  *
  * With inFakt configured the sale starts as `pending` and its invoice is
  * issued right away; an inFakt failure never undoes the sale, it only leaves
@@ -92,39 +42,17 @@ export async function createPackagePurchase(
   if (!parsed.success) return { error: 'Invalid request' };
 
   const admin = createAdminClient();
-  const sale = await loadSale(admin, auth.teacherId, auth.isAdmin, parsed.data);
+  const sale = await loadSale(admin, { ...auth, ...parsed.data });
   if ('error' in sale) return sale;
-  const { pkg, student, paymentTermDays } = sale;
-  const invoicing = invoicingFromEnv();
 
-  const { data, error } = await admin
-    .from('package_purchases')
-    .insert({
-      teacher_id: auth.teacherId,
-      student_id: student.id,
-      payer_id: student.id,
-      package_id: pkg.id,
-      description: pkg.name,
-      lesson_count: pkg.lesson_count,
-      amount_cents: packagePriceCents({
-        lessonRate: student.lesson_rate,
-        lessonCount: pkg.lesson_count,
-        priceCents: pkg.price_cents,
-      }),
-      due_on: dueOnFor(new Date(), paymentTermDays),
-      invoice_status: initialInvoiceStatus(invoicing),
-      created_by: auth.teacherId,
-    })
-    .select('id')
-    .single();
-  if (error || !data) {
-    log.error('Failed to create package purchase', { error });
-    return { error: error?.message ?? 'Could not save' };
-  }
-
-  await syncPurchaseInvoice({ admin, invoicing }, data.id);
-  revalidateStudent(student.id);
-  return { purchaseId: data.id };
+  const stored = await storeSale(admin, {
+    sale,
+    teacherId: auth.teacherId,
+    createdBy: auth.teacherId,
+  });
+  if ('error' in stored) return stored;
+  revalidateStudent(sale.student_id);
+  return stored;
 }
 
 /**
@@ -170,22 +98,11 @@ export async function cancelPackagePurchase(input: {
   const parsed = PackagePurchaseIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from('package_purchases')
-    .update({ status: 'cancelled' })
-    .eq('id', parsed.data.purchaseId)
-    .eq('teacher_id', auth.teacherId)
-    .eq('status', 'pending')
-    .select('id, student_id')
-    .maybeSingle();
-  if (error) {
-    log.error('Failed to cancel package purchase', { error });
-    return { error: error.message };
-  }
-  if (!data) return { error: 'Purchase is not awaiting payment' };
-
-  await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, data.id);
-  revalidateStudent(data.student_id);
-  return { purchaseId: data.id };
+  const withdrawn = await withdrawSale(createAdminClient(), {
+    purchaseId: parsed.data.purchaseId,
+    teacherId: auth.teacherId,
+  });
+  if ('error' in withdrawn) return withdrawn;
+  revalidateStudent(withdrawn.studentId);
+  return { purchaseId: withdrawn.purchaseId };
 }

@@ -27,9 +27,12 @@ const OCCASION: Partial<Record<NotificationType, readonly (readonly string[])[]>
   assignment_due_reminder: [['dueOn']],
   assignment_overdue_alert: [['dueOn']],
   weekly_progress_digest: [['weekEndsOn']],
+  // Two weeks before the last day and three days before it; again when the teacher moves that day.
+  package_expiring: [['expiresOn', 'stage']],
 };
 
-function isSameOccasion(type: NotificationType, a: TemplateData, b: TemplateData): boolean {
+/** Do two notices of one type about one thing tell the same news? */
+export function isSameOccasion(type: NotificationType, a: TemplateData, b: TemplateData): boolean {
   const keySets = OCCASION[type];
   if (!keySets) return true;
   const keys = keySets.find((set) => set.every((key) => key in a && key in b));

@@ -97,6 +97,13 @@ export const CRON_REGISTRY: CronJobStatus[] = [
     trigger: 'via-dispatcher',
   },
   {
+    // No route of its own: lib/services/billing/package-expiry.ts, called in-process.
+    path: '/api/cron/dispatcher#billing-package-expiry',
+    schedule: DISPATCHER_SCHEDULE,
+    name: 'Package Expiry',
+    trigger: 'via-dispatcher',
+  },
+  {
     // No route of its own: lib/cron/audit-partitions.ts, called in-process.
     path: '/api/cron/dispatcher#ensure-audit-partitions',
     schedule: DISPATCHER_SCHEDULE,

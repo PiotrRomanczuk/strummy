@@ -288,15 +288,13 @@ describe('TeacherDashboard', () => {
   });
 
   describe('students who have not claimed their account', () => {
-    it('are on their own card, once, also right after the first lesson', async () => {
+    it('are on their own card, once, also right after a payment', async () => {
       featuresMock.SHOW_PRACTICE_FEATURES = true;
-      const { studentId, name } = MIA;
-      const met = { studentId, name, email: 'mia@example.com', firstLessonAt: '2026-07-18T10:00Z' };
-      await renderDashboard({ unclaimed: [MIA], toInvite: [met] });
+      await renderDashboard({ unclaimed: [MIA], toInvite: [{ studentId: MIA.studentId }] });
 
       expect(screen.getAllByText('Mia Ruiz')).toHaveLength(1);
       expect(screen.getByTestId('unclaimed-row')).toHaveTextContent(
-        'First lesson done — invite to Strummy'
+        'Paid, not invited yet — invite to Strummy'
       );
       const flags = screen.getAllByTestId('attention-row').map((r) => r.textContent);
       expect(flags).toEqual([

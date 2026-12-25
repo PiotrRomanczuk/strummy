@@ -10,24 +10,24 @@ const student = (studentId: string, over: Partial<UnclaimedStudent> = {}): Uncla
   state: 'not_invited',
   ...over,
 });
-const reasons = (students: UnclaimedStudent[], met: string[] = []) =>
+const reasons = (students: UnclaimedStudent[], paid: string[] = []) =>
   unclaimedRows(
     students,
-    met.map((studentId) => ({ studentId }))
+    paid.map((studentId) => ({ studentId }))
   ).map((row) => [row.studentId, row.reason]);
 
 describe('unclaimedRows', () => {
-  it('puts a student after their first lesson first, then by what the teacher can do', () => {
+  it('puts a student who paid first, then by what the teacher can do', () => {
     const students = [
       student('no-address', { inviteAddress: null }),
       student('waiting', { state: 'sent', isResend: true }),
       student('signed-up', { isResend: true }),
       student('new'),
       student('expired', { state: 'expired', isResend: true }),
-      student('met'),
+      student('payer'),
     ];
-    expect(reasons(students, ['met'])).toEqual([
-      ['met', 'afterFirstLesson'],
+    expect(reasons(students, ['payer'])).toEqual([
+      ['payer', 'paid'],
       ['expired', 'expired'],
       ['new', 'notInvited'],
       ['signed-up', 'neverSignedIn'],
@@ -36,7 +36,7 @@ describe('unclaimedRows', () => {
     ]);
   });
 
-  it('says what is missing now: an invitation already sent, or no address, wins over the first lesson', () => {
+  it('says what is missing now: an invitation already sent, or no address, wins over the payment', () => {
     const students = [
       student('invited', { state: 'sent', isResend: true }),
       student('late', { state: 'expired', isResend: true }),
@@ -55,7 +55,7 @@ describe('unclaimedRows', () => {
     expect(names).toEqual([null, 'Ćwiek', 'Lena', 'Łucja', 'Ola', 'Zofia']);
   });
 
-  it('shows nobody who is not in the list, whatever the first lessons say', () => {
+  it('shows nobody who is not in the list, whatever the payments say', () => {
     expect(reasons([], ['claimed-since'])).toEqual([]);
   });
 });

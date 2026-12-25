@@ -1,5 +1,6 @@
 import { createLogger } from '@/lib/logger';
 
+import { inviteAfterFirstLesson } from './first-lesson-invite';
 import type { InvoiceDeps } from './invoicing';
 
 const log = createLogger('invoice-settle');
@@ -23,6 +24,8 @@ export type SettleResult = { purchaseId: string; studentId: string } | { error: 
  * "Wpłata", the webhook or the daily sync in any order, leaves exactly one
  * `+N`. A withdrawn sale can be settled only by inFakt: the money arrived, so
  * the sale is paid again and its lessons count.
+ *
+ * A paid first lesson also invites the student (`inviteAfterFirstLesson`).
  */
 export async function settlePurchase(
   admin: InvoiceDeps['admin'],
@@ -48,5 +51,6 @@ export async function settlePurchase(
       purchaseId: input.purchaseId,
     });
   }
+  await inviteAfterFirstLesson(admin, input.purchaseId);
   return { purchaseId: input.purchaseId, studentId: data.settled_student_id };
 }

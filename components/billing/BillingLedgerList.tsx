@@ -15,10 +15,16 @@ export const BillingLedgerList = ({ ledger, emptyNote }: Props) => {
 
   const describe = (entry: LedgerEntry): string => {
     if (entry.reason === 'lesson' && entry.lessonAt) {
-      return t('ledgerLesson', { date: date(entry.lessonAt) });
+      return t(entry.isAbsence ? 'ledgerAbsence' : 'ledgerLesson', { date: date(entry.lessonAt) });
     }
     if (entry.reason === 'purchase' && entry.purchaseDescription) {
       return t('ledgerPurchase', { name: entry.purchaseDescription });
+    }
+    if (entry.reason === 'refund' && entry.purchaseDescription) {
+      return t('ledgerRefund', { name: entry.purchaseDescription });
+    }
+    if (entry.reason === 'expiry' && entry.purchaseDescription) {
+      return t('ledgerExpiry', { name: entry.purchaseDescription });
     }
     return entry.note ?? t(`ledgerReason.${entry.reason}`);
   };

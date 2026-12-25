@@ -110,6 +110,20 @@ export function getNotificationSubject(
     // In-app only: these subjects are never mailed, the map just has to be complete.
     theory_question_asked: () => 'New Question',
     theory_question_answered: () => 'Question Answered',
+    payment_requested: (data) =>
+      locale === 'pl' ? `Do zapłaty: ${data.itemName}` : `Payment due: ${data.itemName}`,
+    payment_reminder: (data) =>
+      locale === 'pl' ? `Minął termin płatności: ${data.itemName}` : `Overdue: ${data.itemName}`,
+    payment_received: (data) =>
+      locale === 'pl'
+        ? `Wpłata: ${data.studentName}, ${data.amount}`
+        : `Payment received: ${data.studentName}, ${data.amount}`,
+    credits_low: () =>
+      locale === 'pl' ? 'Kończą się opłacone lekcje' : 'Your paid lessons are running out',
+    package_expiring: (data) =>
+      locale === 'pl'
+        ? `Karnet ważny do ${data.lastDay}: ${data.itemName}`
+        : `Valid until ${data.lastDay}: ${data.itemName}`,
     teacher_daily_summary: (data) => `Daily Summary - ${data.date}`,
     weekly_progress_digest: () => 'Your Weekly Progress Report',
     calendar_conflict_alert: () => 'Calendar Conflict Detected',

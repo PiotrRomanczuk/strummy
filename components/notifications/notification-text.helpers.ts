@@ -125,6 +125,50 @@ const BODY_RULES: Partial<Record<NotificationType, BodyRule | BodyRule[]>> = {
     pattern: /^Your question about "(.*)" has an answer$/,
     values: ['chapter'],
   },
+  payment_requested: {
+    title: 'Payment Due',
+    pattern: /^"(.*)" for (.+) is due (.+)$/,
+    values: ['item', 'amount', 'date'],
+    placeholder: { value: 'soon', at: 2 },
+  },
+  payment_reminder: {
+    title: 'Payment Overdue',
+    pattern: /^"(.*)" for (.+) was due (.+)$/,
+    values: ['item', 'amount', 'date'],
+    placeholder: { value: 'recently', at: 2 },
+  },
+  payment_received: {
+    title: 'Payment Received',
+    pattern: /^(.*) paid (.+) for "(.*)"$/,
+    values: ['student', 'amount', 'item'],
+  },
+  credits_low: [
+    {
+      title: 'Lessons Running Out',
+      pattern: /^Paid lessons left: (-?\d+)$/,
+      values: ['count'],
+    },
+    {
+      // The parent's copy (lib/services/notification-guardian.ts).
+      key: 'credits_low_child', // gitleaks:allow
+      title: 'Lessons Running Out',
+      pattern: /^(.+): paid lessons left: (-?\d+)$/,
+      values: ['child', 'count'],
+    },
+  ],
+  package_expiring: [
+    {
+      title: 'Package Expiring',
+      pattern: /^"(.*)" is valid until (.+)\. Lessons left: (\d+)$/,
+      values: ['item', 'date', 'count'],
+    },
+    {
+      key: 'package_expiring_child', // gitleaks:allow
+      title: 'Package Expiring',
+      pattern: /^(.+): "(.*)" is valid until (.+)\. Lessons left: (\d+)$/,
+      values: ['child', 'item', 'date', 'count'],
+    },
+  ],
   trial_ending_reminder: {
     title: 'Trial Ending Soon',
     pattern: /^Your trial period ends (.*)$/,
@@ -175,6 +219,8 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'View Student': 'viewStudent',
   Answer: 'answerQuestion',
   'Read Answer': 'readAnswer',
+  'View Payment': 'viewPayment',
+  'View Payments': 'viewPayments',
 };
 
 export type NotificationTextSource = {

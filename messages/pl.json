@@ -1563,7 +1563,7 @@
     "fieldsContactNumeral": "II · KONTAKT",
     "fieldsContactTitle": "Kontakt",
     "fieldsContactStudentEmailLabel": "E-mail ucznia",
-    "fieldsContactStudentEmailHint": "Zaproszenie wyślemy na ten adres od razu",
+    "fieldsContactStudentEmailHint": "Zaproszenie wyślemy po wpłacie za pierwszą lekcję. Możesz też wysłać je z profilu ucznia.",
     "fieldsContactStudentPhoneLabel": "Telefon ucznia",
     "fieldsContactParentNameLabel": "Imię i nazwisko opiekuna",
     "fieldsContactParentNameHint": "Dla uczniów poniżej 18 roku życia",
@@ -1685,12 +1685,6 @@
     "parentRowHint": "Nikt nie jest przypięty",
     "parentAdd": "Dodaj →",
     "parentErrorGeneric": "Nie udało się zapisać. Spróbuj ponownie.",
-    "createInviteFailedTitle": "Uczeń zapisany, ale zaproszenie nie zostało wysłane.",
-    "createInviteFailedBody": "Nie udało się teraz wysłać e-maila. Spróbuj ponownie albo wyślij zaproszenie później z profilu ucznia.",
-    "createInviteRetry": "Wyślij ponownie",
-    "createInviteRetrying": "Wysyłanie…",
-    "createInviteOpenProfile": "Otwórz profil ucznia →",
-    "createInviteRetryFailed": "Nadal nie wysłano. Spróbuj ponownie za chwilę.",
     "invitePasswordLinkSentLabel": "Wysłano link do hasła",
     "deletionRequestsLink": "Prośby o usunięcie",
     "listNewShort": "+ Nowy",
@@ -2142,6 +2136,26 @@
         "label": "Odpowiedź na pytanie",
         "description": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii."
       },
+      "payment_requested": {
+        "label": "Płatności do uregulowania",
+        "description": "Po zakupie pakietu: ile zapłacić, do kiedy i jak."
+      },
+      "payment_reminder": {
+        "label": "Przypomnienia o płatności",
+        "description": "Jedno przypomnienie, gdy minie termin płatności."
+      },
+      "payment_received": {
+        "label": "Wpłaty uczniów",
+        "description": "E-mail, gdy uczeń zapłaci przez link z faktury."
+      },
+      "credits_low": {
+        "label": "Kończące się lekcje",
+        "description": "E-mail, gdy z opłaconego pakietu zostaje jedna lekcja albo żadna."
+      },
+      "package_expiring": {
+        "label": "Kończąca się ważność karnetu",
+        "description": "E-mail dwa tygodnie przed końcem ważności karnetu i ponownie trzy dni przed nim, jeśli zostały w nim lekcje."
+      },
       "teacher_daily_summary": {
         "label": "Dzienne podsumowanie",
         "description": "Codzienne podsumowanie lekcji i aktywności uczniów."
@@ -2264,10 +2278,11 @@
     "startDateHint": "Domyślnie od początku bieżącego roku szkolnego.",
     "importDone": "Zaimportowano {imported} lekcji. Pominięto {skipped}, błędów: {errors}.",
     "attendanceTitle": "Odbyte lekcje",
-    "attendanceSubtitle": "Potwierdź minione lekcje. Na karnet liczą się tylko te, które się odbyły.",
+    "attendanceSubtitle": "Potwierdź minione lekcje. Z salda schodzą te, które się odbyły, i te, które każesz policzyć.",
     "attendanceNothingAwaiting": "Wszystkie minione lekcje z tego miesiąca są potwierdzone.",
     "attendanceHeld": "Odbyła się",
     "attendanceNotHeld": "Nie odbyła się",
+    "attendanceNotHeldBillable": "Nie odbyła się, policz",
     "attendanceFailed": "Nie udało się zapisać. Odśwież stronę i spróbuj ponownie.",
     "attendanceStudentColumn": "Uczeń",
     "attendanceHeldColumn": "Odbyte",
@@ -3096,6 +3111,36 @@
         "title": "Jest odpowiedź",
         "body": "Twoje pytanie do rozdziału „{chapter}” ma odpowiedź"
       },
+      "payment_requested": {
+        "title": "Do zapłaty",
+        "body": "„{item}”: {amount}, termin {date}",
+        "bodyNoValue": "„{item}”: {amount}"
+      },
+      "payment_reminder": {
+        "title": "Minął termin płatności",
+        "body": "„{item}”: {amount}, termin minął {date}",
+        "bodyNoValue": "„{item}”: {amount}"
+      },
+      "payment_received": {
+        "title": "Wpłata",
+        "body": "{student}: {amount} za „{item}”"
+      },
+      "credits_low": {
+        "title": "Kończą się opłacone lekcje",
+        "body": "Pozostałe opłacone lekcje: {count}"
+      },
+      "credits_low_child": {
+        "title": "Kończą się opłacone lekcje",
+        "body": "{child}: pozostałe opłacone lekcje: {count}"
+      },
+      "package_expiring": {
+        "title": "Karnet niedługo straci ważność",
+        "body": "„{item}” jest ważny do {date}. Pozostałe lekcje: {count}"
+      },
+      "package_expiring_child": {
+        "title": "Karnet niedługo straci ważność",
+        "body": "{child}: „{item}” jest ważny do {date}. Pozostałe lekcje: {count}"
+      },
       "trial_ending_reminder": {
         "title": "Okres próbny wkrótce się kończy",
         "body": "Twój okres próbny kończy się {when}"
@@ -3136,7 +3181,9 @@
         "viewLogs": "Zobacz logi",
         "viewStudent": "Zobacz ucznia",
         "answerQuestion": "Odpowiedz",
-        "readAnswer": "Przeczytaj odpowiedź"
+        "readAnswer": "Przeczytaj odpowiedź",
+        "viewPayment": "Zobacz płatność",
+        "viewPayments": "Zobacz płatności"
       }
     },
     "activityTitle": "Aktywność",
@@ -3304,6 +3351,16 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "W aplikacji, gdy uczeń zada pytanie pod rozdziałem teorii",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Odpowiedź na pytanie",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "W aplikacji, gdy nauczyciel odpowie na Twoje pytanie pod rozdziałem teorii",
+    "notifPrefsTypePaymentRequestedLabel": "Płatności do uregulowania",
+    "notifPrefsTypePaymentRequestedDescription": "Po zakupie pakietu: ile zapłacić, do kiedy i jak.",
+    "notifPrefsTypePaymentReminderLabel": "Przypomnienia o płatności",
+    "notifPrefsTypePaymentReminderDescription": "Jedno przypomnienie, gdy minie termin płatności.",
+    "notifPrefsTypePaymentReceivedLabel": "Wpłaty uczniów",
+    "notifPrefsTypePaymentReceivedDescription": "E-mail, gdy uczeń zapłaci przez link z faktury.",
+    "notifPrefsTypeCreditsLowLabel": "Kończące się lekcje",
+    "notifPrefsTypeCreditsLowDescription": "E-mail, gdy z opłaconego pakietu zostaje jedna lekcja albo żadna.",
+    "notifPrefsTypePackageExpiringLabel": "Kończąca się ważność karnetu",
+    "notifPrefsTypePackageExpiringDescription": "E-mail dwa tygodnie przed końcem ważności karnetu i ponownie trzy dni przed nim, jeśli zostały w nim lekcje.",
     "notifPrefsTypeTrialEndingReminderLabel": "Koniec okresu próbnego",
     "notifPrefsTypeTrialEndingReminderDescription": "Przypomnienie o zbliżającym się końcu okresu próbnego",
     "notifPrefsTypeTeacherDailySummaryLabel": "Podsumowanie dnia",
@@ -4058,7 +4115,7 @@
       "hint": "Bez konta nie mogą zapisywać ćwiczeń.",
       "more": "{count, plural, one {i jeszcze # uczeń} other {i jeszcze # uczniów}} →",
       "reason": {
-        "afterFirstLesson": "Po pierwszej lekcji — zaproś do Strummy",
+        "paid": "Zapłacone, bez zaproszenia — zaproś do Strummy",
         "expired": "Zaproszenie wygasło",
         "notInvited": "Bez zaproszenia",
         "neverSignedIn": "Bez pierwszego logowania",
@@ -4916,6 +4973,7 @@
     "editTitle": "Edytuj karnet",
     "packageLessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
     "packageInactive": "Wyłączony",
+    "validForDays": "{count, plural, one {ważny # dzień od wpłaty} other {ważny # dni od wpłaty}}",
     "edit": "Edytuj",
     "switchOff": "Wyłącz",
     "switchOn": "Włącz",
@@ -4924,6 +4982,8 @@
     "namePlaceholder": "Karnet 4 lekcje",
     "lessonCountLabel": "Liczba lekcji",
     "priceLabel": "Cena (zł)",
+    "validDaysLabel": "Ważność (dni)",
+    "validDaysHint": "Ważność liczy się od dnia wpłaty. Potem niewykorzystane lekcje znikają z salda. Puste pole: bez limitu.",
     "save": "Zapisz",
     "add": "Dodaj karnet",
     "cancel": "Anuluj",
@@ -4932,7 +4992,9 @@
     "termsEyebrow": "Zasady",
     "termsTitle": "Rozliczanie lekcji",
     "startLabel": "Licz lekcje od dnia",
-    "startHint": "Każda odbyta lekcja od tego dnia zdejmuje jedną lekcję z karnetu ucznia. Wcześniejsze lekcje niczego nie zmieniają. Puste pole oznacza, że lekcje nie są rozliczane.",
+    "startHint": "Każda odbyta lekcja od tego dnia zdejmuje jedną lekcję z karnetu ucznia. Wcześniejsze lekcje niczego nie zmieniają. Puste pole: liczenie zacznie się w dniu sprzedaży pierwszego karnetu.",
+    "firstLessonPriceLabel": "Cena pierwszej lekcji (zł)",
+    "firstLessonPriceHint": "Pierwszą lekcję sprzedajesz osobno, więc karnet liczy się od drugiej. Puste pole: nie sprzedajesz jej osobno.",
     "termLabel": "Termin płatności (dni)",
     "saved": "Zapisano",
     "balanceEyebrow": "Saldo",
@@ -4940,7 +5002,7 @@
     "balanceCredit": "{count, plural, one {Została # lekcja} few {Zostały # lekcje} many {Zostało # lekcji} other {Zostało # lekcji}}",
     "balanceZero": "Brak opłaconych lekcji",
     "balanceDue": "{count, plural, one {# lekcja do zapłaty} few {# lekcje do zapłaty} many {# lekcji do zapłaty} other {# lekcji do zapłaty}}",
-    "balanceNotCounting": "Odbyte lekcje nie są jeszcze rozliczane — ustaw dzień startu w Ustawienia → Płatności.",
+    "balanceNotCounting": "Odbyte lekcje nie są jeszcze rozliczane. Zaczną się liczyć w dniu sprzedaży pierwszego karnetu, a inny dzień ustawisz w Ustawienia → Płatności.",
     "loadFailed": "Nie udało się wczytać rozliczeń tego ucznia. Odśwież stronę i spróbuj ponownie.",
     "sellEyebrow": "Sprzedaż",
     "sellTitle": "Wystaw karnet",
@@ -4948,6 +5010,9 @@
     "sellNoPackagesLink": "Dodaj karnet w ustawieniach",
     "sellPackageLabel": "Karnet",
     "sellAction": "Wystaw karnet",
+    "sellFirstLesson": "Pierwsza lekcja (osobno)",
+    "sellFirstLessonAction": "Wystaw pierwszą lekcję",
+    "sellFirstLessonHint": "Pierwsza lekcja jest płatna osobno i nie zmniejsza karnetu.",
     "sellRateHint": "Jeśli uczeń ma własną stawkę za lekcję, cena to stawka × liczba lekcji. Lekcje dolicza się dopiero po wpłacie.",
     "purchasesEyebrow": "Karnety",
     "purchasesTitle": "Sprzedane karnety",
@@ -4955,11 +5020,14 @@
     "purchaseStatus": {
       "pending": "Do zapłaty",
       "paid": "Opłacony",
-      "cancelled": "Anulowany"
+      "cancelled": "Anulowany",
+      "refunded": "Zwrócony"
     },
     "soldOn": "wystawiony {date}",
     "dueOn": "termin {date}",
     "paidOn": "opłacony {date}",
+    "validUntil": "ważny do {date}",
+    "expiredAfter": "ważny był do {date}",
     "paymentMethodLabel": "Forma wpłaty",
     "paymentMethod": {
       "transfer": "Przelew",
@@ -4968,16 +5036,35 @@
     },
     "markPaid": "Wpłata",
     "cancelPurchase": "Anuluj",
+    "refundedAmount": "zwrócono {amount}",
+    "undoPayment": "Cofnij wpłatę",
+    "undoPaymentTitle": "Cofnąć wpłatę?",
+    "undoPaymentBody": "Karnet wróci do „Do zapłaty”, a doliczone lekcje znikną z salda. Użyj, gdy wpłata została zapisana przez pomyłkę.",
+    "refund": "Zwrot",
+    "refundTitle": "Zapisać zwrot?",
+    "refundBody": "{count, plural, one {Z salda zejdzie # niewykorzystana lekcja.} few {Z salda zejdą # niewykorzystane lekcje.} many {Z salda zejdzie # niewykorzystanych lekcji.} other {Z salda zejdzie # lekcji.}} Do oddania: {amount}. Pieniądze oddajesz uczniowi sam, Strummy tylko to zapisuje.",
+    "refundInvoiceNote": "Fakturę skoryguj w inFakt.",
+    "changeValidity": "Zmień ważność",
+    "validityLabel": "Ostatni dzień karnetu",
+    "validityHint": "Do tego dnia włącznie można wykorzystać lekcje. Puste pole: bez limitu. Lekcje, które już wygasły, wrócą po przesunięciu daty.",
+    "correctBalance": "Popraw saldo",
+    "correctionDelta": "Lekcje (+/−)",
+    "correctionNote": "Powód",
+    "correctionHint": "Liczba ze znakiem minus odejmuje lekcje. Powód zobaczy też uczeń w historii salda.",
     "ledgerEyebrow": "Historia",
     "ledgerTitle": "Zmiany salda",
     "ledgerEmpty": "Saldo jeszcze się nie zmieniło.",
     "ledgerLesson": "Lekcja {date}",
-    "ledgerPurchase": "Karnet „{name}”",
+    "ledgerAbsence": "Nieobecność {date}, policzona",
+    "ledgerPurchase": "Opłacone: {name}",
+    "ledgerRefund": "Zwrot: {name}",
+    "ledgerExpiry": "Wygasło: {name}",
     "ledgerReason": {
-      "purchase": "Karnet",
+      "purchase": "Wpłata",
       "lesson": "Lekcja",
       "manual": "Korekta",
-      "refund": "Zwrot"
+      "refund": "Zwrot",
+      "expiry": "Wygaśnięcie"
     },
     "homeEyebrow": "Rozliczenia",
     "homeTitle": "Karnet",
@@ -4994,6 +5081,10 @@
     "familyOpenTitle": "Karnety do zapłaty",
     "familyPay": "Zapłać",
     "familyPayOffline": "Zapłać nauczycielowi przelewem albo gotówką. Dane do przelewu podaje nauczyciel.",
+    "transferLabel": "Dane do przelewu",
+    "transferHint": "Uczeń albo rodzic widzi je przy nieopłaconym karnecie i w mailu. Wpisz numer konta, odbiorcę i co podać w tytule.",
+    "familyPayTransfer": "Zapłać przelewem, dane są pod listą.",
+    "familyTransferTitle": "Dane do przelewu",
     "familyPriceListEyebrow": "Cennik",
     "familyPriceListTitle": "Karnety",
     "familyPriceListHint": "Ceny dla Ciebie. Karnet wystawia nauczyciel — pojawi się wtedy w „Do zapłaty”.",
@@ -5026,6 +5117,7 @@
       "unknown": "{message}"
     },
     "buyerTitle": "Dane do faktury",
+    "buyerParent": "Płatnikiem jest rodzic: faktury za lekcje tego ucznia są na jego dane.",
     "buyerHint": "Faktury za karnety wystawia inFakt na tę osobę. Imię, nazwisko i miejscowość trafiają tylko do inFakt, Strummy ich nie przechowuje.",
     "buyerSaved": "Dane do faktury są zapisane w inFakt. Zmienisz je w aplikacji inFakt.",
     "buyerFirstName": "Imię",
@@ -5033,6 +5125,7 @@
     "buyerCity": "Miejscowość",
     "buyerSave": "Zapisz w inFakt",
     "buyerSaveFailed": "Nie udało się zapisać danych w inFakt. Sprawdź je i spróbuj ponownie.",
+    "familyTeacher": "Nauczyciel",
     "familyBalanceEyebrow": "Saldo · lekcje w karnecie",
     "familyEmptyTitle": "Nauczyciel nie prowadzi rozliczeń",
     "familyPayNewTab": "otwiera się w nowej karcie",
@@ -5040,7 +5133,8 @@
     "familyColAmount": "Kwota",
     "familyColDue": "Termin",
     "priceListEmpty": "Nie masz jeszcze żadnego karnetu. Dodaj pierwszy poniżej.",
-    "familyColInvoice": "Faktura"
+    "familyColInvoice": "Faktura",
+    "familyValidUntil": "Najbliższy karnet jest ważny do {date}."
   },
   "Lab": {
     "title": "Lab",

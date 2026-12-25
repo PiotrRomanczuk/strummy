@@ -158,7 +158,15 @@
     "auth_rate_limits": { "truncate": true },
     "billing_customers": { "truncate": true },
     "billing_settings": {
-      "keep": ["billing_start_on", "created_at", "payment_term_days", "teacher_id", "updated_at"]
+      "keep": [
+        "billing_start_on",
+        "created_at",
+        "first_lesson_price_cents",
+        "payment_term_days",
+        "teacher_id",
+        "updated_at"
+      ],
+      "text": ["transfer_instructions"]
     },
     "chord_quiz_attempts": {
       "keep": [
@@ -312,7 +320,8 @@
         "name",
         "price_cents",
         "teacher_id",
-        "updated_at"
+        "updated_at",
+        "valid_days"
       ]
     },
     "lesson_songs": {
@@ -344,6 +353,7 @@
     },
     "lessons": {
       "keep": [
+        "absence_billable",
         "calcom_booking_id",
         "created_at",
         "deleted_at",
@@ -382,17 +392,22 @@
         "created_by",
         "currency",
         "due_on",
+        "expires_on",
         "id",
         "invoice_status",
+        "kind",
         "lesson_count",
         "package_id",
         "paid_at",
         "payer_id",
         "payment_method",
+        "refunded_at",
+        "refunded_cents",
         "status",
         "student_id",
         "teacher_id",
-        "updated_at"
+        "updated_at",
+        "valid_days"
       ],
       "null": ["infakt_invoice_id", "invoice_number", "payment_url"],
       "text": ["description", "invoice_error"]

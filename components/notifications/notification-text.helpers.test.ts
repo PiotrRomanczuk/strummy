@@ -3,6 +3,7 @@ import { createTranslator } from 'next-intl';
 import enMessages from '@/messages/en.json';
 import plMessages from '@/messages/pl.json';
 import { formatLongDate, formatTime } from '@/lib/email/recipient-dates';
+import { guardianInAppContent } from '@/lib/services/notification-guardian';
 import { generateInAppContent } from '@/lib/services/notification-in-app-content';
 import type { NotificationType } from '@/types/notifications';
 import {
@@ -47,6 +48,12 @@ const SAMPLES: Array<[NotificationType, Record<string, unknown>]> = [
   ['trial_ending_reminder', { daysRemaining: 'in 3 days' }],
   ['theory_question_asked', { studentName: 'Emma Wright', lessonTitle: 'Open chords' }],
   ['theory_question_answered', { lessonTitle: 'Open chords' }],
+  ['payment_requested', { itemName: 'Pakiet 4', amount: 'PLN 480.00', dueDate: '08/01/2027' }],
+  ['payment_requested', { itemName: 'Pakiet 4', amount: 'PLN 480.00' }],
+  ['payment_reminder', { itemName: 'Pakiet 4', amount: 'PLN 480.00', dueDate: '08/01/2027' }],
+  ['payment_received', { itemName: 'Pakiet 4', amount: 'PLN 480.00', studentName: 'Emma Wright' }],
+  ['credits_low', { lessonsLeft: 1 }],
+  ['package_expiring', { itemName: 'Pakiet 4', lastDay: '8.01.2027', lessonsLeft: 3 }],
   ['teacher_daily_summary', { completedLessons: 4 }],
   ['weekly_progress_digest', { lessonsCompleted: 5, songsMastered: 2 }],
   ['calendar_conflict_alert', { conflictDate: 'Dec 2' }],
@@ -75,6 +82,32 @@ describe('localizeNotification', () => {
       expect(text.body).not.toBe(row.body);
       expect(text.actionLabel).not.toBe(row.action_label);
     });
+  });
+
+  it('reads the copy for a parent back, in both languages', () => {
+    const { title, body } = guardianInAppContent('credits_low', {
+      guardianFor: 'Ola',
+      lessonsLeft: 0,
+    });
+    const row = { notification_type: 'credits_low', title, body, action_label: null };
+    expect(localizeNotification(row, tEn).body).toBe('Ola: paid lessons left: 0');
+    expect(localizeNotification(row, tPl).body).toBe('Ola: pozostałe opłacone lekcje: 0');
+  });
+
+  it('reads back the copy for a parent whose child has an expiring package', () => {
+    const { title, body, actionUrl } = guardianInAppContent('package_expiring', {
+      guardianFor: 'Ola',
+      studentId: 'child-1',
+      itemName: 'Pakiet 4',
+      lastDay: '8.01.2027',
+      lessonsLeft: 3,
+    });
+    const row = { notification_type: 'package_expiring', title, body, action_label: null };
+    expect(localizeNotification(row, tPl)).toMatchObject({
+      title: 'Karnet niedługo straci ważność',
+      body: 'Ola: „Pakiet 4” jest ważny do 8.01.2027. Pozostałe lekcje: 3',
+    });
+    expect(actionUrl).toBe('/dashboard/billing?child=child-1');
   });
 
   it('writes the completed-assignment notification in Polish', () => {

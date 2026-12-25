@@ -61,11 +61,13 @@ const config: Config = {
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
     'app/actions/assignment-status.ts',
+    'app/actions/billing-corrections.ts',
     'app/actions/billing-invoices.ts',
     'app/actions/assignment-templates.ts',
     'app/actions/fretboard-presets.ts',
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
+    'app/actions/billing-validity.ts',
     'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
@@ -90,18 +92,33 @@ const config: Config = {
     'app/actions/tasks.ts',
     'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
+    'lib/services/billing/billing-start.ts',
+    'lib/services/billing/first-lesson-held.ts',
+    'lib/services/billing/first-lesson-offer.ts',
     'lib/services/billing/infakt-webhook-event.ts',
     'lib/services/billing/invoice-issue.ts',
+    'lib/services/billing/invoice-payer.ts',
     'lib/services/billing/invoice-payment.ts',
     'lib/services/billing/invoice-reconcile.ts',
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/services/billing/next-expiry.ts',
+    'lib/services/billing/package-expiry.ts',
+    'lib/services/billing/package-lessons-left.ts',
+    'lib/services/billing/package-sale.ts',
+    'lib/services/billing/store-sale.ts',
     'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
     'lib/services/song-request-review.ts',
     'lib/services/lesson-transcript-draft-access.ts',
+    'lib/notifications/billing-notices.ts',
+    'lib/services/billing/first-lesson-invite.ts',
+    'lib/services/teacher-invite-queries.ts',
+    'lib/notifications/payment-notices.ts',
+    'lib/notifications/lessons-low-notices.ts',
+    'lib/notifications/package-expiring-notices.ts',
   ],
   coverageReporters: ['text'],
   coverageThreshold: {
@@ -261,6 +278,37 @@ const config: Config = {
       lines: 80,
       statements: 80,
     },
+    './app/actions/billing-corrections.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 94,
+      statements: 94,
+    },
+    // The uncovered rest of these two is the log line of a failed call.
+    './app/actions/billing-validity.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 88,
+      statements: 88,
+    },
+    './lib/services/billing/next-expiry.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 85,
+      statements: 85,
+    },
+    './lib/services/billing/package-lessons-left.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/billing/package-expiry.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 80,
+      statements: 80,
+    },
     './app/actions/billing-purchases.ts': {
       branches: 80,
       functions: 100,
@@ -305,6 +353,75 @@ const config: Config = {
       lines: 94,
       statements: 94,
     },
+    // The uncovered rest is the log line of a failed write.
+    './lib/services/billing/billing-start.ts': {
+      branches: 50,
+      functions: 50,
+      lines: 90,
+      statements: 90,
+    },
+    // What billing tells people. The uncovered branches are failed reads, which throw.
+    './lib/notifications/billing-notices.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/payment-notices.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/lessons-low-notices.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    './lib/notifications/package-expiring-notices.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
+    // The uncovered rest is the log line for a failed read.
+    './lib/services/billing/first-lesson-invite.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/teacher-invite-queries.ts': {
+      branches: 33,
+      functions: 100,
+      lines: 83,
+      statements: 83,
+    },
+    './lib/services/billing/first-lesson-held.ts': {
+      branches: 40,
+      functions: 66,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/billing/first-lesson-offer.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
+    './lib/services/billing/store-sale.ts': {
+      branches: 85,
+      functions: 100,
+      lines: 95,
+      statements: 95,
+    },
+    './lib/services/billing/package-sale.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
     './lib/services/billing/family-billing-queries.ts': {
       branches: 69,
       functions: 100,
@@ -323,6 +440,13 @@ const config: Config = {
       functions: 100,
       lines: 96,
       statements: 96,
+    },
+    // The uncovered rest is a database that does not answer.
+    './lib/services/billing/invoice-payer.ts': {
+      branches: 60,
+      functions: 100,
+      lines: 85,
+      statements: 85,
     },
     './lib/services/billing/invoice-issue.ts': {
       branches: 85,
@@ -373,7 +497,12 @@ const config: Config = {
   // so `npm run test:rls` found 0 tests from inside any worktree (2026-10-20).
   testPathIgnorePatterns: ['/node_modules/', '/.next/', worktreeIgnorePattern],
 
+  // One suite at a time: some of them change state the whole database shares.
+  // The one worker is replaced when it has grown: with coverage on, a process
+  // that runs every suite gets slower and slower (on CI 3.6 s a suite at the
+  // start, 8.4 s at the end, and the job hit its time limit, #4184).
   maxWorkers: 1,
+  workerIdleMemoryLimit: '500MB',
   clearMocks: true,
 
   transform: {

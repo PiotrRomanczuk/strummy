@@ -14,12 +14,15 @@ jest.mock('@/lib/notifications/notification-logger', () => ({
   logError: jest.fn(),
   logInfo: jest.fn(),
 }));
+jest.mock('@/lib/notifications/billing-notices', () => ({ queueBillingNotices: jest.fn() }));
 jest.mock('@/lib/services/notification-queue-processor', () => ({
   processQueuedNotifications: jest.fn(),
   retryFailedNotifications: jest.fn(),
 }));
 
 import { DRAIN_LEASE_NAME, DRAIN_LEASE_TTL_SECONDS, drainNotificationQueue } from './queue-drain';
+import { queueBillingNotices } from '@/lib/notifications/billing-notices';
+import { logError } from '@/lib/notifications/notification-logger';
 import {
   processQueuedNotifications,
   retryFailedNotifications,
@@ -80,6 +83,15 @@ describe('drainNotificationQueue', () => {
       p_ttl_seconds: DRAIN_LEASE_TTL_SECONDS,
     });
     expect(leases.size).toBe(0);
+  });
+
+  it('queues billing notices first, and sends the rest when that fails', async () => {
+    useFakeLease();
+    (queueBillingNotices as jest.Mock).mockRejectedValueOnce(new Error('sales unreadable'));
+    const result = await drainNotificationQueue(50, client);
+    expect(queueBillingNotices).toHaveBeenCalledWith(client);
+    expect(logError).toHaveBeenCalledWith('Failed to queue billing notices', expect.any(Error));
+    expect(result.queue).toEqual({ processed: 3, failed: 0 });
   });
 
   it('lets only one of two simultaneous drains send', async () => {

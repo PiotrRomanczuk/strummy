@@ -1563,7 +1563,7 @@
     "fieldsContactNumeral": "II · CONTACT",
     "fieldsContactTitle": "Contact",
     "fieldsContactStudentEmailLabel": "Student email",
-    "fieldsContactStudentEmailHint": "We send the invite to this address right away",
+    "fieldsContactStudentEmailHint": "We send the invite once the first lesson is paid. You can also send it from the student’s profile.",
     "fieldsContactStudentPhoneLabel": "Student phone",
     "fieldsContactParentNameLabel": "Parent / guardian name",
     "fieldsContactParentNameHint": "For students under 18",
@@ -1685,12 +1685,6 @@
     "parentRowHint": "Nobody is linked",
     "parentAdd": "Add →",
     "parentErrorGeneric": "Could not save. Try again.",
-    "createInviteFailedTitle": "Student saved, but the invitation was not sent.",
-    "createInviteFailedBody": "The e-mail could not be delivered right now. Try again, or send it later from the student’s profile.",
-    "createInviteRetry": "Retry invitation",
-    "createInviteRetrying": "Sending…",
-    "createInviteOpenProfile": "Open student profile",
-    "createInviteRetryFailed": "Still not sent. Try again in a moment.",
     "invitePasswordLinkSentLabel": "Password link sent",
     "deletionRequestsLink": "Deletion requests",
     "listNewShort": "+ New",
@@ -2142,6 +2136,26 @@
         "label": "Theory answer",
         "description": "In the app, when your teacher answers your question under a theory chapter."
       },
+      "payment_requested": {
+        "label": "Payments due",
+        "description": "After a package is sold: how much to pay, by when and how."
+      },
+      "payment_reminder": {
+        "label": "Payment reminders",
+        "description": "One reminder after the payment date has passed."
+      },
+      "payment_received": {
+        "label": "Student payments",
+        "description": "An email when a student pays through the link on the invoice."
+      },
+      "credits_low": {
+        "label": "Lessons running out",
+        "description": "An email when a paid package has one lesson left or none."
+      },
+      "package_expiring": {
+        "label": "Package expiring",
+        "description": "An email two weeks before a package expires and again three days before, if it still has unused lessons."
+      },
       "teacher_daily_summary": {
         "label": "Daily summary",
         "description": "A daily summary of lessons and student activity."
@@ -2264,10 +2278,11 @@
     "startDateHint": "Starts at the beginning of the current school year by default.",
     "importDone": "Imported {imported} lessons. Skipped {skipped}, errors: {errors}.",
     "attendanceTitle": "Lessons held",
-    "attendanceSubtitle": "Confirm past lessons. Only lessons that took place count towards a package.",
+    "attendanceSubtitle": "Confirm past lessons. The balance goes down for lessons that took place and for those you choose to count.",
     "attendanceNothingAwaiting": "Every past lesson this month is confirmed.",
     "attendanceHeld": "Took place",
     "attendanceNotHeld": "Did not take place",
+    "attendanceNotHeldBillable": "Did not take place, count it",
     "attendanceFailed": "Could not save. Refresh the page and try again.",
     "attendanceStudentColumn": "Student",
     "attendanceHeldColumn": "Held",
@@ -3084,6 +3099,36 @@
         "title": "Question Answered",
         "body": "Your question about \"{chapter}\" has an answer"
       },
+      "payment_requested": {
+        "title": "Payment Due",
+        "body": "\"{item}\" for {amount} is due {date}",
+        "bodyNoValue": "\"{item}\" for {amount} is due soon"
+      },
+      "payment_reminder": {
+        "title": "Payment Overdue",
+        "body": "\"{item}\" for {amount} was due {date}",
+        "bodyNoValue": "\"{item}\" for {amount} was due recently"
+      },
+      "payment_received": {
+        "title": "Payment Received",
+        "body": "{student} paid {amount} for \"{item}\""
+      },
+      "credits_low": {
+        "title": "Lessons Running Out",
+        "body": "Paid lessons left: {count}"
+      },
+      "credits_low_child": {
+        "title": "Lessons Running Out",
+        "body": "{child}: paid lessons left: {count}"
+      },
+      "package_expiring": {
+        "title": "Package Expiring",
+        "body": "\"{item}\" is valid until {date}. Lessons left: {count}"
+      },
+      "package_expiring_child": {
+        "title": "Package Expiring",
+        "body": "{child}: \"{item}\" is valid until {date}. Lessons left: {count}"
+      },
       "trial_ending_reminder": {
         "title": "Trial Ending Soon",
         "body": "Your trial period ends {when}"
@@ -3124,7 +3169,9 @@
         "viewLogs": "View Logs",
         "viewStudent": "View student",
         "answerQuestion": "Answer",
-        "readAnswer": "Read Answer"
+        "readAnswer": "Read Answer",
+        "viewPayment": "View Payment",
+        "viewPayments": "View Payments"
       }
     },
     "activityTitle": "Activity",
@@ -3292,6 +3339,16 @@
     "notifPrefsTypeTheoryQuestionAskedDescription": "In the app, when a student asks a question under a theory chapter",
     "notifPrefsTypeTheoryQuestionAnsweredLabel": "Theory answer",
     "notifPrefsTypeTheoryQuestionAnsweredDescription": "In the app, when your teacher answers your question under a theory chapter",
+    "notifPrefsTypePaymentRequestedLabel": "Payments due",
+    "notifPrefsTypePaymentRequestedDescription": "After a package is sold: how much to pay, by when and how.",
+    "notifPrefsTypePaymentReminderLabel": "Payment reminders",
+    "notifPrefsTypePaymentReminderDescription": "One reminder after the payment date has passed.",
+    "notifPrefsTypePaymentReceivedLabel": "Student payments",
+    "notifPrefsTypePaymentReceivedDescription": "An email when a student pays through the link on the invoice.",
+    "notifPrefsTypeCreditsLowLabel": "Lessons running out",
+    "notifPrefsTypeCreditsLowDescription": "An email when a paid package has one lesson left or none.",
+    "notifPrefsTypePackageExpiringLabel": "Package expiring",
+    "notifPrefsTypePackageExpiringDescription": "An email two weeks before a package expires and again three days before, if it still has unused lessons.",
     "notifPrefsTypeTrialEndingReminderLabel": "Trial Ending",
     "notifPrefsTypeTrialEndingReminderDescription": "Reminder when trial period is ending",
     "notifPrefsTypeTeacherDailySummaryLabel": "Daily Summary",
@@ -4058,7 +4115,7 @@
       "hint": "Without an account they cannot log practice.",
       "more": "{count, plural, one {and # more student} other {and # more students}} →",
       "reason": {
-        "afterFirstLesson": "First lesson done — invite to Strummy",
+        "paid": "Paid, not invited yet — invite to Strummy",
         "expired": "Invitation expired",
         "notInvited": "Not invited yet",
         "neverSignedIn": "Never signed in",
@@ -4916,6 +4973,7 @@
     "editTitle": "Edit package",
     "packageLessons": "{count, plural, one {# lesson} other {# lessons}}",
     "packageInactive": "Off",
+    "validForDays": "{count, plural, one {valid # day from payment} other {valid # days from payment}}",
     "edit": "Edit",
     "switchOff": "Switch off",
     "switchOn": "Switch on",
@@ -4924,6 +4982,8 @@
     "namePlaceholder": "4-lesson package",
     "lessonCountLabel": "Lessons",
     "priceLabel": "Price (zł)",
+    "validDaysLabel": "Valid for (days)",
+    "validDaysHint": "Counted from the day of the payment. After that, unused lessons leave the balance. Empty: no limit.",
     "save": "Save",
     "add": "Add package",
     "cancel": "Cancel",
@@ -4932,7 +4992,9 @@
     "termsEyebrow": "Rules",
     "termsTitle": "Counting lessons",
     "startLabel": "Count lessons from",
-    "startHint": "Every lesson held from this day on takes one lesson off the student's package. Earlier lessons change nothing. Left empty, lessons are not counted.",
+    "startHint": "Every lesson held from this day on takes one lesson off the student's package. Earlier lessons change nothing. Left empty, counting starts on the day the first package is sold.",
+    "firstLessonPriceLabel": "First lesson price (zł)",
+    "firstLessonPriceHint": "You sell the first lesson on its own, so a package counts from the second one. Left empty, it is not sold separately.",
     "termLabel": "Payment term (days)",
     "saved": "Saved",
     "balanceEyebrow": "Balance",
@@ -4940,7 +5002,7 @@
     "balanceCredit": "{count, plural, one {# lesson left} other {# lessons left}}",
     "balanceZero": "No paid lessons",
     "balanceDue": "{count, plural, one {# lesson to pay for} other {# lessons to pay for}}",
-    "balanceNotCounting": "Held lessons are not counted yet — set the start day in Settings → Payments.",
+    "balanceNotCounting": "Held lessons are not counted yet. Counting starts on the day the first package is sold; to pick another day, go to Settings → Payments.",
     "loadFailed": "Could not load billing for this student. Refresh the page to try again.",
     "sellEyebrow": "Sale",
     "sellTitle": "Sell a package",
@@ -4948,6 +5010,9 @@
     "sellNoPackagesLink": "Add a package in settings",
     "sellPackageLabel": "Package",
     "sellAction": "Sell package",
+    "sellFirstLesson": "First lesson (separate)",
+    "sellFirstLessonAction": "Sell first lesson",
+    "sellFirstLessonHint": "The first lesson is paid separately and does not use up the package.",
     "sellRateHint": "If the student has their own lesson rate, the price is rate × lessons. Lessons are added only once it is paid.",
     "purchasesEyebrow": "Packages",
     "purchasesTitle": "Sold packages",
@@ -4955,11 +5020,14 @@
     "purchaseStatus": {
       "pending": "To pay",
       "paid": "Paid",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
     },
     "soldOn": "sold {date}",
     "dueOn": "due {date}",
     "paidOn": "paid {date}",
+    "validUntil": "valid until {date}",
+    "expiredAfter": "was valid until {date}",
     "paymentMethodLabel": "Payment method",
     "paymentMethod": {
       "transfer": "Transfer",
@@ -4968,16 +5036,35 @@
     },
     "markPaid": "Record payment",
     "cancelPurchase": "Cancel",
+    "refundedAmount": "refunded {amount}",
+    "undoPayment": "Undo payment",
+    "undoPaymentTitle": "Undo this payment?",
+    "undoPaymentBody": "The package goes back to unpaid and its lessons leave the balance. Use it when the payment was recorded by mistake.",
+    "refund": "Refund",
+    "refundTitle": "Record a refund?",
+    "refundBody": "{count, plural, one {# unused lesson leaves the balance.} other {# unused lessons leave the balance.}} To give back: {amount}. You return the money yourself, Strummy only records it.",
+    "refundInvoiceNote": "Correct the invoice in inFakt.",
+    "changeValidity": "Change validity",
+    "validityLabel": "Last day of the package",
+    "validityHint": "Lessons can be used up to and including this day. Empty: no limit. Lessons that already expired come back when you move the date.",
+    "correctBalance": "Correct balance",
+    "correctionDelta": "Lessons (+/−)",
+    "correctionNote": "Reason",
+    "correctionHint": "A number with a minus takes lessons away. The student sees the reason in the balance history.",
     "ledgerEyebrow": "History",
     "ledgerTitle": "Balance changes",
     "ledgerEmpty": "The balance has not changed yet.",
     "ledgerLesson": "Lesson {date}",
-    "ledgerPurchase": "Package “{name}”",
+    "ledgerAbsence": "Absence {date}, counted",
+    "ledgerPurchase": "Paid: {name}",
+    "ledgerRefund": "Refund: {name}",
+    "ledgerExpiry": "Expired: {name}",
     "ledgerReason": {
-      "purchase": "Package",
+      "purchase": "Payment",
       "lesson": "Lesson",
       "manual": "Correction",
-      "refund": "Refund"
+      "refund": "Refund",
+      "expiry": "Expired"
     },
     "homeEyebrow": "Billing",
     "homeTitle": "Lesson package",
@@ -4994,6 +5081,10 @@
     "familyOpenTitle": "Packages to pay",
     "familyPay": "Pay",
     "familyPayOffline": "Pay your teacher by bank transfer or in cash. Your teacher gives you the transfer details.",
+    "transferLabel": "Transfer details",
+    "transferHint": "The student or parent sees them next to an unpaid package and in the e-mail. Give the account number, the recipient and what to put in the title.",
+    "familyPayTransfer": "Pay by bank transfer, the details are below the list.",
+    "familyTransferTitle": "Transfer details",
     "familyPriceListEyebrow": "Price list",
     "familyPriceListTitle": "Packages",
     "familyPriceListHint": "Your prices. Your teacher issues a package — it then appears under “To pay”.",
@@ -5026,6 +5117,7 @@
       "unknown": "{message}"
     },
     "buyerTitle": "Invoice details",
+    "buyerParent": "The parent pays: invoices for this student's lessons are made out to them.",
     "buyerHint": "inFakt issues the package invoices to this person. First name, last name and city go to inFakt only; Strummy does not keep them.",
     "buyerSaved": "Invoice details are saved in inFakt. Change them in the inFakt app.",
     "buyerFirstName": "First name",
@@ -5033,6 +5125,7 @@
     "buyerCity": "City",
     "buyerSave": "Save to inFakt",
     "buyerSaveFailed": "Could not save the details in inFakt. Check them and try again.",
+    "familyTeacher": "Teacher",
     "familyBalanceEyebrow": "Balance · lessons on the package",
     "familyEmptyTitle": "Your teacher does not handle billing",
     "familyPayNewTab": "opens in a new tab",
@@ -5040,7 +5133,8 @@
     "familyColAmount": "Amount",
     "familyColDue": "Due",
     "priceListEmpty": "You have no packages yet. Add the first one below.",
-    "familyColInvoice": "Invoice"
+    "familyColInvoice": "Invoice",
+    "familyValidUntil": "The next package to expire is valid until {date}."
   },
   "Lab": {
     "title": "Lab",
