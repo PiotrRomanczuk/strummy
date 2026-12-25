@@ -149,17 +149,6 @@ export const isExpired = (
   today: string
 ): boolean => sale.status === 'paid' && sale.expiresOn !== null && sale.expiresOn < today;
 
-/** The last day of the paid package that expires first, today included; null when none has a limit. */
-export function nextToExpire(
-  purchases: Pick<StudentPurchase, 'status' | 'expiresOn'>[],
-  today: string
-): string | null {
-  const days = purchases
-    .filter((sale) => sale.status === 'paid' && !isExpired(sale, today))
-    .flatMap((sale) => sale.expiresOn ?? []);
-  return days.sort()[0] ?? null;
-}
-
 /** inFakt already holds the payment, so Strummy cannot pretend it never happened. */
 export const canUndoPayment = (sale: StudentPurchase): boolean =>
   sale.status === 'paid' && sale.paymentMethod !== 'infakt' && !sale.invoiceNumber;

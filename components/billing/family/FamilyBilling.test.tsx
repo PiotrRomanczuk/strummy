@@ -39,6 +39,7 @@ const account = (overrides: Partial<TeacherAccount> = {}): TeacherAccount => ({
   hasActivity: true,
   priceList: [],
   transferInstructions: null,
+  nextExpiry: null,
   ...overrides,
 });
 const billing = (overrides: Partial<TeacherAccount> = {}): FamilyBillingData => ({
@@ -100,15 +101,7 @@ describe('FamilyBilling', () => {
   });
 
   it('says until when the lessons left can be used', () => {
-    const paid = (expiresOn: string | null) => pending({ status: 'paid', expiresOn });
-    renderWithIntl(
-      <FamilyBilling
-        billing={billing({
-          balance: 4,
-          purchases: [paid(null), paid('2999-02-01'), paid('2999-01-15')],
-        })}
-      />
-    );
+    renderWithIntl(<FamilyBilling billing={billing({ balance: 4, nextExpiry: '2999-01-15' })} />);
     expect(screen.getByText('The next package to expire is valid until 1/15/2999.')).toBeVisible();
   });
 
