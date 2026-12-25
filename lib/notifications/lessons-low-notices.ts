@@ -51,7 +51,8 @@ async function noticeFor(admin: AdminClient, pair: Pair): Promise<BillingNotice 
     recipientUserId: pair.student_id,
     purchaseId: latest.id,
     ...pair,
-    templateData: { lessonsLeft: balance, studentId: pair.student_id },
+    // A debt reads as none left: "lessons left: -1" says nothing, the billing page has the number.
+    templateData: { lessonsLeft: Math.max(balance, 0), studentId: pair.student_id },
   };
 }
 

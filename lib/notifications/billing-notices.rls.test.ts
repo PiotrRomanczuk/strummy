@@ -231,6 +231,13 @@ describeIfRls('billing notices on the real database', () => {
       expect(await run(id)).toHaveLength(1);
     });
 
+    it('says none are left, not a negative number, when more lessons were held than paid', async () => {
+      const id = await paidPackage(1);
+      await heldLesson();
+      await heldLesson('2035-06-13T17:00:00Z');
+      expect(await run(id)).toMatchObject([{ template_data: { lessonsLeft: 0 } }]);
+    });
+
     it('is quiet with lessons to spare, and when the last lesson was long ago', async () => {
       const spare = await paidPackage(4);
       await heldLesson();
