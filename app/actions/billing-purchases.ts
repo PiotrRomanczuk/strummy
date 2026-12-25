@@ -6,11 +6,16 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
 import { startBillingIfUnset } from '@/lib/services/billing/billing-start';
+import {
+  chargeHeldFirstLesson,
+  releaseHeldFirstLesson,
+} from '@/lib/services/billing/first-lesson-held';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
 import { initialInvoiceStatus, syncPurchaseInvoice } from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
 import { loadSale } from '@/lib/services/billing/package-sale';
 import {
+  FIRST_LESSON,
   PackagePurchaseCreateSchema,
   PackagePurchaseIdSchema,
   PackagePurchasePaidSchema,
@@ -69,6 +74,10 @@ export async function createPackagePurchase(
   }
 
   await startBillingIfUnset(admin, auth.teacherId, new Date());
+  if (sale.kind === FIRST_LESSON) {
+    const pair = { teacherId: auth.teacherId, studentId: sale.student_id };
+    await chargeHeldFirstLesson(admin, { ...pair, purchaseId: data.id });
+  }
   await syncPurchaseInvoice({ admin, invoicing }, data.id);
   revalidateStudent(sale.student_id);
   return { purchaseId: data.id };
@@ -132,6 +141,7 @@ export async function cancelPackagePurchase(input: {
   }
   if (!data) return { error: 'Purchase is not awaiting payment' };
 
+  await releaseHeldFirstLesson(admin, { purchaseId: data.id, teacherId: auth.teacherId });
   await syncPurchaseInvoice({ admin, invoicing: invoicingFromEnv() }, data.id);
   revalidateStudent(data.student_id);
   return { purchaseId: data.id };
