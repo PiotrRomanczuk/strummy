@@ -35,17 +35,17 @@ ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
-| Question              | Decision                                                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                    |
-| Expiry                | None — a package never expires                                                                              |
-| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)   |
-| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                     |
-| Absence, cancellation | Free. Both are `CANCELLED`; there is no `NO_SHOW` status                                                    |
-| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)     |
-| Invoice               | Issued automatically in inFakt for every package                                                            |
-| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                |
-| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8) |
+| Question              | Decision                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                       |
+| Expiry                | None — a package never expires                                                                                 |
+| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)      |
+| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                        |
+| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable` |
+| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)        |
+| Invoice               | Issued automatically in inFakt for every package                                                               |
+| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                   |
+| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)    |
 
 ## Data model
 
@@ -90,6 +90,9 @@ credit themselves.
    leaves `COMPLETED` or is soft-deleted, the entry is removed. With no `billing_start_on` set,
    nothing is charged; the first sale sets it to the day of the sale (2026-12-25): older `COMPLETED` rows came from the historical calendar import and say
    nothing about what was paid.
+   A lesson that did not take place costs nothing, unless the teacher counts the absence
+   (`lessons.absence_billable`): then it takes the same −1. The mark goes when the lesson is no
+   longer cancelled. A lesson that was simply cancelled can still be charged by a manual correction.
 2. **A paid package adds N — once.** Marking a purchase `paid` writes one `purchase` entry of
    `+lesson_count`. The unique index makes a second credit for the same purchase impossible,
    whether the sync runs twice or the teacher clicks twice.
@@ -356,7 +359,7 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
    Calendly; a lesson typed in by hand never reaches the balance (doc 02).
 6. ~~Who pays whom~~ — students pay the teacher; Strummy charging teachers is BIL-8.
    _(2026-11-12)_
-7. ~~No-shows~~ — free, recorded as `CANCELLED`. _(2026-11-12)_
+7. ~~No-shows~~ — recorded as `CANCELLED`, free unless the teacher counts them. _(2026-11-12, changed 2026-12-06)_
 8. ~~`lesson_rate` unit~~ — per lesson. _(2026-11-12)_
 
 ## References

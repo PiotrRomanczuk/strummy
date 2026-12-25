@@ -9,10 +9,11 @@ import type { AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
 type Props = {
   lessonId: string;
-  labels: { held: string; notHeld: string; failed: string };
+  /** `notHeldBillable` is there only when lessons are paid for in Strummy. */
+  labels: { held: string; notHeld: string; notHeldBillable?: string; failed: string };
 };
 
-/** The two answers for one past lesson. Refreshes the page data on success. */
+/** The answers for one past lesson. Refreshes the page data on success. */
 export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -51,6 +52,18 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
       >
         {labels.notHeld}
       </Button>
+      {labels.notHeldBillable && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="flex-1"
+          disabled={isPending}
+          onClick={() => answer('not_held_billable')}
+          data-testid="attendance-not-held-billable"
+        >
+          {labels.notHeldBillable}
+        </Button>
+      )}
       {hasFailed && (
         <p role="alert" className="m-0 w-full text-[13px] text-[var(--danger)]">
           {labels.failed}

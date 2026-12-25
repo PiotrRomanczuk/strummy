@@ -16,7 +16,7 @@ const PURCHASE_COLUMNS =
   'id, kind, description, lesson_count, amount_cents, status, payment_method, payment_url, invoice_status, invoice_number, invoice_error, due_on, paid_at, refunded_cents, created_at';
 
 const LEDGER_COLUMNS =
-  'id, delta, reason, created_at, note, lesson:lessons(scheduled_at), purchase:package_purchases(description)';
+  'id, delta, reason, created_at, note, lesson:lessons(scheduled_at, status), purchase:package_purchases(description)';
 
 export type StudentAccount = {
   /** A query failed: balance and history are not to be trusted. */

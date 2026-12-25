@@ -133,10 +133,21 @@ describe('StudentDetailBilling (design v2 1d)', () => {
             purchaseDescription: 'Karnet 4 lekcje',
             note: null,
           },
+          {
+            id: 'e3',
+            delta: -1,
+            reason: 'lesson',
+            createdAt: '2026-12-03T10:00:00Z',
+            lessonAt: '2026-12-03T09:00:00Z',
+            isAbsence: true,
+            purchaseDescription: null,
+            note: null,
+          },
         ],
       })
     );
-    const [lesson, purchase] = screen.getAllByTestId('ledger-row');
+    const [lesson, purchase, absence] = screen.getAllByTestId('ledger-row');
+    expect(absence).toHaveTextContent('Nieobecność 3.12.2026, policzona');
     expect(lesson).toHaveTextContent('Lekcja');
     expect(lesson).toHaveTextContent('−1');
     expect(purchase).toHaveTextContent('Opłacone: Karnet 4 lekcje');
