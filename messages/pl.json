@@ -1508,6 +1508,7 @@
     "skillStatusMastered": "Opanowane",
     "skillsLessonLabel": "Lekcja {number}",
     "skillsLessonMilestone": "Kamień milowy",
+    "skillsLessonEmpty": "W tej lekcji nie ma jeszcze umiejętności.",
     "skillsLessonUngrouped": "Dodatkowe umiejętności",
     "detailRepertoireEyebrow": "Repertuar",
     "repertoireStudentPicked": "Wybór ucznia",
