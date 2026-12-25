@@ -5041,7 +5041,7 @@
     "ledgerPurchase": "Paid: {name}",
     "ledgerRefund": "Refund: {name}",
     "ledgerReason": {
-      "purchase": "Package",
+      "purchase": "Payment",
       "lesson": "Lesson",
       "manual": "Correction",
       "refund": "Refund"
