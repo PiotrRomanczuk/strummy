@@ -73,9 +73,9 @@ export async function createPackagePurchase(
     })
     .select('id')
     .single();
-  if (error || !data) {
+  if (error) {
     log.error('Failed to create package purchase', { error });
-    return { error: error?.message ?? 'Could not save' };
+    return { error: 'Could not save' };
   }
 
   await syncPurchaseInvoice({ admin, invoicing }, data.id);
@@ -137,7 +137,7 @@ export async function cancelPackagePurchase(input: {
     .maybeSingle();
   if (error) {
     log.error('Failed to cancel package purchase', { error });
-    return { error: error.message };
+    return { error: 'Could not save' };
   }
   if (!data) return { error: 'Purchase is not awaiting payment' };
 
