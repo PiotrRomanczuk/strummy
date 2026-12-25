@@ -94,6 +94,8 @@ begin
   end if;
 
   -- Every sale of this pair, in one order: two refunds at once must not both count the same lessons.
+  -- A lesson confirmed at this very moment does not wait here: the balance may then end one below zero,
+  -- which is what it says, a lesson held after the money went back. "Popraw saldo" settles it.
   perform 1 from public.package_purchases pp
   where pp.teacher_id = v_sale.teacher_id and pp.student_id = v_sale.student_id
   order by pp.id
