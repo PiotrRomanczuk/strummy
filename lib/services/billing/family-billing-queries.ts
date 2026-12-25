@@ -85,7 +85,9 @@ async function getTeacherNames(studentId: string, ids: string[]): Promise<Map<st
   const supabase = await createClient();
   const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids);
   const named = (data ?? []).flatMap((p) => (p.full_name ? [[p.id, p.full_name] as const] : []));
-  return named.length === ids.length ? new Map(named) : getChildTeacherNames(studentId);
+  if (named.length === ids.length) return new Map(named);
+  // The names that could be read stay, whatever the RPC answers for the rest.
+  return new Map([...(await getChildTeacherNames(studentId)), ...named]);
 }
 
 /**
