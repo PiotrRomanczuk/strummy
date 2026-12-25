@@ -101,6 +101,11 @@ credit themselves.
    When the first lesson was held before `billing_start_on`, selling it also takes that −1
    (`first-lesson-held.ts`): a `lesson` entry that names the sale, kept by the rebuild and removed
    when the sale is withdrawn.
+   **After a Cal.com booking** of a new adult student Strummy issues it by itself (2026-12-25,
+   `first-lesson-offer.ts`), when the teacher has set the price and the student has no other lesson
+   with them and bought nothing yet. Such a sale has `created_by` null. Calling the booking off
+   withdraws it while it is unpaid; a sale the teacher issued by hand stays. For a child the
+   teacher issues it by hand (owner decision 2026-12-06: adults first).
 4. **The invoice is issued when the package is created**, with a due date of
    `payment_term_days`, and inFakt emails it to the payer. Strummy stores the invoice number and
    the payment link.
