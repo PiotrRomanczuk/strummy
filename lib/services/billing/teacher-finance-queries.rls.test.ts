@@ -10,6 +10,7 @@ import {
   describeIfRls,
   seedRow,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 
@@ -116,6 +117,31 @@ describeIfRls('teacher finance on the real database', () => {
     const finance = await getTeacherFinance({ profileId: fx.studentB1.id, isAdmin: true });
     expect(finance.due.map((sale) => sale.studentId)).toEqual([fx.studentB1.id]);
     expect(finance.due.map((sale) => sale.description)).not.toContain('RLS finanse po terminie');
+  });
+
+  it("shows an admin a student's debt with one teacher, not the sum with another's credit", async () => {
+    const entry = (teacher_id: string, delta: number) =>
+      seedRow(fx.service, 'lesson_credit_entries', {
+        teacher_id,
+        student_id: fx.studentA1.id,
+        delta,
+        reason: 'manual',
+      });
+    const added = [await entry(fx.teacherA.id, 4), await entry(fx.teacherB.id, -1)];
+    try {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
+      await actAs(fx.teacherA);
+      const all = await getTeacherFinance({ profileId: fx.teacherA.id, isAdmin: true });
+      expect(all.students.find((row) => row.studentId === fx.studentA1.id)).toMatchObject({
+        balance: -1,
+        state: 'negative',
+      });
+      const own = await getTeacherFinance({ profileId: fx.teacherA.id, isAdmin: false });
+      expect(own.students.find((row) => row.studentId === fx.studentA1.id)?.balance).toBe(5);
+    } finally {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
+      await fx.service.from('lesson_credit_entries').delete().in('id', added);
+    }
   });
 
   // One request returns at most 1000 rows; a full studio writes more entries than that in a year.
