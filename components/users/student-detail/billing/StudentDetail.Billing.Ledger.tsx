@@ -22,8 +22,8 @@ export const StudentBillingLedger = ({ ledger, studentId }: Props) => {
     if (entry.reason === 'purchase' && entry.purchaseDescription) {
       return t('ledgerPurchase', { name: entry.purchaseDescription });
     }
-    if (entry.reason === 'refund' && entry.purchaseDescription) return entry.purchaseDescription;
-    return entry.note;
+    // A refund or an expiry: the tag says which, the text says of what.
+    return entry.purchaseDescription ?? entry.note;
   };
 
   return (

@@ -15,9 +15,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { formatPln } from '@/lib/services/billing/package-price';
 import {
   canUndoPayment,
+  isExpired,
   refundPreview,
   type StudentPurchase,
 } from '@/lib/services/billing/student-billing.helpers';
@@ -32,7 +34,9 @@ export const StudentBillingPaidActions = ({ purchase, balance }: Props) => {
   const locale = useLocale();
   const [asking, setAsking] = useState<'undo' | 'refund' | null>(null);
   const { run, hasFailed, isBusy } = useBillingAction();
-  const refund = refundPreview(purchase, balance);
+  const refund = isExpired(purchase, warsawToday(new Date()))
+    ? null
+    : refundPreview(purchase, balance);
   const canUndo = canUndoPayment(purchase);
   if (!canUndo && !refund) return null;
 

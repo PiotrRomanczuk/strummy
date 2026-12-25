@@ -58,7 +58,7 @@ const FamilyBillingAccount = ({ account, heading }: AccountProps) => {
   return (
     <div className="flex flex-col gap-3" data-testid="family-billing-account">
       {heading && <p className="m-0 text-lg font-semibold">{heading}</p>}
-      <FamilyBillingBalance balance={account.balance} />
+      <FamilyBillingBalance balance={account.balance} expiresOn={account.nextExpiry} />
       <FamilyBillingDue
         open={openPurchases(account.purchases)}
         transferInstructions={account.transferInstructions}

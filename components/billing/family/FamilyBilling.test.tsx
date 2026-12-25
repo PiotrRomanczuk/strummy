@@ -39,6 +39,7 @@ const account = (overrides: Partial<TeacherAccount> = {}): TeacherAccount => ({
   hasActivity: true,
   priceList: [],
   transferInstructions: null,
+  nextExpiry: null,
   ...overrides,
 });
 const billing = (overrides: Partial<TeacherAccount> = {}): FamilyBillingData => ({
@@ -87,12 +88,21 @@ describe('FamilyBilling', () => {
         billing={billing({
           balance: 4,
           purchases: [pending({ status: 'paid' })],
-          priceList: [{ id: 'k8', name: 'Karnet 8', lessonCount: 8, priceCents: 90000 }],
+          priceList: [
+            { id: 'k8', name: 'Karnet 8', lessonCount: 8, priceCents: 90000, validDays: 60 },
+          ],
         })}
       />
     );
     expect(screen.queryByTestId('family-open-purchase')).not.toBeInTheDocument();
-    expect(screen.getByText('Karnet 8 · 8 lessons')).toBeInTheDocument();
+    expect(
+      screen.getByText('Karnet 8 · 8 lessons · valid 60 days from payment')
+    ).toBeInTheDocument();
+  });
+
+  it('says until when the lessons left can be used', () => {
+    renderWithIntl(<FamilyBilling billing={billing({ balance: 4, nextExpiry: '2999-01-15' })} />);
+    expect(screen.getByText('The next package to expire is valid until 1/15/2999.')).toBeVisible();
   });
 
   it('keeps two teachers apart, each under their name', () => {

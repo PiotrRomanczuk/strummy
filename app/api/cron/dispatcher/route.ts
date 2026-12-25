@@ -39,6 +39,7 @@ import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/we
 import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
+import { runPackageExpiryJob } from '@/lib/services/billing/package-expiry';
 import {
   checkFailureRate,
   checkBounceRate,
@@ -121,6 +122,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     { name: 'ensure-audit-partitions', fn: ensureAuditPartitions },
     // inFakt: issue what is missing, record payments the webhook missed.
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
+    // Lessons left of a package past its last day leave the balance.
+    { name: 'billing-package-expiry', fn: runPackageExpiryJob },
     {
       name: 'admin-monitoring',
       fn: async () => {

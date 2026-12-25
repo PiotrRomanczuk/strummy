@@ -8,6 +8,8 @@ export type LessonPackage = {
   name: string;
   lessonCount: number;
   priceCents: number;
+  /** Days the package can be used, counted from the payment. Null: no limit. */
+  validDays: number | null;
   isActive: boolean;
 };
 
@@ -28,7 +30,7 @@ export async function getLessonPackages(teacherProfileId: string): Promise<Lesso
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lesson_packages')
-    .select('id, name, lesson_count, price_cents, is_active')
+    .select('id, name, lesson_count, price_cents, valid_days, is_active')
     .eq('teacher_id', teacherProfileId)
     .order('is_active', { ascending: false })
     .order('lesson_count', { ascending: true });
@@ -42,6 +44,7 @@ export async function getLessonPackages(teacherProfileId: string): Promise<Lesso
     name: row.name,
     lessonCount: row.lesson_count,
     priceCents: row.price_cents,
+    validDays: row.valid_days,
     isActive: row.is_active,
   }));
 }

@@ -34,6 +34,7 @@ export async function saveLessonPackage(input: LessonPackageInput): Promise<Bill
     name: parsed.data.name,
     lesson_count: parsed.data.lessonCount,
     price_cents: priceCents,
+    ...(parsed.data.validDays === undefined ? {} : { valid_days: parsed.data.validDays || null }),
   };
   const admin = createAdminClient();
   const { data, error } = parsed.data.id

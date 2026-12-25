@@ -6,6 +6,8 @@ export const LessonPackageInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
   lessonCount: z.coerce.number().int().min(1).max(100),
   price: z.string().trim().min(1).max(12),
+  /** Days from the payment; empty: no limit. Left out: the saved value stays. */
+  validDays: z.union([z.literal(''), z.coerce.number().int().min(1).max(1095)]).optional(),
 });
 export type LessonPackageInput = z.input<typeof LessonPackageInputSchema>;
 
@@ -49,6 +51,13 @@ export const PackagePurchasePaidSchema = z.object({
 export type PackagePurchasePaidInput = z.input<typeof PackagePurchasePaidSchema>;
 
 export const PackagePurchaseIdSchema = z.object({ purchaseId: z.string().uuid() });
+
+/** The last day a paid package can be used; empty: no limit. */
+export const PackageExpirySchema = z.object({
+  purchaseId: z.string().uuid(),
+  expiresOn: z.union([z.literal(''), z.string().date()]),
+});
+export type PackageExpiryInput = z.input<typeof PackageExpirySchema>;
 
 /** A change of a student's balance made by hand; the note says why. */
 export const BalanceCorrectionSchema = z.object({

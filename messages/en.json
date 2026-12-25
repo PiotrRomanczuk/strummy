@@ -4973,6 +4973,7 @@
     "editTitle": "Edit package",
     "packageLessons": "{count, plural, one {# lesson} other {# lessons}}",
     "packageInactive": "Off",
+    "validForDays": "{count, plural, one {valid # day from payment} other {valid # days from payment}}",
     "edit": "Edit",
     "switchOff": "Switch off",
     "switchOn": "Switch on",
@@ -4981,6 +4982,8 @@
     "namePlaceholder": "4-lesson package",
     "lessonCountLabel": "Lessons",
     "priceLabel": "Price (zł)",
+    "validDaysLabel": "Valid for (days)",
+    "validDaysHint": "Counted from the day of the payment. After that, unused lessons leave the balance. Empty: no limit.",
     "save": "Save",
     "add": "Add package",
     "cancel": "Cancel",
@@ -5023,6 +5026,8 @@
     "soldOn": "sold {date}",
     "dueOn": "due {date}",
     "paidOn": "paid {date}",
+    "validUntil": "valid until {date}",
+    "expiredAfter": "was valid until {date}",
     "paymentMethodLabel": "Payment method",
     "paymentMethod": {
       "transfer": "Transfer",
@@ -5039,6 +5044,9 @@
     "refundTitle": "Record a refund?",
     "refundBody": "{count, plural, one {# unused lesson leaves the balance.} other {# unused lessons leave the balance.}} To give back: {amount}. You return the money yourself, Strummy only records it.",
     "refundInvoiceNote": "Correct the invoice in inFakt.",
+    "changeValidity": "Change validity",
+    "validityLabel": "Last day of the package",
+    "validityHint": "Lessons can be used up to and including this day. Empty: no limit. Lessons that already expired come back when you move the date.",
     "correctBalance": "Correct balance",
     "correctionDelta": "Lessons (+/−)",
     "correctionNote": "Reason",
@@ -5050,11 +5058,13 @@
     "ledgerAbsence": "Absence {date}, counted",
     "ledgerPurchase": "Paid: {name}",
     "ledgerRefund": "Refund: {name}",
+    "ledgerExpiry": "Expired: {name}",
     "ledgerReason": {
       "purchase": "Payment",
       "lesson": "Lesson",
       "manual": "Correction",
-      "refund": "Refund"
+      "refund": "Refund",
+      "expiry": "Expired"
     },
     "homeEyebrow": "Billing",
     "homeTitle": "Lesson package",
@@ -5123,7 +5133,8 @@
     "familyColAmount": "Amount",
     "familyColDue": "Due",
     "priceListEmpty": "You have no packages yet. Add the first one below.",
-    "familyColInvoice": "Invoice"
+    "familyColInvoice": "Invoice",
+    "familyValidUntil": "The next package to expire is valid until {date}."
   },
   "Lab": {
     "title": "Lab",

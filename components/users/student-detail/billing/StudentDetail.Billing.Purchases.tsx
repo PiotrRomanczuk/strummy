@@ -3,14 +3,15 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { ToneBadge } from '@/components/shared/ToneBadge';
-import { formatBillingDay } from '@/lib/services/billing/billing-dates';
+import { formatBillingDay, warsawToday } from '@/lib/services/billing/billing-dates';
 import { formatPln } from '@/lib/services/billing/package-price';
-import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
+import { isExpired, type StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 
 import { BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
 import { StudentBillingInvoice } from './StudentDetail.Billing.Invoice';
 import { StudentBillingPaidActions } from './StudentDetail.Billing.PaidActions';
 import { StudentBillingPendingActions } from './StudentDetail.Billing.PendingActions';
+import { StudentBillingValidity } from './StudentDetail.Billing.Validity';
 
 type Props = { purchases: StudentPurchase[]; balance: number };
 
@@ -44,7 +45,6 @@ export const StudentBillingPurchases = ({ purchases, balance }: Props) => {
 const PurchaseRow = ({ purchase, balance }: { purchase: StudentPurchase; balance: number }) => {
   const t = useTranslations('Billing');
   const locale = useLocale();
-  const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
 
   return (
     <li
@@ -58,15 +58,7 @@ const PurchaseRow = ({ purchase, balance }: { purchase: StudentPurchase; balance
             {t(`purchaseStatus.${purchase.status}`)}
           </ToneBadge>
         </p>
-        <p className="mt-0.5 text-[13px] text-[var(--ink-4)]">
-          {t('soldOn', { date: date(purchase.createdAt) })}
-          {purchase.status === 'pending' &&
-            purchase.dueOn &&
-            ` · ${t('dueOn', { date: formatBillingDay(purchase.dueOn, locale) })}`}
-          {purchase.paidAt && ` · ${t('paidOn', { date: date(purchase.paidAt) })}`}
-          {purchase.refundedCents !== null &&
-            ` · ${t('refundedAmount', { amount: formatPln(purchase.refundedCents, locale) })}`}
-        </p>
+        <PurchaseDates purchase={purchase} />
         <StudentBillingInvoice purchase={purchase} />
       </div>
       <span className="font-[family-name:var(--mono)] text-sm tabular-nums text-[var(--ink-2)]">
@@ -74,8 +66,35 @@ const PurchaseRow = ({ purchase, balance }: { purchase: StudentPurchase; balance
       </span>
       {purchase.status === 'pending' && <StudentBillingPendingActions purchaseId={purchase.id} />}
       {purchase.status === 'paid' && (
-        <StudentBillingPaidActions purchase={purchase} balance={balance} />
+        <>
+          <StudentBillingPaidActions purchase={purchase} balance={balance} />
+          <StudentBillingValidity purchase={purchase} />
+        </>
       )}
     </li>
   );
+};
+
+/** Sold, due, paid, valid until, refunded: whatever applies to this sale. */
+const PurchaseDates = ({ purchase }: { purchase: StudentPurchase }) => {
+  const t = useTranslations('Billing');
+  const locale = useLocale();
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
+  const facts = [t('soldOn', { date: date(purchase.createdAt) })];
+
+  if (purchase.status === 'pending' && purchase.dueOn) {
+    facts.push(t('dueOn', { date: formatBillingDay(purchase.dueOn, locale) }));
+  }
+  if (purchase.status === 'pending' && purchase.validDays !== null) {
+    facts.push(t('validForDays', { count: purchase.validDays }));
+  }
+  if (purchase.paidAt) facts.push(t('paidOn', { date: date(purchase.paidAt) }));
+  if (purchase.status === 'paid' && purchase.expiresOn) {
+    const key = isExpired(purchase, warsawToday(new Date())) ? 'expiredAfter' : 'validUntil';
+    facts.push(t(key, { date: formatBillingDay(purchase.expiresOn, locale) }));
+  }
+  if (purchase.refundedCents !== null) {
+    facts.push(t('refundedAmount', { amount: formatPln(purchase.refundedCents, locale) }));
+  }
+  return <p className="mt-0.5 text-[13px] text-[var(--ink-4)]">{facts.join(' · ')}</p>;
 };

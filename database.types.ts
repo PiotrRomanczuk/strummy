@@ -2754,6 +2754,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           created_at?: string
@@ -2765,6 +2766,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           created_at?: string
@@ -2776,6 +2778,7 @@ export type Database = {
           price_cents?: number
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -3326,6 +3329,7 @@ export type Database = {
           currency: string
           description: string
           due_on: string | null
+          expires_on: string | null
           id: string
           infakt_invoice_id: string | null
           invoice_error: string | null
@@ -3344,6 +3348,7 @@ export type Database = {
           student_id: string
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           amount_cents: number
@@ -3352,6 +3357,7 @@ export type Database = {
           currency?: string
           description: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
@@ -3370,6 +3376,7 @@ export type Database = {
           student_id: string
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           amount_cents?: number
@@ -3378,6 +3385,7 @@ export type Database = {
           currency?: string
           description?: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
@@ -3396,6 +3404,7 @@ export type Database = {
           student_id?: string
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -7125,6 +7134,11 @@ export type Database = {
         Args: { p_profile_id: string }
         Returns: string
       }
+      apply_due_package_expiries: { Args: { p_today: string }; Returns: number }
+      apply_package_expiry: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: undefined
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
@@ -7301,6 +7315,13 @@ export type Database = {
       }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
+      package_expiry_amounts: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          lessons: number
+          sale_id: string
+        }[]
+      }
       practice_session_totals: {
         Args: { p_student_id: string }
         Returns: {
@@ -7357,6 +7378,18 @@ export type Database = {
           cmd: string
           scoped_sibling: string
           tablename: string
+        }[]
+      }
+      set_package_expiry: {
+        Args: {
+          p_expires_on: string
+          p_purchase_id: string
+          p_teacher_id: string
+          p_today: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
         }[]
       }
       set_song_of_the_week: {

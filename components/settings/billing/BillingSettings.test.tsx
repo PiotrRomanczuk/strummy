@@ -25,6 +25,7 @@ const pkg = (over: Partial<LessonPackage>): LessonPackage => ({
   name: 'Karnet 4 lekcje',
   lessonCount: 4,
   priceCents: 48000,
+  validDays: null,
   isActive: true,
   ...over,
 });
@@ -118,6 +119,18 @@ describe('BillingSettings packages', () => {
     );
     expect(screen.getByLabelText('Cena (zł)')).toHaveAttribute('aria-invalid', 'true');
     expect(mockSavePackage).not.toHaveBeenCalled();
+  });
+
+  it('shows and saves how many days a package is valid', async () => {
+    renderPage([pkg({ validDays: 60 })]);
+    expect(screen.getByText(/ważny 60 dni od wpłaty/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Edytuj' }));
+    const field = screen.getByLabelText('Ważność (dni)');
+    expect(field).toHaveValue(60);
+    await userEvent.clear(field);
+    await userEvent.type(field, '90{Enter}');
+    await waitFor(() => expect(mockSavePackage).toHaveBeenCalled());
+    expect(mockSavePackage.mock.calls[0][0]).toMatchObject({ id: 'p1', validDays: '90' });
   });
 
   it('opens the edit form in the row and closes it on cancel', async () => {

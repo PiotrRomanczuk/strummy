@@ -9,7 +9,7 @@ export type PurchaseStatus = 'pending' | 'paid' | 'cancelled' | 'refunded';
  * awaiting a manual check · issued · failed: see invoiceError · skipped: never invoiced.
  */
 export type InvoiceStatus = 'pending' | 'issuing' | 'issued' | 'failed' | 'skipped';
-export type LedgerReason = 'purchase' | 'lesson' | 'manual' | 'refund';
+export type LedgerReason = 'purchase' | 'lesson' | 'manual' | 'refund' | 'expiry';
 
 export type PurchaseKind = 'package' | 'first_lesson';
 
@@ -31,6 +31,10 @@ export type StudentPurchase = {
   paidAt: string | null;
   /** Money given back for a `refunded` sale. */
   refundedCents: number | null;
+  /** Days the package can be used, counted from the payment. Null: no limit. */
+  validDays: number | null;
+  /** The last day it can be used, `YYYY-MM-DD`; set when it is paid. */
+  expiresOn: string | null;
   createdAt: string;
 };
 
@@ -63,6 +67,8 @@ type PurchaseRow = {
   due_on: string | null;
   paid_at: string | null;
   refunded_cents: number | null;
+  valid_days: number | null;
+  expires_on: string | null;
   created_at: string;
 };
 
@@ -97,6 +103,8 @@ export const toPurchase = (row: PurchaseRow): StudentPurchase => ({
   dueOn: row.due_on,
   paidAt: row.paid_at,
   refundedCents: row.refunded_cents,
+  validDays: row.valid_days,
+  expiresOn: row.expires_on,
   createdAt: row.created_at,
 });
 
@@ -134,6 +142,12 @@ export function refundPreview(
   if (lessons <= 0) return null;
   return { lessons, cents: Math.round((sale.amountCents * lessons) / sale.lessonCount) };
 }
+
+/** The last day of a paid package has passed; what was left of it is gone from the balance. */
+export const isExpired = (
+  sale: Pick<StudentPurchase, 'status' | 'expiresOn'>,
+  today: string
+): boolean => sale.status === 'paid' && sale.expiresOn !== null && sale.expiresOn < today;
 
 /** inFakt already holds the payment, so Strummy cannot pretend it never happened. */
 export const canUndoPayment = (sale: StudentPurchase): boolean =>

@@ -28,6 +28,7 @@ export const BillingSettingsPackageRow = ({ pkg, isPending, onEdit, onToggle }: 
         </p>
         <p className="m-0 text-[13px] tabular-nums text-muted-foreground">
           {t('packageLessons', { count: pkg.lessonCount })} · {formatPln(pkg.priceCents, locale)}
+          {pkg.validDays !== null && ` · ${t('validForDays', { count: pkg.validDays })}`}
         </p>
       </div>
       <div className="flex items-center gap-2">

@@ -23,6 +23,9 @@ export const BillingLedgerList = ({ ledger, emptyNote }: Props) => {
     if (entry.reason === 'refund' && entry.purchaseDescription) {
       return t('ledgerRefund', { name: entry.purchaseDescription });
     }
+    if (entry.reason === 'expiry' && entry.purchaseDescription) {
+      return t('ledgerExpiry', { name: entry.purchaseDescription });
+    }
     return entry.note ?? t(`ledgerReason.${entry.reason}`);
   };
 
