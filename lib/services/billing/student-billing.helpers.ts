@@ -11,8 +11,11 @@ export type PurchaseStatus = 'pending' | 'paid' | 'cancelled';
 export type InvoiceStatus = 'pending' | 'issuing' | 'issued' | 'failed' | 'skipped';
 export type LedgerReason = 'purchase' | 'lesson' | 'manual' | 'refund';
 
+export type PurchaseKind = 'package' | 'first_lesson';
+
 export type StudentPurchase = {
   id: string;
+  kind: PurchaseKind;
   description: string;
   lessonCount: number;
   amountCents: number;
@@ -43,6 +46,7 @@ export type LedgerEntry = {
 
 type PurchaseRow = {
   id: string;
+  kind: string;
   description: string;
   lesson_count: number;
   amount_cents: number;
@@ -74,10 +78,11 @@ const one = <T>(value: OneOf<T>): T | null => (Array.isArray(value) ? (value[0] 
 
 export const toPurchase = (row: PurchaseRow): StudentPurchase => ({
   id: row.id,
+  kind: row.kind as PurchaseKind,
   description: row.description,
   lessonCount: row.lesson_count,
   amountCents: row.amount_cents,
-  // The database constrains both columns to these values.
+  // The database constrains kind, status and invoice_status to these values.
   status: row.status as PurchaseStatus,
   paymentMethod: row.payment_method,
   paymentUrl: row.payment_url,

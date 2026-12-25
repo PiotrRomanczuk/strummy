@@ -19,6 +19,8 @@ export type StudentBilling = {
   purchases: StudentPurchase[];
   ledger: LedgerEntry[];
   packages: SellablePackage[];
+  /** Price of the first lesson while it can still be sold to this student; null otherwise. */
+  firstLessonPriceCents: number | null;
   buyer: BuyerState;
 };
 
@@ -73,6 +75,11 @@ export async function getStudentBilling(
     purchases: account.purchases,
     ledger: account.ledger,
     buyer,
+    firstLessonPriceCents: account.purchases.some(
+      (sale) => sale.kind === 'first_lesson' && sale.status !== 'cancelled'
+    )
+      ? null
+      : settings.firstLessonPriceCents,
     packages: packages
       .filter((pkg) => pkg.isActive)
       .map((pkg) => ({

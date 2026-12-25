@@ -151,6 +151,7 @@ describeIfRls('billing queries on the real database', () => {
       await expect(getBillingSettings(fx.teacherA.id)).resolves.toEqual({
         billingStartOn: '2026-01-01',
         paymentTermDays: 14,
+        firstLessonPriceCents: null,
       });
     });
 
@@ -171,6 +172,36 @@ describeIfRls('billing queries on the real database', () => {
       ]);
       expect(billing.ledger[0].lessonAt).not.toBeNull();
       expect(billing.ledger[1].purchaseDescription).toBe('RLS karnet 4');
+    });
+
+    it('offers the first lesson until it is sold, and again when that sale is withdrawn', async () => {
+      const offered = async () =>
+        (await getStudentBilling(fx.studentA1.id, fx.teacherA.id)).firstLessonPriceCents;
+      const settings = (first_lesson_price_cents: number | null) =>
+        fx.service
+          .from('billing_settings')
+          .update({ first_lesson_price_cents })
+          .eq('teacher_id', fx.teacherA.id);
+      let saleId: string | null = null;
+      try {
+        await settings(9950);
+        expect(await offered()).toBe(9950);
+        saleId = await seedRow(fx.service, 'package_purchases', {
+          teacher_id: fx.teacherA.id,
+          student_id: fx.studentA1.id,
+          payer_id: fx.studentA1.id,
+          kind: 'first_lesson',
+          description: 'RLS pierwsza lekcja',
+          lesson_count: 1,
+          amount_cents: 9950,
+        });
+        expect(await offered()).toBeNull();
+        await updateRow(fx.service, 'package_purchases', saleId, { status: 'cancelled' });
+        expect(await offered()).toBe(9950);
+      } finally {
+        if (saleId) await fx.service.from('package_purchases').delete().eq('id', saleId);
+        await settings(null);
+      }
     });
 
     it("offers only packages on sale, priced at the student's own rate", async () => {
@@ -248,6 +279,7 @@ describeIfRls('billing queries on the real database', () => {
       await expect(getBillingSettings(fx.teacherA.id)).resolves.toEqual({
         billingStartOn: null,
         paymentTermDays: 7,
+        firstLessonPriceCents: null,
       });
     });
 

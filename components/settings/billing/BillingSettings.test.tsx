@@ -29,7 +29,11 @@ const pkg = (over: Partial<LessonPackage>): LessonPackage => ({
   ...over,
 });
 
-const SETTINGS = { billingStartOn: '2026-12-01', paymentTermDays: 7 };
+const SETTINGS = {
+  billingStartOn: '2026-12-01',
+  paymentTermDays: 7,
+  firstLessonPriceCents: 9950,
+};
 
 const renderPage = (packages: LessonPackage[]) =>
   render(
@@ -133,7 +137,19 @@ describe('BillingSettings terms', () => {
     expect(mockSaveSettings).toHaveBeenCalledWith({
       billingStartOn: '2026-12-01',
       paymentTermDays: '7',
+      firstLessonPrice: '99,50',
     });
+  });
+
+  it('does not save a first-lesson price that is not an amount', async () => {
+    renderPage([pkg({})]);
+    const price = screen.getByLabelText('Cena pierwszej lekcji (zł)');
+    await userEvent.clear(price);
+    await userEvent.type(price, '99o');
+    await userEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Podaj cenę w złotych');
+    expect(price).toHaveAttribute('aria-invalid', 'true');
+    expect(mockSaveSettings).not.toHaveBeenCalled();
   });
 
   it('shows an error when saving fails', async () => {

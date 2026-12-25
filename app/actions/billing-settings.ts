@@ -103,12 +103,16 @@ export async function saveBillingSettings(input: BillingSettingsInput): Promise<
 
   const parsed = BillingSettingsInputSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid settings' };
+  const { firstLessonPrice } = parsed.data;
+  const firstLessonCents = firstLessonPrice ? parsePlnToCents(firstLessonPrice) : null;
+  if (firstLessonPrice && firstLessonCents === null) return { error: 'Invalid price' };
 
   const admin = createAdminClient();
   const { error } = await admin.from('billing_settings').upsert({
     teacher_id: auth.teacherId,
     billing_start_on: parsed.data.billingStartOn || null,
     payment_term_days: parsed.data.paymentTermDays,
+    ...(firstLessonPrice === undefined ? {} : { first_lesson_price_cents: firstLessonCents }),
   });
   if (error) {
     log.error('Failed to save billing settings', { error });

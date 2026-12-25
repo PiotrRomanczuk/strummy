@@ -285,6 +285,138 @@ describeIfRls('billing purchase actions on the real database', () => {
       });
     });
 
+    describe('the first lesson, sold on its own', () => {
+      const sellFirst = (studentId = fx.studentA1.id) =>
+        createPackagePurchase({ studentId, packageId: 'first_lesson' });
+      const setPrice = (first_lesson_price_cents: number | null) =>
+        fx.service
+          .from('billing_settings')
+          .update({ first_lesson_price_cents, billing_start_on: warsawToday(new Date()) })
+          .eq('teacher_id', fx.teacherA.id);
+      const balance = async () => {
+        const { data } = await fx.service
+          .from('lesson_credit_entries')
+          .select('delta')
+          .eq('student_id', fx.studentA1.id);
+        return (data ?? []).reduce((sum, row) => sum + row.delta, 0);
+      };
+      const holdLesson = () =>
+        seedRow(fx.service, 'lessons', {
+          teacher_id: fx.teacherA.id,
+          student_id: fx.studentA1.id,
+          scheduled_at: new Date().toISOString(),
+          status: 'COMPLETED',
+        });
+
+      /** A student nothing was sold to and who held no lesson yet. */
+      const startOver = async () => {
+        for (const table of ['package_purchases', 'lesson_credit_entries', 'lessons'] as const) {
+          const { error } = await fx.service.from(table).delete().eq('student_id', fx.studentA1.id);
+          if (error) throw new Error(error.message);
+        }
+      };
+
+      it('is refused until it has a price', async () => {
+        await setPrice(null);
+        await actAs(fx.teacherA);
+        await expect(sellFirst()).resolves.toEqual({ error: 'First lesson price is not set' });
+      });
+
+      it('leaves the package whole: it counts from the second lesson', async () => {
+        await setPrice(9900);
+        await startOver();
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: 150 });
+        await actAs(fx.teacherA);
+        const first = await sellFirst();
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: null });
+        if (!('purchaseId' in first)) throw new Error(first.error);
+        // Its own price, not the student's rate for the lessons after it.
+        expect(await purchaseRow(first.purchaseId)).toMatchObject({
+          kind: 'first_lesson',
+          package_id: null,
+          description: 'Pierwsza lekcja',
+          lesson_count: 1,
+          amount_cents: 9900,
+        });
+        await markPackagePurchasePaid({ purchaseId: first.purchaseId, method: 'transfer' });
+        const four = await createPackagePurchase({
+          studentId: fx.studentA1.id,
+          packageId: pkg.four,
+        });
+        if (!('purchaseId' in four)) throw new Error(four.error);
+        await markPackagePurchasePaid({ purchaseId: four.purchaseId, method: 'transfer' });
+
+        await holdLesson();
+        expect(await balance()).toBe(4);
+        await holdLesson();
+        expect(await balance()).toBe(3);
+      });
+
+      it('is sold once per student, and again after the sale was withdrawn', async () => {
+        await setPrice(9900);
+        await fx.service
+          .from('package_purchases')
+          .delete()
+          .eq('student_id', fx.studentA1.id)
+          .eq('kind', 'first_lesson');
+        await actAs(fx.teacherA);
+        const results = await Promise.all([sellFirst(), sellFirst()]);
+        const sold = results.find((result) => 'purchaseId' in result);
+        expect(results).toContainEqual({ error: 'First lesson already sold' });
+        if (!sold || !('purchaseId' in sold)) throw new Error('neither sale went through');
+
+        await cancelPackagePurchase({ purchaseId: sold.purchaseId });
+        await expect(sellFirst()).resolves.toEqual({ purchaseId: expect.any(String) });
+      });
+
+      it('covers a first lesson held before the billing start, and nothing else', async () => {
+        const { service, teacherA, studentA1 } = fx;
+        await startOver();
+        const heldDaysAgo = (days: number) =>
+          seedRow(service, 'lessons', {
+            teacher_id: teacherA.id,
+            student_id: studentA1.id,
+            scheduled_at: new Date(Date.now() - days * 86_400_000).toISOString(),
+            status: 'COMPLETED',
+          });
+        const trial = await heldDaysAgo(3);
+        await heldDaysAgo(2);
+        await setPrice(9900);
+        await actAs(teacherA);
+        expect(await balance()).toBe(0);
+
+        // Withdrawn, the sale takes its charge with it.
+        const withdrawn = await sellFirst();
+        if (!('purchaseId' in withdrawn)) throw new Error(withdrawn.error);
+        expect(await balance()).toBe(-1);
+        await cancelPackagePurchase({ purchaseId: withdrawn.purchaseId });
+        expect(await balance()).toBe(0);
+
+        const first = await sellFirst();
+        if (!('purchaseId' in first)) throw new Error(first.error);
+        await markPackagePurchasePaid({ purchaseId: first.purchaseId, method: 'transfer' });
+        const four = await createPackagePurchase({ studentId: studentA1.id, packageId: pkg.four });
+        if (!('purchaseId' in four)) throw new Error(four.error);
+        await markPackagePurchasePaid({ purchaseId: four.purchaseId, method: 'transfer' });
+        expect(await balance()).toBe(4);
+
+        // Saving the settings rebuilds the ledger and an edit runs the trigger: the charge stays.
+        await service.rpc('rebuild_lesson_credit_entries', { p_teacher_id: teacherA.id });
+        await updateRow(service, 'lessons', trial, {
+          scheduled_at: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+        });
+        expect(await balance()).toBe(4);
+        // The lesson turns out not to have taken place: the paid one is still to come.
+        await updateRow(service, 'lessons', trial, { status: 'CANCELLED' });
+        expect(await balance()).toBe(5);
+      });
+
+      it("is not sold to another teacher's student", async () => {
+        await actAs(fx.teacherA);
+        await expect(sellFirst(fx.studentB1.id)).resolves.toEqual({ error: 'Student not found' });
+      });
+    });
+
     it.each([
       ['a student', () => actAs(fx.studentA1), 'Only teachers and admins can manage billing'],
       ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
