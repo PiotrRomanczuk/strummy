@@ -45,6 +45,9 @@ const due11 = { dueOn: '2035-06-11', assignmentTitle: 'Scales' };
 const due18 = { ...due11, dueOn: '2035-06-18' };
 const week10 = { weekEndsOn: '2035-06-10' };
 const week17 = { weekEndsOn: '2035-06-17' };
+const twoWeeks = { expiresOn: '2035-06-25', stage: 'first' };
+const threeDays = { ...twoWeeks, stage: 'last' };
+const extended = { ...twoWeeks, expiresOn: '2035-07-25' };
 
 const REPEATS: [what: string, type: NotificationType, first: Data, second: Data, told: 1 | 2][] = [
   ['a reminder of the same lesson', 'lesson_reminder_24h', monday, monday, 1],
@@ -60,6 +63,9 @@ const REPEATS: [what: string, type: NotificationType, first: Data, second: Data,
   ['the digest of the same week', 'weekly_progress_digest', week10, week10, 1],
   ['the digest of the next week', 'weekly_progress_digest', week10, week17, 2],
   ['a first digest without its week', 'weekly_progress_digest', {}, week17, 2],
+  ['a package near its end, the same notice', 'package_expiring', twoWeeks, twoWeeks, 1],
+  ['a package three days before its end', 'package_expiring', twoWeeks, threeDays, 2],
+  ['a package whose last day moved', 'package_expiring', twoWeeks, extended, 2],
   ['a second recap of one lesson', 'lesson_recap', { lessonDate: 'x' }, { lessonDate: 'y' }, 1],
   ['the same new homework', 'assignment_created', due11, due18, 1],
 ];

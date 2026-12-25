@@ -1,6 +1,7 @@
 /**
  * Billing e-mails: what to pay (`payment_requested`, `payment_reminder`), who
- * has paid (`payment_received`) and lessons running out (`credits_low`).
+ * has paid (`payment_received`), lessons running out (`credits_low`) and a
+ * package near its last day (`package_expiring`).
  *
  * Amounts and dates arrive formatted in the reader's language. The payer may
  * be a parent; `guardianFor` then names the child.
@@ -115,6 +116,30 @@ function creditsLowMail(d: TemplateData, name: string, locale: AppLocale): strin
   });
 }
 
+function expiringMail(d: TemplateData, name: string, locale: AppLocale): string {
+  const t = billing[locale];
+  const child = text(d.guardianFor);
+  return generateBaseEmailHtml({
+    subject: t.expiringHeading,
+    preheader: [text(d.itemName), text(d.lastDay)].filter(Boolean).join(' · '),
+    locale,
+    bodyContent: `
+      ${createKicker(t.kicker)}
+      ${createSectionHeading(t.expiringHeading)}
+      ${createGreeting(name, locale)}
+      ${child ? createGuardianNotice(child, locale) : ''}
+      ${createParagraph(t.expiringIntro)}
+      ${createCardSection(`
+        ${row(t.item, text(d.itemName))}
+        ${row(t.lastDay, text(d.lastDay))}
+        ${row(t.unusedLessons, String(Number(d.lessonsLeft) || 0))}
+      `)}
+      ${createParagraph(t.expiringOutro)}
+    `,
+    ...button(t.pageCta, billingPage(child ? text(d.studentId) : undefined)),
+  });
+}
+
 /** The mail of a billing type, or null for any other type. */
 export function renderBillingTemplate(
   type: string,
@@ -131,6 +156,8 @@ export function renderBillingTemplate(
       return receivedMail(d, recipientName, locale);
     case 'credits_low':
       return creditsLowMail(d, recipientName, locale);
+    case 'package_expiring':
+      return expiringMail(d, recipientName, locale);
     default:
       return null;
   }
