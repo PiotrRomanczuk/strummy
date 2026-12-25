@@ -144,6 +144,10 @@ describeIfRls('billing purchase actions on the real database', () => {
         lesson_count: 100,
         price_cents: 1_200_000,
       });
+      await fx.service
+        .from('billing_settings')
+        .update({ billing_start_on: null })
+        .eq('teacher_id', fx.teacherA.id);
       await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: 300_000 });
       try {
         await actAs(fx.teacherA);
@@ -157,6 +161,13 @@ describeIfRls('billing purchase actions on the real database', () => {
           .select('id')
           .eq('package_id', hundred);
         expect(data).toEqual([]);
+        // Nothing was sold, so held lessons do not start to count either.
+        const { data: settings } = await fx.service
+          .from('billing_settings')
+          .select('billing_start_on')
+          .eq('teacher_id', fx.teacherA.id)
+          .single();
+        expect(settings).toEqual({ billing_start_on: null });
       } finally {
         await updateRow(fx.service, 'profiles', fx.studentA1.id, { lesson_rate: null });
         await fx.service.from('lesson_packages').delete().eq('id', hundred);

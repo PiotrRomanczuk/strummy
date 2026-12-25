@@ -49,8 +49,6 @@ export async function createPackagePurchase(
   const sale = await loadSale(admin, auth.teacherId, auth.isAdmin, parsed.data);
   if ('error' in sale) return sale;
   const { pkg, student, paymentTermDays } = sale;
-  const started = await startBillingIfUnset(admin, auth.teacherId, new Date());
-  if ('error' in started) return started;
   const invoicing = invoicingFromEnv();
 
   const { data, error } = await admin
@@ -78,6 +76,7 @@ export async function createPackagePurchase(
     return { error: 'Could not save' };
   }
 
+  await startBillingIfUnset(admin, auth.teacherId, new Date());
   await syncPurchaseInvoice({ admin, invoicing }, data.id);
   revalidateStudent(student.id);
   return { purchaseId: data.id };
