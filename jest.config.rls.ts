@@ -483,7 +483,12 @@ const config: Config = {
   // so `npm run test:rls` found 0 tests from inside any worktree (2026-10-20).
   testPathIgnorePatterns: ['/node_modules/', '/.next/', worktreeIgnorePattern],
 
+  // One suite at a time: some of them change state the whole database shares.
+  // The one worker is replaced when it has grown: with coverage on, a process
+  // that runs every suite gets slower and slower (on CI 3.6 s a suite at the
+  // start, 8.4 s at the end, and the job hit its time limit, #4184).
   maxWorkers: 1,
+  workerIdleMemoryLimit: '500MB',
   clearMocks: true,
 
   transform: {
