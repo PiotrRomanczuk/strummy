@@ -59,7 +59,13 @@ const BILLING = (over: Partial<StudentBilling> = {}): StudentBilling => ({
   ledger: [],
   firstLessonPriceCents: null,
   packages: [{ id: 'p1', name: 'Karnet 4 lekcje', lessonCount: 4, priceCents: 48000 }],
-  buyer: { isInvoicingEnabled: false, hasBuyer: false, firstName: '', lastName: '' },
+  buyer: {
+    isInvoicingEnabled: false,
+    isParent: false,
+    hasBuyer: false,
+    firstName: '',
+    lastName: '',
+  },
   ...over,
 });
 
@@ -177,7 +183,13 @@ describe('StudentDetailBilling (design v2 1d)', () => {
     unmount();
     renderBilling(
       BILLING({
-        buyer: { isInvoicingEnabled: true, hasBuyer: false, firstName: 'Ola', lastName: 'Nowak' },
+        buyer: {
+          isInvoicingEnabled: true,
+          isParent: false,
+          hasBuyer: false,
+          firstName: 'Ola',
+          lastName: 'Nowak',
+        },
       })
     );
     const buyer = screen.getByTestId('billing-buyer');

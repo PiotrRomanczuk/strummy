@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Rodzic jest płatnikiem karnetu dziecka</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Rodzic jest płatnikiem karnetu dziecka (OpenProject #2133)</h1>
+  <p>
+    2026-12-25 · gałąź <code>feature/billing-parent-payer</code> · migracja
+    <code>20261225120000</code>
+  </p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Każda sprzedaż miała ucznia jako płatnika, więc faktura za lekcje dziecka była wystawiana na
+    dziecko. Teraz płatnikiem jest podpięty rodzic, a bez rodzica uczeń. Do inFakt trafia adres z
+    zaproszenia, nigdy adres zastępczy.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Uczeń z podpiętym rodzicem → Rozliczenia, przy włączonym inFakt</td>
+      <td>
+        Karta „Dane do faktury” mówi, że płatnikiem jest rodzic, i ma wpisane jego imię i nazwisko
+      </td>
+    </tr>
+    <tr>
+      <td>Zapisz dane</td>
+      <td>Karta pokazuje „zapisane w inFakt” od razu, jeszcze przed pierwszą sprzedażą</td>
+    </tr>
+    <tr>
+      <td>Karnet wystawiony przed podpięciem rodzica, bez faktury</td>
+      <td>Po zapisaniu danych faktura jest na rodzica</td>
+    </tr>
+    <tr>
+      <td>Zaloguj się jako rodzic → Rozliczenia</td>
+      <td>Karnet dziecka jest widoczny</td>
+    </tr>
+    <tr>
+      <td>Uczeń bez rodzica</td>
+      <td>Bez zmian: płatnikiem jest uczeń</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Zestawy RLS rozliczeń na bazie deweloperskiej: 186 zielonych, 2 pominięte. inFakt był w nich
+    udawany.
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>Kroków nie przeklikano w przeglądarce, a danych nie wysłano do prawdziwego konta inFakt.</p>
+</html>

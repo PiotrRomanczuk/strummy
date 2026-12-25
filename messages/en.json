@@ -5045,6 +5045,7 @@
       "unknown": "{message}"
     },
     "buyerTitle": "Invoice details",
+    "buyerParent": "The parent pays: invoices for this student's lessons are made out to them.",
     "buyerHint": "inFakt issues the package invoices to this person. First name, last name and city go to inFakt only; Strummy does not keep them.",
     "buyerSaved": "Invoice details are saved in inFakt. Change them in the inFakt app.",
     "buyerFirstName": "First name",

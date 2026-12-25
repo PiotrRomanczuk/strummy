@@ -14,6 +14,7 @@ import {
   actAs,
   actAsAnonymous,
   createRlsUser,
+  createSignedInRlsUser,
   describeIfRls,
   revalidatedPaths,
   seedRow,
@@ -119,6 +120,30 @@ describeIfRls('billing purchase actions on the real database', () => {
         due_on: dueOnFor(new Date(), 14),
       });
       expect(revalidatedPaths).toContain(`/dashboard/users/${fx.studentA1.id}`);
+    });
+
+    it("names the linked parent as the payer, and the parent sees the child's sale", async () => {
+      const parent = await createSignedInRlsUser(fx.service, 'student', 'billing-payer', {
+        is_student: false,
+        is_parent: true,
+      });
+      try {
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parent.id });
+        await actAs(fx.teacherA);
+        const result = await createPackagePurchase({
+          studentId: fx.studentA1.id,
+          packageId: pkg.four,
+        });
+        if (!('purchaseId' in result)) throw new Error(result.error);
+        const { data } = await parent.client
+          .from('package_purchases')
+          .select('student_id, payer_id')
+          .eq('id', result.purchaseId);
+        expect(data).toEqual([{ student_id: fx.studentA1.id, payer_id: parent.id }]);
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: null });
+        await fx.service.auth.admin.deleteUser(parent.userId);
+      }
     });
 
     it("prices by the student's own rate when there is one", async () => {

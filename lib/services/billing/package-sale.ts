@@ -5,6 +5,7 @@ import { FIRST_LESSON } from '@/schemas/BillingSchema';
 import { dueOnFor } from './billing-dates';
 import { DEFAULT_PAYMENT_TERM_DAYS } from './billing-queries';
 import { packagePriceCents } from './package-price';
+import { payerIdOf } from './payer';
 import type { PurchaseKind } from './student-billing.helpers';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -44,7 +45,7 @@ export async function loadSale(
   const [student, settings] = await Promise.all([
     admin
       .from('profiles')
-      .select('id, lesson_rate')
+      .select('id, parent_id, lesson_rate')
       .eq('id', studentId)
       .eq('is_student', true)
       .maybeSingle(),
@@ -67,7 +68,7 @@ export async function loadSale(
   return {
     ...item,
     student_id: student.data.id,
-    payer_id: student.data.id,
+    payer_id: payerIdOf(student.data),
     due_on: dueOnFor(new Date(), paymentTermDays),
   };
 }

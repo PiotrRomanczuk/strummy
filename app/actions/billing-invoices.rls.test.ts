@@ -12,6 +12,7 @@ import { INFAKT_SANDBOX_URL } from '@/lib/invoicing';
 import { createFakeFetch, documentFixture } from '@/lib/invoicing/infakt-fixtures';
 import {
   actAs,
+  createRlsUser,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -163,6 +164,64 @@ describeIfRls('billing invoice actions on the real database', () => {
         payment_url: 'https://pay.example.test/strummy',
         invoice_error: null,
       });
+    });
+
+    it("makes a child's invoices out to the linked parent, waiting sales included", async () => {
+      const parentClientId = clientId + 2;
+      const infakt = createFakeFetch([
+        { status: 200, body: { entities: [{ id: parentClientId }] } },
+        { status: 201, body: { ...documentFixture, id: docId + 2, number: '8/11/2026' } },
+        { status: 201, body: { payment_link: 'https://pay.example.test/parent' } },
+      ]);
+      routeInfakt(infakt.fetch);
+      const parent = await createRlsUser(fx.service, 'student', `billing-payer-${clientId}`, {
+        is_student: false,
+        is_parent: true,
+        is_development: false,
+      });
+      try {
+        // Sold before the parent was linked, so it still names the student as the payer.
+        const waiting = await seedRow(fx.service, 'package_purchases', {
+          teacher_id: fx.teacherA.id,
+          student_id: fx.studentA1.id,
+          payer_id: fx.studentA1.id,
+          description: 'RLS karnet 8',
+          lesson_count: 8,
+          amount_cents: 90000,
+          invoice_status: 'pending',
+        });
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: parent.id });
+        await actAs(fx.teacherA);
+
+        expect(
+          await saveBillingCustomer({
+            studentId: fx.studentA1.id,
+            firstName: 'Ewa',
+            lastName: 'Testowa',
+            city: 'Miastowo',
+          })
+        ).toEqual({ ok: true });
+        expect(infakt.calls[0].url).toContain(encodeURIComponent(parent.email));
+        const { data: customer } = await fx.service
+          .from('billing_customers')
+          .select('infakt_client_id')
+          .eq('profile_id', parent.id)
+          .single();
+        expect(customer).toEqual({ infakt_client_id: String(parentClientId) });
+        const { data: sale } = await fx.service
+          .from('package_purchases')
+          .select('payer_id, invoice_status, invoice_number')
+          .eq('id', waiting)
+          .single();
+        expect(sale).toEqual({
+          payer_id: parent.id,
+          invoice_status: 'issued',
+          invoice_number: '8/11/2026',
+        });
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.studentA1.id, { parent_id: null });
+        await fx.service.auth.admin.deleteUser(parent.userId);
+      }
     });
   });
 });

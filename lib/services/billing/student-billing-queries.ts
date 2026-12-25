@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getBillingSettings, getLessonPackages } from './billing-queries';
 import { invoicingFromEnv } from './invoicing';
 import { packagePriceCents } from './package-price';
+import { PAYER_COLUMNS, payerIdOf } from './payer';
 import { getStudentAccount } from './student-account-queries';
 import type { LedgerEntry, StudentPurchase } from './student-billing.helpers';
 
@@ -29,7 +30,9 @@ export type BuyerState = {
   isInvoicingEnabled: boolean;
   /** The payer already has an inFakt client: invoices can be issued. */
   hasBuyer: boolean;
-  /** Prefill for the form, from the student's profile. */
+  /** The linked parent pays, not the student. */
+  isParent: boolean;
+  /** Prefill for the form, from the payer's profile. */
   firstName: string;
   lastName: string;
 };
@@ -37,19 +40,22 @@ export type BuyerState = {
 async function getBuyerState(studentId: string): Promise<BuyerState> {
   const isInvoicingEnabled = invoicingFromEnv().status !== 'skipped';
   if (!isInvoicingEnabled) {
-    return { isInvoicingEnabled, hasBuyer: false, firstName: '', lastName: '' };
+    return { isInvoicingEnabled, isParent: false, hasBuyer: false, firstName: '', lastName: '' };
   }
   const supabase = await createClient();
+  const { data: student } = await supabase
+    .from('profiles')
+    .select(PAYER_COLUMNS)
+    .eq('id', studentId)
+    .maybeSingle();
+  const payerId = student ? payerIdOf(student) : studentId;
   const [customer, profile] = await Promise.all([
-    supabase
-      .from('billing_customers')
-      .select('profile_id')
-      .eq('profile_id', studentId)
-      .maybeSingle(),
-    supabase.from('profiles').select('first_name, last_name').eq('id', studentId).maybeSingle(),
+    supabase.from('billing_customers').select('profile_id').eq('profile_id', payerId).maybeSingle(),
+    supabase.from('profiles').select('first_name, last_name').eq('id', payerId).maybeSingle(),
   ]);
   return {
     isInvoicingEnabled,
+    isParent: payerId !== studentId,
     hasBuyer: Boolean(customer.data),
     firstName: profile.data?.first_name ?? '',
     lastName: profile.data?.last_name ?? '',

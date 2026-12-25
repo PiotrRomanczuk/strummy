@@ -326,8 +326,9 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
 2. **Invoice before payment, or pro-forma first?** — accountant (BIL-7).
 3. **Does inFakt's payment link offer BLIK** or only bank transfer? Unconfirmed; the account
    needs a verified bank account and the Autopay confirmation before a link is issued at all.
-4. **Payer for minors**: when a parent is linked, is the parent always the invoice buyer?
-   `payer_id` allows either; the default is not decided.
+4. ~~Payer for minors~~ — the linked parent is always the payer and the invoice buyer; without
+   one it is the student (`payerIdOf`). A sale without a document yet follows a parent linked
+   later, when the invoice details are saved. _(owner's decision, built 2026-12-25)_
 5. **Which calendar events are lessons?** The Google sync accepts only events created by
    Calendly; a lesson typed in by hand never reaches the balance (doc 02).
 6. ~~Who pays whom~~ — students pay the teacher; Strummy charging teachers is BIL-8.

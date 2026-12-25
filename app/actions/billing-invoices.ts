@@ -6,8 +6,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
 import { teachesStudent } from '@/lib/access/teacher-student-check';
 import { requireBillingTeacher } from '@/lib/services/billing/billing-auth';
-import { syncPurchaseInvoice, syncWaitingPurchases } from '@/lib/services/billing/invoice-sync';
+import {
+  moveWaitingPurchases,
+  syncPurchaseInvoice,
+  syncWaitingPurchases,
+} from '@/lib/services/billing/invoice-sync';
 import { invoicingFromEnv } from '@/lib/services/billing/invoicing';
+import { PAYER_COLUMNS, payerEmailOf, payerIdOf } from '@/lib/services/billing/payer';
 import {
   BillingCustomerSchema,
   PackagePurchaseIdSchema,
@@ -45,9 +50,10 @@ export async function retryPurchaseInvoice(input: {
 }
 
 /**
- * Save who the student's invoices are made out to. Name and city go to inFakt
- * only; Strummy keeps the inFakt client id. Then every sale of this payer
- * that waited for it is invoiced: the caller's own sales, or all for an admin.
+ * Save who the student's invoices are made out to: the linked parent, or the
+ * student. Name and city go to inFakt only; Strummy keeps the inFakt client id.
+ * Then every sale of this payer that waited for it is invoiced: the caller's
+ * own sales, or all for an admin.
  */
 export async function saveBillingCustomer(
   input: BillingCustomerInput
@@ -61,7 +67,7 @@ export async function saveBillingCustomer(
   const admin = createAdminClient();
   const { data: student } = await admin
     .from('profiles')
-    .select('id, email')
+    .select(PAYER_COLUMNS)
     .eq('id', studentId)
     .eq('is_student', true)
     .maybeSingle();
@@ -70,6 +76,14 @@ export async function saveBillingCustomer(
     return { error: 'Student not found' };
   }
 
+  const payerId = payerIdOf(student);
+  const { data: payer } = await admin
+    .from('profiles')
+    .select('is_shadow, email, invite_email')
+    .eq('id', payerId)
+    .single();
+  const email = payer ? payerEmailOf(payer) : null;
+
   const invoicing = invoicingFromEnv();
   if (invoicing.status !== 'ready') return { error: 'inFakt is not configured' };
 
@@ -77,13 +91,13 @@ export async function saveBillingCustomer(
     firstName,
     lastName,
     city,
-    ...(student.email ? { email: student.email } : {}),
+    ...(email ? { email } : {}),
   });
   if (!client.ok) return { error: client.error.message };
 
   const { error } = await admin
     .from('billing_customers')
-    .upsert({ profile_id: studentId, infakt_client_id: String(client.value.id) });
+    .upsert({ profile_id: payerId, infakt_client_id: String(client.value.id) });
   if (error) {
     log.error('Failed to save the billing customer', { error });
     return {
@@ -91,7 +105,9 @@ export async function saveBillingCustomer(
     };
   }
 
-  await syncWaitingPurchases({ admin, invoicing }, studentId, auth.isAdmin ? null : auth.teacherId);
+  const teacherId = auth.isAdmin ? null : auth.teacherId;
+  await moveWaitingPurchases(admin, { studentId, payerId, teacherId });
+  await syncWaitingPurchases({ admin, invoicing }, payerId, teacherId);
 
   revalidateStudent(studentId);
   return { ok: true };

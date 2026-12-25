@@ -1,3 +1,5 @@
+import { createLogger } from '@/lib/logger';
+
 import {
   claimPurchaseForIssuing,
   OPEN_INVOICE_STATUSES,
@@ -8,6 +10,8 @@ import { ensurePaidInInfakt, settleIfPaidInInfakt, type PaymentStep } from './in
 import { loadPurchaseRecord, type PurchaseRecord } from './invoice-purchase';
 import { withdrawFromInfakt } from './invoice-withdraw';
 import type { InvoiceDeps } from './invoicing';
+
+const log = createLogger('invoice-sync');
 
 export type SyncOutcome =
   /** Nothing to do: no inFakt here, an old sale, or one withdrawn before it had a document. */
@@ -99,6 +103,26 @@ async function clearRecoveredFailure(admin: InvoiceDeps['admin'], purchase: Purc
     .update({ invoice_status: 'issued', invoice_error: null })
     .eq('id', purchase.id)
     .eq('status', purchase.status);
+}
+
+/**
+ * A sale made before the parent was linked (or unlinked) still names the old
+ * payer. One without a document yet follows the student's payer of today.
+ */
+export async function moveWaitingPurchases(
+  admin: InvoiceDeps['admin'],
+  sale: { studentId: string; payerId: string; teacherId: string | null }
+): Promise<void> {
+  let query = admin
+    .from('package_purchases')
+    .update({ payer_id: sale.payerId })
+    .eq('student_id', sale.studentId)
+    .in('status', ['pending', 'paid'])
+    .in('invoice_status', [...OPEN_INVOICE_STATUSES])
+    .is('infakt_invoice_id', null);
+  if (sale.teacherId) query = query.eq('teacher_id', sale.teacherId);
+  const { error } = await query;
+  if (error) log.error('Failed to move waiting sales to the payer', { error });
 }
 
 /**
