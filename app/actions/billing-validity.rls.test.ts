@@ -18,6 +18,7 @@ import {
 import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
 import { addDays, warsawToday } from '@/lib/services/billing/billing-dates';
 import { settlePurchase } from '@/lib/services/billing/invoice-settle';
+import { getFamilyBilling } from '@/lib/services/billing/family-billing-queries';
 import { runPackageExpiryJob } from '@/lib/services/billing/package-expiry';
 import { refundPackagePurchase, undoPackagePayment } from './billing-corrections';
 import { createPackagePurchase, markPackagePurchasePaid } from './billing-purchases';
@@ -159,6 +160,16 @@ describeIfRls('package validity on the real database', () => {
 
       await expire();
       await expire();
+      expect(await expired(purchaseId)).toBe(-3);
+      expect(await balance()).toBe(0);
+    });
+
+    it('the daily job also corrects a package that expired long ago', async () => {
+      const purchaseId = await sale(190, 30);
+      await runPackageExpiryJob();
+      expect(await expired(purchaseId)).toBe(-4);
+      await heldLesson(170);
+      await runPackageExpiryJob();
       expect(await expired(purchaseId)).toBe(-3);
       expect(await balance()).toBe(0);
     });
@@ -306,11 +317,27 @@ describeIfRls('package validity on the real database', () => {
     });
   });
 
+  it('the family sees the first day on which lessons will be lost, not that of a used-up package', async () => {
+    await sale(10, null);
+    await sale(10, 60, 1);
+    await sale(10, 30, 1);
+    await actAs(fx.studentA1);
+    const nextExpiry = async () => (await getFamilyBilling(fx.studentA1.id)).accounts[0].nextExpiry;
+    expect(await nextExpiry()).toBe(addDays(today(), 20));
+    await heldLesson(5);
+    expect(await nextExpiry()).toBe(addDays(today(), 50));
+    await heldLesson(4);
+    expect(await nextExpiry()).toBeNull();
+    await actAs(fx.teacherB);
+    expect((await getFamilyBilling(fx.studentA1.id)).accounts).toEqual([]);
+  });
+
   it('no signed-in person can call the database functions', async () => {
     const pair = { p_teacher_id: fx.teacherA.id, p_student_id: fx.studentA1.id, p_today: today() };
     for (const { client } of [fx.teacherA, fx.studentA1]) {
       const calls = await Promise.all([
         client.rpc('apply_package_expiry', pair),
+        client.rpc('package_expiry_amounts', pair),
         client.rpc('apply_due_package_expiries', { p_today: today() }),
         client.rpc('set_package_expiry', {
           p_purchase_id: fx.studentA1.id,
@@ -319,7 +346,7 @@ describeIfRls('package validity on the real database', () => {
           p_today: today(),
         }),
       ]);
-      expect(calls.map((call) => call.error?.code)).toEqual(['42501', '42501', '42501']);
+      expect(calls.map((call) => call.error?.code)).toEqual(['42501', '42501', '42501', '42501']);
     }
   });
 });

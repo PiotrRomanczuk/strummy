@@ -7,7 +7,7 @@ import { BILLING_CARD, BILLING_EYEBROW } from './family-billing.styles';
 
 type Props = {
   balance: number;
-  /** The last day of the paid package that expires first; null: no limit. */
+  /** The first day on which unused lessons will be lost; null: none will. */
   expiresOn: string | null;
 };
 
