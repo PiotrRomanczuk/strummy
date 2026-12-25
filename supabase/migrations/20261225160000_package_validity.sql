@@ -179,7 +179,8 @@ begin
 end;
 $$;
 
--- The daily run. Two months back is long enough for lessons confirmed late.
+-- The daily run, over every account with an expired package: a lesson confirmed late, a refund or a payment taken
+-- back can change what was left of a package long after its last day.
 create or replace function public.apply_due_package_expiries(p_today date)
 returns integer
 language plpgsql
@@ -193,7 +194,7 @@ begin
   for v_pair in
     select distinct pp.teacher_id, pp.student_id
     from public.package_purchases pp
-    where pp.status = 'paid' and pp.expires_on < p_today and pp.expires_on >= p_today - 60
+    where pp.status = 'paid' and pp.expires_on < p_today
     order by 1, 2
   loop
     perform public.apply_package_expiry(v_pair.teacher_id, v_pair.student_id, p_today);

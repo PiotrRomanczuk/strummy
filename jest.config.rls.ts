@@ -103,6 +103,7 @@ const config: Config = {
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/services/billing/next-expiry.ts',
     'lib/services/billing/package-expiry.ts',
     'lib/services/billing/package-sale.ts',
     'lib/services/billing/store-sale.ts',
@@ -288,6 +289,12 @@ const config: Config = {
       functions: 100,
       lines: 88,
       statements: 88,
+    },
+    './lib/services/billing/next-expiry.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 85,
+      statements: 85,
     },
     './lib/services/billing/package-expiry.ts': {
       branches: 30,

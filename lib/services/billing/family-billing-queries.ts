@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createLogger } from '@/lib/logger';
 import { getChildTeacherNames } from '@/lib/services/parent-teacher-names-queries';
 
+import { getNextExpiry } from './next-expiry';
 import { packagePriceCents } from './package-price';
 import { getStudentAccount, type StudentAccount } from './student-account-queries';
 import { summariseAccounts, type BillingSummary } from './family-billing.helpers';
@@ -25,6 +26,8 @@ export type TeacherAccount = StudentAccount & {
   priceList: PriceListItem[];
   /** Where to send a transfer; only while something is unpaid. */
   transferInstructions: string | null;
+  /** The first day on which unused lessons will be lost; null: none will. */
+  nextExpiry: string | null;
 };
 
 export type FamilyBilling = { accounts: TeacherAccount[] };
@@ -43,6 +46,9 @@ export async function getFamilyBilling(studentId: string): Promise<FamilyBilling
     getPriceLists(current),
     getTransferInstructions(studentId),
   ]);
+  const expiries = await Promise.all(
+    all.map((teacherId, i) => getNextExpiry(studentId, teacherId, accounts[i].purchases))
+  );
   return {
     accounts: all
       .map((teacherId, i) => ({
@@ -50,6 +56,7 @@ export async function getFamilyBilling(studentId: string): Promise<FamilyBilling
         teacherId,
         teacherName: names.get(teacherId) ?? null,
         transferInstructions: transfers.get(teacherId) ?? null,
+        nextExpiry: expiries[i],
         priceList: (priceLists.get(teacherId) ?? []).map((pkg) => ({
           ...pkg,
           priceCents: packagePriceCents({ ...pkg, lessonRate: accounts[i].lessonRate }),

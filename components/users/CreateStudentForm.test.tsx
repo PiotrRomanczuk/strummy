@@ -54,7 +54,6 @@ describe('CreateStudentForm', () => {
     expect(screen.getByRole('group', { name: /length|duration/i })).toBeInTheDocument();
   });
 
-  // POST /api/users invites at once (F02.1/F02.2); the hint used to promise "sent when you're ready".
   it('folds the guardian fields under a toggle and counts them once opened', () => {
     renderWithIntl(<CreateStudentForm />);
     expect(screen.queryByText('Parent / guardian name')).not.toBeInTheDocument();

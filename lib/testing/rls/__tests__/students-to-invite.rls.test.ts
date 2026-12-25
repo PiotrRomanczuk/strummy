@@ -16,6 +16,7 @@ import {
   RLS_EMAIL_DOMAIN,
   seedRow,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '../index';
 
@@ -68,6 +69,12 @@ describeIfRls('students to invite — real database', () => {
     const paid = await shadow(fx.teacherA.id, 'paid');
     const waiting = await shadow(fx.teacherA.id, 'waiting');
     const foreign = await shadow(fx.teacherB.id, 'foreign');
+    // The account of a child is the parent's, so a child is not invited.
+    const child = await shadow(fx.teacherA.id, 'child');
+    const parent = await shadow(fx.teacherA.id, 'parent');
+    await updateRow(fx.service, 'profiles', parent, { is_parent: true, is_student: false });
+    await updateRow(fx.service, 'profiles', child, { parent_id: parent });
+    await sale(fx.teacherA.id, child);
     await sale(fx.teacherA.id, paid);
     await sale(fx.teacherA.id, paid);
     await sale(fx.teacherA.id, waiting, 'pending');

@@ -148,7 +148,7 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 - What is left comes from replaying the account's history (`apply_package_expiry`): a payment first
   covers lessons already held, a lesson uses the package that expires first, packages without a limit
   and credits added by hand come last. The result depends only on stored data, so it may run any
-  number of times; a lesson held in time and confirmed late (up to 60 days) gives its credit back.
+  number of times; a lesson held in time and confirmed late gives its credit back.
 - "Zmień ważność" (`set_package_expiry`) moves the last day or lifts the limit. Expired lessons come
   back at once when the new day has not passed.
 - An expired package is not refunded; its payment can still be taken back.

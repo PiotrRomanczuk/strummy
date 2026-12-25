@@ -11,8 +11,8 @@ export type ExpiryReport = { success: boolean; error?: string; accounts: number 
 
 /**
  * The dispatcher's daily job: what is left of a package after its last day
- * leaves the balance. The database recounts every account with a package that
- * expired in the last 60 days, so a lesson confirmed late corrects itself.
+ * leaves the balance. The database recounts every account with an expired
+ * package, so a lesson confirmed late corrects itself.
  */
 export async function runPackageExpiryJob(): Promise<ExpiryReport> {
   // Service role: the job runs for every teacher and has no signed-in caller.
