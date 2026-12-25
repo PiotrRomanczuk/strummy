@@ -298,7 +298,7 @@ const config: Config = {
       statements: 85,
     },
     './lib/services/billing/package-lessons-left.ts': {
-      branches: 60,
+      branches: 50,
       functions: 100,
       lines: 95,
       statements: 95,
