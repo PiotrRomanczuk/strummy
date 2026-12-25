@@ -63,29 +63,29 @@ export async function seedTwoTeachers(): Promise<TwoTeacherFixture> {
   const service = createServiceClient();
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+  // The four accounts are independent, so they are made at once: one after the
+  // other cost every suite about half a second, minutes over the whole run (#4184).
+  const results = await Promise.allSettled([
+    createRlsUser(service, 'teacher', `a-${tag}`),
+    createRlsUser(service, 'teacher', `b-${tag}`),
+    createRlsUser(service, 'student', `a1-${tag}`),
+    createRlsUser(service, 'student', `b1-${tag}`),
+  ]);
   // If seeding fails part-way the caller never receives cleanup(), so delete
   // what was already created before rethrowing (a half-built fixture leaked
   // `rls-teacher-a-*` accounts on every failed run).
-  const created: string[] = [];
-  const create = async (role: 'teacher' | 'student', userTag: string) => {
-    const user = await createRlsUser(service, role, userTag);
-    created.push(user.userId);
-    return user;
-  };
-  type CreatedUser = Awaited<ReturnType<typeof createRlsUser>>;
-  let tA: CreatedUser, tB: CreatedUser, sA1: CreatedUser, sB1: CreatedUser;
-  try {
-    tA = await create('teacher', `a-${tag}`);
-    tB = await create('teacher', `b-${tag}`);
-    sA1 = await create('student', `a1-${tag}`);
-    sB1 = await create('student', `b1-${tag}`);
-  } catch (error) {
-    await Promise.all(created.map((uid) => service.auth.admin.deleteUser(uid)));
-    throw error;
+  const users = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) {
+    await Promise.all(users.map((user) => service.auth.admin.deleteUser(user.userId)));
+    throw failed.reason;
   }
+  const [tA, tB, sA1, sB1] = users;
 
-  const lessonA = await insertLesson(service, tA.id, sA1.id);
-  const lessonB = await insertLesson(service, tB.id, sB1.id);
+  const [lessonA, lessonB] = await Promise.all([
+    insertLesson(service, tA.id, sA1.id),
+    insertLesson(service, tB.id, sB1.id),
+  ]);
 
   const [tAClient, tBClient, sA1Client, sB1Client] = await Promise.all([
     signInAs(tA.email, tA.password),
