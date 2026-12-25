@@ -67,6 +67,7 @@ const config: Config = {
     'app/actions/fretboard-presets.ts',
     'app/actions/import-csv-songs.ts',
     'app/actions/billing-purchases.ts',
+    'app/actions/billing-validity.ts',
     'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
@@ -101,6 +102,7 @@ const config: Config = {
     'lib/services/billing/invoice-settle.ts',
     'lib/services/billing/invoice-sync.ts',
     'lib/services/billing/invoice-withdraw.ts',
+    'lib/services/billing/package-expiry.ts',
     'lib/services/billing/package-sale.ts',
     'lib/services/billing/store-sale.ts',
     'lib/email/retry-handler.ts',
@@ -277,6 +279,19 @@ const config: Config = {
       functions: 100,
       lines: 94,
       statements: 94,
+    },
+    // The uncovered rest of these two is the log line of a failed call.
+    './app/actions/billing-validity.ts': {
+      branches: 70,
+      functions: 100,
+      lines: 88,
+      statements: 88,
+    },
+    './lib/services/billing/package-expiry.ts': {
+      branches: 30,
+      functions: 100,
+      lines: 80,
+      statements: 80,
     },
     './app/actions/billing-purchases.ts': {
       branches: 80,

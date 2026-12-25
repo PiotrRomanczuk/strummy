@@ -19,6 +19,8 @@ type SoldItem = {
   description: string;
   lesson_count: number;
   amount_cents: number;
+  /** Days from the payment; null: no limit. */
+  valid_days: number | null;
 };
 
 export type Sale = SoldItem & { student_id: string; payer_id: string; due_on: string };
@@ -83,6 +85,7 @@ function firstLesson(settings: Settings): SoldItem | { error: string } {
     description: FIRST_LESSON_NAME,
     lesson_count: 1,
     amount_cents: price,
+    valid_days: null,
   };
 }
 
@@ -95,7 +98,7 @@ async function packageOnSale(
 ): Promise<SoldItem | { error: string }> {
   const { data: pkg } = await admin
     .from('lesson_packages')
-    .select('id, name, lesson_count, price_cents')
+    .select('id, name, lesson_count, price_cents, valid_days')
     .eq('id', packageId)
     .eq('teacher_id', teacherId)
     .eq('is_active', true)
@@ -111,5 +114,6 @@ async function packageOnSale(
       lessonCount: pkg.lesson_count,
       priceCents: pkg.price_cents,
     }),
+    valid_days: pkg.valid_days,
   };
 }

@@ -71,6 +71,7 @@ describeIfRls('billing queries on the real database', () => {
       });
     pkg.four = await packageOf(teacherA.id, 'RLS karnet 4', 4, 48000);
     pkg.eight = await packageOf(teacherA.id, 'RLS karnet 8', 8, 90000);
+    await updateRow(service, 'lesson_packages', pkg.eight, { valid_days: 60 });
     pkg.retired = await packageOf(teacherA.id, 'RLS pojedyncza', 1, 15000, false);
     pkg.ten = await packageOf(teacherB.id, 'RLS karnet 10', 10, 100000);
     const settings = await service.from('billing_settings').insert({
@@ -140,13 +141,28 @@ describeIfRls('billing queries on the real database', () => {
     it('reads the own price list, packages on sale first, then by size', async () => {
       const list = await getLessonPackages(fx.teacherA.id);
       expect(list).toEqual([
-        { id: pkg.four, name: 'RLS karnet 4', lessonCount: 4, priceCents: 48000, isActive: true },
-        { id: pkg.eight, name: 'RLS karnet 8', lessonCount: 8, priceCents: 90000, isActive: true },
+        {
+          id: pkg.four,
+          name: 'RLS karnet 4',
+          lessonCount: 4,
+          priceCents: 48000,
+          validDays: null,
+          isActive: true,
+        },
+        {
+          id: pkg.eight,
+          name: 'RLS karnet 8',
+          lessonCount: 8,
+          priceCents: 90000,
+          validDays: 60,
+          isActive: true,
+        },
         {
           id: pkg.retired,
           name: 'RLS pojedyncza',
           lessonCount: 1,
           priceCents: 15000,
+          validDays: null,
           isActive: false,
         },
       ]);
@@ -455,7 +471,13 @@ describeIfRls('billing queries on the real database', () => {
       const { accounts } = await getFamilyBilling(fx.studentB1.id);
       expect(accounts.map((a) => a.teacherId)).toEqual([fx.teacherB.id]);
       expect(accounts[0].priceList).toEqual([
-        { id: pkg.ten, name: 'RLS karnet 10', lessonCount: 10, priceCents: 100000 },
+        {
+          id: pkg.ten,
+          name: 'RLS karnet 10',
+          lessonCount: 10,
+          priceCents: 100000,
+          validDays: null,
+        },
       ]);
       await expect(getBillingSummary(fx.studentB1.id)).resolves.toBeNull();
     });

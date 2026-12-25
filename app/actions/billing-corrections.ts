@@ -22,6 +22,7 @@ const REFUSALS: Record<string, string> = {
   not_found: 'Purchase not found',
   not_paid: 'Purchase is not paid',
   has_invoice: 'The invoice is already paid in inFakt',
+  expired: 'The package has expired',
   nothing_left: 'Every lesson of this package was held',
 };
 

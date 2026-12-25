@@ -49,6 +49,8 @@ const PURCHASE = (status: StudentPurchase['status']): StudentPurchase => ({
   dueOn: '2026-12-08',
   paidAt: status === 'paid' || status === 'refunded' ? '2026-12-02T10:00:00Z' : null,
   refundedCents: status === 'refunded' ? 24000 : null,
+  validDays: null,
+  expiresOn: null,
 });
 
 const BILLING = (over: Partial<StudentBilling> = {}): StudentBilling => ({
@@ -109,6 +111,25 @@ describe('StudentDetailBilling (design v2 1d)', () => {
     expect(within(pending).getByTestId('purchase-cancel')).toHaveTextContent('Anuluj');
     expect(within(pending).getByLabelText('Forma wpłaty')).toBeInTheDocument();
     expect(within(paid).queryByTestId('purchase-mark-paid')).not.toBeInTheDocument();
+  });
+
+  it('says how long a package can be used: from the payment, until a day, or no longer', () => {
+    const limited = { validDays: 60 };
+    renderBilling(
+      BILLING({
+        purchases: [
+          { ...PURCHASE('pending'), ...limited },
+          { ...PURCHASE('paid'), ...limited, id: 'a', expiresOn: '2999-01-15' },
+          { ...PURCHASE('paid'), ...limited, id: 'b', expiresOn: '2020-01-15' },
+        ],
+      })
+    );
+    const [pending, valid, expired] = screen.getAllByTestId('purchase-row');
+    expect(pending).toHaveTextContent('ważny 60 dni od wpłaty');
+    expect(within(pending).queryByRole('button', { name: 'Zmień ważność' })).toBeNull();
+    expect(valid).toHaveTextContent('ważny do 15.01.2999');
+    expect(within(valid).getByRole('button', { name: 'Zmień ważność' })).toBeInTheDocument();
+    expect(expired).toHaveTextContent('ważny był do 15.01.2020');
   });
 
   it('signs the ledger deltas and tags the reason', () => {

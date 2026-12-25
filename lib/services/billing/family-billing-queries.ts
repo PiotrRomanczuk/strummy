@@ -9,7 +9,14 @@ import { summariseAccounts, type BillingSummary } from './family-billing.helpers
 const log = createLogger('family-billing-queries');
 
 /** A package on the teacher's price list, priced for this student. */
-export type PriceListItem = { id: string; name: string; lessonCount: number; priceCents: number };
+export type PriceListItem = {
+  id: string;
+  name: string;
+  lessonCount: number;
+  priceCents: number;
+  /** Days from the payment; null: no limit. */
+  validDays: number | null;
+};
 
 /** A student's account with one of their teachers, and what that teacher sells. */
 export type TeacherAccount = StudentAccount & {
@@ -118,7 +125,7 @@ async function getPriceLists(teacherIds: string[]): Promise<Map<string, PriceLis
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('lesson_packages')
-    .select('id, teacher_id, name, lesson_count, price_cents')
+    .select('id, teacher_id, name, lesson_count, price_cents, valid_days')
     .in('teacher_id', teacherIds)
     .eq('is_active', true)
     .order('lesson_count', { ascending: true });
@@ -129,6 +136,7 @@ async function getPriceLists(teacherIds: string[]): Promise<Map<string, PriceLis
       name: pkg.name,
       lessonCount: pkg.lesson_count,
       priceCents: pkg.price_cents,
+      validDays: pkg.valid_days,
     };
     lists.set(pkg.teacher_id, [...(lists.get(pkg.teacher_id) ?? []), item]);
   }

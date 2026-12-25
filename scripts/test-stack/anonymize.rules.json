@@ -320,7 +320,8 @@
         "name",
         "price_cents",
         "teacher_id",
-        "updated_at"
+        "updated_at",
+        "valid_days"
       ]
     },
     "lesson_songs": {
@@ -390,6 +391,7 @@
         "created_by",
         "currency",
         "due_on",
+        "expires_on",
         "id",
         "invoice_status",
         "kind",
@@ -403,7 +405,8 @@
         "status",
         "student_id",
         "teacher_id",
-        "updated_at"
+        "updated_at",
+        "valid_days"
       ],
       "null": ["infakt_invoice_id", "invoice_number", "payment_url"],
       "text": ["description", "invoice_error"]

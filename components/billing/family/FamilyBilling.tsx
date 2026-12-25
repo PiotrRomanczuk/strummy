@@ -5,7 +5,9 @@ import type {
   FamilyBilling as FamilyBillingData,
   TeacherAccount,
 } from '@/lib/services/billing/family-billing-queries';
+import { warsawToday } from '@/lib/services/billing/billing-dates';
 import { openPurchases } from '@/lib/services/billing/family-billing.helpers';
+import { nextToExpire } from '@/lib/services/billing/student-billing.helpers';
 
 import { BillingLedgerList } from '../BillingLedgerList';
 import { FamilyBillingBalance } from './FamilyBilling.Balance';
@@ -58,7 +60,10 @@ const FamilyBillingAccount = ({ account, heading }: AccountProps) => {
   return (
     <div className="flex flex-col gap-3" data-testid="family-billing-account">
       {heading && <p className="m-0 text-lg font-semibold">{heading}</p>}
-      <FamilyBillingBalance balance={account.balance} />
+      <FamilyBillingBalance
+        balance={account.balance}
+        expiresOn={nextToExpire(account.purchases, warsawToday(new Date()))}
+      />
       <FamilyBillingDue
         open={openPurchases(account.purchases)}
         transferInstructions={account.transferInstructions}

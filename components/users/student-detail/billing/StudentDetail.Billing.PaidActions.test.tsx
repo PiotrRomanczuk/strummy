@@ -7,11 +7,13 @@ import {
   refundPackagePurchase,
   undoPackagePayment,
 } from '@/app/actions/billing-corrections';
+import { setPackageExpiry } from '@/app/actions/billing-validity';
 import type { StudentPurchase } from '@/lib/services/billing/student-billing.helpers';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
 import { StudentBillingCorrection } from './StudentDetail.Billing.Correction';
 import { StudentBillingPaidActions } from './StudentDetail.Billing.PaidActions';
+import { StudentBillingValidity } from './StudentDetail.Billing.Validity';
 
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
@@ -20,6 +22,7 @@ jest.mock('@/app/actions/billing-corrections', () => ({
   refundPackagePurchase: jest.fn(),
   correctLessonBalance: jest.fn(),
 }));
+jest.mock('@/app/actions/billing-validity', () => ({ setPackageExpiry: jest.fn() }));
 
 const SALE: StudentPurchase = {
   id: 'pu-1',
@@ -36,6 +39,8 @@ const SALE: StudentPurchase = {
   dueOn: null,
   paidAt: '2026-12-02T10:00:00Z',
   refundedCents: null,
+  validDays: null,
+  expiresOn: null,
   createdAt: '2026-12-01T10:00:00Z',
 };
 const renderActions = (over: Partial<StudentPurchase> = {}, balance = 3) =>
@@ -43,7 +48,12 @@ const renderActions = (over: Partial<StudentPurchase> = {}, balance = 3) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  for (const action of [undoPackagePayment, refundPackagePurchase, correctLessonBalance]) {
+  for (const action of [
+    undoPackagePayment,
+    refundPackagePurchase,
+    correctLessonBalance,
+    setPackageExpiry,
+  ]) {
     (action as jest.Mock).mockResolvedValue({ ok: true });
   }
 });
@@ -80,6 +90,34 @@ describe('a paid package', () => {
 
   it('offers no refund once every lesson was held', () => {
     renderActions({}, 0);
+    expect(screen.queryByRole('button', { name: 'Zwrot' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cofnij wpłatę' })).toBeInTheDocument();
+  });
+});
+
+describe('the validity of a paid package', () => {
+  const renderValidity = (over: Partial<StudentPurchase>) =>
+    renderPolish(<StudentBillingValidity purchase={{ ...SALE, ...over }} />);
+
+  it('is not offered for a package sold without a limit', () => {
+    renderValidity({});
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('moves the last day, and an empty field lifts the limit', async () => {
+    renderValidity({ validDays: 30, expiresOn: '2027-01-01' });
+    await userEvent.click(screen.getByRole('button', { name: 'Zmień ważność' }));
+    const field = screen.getByLabelText('Ostatni dzień karnetu');
+    expect(field).toHaveValue('2027-01-01');
+    expect(field).toHaveAttribute('min', '2026-12-02');
+    await userEvent.clear(field);
+    await userEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(setPackageExpiry).toHaveBeenCalledWith({ purchaseId: 'pu-1', expiresOn: '' });
+    await waitFor(() => expect(screen.queryByLabelText('Ostatni dzień karnetu')).toBeNull());
+  });
+
+  it('ends the offer of a refund once the package expired', () => {
+    renderActions({ validDays: 30, expiresOn: '2020-01-01' });
     expect(screen.queryByRole('button', { name: 'Zwrot' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cofnij wpłatę' })).toBeInTheDocument();
   });

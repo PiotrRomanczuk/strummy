@@ -4959,6 +4959,7 @@
     "editTitle": "Edytuj karnet",
     "packageLessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
     "packageInactive": "Wyłączony",
+    "validForDays": "{count, plural, one {ważny # dzień od wpłaty} other {ważny # dni od wpłaty}}",
     "edit": "Edytuj",
     "switchOff": "Wyłącz",
     "switchOn": "Włącz",
@@ -4967,6 +4968,8 @@
     "namePlaceholder": "Karnet 4 lekcje",
     "lessonCountLabel": "Liczba lekcji",
     "priceLabel": "Cena (zł)",
+    "validDaysLabel": "Ważność (dni)",
+    "validDaysHint": "Ważność liczy się od dnia wpłaty. Potem niewykorzystane lekcje znikają z salda. Puste pole: bez limitu.",
     "save": "Zapisz",
     "add": "Dodaj karnet",
     "cancel": "Anuluj",
@@ -5009,6 +5012,8 @@
     "soldOn": "wystawiony {date}",
     "dueOn": "termin {date}",
     "paidOn": "opłacony {date}",
+    "validUntil": "ważny do {date}",
+    "expiredAfter": "ważny był do {date}",
     "paymentMethodLabel": "Forma wpłaty",
     "paymentMethod": {
       "transfer": "Przelew",
@@ -5025,6 +5030,9 @@
     "refundTitle": "Zapisać zwrot?",
     "refundBody": "{count, plural, one {Z salda zejdzie # niewykorzystana lekcja.} few {Z salda zejdą # niewykorzystane lekcje.} many {Z salda zejdzie # niewykorzystanych lekcji.} other {Z salda zejdzie # lekcji.}} Do oddania: {amount}. Pieniądze oddajesz uczniowi sam, Strummy tylko to zapisuje.",
     "refundInvoiceNote": "Fakturę skoryguj w inFakt.",
+    "changeValidity": "Zmień ważność",
+    "validityLabel": "Ostatni dzień karnetu",
+    "validityHint": "Do tego dnia włącznie można wykorzystać lekcje. Puste pole: bez limitu. Lekcje, które już wygasły, wrócą po przesunięciu daty.",
     "correctBalance": "Popraw saldo",
     "correctionDelta": "Lekcje (+/−)",
     "correctionNote": "Powód",
@@ -5036,11 +5044,13 @@
     "ledgerAbsence": "Nieobecność {date}, policzona",
     "ledgerPurchase": "Opłacone: {name}",
     "ledgerRefund": "Zwrot: {name}",
+    "ledgerExpiry": "Wygasło: {name}",
     "ledgerReason": {
       "purchase": "Wpłata",
       "lesson": "Lekcja",
       "manual": "Korekta",
-      "refund": "Zwrot"
+      "refund": "Zwrot",
+      "expiry": "Wygaśnięcie"
     },
     "homeEyebrow": "Rozliczenia",
     "homeTitle": "Karnet",
@@ -5109,7 +5119,8 @@
     "familyColAmount": "Kwota",
     "familyColDue": "Termin",
     "priceListEmpty": "Nie masz jeszcze żadnego karnetu. Dodaj pierwszy poniżej.",
-    "familyColInvoice": "Faktura"
+    "familyColInvoice": "Faktura",
+    "familyValidUntil": "Najbliższy karnet jest ważny do {date}."
   },
   "Lab": {
     "title": "Lab",

@@ -46,6 +46,7 @@ export const FamilyBillingPriceList = ({ priceList }: Props) => {
           >
             <DataListTitle>
               {item.name} · {t('packageLessons', { count: item.lessonCount })}
+              {item.validDays !== null && ` · ${t('validForDays', { count: item.validDays })}`}
             </DataListTitle>
             <DataListCell align="right">{formatPln(item.priceCents, locale)}</DataListCell>
           </DataListRow>
