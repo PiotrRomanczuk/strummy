@@ -10,6 +10,8 @@
  * by the balance trigger). B gave A1 two lessons by hand (+2) and has one
  * unpaid package. Student B1 (B's only) shares a parent with A1.
  */
+import { randomUUID } from 'node:crypto';
+
 import {
   actAs,
   createRlsUser,
@@ -247,6 +249,20 @@ describeIfRls('billing queries on the real database', () => {
       } finally {
         process.env = savedEnv;
         await fx.service.from('billing_customers').delete().eq('profile_id', parent.id);
+      }
+    });
+
+    it('has no invoice details for a student it cannot see', async () => {
+      const savedEnv = { ...process.env };
+      try {
+        Object.assign(process.env, {
+          INFAKT_API_KEY: 'fake-key-not-real',
+          INFAKT_API_URL: INFAKT_SANDBOX_URL,
+        });
+        const { buyer } = await getStudentBilling(randomUUID(), fx.teacherA.id);
+        expect(buyer).toMatchObject({ isParent: false, hasBuyer: false, firstName: '' });
+      } finally {
+        process.env = savedEnv;
       }
     });
 
