@@ -352,6 +352,7 @@
     },
     "lessons": {
       "keep": [
+        "absence_billable",
         "calcom_booking_id",
         "created_at",
         "deleted_at",
