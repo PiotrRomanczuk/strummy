@@ -1909,6 +1909,7 @@ export type Database = {
           first_lesson_price_cents: number | null
           payment_term_days: number
           teacher_id: string
+          transfer_instructions: string | null
           updated_at: string
         }
         Insert: {
@@ -1917,6 +1918,7 @@ export type Database = {
           first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Update: {
@@ -1925,6 +1927,7 @@ export type Database = {
           first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id?: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -7552,6 +7555,13 @@ export type Database = {
       toggle_checklist_item: {
         Args: { p_assignment_id: string; p_done: boolean; p_item_id: string }
         Returns: undefined
+      }
+      transfer_instructions_for: {
+        Args: { p_student_id: string }
+        Returns: {
+          instructions: string
+          teacher_id: string
+        }[]
       }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }

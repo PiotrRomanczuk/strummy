@@ -33,6 +33,7 @@ const SETTINGS = {
   billingStartOn: '2026-12-01',
   paymentTermDays: 7,
   firstLessonPriceCents: 9950,
+  transferInstructions: 'Konto: 11 2222',
 };
 
 const renderPage = (packages: LessonPackage[]) =>
@@ -138,6 +139,7 @@ describe('BillingSettings terms', () => {
       billingStartOn: '2026-12-01',
       paymentTermDays: '7',
       firstLessonPrice: '99,50',
+      transferInstructions: 'Konto: 11 2222',
     });
   });
 

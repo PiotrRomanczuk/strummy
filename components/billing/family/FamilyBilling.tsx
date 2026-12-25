@@ -59,7 +59,10 @@ const FamilyBillingAccount = ({ account, heading }: AccountProps) => {
     <div className="flex flex-col gap-3" data-testid="family-billing-account">
       {heading && <p className="m-0 text-lg font-semibold">{heading}</p>}
       <FamilyBillingBalance balance={account.balance} />
-      <FamilyBillingDue open={openPurchases(account.purchases)} />
+      <FamilyBillingDue
+        open={openPurchases(account.purchases)}
+        transferInstructions={account.transferInstructions}
+      />
       <FamilyBillingPriceList priceList={account.priceList} />
       <FamilyBillingCard title={t('ledgerEyebrow')} aside={t('ledgerTitle')}>
         <BillingLedgerList ledger={account.ledger} emptyNote={t('ledgerEmpty')} />

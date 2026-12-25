@@ -246,6 +246,29 @@ describeIfRls('billing settings actions on the real database', () => {
       expect(await priceOf()).toBeNull();
     });
 
+    it('saves the transfer details, clears them, and keeps them when they are left out', async () => {
+      const saved = async () => {
+        const { data } = await fx.service
+          .from('billing_settings')
+          .select('transfer_instructions')
+          .eq('teacher_id', fx.teacherA.id)
+          .single();
+        return data?.transfer_instructions;
+      };
+      const save = (extra: { transferInstructions?: string }) =>
+        saveBillingSettings({ billingStartOn: '2026-11-01', paymentTermDays: 14, ...extra });
+      await actAs(fx.teacherA);
+      await save({ transferInstructions: '  Konto RLS  ' });
+      expect(await saved()).toBe('Konto RLS');
+      await save({});
+      expect(await saved()).toBe('Konto RLS');
+      await expect(save({ transferInstructions: 'x'.repeat(501) })).resolves.toEqual({
+        error: 'Invalid settings',
+      });
+      await save({ transferInstructions: '' });
+      expect(await saved()).toBeNull();
+    });
+
     it('moving the start date rebuilds held-lesson entries and keeps purchase credit', async () => {
       await updateRow(fx.service, 'lessons', fx.lessonA.id, {
         status: 'COMPLETED',

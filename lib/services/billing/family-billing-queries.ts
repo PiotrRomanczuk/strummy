@@ -16,6 +16,8 @@ export type TeacherAccount = StudentAccount & {
   teacherId: string;
   teacherName: string | null;
   priceList: PriceListItem[];
+  /** Where to send a transfer; only while something is unpaid. */
+  transferInstructions: string | null;
 };
 
 export type FamilyBilling = { accounts: TeacherAccount[] };
@@ -28,10 +30,11 @@ export type FamilyBilling = { accounts: TeacherAccount[] };
  */
 export async function getFamilyBilling(studentId: string): Promise<FamilyBilling> {
   const { all, current } = await getTeacherIds(studentId);
-  const [accounts, names, priceLists] = await Promise.all([
+  const [accounts, names, priceLists, transfers] = await Promise.all([
     Promise.all(all.map((teacherId) => getStudentAccount(studentId, teacherId))),
     getTeacherNames(studentId, all),
     getPriceLists(current),
+    getTransferInstructions(studentId),
   ]);
   return {
     accounts: all
@@ -39,6 +42,7 @@ export async function getFamilyBilling(studentId: string): Promise<FamilyBilling
         ...accounts[i],
         teacherId,
         teacherName: names.get(teacherId) ?? null,
+        transferInstructions: transfers.get(teacherId) ?? null,
         priceList: (priceLists.get(teacherId) ?? []).map((pkg) => ({
           ...pkg,
           priceCents: packagePriceCents({ ...pkg, lessonRate: accounts[i].lessonRate }),
@@ -86,6 +90,21 @@ async function getTeacherNames(studentId: string, ids: string[]): Promise<Map<st
   const { data } = await supabase.from('profiles').select('id, full_name').in('id', ids);
   const named = (data ?? []).flatMap((p) => (p.full_name ? [[p.id, p.full_name] as const] : []));
   return named.length === ids.length ? new Map(named) : getChildTeacherNames(studentId);
+}
+
+/** The settings row is the teacher's; this RPC gives out one text, per teacher with an unpaid sale. */
+async function getTransferInstructions(studentId: string): Promise<Map<string, string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('transfer_instructions_for', {
+    p_student_id: studentId,
+  });
+  if (error) log.error('Failed to load the transfer details', { error });
+  return new Map(
+    (data ?? []).map((row: { teacher_id: string; instructions: string }) => [
+      row.teacher_id,
+      row.instructions,
+    ])
+  );
 }
 
 /**
