@@ -6,6 +6,7 @@ import {
   groupSkillsByLesson,
   isMilestoneLesson,
   lessonProgress,
+  withMilestoneLessons,
 } from './skills-checklist.helpers';
 
 /**
@@ -101,6 +102,31 @@ describe('isMilestoneLesson', () => {
 
   it('is never a milestone for the ungrouped bucket', () => {
     expect(isMilestoneLesson('beginner', null)).toBe(false);
+  });
+});
+
+describe('withMilestoneLessons', () => {
+  const lesson = (lessonNumber: number | null) => ({ lessonNumber, skills: [skill()] });
+  const numbers = (level: 'beginner' | 'advanced', ...given: (number | null)[]) =>
+    withMilestoneLessons(level, given.map(lesson)).map((l) => l.lessonNumber);
+
+  // #4164: the catalog on StrummyTest has no skill in beginner lesson 11.
+  it('adds the milestone lesson when no skill is mapped to it, in its place', () => {
+    expect(numbers('beginner', 1, 10, 999, null)).toEqual([1, 10, 11, 999, null]);
+    expect(withMilestoneLessons('beginner', [lesson(1)])[1]).toEqual({
+      lessonNumber: 11,
+      skills: [],
+    });
+  });
+
+  it('leaves a roadmap that already has its milestone alone', () => {
+    expect(numbers('beginner', 1, 11)).toEqual([1, 11]);
+  });
+
+  it('adds nothing to a level without a roadmap', () => {
+    expect(numbers('beginner', null)).toEqual([null]);
+    expect(numbers('advanced', 1, null)).toEqual([1, null]);
+    expect(withMilestoneLessons('beginner', [])).toEqual([]);
   });
 });
 
