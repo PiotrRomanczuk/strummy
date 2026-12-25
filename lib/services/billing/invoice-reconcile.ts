@@ -14,7 +14,7 @@ const BATCH_SIZE = 50;
 /** PostgREST `or`: a live sale with an open invoice or payment, or a withdrawn one still payable. */
 const OWES_A_STEP = [
   'status.eq.pending',
-  'and(status.eq.paid,invoice_status.in.(pending,failed))',
+  'and(status.in.(paid,refunded),invoice_status.in.(pending,failed))',
   'and(status.eq.cancelled,payment_url.not.is.null)',
 ].join(',');
 

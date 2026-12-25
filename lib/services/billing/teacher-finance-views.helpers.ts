@@ -21,10 +21,17 @@ export type StudentRow = {
   lastPayment: { paidAt: string; amountCents: number; method: string | null } | null;
 };
 
-/** Paid sales with a payment time, the latest payment first. */
+/**
+ * Sales that brought money in, the latest payment first. A refunded one counts
+ * with what was kept; given back in full, it is not income.
+ */
 export const paidSales = (sales: FinanceSale[]): FinanceSale[] =>
   sales
-    .filter((sale) => sale.status === 'paid' && sale.paidAt)
+    .filter(
+      (sale) =>
+        sale.paidAt &&
+        (sale.status === 'paid' || (sale.status === 'refunded' && sale.amountCents > 0))
+    )
     .sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''));
 
 const STATE_ORDER: Record<StudentState, number> = { negative: 0, low: 1, ok: 2 };

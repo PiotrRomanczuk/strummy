@@ -3,7 +3,7 @@
  * Free of server-only imports, so client components can import the types.
  */
 
-export type PurchaseStatus = 'pending' | 'paid' | 'cancelled';
+export type PurchaseStatus = 'pending' | 'paid' | 'cancelled' | 'refunded';
 /**
  * pending: not in inFakt yet · issuing: being issued, or (with invoiceError)
  * awaiting a manual check · issued · failed: see invoiceError · skipped: never invoiced.
@@ -29,6 +29,8 @@ export type StudentPurchase = {
   invoiceError: string | null;
   dueOn: string | null;
   paidAt: string | null;
+  /** Money given back for a `refunded` sale. */
+  refundedCents: number | null;
   createdAt: string;
 };
 
@@ -58,6 +60,7 @@ type PurchaseRow = {
   invoice_error: string | null;
   due_on: string | null;
   paid_at: string | null;
+  refunded_cents: number | null;
   created_at: string;
 };
 
@@ -91,6 +94,7 @@ export const toPurchase = (row: PurchaseRow): StudentPurchase => ({
   invoiceError: row.invoice_error,
   dueOn: row.due_on,
   paidAt: row.paid_at,
+  refundedCents: row.refunded_cents,
   createdAt: row.created_at,
 });
 
@@ -113,3 +117,21 @@ export const balanceState = (balance: number): BalanceState => {
   if (balance < 0) return { kind: 'due', lessons: -balance };
   return { kind: 'zero' };
 };
+
+/**
+ * What refunding a sale would give back now: the lessons still left on the
+ * balance (never more than were sold) and their even share of the price. The
+ * same rule as `refund_package_purchase` in the database, which decides.
+ */
+export function refundPreview(
+  sale: Pick<StudentPurchase, 'lessonCount' | 'amountCents'>,
+  balance: number
+): { lessons: number; cents: number } | null {
+  const lessons = Math.min(sale.lessonCount, balance);
+  if (lessons <= 0) return null;
+  return { lessons, cents: Math.round((sale.amountCents * lessons) / sale.lessonCount) };
+}
+
+/** inFakt already holds the payment, so Strummy cannot pretend it never happened. */
+export const canUndoPayment = (sale: StudentPurchase): boolean =>
+  sale.status === 'paid' && sale.paymentMethod !== 'infakt' && !sale.invoiceNumber;

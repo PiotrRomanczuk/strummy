@@ -17,8 +17,9 @@ export type FinanceSale = {
   studentId: string;
   studentName: string;
   description: string;
+  /** What the sale brings in: the price, minus what was given back. */
   amountCents: number;
-  status: 'pending' | 'paid' | 'cancelled';
+  status: 'pending' | 'paid' | 'cancelled' | 'refunded';
   /** `YYYY-MM-DD`; null while no deadline was set. */
   dueOn: string | null;
   paidAt: string | null;
@@ -76,9 +77,8 @@ export function daysBetween(fromDay: string, toDay: string): number {
 }
 
 function sumPaidIn(sales: FinanceSale[], month: string) {
-  const paid = sales.filter(
-    (sale) =>
-      sale.status === 'paid' && sale.paidAt && monthOf(warsawToday(new Date(sale.paidAt))) === month
+  const paid = paidSales(sales).filter(
+    (sale) => monthOf(warsawToday(new Date(sale.paidAt ?? ''))) === month
   );
   return { cents: paid.reduce((sum, sale) => sum + sale.amountCents, 0), count: paid.length };
 }

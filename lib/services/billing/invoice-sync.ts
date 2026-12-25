@@ -22,10 +22,10 @@ export type SyncOutcome =
   | 'busy'
   | 'not_found';
 
-/** Sales that never go to inFakt: sold without a key, before BIL-11, or withdrawn without a document. */
+/** Sales that never go to inFakt: sold without a key, before BIL-11, or withdrawn or refunded without a document. */
 const isOutsideInvoicing = (purchase: PurchaseRecord) =>
   purchase.invoice_status === 'skipped' ||
-  (purchase.status === 'cancelled' && !purchase.infakt_invoice_id);
+  (['cancelled', 'refunded'].includes(purchase.status) && !purchase.infakt_invoice_id);
 
 /**
  * Do the next missing inFakt step for one sale. Idempotent and safe to run
@@ -71,7 +71,8 @@ export async function syncPurchaseInvoice(
   }
 
   let step: PaymentStep = 'done';
-  if (current.status === 'paid') {
+  // A refund does not undo the payment in inFakt: the teacher corrects the invoice there.
+  if (current.status === 'paid' || current.status === 'refunded') {
     step = await ensurePaidInInfakt(deps.admin, client, current, now);
   } else if (current.status === 'cancelled') {
     step = await withdrawFromInfakt(deps.admin, client, current, now);
@@ -113,7 +114,7 @@ export async function syncWaitingPurchases(
     .from('package_purchases')
     .select('id')
     .eq('payer_id', payerId)
-    .neq('status', 'cancelled')
+    .in('status', ['pending', 'paid'])
     .in('invoice_status', [...OPEN_INVOICE_STATUSES])
     .is('infakt_invoice_id', null);
   if (teacherId) query = query.eq('teacher_id', teacherId);

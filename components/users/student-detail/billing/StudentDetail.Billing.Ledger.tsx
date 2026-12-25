@@ -5,11 +5,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { LedgerEntry } from '@/lib/services/billing/student-billing.helpers';
 
 import { BillingCard, BillingCardHead } from './StudentDetail.Billing.Card';
+import { StudentBillingCorrection } from './StudentDetail.Billing.Correction';
 
-type Props = { ledger: LedgerEntry[] };
+type Props = { ledger: LedgerEntry[]; studentId: string };
 
 /** The teacher's view of a student's balance history: reason tag, description, signed delta. */
-export const StudentBillingLedger = ({ ledger }: Props) => {
+export const StudentBillingLedger = ({ ledger, studentId }: Props) => {
   const t = useTranslations('Billing');
   const locale = useLocale();
   const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
@@ -21,12 +22,14 @@ export const StudentBillingLedger = ({ ledger }: Props) => {
     if (entry.reason === 'purchase' && entry.purchaseDescription) {
       return t('ledgerPurchase', { name: entry.purchaseDescription });
     }
+    if (entry.reason === 'refund' && entry.purchaseDescription) return entry.purchaseDescription;
     return entry.note;
   };
 
   return (
     <BillingCard>
       <BillingCardHead title={t('ledgerTitle')} />
+      <StudentBillingCorrection studentId={studentId} />
       {ledger.length === 0 ? (
         <p className="px-4 py-5 text-sm text-[var(--ink-3)]">{t('ledgerEmpty')}</p>
       ) : (

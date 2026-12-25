@@ -45,6 +45,19 @@ export type PackagePurchasePaidInput = z.input<typeof PackagePurchasePaidSchema>
 
 export const PackagePurchaseIdSchema = z.object({ purchaseId: z.string().uuid() });
 
+/** A change of a student's balance made by hand; the note says why. */
+export const BalanceCorrectionSchema = z.object({
+  studentId: z.string().uuid(),
+  delta: z.coerce
+    .number()
+    .int()
+    .min(-100)
+    .max(100)
+    .refine((delta) => delta !== 0),
+  note: z.string().trim().min(3).max(200),
+});
+export type BalanceCorrectionInput = z.input<typeof BalanceCorrectionSchema>;
+
 /** The payer's invoice details, kept in inFakt only (a private person: name and city). */
 export const BillingCustomerSchema = z.object({
   studentId: z.string().uuid(),

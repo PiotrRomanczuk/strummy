@@ -23,6 +23,11 @@ jest.mock('@/app/actions/billing-purchases', () => ({
   markPackagePurchasePaid: jest.fn(),
   cancelPackagePurchase: jest.fn(),
 }));
+jest.mock('@/app/actions/billing-corrections', () => ({
+  undoPackagePayment: jest.fn(),
+  refundPackagePurchase: jest.fn(),
+  correctLessonBalance: jest.fn(),
+}));
 jest.mock('@/app/actions/billing-invoices', () => ({
   saveBillingCustomer: jest.fn(),
   retryPurchaseInvoice: jest.fn(),
@@ -42,7 +47,8 @@ const PURCHASE = (status: StudentPurchase['status']): StudentPurchase => ({
   invoiceError: null,
   createdAt: '2026-12-01T10:00:00Z',
   dueOn: '2026-12-08',
-  paidAt: status === 'paid' ? '2026-12-02T10:00:00Z' : null,
+  paidAt: status === 'paid' || status === 'refunded' ? '2026-12-02T10:00:00Z' : null,
+  refundedCents: status === 'refunded' ? 24000 : null,
 });
 
 const BILLING = (over: Partial<StudentBilling> = {}): StudentBilling => ({

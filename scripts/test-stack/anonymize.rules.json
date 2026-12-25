@@ -397,6 +397,8 @@
         "paid_at",
         "payer_id",
         "payment_method",
+        "refunded_at",
+        "refunded_cents",
         "status",
         "student_id",
         "teacher_id",
