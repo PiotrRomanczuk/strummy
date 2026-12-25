@@ -56,7 +56,7 @@ export const AttendanceReviewActions = ({ lessonId, labels }: Props) => {
         <Button
           size="sm"
           variant="outline"
-          className="flex-1"
+          className="w-full"
           disabled={isPending}
           onClick={() => answer('not_held_billable')}
           data-testid="attendance-not-held-billable"
