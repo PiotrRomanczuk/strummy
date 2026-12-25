@@ -269,19 +269,23 @@ consent, before the key reaches production.
 
 ### BIL-12 · Billing notifications
 
-**Missing**: nobody is told when money arrives or lessons run out.
+_Shipped 2026-12-25 (OpenProject #100)._ Four types on the existing engine (doc 07):
 
-**Approach**: two notification types on the existing engine (doc 07): `payment_received`
-(teacher, when a package is marked paid — by hand or by the inFakt sync) and `credits_low`
-(student and parent, when the balance drops to 1 or below after a held lesson, once per
-package). Each type is an enum value plus the places listed in doc 07's registry.
+| Type                | To                               | When                                                               |
+| ------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| `payment_requested` | whoever pays (student or parent) | after a sale, with the payment link or the transfer details        |
+| `payment_reminder`  | the same                         | once, the day after the payment date                               |
+| `payment_received`  | teacher                          | a payment came through inFakt (not one the teacher recorded)       |
+| `credits_low`       | student, copy to a linked parent | one paid lesson left or none after a held lesson, once per package |
 
-**Files**: migration for the two enum values · `types/notifications.ts` ·
-`lib/email/render-notification.ts` · trigger `initialize_notification_preferences()` ·
-`app/actions/billing-purchases.ts`.
-
-**Accept**: marking a package paid notifies the teacher once; the held lesson that brings the
-balance to 1 notifies the student once, and the next one does not notify again.
+- Billing does not know about notices. `lib/notifications/billing-notices.ts` reads its tables just
+  before the queue is drained, so a sale withdrawn at once is never announced and the payment link is
+  already there. It looks back three days: switching billing on writes to nobody about the past.
+- Each notice is given once per sale and person. A waiting request is dropped when the sale is paid or
+  withdrawn before the mail goes out (`outdated-reminder.ts`).
+- `credits_low` stays quiet after the first lesson and while the next package waits for payment.
+- The mails of all but `payment_received` obey the student e-mail switch, also when a parent pays:
+  they go out only for types listed in `STUDENT_EMAIL_TYPES`.
 
 ### BIL-13 · Core flow F12 "Karnet i saldo"
 

@@ -151,12 +151,19 @@ describeIfRls('billing notices on the real database', () => {
     expect(await run(withdrawn)).toEqual([]);
     expect(await run(free)).toEqual([]);
 
-    const unreachable = await sale({ payer_id: parent.id });
-    await updateRow(fx.service, 'profiles', parent.id, { is_shadow: true });
+    // Added without an e-mail: the profile holds only a placeholder address.
+    const noAddress = await seedRow(fx.service, 'profiles', {
+      full_name: 'RLS payer without an address',
+      email: `shadow_${crypto.randomUUID()}@placeholder.com`,
+      is_parent: true,
+      is_shadow: true,
+    });
+    const unreachable = await sale({ payer_id: noAddress });
     try {
       expect(await run(unreachable)).toEqual([]);
     } finally {
-      await updateRow(fx.service, 'profiles', parent.id, { is_shadow: false });
+      await fx.service.from('package_purchases').delete().eq('id', unreachable);
+      await fx.service.from('profiles').delete().eq('id', noAddress);
     }
   });
 
