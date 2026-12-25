@@ -8,6 +8,7 @@ import {
   type FinanceSale,
   type TeacherFinance,
 } from './teacher-finance.helpers';
+import { lowestBalances } from './teacher-finance-views.helpers';
 
 const log = createLogger('teacher-finance-queries');
 
@@ -29,9 +30,9 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     )
     .order('created_at', { ascending: false })
     .limit(SALE_LIMIT);
-  // A balance is the sum of every entry, so the whole ledger is read, page by page.
+  // A balance is the sum of a teacher's entries, so the whole ledger is read, page by page.
   const credits = fetchAllRows((from, to) => {
-    const entries = supabase.from('lesson_credit_entries').select('student_id, delta');
+    const entries = supabase.from('lesson_credit_entries').select('student_id, teacher_id, delta');
     const own = isAdmin ? entries : entries.eq('teacher_id', profileId);
     return own.order('id').range(from, to);
   }, 'lesson ledger');
@@ -72,15 +73,9 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     paymentMethod: row.payment_method,
   }));
 
-  const totals = new Map<string, number>();
-  for (const row of creditRows.data ?? []) {
-    totals.set(row.student_id, (totals.get(row.student_id) ?? 0) + row.delta);
-  }
-  const balances: FinanceBalance[] = [...totals].map(([studentId, balance]) => ({
-    studentId,
-    studentName: nameOf.get(studentId) ?? '',
-    balance,
-  }));
+  const balances: FinanceBalance[] = [...lowestBalances(creditRows.data ?? [])].map(
+    ([studentId, balance]) => ({ studentId, studentName: nameOf.get(studentId) ?? '', balance })
+  );
 
   return {
     hasLoadError: Boolean(failed?.error),
