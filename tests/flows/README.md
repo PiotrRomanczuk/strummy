@@ -1,12 +1,14 @@
 ---
 created: 2026-10-11
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 # Core flows — the definition of "basic full functionality"
 
 One spec per flow, in this directory. **The suite result is the status.** There is no
 separate progress document: a flow is done when its spec is green, and nothing else.
+[`tests/COVERAGE.md`](../COVERAGE.md) lists every core function of the app with the test that
+covers it, here or in `tests/e2e/`.
 
 ```bash
 npm run test:flows                     # all flows, Desktop Chrome, dev stack

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E: a table of core functions and their tests, eight missing tests (#4200)</title>
+    <style>
+      body { font: 15px/1.5 system-ui; max-width: 960px; margin: 2rem auto; padding: 0 1rem }
+      table { border-collapse: collapse; width: 100% }
+      td, th { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; vertical-align: top }
+    </style>
+  </head>
+  <body>
+    <h1>E2E: a table of core functions and their tests, eight missing tests (#4200)</h1>
+    <p>Tests and a document, no change in the app. Run 2026-12-28 on the dev stack against `next dev`, on the projects Desktop Chrome and iPhone SE.</p>
+    <h2>How to run</h2>
+    <pre>npx playwright test tests/e2e/student/dashboard.spec.ts tests/e2e/cross-role/song-detail-content-tabs.spec.ts tests/e2e/cross-role/song-card.spec.ts tests/e2e/teacher/lesson-song-status.spec.ts tests/e2e/teacher/assignments-filter.spec.ts tests/e2e/teacher/ai-tools.spec.ts tests/e2e/teacher/song-production-work.spec.ts tests/e2e/teacher/student-intake.spec.ts --project=&quot;Desktop Chrome&quot;
+npx jest lib/testing/ci/e2e-coverage-table</pre>
+    <h2>What each test does</h2>
+    <table><tr><th>Spec</th><th>Steps</th><th>Expected</th><th>Result</th></tr><tr><td><code>student/dashboard: new</code></td><td>A student of their own signs in</td><td>The next lesson with the days left, the last lesson&#x27;s note, the song and the homework are on the dashboard; the homework opens</td><td>passed on both</td></tr><tr><td><code>cross-role/song-detail-content-tabs: new test</code></td><td>A student opens Chords, Lyrics and Tabs of a song</td><td>Chord shapes for Em and G, the lyric line, the tablature line</td><td>passed on both</td></tr><tr><td><code>cross-role/song-card: new test</code></td><td>A student switches the sound to the backing track and sets 50 %</td><td>The card shows 50% · 60 BPM for a 120 BPM song</td><td>passed on both</td></tr><tr><td><code>teacher/lesson-song-status: new test</code></td><td>The teacher writes a note under a song of the lesson; the student opens the lesson</td><td>The note is saved and the student reads it without a way to edit it</td><td>passed on both</td></tr><tr><td><code>teacher/assignments-filter: new</code></td><td>The teacher picks a student in the homework list, then searches a title</td><td>The list narrows to that student, then to one homework; the address keeps both</td><td>passed on both</td></tr><tr><td><code>teacher/ai-tools: new</code></td><td>The teacher opens AI Assistant and picks a student</td><td>Both tools are there; Analyze Progress is off until a student is picked</td><td>passed on both</td></tr><tr><td><code>teacher/song-production-work: new</code></td><td>The teacher plans a post and moves it to Scheduled; rates a recording</td><td>The post and the recording show the new state</td><td>passed on both</td></tr><tr><td><code>teacher/song-production-work: the edit form</code></td><td>Reload the page and press Edit on a saved post</td><td>The form should hold the post</td><td>held out: the form opens empty (OpenProject #4211)</td></tr><tr><td><code>teacher/student-intake: one more check</code></td><td>After adding a student with a note, look at the card</td><td>The teacher&#x27;s note is on the card</td><td>passed on both</td></tr><tr><td><code>lib/testing/ci/e2e-coverage-table (Jest)</code></td><td>Compare tests/COVERAGE.md with the files</td><td>Every spec and flow step named in the table exists; no row is without a test or a reason</td><td>3 passed</td></tr></table>
+    <h2>Notes</h2>
+    <ul><li>The older step &#x27;sets a song stage from the stepper&#x27; of lesson-song-status still fails on iPhone SE on this branch; the phone branch (#4195) fixes it. The new test of that file was run on its own there and passed.</li><li>A planned post can go to Published only through Scheduled: that is a rule of the app, so the test follows it.</li><li>After the runs no row created by these specs was left on the dev stack.</li></ul>
+  </body>
+</html>

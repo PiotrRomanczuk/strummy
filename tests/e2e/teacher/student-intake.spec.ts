@@ -56,7 +56,12 @@ test.describe('Student intake form', { tag: ['@admin', '@students'] }, () => {
     // land on a zero-size duplicate at small viewports.
     await expect(page.locator('main h1').first()).toContainText(NAME, { timeout: 10_000 });
 
-    // Intake fields have no post-create UI surface — assert they persisted.
+    // The teacher's own note about the student is on the card…
+    await expect(page.getByTestId('student-goals-note').filter({ visible: true })).toContainText(
+      GOAL
+    );
+
+    // …the other intake fields have no post-create UI surface — assert they persisted.
     const db = adminClient();
     const { data, error } = await db
       .from('profiles')
