@@ -5415,6 +5415,39 @@
       "retry": "Retry"
     }
   },
+  "SongRecordings": {
+    "eyebrow": "Video",
+    "title": "Teacher's recordings",
+    "empty": "No recordings yet. Add a link to your video on YouTube or TikTok.",
+    "loadError": "Could not load the recordings. Refresh the page.",
+    "playerTitle": "Recording: {name}",
+    "watch": "Watch",
+    "watchNamed": "Watch: {name}",
+    "openNamed": "Open on {site}: {name}",
+    "add": "Add",
+    "addTitle": "Add a recording",
+    "addHint": "Paste a link to one video. Students who have this song in their repertoire or lessons will see it. An unlisted YouTube video works; a private one does not.",
+    "urlLabel": "Link to YouTube or TikTok",
+    "kindLabel": "What it shows",
+    "save": "Add",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteNamed": "Delete recording: {name}",
+    "confirmPrompt": "Delete this link? The video stays on its site.",
+    "deleteFailed": "Could not delete.",
+    "kinds": {
+      "full": "Whole song",
+      "slow": "Slow",
+      "fragment": "Hard part",
+      "short": "Short"
+    },
+    "errors": {
+      "invalid_link": "This is not a link to one video on YouTube or TikTok.",
+      "duplicate": "This recording is already on the list.",
+      "forbidden": "This account cannot add recordings.",
+      "failed": "Could not save. Try again."
+    }
+  },
   "SongProgress": {
     "eyebrow": "Student progress",
     "hintParts": "Tap the tempo at which the student plays the part with the recording. Every tap adds an entry to the history.",

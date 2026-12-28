@@ -5415,6 +5415,39 @@
       "retry": "Ponów"
     }
   },
+  "SongRecordings": {
+    "eyebrow": "Wideo",
+    "title": "Nagrania nauczyciela",
+    "empty": "Nie ma jeszcze nagrań. Dodaj link do swojego filmu na YouTube albo TikToku.",
+    "loadError": "Nie udało się wczytać nagrań. Odśwież stronę.",
+    "playerTitle": "Nagranie: {name}",
+    "watch": "Obejrzyj",
+    "watchNamed": "Obejrzyj: {name}",
+    "openNamed": "Otwórz na {site}: {name}",
+    "add": "Dodaj",
+    "addTitle": "Dodaj nagranie",
+    "addHint": "Wklej link do jednego filmu. Zobaczą go uczniowie, którzy mają ten utwór w repertuarze albo na lekcji. Film niepubliczny na YouTube zadziała, prywatny nie.",
+    "urlLabel": "Link do YouTube albo TikToka",
+    "kindLabel": "Co pokazuje",
+    "save": "Dodaj",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "deleteNamed": "Usuń nagranie: {name}",
+    "confirmPrompt": "Usunąć ten link? Film zostanie na swojej stronie.",
+    "deleteFailed": "Nie udało się usunąć.",
+    "kinds": {
+      "full": "Całość",
+      "slow": "Wolno",
+      "fragment": "Trudny fragment",
+      "short": "Short"
+    },
+    "errors": {
+      "invalid_link": "To nie jest link do jednego filmu na YouTube albo TikToku.",
+      "duplicate": "To nagranie jest już na liście.",
+      "forbidden": "To konto nie może dodawać nagrań.",
+      "failed": "Nie udało się zapisać. Spróbuj ponownie."
+    }
+  },
   "SongProgress": {
     "eyebrow": "Postęp ucznia",
     "hintParts": "Dotknij tempa, w którym uczeń gra część z nagraniem. Każde dotknięcie to nowy wpis w historii.",
