@@ -40,12 +40,14 @@ test.describe('Song requests', { tag: ['@cross-role', '@songs'] }, () => {
     await page.goto('/dashboard/songs');
 
     await page.getByRole('button', { name: 'Request a Song' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await dialog.getByLabel(/song title/i).fill(TITLE_A);
-    await dialog.getByLabel(/artist/i).fill('E2E Artist');
-    await dialog.getByRole('button', { name: 'Submit Request' }).click();
-    await expect(dialog.getByRole('status')).toBeVisible({ timeout: 15_000 });
+    // By label, not inside `dialog`: on a phone this window has no dialog role
+    // (OpenProject #4205).
+    await page.getByLabel(/song title/i).fill(TITLE_A);
+    await page.getByLabel(/artist/i).fill('E2E Artist');
+    await page.getByRole('button', { name: 'Submit Request' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Request sent' })).toBeVisible({
+      timeout: 15_000,
+    });
 
     // A second one, for the rejection below (straight into the table).
     const { error } = await adminClient()

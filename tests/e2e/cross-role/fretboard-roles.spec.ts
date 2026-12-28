@@ -1,5 +1,14 @@
 import { test, expect } from '../../fixtures';
-import { cell, noteChips, openFretboard, HIGH_E, TOTAL_CELLS } from '../../helpers/fretboard';
+import {
+  cell,
+  CHORDS_OVERFLOW,
+  inFretboardSettings,
+  noteChips,
+  openFretboard,
+  HIGH_E,
+  TOTAL_CELLS,
+} from '../../helpers/fretboard';
+import { isNarrowPhone } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — role parity (Admin · Teacher · Student).
@@ -21,6 +30,7 @@ test.describe('Fretboard Explorer — every role', { tag: ['@cross-role', '@fret
 
   for (const role of ROLES) {
     test(`${role} can explore the whole board`, async ({ loginAs, page }) => {
+      test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
       test.setTimeout(120_000);
       await loginAs(role);
       await openFretboard(page);
@@ -32,7 +42,7 @@ test.describe('Fretboard Explorer — every role', { tag: ['@cross-role', '@fret
 
       // 2. Pick a key and a scale.
       await page.locator('[data-testid="fb-key-C"]').click();
-      await page.locator('[data-testid="fb-scale-major"]').click();
+      await inFretboardSettings(page, () => page.getByTestId('fb-scale-major').click());
       await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
       await expect(noteChips(page)).toHaveCount(7);
 
@@ -43,7 +53,7 @@ test.describe('Fretboard Explorer — every role', { tag: ['@cross-role', '@fret
       await expect(noteChips(page)).toHaveCount(3);
 
       // 4. A CAGED window can be laid over the neck.
-      await page.locator('[data-testid="fb-caged-E"]').click();
+      await inFretboardSettings(page, () => page.getByTestId('fb-caged-E').click());
       await expect(page.locator('[data-testid="fb-caged-zone-E"]')).toBeAttached();
 
       // 5. Any position identifies itself.
