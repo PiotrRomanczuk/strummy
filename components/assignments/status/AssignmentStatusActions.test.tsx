@@ -67,4 +67,17 @@ describe('AssignmentStatusActions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/isn.t possible/i);
     expect(mockRefresh).not.toHaveBeenCalled();
   });
+
+  it('gives the button back and says so when the request never reaches the server', async () => {
+    mockUpdate.mockRejectedValue(new Error('Failed to fetch'));
+    renderWithIntl(
+      <AssignmentStatusActions assignmentId="a1" currentStatus="in_progress" canManage={false} />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mark complete' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saving failed. Please try again.');
+    expect(screen.getByRole('button', { name: 'Mark complete' })).toBeEnabled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
 });

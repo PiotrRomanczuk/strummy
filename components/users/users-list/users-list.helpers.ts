@@ -85,3 +85,22 @@ export const queryFiltersFor = (f: UserListFilters): UserListFilters => {
   if (tab === 'archived') return { ...f, role: f.role || 'student' };
   return f;
 };
+
+const STUDIO_TIME_ZONE = 'Europe/Warsaw';
+
+/**
+ * Phone row (design v2 1d): "wt 16:00" — short weekday and 24-hour clock in studio
+ * time. Polish short weekdays end in a dot ("wt."); the design drops it.
+ */
+export const nextLessonShort = (iso: string, locale: string): string => {
+  const d = new Date(iso);
+  const opts = { timeZone: STUDIO_TIME_ZONE } as const;
+  const day = d.toLocaleDateString(locale, { ...opts, weekday: 'short' }).replace(/\.$/, '');
+  const time = d.toLocaleTimeString(locale, {
+    ...opts,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return `${day} ${time}`;
+};

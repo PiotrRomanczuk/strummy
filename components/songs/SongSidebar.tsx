@@ -38,14 +38,18 @@ const stagePercent = (status: SongLearner['status']): number =>
   Math.round((STAGES.findIndex((s) => s.key === status) / (STAGES.length - 1)) * 100);
 
 /** "Learning · N" — who has the song, at which stage and how far along. */
-export const LearnersCard = async ({ learners }: { learners: SongLearner[] }) => {
+type LearnersProps = {
+  /** The first few, most practised first. */
+  learners: SongLearner[];
+  /** All who are learning the song. */
+  total: number;
+};
+
+export const LearnersCard = async ({ learners, total }: LearnersProps) => {
   const [t, d] = await Promise.all([getTranslations('Songs'), getTranslations('Songs.detailPage')]);
   return (
     <Card>
-      <CardHeader
-        eyebrow={d('learnersEyebrow', { count: learners.length })}
-        title={t('studentsTitle')}
-      />
+      <CardHeader eyebrow={d('learnersEyebrow', { count: total })} title={t('studentsTitle')} />
       <div className="px-5 pb-4 md:px-6">
         {learners.length === 0 ? (
           <p className="m-0 pb-3 font-serif text-sm italic text-[var(--ink-4)]">

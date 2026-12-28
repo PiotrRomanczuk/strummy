@@ -106,6 +106,15 @@ describe('LessonDetailMobile — staff', () => {
     );
   });
 
+  it('moves a song at "slow tempo" forward, not back to the first stage', async () => {
+    const song = { ...makeLesson().songs[0], status: 'slow_tempo' };
+    await renderStaff({ songs: [song] });
+    fireEvent.click(screen.getByRole('button', { name: 'Next stage of Wonderwall' }));
+    await waitFor(() =>
+      expect(updateLessonSongStatusMock).toHaveBeenCalledWith('lesson-1', 'song-1', 'remembered')
+    );
+  });
+
   it('offers Edit, History and Delete in the ⋯ menu', async () => {
     await renderStaff();
 

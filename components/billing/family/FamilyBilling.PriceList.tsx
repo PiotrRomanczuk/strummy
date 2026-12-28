@@ -44,8 +44,9 @@ export const FamilyBillingPriceList = ({ priceList }: Props) => {
               <span className="text-sm tabular-nums">{formatPln(item.priceCents, locale)}</span>
             }
           >
-            <DataListTitle>
+            <DataListTitle isWrapped>
               {item.name} · {t('packageLessons', { count: item.lessonCount })}
+              {item.validDays !== null && ` · ${t('validForDays', { count: item.validDays })}`}
             </DataListTitle>
             <DataListCell align="right">{formatPln(item.priceCents, locale)}</DataListCell>
           </DataListRow>

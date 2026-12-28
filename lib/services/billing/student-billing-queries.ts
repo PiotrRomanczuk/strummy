@@ -2,7 +2,9 @@ import { createClient } from '@/lib/supabase/server';
 
 import { getBillingSettings, getLessonPackages } from './billing-queries';
 import { invoicingFromEnv } from './invoicing';
+import { withLessonsLeft } from './package-lessons-left';
 import { packagePriceCents } from './package-price';
+import { PAYER_COLUMNS, payerIdOf } from './payer';
 import { getStudentAccount } from './student-account-queries';
 import type { LedgerEntry, StudentPurchase } from './student-billing.helpers';
 
@@ -19,6 +21,8 @@ export type StudentBilling = {
   purchases: StudentPurchase[];
   ledger: LedgerEntry[];
   packages: SellablePackage[];
+  /** Price of the first lesson while it can still be sold to this student; null otherwise. */
+  firstLessonPriceCents: number | null;
   buyer: BuyerState;
 };
 
@@ -27,7 +31,9 @@ export type BuyerState = {
   isInvoicingEnabled: boolean;
   /** The payer already has an inFakt client: invoices can be issued. */
   hasBuyer: boolean;
-  /** Prefill for the form, from the student's profile. */
+  /** The linked parent pays, not the student. */
+  isParent: boolean;
+  /** Prefill for the form, from the payer's profile. */
   firstName: string;
   lastName: string;
 };
@@ -35,19 +41,22 @@ export type BuyerState = {
 async function getBuyerState(studentId: string): Promise<BuyerState> {
   const isInvoicingEnabled = invoicingFromEnv().status !== 'skipped';
   if (!isInvoicingEnabled) {
-    return { isInvoicingEnabled, hasBuyer: false, firstName: '', lastName: '' };
+    return { isInvoicingEnabled, isParent: false, hasBuyer: false, firstName: '', lastName: '' };
   }
   const supabase = await createClient();
+  const { data: student } = await supabase
+    .from('profiles')
+    .select(PAYER_COLUMNS)
+    .eq('id', studentId)
+    .maybeSingle();
+  const payerId = student ? payerIdOf(student) : studentId;
   const [customer, profile] = await Promise.all([
-    supabase
-      .from('billing_customers')
-      .select('profile_id')
-      .eq('profile_id', studentId)
-      .maybeSingle(),
-    supabase.from('profiles').select('first_name, last_name').eq('id', studentId).maybeSingle(),
+    supabase.from('billing_customers').select('profile_id').eq('profile_id', payerId).maybeSingle(),
+    supabase.from('profiles').select('first_name, last_name').eq('id', payerId).maybeSingle(),
   ]);
   return {
     isInvoicingEnabled,
+    isParent: payerId !== studentId,
     hasBuyer: Boolean(customer.data),
     firstName: profile.data?.first_name ?? '',
     lastName: profile.data?.last_name ?? '',
@@ -60,7 +69,7 @@ export async function getStudentBilling(
   teacherProfileId: string
 ): Promise<StudentBilling> {
   const [account, packages, settings, buyer] = await Promise.all([
-    getStudentAccount(studentId),
+    getStudentAccount(studentId, teacherProfileId),
     getLessonPackages(teacherProfileId),
     getBillingSettings(teacherProfileId),
     getBuyerState(studentId),
@@ -70,9 +79,14 @@ export async function getStudentBilling(
     hasLoadError: account.hasLoadError,
     balance: account.balance,
     isCounting: settings.billingStartOn !== null,
-    purchases: account.purchases,
+    purchases: await withLessonsLeft(studentId, teacherProfileId, account.purchases),
     ledger: account.ledger,
     buyer,
+    firstLessonPriceCents: account.purchases.some(
+      (sale) => sale.kind === 'first_lesson' && sale.status !== 'cancelled'
+    )
+      ? null
+      : settings.firstLessonPriceCents,
     packages: packages
       .filter((pkg) => pkg.isActive)
       .map((pkg) => ({

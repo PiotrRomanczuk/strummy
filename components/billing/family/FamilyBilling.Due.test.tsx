@@ -70,4 +70,18 @@ describe('FamilyBillingDue', () => {
     // No promise of a feature that does not exist yet (#3742).
     expect(row).not.toHaveTextContent(/wkrótce/);
   });
+
+  it('shows the transfer details once, under the list, and points to them', () => {
+    renderPolish(
+      <FamilyBillingDue
+        open={[purchase(), purchase({ id: 'p2' })]}
+        transferInstructions={'Konto: 11 2222\nTytuł: imię ucznia'}
+      />
+    );
+    expect(screen.getAllByTestId('family-transfer-details')).toHaveLength(1);
+    expect(screen.getByTestId('family-transfer-details')).toHaveTextContent('Konto: 11 2222');
+    const [row] = screen.getAllByTestId('family-open-purchase');
+    expect(row).toHaveTextContent('Zapłać przelewem, dane są pod listą.');
+    expect(row).not.toHaveTextContent('gotówką');
+  });
 });

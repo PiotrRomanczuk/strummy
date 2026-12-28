@@ -1,16 +1,16 @@
 import type { StudentRecentLesson } from '@/lib/services/student-detail-queries';
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
+import { shiftDay, studioDay } from '@/lib/utils/studio-day';
 
 /** Consecutive days with practice, counting back from today (or yesterday). */
 export const practiceStreak = (days: PracticeDay[], now: Date = new Date()): number => {
-  const byDate = new Map(days.map((d) => [d.date, d.minutes]));
-  const cursor = new Date(now);
-  const key = () => cursor.toISOString().slice(0, 10);
-  if (!byDate.get(key())) cursor.setDate(cursor.getDate() - 1);
+  const practised = new Set(days.filter((d) => d.minutes > 0).map((d) => d.date));
+  let day = studioDay(now);
+  if (!practised.has(day)) day = shiftDay(day, -1);
   let streak = 0;
-  while ((byDate.get(key()) ?? 0) > 0) {
+  while (practised.has(day)) {
     streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
+    day = shiftDay(day, -1);
   }
   return streak;
 };

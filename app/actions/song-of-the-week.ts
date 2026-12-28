@@ -1,7 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { cleanSearchTerm } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { revalidatePath } from 'next/cache';
@@ -158,10 +158,8 @@ export async function searchSongsForSotw(
     .order('title', { ascending: true })
     .limit(20);
 
-  const safeQuery = cleanSearchTerm(query);
-  if (safeQuery) {
-    songQuery = songQuery.or(`title.ilike.%${safeQuery}%,author.ilike.%${safeQuery}%`);
-  }
+  const search = containsFilter(['title', 'author'], query);
+  if (search) songQuery = songQuery.or(search);
 
   const { data, error } = await songQuery;
 

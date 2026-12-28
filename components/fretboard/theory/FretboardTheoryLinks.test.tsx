@@ -12,7 +12,7 @@ import { Fretboard } from '../Fretboard';
 jest.mock('next/navigation', () => ({ useSearchParams: jest.fn() }));
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 jest.mock('@/app/actions/fretboard-presets', () => ({
-  listFretboardPresets: jest.fn().mockResolvedValue([]),
+  listFretboardPresets: jest.fn().mockResolvedValue({ presets: [] }),
 }));
 jest.mock('@/app/actions/theory-scale-chapters', () => ({ listTheoryChaptersForScale: jest.fn() }));
 

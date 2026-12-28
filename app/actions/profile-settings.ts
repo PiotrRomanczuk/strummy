@@ -65,6 +65,10 @@ const opt = (v: FormDataEntryValue | null): string | undefined => {
   return s === '' ? undefined : s;
 };
 
+/** A field a person may empty: `''` when the form sent it empty, undefined when it was not sent. */
+const clearable = (v: FormDataEntryValue | null): string | undefined =>
+  v === null ? undefined : String(v).trim();
+
 /** Callers read `error` as text; only the refusal for a missing session is ours to word. */
 const notSignedIn =
   (t: SettingsT) =>
@@ -75,7 +79,8 @@ const notSignedIn =
 /**
  * Self-edit of the caller's own Profile (RLS-scoped to auth.uid()). Covers
  * full_name + first/last name + phone + avatar_url — the same field set the
- * self route PUT /api/users/profile supports. Only sent fields are written.
+ * self route PUT /api/users/profile supports. Only sent fields are written; an
+ * emptied phone or picture address is stored as "none".
  */
 export async function updateProfileNameAction(
   _prev: ProfileSettingsState,
@@ -86,8 +91,8 @@ export async function updateProfileNameAction(
     full_name: opt(formData.get('full_name')),
     first_name: opt(formData.get('first_name')),
     last_name: opt(formData.get('last_name')),
-    phone: opt(formData.get('phone')),
-    avatar_url: opt(formData.get('avatar_url')),
+    phone: clearable(formData.get('phone')),
+    avatar_url: clearable(formData.get('avatar_url')),
   });
 
   if (!parsed.success) {
@@ -107,8 +112,9 @@ async function saveProfile(
   parsedData: z.infer<typeof ProfileUpdateSchema>
 ): Promise<ProfileSettingsState> {
   const supabase = await createClient();
+  // Removing the picture is always allowed; the address rule is for a new one.
   if (
-    parsedData.avatar_url !== undefined &&
+    parsedData.avatar_url &&
     !isAvatarChangeAllowed(parsedData.avatar_url, await storedAvatarUrl(supabase, userId))
   ) {
     return validationState(t, [{ path: ['avatar_url'] } as z.ZodIssue]);
@@ -120,10 +126,8 @@ async function saveProfile(
   if (name.fullName !== undefined) updates.full_name = name.fullName;
   if (parsedData.first_name !== undefined) updates.first_name = parsedData.first_name;
   if (parsedData.last_name !== undefined) updates.last_name = parsedData.last_name;
-  if (parsedData.phone !== undefined) updates.phone = parsedData.phone;
-  if (parsedData.avatar_url !== undefined) {
-    updates.avatar_url = parsedData.avatar_url === '' ? null : parsedData.avatar_url;
-  }
+  if (parsedData.phone !== undefined) updates.phone = parsedData.phone || null;
+  if (parsedData.avatar_url !== undefined) updates.avatar_url = parsedData.avatar_url || null;
 
   // `.select('id')` makes a 0-row update detectable — without it supabase-js
   // reports success even when the WHERE clause (or RLS) matched nothing, and

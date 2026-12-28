@@ -7,7 +7,7 @@ import {
   generateInAppContent,
   getPriorityForType,
 } from '@/lib/services/notification-in-app-content';
-import { checkUserPreference } from '@/lib/services/notification-service';
+import { acceptsNotification } from '@/lib/services/notification-service';
 import type { NotificationType } from '@/types/notifications';
 
 const log = createLogger('theory-questions');
@@ -27,7 +27,7 @@ async function notify(
   questionId: string,
   data: Record<string, unknown>
 ): Promise<void> {
-  if (!(await checkUserPreference(recipientId, type))) return;
+  if (!(await acceptsNotification(recipientId, type))) return;
   await createInAppNotification({
     type,
     recipientUserId: recipientId,

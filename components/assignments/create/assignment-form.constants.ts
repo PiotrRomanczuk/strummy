@@ -1,4 +1,6 @@
 export const DESCRIPTION_MAX = 2000;
+/** The most `AssignmentInputSchema` accepts. */
+export const TITLE_MAX = 200;
 
 /** A native `<select>` dressed like `components/ui/input`. */
 export const SELECT_CLASS =

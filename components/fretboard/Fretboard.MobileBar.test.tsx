@@ -78,4 +78,31 @@ describe('Fretboard on a phone', () => {
     expect(tiles[0]).toHaveAttribute('data-root', 'true');
     expect(tiles[1]).toHaveAttribute('data-root', 'false');
   });
+
+  it('names the chord on the neck in the title bar, and drops the notes row with the overlay', () => {
+    (useSearchParams as jest.Mock).mockReturnValue(
+      new URLSearchParams('key=F%23&mode=chord&chord=dominant7')
+    );
+    const { unmount } = render(<Fretboard />);
+    expect(screen.getByTestId('fb-title')).toHaveTextContent('F# Dominant 7th');
+    expect(screen.getAllByTestId('fb-mobile-note').map((tile) => tile.textContent)).toEqual([
+      'F#',
+      'A#',
+      'C#',
+      'E',
+    ]);
+    unmount();
+
+    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('key=F%23&mode=off'));
+    render(<Fretboard />);
+    expect(screen.getByTestId('fb-title')).toHaveTextContent('F# Chromatic');
+    expect(screen.queryByTestId('fb-mobile-notes')).not.toBeInTheDocument();
+    expect(screen.getByTestId('fb-play')).toBeDisabled();
+  });
+
+  it('leaves the page heading to the public page around it', () => {
+    render(<Fretboard variant="public" />);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByTestId('fb-title').tagName).toBe('H2');
+  });
 });

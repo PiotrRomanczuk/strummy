@@ -66,6 +66,9 @@ describe('email locale support', () => {
     expect(html).toContain('Plan zajęć');
     expect(html).toContain('Przejdź do panelu');
     expect(html).toContain('Do zobaczenia wkrótce!');
+    // The line an inbox shows beside the subject.
+    expect(html).toContain('Lekcja: 6 sierpnia 2026, godz. 16:30');
+    expect(html).not.toMatch(/Lesson on|scheduled for/);
   });
 
   it('generateLessonReminderHtml stays in English by default', () => {

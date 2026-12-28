@@ -91,9 +91,18 @@ export function eventParamsOf(action: AuditAction, changes: Json): AuditEventPar
   return params;
 }
 
-/** An `updated` row that only touched `updated_at` (or nothing) — not worth showing. */
-export const isNoise = (action: string, changes: Json) => {
+/** Counters the app itself moves at every sign-in. */
+const SIGN_IN_COUNTERS = ['failed_login_attempts', 'locked_until'];
+
+/**
+ * An `updated` row not worth showing: nothing but `updated_at` moved or, with
+ * nobody behind it, the sign-in counters. An admin who unlocks an account
+ * moves the same counters, and that is shown. Both sides count: an emptied
+ * field is only in `old`.
+ */
+export const isNoise = (action: string, changes: Json, hasActor = true) => {
   if (action !== 'updated') return false;
-  const keys = Object.keys(asObject(changes?.new) ?? {});
-  return keys.length === 0 || keys.every((k) => k === 'updated_at');
+  const columns = [changes?.old, changes?.new].flatMap((side) => Object.keys(asObject(side) ?? {}));
+  const silent = hasActor ? ['updated_at'] : ['updated_at', ...SIGN_IN_COUNTERS];
+  return columns.every((column) => silent.includes(column));
 };

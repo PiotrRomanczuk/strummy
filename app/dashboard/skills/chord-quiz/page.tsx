@@ -37,6 +37,7 @@ export default async function Page({
       .select('id, chord_drill')
       .eq('id', drillId)
       .is('deleted_at', null)
+      .neq('status', 'cancelled')
       .single();
 
     const parsed = ChordDrillSchema.safeParse(data?.chord_drill);
@@ -48,7 +49,7 @@ export default async function Page({
         />
       );
     }
-    // Drill missing/unreadable — fall through to the normal quiz.
+    // Drill missing, cancelled or unreadable — fall through to the normal quiz.
   }
 
   const result = await getDueChordIds();

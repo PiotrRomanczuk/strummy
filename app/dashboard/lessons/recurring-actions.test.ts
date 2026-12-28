@@ -139,7 +139,7 @@ describe('generateRecurringLessons (LES-3)', () => {
     expect((result as { error: string }).error).toContain('Validation error');
   });
 
-  it('creates 4 lessons with correct dates and sequential numbers, and syncs each to Google Calendar', async () => {
+  it('creates 4 lessons with correct dates, numbered by the database, and syncs each to Google Calendar', async () => {
     asTeacher();
     const rows = insertedRows(4);
     mockInsertLessons.mockResolvedValue({ data: rows, error: null });
@@ -164,11 +164,10 @@ describe('generateRecurringLessons (LES-3)', () => {
       expect(times[i] - times[i - 1]).toBe(7 * 24 * 60 * 60 * 1000);
     }
 
-    // The insert call itself received sequential lesson_teacher_number values.
-    const insertedCallRows = mockInsertLessons.mock.calls[0][0] as {
-      lesson_teacher_number: number;
-    }[];
-    expect(insertedCallRows.map((r) => r.lesson_teacher_number)).toEqual([1, 2, 3, 4]);
+    // A number sent from here would skip the lock two series at once rely on
+    // (recurring-actions.rls.test.ts).
+    const insertedCallRows = mockInsertLessons.mock.calls[0][0] as object[];
+    for (const row of insertedCallRows) expect(row).not.toHaveProperty('lesson_teacher_number');
 
     // Google Calendar sync attempted once per created lesson.
     expect(mockSyncLessonCreation).toHaveBeenCalledTimes(4);
@@ -180,7 +179,7 @@ describe('generateRecurringLessons (LES-3)', () => {
     }
   });
 
-  it("continues numbering from the teacher-student pair's existing lesson count", async () => {
+  it('numbers a title with "#{n}" after the pair\'s earlier lessons', async () => {
     asTeacher();
     mockFrom.mockImplementation((table: string) => {
       if (table === 'lessons') {
@@ -213,12 +212,11 @@ describe('generateRecurringLessons (LES-3)', () => {
       dayOfWeek: 1,
       time: '15:00',
       weeks: 2,
+      titleTemplate: 'Lekcja #{n}',
     });
 
-    const insertedCallRows = mockInsertLessons.mock.calls[0][0] as {
-      lesson_teacher_number: number;
-    }[];
-    expect(insertedCallRows.map((r) => r.lesson_teacher_number)).toEqual([11, 12]);
+    const insertedCallRows = mockInsertLessons.mock.calls[0][0] as { title: string }[];
+    expect(insertedCallRows.map((r) => r.title)).toEqual(['Lekcja 11', 'Lekcja 12']);
   });
 
   it('links provided songs to every created lesson', async () => {

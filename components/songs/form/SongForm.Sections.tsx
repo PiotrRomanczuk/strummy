@@ -59,6 +59,7 @@ export const SongFormSections = ({
             authorError={errors.author}
             levelError={errors.level}
             keyError={errors.key}
+            categoryError={errors.category}
             warning={
               checkDuplicates ? (
                 <SongFormDuplicateWarning title={v.title} author={v.author} />
@@ -80,6 +81,7 @@ export const SongFormSections = ({
             spotifyLinkUrl={v.spotifyLinkUrl}
             ultimateGuitarLink={v.ultimateGuitarLink}
             tiktokShortUrl={v.tiktokShortUrl}
+            errors={errors}
             onYoutubeUrl={set.setYoutubeUrl}
             onSpotifyLinkUrl={set.setSpotifyLinkUrl}
             onUltimateGuitarLink={set.setUltimateGuitarLink}
@@ -95,16 +97,21 @@ export const SongFormSections = ({
             tempo={v.tempo}
             timeSignature={v.timeSignature}
             releaseYear={v.releaseYear}
+            errors={errors}
             onCapoFret={set.setCapoFret}
             onTempo={set.setTempo}
             onTimeSignature={set.setTimeSignature}
             onReleaseYear={set.setReleaseYear}
           />
           <div className="grid gap-4">
-            <Field label={t('formStrummingLabel')} hint={t('formStrummingHint')}>
+            <Field
+              label={t('formStrummingLabel')}
+              hint={t('formStrummingHint')}
+              error={errors.strumming_pattern}
+            >
               <SongFormFieldsStrumming value={v.strumming} onChange={set.setStrumming} />
             </Field>
-            <Field label={t('formChordsLabel')} hint={t('formChordsHint')}>
+            <Field label={t('formChordsLabel')} hint={t('formChordsHint')} error={errors.chords}>
               <SongFormFieldsChords chords={v.chords} onChange={set.setChords} />
             </Field>
           </div>
@@ -140,7 +147,7 @@ export const SongFormSections = ({
               onNotes={set.setNotes}
             />
           </div>
-          <Field label={t('formLabelImages')}>
+          <Field label={t('formLabelImages')} error={errors.cover_image_url}>
             <SongFormCoverUpload
               value={v.coverImageUrl}
               onChange={set.setCoverImageUrl}

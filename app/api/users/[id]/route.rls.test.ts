@@ -115,6 +115,14 @@ describeIfRls('/api/users/[id] — a deactivated person cannot sign in', () => {
     await expect(signIn()).rejects.toThrow(/banned/i);
   }, 60_000);
 
+  it('a person hidden from the admin (a demo account) is not found, and keeps their sign-in', async () => {
+    await updateRow(service, 'profiles', person.id, { is_development: true });
+    expect(await remove(person.id)).toEqual({ status: 404, json: { error: 'User not found' } });
+    expect((await setActive(person.id, false)).status).toBe(404);
+    expect(await isActive(person.id)).toBe(true);
+    await expect(signIn()).resolves.toBeDefined();
+  }, 60_000);
+
   it('deactivates a shadow profile, which has no account (200)', async () => {
     shadowId = await seedRow(service, 'profiles', {
       full_name: `RLS ban shadow ${token}`,

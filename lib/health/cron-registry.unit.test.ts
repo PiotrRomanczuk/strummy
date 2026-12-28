@@ -37,6 +37,10 @@ describe('CRON_REGISTRY', () => {
     });
   });
 
+  it('shows the in-process package expiry job the dispatcher runs', () => {
+    expect(dispatcherJobNames()).toContain('billing-package-expiry');
+  });
+
   it('shows the in-process audit_log partition job the dispatcher runs', () => {
     expect(dispatcherJobNames()).toContain('ensure-audit-partitions');
     expect(CRON_REGISTRY).toContainEqual({

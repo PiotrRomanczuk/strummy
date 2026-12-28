@@ -22,6 +22,7 @@
 import 'server-only';
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { queueBillingNotices } from '@/lib/notifications/billing-notices';
 import { logError, logInfo } from '@/lib/notifications/notification-logger';
 import {
   processQueuedNotifications,
@@ -64,6 +65,18 @@ async function releaseLease(supabase: AdminClient, holder: string): Promise<void
   if (error) logError('Failed to release the queue drain lease', new Error(error.message));
 }
 
+/** Billing notices join the queue first. If that fails, the rest of the mail still goes out. */
+async function addBillingNotices(supabase: AdminClient): Promise<void> {
+  try {
+    await queueBillingNotices(supabase);
+  } catch (error) {
+    logError(
+      'Failed to queue billing notices',
+      error instanceof Error ? error : new Error(String(error))
+    );
+  }
+}
+
 /**
  * Send due queue rows, then retry failed ones — only if no other drain is
  * running. Every caller of the queue processor goes through here.
@@ -81,6 +94,7 @@ export async function drainNotificationQueue(
   }
 
   try {
+    await addBillingNotices(supabase);
     const queue = await processQueuedNotifications(batchSize);
     const retry = await retryFailedNotifications();
     return { skipped: false, queue, retry };

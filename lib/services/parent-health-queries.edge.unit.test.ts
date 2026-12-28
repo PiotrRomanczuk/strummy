@@ -55,9 +55,10 @@ describe('getStudentPracticeHistory — window and bucketing', () => {
     expect(days[0].date).toBe('2026-03-23');
   });
 
-  it('asks from the UTC midnight six days back', async () => {
+  it('asks from no later than midnight in Warsaw six days back', async () => {
     await getStudentPracticeHistory('c1', now);
-    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-23T00:00:00.000Z']);
+    // 23:00 UTC on the 22nd in winter; the query starts an hour earlier, enough for summer too.
+    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-22T22:00:00.000Z']);
     expect(callsOf('eq')[0]).toEqual(['student_id', 'c1']);
   });
 
@@ -82,7 +83,17 @@ describe('getStudentPracticeHistory — window and bucketing', () => {
   it('honours a custom window of one day', async () => {
     const days = await getStudentPracticeHistory('c1', now, 1);
     expect(days).toHaveLength(1);
-    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-29T00:00:00.000Z']);
+    expect(callsOf('gte')[0]).toEqual(['created_at', '2026-03-28T22:00:00.000Z']);
+  });
+
+  it('counts a session for the day on the clock in Warsaw, like the child sees it', async () => {
+    result = ok([
+      { created_at: '2026-03-27T22:30:00Z', duration_minutes: 5, songs: null }, // 23:30 on the 27th
+      { created_at: '2026-03-27T23:30:00Z', duration_minutes: 7, songs: null }, // 00:30 on the 28th
+      { created_at: '2026-03-22T22:30:00Z', duration_minutes: 90, songs: null }, // before the window
+    ]);
+    const days = await getStudentPracticeHistory('c1', now);
+    expect(days.map((d) => d.minutes)).toEqual([0, 0, 0, 0, 5, 7, 0]);
   });
 
   it('adds up two sessions on the same day and lists each song once', async () => {

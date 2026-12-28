@@ -48,9 +48,10 @@ export const LessonDetail = async ({
   /** Teacher/admin only — the page passes `null` for everyone else. */
   transcript?: LessonTranscript | null;
 }) => {
-  // A generated summary is the teacher's draft until it is sent: a student
-  // never receives it, not even in the props of a client component.
-  const lesson = canEdit || lessonRow.summarySentAt ? lessonRow : { ...lessonRow, summary: null };
+  // A summary is the teacher's draft until it is sent: a student never receives
+  // it, not even in the props of a client component.
+  const isSent = Boolean(lessonRow.summarySentAt) && !lessonRow.isSummaryDraft;
+  const lesson = canEdit || isSent ? lessonRow : { ...lessonRow, summary: null };
   const showTranscript = canEdit && transcript !== null;
   // Teacher: once the lesson happened (a summary of a future lesson would be
   // fiction). Student: only a summary the teacher sent.

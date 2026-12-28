@@ -134,12 +134,7 @@ export const TeacherMobileTop = async ({
               >
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    'size-2 shrink-0 rounded-full',
-                    f.reason.kind === 'inviteAfterFirstLesson'
-                      ? 'bg-[var(--gold)]'
-                      : 'bg-[var(--danger)]'
-                  )}
+                  className="size-2 shrink-0 rounded-full bg-[var(--danger)]"
                 />
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-[14px] font-semibold">{f.name ?? f.email}</b>

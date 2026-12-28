@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { updateLessonSongNotes } from '@/app/dashboard/lessons/actions';
+import { useSavedText } from '@/hooks/useSavedText';
 import { cn } from '@/lib/utils';
 
 import { lessonTextareaClass } from './lesson-detail.styles';
@@ -24,10 +24,15 @@ export const MobileSongNote = ({
   canEdit: boolean;
 }) => {
   const t = useTranslations('Lessons');
-  const [note, setNote] = useState(initialNote ?? '');
-  const [savedNote, setSavedNote] = useState(initialNote ?? '');
-  const [hasError, setHasError] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const {
+    text: note,
+    setText: setNote,
+    state,
+    commit,
+  } = useSavedText(initialNote ?? '', async (value) => {
+    const result: unknown = await updateLessonSongNotes(lessonId, songId, value);
+    if (isFailure(result)) throw new Error('save failed');
+  });
 
   if (!canEdit) {
     return note ? (
@@ -35,31 +40,21 @@ export const MobileSongNote = ({
     ) : null;
   }
 
-  const save = (value: string) => {
-    if (value === savedNote) return;
-    setHasError(false);
-    startTransition(async () => {
-      try {
-        const result: unknown = await updateLessonSongNotes(lessonId, songId, value);
-        if (isFailure(result)) throw new Error('save failed');
-        setSavedNote(value);
-      } catch {
-        setHasError(true);
-      }
-    });
-  };
-
   return (
     <div className="mt-2.5">
       <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        onBlur={(e) => save(e.target.value)}
+        onBlur={commit}
         aria-label={t('songNotesPlaceholder')}
         placeholder={t('songNotesPlaceholder')}
-        className={cn(lessonTextareaClass, 'min-h-11 px-3 py-2.5', isPending && 'opacity-60')}
+        className={cn(
+          lessonTextareaClass,
+          'min-h-11 px-3 py-2.5',
+          state.kind === 'saving' && 'opacity-60'
+        )}
       />
-      {hasError && (
+      {state.kind === 'error' && (
         <p role="alert" className="mt-1 mb-0 text-xs text-[var(--danger)]">
           {t('notesSaveFailed')}
         </p>

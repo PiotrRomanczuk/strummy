@@ -97,4 +97,21 @@ describe('UsersList', () => {
     expect(screen.getByText('emptyFilteredTitle')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'clearFilters' })).toBeInTheDocument();
   });
+
+  it('puts the short "+ Nowy" on the title line for phones and keeps the full button', async () => {
+    await renderList({ rows: FOUR, filters: {}, isAdmin: false });
+    expect(screen.getByRole('link', { name: 'listNewShort' })).toHaveAttribute(
+      'href',
+      '/dashboard/users/new'
+    );
+    expect(screen.getByRole('link', { name: 'listNewStudentButton' })).toBeInTheDocument();
+  });
+
+  it('gives every row its phone line', async () => {
+    await renderList({ rows: FOUR, filters: {}, isAdmin: false });
+    const line = (n: string) =>
+      rowOf(n).querySelector('[data-phone-line]')?.getAttribute('data-phone-line');
+    expect(line('Active One')).toBe('active');
+    expect(line('Shadow One')).toBe('none');
+  });
 });

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { getStatusEntry } from '@/lib/utils/status-dictionary';
 
 import { AssignmentProgressBar } from '../AssignmentProgressBar';
+import { studentHomeworkHref } from '../assignment-href.helpers';
 import { assignmentProgressPct } from '../assignment-row.helpers';
 import { STUDENT_TEMPLATE } from '../assignments-list.constants';
 
@@ -21,9 +22,12 @@ const DUE_STUDENT_FORMAT = { day: 'numeric', month: 'short' } as const;
 export const StudentAssignmentRow = async ({
   row,
   isOpen,
+  page,
 }: {
   row: AssignmentRow;
   isOpen: boolean;
+  /** The page of the list this row is on; opening it keeps that page. */
+  page: number;
 }) => {
   const [t, format] = await Promise.all([getTranslations('Assignments'), getFormatter()]);
   const status = row.effectiveStatus;
@@ -54,7 +58,7 @@ export const StudentAssignmentRow = async ({
   return (
     <DataListRow
       template={STUDENT_TEMPLATE}
-      href={`/dashboard/assignments?selected=${row.id}`}
+      href={studentHomeworkHref({ page, selected: row.id })}
       mobileHref={`/dashboard/assignments/${row.id}`}
       label={name}
       selected={isOpen}

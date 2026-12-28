@@ -91,3 +91,17 @@ describe('StudentDetailOverview — anonymised profile (OpenProject #4106)', () 
     expect(screen.getByRole('button', { name: 'Przypisz' })).toBeInTheDocument();
   });
 });
+
+describe('StudentDetailOverview — phone order (design v2 1f, OpenProject #4111)', () => {
+  it('gives every card an order once the columns dissolve: next lesson, note, then the rest', () => {
+    const { container } = renderPolish(
+      <StudentDetailOverview {...base} canEndCollaboration collaborations={collaborations} />
+    );
+    const cards = Array.from(container.querySelectorAll('.max-md\\:contents > *'));
+    expect(cards.length).toBeGreaterThan(3);
+    const order = (el: Element) => /max-md:order-(\d)/.exec(el.className)?.[1];
+    cards.forEach((el) => expect(order(el)).toBeDefined());
+    expect(cards.map(order).filter((o) => o === '1' || o === '2')).toEqual(['1', '2']);
+    expect(order(screen.getByTestId('student-collaboration-admin').closest('.min-w-0')!)).toBe('4');
+  });
+});

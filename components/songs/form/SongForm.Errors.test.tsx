@@ -29,6 +29,35 @@ describe('song form field errors', () => {
     expect(title).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it.each([
+    'title',
+    'author',
+    'level',
+    'key',
+    'category',
+    'youtube_url',
+    'spotify_link_url',
+    'ultimate_guitar_link',
+    'tiktok_short_url',
+    'capo_fret',
+    'tempo',
+    'time_signature',
+    'release_year',
+    'strumming_pattern',
+    'chords',
+    'lyrics_with_chords',
+    'tab_notation',
+    'notes',
+    'cover_image_url',
+  ])('a rejected %s is explained on the page', (field) => {
+    renderWithIntl(<Harness errors={{ [field]: `Wrong ${field}` }} />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(`Wrong ${field}`);
+
+    const control = document.querySelector(`[name="${field}"]:not([type="hidden"])`);
+    if (control) expect(control).toHaveAttribute('aria-describedby', alert.id);
+  });
+
   it('shows no error text for a field that has none', () => {
     renderWithIntl(<Harness errors={{}} />);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -39,6 +68,8 @@ describe('song form field errors', () => {
     expect(document.querySelector('input[name="title"]')).toHaveAttribute('maxlength', '200');
     expect(document.querySelector('input[name="author"]')).toHaveAttribute('maxlength', '100');
     expect(document.querySelector('textarea[name="notes"]')).toHaveAttribute('maxlength', '4000');
+    expect(document.querySelector('input[name="category"]')).toHaveAttribute('maxlength', '50');
+    expect(document.querySelector('input[name="tempo"]')).toHaveAttribute('min', '20');
     expect(document.querySelector('input[name="tempo"]')).toHaveAttribute('max', '300');
     expect(document.querySelector('input[name="release_year"]')).toHaveAttribute('min', '1500');
   });

@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { POST, DELETE } from './route';
+import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import { callAs, expectRoleTable } from '@/lib/testing/api-auth-as';
 
 jest.mock('@/lib/auth/api-auth', () => ({ authenticateRequest: jest.fn() }));
@@ -35,6 +36,35 @@ describe('/api/spotify/sync/stream', () => {
 
   describe('DELETE role table: admin only', () => {
     expectRoleTable(() => cancel(), { allowed: ['admin'], mutating: true });
+  });
+
+  describe.each(['false', 'true'])('POST by a demo account, DEMO_WRITES_ENABLED=%s', (writes) => {
+    const original = process.env.DEMO_WRITES_ENABLED;
+    beforeEach(() => {
+      process.env.DEMO_WRITES_ENABLED = writes;
+    });
+    afterEach(() => {
+      if (original === undefined) delete process.env.DEMO_WRITES_ENABLED;
+      else process.env.DEMO_WRITES_ENABLED = original;
+    });
+
+    // The route is the admin's: a demo teacher is refused by the role, a demo admin as a demo account.
+    it.each([
+      ['demo-teacher', 'Forbidden'],
+      ['demo-admin', 'AI features are not available on demo accounts'],
+    ] as const)('refuses a %s without matching anything', async (caller, error) => {
+      callAs(caller);
+      const res = await start();
+      expect(res.status).toBe(403);
+      await expect(res.json()).resolves.toEqual({ error });
+      expect(searchSongsWithAI).not.toHaveBeenCalled();
+    });
+  });
+
+  it('refuses a student without matching anything', async () => {
+    callAs('student');
+    expect((await start()).status).toBe(403);
+    expect(searchSongsWithAI).not.toHaveBeenCalled();
   });
 
   it('answers 404 when an admin cancels a sync that is not theirs', async () => {

@@ -4,7 +4,11 @@ import '@testing-library/jest-dom';
 
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
+import { formatLessonDateTime } from '@/components/lessons/lesson-format.helpers';
 import { RevisionHistoryModal, type RevisionHistoryEntry } from './RevisionHistoryModal';
+
+/** The hour depends on the zone of the machine that runs the test. */
+const at = (iso: string) => formatLessonDateTime(iso, 'pl');
 
 const open = (history: RevisionHistoryEntry[]) => {
   renderPolish(
@@ -43,15 +47,46 @@ describe('RevisionHistoryModal', () => {
     expect(screen.getByRole('button', { name: 'Zamknij' })).toBeInTheDocument();
   });
 
-  it('keeps the query label for a change type it does not know', () => {
+  // What the trigger on `lessons` writes (lib/testing/rls/lesson-status-history.rls.test.ts):
+  // the label is the bare change type, in English.
+  it.each([
+    ['completed', { status: 'COMPLETED' }, 'Status: Zaplanowana → Zakończona'],
+    ['cancelled', { status: 'CANCELLED' }, 'Status: Zaplanowana → Odwołana'],
+    ['status_changed', { status: 'IN_PROGRESS' }, 'Status: Zaplanowana → W trakcie'],
+    ['updated', { title: 'Etiuda' }, 'Zmieniono szczegóły'],
+    [
+      'rescheduled',
+      { scheduled_at: '2032-07-05T16:30:00+00:00' },
+      `Termin: ${at('2032-05-04T15:00:00+00:00')} → ${at('2032-07-05T16:30:00+00:00')}`,
+    ],
+    // One save that moves and cancels is named by the status.
+    [
+      'cancelled',
+      { status: 'CANCELLED', scheduled_at: '2032-07-05T16:30:00+00:00' },
+      'Status: Zaplanowana → Odwołana',
+    ],
+  ])('says in Polish what a "%s" change was', (changeType, change, text) => {
+    const before = { status: 'SCHEDULED', scheduled_at: '2032-05-04T15:00:00+00:00', title: null };
     open([
       {
         id: 'h3',
-        changeType: 'rescheduled',
-        label: 'rescheduled',
-        changedAt: '2026-12-01T10:00:00Z',
+        changeType,
+        label: changeType.replace(/_/g, ' '),
+        changedAt: '2032-05-01T10:00:00Z',
+        previousData: before,
+        newData: { ...before, ...change },
       },
     ]);
-    expect(screen.getByText('rescheduled')).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(changeType.replace(/_/g, ' '))).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a change type it does not know', 'merged', {}],
+    ['a moved lesson without its times', 'rescheduled', {}],
+    ['a status change without a status', 'completed', { title: 'Etiuda' }],
+  ])('keeps the query label for %s', (_what, label, newData) => {
+    open([{ id: 'h4', changeType: label, label, changedAt: '2026-12-01T10:00:00Z', newData }]);
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 });

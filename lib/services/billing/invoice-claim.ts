@@ -31,7 +31,7 @@ export async function claimPurchaseForIssuing(admin: Admin, purchaseId: string):
     .update({ invoice_status: 'issuing', invoice_error: null })
     .eq('id', purchaseId)
     .is('infakt_invoice_id', null)
-    .neq('status', 'cancelled')
+    .in('status', ['pending', 'paid'])
     .in('invoice_status', [...OPEN_INVOICE_STATUSES])
     .select('id');
   if (error) {

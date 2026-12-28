@@ -136,6 +136,21 @@ describe('Settings', () => {
     expect(formData.get('avatar_url')).toBe(baseProps.avatarUrl);
   });
 
+  it('sends an emptied phone and picture address as empty, so they can be removed', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(<Settings {...baseProps} />);
+
+    await user.clear(screen.getByLabelText('Phone'));
+    await user.click(screen.getByRole('button', { name: 'or paste an address' }));
+    await user.clear(container.querySelector('input[type="url"]') as HTMLInputElement);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdateProfileNameAction).toHaveBeenCalledTimes(1));
+    const [, formData] = mockUpdateProfileNameAction.mock.calls[0];
+    expect(formData.get('phone')).toBe('');
+    expect(formData.get('avatar_url')).toBe('');
+  });
+
   it('shows a saved confirmation after a successful submit', async () => {
     const user = userEvent.setup();
     renderWithIntl(<Settings {...baseProps} />);

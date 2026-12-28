@@ -1,40 +1,48 @@
 /**
  * @jest-environment node
  *
- * Edge cases of the PostgREST filter helpers (basic cases: filter-pattern.test.ts).
- * The output of containsPattern is interpolated into `.or('col.ilike.<here>,…')`,
- * so user text must never contain what PostgREST reads as structure there:
- * `,` (next condition), `(` `)` (grouping), `"` `\` (quoting), and must not
- * add LIKE wildcards of its own (`%`, `_`).
+ * Edge cases of the PostgREST filter helpers (basic cases: filter-pattern.test.ts). What PostgREST and Postgres
+ * really answer to the same terms is in filter-pattern.rls.test.ts.
+ *
+ * The output of containsFilter goes into `.or()`, so typed text must never leave its pair of quotes: outside them
+ * `,` starts the next condition and `(` `)` group; inside them only `"` and `\` mean anything, and both are escaped.
  */
-import { containsPattern, participantFilter } from './filter-pattern';
+import { containsFilter, participantFilter } from './filter-pattern';
 
-const STRUCTURE = /[,()"\\%_]/;
-const inner = (pattern: string) => pattern.slice(1, -1);
+/** The value of a one-column filter as PostgREST reads it; null when the text got out of its quotes. */
+const valueOf = (filter: string | null): string | null => {
+  const quoted = /^title\.imatch\."((?:[^"\\]|\\[^])*)"$/.exec(filter ?? '');
+  return quoted && quoted[1].replace(/\\([^])/g, '$1');
+};
 
-describe('containsPattern — hostile input stays a plain value', () => {
+describe('containsFilter — hostile text stays one plain value', () => {
   it.each([
+    ['another condition', 'x,id.gt.0'],
     ['an and( group with two conditions', 'x,and(role.eq.admin,id.gt.0)'],
+    ['a closing quote and a condition', 'x",id.gt.0,title.eq."'],
     ['escaped quotes around a condition', '\\",id.gt.0,title.eq.\\"'],
+    ['a closing quote, a closing bracket and a new or(', 'x"),or(id.not.is.null'],
+    ['a backslash that would escape the closing quote', 'x\\'],
+    ['an odd run of backslashes before a quote', '\\\\\\"'],
     ['a newline before a condition', 'x\n,id.gt.0'],
-  ])('leaves no structure in %s', (_label, input) => {
-    const pattern = containsPattern(input);
-    expect(pattern.startsWith('%') && pattern.endsWith('%')).toBe(true);
-    expect(inner(pattern)).not.toMatch(STRUCTURE);
+    ['the marker of literal text itself', '***=(a|b)'],
+    ['regular expression options', '(?i)(a+)+$'],
+  ])('%s', (_label, input) => {
+    expect(valueOf(containsFilter(['title'], input))).toBe(`***=${input}`);
   });
 
-  it('keeps Polish letters and an emoji as data', () => {
-    expect(containsPattern('Zażółć gęślą 🎸')).toBe('%Zażółć gęślą 🎸%');
+  it('every printable character, alone and between letters', () => {
+    for (let code = 33; code < 127; code++) {
+      const char = String.fromCharCode(code);
+      for (const text of [char, `a${char}b`, `${char}${char}`]) {
+        expect(valueOf(containsFilter(['title'], text))).toBe(`***=${text}`);
+      }
+    }
   });
 
-  it('turns an empty search into match-all, so callers must skip an empty filter', () => {
-    expect(containsPattern('')).toBe('%%');
-  });
-
-  it('handles a 10 000-character string of structure characters', () => {
-    const input = ',()"\\%_'.repeat(1_430);
-    expect(containsPattern(input)).toBe('%%');
-    expect(containsPattern(`${input}x`.repeat(2))).toBe('%xx%');
+  it('10 000 quotes and backslashes: cut to 100 characters, all of them escaped', () => {
+    const input = '"\\'.repeat(5_000);
+    expect(valueOf(containsFilter(['title'], input))).toBe(`***=${input.slice(0, 100)}`);
   });
 });
 

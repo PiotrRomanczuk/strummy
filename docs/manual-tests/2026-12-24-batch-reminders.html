@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: who is reminded, of what and when</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: who is reminded, of what and when</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 6 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1773</td>
+        <td>
+          Students were reminded of homework their teacher had already deleted, got an "overdue"
+          alert for it, and saw deleted lessons in the weekly digest. Now a deleted assignment or
+          lesson is left out of all three.
+        </td>
+        <td>
+          New suite on a real database, <code>app/api/cron/deleted-rows.rls.test.ts</code> (3
+          tests), run on a throwaway local database. All three are red on the old code.
+        </td>
+      </tr>
+      <tr>
+        <td>#1824</td>
+        <td>
+          After a teacher ended a collaboration the student kept getting reminders of its lessons
+          and homework, and the teacher kept hearing that old homework was finished. Now neither
+          side hears about it any more. The student's other teachers are not affected, and a
+          collaboration that is started again is reminded of as usual.
+        </td>
+        <td>
+          New suite on a real database,
+          <code>lib/testing/rls/ended-collaboration-notices.rls.test.ts</code>: the three reminder
+          jobs, the reminders already waiting (12 cases in the queue and on a retry) and the
+          completion notice. The helper and the failure paths have unit tests.
+        </td>
+      </tr>
+      <tr>
+        <td>#1802</td>
+        <td>
+          Stacked on #1735, which has to merge first; until then the diff below contains its commit
+          too.
+        </td>
+        <td>
+          The window: a table of cases, and 40 simulated three-week histories with missed days and
+          late starts. Every lesson in reach is taken exactly once.
+        </td>
+      </tr>
+      <tr>
+        <td>#1786</td>
+        <td>
+          When a lesson was moved or cancelled, the notice in the app showed the hour in UTC: one
+          hour early in winter, two in summer. It now shows Warsaw time. The student's linked parent
+          gets the same notice, with the child's name. Nobody is told any more that a completed,
+          deleted or past lesson was "moved" or "cancelled" while the teacher tidies up records. The
+          person's own switch in Settings now works for these two notices, and a closed account gets
+          none. A lesson moved and cancelled in one save is announced with its old time, the one the
+          student knows.
+        </td>
+        <td>
+          New suite on a real database, 37 tests: winter, summer, both clock changes, half past
+          midnight, 15 kinds of save, six states of the child's and the parent's account, each
+          person's switch
+        </td>
+      </tr>
+      <tr>
+        <td>#1789</td>
+        <td>
+          A reminder is told once, and again only when it is news. Before, a lesson moved after its
+          reminder got no second one, the weekly digest arrived once and never again, and homework
+          given to a second student was not announced to them. With student mail switched off, every
+          repeated run of the jobs told everything twice. The homework reminder now goes out two
+          days before the due date; it used to go out three days before. A reminder that could not
+          be queued is counted as failed instead of queued.
+        </td>
+        <td>
+          Two new suites on a real database, only SMTP faked. One simulates a fortnight in which
+          every daily run is repeated in the afternoon: 6 notifications, each on its day. With
+          today's code and student mail off it is 14
+        </td>
+      </tr>
+      <tr>
+        <td>#1796</td>
+        <td>
+          Two screens and mails showed a wrong or empty value because their database query was
+          refused and nobody noticed.
+        </td>
+        <td>
+          Both have a new test on a real database, red on the old query. The digest gives 0 with the
+          old query and 2 without the deleted-lesson filter where 1 is right.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Homework due in two days</td>
+        <td>Run the reminder job on the dev stack twice</td>
+        <td>One notification, not two</td>
+      </tr>
+      <tr>
+        <td>Delete a homework, then run the job</td>
+        <td>Look at the student's notifications</td>
+        <td>No reminder of it</td>
+      </tr>
+      <tr>
+        <td>End the collaboration, then run the job</td>
+        <td>Look at both sides</td>
+        <td>Nothing about its lessons or homework</td>
+      </tr>
+      <tr>
+        <td>Move a lesson from 17:00 to 18:00</td>
+        <td>Open the notice as the student and as the parent</td>
+        <td>Warsaw time, the parent's copy names the child</td>
+      </tr>
+      <tr>
+        <td>Weekly digest for a student with a mastered song</td>
+        <td>Render it</td>
+        <td>The number is not 0</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

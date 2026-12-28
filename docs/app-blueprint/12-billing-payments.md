@@ -1,6 +1,6 @@
 ---
 created: 2026-10-13
-updated: 2026-12-16
+updated: 2026-12-25
 domain: Billing & Payments
 tables:
   [lesson_packages, package_purchases, lesson_credit_entries, billing_settings, billing_customers]
@@ -35,31 +35,35 @@ ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
-| Question              | Decision                                                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                    |
-| Expiry                | None — a package never expires                                                                              |
-| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                     |
-| Absence, cancellation | Free. Both are `CANCELLED`; there is no `NO_SHOW` status                                                    |
-| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)     |
-| Invoice               | Issued automatically in inFakt for every package                                                            |
-| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                |
-| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8) |
+| Question              | Decision                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                       |
+| Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                |
+| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)      |
+| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                        |
+| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable` |
+| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)        |
+| Invoice               | Issued automatically in inFakt for every package                                                               |
+| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                   |
+| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)    |
 
 ## Data model
 
 All money columns are **integer grosze** (`*_cents`), currency fixed to `PLN`.
 
-| Table                   | Key columns                                                                                                                                                                                                                                                                  | Notes                                                                                            |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `lesson_packages`       | `teacher_id, name, lesson_count (1–100), price_cents, is_active`                                                                                                                                                                                                             | The teacher's price list                                                                         |
-| `package_purchases`     | `teacher_id, student_id, payer_id, package_id null, description, lesson_count, amount_cents, status (pending · paid · cancelled), payment_method (infakt · transfer · cash · other), due_on, paid_at, invoice_status, infakt_invoice_id unique, invoice_number, payment_url` | One sold package. Name, count and amount are copied at sale time                                 |
-| `lesson_credit_entries` | `teacher_id, student_id, delta (≠ 0), reason (purchase · lesson · manual · refund), purchase_id, lesson_id, note`                                                                                                                                                            | The ledger. Unique per `purchase_id` where `reason = purchase`, per `lesson_id` where `= lesson` |
-| `billing_settings`      | `teacher_id pk, billing_start_on, payment_term_days (default 7)`                                                                                                                                                                                                             | One row per teacher                                                                              |
-| `billing_customers`     | `profile_id pk, infakt_client_id unique`                                                                                                                                                                                                                                     | The payer's client record in inFakt                                                              |
+| Table                   | Key columns                                                                                                                                                                                                                                                                                                                                                                           | Notes                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lesson_packages`       | `teacher_id, name, lesson_count (1–100), price_cents, valid_days null, is_active`                                                                                                                                                                                                                                                                                                     | The teacher's price list                                                                                                                                  |
+| `package_purchases`     | `teacher_id, student_id, payer_id, kind (package · first_lesson), package_id null, description, lesson_count, amount_cents, status (pending · paid · cancelled · refunded), payment_method (infakt · transfer · cash · other), due_on, paid_at, refunded_at, refunded_cents, valid_days null, expires_on null, invoice_status, infakt_invoice_id unique, invoice_number, payment_url` | One sold package. Name, count and amount are copied at sale time                                                                                          |
+| `lesson_credit_entries` | `teacher_id, student_id, delta (≠ 0), reason (purchase · lesson · manual · refund · expiry), purchase_id, lesson_id, note`                                                                                                                                                                                                                                                            | The ledger. Unique per `purchase_id` where `reason = purchase`, per `lesson_id` where `= lesson`, per `purchase_id` where `= refund` and where `= expiry` |
+| `billing_settings`      | `teacher_id pk, billing_start_on, payment_term_days (default 7), first_lesson_price_cents null, transfer_instructions null`                                                                                                                                                                                                                                                           | One row per teacher                                                                                                                                       |
+| `billing_customers`     | `profile_id pk, infakt_client_id unique`                                                                                                                                                                                                                                                                                                                                              | The payer's client record in inFakt                                                                                                                       |
 
 **Derived, not stored**: a student's balance = `sum(lesson_credit_entries.delta)`. Storing it
-would let it drift from its own history.
+would let it drift from its own history. The balance belongs to the
+student–teacher pair: a package bought from one teacher never pays for another's lessons. A family
+with several teachers sees one section per teacher; the home card shows the lowest balance.
+_(owner's decision, built 2026-12-25)_
 
 **`invoice_status`**: `pending` (not sent to inFakt yet) · `issuing` (a sync run holds the sale
 while it calls inFakt; with `invoice_error = orphan_document: …` inFakt issued a document Strummy
@@ -84,13 +88,31 @@ credit themselves.
 1. **A held lesson costs one.** When a lesson becomes `COMPLETED` and its `scheduled_at` is on
    or after the teacher's `billing_start_on`, the ledger gets one `lesson` entry of −1. When it
    leaves `COMPLETED` or is soft-deleted, the entry is removed. With no `billing_start_on` set,
-   nothing is charged: older `COMPLETED` rows came from the historical calendar import and say
+   nothing is charged; the first sale sets it to the day of the sale (2026-12-25): older `COMPLETED` rows came from the historical calendar import and say
    nothing about what was paid.
+   A lesson that did not take place costs nothing, unless the teacher counts the absence
+   (`lessons.absence_billable`): then it takes the same −1. The mark goes when the lesson is no
+   longer cancelled. A lesson that was simply cancelled can still be charged by a manual correction.
 2. **A paid package adds N — once.** Marking a purchase `paid` writes one `purchase` entry of
    `+lesson_count`. The unique index makes a second credit for the same purchase impossible,
    whether the sync runs twice or the teacher clicks twice.
 3. **Price** = `lesson_rate × lesson_count` when the student has a `lesson_rate`, otherwise the
    package's `price_cents`. The result is copied into the purchase.
+   **First lesson** = `first_lesson_price_cents`, whatever the student's rate. It is a sale of one
+   lesson (`kind = first_lesson`, at most one that is not withdrawn per student and teacher): +1
+   when paid and −1 when held cancel out, so the package bought next stays whole.
+   When the first lesson was held before `billing_start_on`, selling it also takes that −1
+   (`first-lesson-held.ts`): a `lesson` entry that names the sale, kept by the rebuild and removed
+   when the sale is withdrawn.
+   **After a Cal.com booking** of a new adult student Strummy issues it by itself (2026-12-25,
+   `first-lesson-offer.ts`), when the teacher has set the price and the student has no other lesson
+   with them and bought nothing yet. Such a sale has `created_by` null. Calling the booking off
+   withdraws it while it is unpaid; a sale the teacher issued by hand stays. For a child the
+   teacher issues it by hand (owner decision 2026-12-06: adults first).
+   It is due on the day of the lesson at the latest. The `payment_requested` mail carries the
+   lesson's date and Warsaw time; a student without an account gets no "open Strummy" button.
+   Paying it invites the student to Strummy, once, however the payment was recorded
+   (`first-lesson-invite.ts`); a child or a student without an address is not invited.
 4. **The invoice is issued when the package is created**, with a due date of
    `payment_term_days`, and inFakt emails it to the payer. Strummy stores the invoice number and
    the payment link.
@@ -103,17 +125,46 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
    invoice.
 7. **VAT rate or exemption basis comes from configuration**, not code (BIL-7).
 8. **Demo and dev accounts** are blocked by `guardTestAccountMutation` as everywhere else.
+9. **Paying by transfer needs no link.** `transfer_instructions` is the teacher's own text (up to
+   500 characters). A family reads it only through `transfer_instructions_for()`, and only while a
+   package from that teacher is unpaid; the settings row itself stays the teacher's.
+10. **Mistakes have three ways back** (2026-12-25).
+
+- "Cofnij wpłatę" (`undo_package_payment`): the sale awaits payment again and its credit is gone.
+  Refused once the sale has an inFakt document, which already knows about the payment.
+- "Zwrot" (`refund_package_purchase`): the sale becomes `refunded` and the lessons left leave the
+  balance as one `refund` entry. Lessons left = what remains of that package (`package_lessons_left`);
+  money given back = their share of the price (`refunded_cents`). Strummy records the refund only:
+  the transfer and the correction of the invoice are made outside it. A refunded sale stays
+  refunded when inFakt keeps reporting the invoice as paid; income counts what was kept.
+- "Popraw saldo": a `manual` entry of ±1–100 lessons with a required reason, visible in the
+  family's balance history.
+
+11. **A package can expire** (2026-12-25, `20261225160000`). `lesson_packages.valid_days` is copied
+    into the sale; the payment sets `expires_on`, the last day the package can be used (Warsaw).
+    The day after, the daily job (`billing-package-expiry`) takes what is left of it off the balance
+    as one `expiry` entry.
+
+- What is left comes from replaying the account's history (`apply_package_expiry`): a payment first
+  covers lessons already held, a lesson uses the package that expires first, packages without a limit
+  and credits added by hand come last. The result depends only on stored data, so it may run any
+  number of times; a lesson held in time and confirmed late gives its credit back.
+- "Zmień ważność" (`set_package_expiry`) moves the last day or lifts the limit. Expired lessons come
+  back at once when the new day has not passed.
+- An expired package is not refunded; its payment can still be taken back.
+  A refund counts the same way, package by package (`20261225180000`).
+- The first lesson sold on its own never expires. Packages sold before this change have no limit.
 
 ## UI surfaces
 
 All four surfaces exist. The pay link and invoice numbers appear once BIL-11 fills `payment_url` and `invoice_number`.
 
-| Surface                                     | Role            | What it shows                                                                          |
-| ------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
-| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term                   |
-| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance, ledger history, "Wystaw karnet", "Wpłata", invoice number and status, "Ponów" |
-| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history      |
-| Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing |
+| Surface                                     | Role            | What it shows                                                                                                                       |
+| ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term, first lesson price, transfer details                          |
+| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
+| `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history                                                   |
+| Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing                                              |
 
 Polish copy from day one through next-intl; amounts in zł, never `$`.
 
@@ -245,30 +296,34 @@ consent, before the key reaches production.
 
 ### BIL-12 · Billing notifications
 
-**Missing**: nobody is told when money arrives or lessons run out.
+_Shipped 2026-12-25 (OpenProject #100, #4187)._ Five types on the existing engine (doc 07):
 
-**Approach**: two notification types on the existing engine (doc 07): `payment_received`
-(teacher, when a package is marked paid — by hand or by the inFakt sync) and `credits_low`
-(student and parent, when the balance drops to 1 or below after a held lesson, once per
-package). Each type is an enum value plus the places listed in doc 07's registry.
+| Type                | To                               | When                                                                    |
+| ------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| `payment_requested` | whoever pays (student or parent) | after a sale, with the payment link or the transfer details             |
+| `payment_reminder`  | the same                         | once, the day after the payment date                                    |
+| `payment_received`  | teacher                          | a payment came through inFakt (not one the teacher recorded)            |
+| `credits_low`       | student, copy to a linked parent | one paid lesson left or none after a held lesson, once per package      |
+| `package_expiring`  | student, copy to a linked parent | 14 days and 3 days before the last day of a package with unused lessons |
 
-**Files**: migration for the two enum values · `types/notifications.ts` ·
-`lib/email/render-notification.ts` · trigger `initialize_notification_preferences()` ·
-`app/actions/billing-purchases.ts`.
+- Billing does not know about notices. `lib/notifications/billing-notices.ts` reads its tables just
+  before the queue is drained, so a sale withdrawn at once is never announced and the payment link is
+  already there. It looks back three days: switching billing on writes to nobody about the past.
+- Each notice is given once per sale and person. A waiting request is dropped when the sale is paid or
+  withdrawn before the mail goes out (`outdated-reminder.ts`).
+- `credits_low` stays quiet after the first lesson and while the next package waits for payment.
+- `package_expiring` says how many lessons of that package would be lost (`package_expiry_amounts`, the
+  calculation the daily job uses). A package valid for two weeks or less gets only the second notice; a
+  last day moved by the teacher starts both again.
+- The mails of all but `payment_received` obey the student e-mail switch, also when a parent pays:
+  they go out only for types listed in `STUDENT_EMAIL_TYPES`.
 
-**Accept**: marking a package paid notifies the teacher once; the held lesson that brings the
-balance to 1 notifies the student once, and the next one does not notify again.
+### BIL-13 · Core flow F13 "Karnet i saldo"
 
-### BIL-13 · Core flow F12 "Karnet i saldo"
-
-**Missing**: nothing proves the loop end to end.
-
-**Approach**: `tests/flows/f12-billing.spec.ts` — the teacher sets the price list, issues a
-package, records the payment, confirms lessons until the balance goes below zero, and the
-student sees "do zapłaty". Update `tests/flows/README.md`, the product walkthrough and the FAQ
-line that says there are no payments.
-
-**Accept**: F12 green on the dev stack, with inFakt `skipped`.
+_Built 2026-12-25 (OpenProject #99)._ `tests/flows/f13-billing.spec.ts`: a teacher sets the price
+list, sells a package, records the payment and confirms lessons until the balance is below zero; the
+student sees the same balance, the package to pay and the transfer details. It uses a teacher and a
+student of its own, with inFakt `skipped`. (F12 became the own-students flow.)
 
 ### BIL-7 · Polish invoicing compliance
 
@@ -303,7 +358,7 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
   isolation; a parent reads the child's rows; `authenticated` cannot insert, update or delete;
   one credit per purchase. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
   database, including the start-date boundary by the Europe/Warsaw calendar day.
-- **E2E** (≤ 3, Desktop Chrome): F12 (BIL-13) · the student billing page (BIL-12). Never mocked;
+- **E2E** (≤ 3, Desktop Chrome): F13 (BIL-13) · the student billing page (BIL-12). Never mocked;
   inFakt is `skipped` on the dev stack and checked by hand with one real invoice.
 
 ## Open questions
@@ -312,13 +367,14 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
 2. **Invoice before payment, or pro-forma first?** — accountant (BIL-7).
 3. **Does inFakt's payment link offer BLIK** or only bank transfer? Unconfirmed; the account
    needs a verified bank account and the Autopay confirmation before a link is issued at all.
-4. **Payer for minors**: when a parent is linked, is the parent always the invoice buyer?
-   `payer_id` allows either; the default is not decided.
+4. ~~Payer for minors~~ — the linked parent is always the payer and the invoice buyer; without
+   one it is the student (`payerIdOf`). A sale without a document yet moves to a parent linked
+   later just before it is issued (`invoice-payer.ts`): on saving the details, "Ponów" or the daily sync. _(owner's decision, built 2026-12-25)_
 5. **Which calendar events are lessons?** The Google sync accepts only events created by
    Calendly; a lesson typed in by hand never reaches the balance (doc 02).
 6. ~~Who pays whom~~ — students pay the teacher; Strummy charging teachers is BIL-8.
    _(2026-11-12)_
-7. ~~No-shows~~ — free, recorded as `CANCELLED`. _(2026-11-12)_
+7. ~~No-shows~~ — recorded as `CANCELLED`, free unless the teacher counts them. _(2026-11-12, changed 2026-12-06)_
 8. ~~`lesson_rate` unit~~ — per lesson. _(2026-11-12)_
 
 ## References

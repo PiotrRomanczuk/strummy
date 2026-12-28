@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batch: signing in, passwords and signing out</title>
+    <style>
+      body {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1c1c1c;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f2f2f2;
+        padding: 0 0.25rem;
+        border-radius: 3px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ddd;
+        padding: 0.4rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #161616;
+          color: #e8e8e8;
+        }
+        code {
+          background: #2a2a2a;
+        }
+        td,
+        th {
+          border-color: #444;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Batch: signing in, passwords and signing out</h1>
+    <p>
+      <strong>Date</strong>: 2026-12-24 · <strong>Scope</strong>: 6 pull requests merged into one
+      branch so that they go through CI together. No new code beyond them, except where the merge
+      commits say so.
+    </p>
+
+    <h2>What changed</h2>
+    <table>
+      <tr>
+        <th>PR</th>
+        <th>What works now</th>
+        <th>Main automated check, as its author reported it</th>
+      </tr>
+      <tr>
+        <td>#1749</td>
+        <td>
+          When the connection dropped while signing in or asking for a reset link, the form stayed
+          on "Signing in…" / "Sending…" with every field disabled and no message, until the page was
+          reloaded. The demo link stayed on "Opening the demo studio…" the same way. Now the form
+          says "An unexpected error occurred. Try again.", keeps what was typed, and the next try
+          goes through.
+        </td>
+        <td>
+          Five new tests on the forms; each one fails against the old code (checked by putting it
+          back).
+        </td>
+      </tr>
+      <tr>
+        <td>#1754</td>
+        <td>
+          If the database cannot say whether an account is active, the dashboard refuses and sends
+          the person to the sign-in page with a reason. They never saw it: the sign-in page noticed
+          they were signed in, sent them back, met the same refusal and stayed on "Loading…". And
+          when the database was down altogether, every page showed a bare English error, the sign-in
+          page included. Now the person sees "We could not load your profile. Try signing in again."
+          with the form under it.
+        </td>
+        <td>
+          New tests for the sign-in page and the first tests of the root layout; each one fails when
+          its part of the fix is taken out.
+        </td>
+      </tr>
+      <tr>
+        <td>#1760</td>
+        <td>
+          Sign-in is limited in two ways: a number of attempts per address and place, and a
+          30-minute lock after five wrong passwords. Both now count exactly what they should. What a
+          person could notice before: with the right password they could still be locked out, when
+          the auth server was down or their address was not confirmed yet.
+        </td>
+        <td>
+          New suite <code>lib/auth/sign-in-limits.rls.test.ts</code> on a real database and auth
+          server: one attempt after another, and several at the same moment. Each rule was taken out
+          once and the suite went red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1765</td>
+        <td>
+          Choosing the password the account already has, or a very long one, was answered with
+          "Could not save the password. Try again.", and trying again could never work. Both
+          refusals now have their own sentence, on the reset form and on the invitation form.
+        </td>
+        <td>
+          The form recognises these refusals by the auth server's exact text, so a small suite asks
+          the real auth server for each and fails if the wording changes after an upgrade.
+        </td>
+      </tr>
+      <tr>
+        <td>#1770</td>
+        <td>
+          Tests only. Signing in, registering, asking for a reset link and signing out had tests
+          with a stand-in for the auth server only. These run against the real one.
+        </td>
+        <td>
+          10 tests on a throwaway stack (Postgres, PostgREST, GoTrue). Six rules were taken out one
+          at a time; every one turned the suites red.
+        </td>
+      </tr>
+      <tr>
+        <td>#1816</td>
+        <td>
+          "Sign out" now ends the session in this browser, always, and only in this browser. Before,
+          the session cookie stayed when the auth server did not answer, so the person was still
+          signed in; and signing out in one browser signed the same account out everywhere, which on
+          the demo (one account shared by all visitors) meant one visitor signed out all the others.
+        </td>
+        <td>
+          New suite on the real auth server with one account open in two browsers: signing out here
+          leaves the other one signed in, the cookie goes also without an answer from the auth
+          server, and a new password ends the session everywhere else. The first two fail against
+          the old code.
+        </td>
+      </tr>
+    </table>
+
+    <h2>
+      How to test manually (dev stack, <code>npm run dev</code>, or the <code>test</code> preview)
+    </h2>
+    <table>
+      <tr>
+        <th>Where</th>
+        <th>What to do</th>
+        <th>Expected</th>
+      </tr>
+      <tr>
+        <td>Sign in with the network off</td>
+        <td>Press Sign in, switch the network on, press again</td>
+        <td>A message, the typed text is kept, the second try works</td>
+      </tr>
+      <tr>
+        <td>Signed in, address /sign-in?error=profile_unavailable</td>
+        <td>Open it</td>
+        <td>"We could not load your profile" with the form under it, not an endless "Loading"</td>
+      </tr>
+      <tr>
+        <td>Dashboard while the database does not answer</td>
+        <td>Open it with a live session</td>
+        <td>The same message on the sign-in page, no loop</td>
+      </tr>
+      <tr>
+        <td>Password reset</td>
+        <td>The password the account already has</td>
+        <td>A sentence that says why, not "try again"</td>
+      </tr>
+      <tr>
+        <td>The same account in two browsers</td>
+        <td>Sign out in the first</td>
+        <td>The first is signed out, the second still works</td>
+      </tr>
+    </table>
+
+    <h2>What was and was not checked</h2>
+    <ul>
+      <li>
+        All batches of this day were merged together locally: types, the ESLint ratchet, the
+        duplication and gate checks pass on the result. The unit tests related to every file with a
+        merge conflict pass.
+      </li>
+      <li>The full unit, RLS and browser suites run in CI on this pull request.</li>
+      <li>
+        <strong>Not clicked through by hand before the merge.</strong> The steps above are planned
+        for the <code>test</code> branch, on StrummyTest, before the release. There are no
+        screenshots for that reason.
+      </li>
+    </ul>
+  </body>
+</html>

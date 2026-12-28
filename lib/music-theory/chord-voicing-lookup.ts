@@ -1,4 +1,5 @@
-import { chordShape, englishChordName } from './chord-shape';
+import { englishChordName } from './chord-names';
+import { chordShape } from './chord-shape';
 import { CHORD_VOICINGS, type ChordVoicing } from './chord-voicings';
 import { NOTE_TO_SEMITONE } from './chromatic';
 

@@ -24,10 +24,9 @@ function sessionClient(rpcResult: { data: unknown; error: { message: string } | 
   return { client: { rpc } as unknown as SessionClient, rpc };
 }
 
-function adminClient(lastSignInAt: string | null = null) {
-  const getUserById = jest.fn(() =>
-    Promise.resolve({ data: { user: { id: AUTH_ID, last_sign_in_at: lastSignInAt } }, error: null })
-  );
+function adminClient(lastSignInAt: string | null = null, confirmedAt = lastSignInAt) {
+  const user = { id: AUTH_ID, last_sign_in_at: lastSignInAt, email_confirmed_at: confirmedAt };
+  const getUserById = jest.fn(() => Promise.resolve({ data: { user }, error: null }));
   const updateUserById = jest.fn(() => Promise.resolve({ data: {}, error: null }));
   const inviteUserByEmail = jest.fn(() => Promise.resolve({ data: {}, error: null }));
   const resetPasswordForEmail = jest.fn(() => Promise.resolve({ data: {}, error: null }));
@@ -80,6 +79,20 @@ describe('resolveInviteDelivery', () => {
       resolveInviteDelivery(session.client, admin.client, PROFILE_ID, AUTH_ID)
     ).resolves.toBe('password-link');
     expect(admin.getUserById).toHaveBeenCalledWith(AUTH_ID);
+    expect(admin.updateUserById).not.toHaveBeenCalled();
+  });
+
+  // GoTrue answers "already registered" to an invite for a confirmed address.
+  it.each([
+    ['confirmed, never signed in (made by an admin)', '2026-12-01T10:00:00.000Z', 'password-link'],
+    ['not confirmed (the invite was never opened)', null, 'invite'],
+  ])('an account %s', async (_state, confirmedAt, delivery) => {
+    const session = sessionClient({ data: [], error: null });
+    const admin = adminClient(null, confirmedAt);
+
+    await expect(
+      resolveInviteDelivery(session.client, admin.client, PROFILE_ID, AUTH_ID)
+    ).resolves.toBe(delivery);
     expect(admin.updateUserById).not.toHaveBeenCalled();
   });
 });

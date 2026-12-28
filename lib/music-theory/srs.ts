@@ -18,6 +18,12 @@ export interface SRSState extends SRSCard {
 
 const MIN_EASE = 1.3;
 export const DEFAULT_EASE = 2.5;
+/**
+ * Longest interval, in days (100 years). An interval grows 2.5 times with every
+ * right answer, so without a limit the 17th in a row fell in the year 17568: a
+ * date Postgres refuses, and with it the whole round it was saved with.
+ */
+const MAX_INTERVAL_DAYS = 36_500;
 
 /**
  * Compute next SRS state after answering a chord.
@@ -42,7 +48,10 @@ export function computeNextSRSState(current: SRSCard, isCorrect: boolean, nowMs:
   } else if (current.repetitions === 1) {
     nextInterval = 6;
   } else {
-    nextInterval = Math.round(current.interval_days * current.ease_factor);
+    nextInterval = Math.min(
+      MAX_INTERVAL_DAYS,
+      Math.round(current.interval_days * current.ease_factor)
+    );
   }
 
   return {

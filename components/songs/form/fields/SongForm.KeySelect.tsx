@@ -2,10 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 
+import { MusicKeyEnum } from '@/schemas/CommonSchema';
+
 import { songSelectClass } from '../song-form.styles';
 
-const MAJOR_KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'];
+const MAJOR_KEYS = MusicKeyEnum.options.filter((key) => !key.endsWith('m'));
+const MINOR_KEYS = MusicKeyEnum.options.filter((key) => key.endsWith('m'));
 
 /** Mockup key select: gold, mono, with Major / Minor option groups. */
 export const SongFormKeySelect = ({

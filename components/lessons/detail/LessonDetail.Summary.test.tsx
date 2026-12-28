@@ -37,6 +37,19 @@ describe('LessonSummaryCard (pl)', () => {
     expect(screen.getByRole('button', { name: 'Wyślij ponownie' })).toBeInTheDocument();
   });
 
+  it('keeps the field open when the teacher empties it to write their own', () => {
+    card('Szkic z AI');
+    const field = screen.getByRole('textbox', { name: 'Podsumowanie lekcji' });
+    fireEvent.change(field, { target: { value: '' } });
+    expect(field).toBeInTheDocument();
+    // An empty message can be neither saved nor sent.
+    expect(screen.queryByRole('button', { name: 'Wyślij uczniowi' })).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: 'Marek, świetna zwrotka.' } });
+    expect(field).toHaveValue('Marek, świetna zwrotka.');
+    expect(screen.getByRole('button', { name: 'Wyślij uczniowi' })).toBeEnabled();
+  });
+
   it('turns a server error into Polish text', async () => {
     generate.mockResolvedValue({
       success: false,
@@ -47,6 +60,13 @@ describe('LessonSummaryCard (pl)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Lekcja nie ma jeszcze utworów ani notatek'
     );
+  });
+
+  it('tells a teacher who no longer teaches the student why nothing was saved', async () => {
+    generate.mockResolvedValue({ success: false, error: 'This collaboration has ended' });
+    card('Marek, dobra robota.');
+    fireEvent.click(screen.getByRole('button', { name: '✦ Wygeneruj ponownie' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie uczysz już tego ucznia');
   });
 
   it('never shows an unknown server message raw', async () => {

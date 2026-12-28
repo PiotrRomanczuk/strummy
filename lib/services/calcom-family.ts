@@ -43,6 +43,8 @@ export async function resolveParentProfile(
       invite_email: normalizeEmail(email),
       phone: phone ?? null,
       is_shadow: true,
+      // The booking page is in Polish; the column default is English.
+      locale: 'pl',
       is_parent: true,
     })
     .select('id')
@@ -122,6 +124,7 @@ async function createChild(
       full_name: fullName,
       parent_id: parentId,
       is_shadow: true,
+      locale: 'pl',
       is_student: true,
       student_status: 'active',
       skill_level: intake.skillLevel,

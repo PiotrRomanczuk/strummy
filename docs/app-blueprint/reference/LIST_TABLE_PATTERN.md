@@ -176,6 +176,11 @@ retrofitting an existing list.
   `pointer-events: none` and reduced opacity — the link stays in the DOM so the
   control does not jump around as you page.
 - No numbered page links. They cost layout and buy little at this scale.
+- A page past the end is a normal request (an old link, or the last row of the
+  last page was deleted) and PostgREST answers it with an error. Songs show the
+  last page there is; never let it reach the error screen.
+- Rows that tie in the sort need a second key, or Postgres may put one on two
+  pages and another on none. `applySortAndPagination` adds the id.
 
 ### 3.5 Clicking a record — the detail page
 

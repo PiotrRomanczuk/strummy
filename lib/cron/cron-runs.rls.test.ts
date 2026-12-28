@@ -15,7 +15,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
-import { beginCronRun, finishCronRun } from './cron-runs';
+import { beginCronRun, finishCronRun, lastSuccessfulRun } from './cron-runs';
 
 type ServiceClient = Parameters<typeof beginCronRun>[1];
 
@@ -87,6 +87,51 @@ describeIfRls('cron_runs — lock, history and access', () => {
 
     const { data } = await fx.service.from('cron_runs').select('status').eq('job', job);
     expect((data ?? []).map((r) => r.status).sort()).toEqual(['abandoned', 'running']);
+  });
+
+  describe('lastSuccessfulRun', () => {
+    const job = `${token}-last`;
+    const before = new Date('2026-12-07T06:00:00Z');
+
+    const history = async (...rows: [startedAt: string, status: string, job?: string][]) => {
+      const { error } = await fx.service.from('cron_runs').insert(
+        rows.map(([started_at, status, name = job]) => ({
+          job: name,
+          window_key: started_at.slice(0, 10),
+          started_at,
+          status,
+          finished_at: status === 'running' ? null : started_at,
+        }))
+      );
+      expect(error).toBeNull();
+    };
+
+    it('is null for a job that has never succeeded', async () => {
+      await history(['2026-12-01T06:00:00Z', 'error', `${job}-never`]);
+      await expect(lastSuccessfulRun(`${job}-never`, before, service)).resolves.toBeNull();
+    });
+
+    it('is the newest success before the given moment, of this job only', async () => {
+      await history(
+        ['2026-12-02T06:12:00Z', 'success'],
+        ['2026-12-03T06:41:00Z', 'success'],
+        ['2026-12-04T06:00:00Z', 'error'],
+        ['2026-12-05T06:00:00Z', 'skipped'],
+        ['2026-12-05T07:00:00Z', 'abandoned'],
+        ['2026-12-06T06:00:00Z', 'running'],
+        ['2026-12-07T06:00:00Z', 'success'],
+        ['2026-12-06T06:00:00Z', 'success', `${job}-other`]
+      );
+      await expect(lastSuccessfulRun(job, before, service)).resolves.toEqual(
+        new Date('2026-12-03T06:41:00Z')
+      );
+    });
+
+    it('answers null, and does not throw, when the history cannot be read', async () => {
+      await expect(
+        lastSuccessfulRun(job, before, anon as unknown as ServiceClient)
+      ).resolves.toBeNull();
+    });
   });
 
   describe('database errors', () => {

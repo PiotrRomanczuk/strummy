@@ -18,7 +18,7 @@ export async function fetchAllRows<T>(
   for (;;) {
     const { data, error } = await fetchPage(from, from + MAX_ROWS_PER_PAGE - 1);
     if (error) {
-      throw new Error(`${errorContext}: ${error.message}`);
+      throw new Error(`${errorContext}: ${error.message}`, { cause: error });
     }
     rows.push(...(data ?? []));
     if (!data || data.length < MAX_ROWS_PER_PAGE) break;

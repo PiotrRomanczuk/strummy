@@ -42,7 +42,7 @@ shipped — this doc records the verified current state.
 | `auth_rate_limits`      | Attempt log (`identifier`, `operation`, `attempted_at`) backing the `check_auth_rate_limit` RPC.                                                                                                |
 | `api_keys`              | Bearer keys for the external API: `key_hash` (SHA-256 — plaintext never stored), `name`, `is_active`, `last_used_at`.                                                                           |
 | `user_history`          | Trigger-written audit of profile changes (`created/updated/deleted/role_changed/status_changed`, jsonb before/after). `user_id` deliberately not FK-enforced — audit rows outlive their source. |
-| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Staff read only; written only through `profiles.notes` by staff or the service role.                            |
+| `student_private_notes` | Teacher notes about a profile (the "Goals / notes" field), one row per profile. Read by an admin and the student's teachers; written only through `profiles.notes`, see below.                  |
 
 Key `profiles` columns beyond the basics: role flags (`is_admin`/`is_teacher`/`is_student`,
 synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_active`
@@ -54,7 +54,10 @@ deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
 
 `profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
 moves any text written to it into `student_private_notes` (a blank value clears the
-note). Row-level security hands the whole profile row to the student, their parent
+note). It does so only for a row that is saved, and only for an admin, a teacher of the
+student (or one adding a new student) and the service role; others get 42501.
+
+Row-level security hands the whole profile row to the student, their parent
 (`profiles_select_parent`) and — for a teacher's own row — their students, so a teacher's
 notes cannot live on it (#1096). Readers query `student_private_notes` directly.
 
@@ -77,13 +80,13 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 
 - **RLS is the security boundary** (ADR-0001); app-layer checks are convenience. Mechanics: `docs/app-blueprint/reference/ARCHITECTURE.md` §Role-Based Access Control.
 - **Multi-role is real**: a profile may hold several roles (the owner is Admin+Teacher). View selection is highest-role-wins with Teacher > Student > Admin precedence (`resolveActiveView`, `app/dashboard/page.tsx`), overridable via `?view=` gated on held roles. `is_development` is a flag, never a view. `is_parent` is a flag that adds a view: a parent who also holds a role gets "Parent" in the role switcher (`?view=parent`, the family dashboard); a parent-only account has no switcher and gets the family portal bar.
-- **Shadow lifecycle**: teacher creates a shadow (`is_shadow=true`, `user_id=null`) via `/dashboard/users/new` or inline from the lesson form (see 02); teacher sets+sends an invite (`invite_email`, dedup 409 on collision, `shadow_invite_email_set`/`shadow_invite_sent` events); student signs up → `handle_new_user` claims the shadow and transfers references; `shadow_link_completed`/`shadow_link_failed` logged. Every student-bound email passes the deliverable-email chokepoint (`getDeliverableEmail`) — an un-invited shadow returns `null`, the send is skipped and logged, never mailed to a `shadow_*@placeholder.com` placeholder.
+- **Shadow lifecycle**: teacher creates a shadow (`is_shadow=true`, `user_id=null`) via `/dashboard/users/new` or inline from the lesson form (see 02); the invite goes out by itself when the student's first lesson is paid (`lib/services/billing/first-lesson-invite.ts`, owner decision 2026-12-06; adding a student no longer sends it), or the teacher sets+sends it (`invite_email`, dedup 409 on collision, `shadow_invite_email_set`/`shadow_invite_sent` events); student signs up → `handle_new_user` claims the shadow and transfers references; `shadow_link_completed`/`shadow_link_failed` logged. Every student-bound email passes the deliverable-email chokepoint (`getDeliverableEmail`) — an un-invited shadow returns `null`, the send is skipped and logged, never mailed to a `shadow_*@placeholder.com` placeholder.
 - **Soft delete, never hard**: `DELETE /api/users/[id]` sets `is_active=false` + `deleted_at` + auth ban; reactivation lifts both. The only remaining `profiles.delete()` paths are shadow-only cleanups in `app/dashboard/actions.ts` (orphan sweep + explicit shadow delete), which is intentional — shadows have no auth account to strand.
 - **Lockout**: 5 failed attempts → 30-min `locked_until` (`lib/auth/account-lockout.ts`, consulted by `signIn`). Unlock clears both `failed_login_attempts` and `locked_until` (`app/actions/admin/lockout.ts`).
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
 - **Google sign-in** is first-class login via `/auth/callback` — deliberately distinct from the calendar-integrations OAuth callback `/api/oauth2/callback` (see 02). A Google email matching a shadow claims it rather than duplicating.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
-- **Who may get an account**: the auth server creates one only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`); `lib/auth/signup-gate.ts` applies the same rule in the form. An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
+- **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address, no first Google sign-in without an invite), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
 - **Sign-in account page**: `/dashboard/users/[id]/account`, admin only, read-only: everything `auth.admin.getUserById` returns (`lib/services/auth-account-queries.ts`). Never read `auth.users` for it: the table also holds the password hash and one-time tokens.
 - **Module registry**: `lib/config/modules.ts` maps every dashboard page and API route to a module; `NEXT_PUBLIC_ENABLED_MODULES` picks which run (unset = all). `proxy.ts` answers 404 for the rest.
 - **API keys**: `Bearer gcrm_<token>` → SHA-256 hash lookup in `api_keys` (`lib/auth/api-auth.ts` `authenticateRequest`), used by external-API routes (e.g. `app/api/widget/admin`). Keys are per-user, revocable (`is_active`), plaintext shown once at creation.

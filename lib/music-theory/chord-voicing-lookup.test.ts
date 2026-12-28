@@ -1,4 +1,6 @@
 import { voicingForChord } from './chord-voicing-lookup';
+import { CHORD_VOICINGS } from './chord-voicings';
+import { nameNotes } from './note-naming';
 import { SONG_CHORD_SYMBOLS } from './song-chord-symbols.fixture';
 
 /**
@@ -63,4 +65,16 @@ describe('voicingForChord', () => {
     const drawn = [...EXOTIC_WITHOUT_SHAPE].filter((symbol) => voicingForChord(symbol));
     expect(drawn).toEqual([]);
   });
+});
+
+describe('voicingForChord reads the names the Polish interface shows', () => {
+  // A plain "B" is read as the English B (chord-shape.ts), so B-flat is the one name that cannot come back.
+  const readable = CHORD_VOICINGS.filter((voicing) => !voicing.name.includes('Bb'));
+
+  it.each(readable.map((voicing) => [nameNotes(voicing.name, 'pl'), voicing] as const))(
+    'draws %s with its own shape',
+    (polish, voicing) => {
+      expect(voicingForChord(polish)).toBe(voicing);
+    }
+  );
 });

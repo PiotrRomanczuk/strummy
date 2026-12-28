@@ -24,11 +24,12 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
   if (!a) return <StudentAssignmentPickOne />;
   const status = deriveEffectiveStatus(a.dueDate, a.status);
   const days = await getPracticeWeek(a.studentId, a.song?.id ?? null);
+  const due = a.dueDate
+    ? `${t('previewDueLabel').toLowerCase()} ${format.dateTime(new Date(a.dueDate), DUE_LONG_FORMAT)}`
+    : null;
   const meta = [
     a.teacherName ? t('studentAssignedBy', { name: a.teacherName }) : null,
-    a.dueDate
-      ? `${t('previewDueLabel').toLowerCase()} ${format.dateTime(new Date(a.dueDate), DUE_LONG_FORMAT)}`
-      : null,
+    due,
     a.dailyTargetMinutes ? t('studentDailyTarget', { minutes: a.dailyTargetMinutes }) : null,
   ].filter(Boolean);
 
@@ -53,7 +54,10 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
         </h2>
         <div className="flex flex-wrap gap-x-3.5 font-[family-name:var(--mono)] text-xs text-[var(--ink-4)]">
           {meta.map((m, i) => (
-            <span key={i} className={cn(i === 1 && status === 'overdue' && 'text-[var(--danger)]')}>
+            <span
+              key={i}
+              className={cn(m === due && status === 'overdue' && 'text-[var(--danger)]')}
+            >
               {i > 0 && <span className="mr-3.5">·</span>}
               {m}
             </span>

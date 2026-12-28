@@ -233,6 +233,24 @@ describe('ResetPasswordForm', () => {
       });
     });
 
+    // "Could not save the password. Try again." sent people round in circles:
+    // the same password is refused every time.
+    it.each([
+      ['New password should be different from the old password.', /that is your current password/i],
+      ['Password cannot be longer than 72 characters', /the password is too long/i],
+    ])('says why the auth server refused: %s', async (serverMessage, shown) => {
+      mockUpdateUser.mockResolvedValue({ data: null, error: { message: serverMessage } });
+
+      await renderForm();
+      for (const label of [/^new password$/i, /confirm password/i]) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value: 'newpassword123' } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(shown);
+      expect(screen.queryByText(/could not save the password/i)).not.toBeInTheDocument();
+    });
+
     it('should disable submit button while submitting', async () => {
       mockUpdateUser.mockImplementation(
         () =>
@@ -375,6 +393,27 @@ describe('ResetPasswordForm', () => {
       expect(await screen.findByText(/password reset link has expired/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /request a new reset link/i })).toBeInTheDocument();
       // The dead form must be gone, not merely annotated.
+      expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    });
+
+    // /accept-invitation goes on with an invitee's session here; this page must
+    // not: somebody else's old link would offer a new password for whoever is
+    // signed in on a shared computer.
+    it.each([
+      ['with a password', { password_pending: false }],
+      ['invited, without a password yet', { password_pending: true }],
+    ])('keeps a dead link an error for a person signed in %s', async (_who, user_metadata) => {
+      mockGetUser.mockResolvedValue({
+        data: { user: { id: 'user-1', user_metadata } },
+        error: null,
+      });
+      setHash(
+        '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid'
+      );
+
+      render(<ResetPasswordForm />);
+
+      expect(await screen.findByTestId('reset-link-error')).toBeInTheDocument();
       expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
     });
 

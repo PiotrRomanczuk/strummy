@@ -8,17 +8,14 @@ import { narrowWeekday } from './teacher-format.helpers';
 
 const noon = (iso: string) => new Date(`${iso}T12:00:00`);
 
-/** "JUL 20–26" in English; "20–26 LIP" where the day leads the month. */
+/** "JUL 20–26" in English, "20–26 LIP" in Polish; both months when the week spans two. */
 const shortRange = (days: WeekDensityDay[], locale: string): string => {
   if (!days.length) return '';
-  const first = noon(days[0].date);
-  const lastDay = noon(days[days.length - 1].date).getDate();
-  if (locale.startsWith('en')) {
-    const start = first.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    return `${start}–${lastDay}`.toUpperCase();
-  }
-  const month = first.toLocaleDateString(locale, { month: 'short' }).replace('.', '');
-  return `${first.getDate()}–${lastDay} ${month}`.toUpperCase();
+  const tag = locale.startsWith('en') ? 'en-US' : locale;
+  return new Intl.DateTimeFormat(tag, { month: 'short', day: 'numeric' })
+    .formatRange(noon(days[0].date), noon(days[days.length - 1].date))
+    .replace(/\s*–\s*/, '–')
+    .toUpperCase();
 };
 
 /** "Week N · density" — seven dated tiles, today in gold, a dot per lesson. */

@@ -1,5 +1,6 @@
 'use server';
 
+import { sameText } from '@/lib/supabase/filter-pattern';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
@@ -205,8 +206,8 @@ export async function checkSongDuplicate(params: {
     .from('songs')
     .select('id, title, author')
     .is('deleted_at', null)
-    .ilike('title', title)
-    .ilike('author', author)
+    .filter('title', 'imatch', sameText(title))
+    .filter('author', 'imatch', sameText(author))
     .limit(1);
 
   if (params.excludeId) {

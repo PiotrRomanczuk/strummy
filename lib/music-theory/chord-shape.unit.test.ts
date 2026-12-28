@@ -3,7 +3,8 @@
  * because the column is typed by hand and the dialects are the whole problem.
  */
 
-import { chordShape, chordShapes, englishChordName } from './chord-shape';
+import { englishChordName } from './chord-names';
+import { chordShape, chordShapes } from './chord-shape';
 
 describe('englishChordName', () => {
   it.each([

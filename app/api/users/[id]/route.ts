@@ -243,7 +243,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         supabase
           .from('profiles')
           .update({ is_active: false, deleted_at: new Date().toISOString() })
-          .eq('id', id),
+          .eq('id', id)
+          .select('id')
+          .single(),
       (update) => saveWithAccountBan(id, false, update)
     );
     if (error) return Response.json({ error }, { status });

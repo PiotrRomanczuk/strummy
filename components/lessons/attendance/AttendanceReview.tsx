@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { isModuleEnabled } from '@/lib/config/modules';
 import type { LessonRow } from '@/lib/services/lessons-queries';
 
 import { AttendanceReviewActions } from './AttendanceReview.Actions';
@@ -45,6 +46,7 @@ export async function AttendanceReview({ lessons, month, now }: Props) {
   const labels = {
     held: t('attendanceHeld'),
     notHeld: t('attendanceNotHeld'),
+    ...(isModuleEnabled('billing') ? { notHeldBillable: t('attendanceNotHeldBillable') } : {}),
     failed: t('attendanceFailed'),
   };
 

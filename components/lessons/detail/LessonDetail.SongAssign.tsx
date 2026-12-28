@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { quickAssignSongFromLesson } from '@/app/dashboard/lessons/actions';
 import { lessonGhostButtonClass } from './lesson-detail.styles';
@@ -32,8 +33,11 @@ export const LessonSongAssign = ({
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {
-          const res = await quickAssignSongFromLesson(lessonId, songId, songTitle, studentId);
-          if ('success' in res || 'alreadyExists' in res) setIsDone(true);
+          const res = await quickAssignSongFromLesson(lessonId, songId, songTitle, studentId).catch(
+            () => null
+          );
+          if (res && !('error' in res)) setIsDone(true);
+          else toast.error(t('songAssignFailed', { title: songTitle }));
         })
       }
       className={`ui-tap ${lessonGhostButtonClass} px-2.5 py-1`}

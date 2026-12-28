@@ -2,8 +2,9 @@
  * Who may write `lessons` and `lesson_songs` with a request to the table itself,
  * the way a browser could send it past the app: the lesson's teacher and an
  * admin. Another teacher, the lesson's student, the student's parent and a
- * signed-out caller add, change and delete nothing. What the app's own handlers
- * answer is in `__tests__/lessons.rls.test.ts`.
+ * signed-out caller add, change and delete nothing. Only an admin removes a
+ * lesson for good; the app archives it (permanent-delete-admin-only.rls.test.ts).
+ * What the app's own handlers answer is in `__tests__/lessons.rls.test.ts`.
  *
  * The other teacher teaches the same student, so only the lesson's `teacher_id`
  * tells the two apart.
@@ -199,15 +200,24 @@ describeIfRls('lessons and lesson songs: who may write them directly', () => {
     });
 
     // The same requests as above, so the refusals are about the caller, not the request.
-    it.each(WRITERS)('%s adds, changes and deletes a row', async (_who, client) => {
+    it.each(WRITERS)('%s adds and changes a row', async (_who, client) => {
       const oneRow = { error: null, data: [{ id: seeded.id }] };
       const changed = { ...seeded, ...CHANGES[table], updated_at: expect.any(String) };
       const added = expect.objectContaining(ROW[table]('added'));
       expect((await add(client())).error).toBeNull();
       expect(await change(client())).toMatchObject(oneRow);
       await expectStored(table, changed, added);
-      expect(await remove(client())).toMatchObject(oneRow);
-      await expectStored(table, added);
+    });
+
+    it.each(WRITERS)('%s deletes a row, a lesson only as an admin', async (who, client) => {
+      const removed = await remove(client());
+      if (table === 'lessons' && who !== 'an admin') {
+        expectNoRows(table, removed);
+        await expectStored(table, seeded);
+        return;
+      }
+      expect(removed).toMatchObject({ error: null, data: [{ id: seeded.id }] });
+      await expectStored(table);
     });
   });
 

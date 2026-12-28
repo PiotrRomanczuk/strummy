@@ -1,5 +1,5 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
@@ -12,10 +12,10 @@ import { apiErrorResponse } from '@/lib/api/error-response';
 import { refineStartDate } from '@/schemas/StartDateSchema';
 import { UsersApiPagingSchema } from '@/schemas/UsersListParamsSchema';
 import { StudentIntakeFieldsSchema, toProfileColumns } from '@/schemas/StudentIntakeSchema';
-import { sendUserInvite } from '@/app/dashboard/actions';
 import { getTeacherStudentIds, linkStudentToTeacher } from '@/lib/services/teacher-students';
 import { Constants, type Database } from '@/types/database.types';
-import { refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
+import { PG_UNIQUE_VIOLATION } from '@/lib/api/pg-error-codes';
+import { addressTaken, refuseClaimedProfile, refuseTakenAddress } from './create-user-guards';
 import { setShadowInviteEmail } from './shadow-invite-email';
 
 type ProfilesUpdate = Database['public']['Tables']['profiles']['Update'];
@@ -135,10 +135,8 @@ async function listUsers({ user, profileId, roles }: AuthedProfile, request: Req
       query = query.in('id', allowedStudentIds);
     }
 
-    if (searchQuery) {
-      const pattern = containsPattern(searchQuery);
-      query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern}`);
-    }
+    const search = containsFilter(['email', 'full_name'], searchQuery);
+    if (search) query = query.or(search);
 
     if (roleFilter) {
       if (roleFilter === 'admin') {
@@ -300,6 +298,12 @@ async function createUser(
       finalEmail = `shadow_${newId}@placeholder.com`;
 
       const inviteEmailValue = inviteEmail?.trim() || null;
+      if (inviteEmailValue) {
+        // A second card for a known address could never be claimed: the account
+        // (or the pending invite) stays with the profile that has it already.
+        const takenAddress = await refuseTakenAddress(supabaseAdmin, inviteEmailValue);
+        if (takenAddress) return takenAddress;
+      }
       const studentColumns = toProfileColumns(parsed.data);
 
       // No .select() on the insert: a teacher reads a student through that link,
@@ -329,6 +333,8 @@ async function createUser(
           message: profileError.message,
           details: profileError.details,
         });
+        // The same form sent twice at once: only the invite address is unique here.
+        if (profileError.code === PG_UNIQUE_VIOLATION) return addressTaken();
         return Response.json({ error: 'Could not create the student' }, { status: 500 });
       }
 
@@ -336,22 +342,9 @@ async function createUser(
 
       logShadowUserCreated(finalEmail, user.id, newId);
 
-      // A student added with an e-mail is invited right away — the separate
-      // Invite button stays for re-sends. Best-effort: the profile exists
-      // either way and the response says whether the mail went out.
-      let inviteSent = false;
-      if (inviteEmailValue) {
-        try {
-          await sendUserInvite(newId);
-          inviteSent = true;
-        } catch (inviteError) {
-          logger.warn('Shadow profile created but the invite could not be sent', {
-            profileId: newId,
-            error: inviteError instanceof Error ? inviteError.message : String(inviteError),
-          });
-        }
-      }
-      return Response.json({ ...profileData, inviteSent }, { status: 201 });
+      // No invitation here: it goes out when the first lesson is paid (owner decision
+      // 2026-12-06), or when the teacher sends it from the student's profile.
+      return Response.json(profileData, { status: 201 });
     }
 
     // Real User Creation - create in auth.users (trigger creates profile)

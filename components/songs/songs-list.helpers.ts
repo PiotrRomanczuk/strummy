@@ -4,6 +4,7 @@ import type {
   SongsListFilters,
   SongsListSort,
 } from '@/lib/services/songs-list-queries';
+import { Constants } from '@/types/database.types';
 
 export const LEVELS: readonly SongListLevel[] = SONG_LEVELS;
 
@@ -66,33 +67,8 @@ export const clearFiltersHref = (current: SongsListFilters): string =>
     current
   );
 
-/** All musical keys offered as a filter (mirrors the edit form). */
-export const KEYS = [
-  'C',
-  'C#',
-  'D',
-  'D#',
-  'E',
-  'F',
-  'F#',
-  'G',
-  'G#',
-  'A',
-  'A#',
-  'B',
-  'Cm',
-  'C#m',
-  'Dm',
-  'D#m',
-  'Em',
-  'Fm',
-  'F#m',
-  'Gm',
-  'G#m',
-  'Am',
-  'A#m',
-  'Bm',
-] as const;
+/** The keys a song can have, flats included: an imported song may be in Bb. */
+export const KEYS = Constants.public.Enums.music_key;
 
 /**
  * Build a `/dashboard/songs` href from the current filters plus an override.

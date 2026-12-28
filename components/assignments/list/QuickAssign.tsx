@@ -63,6 +63,8 @@ export const QuickAssign = ({
     chordIds: [],
     dailyTargetMinutes: dailyTarget,
     submissionType,
+    onSent: (sent) => setStudentIds((ids) => ids.filter((id) => !sent.includes(id))),
+    isOnList: true,
   });
   // The hook reports which field failed; the wording is ours (it is English there).
   const studentError = fieldErrors.student ? t('quickAssignErrorStudent') : null;

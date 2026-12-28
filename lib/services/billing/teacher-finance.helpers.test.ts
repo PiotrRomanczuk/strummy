@@ -51,6 +51,22 @@ describe('computeTeacherFinance', () => {
     expect(finance.previousInflowCents).toBe(7000);
   });
 
+  it('counts what was kept of a refunded sale, and nothing of one given back in full', () => {
+    const paidAt = '2026-12-02T10:00:00Z';
+    const finance = computeTeacherFinance(
+      [
+        sale({ id: 'part', status: 'refunded', amountCents: 2500, paidAt }),
+        sale({ id: 'full', status: 'refunded', amountCents: 0, paidAt }),
+      ],
+      [],
+      NOW
+    );
+    expect(finance.inflowCents).toBe(2500);
+    expect(finance.inflowCount).toBe(1);
+    expect(finance.paid.map((row) => row.id)).toEqual(['part']);
+    expect(finance.openCents).toBe(0);
+  });
+
   it('ignores cancelled sales in every total but still knows something was sold', () => {
     const finance = computeTeacherFinance(
       [sale({ status: 'cancelled', paidAt: '2026-12-01T10:00:00Z' })],

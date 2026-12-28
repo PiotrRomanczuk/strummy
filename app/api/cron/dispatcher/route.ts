@@ -9,8 +9,8 @@
  * first; the notification-queue processor runs AFTER they have all settled, so
  * what they enqueue is delivered in the same run instead of waiting a day.
  *
- * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS`
- * (lib/notifications/reminder-window.ts) in step with it.
+ * Schedule: daily 06:00 UTC in `vercel.json` — keep `DISPATCHER_CADENCE_HOURS` and
+ * `DISPATCHER_HOUR_UTC` (lib/notifications/reminder-window.ts) in step with it.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -39,6 +39,7 @@ import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/we
 import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
+import { runPackageExpiryJob } from '@/lib/services/billing/package-expiry';
 import {
   checkFailureRate,
   checkBounceRate,
@@ -121,6 +122,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
     { name: 'ensure-audit-partitions', fn: ensureAuditPartitions },
     // inFakt: issue what is missing, record payments the webhook missed.
     { name: 'billing-invoices', fn: runBillingInvoicesJob },
+    // Lessons left of a package past its last day leave the balance.
+    { name: 'billing-package-expiry', fn: runPackageExpiryJob },
     {
       name: 'admin-monitoring',
       fn: async () => {

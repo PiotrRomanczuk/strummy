@@ -33,6 +33,7 @@ export function usePackageForm(pkg: LessonPackage | undefined, onDone?: () => vo
         name: String(fields.get('name') ?? ''),
         lessonCount: String(fields.get('lessonCount') ?? ''),
         price,
+        validDays: String(fields.get('validDays') ?? ''),
       });
       if ('error' in result) {
         setError(t('saveFailed'));

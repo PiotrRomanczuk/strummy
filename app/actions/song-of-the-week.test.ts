@@ -475,7 +475,7 @@ describe('searchSongsForSotw', () => {
     expect(qb.is).toHaveBeenCalledWith('deleted_at', null);
     expect(qb.order).toHaveBeenCalledWith('title', { ascending: true });
     expect(qb.limit).toHaveBeenCalledWith(20);
-    expect(qb.or).toHaveBeenCalledWith('title.ilike.%wonder%,author.ilike.%wonder%');
+    expect(qb.or).toHaveBeenCalledWith('title.imatch."***=wonder",author.imatch."***=wonder"');
     expect(result).toEqual({ songs: mockSongs });
   });
 

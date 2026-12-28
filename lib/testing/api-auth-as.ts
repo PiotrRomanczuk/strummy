@@ -23,6 +23,7 @@ export type Caller =
   | 'no-role'
   | 'anonymous'
   | 'demo-admin'
+  | 'demo-teacher'
   | 'api-key-admin'
   | 'api-key-teacher';
 
@@ -53,7 +54,7 @@ export function callAs(caller: Caller): void {
       isTeacher: role === 'teacher',
       isStudent: role === 'student',
     },
-    flags: { isParent: false, isDevelopment: caller === 'demo-admin' },
+    flags: { isParent: false, isDevelopment: caller.startsWith('demo-') },
     isActive: true,
   });
 }

@@ -11,22 +11,75 @@ import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { Label } from '@/components/ui/label';
 import { formatPln } from '@/lib/services/billing/package-price';
 import type { SellablePackage } from '@/lib/services/billing/student-billing-queries';
+import { FIRST_LESSON } from '@/schemas/BillingSchema';
 
 import { BILLING_SELECT_CLASS, BillingCard } from './StudentDetail.Billing.Card';
 
-type Props = { studentId: string; packages: SellablePackage[] };
+type Props = {
+  studentId: string;
+  packages: SellablePackage[];
+  /** Null when the first lesson has no price or was already sold. */
+  firstLessonPriceCents: number | null;
+  /** Nothing sold yet: the first lesson is the likely choice, so it comes first. */
+  isNewBuyer: boolean;
+};
 
-/** Pick a package from the price list and sell it to this student. */
-export const StudentBillingSell = ({ studentId, packages }: Props) => {
+/** Pick a package from the price list, or the first lesson, and sell it to this student. */
+export const StudentBillingSell = ({
+  studentId,
+  packages,
+  firstLessonPriceCents,
+  isNewBuyer,
+}: Props) => {
   const t = useTranslations('Billing');
-  const router = useRouter();
-  const [packageId, setPackageId] = useState(packages[0]?.id ?? '');
-  const [hasFailed, setHasFailed] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const options = useSellOptions(packages, firstLessonPriceCents, isNewBuyer);
+  const [choice, setChoice] = useState('');
+  // After a sale the refreshed list may no longer hold the first lesson.
+  const packageId = options.some((option) => option.id === choice)
+    ? choice
+    : (options[0]?.id ?? '');
+  const isFirstLesson = packageId === FIRST_LESSON;
+  const { sell, isPending, hasFailed } = useSell(studentId);
   // A click before hydration would be lost silently; the buttons wait for React.
   const isHydrated = useIsHydrated();
 
-  const sell = () => {
+  return (
+    <BillingCard className="p-4 md:p-5">
+      <h3 className="font-[family-name:var(--serif)] text-base font-medium text-[var(--ink)]">
+        {t('sellTitle')}
+      </h3>
+      {options.length === 0 ? (
+        <NoPackages />
+      ) : (
+        <div className="mt-3 flex flex-col gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="sell-package">{t('sellPackageLabel')}</Label>
+            <PackageSelect options={options} value={packageId} onChange={setChoice} />
+            <p className="text-[12.5px] text-[var(--ink-4)]">
+              {t(isFirstLesson ? 'sellFirstLessonHint' : 'sellRateHint')}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            className="self-start"
+            onClick={() => sell(packageId)}
+            disabled={isPending || !packageId || !isHydrated}
+            data-testid="sell-package"
+          >
+            {t(isFirstLesson ? 'sellFirstLessonAction' : 'sellAction')}
+          </Button>
+        </div>
+      )}
+      {hasFailed && <SaveFailed />}
+    </BillingCard>
+  );
+};
+
+function useSell(studentId: string) {
+  const router = useRouter();
+  const [hasFailed, setHasFailed] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const sell = (packageId: string) => {
     setHasFailed(false);
     startTransition(async () => {
       const result = await createPackagePurchase({ studentId, packageId });
@@ -37,64 +90,52 @@ export const StudentBillingSell = ({ studentId, packages }: Props) => {
       router.refresh();
     });
   };
+  return { sell, isPending, hasFailed };
+}
 
-  return (
-    <BillingCard className="p-4 md:p-5">
-      <h3 className="font-[family-name:var(--serif)] text-base font-medium text-[var(--ink)]">
-        {t('sellTitle')}
-      </h3>
-      {packages.length === 0 ? (
-        <NoPackages />
-      ) : (
-        <div className="mt-3 flex flex-col gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="sell-package">{t('sellPackageLabel')}</Label>
-            <PackageSelect packages={packages} value={packageId} onChange={setPackageId} />
-            <p className="text-[12.5px] text-[var(--ink-4)]">{t('sellRateHint')}</p>
-          </div>
-          <Button
-            size="sm"
-            className="self-start"
-            onClick={sell}
-            disabled={isPending || !packageId || !isHydrated}
-            data-testid="sell-package"
-          >
-            {t('sellAction')}
-          </Button>
-        </div>
-      )}
-      {hasFailed && <SaveFailed />}
-    </BillingCard>
-  );
-};
+type SellOption = { id: string; label: string };
+
+function useSellOptions(
+  packages: SellablePackage[],
+  firstLessonPriceCents: number | null,
+  isNewBuyer: boolean
+): SellOption[] {
+  const t = useTranslations('Billing');
+  const locale = useLocale();
+  const listed = packages.map((pkg) => ({
+    id: pkg.id,
+    label: `${pkg.name} · ${t('packageLessons', { count: pkg.lessonCount })} · ${formatPln(pkg.priceCents, locale)}`,
+  }));
+  if (firstLessonPriceCents === null) return listed;
+  const firstLesson = {
+    id: FIRST_LESSON,
+    label: `${t('sellFirstLesson')} · ${formatPln(firstLessonPriceCents, locale)}`,
+  };
+  return isNewBuyer ? [firstLesson, ...listed] : [...listed, firstLesson];
+}
 
 const PackageSelect = ({
-  packages,
+  options,
   value,
   onChange,
 }: {
-  packages: SellablePackage[];
+  options: SellOption[];
   value: string;
   onChange: (id: string) => void;
-}) => {
-  const t = useTranslations('Billing');
-  const locale = useLocale();
-  return (
-    <select
-      id="sell-package"
-      className={BILLING_SELECT_CLASS}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {packages.map((pkg) => (
-        <option key={pkg.id} value={pkg.id}>
-          {pkg.name} · {t('packageLessons', { count: pkg.lessonCount })} ·{' '}
-          {formatPln(pkg.priceCents, locale)}
-        </option>
-      ))}
-    </select>
-  );
-};
+}) => (
+  <select
+    id="sell-package"
+    className={BILLING_SELECT_CLASS}
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+  >
+    {options.map((option) => (
+      <option key={option.id} value={option.id}>
+        {option.label}
+      </option>
+    ))}
+  </select>
+);
 
 const NoPackages = () => {
   const t = useTranslations('Billing');

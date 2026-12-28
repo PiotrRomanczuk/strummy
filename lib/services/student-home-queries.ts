@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { lastStudioDays, studioDay, studioDayQueryStart } from '@/lib/utils/studio-day';
 
 /**
  * Data for the Claude Design student dashboard hero ("what do I practice
@@ -94,20 +95,19 @@ export async function getStudentLastLesson(
   return data ? { id: data.id, scheduledAt: data.scheduled_at, notes: data.notes } : null;
 }
 
-/** Practice days per song since `since` — feeds the homework "n/7d" read-out. */
-async function practiceDaysBySong(studentId: string, since: string) {
+/** On which days each song was practised, `firstDay` and later: homework's "n/7" and today's ticks. */
+async function practiceDaysBySong(studentId: string, firstDay: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from('practice_sessions')
     .select('song_id, created_at')
     .eq('student_id', studentId)
-    .gte('created_at', since);
+    .gte('created_at', studioDayQueryStart(firstDay));
   const days = new Map<string, Set<string>>();
   for (const row of data ?? []) {
-    if (!row.song_id) continue;
-    const set = days.get(row.song_id) ?? new Set<string>();
-    set.add(row.created_at.slice(0, 10));
-    days.set(row.song_id, set);
+    const day = studioDay(row.created_at);
+    if (!row.song_id || day < firstDay) continue;
+    days.set(row.song_id, (days.get(row.song_id) ?? new Set<string>()).add(day));
   }
   return days;
 }
@@ -128,8 +128,7 @@ export async function getLessonHomework(
     .neq('status', 'cancelled')
     .order('created_at', { ascending: true });
   if (error) logger.warn('[student-home] homework error', { error: error.message });
-  const since = new Date(now.getTime() - 7 * 86_400_000).toISOString();
-  const days = await practiceDaysBySong(studentId, since);
+  const days = await practiceDaysBySong(studentId, lastStudioDays(7, now)[0]);
   return (data ?? []).map((row) => {
     const song = one(row.song as { title: string } | { title: string }[] | null);
     return {
@@ -156,9 +155,7 @@ export async function getStudentPracticeSet(
     .order('due_date', { ascending: true, nullsFirst: false })
     .limit(3);
   if (error) logger.warn('[student-home] practice set error', { error: error.message });
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const practised = await practiceDaysBySong(studentId, today.toISOString());
+  const practised = await practiceDaysBySong(studentId, studioDay(now));
   return (data ?? []).map((row) => {
     const song = one(row.song as { title: string; key: string | null }[] | null);
     return {

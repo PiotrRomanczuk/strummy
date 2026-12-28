@@ -4,7 +4,11 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { resetPassword } from '@/app/auth/actions';
 import { ForgotPasswordSchema } from '@/schemas/AuthSchema';
-import { translateAuthError, translateAuthMessage } from '@/components/auth/auth-messages.helpers';
+import {
+  answerOrError,
+  translateAuthError,
+  translateAuthMessage,
+} from '@/components/auth/auth-messages.helpers';
 import { authLogger } from '@/lib/logger';
 
 const logUnknown = (original: string) =>
@@ -27,7 +31,7 @@ export function useForgotPassword(onSuccess?: () => void) {
 
   const request = async () => {
     setLoading(true);
-    const result = await resetPassword(email);
+    const result = await answerOrError(resetPassword(email));
     setLoading(false);
     setError(result.error ? translateAuthError(t, result.error, logUnknown) : null);
     return !result.error;

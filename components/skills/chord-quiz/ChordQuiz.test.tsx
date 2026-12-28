@@ -214,9 +214,6 @@ describe('ChordQuiz', () => {
 
   it('shows the Random/Review mode toggle when due chords are supplied, and switches the pool', async () => {
     const user = userEvent.setup();
-    // 5 due chords with distinct names — review mode (unlike drill mode) draws
-    // distractors from the pool's own names, so it needs >= 4 unique names or
-    // pickDistractors throws (matches tests/e2e/student/chord-quiz-srs.spec.ts).
     const dueChordIds = ['C-open', 'G-open', 'Am-open', 'Em-open', 'D-open'];
     renderWithIntl(<ChordQuiz dueChordIds={dueChordIds} />);
 

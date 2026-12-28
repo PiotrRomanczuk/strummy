@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { ArchiveStudentButton } from './ArchiveStudentButton';
 
@@ -49,4 +49,32 @@ describe('ArchiveStudentButton (#1178)', () => {
     );
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  // fetch rejects when the connection is lost; the error screen used to replace the card.
+  it.each([
+    ['archiving', false],
+    ['restoring', true],
+  ])(
+    'says that %s did not work when the connection drops, and stays usable',
+    async (_what, isArchived) => {
+      fetchMock
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValue({ ok: true });
+      render(<ArchiveStudentButton userId="s1" isArchived={isArchived} />);
+      const save = async () => {
+        if (isArchived) return screen.getByRole('button', { name: 'restoreStudentButton' });
+        const dialog = await screen.findByRole('alertdialog');
+        return within(dialog).getByRole('button', { name: 'archiveStudentButton' });
+      };
+      if (!isArchived)
+        fireEvent.click(screen.getByRole('button', { name: 'archiveStudentButton' }));
+      fireEvent.click(await save());
+
+      expect(await screen.findByText('archiveStudentError')).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+      await waitFor(async () => expect(await save()).toBeEnabled());
+      fireEvent.click(await save());
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    }
+  );
 });

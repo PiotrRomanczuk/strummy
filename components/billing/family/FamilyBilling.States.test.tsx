@@ -2,19 +2,29 @@ import React from 'react';
 import { screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import type { FamilyBilling as FamilyBillingData } from '@/lib/services/billing/family-billing-queries';
+import type {
+  FamilyBilling as FamilyBillingData,
+  TeacherAccount,
+} from '@/lib/services/billing/family-billing-queries';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
 import { FamilyBillingPage } from './FamilyBilling.Page';
 
-const billing = (overrides: Partial<FamilyBillingData> = {}): FamilyBillingData => ({
+const account = (overrides: Partial<TeacherAccount> = {}): TeacherAccount => ({
+  teacherId: 't1',
+  teacherName: null,
+  hasLoadError: false,
   balance: 0,
   ledger: [],
   purchases: [],
   lessonRate: null,
   hasActivity: true,
   priceList: [],
+  transferInstructions: null,
   ...overrides,
+});
+const billing = (overrides: Partial<TeacherAccount> = {}): FamilyBillingData => ({
+  accounts: [account(overrides)],
 });
 
 const me = { id: 'me', name: 'Ja', href: '/dashboard/billing' };

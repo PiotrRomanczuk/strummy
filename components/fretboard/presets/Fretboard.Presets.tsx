@@ -10,14 +10,17 @@ import { FretboardPresetsAlert } from './Fretboard.Presets.Alert';
 import { FretboardPresetsChips } from './Fretboard.Presets.Chips';
 import { FretboardPresetsDelete } from './Fretboard.Presets.Delete';
 import { FretboardPresetsForm } from './Fretboard.Presets.Form';
-import { parseStateFromSearch } from '../fretboard.helpers';
+import { DEFAULT_STATE, parseStateFromSearch } from '../fretboard.helpers';
 import { parseViewFromSearch } from '../fretboard-view.helpers';
 import type { FretboardExplorerApi } from '../useFretboardExplorer';
 import { useFretboardPresets } from './useFretboardPresets';
 
-/** Moves the explorer to a saved view in place: no navigation, no reload. */
+/**
+ * Moves the explorer to a saved view in place: no navigation, no reload. What the query leaves
+ * out is a default, as in a link — never what the board happens to show now.
+ */
 const applyPreset = (fb: FretboardExplorerApi, query: string) => {
-  const next = parseStateFromSearch(query, fb);
+  const next = parseStateFromSearch(query, DEFAULT_STATE);
   const view = parseViewFromSearch(query);
   fb.setShowIntervals(view.showIntervals);
   fb.setHideNonScale(view.hideNonScale);

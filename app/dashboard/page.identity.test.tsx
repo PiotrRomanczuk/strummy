@@ -24,6 +24,7 @@ const studioRoster = jest.fn();
 const weekComparison = jest.fn();
 const libraryQuickAssign = jest.fn();
 const studentsToInvite = jest.fn();
+const unclaimedStudents = jest.fn();
 const lessonsAwaitingConfirmation = jest.fn();
 const loadStudentHome = jest.fn();
 const billingSummary = jest.fn().mockResolvedValue(null);
@@ -48,6 +49,9 @@ jest.mock('@/lib/services/teacher-dashboard-backfill-queries', () => ({
 }));
 jest.mock('@/lib/services/teacher-invite-queries', () => ({
   getStudentsToInvite: (...a: unknown[]) => studentsToInvite(...a),
+}));
+jest.mock('@/lib/services/teacher-dashboard-accounts-queries', () => ({
+  getUnclaimedStudents: (...a: unknown[]) => unclaimedStudents(...a),
 }));
 jest.mock('@/lib/services/lesson-attendance-queries', () => ({
   countLessonsAwaitingConfirmation: (...a: unknown[]) => lessonsAwaitingConfirmation(...a),
@@ -158,6 +162,7 @@ describe('dashboard identity: profile id vs auth id', () => {
       weekComparison,
       libraryQuickAssign,
       studentsToInvite,
+      unclaimedStudents,
       lessonsAwaitingConfirmation,
     ]) {
       expect(fn).toHaveBeenCalled();

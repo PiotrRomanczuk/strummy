@@ -2,6 +2,7 @@ import 'server-only';
 import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { offerFirstLesson } from '@/lib/services/billing/first-lesson-offer';
 import { parseCalcomEmail } from '@/schemas/CalcomWebhookSchema';
 import { extractIntakeAnswers, resolveStudentId } from './calcom-intake.helpers';
 import { resolveCalcomTeacherId } from './calcom-teacher';
@@ -115,6 +116,11 @@ export async function processCalcomBookingPayload(
   const teacherId = await resolveCalcomTeacherId(admin);
   const studentId = await resolveStudentId(admin, attendee, email, intake);
   const lessonId = await resolveLessonId(admin, teacherId, studentId, payload);
+  // Adults only for now (owner decision 2026-12-06): for a child the teacher issues it by hand.
+  if (!intake.isForChild) {
+    const startsAt = payload.startTime;
+    await offerFirstLesson(admin, { teacherId, studentId, lessonId, startsAt });
+  }
 
   return { success: true, action: 'created', lessonId, studentId };
 }

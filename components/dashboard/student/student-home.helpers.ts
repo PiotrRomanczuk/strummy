@@ -1,4 +1,5 @@
 import type { PracticeDay } from '@/lib/services/student-health.helpers';
+import { shiftDay, studioDay } from '@/lib/utils/studio-day';
 
 const DAY_MS = 86_400_000;
 
@@ -44,20 +45,14 @@ export const dateLocaleFor = (locale: string): string =>
 
 export type WeekStripDay = { date: string; minutes: number; isToday: boolean };
 
-// Same UTC day keys as `bucketPracticeByDay`, so the strip lines up with its buckets.
-const dayKey = (d: Date) => d.toISOString().slice(0, 10);
-
 /** Monday → Sunday of the current week, with the practice minutes logged each day. */
 export const weekStrip = (days: PracticeDay[], now: Date): WeekStripDay[] => {
   const byDate = new Map(days.map((d) => [d.date, d.minutes]));
-  const monday = new Date(now);
-  monday.setHours(12, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const today = dayKey(now);
+  const today = studioDay(now);
+  const daysSinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday.getTime() + i * DAY_MS);
-    const key = dayKey(d);
-    return { date: key, minutes: byDate.get(key) ?? 0, isToday: key === today };
+    const date = shiftDay(today, i - daysSinceMonday);
+    return { date, minutes: byDate.get(date) ?? 0, isToday: date === today };
   });
 };
 

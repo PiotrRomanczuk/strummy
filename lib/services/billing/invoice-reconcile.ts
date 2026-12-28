@@ -11,10 +11,15 @@ const log = createLogger('invoice-reconcile');
 /** One dispatcher run stays well inside its 60 s budget. */
 const BATCH_SIZE = 50;
 
-/** PostgREST `or`: a live sale with an open invoice or payment, or a withdrawn one still payable. */
+/**
+ * PostgREST `or`: a live sale with an open invoice or payment, a refunded one whose document has a step
+ * left (without a document nothing will ever be issued, so it must not fill the batch day after day),
+ * or a withdrawn one still payable.
+ */
 const OWES_A_STEP = [
   'status.eq.pending',
   'and(status.eq.paid,invoice_status.in.(pending,failed))',
+  'and(status.eq.refunded,infakt_invoice_id.not.is.null,invoice_status.in.(pending,failed))',
   'and(status.eq.cancelled,payment_url.not.is.null)',
 ].join(',');
 

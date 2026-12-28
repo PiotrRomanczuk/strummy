@@ -12,18 +12,25 @@ type Props = {
   result: ChordDrillResult | null;
   /** Owning student — sees the "start drill" action. */
   canAct: boolean;
+  /** A cancelled assignment takes no result, so there is nothing to start or wait for. */
+  isCancelled?: boolean;
 };
 
 /** Detail-view chord drill (ASG-4): the chord set, the student's start action, and the captured score. */
-export const ChordDrillView = async ({ assignmentId, drill, result, canAct }: Props) => {
+export const ChordDrillView = async ({
+  assignmentId,
+  drill,
+  result,
+  canAct,
+  isCancelled = false,
+}: Props) => {
   const [t, locale] = await Promise.all([getTranslations('Assignments'), getLocale()]);
   const names = drill.chord_ids.map((id) => getVoicingById(id)?.name ?? id);
 
   return (
     <div>
       <div className="text-sm font-medium">
-        {t('chordDrillViewLabel')} · {names.length}{' '}
-        {names.length === 1 ? t('chordDrillChordSingular') : t('chordDrillChordPlural')}
+        {t('chordDrillViewLabel')} · {t('chordDrillChordCount', { count: names.length })}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {names.map((name, i) => (
@@ -44,7 +51,7 @@ export const ChordDrillView = async ({ assignmentId, drill, result, canAct }: Pr
             date: formatLongDate(result.completed_at, locale),
           })}
         </p>
-      ) : canAct ? (
+      ) : isCancelled ? null : canAct ? (
         <Button asChild variant="secondary" size="sm" className="mt-3">
           <Link href={`/dashboard/skills/chord-quiz?drill=${assignmentId}`}>
             {t('chordDrillStartButton')}

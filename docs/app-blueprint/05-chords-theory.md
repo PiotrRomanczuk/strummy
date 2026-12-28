@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-12-21
+updated: 2026-12-24
 domain: Chords, Theory & Fretboard
 tables:
   [
@@ -55,6 +55,13 @@ DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`. `chord_srs` added by migra
 whole session in one round-trip: `submitChordQuizSession` (`app/actions/chord-quiz.ts`) validates
 via `ChordQuizSessionSchema`, inserts the attempt batch (student_id always from the session,
 never the payload), and calls `updateChordSRSBatch`.
+
+### Streak, daily goal and history
+
+Days of play are counted in the database: `chord_quiz_days(student)` returns one row per Warsaw
+calendar day (answers, right answers, rounds), with the caller's rights. The quiz home and the
+history build the streak, today's numbers and the heatmap from it. Never count days from the
+answers themselves: the API returns at most 1000 rows, and a 60-day streak read as 34.
 
 ### SM-2 scheduling (`lib/music-theory/srs.ts`)
 

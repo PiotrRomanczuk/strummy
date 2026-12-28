@@ -53,6 +53,8 @@ export function ChordQuizQuestion({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Ctrl/Cmd/Alt + 1-4 switches browser tabs; it is not an answer.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const idx = Number(e.key) - 1;
       if (!revealed && idx >= 0 && idx < question.options.length) onSelect(question.options[idx]);
       if (revealed && e.key === 'Enter') onNext();

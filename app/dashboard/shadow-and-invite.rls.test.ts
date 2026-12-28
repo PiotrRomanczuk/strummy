@@ -227,6 +227,55 @@ describeIfRls('shadow students and invite scope on the real database', () => {
     expect(data?.invite_email).toBe(newAddress);
   });
 
+  const inviteEmailOf = async (profileId: string) => {
+    const { data, error } = await fx.service
+      .from('profiles')
+      .select('invite_email')
+      .eq('id', profileId)
+      .single();
+    if (error) throw new Error(error.message);
+    return data.invite_email;
+  };
+
+  // GoTrue refuses an address that has an account; the card used to be saved
+  // with it first, and stayed impossible to claim.
+  it("inviteShadowUser: refuses an address somebody holds and keeps the card's own", async () => {
+    const card = await shadowOfTeacherA('dead-end');
+    const other = await shadowOfTeacherA('waiting');
+    const account = fx.studentB1.email;
+    mockDispatchInvite.mockClear();
+
+    for (const taken of [account, ` ${account.toUpperCase()} `, other.address]) {
+      const answer = await inviteShadowUser(card.result.userId, taken);
+      expect(answer).toEqual({ success: false, error: 'addressTaken' });
+    }
+    expect(await inviteEmailOf(card.result.userId)).toBe(card.address);
+    expect(await inviteEmailOf(other.result.userId)).toBe(other.address);
+    expect(mockDispatchInvite).not.toHaveBeenCalled();
+
+    // The address on the card itself is not "taken".
+    await expect(inviteShadowUser(card.result.userId, card.address)).resolves.toMatchObject({
+      success: true,
+    });
+  });
+
+  it('inviteShadowUser: two students invited at one new address at once: one gets it', async () => {
+    const cards = [await shadowOfTeacherA('twin-1'), await shadowOfTeacherA('twin-2')];
+    const shared = `${RUN}-twin-shared@${RLS_EMAIL_DOMAIN}`;
+    mockDispatchInvite.mockClear();
+
+    const answers = await Promise.all(
+      cards.map((card) => inviteShadowUser(card.result.userId, shared))
+    );
+
+    const refused = answers.findIndex((answer) => !answer.success);
+    expect(answers[refused]).toEqual({ success: false, error: 'addressTaken' });
+    expect(answers[1 - refused]).toMatchObject({ success: true });
+    expect(await inviteEmailOf(cards[refused]!.result.userId)).toBe(cards[refused]!.address);
+    expect(await inviteEmailOf(cards[1 - refused]!.result.userId)).toBe(shared);
+    expect(mockDispatchInvite).toHaveBeenCalledTimes(1);
+  });
+
   // #3731: "Delete profile" used to report success while RLS kept the row.
   it('deleteShadowUser: teacher B is refused and the row stays; teacher A deletes it', async () => {
     const { result } = await shadowOfTeacherA('delete');

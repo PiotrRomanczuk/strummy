@@ -57,7 +57,7 @@ export function generateLessonReminderHtml(data: LessonReminderData): string {
 
   return generateBaseEmailHtml({
     subject: t.subject,
-    preheader: `Your lesson is scheduled for ${lessonDate} at ${lessonTime}`,
+    preheader: t.preheader(lessonDate, lessonTime),
     bodyContent,
     locale,
     footerNote: t.footerNote,

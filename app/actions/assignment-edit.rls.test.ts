@@ -23,6 +23,7 @@ import {
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
+import { getLessonAssignments } from '@/lib/services/lesson-detail-queries';
 import { createAssignmentAction, updateAssignmentAction } from './assignment-edit';
 
 describeIfRls('assignment form actions — own students only, on the real database', () => {
@@ -136,6 +137,29 @@ describeIfRls('assignment form actions — own students only, on the real databa
         updateAssignmentAction(assignmentA, { studentId: fx.studentA1.id, title: `${title} (ed)` })
       ).resolves.toEqual({ assignmentId: assignmentA });
       expect(await titleOf(assignmentA)).toBe(`${title} (ed)`);
+    });
+
+    // Homework quick-assigned on a lesson has no due date, so the teacher opens
+    // it to add one. The edit form has no lesson field: it sends no `lessonId`.
+    it("homework given on a lesson is still on the lesson's page after an edit", async () => {
+      const onLesson = await seedRow(fx.service, 'assignments', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        lesson_id: fx.lessonA.id,
+        title: `${title} (lesson)`,
+      });
+      createdIds.push(onLesson);
+      await actAs(fx.teacherA);
+      await expect(
+        updateAssignmentAction(onLesson, {
+          studentId: fx.studentA1.id,
+          title: `${title} (lesson)`,
+          dueDate: '2026-12-31',
+        })
+      ).resolves.toEqual({ assignmentId: onLesson });
+      expect(await getLessonAssignments(fx.lessonA.id)).toEqual([
+        { id: onLesson, title: `${title} (lesson)`, dueDate: '2026-12-31', status: 'not_started' },
+      ]);
     });
   });
 });

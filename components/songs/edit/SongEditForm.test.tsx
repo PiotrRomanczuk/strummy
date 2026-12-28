@@ -98,6 +98,14 @@ describe('SongEditForm', () => {
     expect(screen.getByTestId('song-save')).toHaveTextContent('Save changes');
   });
 
+  it('keeps a key with a flat, which only imported songs used to have', async () => {
+    renderWithIntl(<SongEditForm song={{ ...song, key: 'Bb' }} />);
+    fireEvent.click(screen.getByTestId('song-save'));
+    await waitFor(() => expect(updateSongAction).toHaveBeenCalled());
+    const [, formData] = jest.mocked(updateSongAction).mock.calls[0];
+    expect((formData as FormData).get('key')).toBe('Bb');
+  });
+
   describe('a draft', () => {
     const sent = () =>
       jest

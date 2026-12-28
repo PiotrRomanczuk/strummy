@@ -36,7 +36,7 @@ const SWITCHES: Record<Switch, string> = {
 };
 
 const ACCIDENTALS = { sharp: false, flat: true } as const;
-const NAMINGS: Record<string, NoteNaming> = { b: 'en', h: 'pl' };
+const NAMINGS = { b: 'en', h: 'pl' } as const;
 
 export function parseViewFromSearch(search: string): FretView {
   const params = new URLSearchParams(search);
@@ -46,7 +46,8 @@ export function parseViewFromSearch(search: string): FretView {
   }
   const accidental = params.get('acc');
   if (accidental === 'sharp' || accidental === 'flat') view.flats = ACCIDENTALS[accidental];
-  view.naming = NAMINGS[params.get('names') ?? ''] ?? null;
+  const names = params.get('names');
+  if (names === 'b' || names === 'h') view.naming = NAMINGS[names];
   return view;
 }
 

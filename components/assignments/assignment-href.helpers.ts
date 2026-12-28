@@ -12,6 +12,10 @@ export type AssignmentsHrefState = {
   studentId?: string;
 };
 
+/** The student's list: a page of it, with one homework open beside it. */
+export const studentHomeworkHref = (state: { page: number; selected?: string }): string =>
+  buildListHref(ASSIGNMENTS_PATH, state, state, ({ selected }) => ({ selected }));
+
 /** Current filters plus one override; changing a filter returns to page 1. */
 export const assignmentsHref = (
   next: Partial<AssignmentsHrefState>,

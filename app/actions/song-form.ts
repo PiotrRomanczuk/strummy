@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 
+import { sameText } from '@/lib/supabase/filter-pattern';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { readSongFormData } from '@/lib/songs/song-form-data';
@@ -30,8 +31,8 @@ export async function createSongAction(
   const { data: existing } = await supabase
     .from('songs')
     .select('id')
-    .ilike('title', parsed.data.title)
-    .ilike('author', parsed.data.author)
+    .filter('title', 'imatch', sameText(parsed.data.title))
+    .filter('author', 'imatch', sameText(parsed.data.author))
     .is('deleted_at', null)
     .limit(1)
     .maybeSingle();

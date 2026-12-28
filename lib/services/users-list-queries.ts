@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { containsPattern } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { maskShadowEmail } from '@/lib/auth/shadow-email';
 import { logger } from '@/lib/logger';
 import { getTeacherStudentIds } from '@/lib/services/teacher-students';
@@ -152,10 +152,8 @@ export async function getUsersPage(
 
   let query = supabase.from('profiles').select(SELECT, { count: 'exact' });
   if (allowedStudentIds !== null) query = query.in('id', allowedStudentIds);
-  if (filters.search) {
-    const pattern = containsPattern(filters.search);
-    query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern}`);
-  }
+  const search = containsFilter(['email', 'full_name'], filters.search);
+  if (search) query = query.or(search);
   const roleColumn = usersListRoleColumn(filters.role);
   if (roleColumn) query = query.eq(roleColumn, true);
   if (filters.studentStatus && filters.studentStatus !== 'all') {

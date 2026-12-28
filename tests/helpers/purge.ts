@@ -47,6 +47,8 @@ export async function purgeAccountsByToken(token: string | number): Promise<void
     if (data.users.length < 1000) break;
   }
   await purgeByToken('profiles', 'email', token);
+  // A student added with an address keeps it here until they join.
+  await purgeByToken('profiles', 'invite_email', token);
 }
 
 /** Rows a signed-in role account's actions wrote since `since` (chat threads, quiz state). */

@@ -40,7 +40,18 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
   const [sent, setSent] = useState(sentAt);
   const [error, setError] = useState<string | null>(null);
   const [isTemplate, setIsTemplate] = useState(false);
+  // Emptying the field is how a teacher starts over: it must not take the field away.
+  const [isEdited, setIsEdited] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // The phone and the desktop layout each mount this card. What was saved or sent in
+  // one comes to the other with the page, unless something unsaved is typed here:
+  // the old text must not be the one that "Send" mails.
+  const [fromPage, setFromPage] = useState({ summary, sentAt });
+  if (summary !== fromPage.summary || sentAt !== fromPage.sentAt) {
+    setFromPage({ summary, sentAt });
+    setSent(sentAt);
+    if (text.trim() === (fromPage.summary ?? '').trim()) setText(summary ?? '');
+  }
 
   if (!canEdit) {
     if (!summary) return null;
@@ -77,12 +88,15 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
       />
       <DesignCardBody>
         <div className="flex flex-col gap-3">
-          {text || isPending ? (
+          {text || isPending || isEdited ? (
             <textarea
               aria-label={t('summaryTitle')}
               className={`${DRAFT_FIELD} min-h-[140px] font-[family-name:var(--serif)] text-[15px]`}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setIsEdited(true);
+              }}
               disabled={isPending}
             />
           ) : (

@@ -33,7 +33,9 @@ export function PracticeHistoryDelete({ sessionId, description }: Props) {
 
   const handleDelete = useCallback(() => {
     startTransition(async () => {
-      const result = await deletePracticeSession(sessionId);
+      const result = await deletePracticeSession(sessionId).catch(() => ({
+        error: t('removeError'),
+      }));
       // The action's text is already Polish and fixed (#2897).
       if ('error' in result) {
         toast.error(result.error);

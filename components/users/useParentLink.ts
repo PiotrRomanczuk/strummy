@@ -17,9 +17,10 @@ const ERROR_KEYS: Record<string, string> = {
   'This email belongs to a student or a teacher': 'parentErrorTaken',
   "This is the student's own email": 'parentErrorOwnEmail',
   'Invalid name or email': 'parentErrorInvalid',
+  'This account is deactivated. Activate it first.': 'inviteErrorDeactivated',
 };
 
-const EMAIL_FIELD_KEYS = ['parentErrorTaken', 'parentErrorOwnEmail'];
+const EMAIL_FIELD_KEYS = ['parentErrorTaken', 'parentErrorOwnEmail', 'inviteErrorDeactivated'];
 
 /** Invite, re-send and unlink for the student page's parent card. */
 export function useParentLink(studentId: string) {

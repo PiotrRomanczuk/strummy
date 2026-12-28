@@ -22,6 +22,13 @@ export interface RomanNumeralResult {
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
 
+/** What a quality adds after the numeral: vii°, I+, Isus4. Major and minor are told by the letter case. */
+const QUALITY_MARK: Partial<Record<ParsedChord['quality'], string>> = {
+  diminished: '°',
+  augmented: '+',
+  suspended: 'sus',
+};
+
 /** Expected chord quality per degree — major key: I ii iii IV V vi vii° · minor key: i ii° III iv v VI VII. */
 function expectedQualities(isMinorKey: boolean): Array<'major' | 'minor' | 'diminished'> {
   if (isMinorKey) {
@@ -80,13 +87,14 @@ export function chordToRomanNumeral(chord: ParsedChord, songKey: string): RomanN
 
   const isLower = chord.quality === 'minor' || chord.quality === 'diminished';
   const degree = degreeNumeral(semitoneDistance(keyRoot, chord.root), isMinorKey, isLower);
-  let numeral = degree.numeral;
-  if (chord.quality === 'diminished') numeral += '°';
-  if (chord.extension) numeral += chord.extension;
+  const numeral = `${degree.numeral}${QUALITY_MARK[chord.quality] ?? ''}${chord.extension}`;
 
+  // A half-diminished seventh (Bm7b5) is written as a minor chord and sits on the diminished degree.
+  const quality =
+    chord.quality === 'minor' && chord.extension.includes('b5') ? 'diminished' : chord.quality;
   const isDiatonic =
     degree.isInScale &&
-    (chord.quality === expectedQualities(isMinorKey)[degree.index] ||
+    (quality === expectedQualities(isMinorKey)[degree.index] ||
       chord.quality === 'power' ||
       chord.quality === 'suspended');
 

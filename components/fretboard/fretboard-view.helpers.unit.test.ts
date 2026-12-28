@@ -36,6 +36,7 @@ describe('fretboard view in the link', () => {
 
   it('ignores values it does not know', () => {
     expect(parseViewFromSearch('?intervals=yes&acc=double&names=x')).toEqual(DEFAULT_VIEW);
+    expect(parseViewFromSearch('?acc=constructor&names=constructor')).toEqual(DEFAULT_VIEW);
   });
 
   it('fits a saved preset', () => {

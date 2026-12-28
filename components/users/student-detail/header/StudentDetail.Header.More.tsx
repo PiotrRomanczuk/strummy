@@ -6,6 +6,7 @@ import {
   Archive,
   Calendar,
   ChevronDown,
+  Ellipsis,
   Download,
   Grid3x3,
   KeyRound,
@@ -61,6 +62,7 @@ export const HeaderMore = ({
   const hasSongs = isModuleEnabled('songs');
   const hasSkills = isModuleEnabled('skills');
   const canDelete = isShadow && !isAnonymized;
+  const canArchive = canEditProfile && !isArchived;
   // With other modules off a teacher who cannot edit has nothing in the menu.
   if (!isShadow && !hasSongs && !hasSkills && !canEditProfile && !canSeeAccount) return null;
 
@@ -69,8 +71,10 @@ export const HeaderMore = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" data-testid="header-more">
-            {t('detailMoreLabel')}
-            <ChevronDown aria-hidden="true" />
+            {/* Phone (design v2 1f): "···" beside the name; the label stays for screen readers. */}
+            <span className="max-md:sr-only">{t('detailMoreLabel')}</span>
+            <ChevronDown aria-hidden="true" className="max-md:hidden" />
+            <Ellipsis aria-hidden="true" className="md:hidden" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
@@ -132,7 +136,7 @@ export const HeaderMore = ({
           {archive.error}
         </p>
       )}
-      {canEditProfile && !isArchived && (
+      {canArchive && (
         <ArchiveDialog
           isOpen={isArchiveOpen}
           onOpenChange={setIsArchiveOpen}
@@ -146,6 +150,7 @@ export const HeaderMore = ({
           userId={studentId}
           isOpen={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
+          onArchive={canArchive ? () => setIsArchiveOpen(true) : undefined}
         />
       )}
     </div>

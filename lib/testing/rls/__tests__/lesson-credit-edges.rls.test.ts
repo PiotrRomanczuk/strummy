@@ -100,6 +100,51 @@ describeIfRls('lesson credit ledger edges', () => {
       expect(await balanceOf(fx.studentA1.id)).toBe(-2);
     });
 
+    it('charges a cancelled lesson only when the teacher counts the absence', async () => {
+      const missed = { status: 'CANCELLED', absence_billable: true };
+      await patchLesson(fx.lessonA.id, { status: 'CANCELLED' });
+      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+      await patchLesson(fx.lessonA.id, missed);
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
+      await patchLesson(fx.lessonA.id, { absence_billable: false });
+      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+      await addLesson(missed);
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
+    });
+
+    it('forgets the counted absence when the lesson is no longer cancelled', async () => {
+      await patchLesson(fx.lessonA.id, { status: 'CANCELLED', absence_billable: true });
+      await patchLesson(fx.lessonA.id, { status: 'SCHEDULED' });
+      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+      await patchLesson(fx.lessonA.id, { status: 'CANCELLED' });
+      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+    });
+
+    it('keeps the counted absence when the billing start moves', async () => {
+      await patchLesson(fx.lessonA.id, { status: 'CANCELLED', absence_billable: true });
+      const rebuild = () =>
+        fx.service.rpc('rebuild_lesson_credit_entries', { p_teacher_id: fx.teacherA.id });
+      expect((await rebuild()).error).toBeNull();
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
+      await fx.service.from('lesson_credit_entries').delete().eq('lesson_id', fx.lessonA.id);
+      expect((await rebuild()).error).toBeNull();
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
+    });
+
+    it('the teacher counts the absence of their own student, another teacher cannot', async () => {
+      const count = (client: typeof fx.service) =>
+        client
+          .from('lessons')
+          .update({ status: 'CANCELLED', absence_billable: true })
+          .eq('id', fx.lessonA.id)
+          .select('id');
+      expect((await count(fx.teacherB.client)).data ?? []).toEqual([]);
+      expect((await count(fx.studentA1.client)).data ?? []).toEqual([]);
+      expect(await balanceOf(fx.studentA1.id)).toBe(0);
+      expect((await count(fx.teacherA.client)).data).toEqual([{ id: fx.lessonA.id }]);
+      expect(await balanceOf(fx.studentA1.id)).toBe(-1);
+    });
+
     it('moves the charge when the lesson is reassigned to another student', async () => {
       await patchLesson(fx.lessonA.id, { status: 'COMPLETED' });
       expect(await balanceOf(fx.studentA1.id)).toBe(-1);

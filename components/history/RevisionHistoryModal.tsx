@@ -28,8 +28,10 @@ export type RevisionHistoryEntry = {
 
 type Translate = (key: string, values?: Record<string, string>) => string;
 
-const statusOf = (data: Record<string, unknown> | null | undefined): string | null =>
-  typeof data?.status === 'string' ? data.status : null;
+const textOf = (data: RevisionHistoryEntry['newData'], field: string): string | null => {
+  const value = data?.[field];
+  return typeof value === 'string' ? value : null;
+};
 
 /** Known lesson statuses read from the translations; any other value is shown as stored. */
 const STATUS_KEYS: Record<string, string> = {
@@ -44,18 +46,30 @@ const statusText = (status: string, t: Translate): string => {
   return key ? t(key) : status.replace(/_/g, ' ');
 };
 
+/** A lesson that is completed or cancelled has a change type of its own (track_lesson_changes). */
+const STATUS_CHANGES = new Set(['status_changed', 'completed', 'cancelled']);
+
 /**
  * One line describing the change, without a data diff. Known change types
  * come from the translations; an unknown one keeps the label the query gave.
  */
-const describeChange = (entry: RevisionHistoryEntry, t: Translate): string => {
+const describeChange = (entry: RevisionHistoryEntry, t: Translate, locale: string): string => {
   if (entry.changeType === 'created') return t('historyCreated');
-  const next = statusOf(entry.newData);
-  if (entry.changeType === 'status_changed' && next) {
-    const previous = statusOf(entry.previousData);
+  if (entry.changeType === 'updated') return t('historyUpdated');
+
+  const next = textOf(entry.newData, 'status');
+  if (STATUS_CHANGES.has(entry.changeType) && next) {
+    const previous = textOf(entry.previousData, 'status');
     return previous
       ? t('historyStatusFromTo', { from: statusText(previous, t), to: statusText(next, t) })
       : t('historyStatusChanged', { to: statusText(next, t) });
+  }
+
+  const from = textOf(entry.previousData, 'scheduled_at');
+  const to = textOf(entry.newData, 'scheduled_at');
+  if (entry.changeType === 'rescheduled' && from && to) {
+    const when = (iso: string) => formatLessonDateTime(iso, locale);
+    return t('historyMoved', { from: when(from), to: when(to) });
   }
   return entry.label;
 };
@@ -109,7 +123,7 @@ export function RevisionHistoryModal({
                   className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-[var(--gold-2)]"
                 />
                 <div className="text-[13.5px] font-medium text-[var(--ink)]">
-                  {describeChange(entry, t)}
+                  {describeChange(entry, t, locale)}
                 </div>
                 <div className="text-[12.5px] text-[var(--ink-3)]">
                   {entry.changedByName ? `${entry.changedByName} · ` : ''}

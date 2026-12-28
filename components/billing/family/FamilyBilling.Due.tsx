@@ -17,7 +17,12 @@ import type { StudentPurchase } from '@/lib/services/billing/student-billing.hel
 import { FamilyBillingCard } from './FamilyBilling.Card';
 
 type Translate = ReturnType<typeof useTranslations>;
-type CellContext = { purchase: StudentPurchase; t: Translate; locale: string };
+type CellContext = {
+  purchase: StudentPurchase;
+  t: Translate;
+  locale: string;
+  hasTransferDetails: boolean;
+};
 
 type DueColumn = {
   id: string;
@@ -30,10 +35,14 @@ type DueColumn = {
 };
 
 /** Pay link (opens a new tab) or the "pay offline" note while no link exists. */
-const PayCell = ({ purchase, t }: CellContext) => {
+const PayCell = ({ purchase, t, hasTransferDetails }: CellContext) => {
   const newTabId = useId();
   if (!purchase.paymentUrl) {
-    return <span className="text-[13px] text-[var(--ink-4)]">{t('familyPayOffline')}</span>;
+    return (
+      <span className="text-[13px] text-[var(--ink-4)]">
+        {t(hasTransferDetails ? 'familyPayTransfer' : 'familyPayOffline')}
+      </span>
+    );
   }
   return (
     <>
@@ -108,10 +117,12 @@ const DUE_COLUMNS: DueColumn[] = [
 
 const DUE_TEMPLATE = DUE_COLUMNS.map((c) => c.width).join(' ');
 
-const DueRow = ({ purchase }: { purchase: StudentPurchase }) => {
+type DueRowProps = { purchase: StudentPurchase; hasTransferDetails: boolean };
+
+const DueRow = ({ purchase, hasTransferDetails }: DueRowProps) => {
   const t = useTranslations('Billing');
   const locale = useLocale();
-  const ctx: CellContext = { purchase, t, locale };
+  const ctx: CellContext = { purchase, t, locale, hasTransferDetails };
   const mobileMeta = [
     formatPln(purchase.amountCents, locale),
     purchase.dueOn && t('dueOn', { date: formatBillingDay(purchase.dueOn, locale) }),
@@ -134,10 +145,20 @@ const DueRow = ({ purchase }: { purchase: StudentPurchase }) => {
   );
 };
 
-type Props = { open: StudentPurchase[] };
+type Props = { open: StudentPurchase[]; transferInstructions?: string | null };
+
+const TransferDetails = ({ instructions }: { instructions: string }) => {
+  const t = useTranslations('Billing');
+  return (
+    <div className="pt-2.5 text-sm" data-testid="family-transfer-details">
+      <p className="m-0 font-semibold">{t('familyTransferTitle')}</p>
+      <p className="m-0 mt-1 whitespace-pre-line break-words text-[var(--ink-2)]">{instructions}</p>
+    </div>
+  );
+};
 
 /** Packages issued and not paid yet: amount, due date and — once inFakt issues one — a pay link. */
-export const FamilyBillingDue = ({ open }: Props) => {
+export const FamilyBillingDue = ({ open, transferInstructions = null }: Props) => {
   const t = useTranslations('Billing');
   if (open.length === 0) return null;
 
@@ -150,9 +171,14 @@ export const FamilyBillingDue = ({ open }: Props) => {
     <FamilyBillingCard title={t('familyOpenEyebrow')} aside={t('familyOpenTitle')} isFlush>
       <DataList columns={columns} template={DUE_TEMPLATE} dense>
         {open.map((purchase) => (
-          <DueRow key={purchase.id} purchase={purchase} />
+          <DueRow
+            key={purchase.id}
+            purchase={purchase}
+            hasTransferDetails={transferInstructions !== null}
+          />
         ))}
       </DataList>
+      {transferInstructions && <TransferDetails instructions={transferInstructions} />}
     </FamilyBillingCard>
   );
 };

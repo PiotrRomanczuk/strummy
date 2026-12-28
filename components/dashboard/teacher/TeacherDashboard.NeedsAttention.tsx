@@ -6,24 +6,21 @@ import type {
   AtRiskStudent,
   OverdueAssignmentRow,
 } from '@/lib/services/teacher-dashboard-backfill-queries';
-import type { StudentToInvite } from '@/lib/services/teacher-invite-queries';
 
 import { attentionReasonText, buildAttentionFlags } from './teacher-attention.helpers';
 import { card, eyebrow } from './teacher-dashboard.styles';
 
-/** "Needs attention · Students to check in on" — students to invite, practice gaps, overdue homework. */
+/** "Needs attention · Students to check in on" — practice gaps, overdue homework. */
 export const NeedsAttentionCard = async ({
   atRisk,
   overdue,
-  toInvite = [],
   now,
 }: {
   atRisk: AtRiskStudent[];
   overdue: OverdueAssignmentRow[];
-  toInvite?: StudentToInvite[];
   now: Date;
 }) => {
-  const flags = buildAttentionFlags(atRisk, overdue, now, 5, toInvite);
+  const flags = buildAttentionFlags(atRisk, overdue, now, 5);
   const students = new Set(flags.map((f) => f.email ?? f.name)).size;
   if (flags.length === 0) return null;
   const t = await getTranslations('TeacherHome');

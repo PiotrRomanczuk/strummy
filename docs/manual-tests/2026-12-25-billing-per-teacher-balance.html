@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <title>Saldo osobno dla każdego nauczyciela</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    td,
+    th {
+      border: 1px solid #999;
+      padding: 0.4rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table {
+      border-collapse: collapse;
+    }
+  </style>
+  <h1>Saldo osobno dla każdego nauczyciela (OpenProject #1489)</h1>
+  <p>2026-12-25 · gałąź <code>feature/billing-per-teacher-balance</code></p>
+  <h2>Co się zmienia</h2>
+  <p>
+    Saldo ucznia sumowało wpisy wszystkich nauczycieli, więc karnet od jednego pokrywał lekcje u
+    drugiego. Teraz saldo, karnety i historia są liczone na parę uczeń–nauczyciel.
+  </p>
+  <h2>Kroki do sprawdzenia ręcznie</h2>
+  <table>
+    <tr>
+      <th>Krok</th>
+      <th>Oczekiwane</th>
+    </tr>
+    <tr>
+      <td>Uczeń z jednym nauczycielem → Rozliczenia</td>
+      <td>Bez zmian: jedno saldo, bez nazwiska nauczyciela</td>
+    </tr>
+    <tr>
+      <td>Uczeń z dwoma nauczycielami → Rozliczenia</td>
+      <td>Dwie sekcje z nazwiskami, każda z własnym saldem, karnetami, cennikiem i historią</td>
+    </tr>
+    <tr>
+      <td>Ten sam uczeń, strona główna</td>
+      <td>Karta pokazuje niższe z dwóch sald</td>
+    </tr>
+    <tr>
+      <td>Nauczyciel → uczeń → Rozliczenia</td>
+      <td>Tylko własne saldo z tym uczniem, także gdy nauczyciel jest administratorem</td>
+    </tr>
+    <tr>
+      <td>Administrator → Finanse → Uczniowie</td>
+      <td>Uczeń dwóch nauczycieli ma najniższe z sald, nie ich sumę</td>
+    </tr>
+    <tr>
+      <td>Administrator → uczeń, którego nie uczy → Popraw saldo</td>
+      <td>Odmowa: nie ma z nim własnego salda</td>
+    </tr>
+    <tr>
+      <td>Rodzic ucznia → Rozliczenia dziecka</td>
+      <td>To samo co u ucznia, z nazwiskami nauczycieli</td>
+    </tr>
+  </table>
+  <h2>Co sprawdziły testy automatyczne</h2>
+  <p>
+    Zestawy RLS rozliczeń na bazie deweloperskiej: 188 zielonych, 2 pominięte (uczeń z dwoma
+    nauczycielami, jego rodzic, obcy uczeń).
+  </p>
+  <h2>Czego nie sprawdzono</h2>
+  <p>Kroków nie przeklikano jeszcze w przeglądarce.</p>
+</html>

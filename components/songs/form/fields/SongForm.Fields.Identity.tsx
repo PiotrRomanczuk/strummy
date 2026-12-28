@@ -36,6 +36,7 @@ type Props = {
   authorError?: string;
   levelError?: string;
   keyError?: string;
+  categoryError?: string;
   /** The duplicate-song warning, rendered at the foot of the section. */
   warning?: ReactNode;
   onTitle: (v: string) => void;
@@ -105,18 +106,27 @@ export const SongFormFieldsIdentity = (p: Props) => {
         <Field label={t('formLabelMusicalKey')} error={p.keyError} fieldId="key">
           <SongFormKeySelect value={p.keyName} onChange={p.onKey} hasError={Boolean(p.keyError)} />
         </Field>
-        <Field label={t('formLabelCategory')} hint={t('formCategoryHint')}>
+        <Field
+          label={t('formLabelCategory')}
+          hint={t('formCategoryHint')}
+          error={p.categoryError}
+          fieldId="category"
+        >
           <datalist id="song-category-suggestions">
             {COMMON_CATEGORIES.map((c) => (
               <option key={c} value={c} />
             ))}
           </datalist>
           <Input
+            id="category"
             name="category"
             list="song-category-suggestions"
+            maxLength={50}
             value={p.category}
             placeholder={t('formCategoryPlaceholder')}
             onChange={(e) => p.onCategory(e.target.value)}
+            aria-invalid={Boolean(p.categoryError) || undefined}
+            aria-describedby={p.categoryError ? 'error-category' : undefined}
           />
         </Field>
       </div>

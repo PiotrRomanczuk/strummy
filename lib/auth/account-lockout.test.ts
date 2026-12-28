@@ -27,9 +27,18 @@ function setupSelectChain(data: Record<string, unknown> | null, error: unknown =
 	mockSelect.mockReturnValue({ eq: mockEq });
 }
 
-function setupUpdateChain() {
-	const updateEq = jest.fn().mockResolvedValue({ error: null });
-	mockUpdate.mockReturnValue({ eq: updateEq });
+/** `written`: the rows each `.select()` after an update answers with; the last one repeats. */
+function setupUpdateChain(written: Array<Array<{ id: string }>> = [[{ id: 'p1' }]]) {
+	const updateEq = jest.fn();
+	let write = 0;
+	const chain = {
+		eq: updateEq,
+		is: updateEq,
+		select: async () => ({ data: written[Math.min(write++, written.length - 1)], error: null }),
+		then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+	};
+	updateEq.mockReturnValue(chain);
+	mockUpdate.mockReturnValue(chain);
 	return updateEq;
 }
 
@@ -114,7 +123,50 @@ describe('account-lockout', () => {
 					locked_until: expect.any(String),
 				})
 			);
+			// The lock is worth a log line; whose account it was is not (backend rule 25).
+			const logged = JSON.stringify(consoleSpy.mock.calls);
+			expect(logged).toContain('Account locked');
+			expect(logged).not.toContain('test@example.com');
 			consoleSpy.mockRestore();
+		});
+
+		it('counts on the new number when another attempt was counted in between', async () => {
+			setupSelectChain({ failed_login_attempts: 2 });
+			mockSingle
+				.mockResolvedValueOnce({ data: { failed_login_attempts: 2 }, error: null })
+				.mockResolvedValueOnce({ data: { failed_login_attempts: 3 }, error: null });
+			const updateEq = setupUpdateChain([[], [{ id: 'p1' }]]);
+
+			await incrementFailedAttempts('test@example.com');
+
+			expect(mockUpdate.mock.calls).toEqual([
+				[{ failed_login_attempts: 3 }],
+				[{ failed_login_attempts: 4 }],
+			]);
+			expect(updateEq).toHaveBeenCalledWith('failed_login_attempts', 2);
+			expect(updateEq).toHaveBeenCalledWith('failed_login_attempts', 3);
+		});
+
+		it('locks again when an old lock has run out but was never cleared', async () => {
+			const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+			const lockedUntil = new Date(Date.now() - 1000).toISOString();
+			setupSelectChain({ failed_login_attempts: MAX_FAILED_ATTEMPTS, locked_until: lockedUntil });
+			setupUpdateChain();
+
+			await incrementFailedAttempts('test@example.com');
+
+			const [written] = mockUpdate.mock.calls[0] as [{ locked_until: string }];
+			expect(Date.parse(written.locked_until)).toBeGreaterThan(Date.now());
+			consoleSpy.mockRestore();
+		});
+
+		it('does not repeat for ever when the write never goes through', async () => {
+			setupSelectChain({ failed_login_attempts: 1 });
+			setupUpdateChain([[]]);
+
+			await incrementFailedAttempts('test@example.com');
+
+			expect(mockUpdate).toHaveBeenCalledTimes(MAX_FAILED_ATTEMPTS + 1);
 		});
 	});
 

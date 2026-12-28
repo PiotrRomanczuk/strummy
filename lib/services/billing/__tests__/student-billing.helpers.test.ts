@@ -62,6 +62,12 @@ describe('toLedgerEntry', () => {
     });
     expect(entry.lessonAt).toBe('2026-11-13T16:00:00Z');
     expect(entry.purchaseDescription).toBeNull();
+    expect(entry.isAbsence).toBe(false);
+  });
+
+  it('tells a counted absence from a held lesson', () => {
+    const lesson = { scheduled_at: '2026-11-13T16:00:00Z', status: 'CANCELLED' };
+    expect(toLedgerEntry({ ...row, lesson, purchase: null }).isAbsence).toBe(true);
   });
 
   it('reads an embed typed as an array', () => {

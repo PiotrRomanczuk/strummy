@@ -1,14 +1,7 @@
-import Link from 'next/link';
-import { Calendar, Mail } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
-
-import { Button } from '@/components/ui/button';
 import { isAnonymizedProfile } from '@/lib/auth/account-deletion.constants';
-import { isModuleEnabled } from '@/lib/config/modules';
 import type { StudentProfile } from '@/lib/services/student-detail-queries';
 
-import { InlineInviteButton } from '../../InlineInviteButton';
-import { InviteShadowButton } from '../../InviteShadowButton';
+import { HeaderActionBar } from './StudentDetail.Header.ActionBar';
 import { HeaderMore } from './StudentDetail.Header.More';
 
 type Props = {
@@ -29,7 +22,7 @@ type Props = {
  * when there is an address, the rest in the "More" menu. A profile without an
  * account gets "Invite to Strummy" as the primary action instead of scheduling.
  */
-export const HeaderActions = async ({
+export const HeaderActions = ({
   profile,
   isAtRisk,
   canEdit = false,
@@ -38,45 +31,21 @@ export const HeaderActions = async ({
   isAnonymized = false,
 }: Props) => {
   if (!canEdit) return null;
-  const t = await getTranslations('Users');
-  const canResend =
-    !isAnonymized && !profile.isShadow && !profile.hasSignedIn && Boolean(profile.email);
-
   return (
-    // On a phone the buttons keep their text (`min-w-fit`) and wrap onto the next
-    // line instead of squeezing into one row; each row then fills the width.
-    <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:min-w-fit max-md:[&>*]:grow">
-      <HeaderMore
-        studentId={profile.id}
-        isShadow={profile.isShadow}
-        isAnonymized={isAnonymizedProfile(profile.id, profile.email)}
-        canEditProfile={canEditProfile}
-        canSeeAccount={canSeeAccount}
-        isArchived={profile.studentStatus === 'archived'}
-      />
-      {canResend && (
-        // Already invited but never signed in: re-send. Invite links expire,
-        // and without this a student who missed the window had no route back.
-        <InlineInviteButton userId={profile.id} inviteEmail={profile.email ?? ''} isResend />
-      )}
-      {!profile.isShadow && profile.email && (
-        <Button asChild variant="secondary">
-          <a href={`mailto:${profile.email}`}>
-            <Mail aria-hidden="true" /> {t('detailMessageLabel')}
-          </a>
-        </Button>
-      )}
-      {isAnonymized ? null : profile.isShadow ? (
-        <InviteShadowButton userId={profile.id} defaultEmail={profile.inviteEmail} />
-      ) : !isModuleEnabled('lessons') ? null : (
-        // Carry the student through so the teacher isn't asked to re-pick the
-        // person whose page they're already on (LES-5).
-        <Button asChild variant={isAtRisk ? 'destructive' : 'default'}>
-          <Link href={`/dashboard/lessons/new?studentId=${encodeURIComponent(profile.id)}`}>
-            <Calendar aria-hidden="true" /> {t('detailScheduleLessonLink')}
-          </Link>
-        </Button>
-      )}
+    // Desktop: one row (More, re-send, Message, primary). Phone (design v2 1f): this
+    // box dissolves; "More" moves beside the name, the rest into the pinned bar.
+    <div className="flex flex-wrap items-center gap-2 max-md:contents">
+      <div className="md:contents max-md:absolute max-md:top-0 max-md:right-0">
+        <HeaderMore
+          studentId={profile.id}
+          isShadow={profile.isShadow}
+          isAnonymized={isAnonymizedProfile(profile.id, profile.email)}
+          canEditProfile={canEditProfile}
+          canSeeAccount={canSeeAccount}
+          isArchived={profile.studentStatus === 'archived'}
+        />
+      </div>
+      <HeaderActionBar profile={profile} isAtRisk={isAtRisk} isAnonymized={isAnonymized} />
     </div>
   );
 };

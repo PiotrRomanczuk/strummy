@@ -79,6 +79,8 @@ export async function resolveStudentId(
       full_name: attendee.name,
       invite_email: normalizeEmail(email),
       is_shadow: true,
+      // The booking page is in Polish; the column default is English.
+      locale: 'pl',
       is_student: true,
       student_status: 'active',
       skill_level: intake.skillLevel,

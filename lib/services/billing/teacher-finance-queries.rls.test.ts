@@ -10,6 +10,7 @@ import {
   describeIfRls,
   seedRow,
   seedTwoTeachers,
+  updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 
@@ -116,6 +117,53 @@ describeIfRls('teacher finance on the real database', () => {
     const finance = await getTeacherFinance({ profileId: fx.studentB1.id, isAdmin: true });
     expect(finance.due.map((sale) => sale.studentId)).toEqual([fx.studentB1.id]);
     expect(finance.due.map((sale) => sale.description)).not.toContain('RLS finanse po terminie');
+  });
+
+  it("shows an admin a student's debt with one teacher, not the sum with another's credit", async () => {
+    const entry = (teacher_id: string, delta: number) =>
+      seedRow(fx.service, 'lesson_credit_entries', {
+        teacher_id,
+        student_id: fx.studentA1.id,
+        delta,
+        reason: 'manual',
+      });
+    const added = [await entry(fx.teacherA.id, 4), await entry(fx.teacherB.id, -1)];
+    try {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
+      await actAs(fx.teacherA);
+      const all = await getTeacherFinance({ profileId: fx.teacherA.id, isAdmin: true });
+      expect(all.students.find((row) => row.studentId === fx.studentA1.id)).toMatchObject({
+        balance: -1,
+        state: 'negative',
+      });
+      const own = await getTeacherFinance({ profileId: fx.teacherA.id, isAdmin: false });
+      expect(own.students.find((row) => row.studentId === fx.studentA1.id)?.balance).toBe(5);
+    } finally {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
+      await fx.service.from('lesson_credit_entries').delete().in('id', added);
+    }
+  });
+
+  // One request returns at most 1000 rows; a full studio writes more entries than that in a year.
+  it('adds up the whole ledger, however long it is', async () => {
+    const balance = async () => {
+      await actAs(fx.teacherB);
+      const { students } = await getTeacherFinance({ profileId: fx.teacherB.id, isAdmin: false });
+      return students.find((row) => row.studentId === fx.studentB1.id)?.balance ?? 0;
+    };
+    const before = await balance();
+    const entry = {
+      teacher_id: fx.teacherB.id,
+      student_id: fx.studentB1.id,
+      delta: 1,
+      reason: 'manual',
+    };
+    // They go with the fixture's accounts.
+    const { error } = await fx.service
+      .from('lesson_credit_entries')
+      .insert(Array.from({ length: 1005 }, () => entry));
+    expect(error).toBeNull();
+    expect(await balance()).toBe(before + 1005);
   });
 
   it('shows another student nothing of the teacher side', async () => {

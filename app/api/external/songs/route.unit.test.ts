@@ -181,7 +181,7 @@ describe('GET /api/external/songs', () => {
 
     await GET(makeGetRequest('?search=wonder'));
 
-    expect(chain.or).toHaveBeenCalledWith('title.ilike.%wonder%,author.ilike.%wonder%');
+    expect(chain.or).toHaveBeenCalledWith('title.imatch."***=wonder",author.imatch."***=wonder"');
   });
 
   it('omits the search filter when not provided', async () => {

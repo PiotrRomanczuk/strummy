@@ -91,7 +91,13 @@ describe('SongDetailContentTabs', () => {
 
 describe('SongDetail — canSeeProduction gate', () => {
   const minimalSong = { id: SONG_ID, title: 'Test Song', chords: null, level: null } as Song;
-  const stats = { assignedTo: 0, usedInLessons: 0, inLibrarySince: null, avgMastery: 0 };
+  const stats = {
+    assignedTo: 0,
+    learning: 0,
+    usedInLessons: 0,
+    inLibrarySince: null,
+    avgMastery: 0,
+  };
 
   it('renders the Production tab for teacher/admin', async () => {
     await renderServerTree(

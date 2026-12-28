@@ -31,7 +31,8 @@ export const InviteTeacherButton = ({ actions }: Props) => {
     setError('');
     startTransition(async () => {
       try {
-        await inviteUser(email.trim(), name.trim(), 'teacher');
+        const result = await inviteUser(email.trim(), name.trim(), 'teacher');
+        if (!result.success) return setError(t('inviteErrorDeactivated'));
         setSent(true);
         setIsOpen(false);
       } catch (err) {

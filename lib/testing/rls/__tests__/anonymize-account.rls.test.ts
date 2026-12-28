@@ -48,6 +48,7 @@ import {
   type SeededUser,
   type TwoTeacherFixture,
 } from '../index';
+import { SIGNUP_CLOSED_ERROR } from '@/lib/auth/registration.constants';
 
 const dbUrl = readRlsDbUrl();
 const enabled = isRlsTestEnvAvailable() && dbUrl !== null;
@@ -996,14 +997,12 @@ describeWithDb(
           expect(rows[0].r).toMatchObject({ error: { http_code: 403 } });
         });
 
-        it('a sign-up with it fails and the profile stays unlinked', async () => {
-          const { data, error } = await anonClient().auth.signUp({
-            email: marker(),
-            password: RLS_TEST_PASSWORD,
-            options: { data: rlsUserMetadata() },
+        it('an invitation to it fails and the profile stays unlinked', async () => {
+          const { data, error } = await service.auth.admin.inviteUserByEmail(marker(), {
+            data: rlsUserMetadata(),
           });
           if (data.user) accounts.push(data.user.id);
-          expect(error).not.toBeNull();
+          expect(error?.message).toBe(SIGNUP_CLOSED_ERROR);
           expect(await profileOf(student.id)).toMatchObject({ user_id: null, is_shadow: true });
         });
 
@@ -1054,12 +1053,6 @@ describeWithDb(
         });
       });
     });
-
-    function anonClient() {
-      const env = readRlsEnv();
-      if (!env) throw new Error('no RLS env');
-      return createClient(env.supabaseUrl, env.anonKey, { auth: { persistSession: false } });
-    }
 
     describe('neighbours: parent with an account, sibling, look-alike address', () => {
       let parent: Created;

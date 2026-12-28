@@ -150,6 +150,55 @@ describe('SignInPage', () => {
     expect(screen.queryByText(/weird gotrue text/)).not.toBeInTheDocument();
   });
 
+  describe('when no answer comes back (offline, timeout, a deploy in between)', () => {
+    const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
+
+    it('unlocks the form with a message, keeps what was typed, and the next try signs in', async () => {
+      (signInAction as jest.Mock)
+        .mockImplementationOnce(noAnswer)
+        .mockResolvedValueOnce({ success: true });
+
+      render(<SignInPage />);
+      await fillAndSubmit();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('An unexpected error occurred');
+      expect(screen.getByTestId('signin-email')).toBeEnabled();
+      expect(screen.getByTestId('signin-email')).toHaveValue(DEMO_TEACHER_EMAIL);
+      expect(screen.getByTestId('signin-password')).toHaveValue(DEMO_PASSWORD);
+
+      fireEvent.click(screen.getByTestId('signin-button'));
+      await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/dashboard'));
+    });
+
+    it('?demo=true falls back to the form instead of "Opening the demo studio…" for ever', async () => {
+      (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams('demo=true'));
+      (signInAction as jest.Mock).mockImplementation(noAnswer);
+
+      render(<SignInPage />);
+
+      expect(await screen.findByTestId('signin-button')).toBeEnabled();
+      expect(screen.getByRole('alert')).toHaveTextContent('An unexpected error occurred');
+    });
+
+    it('says so when the confirmation e-mail could not be asked for again', async () => {
+      (signInAction as jest.Mock).mockResolvedValue({
+        error:
+          'Please confirm your email before signing in — check your inbox (and spam) for the confirmation link.',
+        emailNotConfirmed: true,
+      });
+      (resendVerificationEmail as jest.Mock).mockImplementation(noAnswer);
+
+      render(<SignInPage />);
+      await fillAndSubmit();
+      const resend = await screen.findByRole('button', { name: /Resend confirmation email/i });
+      fireEvent.click(resend);
+
+      expect(await screen.findByText('An unexpected error occurred')).toBeInTheDocument();
+      expect(screen.queryByText(/Confirmation email sent/i)).not.toBeInTheDocument();
+      expect(resend).toBeEnabled();
+    });
+  });
+
   it('locks the fields and both buttons while signing in', async () => {
     (signInAction as jest.Mock).mockReturnValue(new Promise(() => undefined));
 
@@ -188,6 +237,39 @@ describe('SignInPage', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getByTestId('signin-email')).toBeInTheDocument();
+  });
+
+  // `profile_unavailable` leaves the session alive. Sending that person on to the
+  // dashboard met the same refusal, and the page stayed on "Loading..." for good.
+  describe('a signed-in visitor the proxy sent back', () => {
+    beforeEach(() => mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } }));
+
+    it('sees the reason and the form, and is not sent round again', async () => {
+      (useSearchParams as jest.Mock).mockReturnValue(
+        new URLSearchParams('error=profile_unavailable')
+      );
+
+      render(<SignInPage />);
+
+      expect(await screen.findByText(/could not load your profile/)).toBeInTheDocument();
+      expect(screen.getByTestId('signin-button')).toBeEnabled();
+      expect(mockRouter.push).not.toHaveBeenCalled();
+    });
+
+    it('sees them also when the page was already open and had just sent them on', async () => {
+      const { rerender } = render(<SignInPage />);
+      await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/dashboard'));
+      expect(screen.getByTestId('auth-wait')).toBeInTheDocument();
+
+      (useSearchParams as jest.Mock).mockReturnValue(
+        new URLSearchParams('error=profile_unavailable')
+      );
+      rerender(<SignInPage />);
+
+      expect(await screen.findByText(/could not load your profile/)).toBeInTheDocument();
+      expect(screen.getByTestId('signin-button')).toBeEnabled();
+      expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('ignores an unknown ?error= code', async () => {

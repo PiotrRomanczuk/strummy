@@ -267,6 +267,44 @@ describeIfRls('inFakt payments on the real database', () => {
     expect(await row(id)).toMatchObject({ status: 'paid', invoice_status: 'issued' });
   });
 
+  describe('a refunded sale', () => {
+    const refunded = {
+      status: 'refunded',
+      payment_method: 'cash',
+      paid_at: '2026-11-26T18:30:00Z',
+      refunded_at: NOW.toISOString(),
+      refunded_cents: 12000,
+    };
+
+    it('without a document needs nothing: no run issues one and the daily sync skips it', async () => {
+      const values = { ...refunded, infakt_invoice_id: null, payment_url: null };
+      const { id } = await issuedSale({
+        ...values,
+        teacher_id: fx.teacherB.id,
+        invoice_status: 'failed',
+      });
+      const { deps, calls } = fakeInfakt([]);
+      expect(await syncPurchaseInvoice(deps, id)).toBe('idle');
+      const report = await syncOpenPurchaseInvoices(deps, { teacherId: fx.teacherB.id });
+      expect(report.counts).toMatchObject({ idle: 0, busy: 0, synced: 0 });
+      expect(calls).toHaveLength(0);
+      expect(await row(id)).toMatchObject({ status: 'refunded', infakt_invoice_id: null });
+    });
+
+    it('with a document is still marked paid in inFakt, and stays refunded', async () => {
+      const { id, docId } = await issuedSale({
+        ...refunded,
+        teacher_id: fx.teacherB.id,
+        invoice_status: 'pending',
+      });
+      const daily = fakeInfakt([{ status: 200, body: doc(docId) }, { status: 204 }]);
+      const report = await syncOpenPurchaseInvoices(daily.deps, { teacherId: fx.teacherB.id });
+      expect(report.counts).toMatchObject({ synced: 1 });
+      expect(daily.calls[1]).toMatchObject({ method: 'POST', body: { paid_date: '2026-11-26' } });
+      expect(await row(id)).toMatchObject({ status: 'refunded', invoice_status: 'issued' });
+    });
+  });
+
   it('credits a sale that was left paid without its lessons', async () => {
     const { id } = await issuedSale({ status: 'paid', payment_method: 'cash', paid_at: NOW });
     const settle = () =>

@@ -47,6 +47,15 @@ const filterFields = (
   return fields;
 };
 
+/**
+ * Design v2 1d on a phone: the search is a bare full-width field (no card), the tabs are
+ * pills with "· count" (44 px tall on touch screens: `.ui-chip` / `.ui-tap` in design-tokens.css).
+ */
+const PHONE_FORM =
+  'max-[860px]:!border-0 max-[860px]:!bg-transparent max-[860px]:!p-0 max-[860px]:[&_:is(input,select)]:!min-h-11 max-[860px]:[&_:is(input,select)]:!rounded-[10px] max-[860px]:[&_:is(input,select)]:!bg-[var(--card)] max-[860px]:[&_:is(input,select)]:!px-3.5 max-[860px]:[&_:is(input,select)]:!text-base';
+const PHONE_TABS =
+  "max-[860px]:!flex-nowrap max-[860px]:overflow-x-auto max-[860px]:pb-1 max-[860px]:[&>*]:shrink-0 max-[860px]:[&>*]:whitespace-nowrap max-[860px]:[&>a]:!rounded-full max-[860px]:[&>a]:!px-3.5 max-[860px]:[&>a]:!text-[13px] max-[860px]:[&>a>span]:!font-[family-name:var(--sans)] max-[860px]:[&>a>span]:!text-[13px] max-[860px]:[&>a>span]:!text-inherit max-[860px]:[&>a>span]:before:content-['·_']";
+
 /** Search + role (admin) in the shared filter form, status tabs as chips below it. Same URL parameters as before. */
 export const UsersListFilters = ({ filters, showRoleFilters = true, count = 0 }: Props) => {
   const t = useTranslations('Users');
@@ -69,10 +78,11 @@ export const UsersListFilters = ({ filters, showRoleFilters = true, count = 0 }:
           studentStatus: filters.studentStatus,
         }}
         fields={fields}
+        className={PHONE_FORM}
       />
       <FilterChipRow
         // One scrollable line on a phone: four tabs used to wrap onto a second row.
-        className="max-md:!flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:[&>*]:shrink-0 max-md:[&>*]:whitespace-nowrap"
+        className={PHONE_TABS}
         chips={tabs.map((tab) => ({
           key: tab,
           href: usersListHref(filtersForTab(filters, tab)),

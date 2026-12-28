@@ -160,6 +160,23 @@ describe('ForgotPasswordForm', () => {
       });
     });
 
+    it('unlocks with a message when no answer comes back, and the next try sends the link', async () => {
+      mockResetPassword
+        .mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+        .mockResolvedValueOnce({ success: true });
+
+      render(<ForgotPasswordForm />);
+      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'test@example.com' } });
+      fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
+
+      expect(await screen.findByText('An unexpected error occurred')).toBeInTheDocument();
+      const retry = screen.getByRole('button', { name: /send reset link/i });
+      expect(retry).toBeEnabled();
+
+      fireEvent.click(retry);
+      expect(await screen.findByRole('heading', { name: 'Check your inbox.' })).toBeInTheDocument();
+    });
+
     it('should disable submit button while submitting', async () => {
       mockResetPassword.mockImplementation(
         () => new Promise((resolve) => setTimeout(() => resolve({ data: {}, error: null }), 100))

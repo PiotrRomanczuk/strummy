@@ -8,6 +8,11 @@ import {
   type SummaryPromptInput,
 } from '@/lib/ai/agents/post-lesson-summary-prompt';
 import { createLogger } from '@/lib/logger';
+import {
+  loadLessonMessage,
+  publishLessonMessage,
+  saveLessonDraft,
+} from '@/lib/services/lesson-summary-draft';
 import { buildTemplateSummary } from '@/lib/services/lesson-summary-template';
 import { cancelPendingQueueEntries, sendNotification } from '@/lib/services/notification-service';
 
@@ -16,16 +21,17 @@ const log = createLogger('lesson-summary');
 /**
  * Post-lesson summary (2026-10-21): the teacher's message to the student,
  * built from the lesson's own data (songs + statuses, notes, homework, next
- * lesson), kept on the lesson for the student and e-mailed as a lesson_recap
- * notification. When AI fails, the same data fills a plain template, so a lesson
- * never ends without a summary. The caller checks the actor may manage the lesson.
+ * lesson), kept as a draft until the teacher sends it as a lesson_recap
+ * notification; sending puts it on the lesson for the student. When AI fails,
+ * the same data fills a plain template, so a lesson never ends without a
+ * summary. The caller checks the actor may manage the lesson.
  */
 
 /** Same free model as the lesson draft unless overridden. */
 export const summaryModel = () =>
   process.env.LESSON_SUMMARY_MODEL || process.env.LESSON_DRAFT_MODEL || 'nvidia/nemotron-3.5-super-vl:free';
 
-type Lesson = { id: string; student_id: string; scheduled_at: string; title: string | null; notes: string | null; summary: string | null };
+type Lesson = { id: string; student_id: string; scheduled_at: string; title: string | null; notes: string | null };
 type SongRow = { status: string | null; notes: string | null; songs: { title: string; author: string | null } | null };
 
 export type SummaryResult =
@@ -35,7 +41,7 @@ export type SummaryResult =
 async function loadLesson(supabase: SupabaseClient, lessonId: string): Promise<Lesson | null> {
   const { data } = await supabase
     .from('lessons')
-    .select('id, student_id, scheduled_at, title, notes, summary')
+    .select('id, student_id, scheduled_at, title, notes')
     .eq('id', lessonId)
     .is('deleted_at', null)
     .maybeSingle();
@@ -70,14 +76,6 @@ async function loadPromptInput(supabase: SupabaseClient, lesson: Lesson): Promis
     homework: homework.data ? { title: homework.data.title as string, checklist: checklist.map((c) => c.text ?? '').filter(Boolean) } : null,
     nextLessonDate: (next.data?.scheduled_at as string | undefined) ?? null,
   };
-}
-
-export async function saveLessonSummary(supabase: SupabaseClient, lessonId: string, summary: string): Promise<void> {
-  const { error } = await supabase
-    .from('lessons')
-    .update({ summary, summary_generated_at: new Date().toISOString() })
-    .eq('id', lessonId);
-  if (error) throw new Error(`lesson-summary: save failed (${error.message})`);
 }
 
 export async function generateLessonSummary(supabase: SupabaseClient, lessonId: string, actorProfileId: string): Promise<SummaryResult> {
@@ -121,23 +119,24 @@ export async function generateLessonSummary(supabase: SupabaseClient, lessonId: 
   if (error) {
     log.warn('[lesson-summary] generation failed, using the template', { lessonId, error });
     const template = buildTemplateSummary(input);
-    await saveLessonSummary(supabase, lessonId, template);
+    await saveLessonDraft(supabase, lessonId, template);
     return { ok: true, summary: template, isTemplate: true };
   }
-  await saveLessonSummary(supabase, lessonId, summary);
+  await saveLessonDraft(supabase, lessonId, summary);
   return { ok: true, summary };
 }
 
-/** E-mails (and in-app notifies) the saved summary as a lesson_recap. */
+/** E-mails (and in-app notifies) the draft, or the last sent text again, as a lesson_recap. */
 export async function sendLessonSummary(supabase: SupabaseClient, lessonId: string): Promise<SummaryResult> {
   const lesson = await loadLesson(supabase, lessonId);
   if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
-  if (!lesson.summary?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
+  const text = (await loadLessonMessage(supabase, lessonId))?.text;
+  if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
 
   const result = await sendNotification({
     type: 'lesson_recap',
     recipientUserId: lesson.student_id,
-    templateData: { lessonDate: polishDate(lesson.scheduled_at), lessonTitle: lesson.title, summary: lesson.summary, lessonId, locale: 'pl' },
+    templateData: { lessonDate: polishDate(lesson.scheduled_at), lessonTitle: lesson.title, summary: text, lessonId, locale: 'pl' },
     entityType: 'lesson',
     entityId: lessonId,
     alwaysInApp: true,
@@ -146,6 +145,11 @@ export async function sendLessonSummary(supabase: SupabaseClient, lessonId: stri
   // The completed-lesson trigger queued a generic recap; the summary replaces it.
   await cancelPendingQueueEntries('lesson', lessonId, 'lesson_recap');
   const sent = !result.skipped;
-  if (sent) await supabase.from('lessons').update({ summary_sent_at: new Date().toISOString() }).eq('id', lessonId);
-  return { ok: true, summary: lesson.summary, sent };
+  if (sent) {
+    // The message is out: failing now would read as "not sent" and invite a second mail.
+    await publishLessonMessage(supabase, lessonId, text).catch((error: Error) =>
+      log.error('[lesson-summary] sent, but not saved on the lesson', { lessonId, error: error.message })
+    );
+  }
+  return { ok: true, summary: text, sent };
 }

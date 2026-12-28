@@ -1,0 +1,263 @@
+/**
+ * GET / POST / PUT / DELETE `/api/song` on the real database. The route reads and writes with the service role, so
+ * no policy stands behind it: what keeps a student from writing, and from reading a draft, is the route's own code.
+ *
+ * Every refusal is checked by reading the row back with the service role.
+ */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
+import {
+  actAs,
+  actAsAnonymous,
+  describeIfRls,
+  rlsSongTitle,
+  seedRow,
+  seedTwoTeachers,
+  updateRow,
+  type TwoTeacherFixture,
+} from '@/lib/testing/rls';
+import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
+import { DELETE, GET, POST, PUT } from './route';
+
+type SongRow = Record<string, unknown> & { id: string; title: string };
+type ListAnswer = { songs: SongRow[]; pagination: Record<string, number> };
+type DeleteAnswer = { success?: boolean; error?: string; cascadeInfo?: Record<string, number> };
+
+const token = `api-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const titleOf = (label: string) => rlsSongTitle(`${token} ${label}`);
+
+describeIfRls('/api/song — the route checks what RLS cannot', () => {
+  let fx: TwoTeacherFixture;
+  const song = { alpha: '', beta: '', draft: '', deleted: '' };
+
+  const list = async (query = '') =>
+    readResponse<ListAnswer>(await GET(apiRequest(`/api/song?search=${token}${query}`)));
+  const post = async (body: unknown) =>
+    readResponse<SongRow>(await POST(apiRequest('/api/song', { method: 'POST', body })));
+  const put = async (id: string, body: unknown) =>
+    readResponse<SongRow>(await PUT(apiRequest(`/api/song?id=${id}`, { method: 'PUT', body })));
+  const remove = async (id: string) =>
+    readResponse<DeleteAnswer>(
+      await DELETE(apiRequest(`/api/song?id=${id}`, { method: 'DELETE' }))
+    );
+
+  const rowsTitled = async (title: string) => {
+    const { data, error } = await fx.service.from('songs').select('*').eq('title', title);
+    if (error) throw new Error(`read songs failed: ${error.message}`);
+    return data as SongRow[];
+  };
+  const rowOf = async (id: string) => {
+    const { data } = await fx.service.from('songs').select('*').eq('id', id).single();
+    return data as SongRow;
+  };
+  const titles = (answer: { json: ListAnswer }) => answer.json.songs.map((row) => row.title);
+  const input = (label: string, over: Record<string, unknown> = {}) => ({
+    title: titleOf(label),
+    author: 'Zespół Żółć',
+    level: 'beginner',
+    key: 'Am',
+    ...over,
+  });
+
+  /** Who may not write, and what the route answers. Teacher B stays a demo account. */
+  const REFUSED: [who: string, status: number, act: () => Promise<void> | void][] = [
+    ['a visitor', 401, () => actAsAnonymous()],
+    ['a student', 403, () => actAs(fx.studentA1)],
+    ['a demo teacher', 403, () => actAs(fx.teacherB)],
+  ];
+
+  beforeAll(async () => {
+    fx = await seedTwoTeachers();
+    for (const user of [fx.teacherA, fx.studentA1]) {
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+    }
+    const seeded: [keyof typeof song, Record<string, unknown>][] = [
+      ['alpha', { level: 'beginner', key: 'C' }],
+      ['beta', { level: 'advanced', key: 'Am' }],
+      ['draft', { is_draft: true }],
+      ['deleted', { deleted_at: new Date().toISOString() }],
+    ];
+    for (const [label, values] of seeded) {
+      const values_ = { title: titleOf(label), author: 'RLS', ...values };
+      song[label] = await seedRow(fx.service, 'songs', values_);
+    }
+  }, 60_000);
+
+  afterAll(async () => {
+    if (!fx) return;
+    const { error } = await fx.service.from('songs').delete().like('title', `%${token}%`);
+    if (error) throw new Error(`songs cleanup failed: ${error.message}`);
+    await fx.cleanup();
+  });
+
+  describe('GET', () => {
+    it('refuses a visitor', async () => {
+      actAsAnonymous();
+      expect((await list()).status).toBe(401);
+    });
+
+    it('gives a student the published songs only: no draft, no deleted song', async () => {
+      await actAs(fx.studentA1);
+      const answer = await list('&sortBy=title&sortOrder=asc');
+
+      expect(answer.status).toBe(200);
+      expect(titles(answer)).toEqual([titleOf('alpha'), titleOf('beta')]);
+      expect(answer.json.pagination).toEqual({ page: 1, limit: 50, total: 2, totalPages: 1 });
+    });
+
+    it('gives a teacher the drafts too, and still no deleted song', async () => {
+      await actAs(fx.teacherA);
+      const answer = await list('&sortBy=title&sortOrder=asc');
+
+      expect(titles(answer)).toEqual([titleOf('alpha'), titleOf('beta'), titleOf('draft')]);
+    });
+
+    it('filters by level and key, and pages through the sorted list', async () => {
+      await actAs(fx.teacherA);
+
+      expect(titles(await list('&level=advanced'))).toEqual([titleOf('beta')]);
+      expect(titles(await list('&key=C'))).toEqual([titleOf('alpha')]);
+      expect(titles(await list('&level=advanced&key=C'))).toEqual([]);
+
+      const second = await list('&sortBy=title&sortOrder=asc&limit=1&page=2');
+      expect(titles(second)).toEqual([titleOf('beta')]);
+      expect(second.json.pagination).toEqual({ page: 2, limit: 1, total: 3, totalPages: 3 });
+    });
+  });
+
+  describe('POST', () => {
+    it.each(REFUSED)('refuses %s and adds nothing', async (who, status, act) => {
+      await act();
+      const body = input(`refused-${who}`);
+
+      expect((await post(body)).status).toBe(status);
+      expect(await rowsTitled(body.title)).toEqual([]);
+    });
+
+    it('a teacher adds a song and the row holds what was sent', async () => {
+      await actAs(fx.teacherA);
+      const body = input('created', {
+        capo_fret: 20,
+        tempo: 300,
+        time_signature: 16,
+        release_year: 2100,
+        youtube_url: 'https://youtu.be/abc?t=1',
+        spotify_link_url: '',
+        chords: 'Am, F, C, G',
+      });
+
+      const { status, json } = await post(body);
+
+      expect(status).toBe(201);
+      const [row, ...others] = await rowsTitled(body.title);
+      expect(others).toEqual([]);
+      expect(row).toMatchObject({ ...body, spotify_link_url: null, id: json.id, is_draft: false });
+    });
+
+    it('a draft needs a title and nothing else', async () => {
+      await actAs(fx.teacherA);
+      const title = titleOf('new-draft');
+
+      expect((await post({ title, is_draft: true })).status).toBe(201);
+      expect(await rowsTitled(title)).toEqual([
+        expect.objectContaining({ is_draft: true, author: null, level: null }),
+      ]);
+    });
+
+    it.each([
+      ['no author', { author: '' }],
+      ['an unknown level', { level: 'expert' }],
+      ['a key we do not have', { key: 'H' }],
+      ['a link that is not a link', { youtube_url: 'youtube' }],
+      ['a capo above the 20th fret', { capo_fret: 21 }],
+    ])('answers 422 to %s and adds nothing', async (what, over) => {
+      await actAs(fx.teacherA);
+      const body = input(`invalid ${what}`, over);
+
+      expect((await post(body)).status).toBe(422);
+      expect(await rowsTitled(body.title)).toEqual([]);
+    });
+  });
+
+  describe('PUT', () => {
+    it.each(REFUSED)('refuses %s and the song stays as it was', async (_who, status, act) => {
+      const before = await rowOf(song.alpha);
+      await act();
+
+      expect((await put(song.alpha, input('taken over'))).status).toBe(status);
+      expect(await rowOf(song.alpha)).toEqual(before);
+    });
+
+    it('a teacher changes the song; what was not sent stays', async () => {
+      const id = await seedRow(fx.service, 'songs', {
+        ...input('to edit'),
+        chords: 'Am, F',
+        recorded_at: '2026-01-02T03:04:05+00:00',
+      });
+      const before = await rowOf(id);
+      await actAs(fx.teacherA);
+
+      const body = input('edited', { level: 'advanced', key: 'F#m' });
+      expect((await put(id, body)).status).toBe(200);
+
+      const { updated_at, search_vector, ...after } = await rowOf(id);
+      expect(after).toEqual({
+        ...before,
+        ...body,
+        updated_at: undefined,
+        search_vector: undefined,
+      });
+      expect(Date.parse(String(updated_at))).toBeGreaterThan(Date.parse(String(before.updated_at)));
+      expect(search_vector).not.toEqual(before.search_vector);
+    });
+
+    it('answers 400 to an id that is not an id', async () => {
+      await actAs(fx.teacherA);
+      expect((await put('nope', input('x'))).status).toBe(400);
+    });
+  });
+
+  describe('DELETE', () => {
+    it.each(REFUSED)('refuses %s and the song stays', async (_who, status, act) => {
+      await act();
+
+      expect((await remove(song.beta)).status).toBe(status);
+      expect((await rowOf(song.beta)).deleted_at).toBeNull();
+    });
+
+    it('a teacher moves a song to the bin and is told what went with it', async () => {
+      const id = await seedRow(fx.service, 'songs', input('to delete'));
+      const lesson = await seedRow(fx.service, 'lessons', {
+        teacher_id: fx.teacherA.id,
+        student_id: fx.studentA1.id,
+        title: 'RLS finished lesson',
+        scheduled_at: '2026-01-15T10:00:00Z',
+        status: 'COMPLETED',
+      });
+      await seedRow(fx.service, 'lesson_songs', { lesson_id: lesson, song_id: id });
+      await actAs(fx.teacherA);
+
+      const { status, json } = await remove(id);
+
+      expect(status).toBe(200);
+      expect(json).toEqual({
+        success: true,
+        cascadeInfo: { lessonSongsDeleted: 1, userFavoritesDeleted: 1 },
+      });
+      expect((await rowOf(id)).deleted_at).not.toBeNull();
+    });
+
+    it('a song in a scheduled lesson stays, with a reason', async () => {
+      const id = await seedRow(fx.service, 'songs', input('in a lesson'));
+      await seedRow(fx.service, 'lesson_songs', { lesson_id: fx.lessonA.id, song_id: id });
+      await actAs(fx.teacherA);
+
+      const { status, json } = await remove(id);
+
+      expect(status).toBe(400);
+      expect(json.error).toMatch(/active lesson/);
+      expect((await rowOf(id)).deleted_at).toBeNull();
+    });
+  });
+});

@@ -248,5 +248,6 @@ waits only for "DB ready for production". Logic: `scripts/ci/release-tag.sh`.
   `main` (production) and `test` (preview); `dev` and PR branches get no
   Vercel build since 2026-11-22 (Hobby limit: 100 deployments a day).
 - Dependabot: `../dependabot.yml` (npm root + `mcp/strummy-server` +
-  github-actions, weekly, grouped: `next` + `eslint-config-next` together,
-  other minor/patch updates in one PR).
+  github-actions, monthly, grouped: `next` + `eslint-config-next` together,
+  other minor/patch updates in one PR). npm majors are ignored: bump them as a
+  separate task. Security fixes ignore the schedule and that rule.

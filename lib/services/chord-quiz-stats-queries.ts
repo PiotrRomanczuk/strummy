@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { quizStreak, sessionCount, xpFor } from './chord-quiz-progress.helpers';
+import { getChordQuizDays } from './chord-quiz-days-queries';
+import { quizStreak, warsawDay, xpFor } from './chord-quiz-progress.helpers';
 
 /**
  * Numbers for the Claude Design quiz home: recent accuracy, answers today, average
@@ -22,7 +23,8 @@ export type ChordQuizStats = {
   streak: number;
 };
 
-const HISTORY = 2000;
+/** Answers behind the accuracy, the average time and the weakest chords; the API returns no more. */
+const RECENT_ANSWERS = 1000;
 const DAY_MS = 86_400_000;
 
 /** Lifetime XP: an exact count, so it is not capped by how many rows a page fetches. */
@@ -39,19 +41,20 @@ export async function getChordQuizTotalXp(studentId: string): Promise<number> {
 
 export async function getChordQuizStats(studentId: string, now: Date): Promise<ChordQuizStats> {
   const supabase = await createClient();
-  const totalXp = await getChordQuizTotalXp(studentId);
+  const [totalXp, days] = await Promise.all([
+    getChordQuizTotalXp(studentId),
+    getChordQuizDays(studentId),
+  ]);
   const { data, error } = await supabase
     .from('chord_quiz_attempts')
     .select('chord_id, is_correct, response_time_ms, created_at')
     .eq('student_id', studentId)
     .order('created_at', { ascending: false })
-    .limit(HISTORY);
+    .limit(RECENT_ANSWERS);
   if (error) logger.warn('[chord-quiz-stats] attempts error', { error: error.message });
   const rows = data ?? [];
 
   const weekAgo = now.getTime() - 7 * DAY_MS;
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
   const week = rows.filter((r) => Date.parse(r.created_at) >= weekAgo);
   const times = week
     .map((r) => r.response_time_ms)
@@ -65,20 +68,21 @@ export async function getChordQuizStats(studentId: string, now: Date): Promise<C
     byChord.set(r.chord_id, s);
   }
 
-  const todayRows = rows.filter((r) => Date.parse(r.created_at) >= today.getTime());
+  const today = warsawDay(now);
+  const playedToday = days.find((d) => d.day === today);
 
   return {
     totalXp,
-    xpToday: xpFor(todayRows.filter((r) => r.is_correct).length),
-    sessionsToday: sessionCount(todayRows.map((r) => r.created_at)),
+    xpToday: xpFor(playedToday?.correct ?? 0),
+    sessionsToday: playedToday?.rounds ?? 0,
     streak: quizStreak(
-      rows.map((r) => r.created_at),
-      now
+      days.map((d) => d.day),
+      today
     ),
     accuracy7d: week.length
       ? Math.round((week.filter((r) => r.is_correct).length / week.length) * 100)
       : null,
-    answersToday: todayRows.length,
+    answersToday: playedToday?.answers ?? 0,
     avgResponseMs: times.length
       ? Math.round(times.reduce((s, ms) => s + ms, 0) / times.length)
       : null,

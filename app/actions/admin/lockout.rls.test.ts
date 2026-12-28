@@ -100,4 +100,36 @@ describeIfRls('admin lockout actions — admin only, on the real database', () =
       locked_until: null,
     });
   });
+
+  it('the audit log names the admin who unlocked the account', async () => {
+    await actAs(admin);
+    await expect(unlockAccount(fx.studentA1.id)).resolves.toEqual({ success: true });
+    const { data } = await fx.service
+      .from('audit_log')
+      .select('actor_id, changes')
+      .eq('entity_type', 'profile')
+      .eq('entity_id', fx.studentA1.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    expect(data).toEqual([
+      {
+        actor_id: admin.id,
+        changes: {
+          old: expect.objectContaining({ failed_login_attempts: 5, locked_until: LOCKED_UNTIL }),
+          new: expect.objectContaining({ failed_login_attempts: 0 }),
+        },
+      },
+    ]);
+  });
+
+  it('unlocks a demo account too, although an admin does not see demo accounts', async () => {
+    await updateRow(fx.service, 'profiles', fx.studentB1.id, {
+      is_development: true,
+      failed_login_attempts: 5,
+      locked_until: LOCKED_UNTIL,
+    });
+    await actAs(admin);
+    await expect(unlockAccount(fx.studentB1.id)).resolves.toEqual({ success: true });
+    expect(await lockOf(fx.studentB1.id)).toEqual({ failed_login_attempts: 0, locked_until: null });
+  });
 });

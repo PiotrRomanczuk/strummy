@@ -1,4 +1,5 @@
 import { createLogger } from '@/lib/logger';
+import { fetchAllRows } from '@/lib/services/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 
 import {
@@ -7,6 +8,7 @@ import {
   type FinanceSale,
   type TeacherFinance,
 } from './teacher-finance.helpers';
+import { lowestBalances } from './teacher-finance-views.helpers';
 
 const log = createLogger('teacher-finance-queries');
 
@@ -24,14 +26,22 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
   const sales = supabase
     .from('package_purchases')
     .select(
-      'id, student_id, description, amount_cents, status, due_on, paid_at, created_at, payment_method'
+      'id, student_id, description, amount_cents, refunded_cents, status, due_on, paid_at, created_at, payment_method'
     )
     .order('created_at', { ascending: false })
     .limit(SALE_LIMIT);
-  const credits = supabase.from('lesson_credit_entries').select('student_id, delta');
+  // A balance is the sum of a teacher's entries, so the whole ledger is read, page by page.
+  const credits = fetchAllRows((from, to) => {
+    const entries = supabase.from('lesson_credit_entries').select('student_id, teacher_id, delta');
+    const own = isAdmin ? entries : entries.eq('teacher_id', profileId);
+    return own.order('id').range(from, to);
+  }, 'lesson ledger');
   const [saleRows, creditRows] = await Promise.all([
     isAdmin ? sales : sales.eq('teacher_id', profileId),
-    isAdmin ? credits : credits.eq('teacher_id', profileId),
+    credits.then(
+      (data) => ({ data, error: null }),
+      (error: Error) => ({ data: [], error })
+    ),
   ]);
 
   const studentIds = [
@@ -55,7 +65,7 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     studentId: row.student_id,
     studentName: nameOf.get(row.student_id) ?? '',
     description: row.description,
-    amountCents: row.amount_cents,
+    amountCents: row.amount_cents - (row.refunded_cents ?? 0),
     status: row.status as FinanceSale['status'],
     dueOn: row.due_on,
     paidAt: row.paid_at,
@@ -63,15 +73,9 @@ export async function getTeacherFinance({ profileId, isAdmin }: Who): Promise<Te
     paymentMethod: row.payment_method,
   }));
 
-  const totals = new Map<string, number>();
-  for (const row of creditRows.data ?? []) {
-    totals.set(row.student_id, (totals.get(row.student_id) ?? 0) + row.delta);
-  }
-  const balances: FinanceBalance[] = [...totals].map(([studentId, balance]) => ({
-    studentId,
-    studentName: nameOf.get(studentId) ?? '',
-    balance,
-  }));
+  const balances: FinanceBalance[] = [...lowestBalances(creditRows.data ?? [])].map(
+    ([studentId, balance]) => ({ studentId, studentName: nameOf.get(studentId) ?? '', balance })
+  );
 
   return {
     hasLoadError: Boolean(failed?.error),

@@ -135,7 +135,34 @@ describe('LessonForm v2: payload sent to the actions is unchanged', () => {
       durationMinutes: 60,
       format: 'video',
       songIds: ['sg1'],
+      openedSongIds: ['sg1'],
     });
+  });
+
+  // The lesson can have changed since: the action compares the two lists.
+  it('an edit sends the songs the form was opened with beside the chosen ones', async () => {
+    (updateLessonAction as jest.Mock).mockResolvedValue({ lessonId: 'l1' });
+    renderPolish(
+      <LessonForm
+        mode="edit"
+        students={students}
+        songs={[
+          ...songs,
+          { id: 'sg2', title: 'Blackbird', author: 'The Beatles', musicalKey: 'G' },
+        ]}
+        initial={EDIT_INITIAL}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Blackbird/ }));
+    submit('Zapisz zmiany');
+
+    await waitFor(() =>
+      expect(updateLessonAction).toHaveBeenCalledWith(
+        'l1',
+        expect.objectContaining({ songIds: ['sg1', 'sg2'], openedSongIds: ['sg1'] })
+      )
+    );
   });
 });
 

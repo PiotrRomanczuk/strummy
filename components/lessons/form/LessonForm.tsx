@@ -78,6 +78,7 @@ export const LessonForm = ({
   };
   const [format, setFormat] = useState<LessonFormat>(toFormat(initial?.format));
   const [songIds, setSongIds] = useState<string[]>(initial?.songIds ?? []);
+  const [openedSongIds] = useState(initial?.songIds);
   const [repeatWeekly, setRepeatWeekly] = useState(defaultRepeatWeekly);
   const [repeatWeeks, setRepeatWeeks] = useState<number>(WEEK_OPTIONS[0].value);
 
@@ -103,6 +104,7 @@ export const LessonForm = ({
     durationMinutes,
     format,
     songIds,
+    openedSongIds,
     repeatWeekly,
     repeatWeeks,
   });

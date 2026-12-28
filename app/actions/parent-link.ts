@@ -7,6 +7,7 @@ import { ACTION_FORBIDDEN, runAction, type ActionCaller } from '@/lib/auth/actio
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
+import { isActiveProfile } from '@/lib/auth/loadAuthedProfile';
 import {
   ParentInviteSchema,
   StudentIdSchema,
@@ -23,6 +24,8 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 const READ_FAILED = 'Could not read the student or parent';
 const LINK_FAILED = 'Could not link the parent';
 const CREATE_FAILED = 'Could not create the parent profile';
+/** The parent card translates it (`useParentLink`). */
+const DEACTIVATED = { error: 'This account is deactivated. Activate it first.' };
 
 /** Log a failed query by its code (never its text) and answer with fixed text. */
 function failed(what: string, error: { code?: string }, message: string): { error: string } {
@@ -51,7 +54,8 @@ const NOT_YOURS = { error: 'You can only manage parents of your own students' };
  * The profile that will be the parent: an existing parent with this address,
  * or a new placeholder (shadow) profile the invite will claim. An address that
  * already belongs to a student or a member of staff is refused — linking it
- * would make that person a parent by mistake.
+ * would make that person a parent by mistake. So is one of a deactivated person:
+ * an admin activates them first (owner decision, 2026-12-24).
  */
 async function resolveParentProfile(
   admin: AdminClient,
@@ -61,7 +65,7 @@ async function resolveParentProfile(
   for (const column of ['email', 'invite_email'] as const) {
     const { data, error } = await admin
       .from('profiles')
-      .select('id, is_parent, is_student, is_teacher, is_admin')
+      .select('id, is_parent, is_student, is_teacher, is_admin, is_active, deleted_at')
       .eq(column, email)
       .limit(1)
       .maybeSingle();
@@ -70,6 +74,7 @@ async function resolveParentProfile(
     if (data.is_student || data.is_teacher || data.is_admin) {
       return { error: 'This email belongs to a student or a teacher' };
     }
+    if (!isActiveProfile(data)) return DEACTIVATED;
     if (!data.is_parent) {
       const { error: flagError } = await admin
         .from('profiles')

@@ -352,10 +352,8 @@ describe('getPracticeWeek', () => {
 
     expect(mockEq).toHaveBeenCalledWith('student_id', 's1');
     expect(mockEq).toHaveBeenCalledWith('song_id', 'song1');
-    expect(mockGte).toHaveBeenCalledWith(
-      'created_at',
-      new Date(2026, 6, 14, 0, 0, 0).toISOString()
-    );
+    // Midnight in Warsaw on the 14th, in summer time.
+    expect(mockGte).toHaveBeenCalledWith('created_at', '2026-07-13T22:00:00.000Z');
   });
 
   it('does not filter by song when the assignment has none', async () => {

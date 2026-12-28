@@ -31,6 +31,7 @@ export const StudentFieldsBilling = ({ values, onChange, errors }: StudentSectio
               onChange={(e) => onChange('lessonRate', e.target.value)}
               placeholder={t('fieldsBillingRatePlaceholder')}
               data-testid="lesson-rate-input"
+              aria-invalid={Boolean(errors?.lessonRate)}
               className={`${monoInputClass} pr-9`}
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-[family-name:var(--mono)] text-[13px] text-[var(--ink-4)]">

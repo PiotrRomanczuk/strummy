@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formularz lekcji zapisuje to, co wpisał nauczyciel</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{font-size:19px;margin-top:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>Formularz lekcji zapisuje to, co wpisał nauczyciel</h1>
+<p><strong>Data</strong>: 2026-12-24 · <strong>Gałąź</strong>: <code>fix/lessons-form-saves-as-typed</code></p>
+
+<h2>Co zostało zrobione</h2>
+<table>
+<tr><th>Sytuacja</th><th>Przed</th><th>Po</th></tr>
+<tr><td>Lekcja powtarzana co tydzień o 17:00</td><td>godzina zależała od strefy czasowej serwera: na serwerze w UTC seria zapisywała się na 19:00 latem i 18:00 zimą. Od 30 października serwer ma ustawioną strefę Warszawy, więc dziś działa to dobrze tylko dzięki temu ustawieniu</td><td>17:00 w Warszawie na każdym serwerze, także po zmianie czasu, w Nowy Rok i na końcu miesiąca</td></tr>
+<tr><td>Nauczyciel czyści tytuł albo notatki istniejącej lekcji i zapisuje</td><td>stary tekst zostaje, bez żadnego komunikatu</td><td>pole jest puste</td></tr>
+<tr><td>Połączenie urywa się w trakcie zapisu</td><td>przycisk zostaje na „Zapisywanie…”, trzeba odświeżyć stronę i wpisać wszystko od nowa</td><td>„Nie udało się zapisać lekcji. Spróbuj ponownie.”, wpisane dane zostają, można wysłać jeszcze raz</td></tr>
+</table>
+
+<h2>Jak przetestować ręcznie</h2>
+<ol>
+<li>Dodaj lekcję na 19 października 2027, godz. 17:00, z powtarzaniem przez 4 tygodnie. Oczekiwane: cztery lekcje o 17:00, także te po zmianie czasu 31 października.</li>
+<li>Otwórz do edycji lekcję z tytułem i notatkami, wyczyść oba pola i zapisz. Oczekiwane: na stronie lekcji nie ma tytułu ani notatek.</li>
+<li>Otwórz formularz nowej lekcji, wypełnij go, wyłącz sieć w narzędziach przeglądarki i kliknij „Zaplanuj lekcję”. Oczekiwane: komunikat o błędzie, dane zostają. Włącz sieć i kliknij jeszcze raz: lekcja się zapisuje.</li>
+</ol>
+
+<h2>Testy automatyczne</h2>
+<ul>
+<li>Daty serii: 23 testy, uruchomione tak, jakby komputer był w UTC, w Warszawie i w Nowym Jorku. Dotychczasowe testy działały w UTC i pozostawały zielone przy każdym zepsuciu zmiany czasu, dlatego dwa z nich sprawdzają teraz godzinę w Warszawie, a nie na komputerze z testami.</li>
+<li>Formularz: 6 nowych testów, zapis pustego tytułu i notatek także na prawdziwej bazie.</li>
+<li>Każda część poprawki była osobno cofana i za każdym razem co najmniej jeden test robił się czerwony.</li>
+<li>„Core flows”, krok F03.3: pierwsza lekcja serii jest zapisana na godzinę wpisaną w formularzu.</li>
+</ul>
+
+<h2>Czego tu nie ma</h2>
+<ul>
+<li>Lekcji już zapisanych. Serie utworzone na produkcji od 19 lipca (powtarzanie w formularzu) do 30 października (strefa serwera) mogą być przesunięte o godzinę lub dwie, jeśli nikt ich nie poprawił.</li>
+<li>Wydarzenia w Kalendarzu Google: po wyczyszczeniu tytułu i notatek zachowuje poprzedni tekst.</li>
+</ul>
+</body></html>

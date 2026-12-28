@@ -1906,22 +1906,28 @@ export type Database = {
         Row: {
           billing_start_on: string | null
           created_at: string
+          first_lesson_price_cents: number | null
           payment_term_days: number
           teacher_id: string
+          transfer_instructions: string | null
           updated_at: string
         }
         Insert: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Update: {
           billing_start_on?: string | null
           created_at?: string
+          first_lesson_price_cents?: number | null
           payment_term_days?: number
           teacher_id?: string
+          transfer_instructions?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2748,6 +2754,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           created_at?: string
@@ -2759,6 +2766,7 @@ export type Database = {
           price_cents: number
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           created_at?: string
@@ -2770,6 +2778,7 @@ export type Database = {
           price_cents?: number
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -2878,6 +2887,35 @@ export type Database = {
           },
         ]
       }
+      lesson_summary_drafts: {
+        Row: {
+          body: string
+          created_at: string
+          lesson_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          lesson_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          lesson_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_summary_drafts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_transcripts: {
         Row: {
           body: string
@@ -2975,6 +3013,7 @@ export type Database = {
       }
       lessons: {
         Row: {
+          absence_billable: boolean
           calcom_booking_id: string | null
           created_at: string
           deleted_at: string | null
@@ -2995,6 +3034,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -3015,6 +3055,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          absence_billable?: boolean
           calcom_booking_id?: string | null
           created_at?: string
           deleted_at?: string | null
@@ -3288,21 +3329,26 @@ export type Database = {
           currency: string
           description: string
           due_on: string | null
+          expires_on: string | null
           id: string
           infakt_invoice_id: string | null
           invoice_error: string | null
           invoice_number: string | null
           invoice_status: string
+          kind: string
           lesson_count: number
           package_id: string | null
           paid_at: string | null
           payer_id: string | null
           payment_method: string | null
           payment_url: string | null
+          refunded_at: string | null
+          refunded_cents: number | null
           status: string
           student_id: string
           teacher_id: string
           updated_at: string
+          valid_days: number | null
         }
         Insert: {
           amount_cents: number
@@ -3311,21 +3357,26 @@ export type Database = {
           currency?: string
           description: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count: number
           package_id?: string | null
           paid_at?: string | null
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id: string
           teacher_id: string
           updated_at?: string
+          valid_days?: number | null
         }
         Update: {
           amount_cents?: number
@@ -3334,21 +3385,26 @@ export type Database = {
           currency?: string
           description?: string
           due_on?: string | null
+          expires_on?: string | null
           id?: string
           infakt_invoice_id?: string | null
           invoice_error?: string | null
           invoice_number?: string | null
           invoice_status?: string
+          kind?: string
           lesson_count?: number
           package_id?: string | null
           paid_at?: string | null
           payer_id?: string | null
           payment_method?: string | null
           payment_url?: string | null
+          refunded_at?: string | null
+          refunded_cents?: number | null
           status?: string
           student_id?: string
           teacher_id?: string
           updated_at?: string
+          valid_days?: number | null
         }
         Relationships: [
           {
@@ -7078,6 +7134,11 @@ export type Database = {
         Args: { p_profile_id: string }
         Returns: string
       }
+      apply_due_package_expiries: { Args: { p_today: string }; Returns: number }
+      apply_package_expiry: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: undefined
+      }
       archive_old_audit_partitions: {
         Args: { months_to_keep?: number }
         Returns: undefined
@@ -7111,6 +7172,15 @@ export type Database = {
         Returns: {
           full_name: string
           id: string
+        }[]
+      }
+      chord_quiz_days: {
+        Args: { p_student_id: string }
+        Returns: {
+          answers: number
+          correct: number
+          day: string
+          rounds: number
         }[]
       }
       claim_pending_notifications: {
@@ -7199,6 +7269,7 @@ export type Database = {
         Returns: boolean
       }
       is_child_of_parent: { Args: { _student_id: string }; Returns: boolean }
+      is_demo_account: { Args: never; Returns: boolean }
       is_demo_profile: { Args: { profile_id: string }; Returns: boolean }
       is_development_viewer: { Args: never; Returns: boolean }
       is_last_active_admin: { Args: { p_profile_id: string }; Returns: boolean }
@@ -7221,6 +7292,13 @@ export type Database = {
         Returns: boolean
       }
       jsonb_diff: { Args: { left_val: Json; right_val: Json }; Returns: Json }
+      lesson_billing_status: {
+        Args: {
+          p_absence_billable: boolean
+          p_status: Database["public"]["Enums"]["lesson_status"]
+        }
+        Returns: Database["public"]["Enums"]["lesson_status"]
+      }
       lesson_counts_toward_balance: {
         Args: {
           p_billing_start_on: string
@@ -7237,6 +7315,21 @@ export type Database = {
       }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
+      package_expiry_amounts: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          lessons: number
+          sale_id: string
+        }[]
+      }
+      package_lessons_left: {
+        Args: { p_student_id: string; p_teacher_id: string; p_today: string }
+        Returns: {
+          expired: number
+          remaining: number
+          sale_id: string
+        }[]
+      }
       practice_session_totals: {
         Args: { p_student_id: string }
         Returns: {
@@ -7266,6 +7359,17 @@ export type Database = {
       refresh_song_engagement: { Args: never; Returns: undefined }
       refresh_song_popularity: { Args: never; Returns: undefined }
       refresh_teacher_performance: { Args: never; Returns: undefined }
+      refund_package_purchase: {
+        Args: {
+          p_actor_id: string
+          p_purchase_id: string
+          p_teacher_id: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
+      }
       release_job_lease: {
         Args: { p_holder: string; p_name: string }
         Returns: boolean
@@ -7282,6 +7386,18 @@ export type Database = {
           cmd: string
           scoped_sibling: string
           tablename: string
+        }[]
+      }
+      set_package_expiry: {
+        Args: {
+          p_expires_on: string
+          p_purchase_id: string
+          p_teacher_id: string
+          p_today: string
+        }
+        Returns: {
+          outcome: string
+          settled_student_id: string
         }[]
       }
       set_song_of_the_week: {
@@ -7487,6 +7603,17 @@ export type Database = {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: string
       }
+      toggle_checklist_item: {
+        Args: { p_assignment_id: string; p_done: boolean; p_item_id: string }
+        Returns: undefined
+      }
+      transfer_instructions_for: {
+        Args: { p_student_id: string }
+        Returns: {
+          instructions: string
+          teacher_id: string
+        }[]
+      }
       transfer_shadow_profile_references: {
         Args: { p_new_id: string; p_old_id: string }
         Returns: Json
@@ -7494,6 +7621,13 @@ export type Database = {
       try_acquire_job_lease: {
         Args: { p_holder: string; p_name: string; p_ttl_seconds: number }
         Returns: boolean
+      }
+      undo_package_payment: {
+        Args: { p_purchase_id: string; p_teacher_id: string }
+        Returns: {
+          outcome: string
+          settled_student_id: string
+        }[]
       }
     }
     Enums: {
@@ -7637,6 +7771,11 @@ export type Database = {
         | "student_joined"
         | "theory_question_asked"
         | "theory_question_answered"
+        | "payment_requested"
+        | "payment_reminder"
+        | "payment_received"
+        | "credits_low"
+        | "package_expiring"
       song_progress_status:
         | "to_learn"
         | "started"
@@ -7940,6 +8079,11 @@ export const Constants = {
         "student_joined",
         "theory_question_asked",
         "theory_question_answered",
+        "payment_requested",
+        "payment_reminder",
+        "payment_received",
+        "credits_low",
+        "package_expiring",
       ],
       song_progress_status: [
         "to_learn",

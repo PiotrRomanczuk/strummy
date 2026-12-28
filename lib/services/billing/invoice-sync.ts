@@ -4,6 +4,7 @@ import {
   recordInvoiceFailure,
 } from './invoice-claim';
 import { ensurePaymentLink, issuePurchaseDocument } from './invoice-issue';
+import { withCurrentPayer } from './invoice-payer';
 import { ensurePaidInInfakt, settleIfPaidInInfakt, type PaymentStep } from './invoice-payment';
 import { loadPurchaseRecord, type PurchaseRecord } from './invoice-purchase';
 import { withdrawFromInfakt } from './invoice-withdraw';
@@ -22,10 +23,10 @@ export type SyncOutcome =
   | 'busy'
   | 'not_found';
 
-/** Sales that never go to inFakt: sold without a key, before BIL-11, or withdrawn without a document. */
+/** Sales that never go to inFakt: sold without a key, before BIL-11, or withdrawn or refunded without a document. */
 const isOutsideInvoicing = (purchase: PurchaseRecord) =>
   purchase.invoice_status === 'skipped' ||
-  (purchase.status === 'cancelled' && !purchase.infakt_invoice_id);
+  (['cancelled', 'refunded'].includes(purchase.status) && !purchase.infakt_invoice_id);
 
 /**
  * Do the next missing inFakt step for one sale. Idempotent and safe to run
@@ -63,15 +64,18 @@ export async function syncPurchaseInvoice(
   let current = purchase;
   const isNewDocument = !purchase.infakt_invoice_id;
   if (isNewDocument) {
-    if (!(await claimPurchaseForIssuing(deps.admin, purchase.id))) return 'busy';
-    const issued = await issuePurchaseDocument(deps.admin, client, purchase);
+    const sale = await withCurrentPayer(deps.admin, purchase);
+    if (typeof sale === 'string') return sale;
+    if (!(await claimPurchaseForIssuing(deps.admin, sale.id))) return 'busy';
+    const issued = await issuePurchaseDocument(deps.admin, client, sale);
     if (!issued) return 'failed';
     // "Wpłata" or "Anuluj" may have landed while inFakt was answering.
     current = (await loadPurchaseRecord(deps.admin, purchase.id)) ?? issued;
   }
 
   let step: PaymentStep = 'done';
-  if (current.status === 'paid') {
+  // A refund does not undo the payment in inFakt: the teacher corrects the invoice there.
+  if (current.status === 'paid' || current.status === 'refunded') {
     step = await ensurePaidInInfakt(deps.admin, client, current, now);
   } else if (current.status === 'cancelled') {
     step = await withdrawFromInfakt(deps.admin, client, current, now);
@@ -101,19 +105,20 @@ async function clearRecoveredFailure(admin: InvoiceDeps['admin'], purchase: Purc
 }
 
 /**
- * Issue every open sale of this payer that waited for "Dane do faktury".
+ * Issue every open sale that waited for "Dane do faktury": the payer's, and the student's own, sold
+ * before that payer was linked.
  * `teacherId` limits it to one teacher's sales (null: every teacher, for an admin).
  */
 export async function syncWaitingPurchases(
   deps: InvoiceDeps,
-  payerId: string,
+  { payerId, studentId }: { payerId: string; studentId: string },
   teacherId: string | null
 ): Promise<void> {
   let query = deps.admin
     .from('package_purchases')
     .select('id')
-    .eq('payer_id', payerId)
-    .neq('status', 'cancelled')
+    .or(`payer_id.eq.${payerId},student_id.eq.${studentId}`)
+    .in('status', ['pending', 'paid'])
     .in('invoice_status', [...OPEN_INVOICE_STATUSES])
     .is('infakt_invoice_id', null);
   if (teacherId) query = query.eq('teacher_id', teacherId);

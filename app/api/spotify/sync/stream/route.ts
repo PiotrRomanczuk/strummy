@@ -4,6 +4,7 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
+import { guardDemoAI } from '@/lib/auth/test-account-guard';
 import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
@@ -11,10 +12,18 @@ type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 // Store active sync sessions
 const activeSyncs = new Map<string, AbortController>();
 
-/** Stream a sync of songs against Spotify as server-sent events. Admin only. */
+/** Stream a sync of songs against Spotify as server-sent events. Admin only, never a demo account. */
 export async function POST(request: Request) {
-  return withApiAuth(request, { requiredRole: 'admin' }, ({ user }) =>
-    streamSync(request, user.id)
+  // blockDemo is off because guardDemoAI refuses every demo account, also with DEMO_WRITES_ENABLED.
+  return withApiAuth(
+    request,
+    { requiredRole: 'admin', blockDemo: false },
+    async ({ user, flags }) => {
+      // The match asks a model about every song.
+      const demo = guardDemoAI(flags.isDevelopment);
+      if (demo) return new Response(JSON.stringify({ error: demo.error }), { status: 403 });
+      return streamSync(request, user.id);
+    }
   );
 }
 

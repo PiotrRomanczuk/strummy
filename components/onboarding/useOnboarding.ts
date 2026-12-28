@@ -140,7 +140,8 @@ export function useOnboarding({
         role,
         student: role === 'student' ? student : undefined,
         teacher: role === 'teacher' ? teacher : undefined,
-      });
+        // No connection. Uncaught, it would unmount the wizard with its answers.
+      }).catch(() => ({ error: 'no connection' }));
       if ('error' in res) {
         setError(saveErrorKey(res.error));
         return;

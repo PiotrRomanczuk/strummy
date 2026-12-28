@@ -1,5 +1,5 @@
 ---
-description: Development workflow — Obsidian vault task tracking, commit format, PR conventions, release documentation
+description: Development workflow — task tracker, commit format, PR into dev, non-blocking CI, remote sessions, PR descriptions
 ---
 
 ## Development Workflow
@@ -28,7 +28,7 @@ the `test` preview before it reaches `main`.
 
 ## Non-Blocking CI (Ship, Don't Wait)
 
-A PR's checks take ~2 min warm — NEVER sit and watch them. Red interrupts
+A PR's checks take 10–25 minutes — NEVER sit and watch them. Red interrupts
 you; green waits for review. The loop:
 
 1. **Push and open the PR into `dev`** — then leave it. It merges once CI is
@@ -41,9 +41,11 @@ you; green waits for review. The loop:
    - Independent task → new branch off `dev`, or a worktree under
      `.claude/worktrees/` to keep the current checkout untouched.
    - Dependent task → branch off the un-merged feature branch (stacking is
-     fine). After the base PR squash-merges, rebase with
-     `git rebase --onto origin/dev <old-base-branch> <your-branch>` — squash
-     merges rewrite history, so a plain `git rebase dev` replays duplicates.
+     fine). PRs into `dev` land as merge commits, so once the base PR is
+     merged, `git rebase origin/dev` (or merging `origin/dev`) is enough. Only
+     if the base was squashed:
+     `git rebase --onto origin/dev <old-base-branch> <your-branch>`, because
+     a squash rewrites history and a plain rebase replays duplicates.
 3. **Check statuses in batches, not per-push**: `gh pr status` /
    `gh pr checks <pr>`. Remote sessions:
    `subscribe_pr_activity` on the PR — failures arrive as events; no polling.
@@ -59,15 +61,17 @@ skip vault steps, note the skip in the PR body, and leave a follow-up so the
 vault gets updated from the Mac. Never fail or stall a task over an
 unreachable local-only path.
 
-The `uwh` dev stack is LAN-only by default, but MAY be reachable if the
-environment is configured with the dev tunnel (`docs/remote-dev-db-access.md`):
-check for `RLS_TEST_SUPABASE_URL` in the environment and probe it
-(`curl -s -o /dev/null -w '%{http_code}' "$RLS_TEST_SUPABASE_URL/rest/v1/"` —
-401 means reachable) before deciding. Reachable → `npm run test:rls` and
-API-level dev-DB work run normally. Not reachable → push the branch: the RLS
-suites run on a GitHub-hosted runner with a fresh stack (`rls-hosted.yml`),
-and `e2e.yml` runs parity next to the dev stack on the self-hosted runner.
-psql-level work (applying migrations) always stays on `uwh` either way.
+The `uwh` dev stack is LAN-only; a remote session uses its own database
+instead. `npm run setup:cloud` starts a throwaway Supabase stack in the
+session (every migration of the branch, seed, the four role logins) and writes
+`.env.local`. Then `npm run dev` and `npm run test:rls` work normally; run
+`test:flows` against a build (`docs/remote-dev-db-access.md`). Run
+`npm run setup:cloud -- fresh` after switching a branch or adding a migration;
+plain `npm run setup:cloud` brings the stack back in a resumed session. AI
+answers come from the mock provider and mail lands in Mailpit; other external
+APIs are not configured, so say in the PR body when a change to one was not
+exercised.
+Applying migrations to `StrummyDevelopment` itself stays with `deploy-db.yml`.
 
 ## PR Descriptions
 

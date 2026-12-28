@@ -51,8 +51,11 @@ const config = infaktConfigSchema.parse({
   exemptionReasonId: 1,
 });
 
+const STUDENT = { id: 's1', parent_id: null };
+
 const purchase = (): Row => ({
   id: 'p1',
+  student_id: 's1',
   payer_id: 's1',
   description: 'Karnet 4',
   amount_cents: 48000,
@@ -71,6 +74,7 @@ function setup(failWrites: (patch: Row) => boolean = () => false) {
   const tables = {
     package_purchases: [purchase()],
     billing_customers: [{ profile_id: 's1', infakt_client_id: '77' }],
+    profiles: [STUDENT],
   };
   const admin = memoryAdmin(tables, failWrites);
   const run = () => {
@@ -82,6 +86,18 @@ function setup(failWrites: (patch: Row) => boolean = () => false) {
 }
 
 describe('syncPurchaseInvoice claim', () => {
+  it('issues nothing when it cannot tell who pays, and leaves the sale for the next run', async () => {
+    const row = purchase();
+    const fake = createFakeFetch([]);
+    const deps = {
+      admin: memoryAdmin({ package_purchases: [row], profiles: [] }, () => false),
+      invoicing: { status: 'ready', client: buildInfaktClient(config, { fetch: fake.fetch }) },
+    } as InvoiceDeps;
+    expect(await syncPurchaseInvoice(deps, 'p1')).toBe('unavailable');
+    expect(fake.calls).toHaveLength(0);
+    expect(row).toEqual(purchase());
+  });
+
   it('lets only one of two concurrent runs issue the document', async () => {
     const { row, run } = setup();
     const [a, b] = [run(), run()];
@@ -127,6 +143,7 @@ describe('syncPurchaseInvoice claim', () => {
         {
           package_purchases: [row],
           billing_customers: [{ profile_id: 's1', infakt_client_id: '77' }],
+          profiles: [STUDENT],
         },
         () => false
       ),
@@ -142,7 +159,10 @@ describe('syncPurchaseInvoice claim', () => {
     const row = purchase();
     const fake = createFakeFetch([]);
     const deps = {
-      admin: memoryAdmin({ package_purchases: [row], billing_customers: [] }, () => false),
+      admin: memoryAdmin(
+        { package_purchases: [row], billing_customers: [], profiles: [STUDENT] },
+        () => false
+      ),
       invoicing: { status: 'ready', client: buildInfaktClient(config, { fetch: fake.fetch }) },
     } as InvoiceDeps;
     expect(await syncPurchaseInvoice(deps, 'p1')).toBe('failed');

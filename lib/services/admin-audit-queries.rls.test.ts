@@ -7,6 +7,11 @@
  * The four seeded rows are dated a day ahead so they lead the newest-first
  * list however busy the shared stack is; they are deleted by id afterwards.
  */
+// First: stops the app logger writing system_logs (see the module).
+import '@/tests/helpers/no-log-persist';
+
+import { PUT } from '@/app/api/users/[id]/route';
+
 import { getRecentAudit, type AuditEntry } from './admin-audit-queries';
 import {
   actAs,
@@ -14,9 +19,11 @@ import {
   createRlsUser,
   describeIfRls,
   seedTwoTeachers,
+  updateRow,
   type SeededUser,
   type TwoTeacherFixture,
 } from '../testing/rls';
+import { apiRequest } from '../testing/rls/api-request';
 
 describeIfRls('getRecentAudit (real database)', () => {
   let fx: TwoTeacherFixture;
@@ -28,6 +35,9 @@ describeIfRls('getRecentAudit (real database)', () => {
     student: '',
     system: '',
   };
+
+  /** Rows of the long run of sign-ins. */
+  const signIns: string[] = [];
 
   const seedAudit = async (actorId: string | null, offsetMs: number, row: object) => {
     const { data, error } = await fx.service
@@ -73,7 +83,7 @@ describeIfRls('getRecentAudit (real database)', () => {
   }, 60_000);
 
   afterAll(async () => {
-    const seeded = Object.values(ids).filter(Boolean);
+    const seeded = [...Object.values(ids), ...signIns].filter(Boolean);
     if (seeded.length > 0) {
       const { error } = await fx.service.from('audit_log').delete().in('id', seeded);
       if (error) throw new Error(`audit_log cleanup failed: ${error.message}`);
@@ -132,6 +142,76 @@ describeIfRls('getRecentAudit (real database)', () => {
     const entries = await getRecentAudit(60);
     expect(Object.keys(mine(entries)).filter((k) => k !== own)).toEqual([]);
     expect(entries.every((e) => e.actorRole === own)).toBe(true);
+  });
+
+  describe('what an admin did, as the trigger records it', () => {
+    /** The newest entry of this kind about one person. */
+    const newest = async (eventKey: string, target: string) =>
+      (await getRecentAudit(60)).find((e) => e.eventKey === eventKey && e.params.target === target);
+    const edit = async (id: string, body: Record<string, unknown>) => {
+      const request = apiRequest(`/api/users/${id}`, { method: 'PUT', body });
+      const response = await PUT(request, { params: Promise.resolve({ id }) });
+      expect(response.status).toBe(200);
+    };
+    let person: Omit<SeededUser, 'client'>;
+    const name = `Person ${token}`;
+
+    beforeAll(async () => {
+      person = await createRlsUser(fx.service, 'student', `${token}-person`, {
+        is_development: false,
+        is_parent: true,
+        full_name: name,
+      });
+      await updateRow(fx.service, 'profiles', admin.id, { is_development: false });
+      await actAs(admin);
+    });
+    afterAll(async () => {
+      if (person) await fx.service.auth.admin.deleteUser(person.userId);
+    });
+
+    it('names the person whose role changed, although the row holds only the role', async () => {
+      await edit(person.id, { isTeacher: true });
+      expect(await newest('profile.role_changed', name)).toMatchObject({
+        actorRole: 'admin',
+        params: { target: name, roleChanges: [{ role: 'teacher', isGranted: true }] },
+        object: `profile “${name}”`,
+      });
+    });
+
+    it('shows a field that was emptied', async () => {
+      const child = await createRlsUser(fx.service, 'student', `${token}-child`, {
+        is_development: false,
+        parent_id: person.id,
+        full_name: `Child ${token}`,
+      });
+      await edit(child.id, { parentId: null });
+      const entry = await newest('profile.updated', `Child ${token}`);
+      await fx.service.auth.admin.deleteUser(child.userId);
+      expect(entry).toMatchObject({ actorRole: 'admin' });
+    });
+
+    it('still finds it behind a long run of sign-ins', async () => {
+      const signInRow = (_: unknown, i: number) => ({
+        entity_type: 'profile',
+        entity_id: person.id,
+        actor_id: null,
+        action: 'updated',
+        // Newer than anything else: two days ahead, a second apart.
+        created_at: new Date(Date.now() + 2 * 86_400_000 + i * 1000).toISOString(),
+        changes: {
+          old: { failed_login_attempts: i % 5, updated_at: `${i}` },
+          new: { failed_login_attempts: 0, updated_at: `${i + 1}` },
+        },
+      });
+      const { data, error } = await fx.service
+        .from('audit_log')
+        .insert(Array.from({ length: 130 }, signInRow))
+        .select('id');
+      signIns.push(...(data ?? []).map((row) => row.id as string));
+      expect(error).toBeNull();
+      const [first] = await getRecentAudit(1);
+      expect(Object.values(ids)).toContain(first?.id);
+    });
   });
 
   it('gives an anonymous caller nothing', async () => {

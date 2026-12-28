@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
-import { PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import { isPasswordPending, PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
 import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import {
@@ -75,6 +75,18 @@ function usePasswordFields(onEdit: () => void) {
   };
 }
 
+/** The session from the link in the mail, an invite or a password link alike. */
+function useInviteSession() {
+  const t = useTranslations('Auth');
+  return useAuthHashSession({
+    expectedTypes: EXPECTED_HASH_TYPES,
+    expiredMessage: t('inviteExpired'),
+    invalidMessage: t('inviteInvalid'),
+    // Opened the mail a second time before choosing a password: still signed in.
+    canResumeSession: isPasswordPending,
+  });
+}
+
 /**
  * State and submit of the accept-invitation screen: the session from the link
  * (shared `useAuthHashSession`), who it belongs to, the password fields and the
@@ -87,11 +99,7 @@ export function useAcceptInvitation() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { phase, error: initError } = useAuthHashSession({
-    expectedTypes: EXPECTED_HASH_TYPES,
-    expiredMessage: t('inviteExpired'),
-    invalidMessage: t('inviteInvalid'),
-  });
+  const { phase, error: initError } = useInviteSession();
   const invitee = useInvitee(phase === 'ready');
   const fields = usePasswordFields(() => setSubmitError(null));
 

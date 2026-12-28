@@ -26,7 +26,24 @@ const Field = ({ id, label, children }: { id: string; label: string; children: R
   </div>
 );
 
-/** Name, number of lessons and price of one package: add or edit, in a highlighted row. */
+const ValidDaysField = ({ id, value }: { id: string; value: number | null }) => {
+  const t = useTranslations('Billing');
+  return (
+    <Field id={id} label={t('validDaysLabel')}>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={1095}
+        name="validDays"
+        defaultValue={value ?? ''}
+      />
+    </Field>
+  );
+};
+
+/** Name, number of lessons, price and validity of one package: add or edit, in a highlighted row. */
 export const BillingSettingsPackageForm = ({ pkg, onDone }: Props) => {
   const t = useTranslations('Billing');
   const formId = useId();
@@ -42,7 +59,7 @@ export const BillingSettingsPackageForm = ({ pkg, onDone }: Props) => {
       <p className="m-0 font-mono text-[11px] font-medium uppercase tracking-[.14em] text-[var(--gold-2)]">
         {pkg ? t('editTitle') : t('addTitle')}
       </p>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px_130px] sm:items-start">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_110px_110px_120px] sm:items-start">
         <Field id={`${formId}-name`} label={t('nameLabel')}>
           <Input
             id={`${formId}-name`}
@@ -78,7 +95,9 @@ export const BillingSettingsPackageForm = ({ pkg, onDone }: Props) => {
             required
           />
         </Field>
+        <ValidDaysField id={`${formId}-valid`} value={pkg?.validDays ?? null} />
       </div>
+      <p className="m-0 text-[12.5px] text-muted-foreground">{t('validDaysHint')}</p>
       {error && (
         <p id={`${formId}-price-error`} role="alert" className="m-0 text-[12.5px] text-destructive">
           {error}

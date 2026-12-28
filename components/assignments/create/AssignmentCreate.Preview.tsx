@@ -24,6 +24,12 @@ const SUBMISSION_KEYS = {
   note: 'submissionTypeNote',
 } as const;
 
+/**
+ * A picked day, not a moment: built and formatted in UTC it is the same day in
+ * every browser. The browser's own midnight was the day before in UTC.
+ */
+const DUE_FORMAT = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+
 /** Design v2 preview: song in italic, student chips, due date in the locale, a one-line summary. */
 export const AssignmentCreatePreview = ({
   students,
@@ -37,11 +43,9 @@ export const AssignmentCreatePreview = ({
 }: Props) => {
   const t = useTranslations('Assignments');
   const format = useFormatter();
-  const due = dueDate ? new Date(`${dueDate}T00:00:00`) : null;
+  const due = dueDate ? new Date(`${dueDate}T00:00:00Z`) : null;
   const dueLabel =
-    due && !Number.isNaN(due.getTime())
-      ? format.dateTime(due, { day: 'numeric', month: 'long', year: 'numeric' })
-      : t('previewNoDueDate');
+    due && !Number.isNaN(due.getTime()) ? format.dateTime(due, DUE_FORMAT) : t('previewNoDueDate');
   const form = t(SUBMISSION_KEYS[submissionType]).toLocaleLowerCase();
 
   return (

@@ -68,7 +68,6 @@
     "order: users -> billing | components/users/student-detail/StudentDetail.Body.tsx -> components/users/student-detail/billing/StudentDetail.Billing.tsx",
     "order: users -> dashboard | app/actions/parent-link.ts -> app/dashboard/actions.ts",
     "order: users -> dashboard | app/api/users/route.ts -> app/dashboard/actions.ts",
-    "order: users -> dashboard | components/users/CreateStudentForm.InviteFailed.tsx -> app/dashboard/actions.ts",
     "order: users -> dashboard | components/users/InlineInviteButton.tsx -> app/dashboard/actions.ts",
     "order: users -> dashboard | components/users/InviteShadowButton.tsx -> app/dashboard/actions.ts",
     "order: users -> dashboard | components/users/InviteTeacherButton.tsx -> app/dashboard/actions.ts",

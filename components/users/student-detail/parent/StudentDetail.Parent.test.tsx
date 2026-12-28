@@ -36,6 +36,7 @@ describe('StudentParentCard', () => {
     ['This email belongs to a student or a teacher', 'parentErrorTaken'],
     ["This is the student's own email", 'parentErrorOwnEmail'],
     ['Invalid name or email', 'parentErrorInvalid'],
+    ['This account is deactivated. Activate it first.', 'inviteErrorDeactivated'],
   ])('puts "%s" under the field', async (error, key) => {
     mockInvite.mockResolvedValue({ error });
     openAndSubmit();

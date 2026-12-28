@@ -13,10 +13,10 @@ const log = createLogger('student-account-queries');
 const LEDGER_LIMIT = 50;
 
 const PURCHASE_COLUMNS =
-  'id, description, lesson_count, amount_cents, status, payment_method, payment_url, invoice_status, invoice_number, invoice_error, due_on, paid_at, created_at';
+  'id, kind, description, lesson_count, amount_cents, status, payment_method, payment_url, invoice_status, invoice_number, invoice_error, due_on, paid_at, refunded_cents, valid_days, expires_on, created_at';
 
 const LEDGER_COLUMNS =
-  'id, delta, reason, created_at, note, lesson:lessons(scheduled_at), purchase:package_purchases(description)';
+  'id, delta, reason, created_at, note, lesson:lessons(scheduled_at, status), purchase:package_purchases(description)';
 
 export type StudentAccount = {
   /** A query failed: balance and history are not to be trusted. */
@@ -27,29 +27,39 @@ export type StudentAccount = {
   ledger: LedgerEntry[];
   purchases: StudentPurchase[];
   lessonRate: number | null;
-  /** False while nothing was ever sold to or charged against this student. */
+  /** False while this teacher never sold to or charged this student. */
   hasActivity: boolean;
 };
 
 /**
- * One student's balance, ledger and packages, read as whoever is signed in —
- * the teacher, the student, or a parent. RLS decides what is visible, so the
- * same query serves all three.
+ * One student's balance, ledger and packages with one teacher, read as whoever
+ * is signed in — the teacher, the student, or a parent. The balance belongs to
+ * the pair: a package bought from one teacher never pays for another's lessons
+ * (owner's decision, OpenProject #1489).
  */
-export async function getStudentAccount(studentId: string): Promise<StudentAccount> {
+export async function getStudentAccount(
+  studentId: string,
+  teacherId: string
+): Promise<StudentAccount> {
   const supabase = await createClient();
   const [deltas, ledger, purchases, student] = await Promise.all([
-    supabase.from('lesson_credit_entries').select('delta').eq('student_id', studentId),
+    supabase
+      .from('lesson_credit_entries')
+      .select('delta')
+      .eq('student_id', studentId)
+      .eq('teacher_id', teacherId),
     supabase
       .from('lesson_credit_entries')
       .select(LEDGER_COLUMNS)
       .eq('student_id', studentId)
+      .eq('teacher_id', teacherId)
       .order('created_at', { ascending: false })
       .limit(LEDGER_LIMIT),
     supabase
       .from('package_purchases')
       .select(PURCHASE_COLUMNS)
       .eq('student_id', studentId)
+      .eq('teacher_id', teacherId)
       .order('created_at', { ascending: false }),
     supabase.from('profiles').select('lesson_rate').eq('id', studentId).maybeSingle(),
   ]);

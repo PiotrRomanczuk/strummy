@@ -35,6 +35,7 @@ export const SongFormFieldsNotes = ({ notes, notesError, pending, songData, onNo
       label={t('formLabelTeachingNotes')}
       error={notesError}
       hint={`${notes.length} / 4000`}
+      fieldId="notes"
       labelAction={
         SHOW_AI_FEATURES ? (
           <SongNotesAI
@@ -47,6 +48,7 @@ export const SongFormFieldsNotes = ({ notes, notesError, pending, songData, onNo
       }
     >
       <Textarea
+        id="notes"
         name="notes"
         maxLength={4000}
         placeholder={
@@ -55,6 +57,8 @@ export const SongFormFieldsNotes = ({ notes, notesError, pending, songData, onNo
         className="min-h-[100px] resize-y"
         value={notes}
         onChange={(e) => onNotes(e.target.value)}
+        aria-invalid={Boolean(notesError) || undefined}
+        aria-describedby={notesError ? 'error-notes' : undefined}
       />
     </Field>
   );

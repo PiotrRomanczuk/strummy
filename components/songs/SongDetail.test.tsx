@@ -60,6 +60,7 @@ const SONG = {
 
 const STATS: SongUsageStats = {
   assignedTo: 5,
+  learning: 12,
   usedInLessons: 12,
   inLibrarySince: '2026-01-15T00:00:00Z',
   avgMastery: 62,
@@ -163,6 +164,29 @@ describe('SongDetail shell', () => {
     expect(screen.getByText('F')).toBeInTheDocument();
   });
 
+  it.each([
+    // A small letter is a minor chord, H is B: what the chord map and the diagrams make of it too.
+    ['{G,e,b,C}', ['G G-open', 'Em Em-open', 'Bm Bm-barre', 'C C-open']],
+    ['a7 H7 G/H', ['Am7 Am7-open', 'B7 B7-open', 'G/B G-over-B-open']],
+    ['fis, F#m', ['F#m Fsharpm-barre']],
+    ['Zwrotka: a E Refren: C', ['Am Am-open', 'E E-open', 'C C-open']],
+  ])('names and draws the chords of %p', async (chords, expected) => {
+    const { container } = await renderServerTree(
+      <SongDetail
+        song={{ ...SONG, chords }}
+        stats={STATS}
+        learners={LEARNERS}
+        related={RELATED}
+        sections={[]}
+        canSeeProduction={false}
+      />
+    );
+    const drawn = [...container.querySelectorAll('svg[data-voicing]')].map(
+      (svg) => `${svg.previousElementSibling?.textContent} ${svg.getAttribute('data-voicing')}`
+    );
+    expect(drawn).toEqual(expected);
+  });
+
   it('teacher/admin view: renders Usage + Learners cards and the Production tab', async () => {
     await renderServerTree(
       <SongDetail
@@ -224,6 +248,12 @@ describe('SongDetail shell', () => {
     await renderServerTree(<SongDetail {...props} canSeeProduction />);
     expect(getTranscription).toHaveBeenCalledWith('song-abc');
     expect(getMap).toHaveBeenCalledWith('song-abc');
+  });
+
+  it('counts everyone who is learning the song, not only the few it lists', async () => {
+    const props = { song: SONG, stats: STATS, learners: LEARNERS, related: RELATED, sections: [] };
+    await renderServerTree(<SongDetail {...props} canSeeProduction />);
+    expect(screen.getByText('Learning · 12')).toBeInTheDocument();
   });
 
   it('renders related songs linking to their own detail page', async () => {

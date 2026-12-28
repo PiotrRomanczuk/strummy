@@ -121,6 +121,30 @@ describe('useUserEditForm', () => {
   });
 });
 
+describe('useUserEditForm: the rate per lesson', () => {
+  it('saves a rate typed with a decimal comma', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser()), { wrapper });
+    act(() => result.current.setField('lessonRate', '120,50'));
+    await act(() => result.current.save());
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).lessonRate).toBe(120.5);
+    expect(result.current.saved).toBe(true);
+  });
+
+  // It used to answer "✓ Saved" and keep the old rate.
+  it('does not save a rate it cannot read, and says so at the field', async () => {
+    fetchMock.mockResolvedValue({ ok: true });
+    const { result } = renderHook(() => useUserEditForm(makeUser()), { wrapper });
+    act(() => result.current.setField('lessonRate', '120 za godzinę'));
+    await act(() => result.current.save());
+
+    expect(result.current.errors.lessonRate).toBe('Podaj kwotę, np. 120 albo 120,50.');
+    expect(result.current.saved).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('useUserEditForm: clearing a field', () => {
   it('sends null for a text field that had a value and was emptied', async () => {
     fetchMock.mockResolvedValue({ ok: true });

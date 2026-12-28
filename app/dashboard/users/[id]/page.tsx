@@ -71,7 +71,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
     getStudentRepertoire(id),
     getStudentRecentLessons(id),
     getStudentPreferences(id),
-    getStudentPracticeHistory(id, 14),
+    getStudentPracticeHistory(id),
     getStudentPracticeSessions(id, 30),
     getStudentNextLesson(id),
     getStudentSkills(id),

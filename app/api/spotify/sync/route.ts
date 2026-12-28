@@ -5,13 +5,20 @@ import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { searchSongsWithAI } from '@/lib/services/enhanced-spotify-search';
 import type { Database } from '@/types/database.types';
 import { logger } from '@/lib/logger';
+import { guardDemoAI } from '@/lib/auth/test-account-guard';
 import { matchColumnsFromTrack } from '@/app/api/spotify/spotify-match.helpers';
 
 type DatabaseSong = Database['public']['Tables']['songs']['Row'];
 
-/** Match songs without Spotify data against Spotify. Admin only. */
+/** Match songs without Spotify data against Spotify. Admin only, never a demo account. */
 export async function POST(request: Request) {
-  return withApiAuth(request, { requiredRole: 'admin' }, () => runSync(request));
+  // blockDemo is off because guardDemoAI refuses every demo account, also with DEMO_WRITES_ENABLED.
+  return withApiAuth(request, { requiredRole: 'admin', blockDemo: false }, async ({ flags }) => {
+    // The match asks a model about every song.
+    const demo = guardDemoAI(flags.isDevelopment);
+    if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
+    return runSync(request);
+  });
 }
 
 async function runSync(request: Request) {

@@ -3,7 +3,7 @@
  *
  * Tests for data access layer with focus on:
  * - Role-based access control
- * - Filter application (search cleaning itself: lib/supabase/filter-pattern.test.ts)
+ * - Filter application (the search filter itself: lib/supabase/filter-pattern.test.ts)
  * - CRUD operations
  */
 
@@ -161,15 +161,16 @@ describe('applyUserFilters', () => {
     };
   });
 
-  it('should apply sanitized search filter', () => {
+  it('should search the e-mail and the name for the text as it was typed', () => {
     const filters: UserFilters = {
       search: 'john%doe',
     };
 
     applyUserFilters(mockQuery, filters);
 
-    // Should sanitize % to prevent injection
-    expect(mockQuery.or).toHaveBeenCalledWith(expect.stringContaining('johndoe'));
+    expect(mockQuery.or).toHaveBeenCalledWith(
+      'email.imatch."***=john%doe",full_name.imatch."***=john%doe"'
+    );
   });
 
   it('should skip empty search queries', () => {

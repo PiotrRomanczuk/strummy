@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { withdrawFirstLessonOffer } from '@/lib/services/billing/first-lesson-offer';
 import type { CalcomReschedulePayload } from '@/schemas/CalcomWebhookSchema';
 import {
   calcomDurationMinutes,
@@ -41,7 +42,10 @@ async function cancelLessonByBookingUid(admin: AdminClient, uid: string): Promis
 }
 
 export async function cancelCalcomBooking(uid: string): Promise<CalcomChangeResult> {
-  const lessonId = await cancelLessonByBookingUid(createAdminClient(), uid);
+  const admin = createAdminClient();
+  const lessonId = await cancelLessonByBookingUid(admin, uid);
+  // Also for a repeated event: the first one may have failed after the lesson was cancelled.
+  await withdrawFirstLessonOffer(admin, uid);
   return { success: true, action: lessonId ? 'cancelled' : 'unchanged', lessonId };
 }
 

@@ -36,7 +36,7 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
           Previous time
         </p>
         <p style="margin: 0; color: #85806f; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 15px; text-decoration: line-through;">
-          ${oldDate} at ${oldTime}
+          ${escapeHtml(oldDate)} at ${escapeHtml(oldTime)}
         </p>
       </div>
 
@@ -51,13 +51,13 @@ export function generateLessonRescheduledHtml(data: LessonRescheduledData): stri
           New time
         </p>
         <p style="margin: 0; color: #201f1d; font-family: Georgia, 'Times New Roman', Times, serif; font-size: 18px; font-weight: 700;">
-          ${newDate} at ${newTime}
+          ${escapeHtml(newDate)} at ${escapeHtml(newTime)}
         </p>
       </div>
     `)}
 
     ${createParagraph(
-      `Your teacher ${teacherName} is looking forward to seeing you at the new time. If you have any questions or concerns about this change, please contact them directly.`
+      `Your teacher ${escapeHtml(teacherName)} is looking forward to seeing you at the new time. If you have any questions or concerns about this change, please contact them directly.`
     )}
   `;
 

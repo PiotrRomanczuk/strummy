@@ -23,7 +23,8 @@ export function PracticeHistoryRow({ session, allowUndo }: Props) {
   const t = useTranslations('Practice');
   const locale = useLocale();
   const { key, values } = durationParts(session.duration_minutes);
-  const title = session.song?.title ?? t('generalTechnique');
+  // The song was deleted later: the session keeps its id, the student can no longer read its title.
+  const title = session.song?.title ?? t(session.song_id ? 'unavailableSong' : 'generalTechnique');
   const description = [title, t(key, values), whenLabel(session.created_at, locale, t)].join(' · ');
 
   return (

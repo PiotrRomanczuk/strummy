@@ -56,9 +56,11 @@ type Props = {
   current: Record<string, FilterValue>;
   defaults?: Record<string, FilterValue>;
   fields: FilterField[];
+  /** Layout overrides for one breakpoint (the people list on a phone drops the card). Never colour. */
+  className?: string;
 };
 
-export const ListFiltersForm = ({ basePath, current, defaults, fields }: Props) => {
+export const ListFiltersForm = ({ basePath, current, defaults, fields, className }: Props) => {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -77,6 +79,7 @@ export const ListFiltersForm = ({ basePath, current, defaults, fields }: Props) 
 
   return (
     <form
+      className={className}
       onSubmit={(e) => {
         e.preventDefault();
         // Enter should apply immediately rather than wait out the debounce.

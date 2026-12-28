@@ -3,7 +3,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CreateStudentFormFields } from './CreateStudentForm.Fields';
 import { CreateStudentFormHeader } from './student-form/CreateStudentForm.Header';
-import { CreateStudentFormInviteFailed } from './CreateStudentForm.InviteFailed';
 import { CreateStudentFormPreview } from './CreateStudentForm.Preview';
 import { useCreateStudentForm } from './useCreateStudentForm';
 
@@ -15,7 +14,7 @@ const FORM_ID = 'create-student-form';
  * bottom on phones.
  */
 export const CreateStudentForm = () => {
-  const { values, errors, error, isPending, setField, handleSubmit, previewName, inviteFailedFor } =
+  const { values, errors, error, isPending, setField, handleSubmit, previewName } =
     useCreateStudentForm();
 
   return (
@@ -36,7 +35,6 @@ export const CreateStudentForm = () => {
             </Alert>
           )}
           <CreateStudentFormFields values={values} onChange={setField} errors={errors} />
-          {inviteFailedFor && <CreateStudentFormInviteFailed studentId={inviteFailedFor} />}
         </div>
 
         <aside className="hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-5 lg:sticky lg:top-4 lg:block">

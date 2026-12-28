@@ -8,14 +8,14 @@
  * - Performance-optimized batch queries
  *
  * Fixes:
- * - STRUMMY-282: Query injection via cleanSearchTerm() (lib/supabase/filter-pattern)
+ * - STRUMMY-282: Query injection via containsFilter() (lib/supabase/filter-pattern)
  * - STRUMMY-285: Auth scan via is_registered flag (future migration)
  * - STRUMMY-263: N+1 queries via getUsersWithStats()
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getTeacherStudentIds } from '@/lib/access/teacher-student-check';
-import { cleanSearchTerm } from '@/lib/supabase/filter-pattern';
+import { containsFilter } from '@/lib/supabase/filter-pattern';
 
 // ============================================================================
 // TYPES
@@ -124,13 +124,8 @@ export function buildUserQuery(
 export function applyUserFilters(query: any, filters: UserFilters) {
   let result = query;
 
-  // Search filter (sanitized to prevent injection)
-  if (filters.search) {
-    const sanitized = cleanSearchTerm(filters.search);
-    if (sanitized) {
-      result = result.or(`email.ilike.%${sanitized}%,full_name.ilike.%${sanitized}%`);
-    }
-  }
+  const search = containsFilter(['email', 'full_name'], filters.search);
+  if (search) result = result.or(search);
 
   // Role filters
   if (filters.role === 'admin') {

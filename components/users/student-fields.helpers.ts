@@ -1,3 +1,5 @@
+import { IntakeEmailSchema, MAX_LESSON_RATE } from '@/schemas/StudentIntakeSchema';
+
 import type { StudentFieldErrors, StudentFormValues } from './student-fields.shared';
 
 export const trimmedOrUndefined = (v: string): string | undefined => {
@@ -5,11 +7,16 @@ export const trimmedOrUndefined = (v: string): string | undefined => {
   return t === '' ? undefined : t;
 };
 
+/**
+ * "120", "120,50", "1 200 zł" → zł. Undefined when the field is empty or the
+ * text is not an amount: `validateStudentIntake` stops the form then, because a
+ * dropped rate would sell the next package at the list price.
+ */
 export const rateOrUndefined = (v: string): number | undefined => {
-  const t = v.trim();
-  if (t === '') return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
+  const amount = v.replace(/\s|zł/gi, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(amount)) return undefined;
+  const rate = Number(amount);
+  return rate <= MAX_LESSON_RATE ? rate : undefined;
 };
 
 /** Shows a time input value as 24 h "HH:MM" (no AM/PM), e.g. "16:00:00" → "16:00". */
@@ -26,10 +33,9 @@ export const lessonDayName = (day: number, locale: string): string =>
     timeZone: 'UTC',
   });
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** True for an empty value or something shaped like an e-mail address. */
-export const isEmptyOrEmail = (v: string): boolean => !v.trim() || EMAIL_PATTERN.test(v.trim());
+/** True for an empty value or an address the API accepts. */
+export const isEmptyOrEmail = (v: string): boolean =>
+  !v.trim() || IntakeEmailSchema.safeParse(v).success;
 
 /**
  * A text value for the API: the trimmed text, `null` when the field had a value
@@ -81,5 +87,8 @@ export function validateStudentIntake(
   if (!v.skillLevel) errors.skillLevel = t('createFormErrorLevelRequired');
   if (!isEmptyOrEmail(v.studentEmail)) errors.studentEmail = t('createFormErrorEmailInvalid');
   if (!isEmptyOrEmail(v.parentEmail)) errors.parentEmail = t('createFormErrorEmailInvalid');
+  if (v.lessonRate.trim() && rateOrUndefined(v.lessonRate) === undefined) {
+    errors.lessonRate = t('fieldsBillingRateInvalid');
+  }
   return errors;
 }

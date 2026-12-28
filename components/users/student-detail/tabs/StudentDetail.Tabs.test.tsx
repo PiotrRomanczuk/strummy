@@ -51,7 +51,13 @@ const renderBody = (billing: boolean) =>
           ? {
               balance: 0,
               packages: [],
-              buyer: { isInvoicingEnabled: false, hasBuyer: false, firstName: '', lastName: '' },
+              buyer: {
+                isInvoicingEnabled: false,
+                isParent: false,
+                hasBuyer: false,
+                firstName: '',
+                lastName: '',
+              },
               purchases: [],
               ledger: [],
               hasLoadError: false,
@@ -114,5 +120,14 @@ describe('student card tabs in the address', () => {
     renderBody(false);
     act(() => setTestSearch(''));
     expect(selected()).toHaveTextContent('Overview');
+  });
+
+  it('fills only the open tab as a pill on a phone (design v2 1f)', () => {
+    setTestSearch('tab=lessons');
+    renderBody(false);
+    expect(selected()).toHaveClass('max-md:!bg-[var(--ink)]', 'max-md:!rounded-full');
+    const other = screen.getByRole('tab', { name: 'Overview' });
+    expect(other).toHaveClass('max-md:!rounded-full', 'max-md:!bg-[var(--card)]');
+    expect(other).not.toHaveClass('max-md:!bg-[var(--ink)]');
   });
 });

@@ -50,7 +50,8 @@ export default async function RepertoirePage({ searchParams }: { searchParams: S
     getStudentRepertoireAction(profileId),
     canEdit ? getStudentFeatures(profileId) : Promise.resolve([]),
   ]);
-  const entries = 'data' in result ? result.data : [];
+  // An empty repertoire and one that could not be read are different news: the second goes to error.tsx.
+  if ('error' in result) throw new Error(`repertoire page: ${result.error}`);
   // The chord map has no nav entry (the nav knows roles, not per-student
   // features), so a student it was turned on for reaches it from here.
   const chordMapHref = features.includes('chord-map') ? '/dashboard/chord-map' : undefined;
@@ -62,7 +63,7 @@ export default async function RepertoirePage({ searchParams }: { searchParams: S
   return (
     <div className={themeFontClass}>
       <Repertoire
-        entries={entries}
+        entries={result.data}
         canEdit={canEdit}
         filters={filters}
         chordMapHref={chordMapHref}

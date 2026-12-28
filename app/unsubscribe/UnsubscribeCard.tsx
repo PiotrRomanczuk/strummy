@@ -1,7 +1,13 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 
 import { AuthNotice } from '@/components/auth/AuthNotice';
-import { UnsubscribeActions, UnsubscribeBrand } from './UnsubscribeCard.Actions';
+import {
+  UnsubscribeActions,
+  UnsubscribeBrand,
+  UnsubscribeConfirm,
+} from './UnsubscribeCard.Actions';
 import type { UnsubscribeView } from './unsubscribe.helpers';
 
 interface UnsubscribeCardProps {
@@ -11,8 +17,11 @@ interface UnsubscribeCardProps {
 
 type Translate = ReturnType<typeof useTranslations<'Unsubscribe'>>;
 
-/** Glyph, title and lead sentence for the three branches of the page. */
+/** Glyph, title and lead sentence for the branches of the page. */
 function getCopy(t: Translate, view: UnsubscribeView) {
+  if (view.kind === 'confirm') {
+    return { glyph: '@', title: t('confirmTitle'), lead: t('confirmLead') };
+  }
   if (view.kind === 'error') {
     return {
       glyph: '!',
@@ -30,10 +39,13 @@ function getCopy(t: Translate, view: UnsubscribeView) {
   return { glyph: '@', title: t('emptyTitle'), lead: t('emptyLead') };
 }
 
+const TONE = { confirm: 'neutral', success: 'success', error: 'error', empty: 'neutral' } as const;
+
 /** Design v2 `/unsubscribe` (1a–1f): brand, one state glyph, serif title, one sentence, actions. */
 export function UnsubscribeCard({ view, isSignedIn }: UnsubscribeCardProps) {
   const t = useTranslations('Unsubscribe');
   const copy = getCopy(t, view);
+  const type = view.kind === 'confirm' || view.kind === 'success' ? view.type : null;
 
   return (
     <div className="w-full max-w-[440px]">
@@ -41,24 +53,26 @@ export function UnsubscribeCard({ view, isSignedIn }: UnsubscribeCardProps) {
 
       <section className="rounded-[14px] border border-[var(--rule)] bg-[var(--card)] px-6 pb-7 pt-9 shadow-[var(--shadow-md)] sm:px-[34px]">
         <AuthNotice
-          tone={view.kind === 'error' ? 'error' : view.kind === 'success' ? 'success' : 'neutral'}
-          glyph={view.kind === 'empty' ? copy.glyph : undefined}
+          tone={TONE[view.kind]}
+          glyph={TONE[view.kind] === 'neutral' ? copy.glyph : undefined}
           title={copy.title}
           message={copy.lead}
         />
 
-        {view.kind === 'success' && view.type && (
+        {type && (
           <div className="mt-4 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3">
-            <p className="text-sm font-semibold">{t(`types.${view.type}.label`)}</p>
-            <p className="mt-1 text-[13px] text-[var(--ink-4)]">
-              {t(`types.${view.type}.description`)}
-            </p>
+            <p className="text-sm font-semibold">{t(`types.${type}.label`)}</p>
+            <p className="mt-1 text-[13px] text-[var(--ink-4)]">{t(`types.${type}.description`)}</p>
           </div>
         )}
 
-        <UnsubscribeActions isSignedIn={isSignedIn} />
+        {view.kind === 'confirm' ? (
+          <UnsubscribeConfirm token={view.token} isSignedIn={isSignedIn} />
+        ) : (
+          <UnsubscribeActions isSignedIn={isSignedIn} />
+        )}
 
-        {view.kind === 'success' && view.type && (
+        {view.kind === 'success' && type && (
           <p className="mt-3.5 text-center text-[13px] text-[var(--ink-4)]">
             {t('resubscribeNote')}
           </p>

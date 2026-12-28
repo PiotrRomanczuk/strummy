@@ -25,11 +25,17 @@ const pkg = (over: Partial<LessonPackage>): LessonPackage => ({
   name: 'Karnet 4 lekcje',
   lessonCount: 4,
   priceCents: 48000,
+  validDays: null,
   isActive: true,
   ...over,
 });
 
-const SETTINGS = { billingStartOn: '2026-12-01', paymentTermDays: 7 };
+const SETTINGS = {
+  billingStartOn: '2026-12-01',
+  paymentTermDays: 7,
+  firstLessonPriceCents: 9950,
+  transferInstructions: 'Konto: 11 2222',
+};
 
 const renderPage = (packages: LessonPackage[]) =>
   render(
@@ -115,6 +121,18 @@ describe('BillingSettings packages', () => {
     expect(mockSavePackage).not.toHaveBeenCalled();
   });
 
+  it('shows and saves how many days a package is valid', async () => {
+    renderPage([pkg({ validDays: 60 })]);
+    expect(screen.getByText(/ważny 60 dni od wpłaty/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Edytuj' }));
+    const field = screen.getByLabelText('Ważność (dni)');
+    expect(field).toHaveValue(60);
+    await userEvent.clear(field);
+    await userEvent.type(field, '90{Enter}');
+    await waitFor(() => expect(mockSavePackage).toHaveBeenCalled());
+    expect(mockSavePackage.mock.calls[0][0]).toMatchObject({ id: 'p1', validDays: '90' });
+  });
+
   it('opens the edit form in the row and closes it on cancel', async () => {
     renderPage([pkg({})]);
     await userEvent.click(screen.getByRole('button', { name: 'Edytuj' }));
@@ -133,7 +151,20 @@ describe('BillingSettings terms', () => {
     expect(mockSaveSettings).toHaveBeenCalledWith({
       billingStartOn: '2026-12-01',
       paymentTermDays: '7',
+      firstLessonPrice: '99,50',
+      transferInstructions: 'Konto: 11 2222',
     });
+  });
+
+  it('does not save a first-lesson price that is not an amount', async () => {
+    renderPage([pkg({})]);
+    const price = screen.getByLabelText('Cena pierwszej lekcji (zł)');
+    await userEvent.clear(price);
+    await userEvent.type(price, '99o');
+    await userEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Podaj cenę w złotych');
+    expect(price).toHaveAttribute('aria-invalid', 'true');
+    expect(mockSaveSettings).not.toHaveBeenCalled();
   });
 
   it('shows an error when saving fails', async () => {

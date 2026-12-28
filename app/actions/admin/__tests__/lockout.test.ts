@@ -1,8 +1,13 @@
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { updateProfileOnOwnSession } from '@/lib/auth/profile-own-session';
 import { getLockedAccounts, unlockAccount } from '../lockout';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
+// By default the admin's own session finds nobody (a demo account), so the admin client is next.
+jest.mock('@/lib/auth/profile-own-session', () => ({
+  updateProfileOnOwnSession: jest.fn().mockResolvedValue(false),
+}));
 
 const adminOrder = jest.fn();
 const adminUpdateEq = jest.fn();
@@ -80,6 +85,24 @@ describe('getLockedAccounts', () => {
 });
 
 describe('unlockAccount', () => {
+  it("saves on the admin's own session, without the admin client", async () => {
+    jest.mocked(updateProfileOnOwnSession).mockResolvedValueOnce(true);
+    await expect(unlockAccount(LOCKED_ID)).resolves.toEqual({ success: true });
+    expect(updateProfileOnOwnSession).toHaveBeenCalledWith(LOCKED_ID, {
+      failed_login_attempts: 0,
+      locked_until: null,
+    });
+    expect(adminUpdate).not.toHaveBeenCalled();
+  });
+
+  it('answers with a fixed sentence when neither client can save', async () => {
+    adminUpdateEq.mockResolvedValueOnce({ error: { message: 'relation exploded' } });
+    await expect(unlockAccount(LOCKED_ID)).resolves.toEqual({
+      success: false,
+      error: 'Failed to unlock account',
+    });
+  });
+
   it('clears both lockout counters for an admin', async () => {
     const res = await unlockAccount(LOCKED_ID);
     expect(res.success).toBe(true);

@@ -131,3 +131,33 @@ export async function finishCronRun(
     });
   }
 }
+
+/**
+ * When the last successful run of `job` before `before` started, null when the
+ * history has none. A history that cannot be read is logged and answers null too:
+ * the job then works as if it had missed no run.
+ */
+export async function lastSuccessfulRun(
+  job: string,
+  before: Date,
+  client: AdminClient = createAdminClient()
+): Promise<Date | null> {
+  const { data, error } = await client
+    .from('cron_runs')
+    .select('started_at')
+    .eq('job', job)
+    .eq('status', 'success')
+    .lt('started_at', before.toISOString())
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    log.error('last successful run could not be read', undefined, {
+      job,
+      code: error.code,
+      message: error.message,
+    });
+    return null;
+  }
+  return data ? new Date(data.started_at) : null;
+}

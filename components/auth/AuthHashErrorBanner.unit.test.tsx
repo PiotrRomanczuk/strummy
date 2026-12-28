@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AuthHashErrorBanner } from './AuthHashErrorBanner';
@@ -26,12 +26,19 @@ describe('AuthHashErrorBanner', () => {
     expect(window.location.hash).toBe('');
   });
 
-  it('stays silent on /accept-invitation, which has its own dead-link screen', async () => {
-    open('/accept-invitation');
-    renderWithIntl(<AuthHashErrorBanner />);
+  // On the last two the reader followed a password-reset link: "ask your teacher
+  // for a new invitation" is the wrong advice.
+  it.each(['/accept-invitation', '/reset-password', '/auth/auth-code-error'])(
+    'stays silent on %s, which says itself that the link did not work',
+    async (path) => {
+      open(path);
+      renderWithIntl(<AuthHashErrorBanner />);
+      // The sentence is set in a microtask after the effect.
+      await act(async () => undefined);
 
-    await waitFor(() => expect(screen.queryByText(/expired/i)).not.toBeInTheDocument());
-    // The page reads the fragment itself, so the banner must not strip it first.
-    expect(window.location.hash).toContain('otp_expired');
-  });
+      expect(screen.queryByText(/expired/i)).not.toBeInTheDocument();
+      // The page reads the fragment itself, so the banner must not strip it first.
+      expect(window.location.hash).toContain('otp_expired');
+    }
+  );
 });

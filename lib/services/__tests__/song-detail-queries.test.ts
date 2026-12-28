@@ -51,19 +51,22 @@ jest.mock('@/lib/supabase/server', () => ({
         if (table === 'student_repertoire') {
           return {
             select: () => ({
-              // getViewerRepertoireSongIds: .select('song_id') awaited directly
-              then: (resolve: (result: QueryResult) => void) =>
-                resolve(mockViewerRepertoireIds() as QueryResult),
               // getSongsLearnerSummaries: .select().in(ids).neq('current_status', …)
               in: () => ({
                 neq: () => Promise.resolve(mockLearnerSummaries() as QueryResult),
               }),
-              eq: () => ({
-                // usage stats awaits directly after .eq('song_id', …)
+              eq: (column: string, value: string) => ({
+                // usage stats awaits directly after .eq('song_id', …), the viewer's ids after .eq('student_id', …)
                 then: (resolve: (result: QueryResult) => void) =>
-                  resolve(mockRepertoire() as QueryResult),
-                // viewer's own entry: .eq('song_id', …).maybeSingle()
-                maybeSingle: () => Promise.resolve(mockViewerEntry() as QueryResult),
+                  resolve(
+                    (column === 'student_id'
+                      ? mockViewerRepertoireIds(value)
+                      : mockRepertoire()) as QueryResult
+                  ),
+                // viewer's own entry: .eq('song_id', …).eq('student_id', …).maybeSingle()
+                eq: (_column: 'student_id', studentId: string) => ({
+                  maybeSingle: () => Promise.resolve(mockViewerEntry(studentId) as QueryResult),
+                }),
                 // learners continue: .neq().order().limit()
                 neq: () => ({
                   order: () => ({
@@ -145,6 +148,7 @@ describe('getSongUsageStats', () => {
     // (100 + 25 + 0 + 50) / 4 = 43.75 → 44
     expect(stats).toEqual({
       assignedTo: 4,
+      learning: 3,
       usedInLessons: 7,
       inLibrarySince: '2026-01-15T10:00:00.000Z',
       avgMastery: 44,
@@ -170,6 +174,7 @@ describe('getSongUsageStats', () => {
 
     expect(stats).toEqual({
       assignedTo: 0,
+      learning: 0,
       usedInLessons: 0,
       inLibrarySince: null,
       avgMastery: 0,
@@ -186,7 +191,7 @@ describe('getSongUsageStats', () => {
 
   it('returns avgMastery 0 for an empty repertoire without warning', async () => {
     mockRepertoire.mockReturnValue({ data: [], error: null });
-  mockLearnerSummaries.mockReturnValue({ data: [], error: null });
+    mockLearnerSummaries.mockReturnValue({ data: [], error: null });
     mockLessonCount.mockReturnValue({ count: 3, error: null });
 
     const stats = await getSongUsageStats(SONG_ID);
@@ -353,7 +358,7 @@ describe('getViewerSongEntry', () => {
 
   it('returns null when the viewer has no entry for the song', async () => {
     mockViewerEntry.mockReturnValue({ data: null, error: null });
-    expect(await getViewerSongEntry(SONG_ID)).toBeNull();
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toBeNull();
   });
 
   /**
@@ -366,27 +371,28 @@ describe('getViewerSongEntry', () => {
   it('returns a to_learn entry, which the learners query deliberately excludes', async () => {
     mockViewerEntry.mockReturnValue({ data: row, error: null });
 
-    expect(await getViewerSongEntry(SONG_ID)).toEqual({
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toEqual({
       status: 'to_learn',
       totalPracticeMinutes: 0,
       addedByStudent: true,
       isRemovable: true,
     });
+    expect(mockViewerEntry).toHaveBeenCalledWith('viewer');
   });
 
   it('marks a teacher-assigned entry as not removable', async () => {
     mockViewerEntry.mockReturnValue({ data: { ...row, added_by_student: false }, error: null });
-    expect(await getViewerSongEntry(SONG_ID)).toMatchObject({ isRemovable: false });
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toMatchObject({ isRemovable: false });
   });
 
   it('marks a started entry as not removable', async () => {
     mockViewerEntry.mockReturnValue({ data: { ...row, current_status: 'started' }, error: null });
-    expect(await getViewerSongEntry(SONG_ID)).toMatchObject({ isRemovable: false });
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toMatchObject({ isRemovable: false });
   });
 
   it('marks a practised entry as not removable', async () => {
     mockViewerEntry.mockReturnValue({ data: { ...row, practice_session_count: 2 }, error: null });
-    expect(await getViewerSongEntry(SONG_ID)).toMatchObject({ isRemovable: false });
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toMatchObject({ isRemovable: false });
   });
 
   it('coerces null counters rather than propagating them', async () => {
@@ -394,7 +400,7 @@ describe('getViewerSongEntry', () => {
       data: { ...row, total_practice_minutes: null, practice_session_count: null },
       error: null,
     });
-    expect(await getViewerSongEntry(SONG_ID)).toMatchObject({
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toMatchObject({
       totalPracticeMinutes: 0,
       isRemovable: true,
     });
@@ -402,7 +408,7 @@ describe('getViewerSongEntry', () => {
 
   it('returns null and warns on a query error', async () => {
     mockViewerEntry.mockReturnValue({ data: null, error: { message: 'boom', code: 'ERR' } });
-    expect(await getViewerSongEntry(SONG_ID)).toBeNull();
+    expect(await getViewerSongEntry(SONG_ID, 'viewer')).toBeNull();
     expect(mockWarn).toHaveBeenCalled();
   });
 });
@@ -414,15 +420,16 @@ describe('getViewerRepertoireSongIds', () => {
       error: null,
     });
 
-    const ids = await getViewerRepertoireSongIds();
+    const ids = await getViewerRepertoireSongIds('viewer');
 
     expect(mockFrom).toHaveBeenCalledWith('student_repertoire');
     expect(ids).toEqual(new Set(['song-1', 'song-2']));
+    expect(mockViewerRepertoireIds).toHaveBeenCalledWith('viewer');
   });
 
   it('returns an empty set when the payload is null', async () => {
     mockViewerRepertoireIds.mockReturnValue({ data: null, error: null });
-    expect(await getViewerRepertoireSongIds()).toEqual(new Set());
+    expect(await getViewerRepertoireSongIds('viewer')).toEqual(new Set());
   });
 
   it('returns an empty set and warns on a query error', async () => {
@@ -431,7 +438,7 @@ describe('getViewerRepertoireSongIds', () => {
       error: { message: 'boom', code: 'ERR' },
     });
 
-    expect(await getViewerRepertoireSongIds()).toEqual(new Set());
+    expect(await getViewerRepertoireSongIds('viewer')).toEqual(new Set());
     expect(mockWarn).toHaveBeenCalledWith('[song-detail-queries] viewer repertoire ids error', {
       error: 'boom',
       code: 'ERR',

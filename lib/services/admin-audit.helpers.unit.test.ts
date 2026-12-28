@@ -81,6 +81,20 @@ describe('isNoise', () => {
     expect(isNoise('updated', { new: {} })).toBe(true);
     expect(isNoise('updated', null)).toBe(true);
   });
+  it('keeps a field that was emptied, which only the old side names', () => {
+    const changes = { old: { parent_id: 'p1', updated_at: 'x' }, new: { updated_at: 'y' } };
+    expect(isNoise('updated', changes)).toBe(false);
+  });
+  it('drops the sign-in counters unless a person moved them', () => {
+    const changes = {
+      old: { failed_login_attempts: 5, locked_until: 'x', updated_at: 'x' },
+      new: { failed_login_attempts: 0, updated_at: 'y' },
+    };
+    expect(isNoise('updated', changes, false)).toBe(true);
+    expect(isNoise('updated', changes, true)).toBe(false);
+    const withPhone = { ...changes, new: { ...changes.new, phone: '1' } };
+    expect(isNoise('updated', withPhone, false)).toBe(false);
+  });
   it('keeps real updates and every other action', () => {
     expect(isNoise('updated', { new: { title: 'x', updated_at: 'x' } })).toBe(false);
     expect(isNoise('created', null)).toBe(false);

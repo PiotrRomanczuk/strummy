@@ -318,6 +318,59 @@ describe('AssignmentsList', () => {
       expect(within(openCard).getAllByText('Due Aug 1').length).toBeGreaterThan(0);
     });
 
+    describe('with more homework than one page holds', () => {
+      const renderPage = (page: number) =>
+        renderServerTree(
+          <AssignmentsList
+            {...baseProps}
+            rows={studentRows()}
+            counts={buildCounts({ all: 120, not_started: 2, in_progress: 1, overdue: 1 })}
+            asStudent
+            page={page}
+            total={120}
+            totalPages={3}
+          />
+        );
+
+      it('links to the next and the previous page', async () => {
+        await renderPage(2);
+        expect(screen.getByText('51–100 of 120')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Next →' })).toHaveAttribute(
+          'href',
+          '/dashboard/assignments?page=3'
+        );
+        expect(screen.getByRole('link', { name: '← Previous' })).toHaveAttribute(
+          'href',
+          '/dashboard/assignments'
+        );
+      });
+
+      it('opens a homework without leaving the page of the list it is on', async () => {
+        await renderPage(2);
+        expect(screen.getAllByRole('link', { name: 'Wonderwall' })[0]).toHaveAttribute(
+          'href',
+          '/dashboard/assignments?selected=open&page=2'
+        );
+      });
+
+      it('counts active homework across all pages, not only this one', async () => {
+        await renderPage(1);
+        expect(screen.getByText('4 active')).toBeInTheDocument();
+      });
+    });
+
+    it('has no page links when everything fits on one page', async () => {
+      await renderServerTree(
+        <AssignmentsList
+          {...baseProps}
+          rows={studentRows()}
+          counts={buildCounts({ all: 2 })}
+          asStudent
+        />
+      );
+      expect(screen.queryByRole('link', { name: 'Next →' })).not.toBeInTheDocument();
+    });
+
     it('shows the empty inbox copy and a pick-one prompt when there are no rows', async () => {
       await renderServerTree(
         <AssignmentsList {...baseProps} rows={[]} counts={emptyCounts()} asStudent />

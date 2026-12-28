@@ -55,6 +55,16 @@ export const BILLING_CYCLE_SUFFIX: Record<BillingCycle, string> = {
   monthly: '/mo',
 };
 
+/** zł per lesson; the form checks the same limit the API applies. */
+export const MAX_LESSON_RATE = 100_000;
+
+/**
+ * An address as the API checks it (`inviteEmail` of POST /api/users,
+ * `parentEmail` below). The form uses the same rule, so it never lets through
+ * what the API then refuses without saying which field is wrong.
+ */
+export const IntakeEmailSchema = z.string().trim().toLowerCase().email();
+
 const optionalTrimmed = (max: number) => z.string().trim().max(max).nullable().optional();
 
 /**
@@ -86,7 +96,7 @@ export const StudentIntakeFieldsSchema = z.object({
     .or(z.literal(''))
     .or(z.null()),
   lessonDurationMinutes: z.number().int().positive().max(600).optional(),
-  lessonRate: z.number().nonnegative().max(100000).nullable().optional(),
+  lessonRate: z.number().nonnegative().max(MAX_LESSON_RATE).nullable().optional(),
   billingCycle: z.enum(BILLING_CYCLES).optional(),
 });
 

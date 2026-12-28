@@ -44,6 +44,23 @@ export function entityDetailUrl(
 }
 
 /**
+ * When the lesson is, in full. Never "tomorrow": the notice is also read on the day
+ * itself, and after a missed run it is written on that day.
+ */
+export function lessonMoment(
+  d: Record<string, unknown>,
+  whenUnknown = 'your scheduled time'
+): string {
+  return d.lessonDate && d.lessonTime
+    ? `on ${d.lessonDate} at ${d.lessonTime}`
+    : `at ${d.lessonTime || whenUnknown}`;
+}
+
+/** The payer's billing page; a parent's opens on the child the sale is for. */
+const billingUrl = (d: Record<string, unknown>): string =>
+  d.guardianFor && d.studentId ? `/dashboard/billing?child=${d.studentId}` : '/dashboard/billing';
+
+/**
  * Generate in-app notification content from template data
  */
 export function generateInAppContent(
@@ -53,8 +70,8 @@ export function generateInAppContent(
   const contentMap: Record<NotificationType, (d: Record<string, unknown>) => InAppContent> = {
     // Lesson notifications
     lesson_reminder_24h: (d) => ({
-      title: 'Lesson Tomorrow',
-      body: `You have a lesson at ${d.lessonTime || 'your scheduled time'}`,
+      title: 'Upcoming Lesson',
+      body: `You have a lesson ${lessonMoment(d)}`,
       icon: '📅',
       variant: 'info' as const,
       actionUrl: '/dashboard/lessons',
@@ -191,6 +208,48 @@ export function generateInAppContent(
       actionLabel: 'Read Answer',
     }),
 
+    // Billing. Amounts and dates come ready in the reader's language.
+    payment_requested: (d) => ({
+      title: 'Payment Due',
+      body: `"${d.itemName || 'Lessons'}" for ${d.amount || '0'} is due ${d.dueDate || 'soon'}`,
+      icon: '💳',
+      variant: 'info' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payment',
+    }),
+    payment_reminder: (d) => ({
+      title: 'Payment Overdue',
+      body: `"${d.itemName || 'Lessons'}" for ${d.amount || '0'} was due ${d.dueDate || 'recently'}`,
+      icon: '⏰',
+      variant: 'warning' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payment',
+    }),
+    payment_received: (d) => ({
+      title: 'Payment Received',
+      body: `${d.studentName || 'A student'} paid ${d.amount || '0'} for "${d.itemName || 'Lessons'}"`,
+      icon: '✅',
+      variant: 'success' as const,
+      actionUrl: '/dashboard/billing',
+      actionLabel: 'View Payments',
+    }),
+    credits_low: (d) => ({
+      title: 'Lessons Running Out',
+      body: `Paid lessons left: ${d.lessonsLeft ?? 0}`,
+      icon: '🎫',
+      variant: 'info' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payments',
+    }),
+    package_expiring: (d) => ({
+      title: 'Package Expiring',
+      body: `"${d.itemName || 'Lessons'}" is valid until ${d.lastDay}. Lessons left: ${d.lessonsLeft ?? 0}`,
+      icon: '⏳',
+      variant: 'warning' as const,
+      actionUrl: billingUrl(d),
+      actionLabel: 'View Payments',
+    }),
+
     // Digest notifications
     teacher_daily_summary: (d) => ({
       title: 'Daily Summary',
@@ -271,6 +330,11 @@ export function getPriorityForType(type: NotificationType): number {
     theory_question_asked: 6,
     theory_question_answered: 6,
     webhook_expiration_notice: 7,
+    payment_requested: 7,
+    payment_reminder: 7,
+    payment_received: 6,
+    credits_low: 6,
+    package_expiring: 6,
     assignment_due_reminder: 6,
     song_mastery_achievement: 6,
 

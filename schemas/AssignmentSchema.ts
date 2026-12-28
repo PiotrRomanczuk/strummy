@@ -45,6 +45,13 @@ export const ChecklistInputSchema = z.array(ChecklistItemSchema).max(20).optiona
 
 export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 
+/** One tick: which step of which homework, on or off. */
+export const ChecklistToggleSchema = z.object({
+  assignmentId: z.guid(),
+  itemId: ChecklistItemSchema.shape.id,
+  done: z.boolean(),
+});
+
 /** Trim item text and drop blank rows before persisting an authored checklist. */
 export const sanitizeChecklist = (items: ChecklistItem[]): ChecklistItem[] =>
   items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text.length > 0);
@@ -59,6 +66,19 @@ export const applyChecklistToggle = (
   itemId: string,
   done: boolean
 ): ChecklistItem[] => checklist.map((item) => (item.id === itemId ? { ...item, done } : item));
+
+/**
+ * The edited list with the ticks of the stored one: order, text and membership
+ * come from `edited`, `done` from the stored step with the same id. A step that
+ * is not stored yet keeps its own flag.
+ */
+export const keepStoredTicks = (
+  edited: ChecklistItem[],
+  stored: ChecklistItem[]
+): ChecklistItem[] => {
+  const doneById = new Map(stored.map((item) => [item.id, item.done]));
+  return edited.map((item) => ({ ...item, done: doneById.get(item.id) ?? item.done }));
+};
 
 /** Derived progress from a checklist: done / total (0 when empty). */
 export const checklistProgress = (

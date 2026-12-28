@@ -4,13 +4,17 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { XCircle } from 'lucide-react';
 
-/** The invitation page reads the hash itself and has its own dead-link state. */
-const OWN_ERROR_SCREEN = '/accept-invitation';
+/**
+ * Pages that say themselves why a link did not work. The banner's sentences are
+ * about invitations, so over these pages it told the owner of an expired
+ * password-reset link to ask their teacher for a new invitation.
+ */
+const OWN_ERROR_SCREENS = ['/accept-invitation', '/reset-password', '/auth/auth-code-error'];
 
 export function AuthHashErrorBanner() {
   const t = useTranslations('Auth');
   const pathname = usePathname();
-  const hasOwnErrorScreen = pathname?.startsWith(OWN_ERROR_SCREEN) ?? false;
+  const hasOwnErrorScreen = OWN_ERROR_SCREENS.some((path) => pathname?.startsWith(path));
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
