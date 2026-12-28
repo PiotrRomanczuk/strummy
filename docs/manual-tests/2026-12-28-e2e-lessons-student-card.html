@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E: student card and lesson paths (#4196)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>E2E: student card and lesson paths (#4196)</h1>
+    <p>
+      Tests only, no change in the app. Run 2026-12-28 on the dev stack against `next dev` built
+      from dev (b5b2cb769), on the projects Desktop Chrome and iPhone SE.
+    </p>
+    <h2>How to run</h2>
+    <pre>
+npx playwright test tests/e2e/teacher/student-card-tabs.spec.ts tests/e2e/teacher/lesson-homework.spec.ts tests/e2e/teacher/transcript-draft.spec.ts tests/e2e/cross-role/lesson-change-notice.spec.ts --project=&quot;Desktop Chrome&quot;</pre>
+    <h2>What each test does</h2>
+    <table>
+      <tr>
+        <th>Spec</th>
+        <th>Steps</th>
+        <th>Expected</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td><code>student-card-tabs</code></td>
+        <td>
+          Teacher opens the Lessons, Repertoire and Practice tabs of a student, opens a lesson, sets
+          a stage
+        </td>
+        <td>The student&#x27;s own rows; the stage is saved and survives a reload</td>
+        <td>3 passed on both</td>
+      </tr>
+      <tr>
+        <td><code>lesson-homework</code></td>
+        <td>Teacher clicks Assign on one song, then quick-assigns all songs of the lesson</td>
+        <td>Homework exists, due on the day of the next lesson, and is listed on the lesson</td>
+        <td>2 passed on both</td>
+      </tr>
+      <tr>
+        <td><code>transcript-draft</code></td>
+        <td>Teacher approves or dismisses a draft from a recording</td>
+        <td>
+          Approved: topic, notes, song and homework are written. Dismissed: the lesson is unchanged
+        </td>
+        <td>2 passed on both</td>
+      </tr>
+      <tr>
+        <td><code>lesson-change-notice</code></td>
+        <td>
+          Teacher moves or cancels a lesson in the edit form; the student opens notifications and
+          the lesson
+        </td>
+        <td>
+          One notice for the student with the date and Warsaw time; the lesson shows the new state
+        </td>
+        <td>2 passed on both</td>
+      </tr>
+    </table>
+    <h2>Notes</h2>
+    <ul>
+      <li>
+        Found on the way: in the draft card a click on a song&#x27;s title does not tick its
+        checkbox (OpenProject #4201). The test ticks nothing by title, so it does not depend on the
+        fix.
+      </li>
+      <li>The draft is seeded as the agent stores it; the AI call is not part of the test.</li>
+    </ul>
+  </body>
+</html>
