@@ -4,7 +4,7 @@ import { adminClient } from './seed-ids';
 
 export type OwnAccount = { profileId: string; email: string; passphrase: string };
 
-type Roles = Partial<Record<'is_student' | 'is_teacher' | 'is_parent', boolean>>;
+type Roles = Partial<Record<'is_admin' | 'is_student' | 'is_teacher' | 'is_parent', boolean>>;
 
 /**
  * A throwaway account that can sign in, for a spec whose subject is state the
