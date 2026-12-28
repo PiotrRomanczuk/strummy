@@ -80,9 +80,17 @@ app_clear_rate_limits "$DB_CONTAINER" \
   || fail "rate-limit clear — is the $DB_CONTAINER container running?"
 
 # --- tests -----------------------------------------------------------------
+# A PR run stops at the first failure (default 1, playwright.remote.config.ts).
+# A phone or tablet leg runs only at night, and there the same default hid
+# everything behind the first broken spec: on 2026-12-25 three legs ended after
+# 4 tests with 520 not run. They report up to 50 failures instead.
+E2E_PROJECT="${E2E_PROJECT:-Desktop Chrome}"
+if [ "$E2E_PROJECT" != "Desktop Chrome" ]; then
+  export E2E_MAX_FAILURES="${E2E_MAX_FAILURES:-50}"
+fi
 state "TESTING"
 npx playwright test --config=playwright.remote.config.ts \
-  --project="${E2E_PROJECT:-Desktop Chrome}" "$@" 2>&1 | tee "$TEST_LOG"
+  --project="$E2E_PROJECT" "$@" 2>&1 | tee "$TEST_LOG"
 EXIT=$?
 
 # --- did the server survive the suite? -------------------------------------
