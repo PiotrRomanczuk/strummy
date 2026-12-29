@@ -7,6 +7,13 @@ import type { SongSection } from '@/components/songs/types';
 
 import { SongSections } from './SongSections';
 
+const mockFlags = { songExtras: true };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_SONG_EXTRAS() {
+    return mockFlags.songExtras;
+  },
+}));
 jest.mock('@/lib/services/song-segments-queries', () => ({ getSongMap: jest.fn() }));
 jest.mock('./EditSongSectionModal', () => ({ EditSongSectionModal: () => null }));
 
@@ -21,7 +28,18 @@ const SECTION = {
 } as unknown as SongSection;
 
 describe('SongSections', () => {
-  beforeEach(() => mockedGet.mockReset());
+  beforeEach(() => {
+    mockedGet.mockReset();
+    mockFlags.songExtras = true;
+  });
+
+  it('keeps the card and its "Add section" while the map is hidden with the extras', async () => {
+    mockFlags.songExtras = false;
+    mockedGet.mockResolvedValue(MAP);
+    await renderServerTree(<SongSections songId="s" sections={[]} canEdit />);
+    expect(screen.getByText('No sections found.')).toBeInTheDocument();
+    expect(mockedGet).not.toHaveBeenCalled();
+  });
 
   it('says there are no sections when the song has no map either', async () => {
     mockedGet.mockResolvedValue(null);

@@ -1,3 +1,4 @@
+import { SHOW_SONG_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
 
@@ -37,6 +38,7 @@ test.describe('Song detail — Production tab', { tag: ['@teacher', '@songs'] },
   test('Production tab renders and /api/content/posts round-trips without a 500', async ({
     page,
   }) => {
+    test.skip(!SHOW_SONG_EXTRAS, 'Hidden with the song extras');
     test.skip(!songId, 'No song available to seed from');
 
     await page.goto(`/dashboard/songs/${songId}`);

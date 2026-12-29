@@ -68,3 +68,22 @@ export const SHOW_PRACTICE_FEATURES = true;
  * queries and the stored rows stay, and `true` brings everything back.
  */
 export const SHOW_LESSON_EXTRAS: boolean = false;
+
+/**
+ * The parts of the song page beyond the core (title, key, capo, tempo, chords
+ * and sections, lyrics, tablature, notes, recordings, links, learners and the
+ * student's stage).
+ *
+ * When `false`, hides:
+ *  - the harmony, techniques, chord sources, transcription and song map cards
+ *  - the Production tab
+ *  - the usage, exercises and related songs cards
+ *  - the "Song card" button and the level suggested from the recording
+ *  - the per-student "Theory on the song page" switch (see `student-features.ts`)
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: a hidden part is not
+ * queried, `/dashboard/songs/[id]/card` still opens by its address, and `true`
+ * brings everything back.
+ */
+export const SHOW_SONG_EXTRAS: boolean = false;

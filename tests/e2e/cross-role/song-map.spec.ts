@@ -1,3 +1,4 @@
+import { SHOW_SONG_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
 
@@ -77,6 +78,7 @@ test.describe('Song map card', { tag: ['@cross-role', '@access-control'] }, () =
   });
 
   test('a teacher sees the parts and the groove of a picked part', async ({ page, loginAs }) => {
+    test.skip(!SHOW_SONG_EXTRAS, 'Hidden with the song extras');
     await loginAs('teacher');
     await page.goto(`/dashboard/songs/${songId}`);
     await expect(page.getByText(CARD)).toBeVisible();

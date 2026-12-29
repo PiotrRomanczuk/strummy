@@ -4879,7 +4879,7 @@
         },
         "chords-verified": {
           "label": "Chords disagree with the recording",
-          "hint": "Logic's Chord ID hears other chords than the ones written here. Open the song: the \"Chord sources\" card shows where."
+          "hint": "Logic's Chord ID hears other chords than the ones written here. Check them against the recording."
         }
       }
     }

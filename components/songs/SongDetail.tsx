@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SHOW_SONG_EXTRAS } from '@/lib/config/features';
 import { parseChordsColumn } from '@/lib/music-theory/chord-parser';
 import type { ChordShape } from '@/lib/music-theory/chord-shape';
 import { analyzeHarmony } from '@/lib/music-theory/harmony-analysis';
@@ -106,6 +107,7 @@ export const SongDetail = async ({
 
   // Students get their own progress, not studio analytics phrased for staff.
   const isStaffViewer = canSeeProduction;
+  const canSeeStaffExtras = SHOW_SONG_EXTRAS && isStaffViewer;
 
   const chordsAndStructure = (
     <>
@@ -116,11 +118,11 @@ export const SongDetail = async ({
         songId={song.id}
         emptyFor={canEdit ? 'editor' : canPickToLearn ? 'student' : 'other'}
       />
-      {canSeeHarmony && <SongHarmonyCard analysis={harmonyOfSong(song)} />}
-      <SongTechniquesCard songId={song.id} />
-      {canSeeProduction && <SongChordSourcesCard songId={song.id} />}
-      {canSeeProduction && <SongTranscriptionCard songId={song.id} />}
-      {canSeeProduction && <SongMapCard songId={song.id} canEdit={canEdit} />}
+      {SHOW_SONG_EXTRAS && canSeeHarmony && <SongHarmonyCard analysis={harmonyOfSong(song)} />}
+      {SHOW_SONG_EXTRAS && <SongTechniquesCard songId={song.id} />}
+      {canSeeStaffExtras && <SongChordSourcesCard songId={song.id} />}
+      {canSeeStaffExtras && <SongTranscriptionCard songId={song.id} />}
+      {canSeeStaffExtras && <SongMapCard songId={song.id} canEdit={canEdit} />}
       {canSeeProduction && <SongSections songId={song.id} sections={sections} canEdit={canEdit} />}
     </>
   );
@@ -149,7 +151,7 @@ export const SongDetail = async ({
           chords={chordsAndStructure}
           lyrics={lyrics}
           tabs={song.tab_notation?.trim() ? <SongTabsCard tabs={song.tab_notation} /> : undefined}
-          production={canSeeProduction ? <ProductionTab songId={song.id} /> : undefined}
+          production={canSeeStaffExtras ? <ProductionTab songId={song.id} /> : undefined}
         />
       </div>
       <div className="flex flex-col gap-5">
@@ -161,16 +163,16 @@ export const SongDetail = async ({
         />
         {isStaffViewer ? (
           <>
-            <UsageCard stats={stats} />
+            {SHOW_SONG_EXTRAS && <UsageCard stats={stats} />}
             <QuickAssignCard songId={song.id} students={students} />
             <LearnersCard learners={learners} total={stats.learning} />
-            <SongExercisesCard songId={song.id} />
+            {SHOW_SONG_EXTRAS && <SongExercisesCard songId={song.id} />}
           </>
         ) : (
           <YourProgressCard entry={viewerEntry} canPick={canPickToLearn} />
         )}
         {admin && <AdminCards {...admin} songId={song.id} />}
-        <RelatedCard related={related} />
+        {SHOW_SONG_EXTRAS && <RelatedCard related={related} />}
         <SongResourcesCard
           ultimateGuitarLink={song.ultimate_guitar_link}
           youtubeUrl={song.youtube_url}
@@ -186,7 +188,7 @@ export const SongDetail = async ({
       <SongHero
         song={song}
         canEdit={canEdit}
-        canOpenCard={canSeeProduction || viewerEntry !== null}
+        canOpenCard={SHOW_SONG_EXTRAS && (canSeeProduction || viewerEntry !== null)}
         studentCount={isStaffViewer ? stats.assignedTo : undefined}
         wantToLearn={canPickToLearn ? wantToLearnState(viewerEntry) : undefined}
         canSetSongOfTheWeek={admin !== null}

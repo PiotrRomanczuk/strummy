@@ -59,7 +59,8 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 - Admin: roster, deactivate, unlock, roles, invite teacher, logs.
 
 **Out of scope until there are users** (same source, § Scope): Cal.com intake, Google Calendar
-sync as a product promise, AI surfaces (off since 2026-12-29, `NEXT_PUBLIC_AI_ENABLED`), practice features behind
+sync as a product promise, AI surfaces (off since 2026-12-29, `NEXT_PUBLIC_AI_ENABLED`), lesson and song extras (hidden since 2026-12-29,
+`SHOW_LESSON_EXTRAS` / `SHOW_SONG_EXTRAS` in `lib/config/features.ts`), practice features behind
 `SHOW_PRACTICE_FEATURES`, parent portal as a tested flow, Spotify / Ultimate Guitar import, admin
 stats stubs. Gated by the Tranche 3 rule (new schema **and** a student-facing surface with no
 teacher-visible result → wait for usage): achievements/streaks, tempo ladder, student
@@ -202,12 +203,12 @@ levels, the row names the surface that sets it.
 
 ### 5.9 Content production — [09-content-production.md](app-blueprint/09-content-production.md)
 
-| Feature             | Behaviour / rules                                                    | Surfaces (routes)                         | Maturity     |
-| ------------------- | -------------------------------------------------------------------- | ----------------------------------------- | ------------ |
-| Drive attachments   | Files on songs, lessons, assignments, profiles; streamed via the app | song / lesson detail                      | mounted      |
-| Social pipeline     | `song_videos` state, per-platform posts, hashtags, metrics           | Production tab on `/dashboard/songs/[id]` | mounted      |
-| Recording motivator | "Do nagrania" board + lesson transcripts (CNT-5…8)                   | —                                         | aspirational |
-| Admin drive videos  | Placeholder (CNT-2)                                                  | `/dashboard/admin/drive-videos`           | unbuilt      |
+| Feature             | Behaviour / rules                                                    | Surfaces (routes)                         | Maturity                    |
+| ------------------- | -------------------------------------------------------------------- | ----------------------------------------- | --------------------------- |
+| Drive attachments   | Files on songs, lessons, assignments, profiles; streamed via the app | song / lesson detail                      | mounted                     |
+| Social pipeline     | `song_videos` state, per-platform posts, hashtags, metrics           | Production tab on `/dashboard/songs/[id]` | hidden (`SHOW_SONG_EXTRAS`) |
+| Recording motivator | "Do nagrania" board + lesson transcripts (CNT-5…8)                   | —                                         | aspirational                |
+| Admin drive videos  | Placeholder (CNT-2)                                                  | `/dashboard/admin/drive-videos`           | unbuilt                     |
 
 ### 5.10 Admin & observability — [10-admin-observability.md](app-blueprint/10-admin-observability.md)
 

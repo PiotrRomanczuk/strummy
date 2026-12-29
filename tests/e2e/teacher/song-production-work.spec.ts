@@ -1,3 +1,4 @@
+import { SHOW_SONG_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient, getTeacherAccountId, getTeacherId } from '../../helpers/seed-ids';
 import { insertRow } from '../../helpers/seed-rows';
@@ -11,6 +12,7 @@ const HOOK = `E2E Hook ${RUN}`;
 const RECORDING = `E2E Recording ${RUN}`;
 
 test.describe('Production tab — the work', { tag: ['@teacher', '@songs'] }, () => {
+  test.skip(!SHOW_SONG_EXTRAS, 'Hidden with the song extras');
   let songId = '';
 
   test.beforeAll(async () => {

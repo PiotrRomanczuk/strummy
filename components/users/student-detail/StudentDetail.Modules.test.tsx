@@ -27,7 +27,10 @@ jest.mock('@/app/dashboard/actions', () => ({
   deleteShadowUser: jest.fn(),
   sendUserInvite: jest.fn(),
 }));
-jest.mock('@/lib/config/features', () => ({ SHOW_PRACTICE_FEATURES: true }));
+jest.mock('@/lib/config/features', () => ({
+  SHOW_PRACTICE_FEATURES: true,
+  SHOW_SONG_EXTRAS: true,
+}));
 
 import { StudentDetail } from '@/components/users/student-detail/StudentDetail';
 import { renderServerTree as render } from '@/lib/testing/intl-test-utils';

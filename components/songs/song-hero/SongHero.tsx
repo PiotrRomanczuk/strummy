@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
+import { SHOW_SONG_EXTRAS } from '@/lib/config/features';
 import type { Song } from '@/components/songs/types';
 
 import { levelLabel } from '../song-format.helpers';
@@ -43,6 +44,8 @@ export const SongHero = async ({
   const d = await getTranslations('Songs.detailPage');
   const title = song.title || t('untitledFallback');
   const subtitle = [song.author, song.category].filter(Boolean).join(' · ');
+  const isPickable = wantToLearn?.kind === 'absent';
+  const hasMainAction = canEdit || isPickable || canOpenCard;
 
   return (
     <header className="px-4 pt-4 md:px-8 md:pt-6">
@@ -75,7 +78,9 @@ export const SongHero = async ({
                 <span>{levelLabel(song.level, t)}</span>
               </>
             )}
-            {!song.level && canEdit && <SongHeroSuggestedLevel songId={song.id} />}
+            {SHOW_SONG_EXTRAS && !song.level && canEdit && (
+              <SongHeroSuggestedLevel songId={song.id} />
+            )}
             {song.release_year != null && (
               <>
                 <span>·</span>
@@ -101,16 +106,18 @@ export const SongHero = async ({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {/* The main action: on a phone it sticks to the bottom of the screen, just above the
             dashboard's bottom bar (4rem, MobileNav); SongDetail pads the page so the last card
-            clears it. */}
-        <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:[&>*]:flex-1">
-          {canEdit ? (
-            <SongHeroEditLink songId={song.id} />
-          ) : wantToLearn?.kind === 'absent' ? (
-            <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
-          ) : (
-            canOpenCard && <SongHeroCardLink songId={song.id} isPrimary />
-          )}
-        </div>
+            clears it. No action, no bar: it would be an empty strip. */}
+        {hasMainAction && (
+          <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:[&>*]:flex-1">
+            {canEdit ? (
+              <SongHeroEditLink songId={song.id} />
+            ) : wantToLearn && isPickable ? (
+              <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
+            ) : (
+              <SongHeroCardLink songId={song.id} isPrimary />
+            )}
+          </div>
+        )}
         {canEdit && canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <SongHeroHeaderActions

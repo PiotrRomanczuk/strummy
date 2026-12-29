@@ -16,14 +16,27 @@ import { SongDetail } from './SongDetail';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 import type { Song } from '@/components/songs/types';
+import { getSongChordReview } from '@/lib/services/song-chord-review-queries';
+import { getSongDifficultyMetrics } from '@/lib/services/song-difficulty-queries';
+import { listExercisesOfSong } from '@/lib/services/song-exercises';
 import { listRecordingsOfSong } from '@/lib/services/song-recordings';
 import { getSongMap } from '@/lib/services/song-segments-queries';
+import { getSongTechniques } from '@/lib/services/song-techniques-queries';
 import { getSongTranscription } from '@/lib/services/song-transcription-queries';
 import type {
   RelatedSongRow,
   SongLearner,
   SongUsageStats,
+  ViewerSongEntry,
 } from '@/lib/services/song-detail-queries';
+
+const mockFlags = { songExtras: true };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_SONG_EXTRAS() {
+    return mockFlags.songExtras;
+  },
+}));
 
 // The chord-sources card fetches its own review (SongChordSourcesCard.test.tsx covers it).
 jest.mock('@/lib/services/song-chord-review-queries', () => ({
@@ -33,6 +46,14 @@ jest.mock('@/lib/services/song-chord-review-queries', () => ({
 // The transcription card fetches its own data (SongTranscriptionCard.test.tsx covers it).
 jest.mock('@/lib/services/song-transcription-queries', () => ({
   getSongTranscription: jest.fn().mockResolvedValue(null),
+}));
+
+// The techniques card and the suggested level, each with tests of its own.
+jest.mock('@/lib/services/song-techniques-queries', () => ({
+  getSongTechniques: jest.fn().mockResolvedValue(null),
+}));
+jest.mock('@/lib/services/song-difficulty-queries', () => ({
+  getSongDifficultyMetrics: jest.fn().mockResolvedValue(null),
 }));
 
 // And the exercises card (SongExercisesCard.test.tsx).
@@ -446,5 +467,61 @@ describe('SongDetail shell', () => {
       )
     );
     expect(screen.queryByText('Notes')).not.toBeInTheDocument();
+  });
+});
+
+describe('SongDetail without the extras (SHOW_SONG_EXTRAS off)', () => {
+  beforeEach(() => {
+    mockFlags.songExtras = false;
+    jest.clearAllMocks();
+  });
+  afterEach(() => {
+    mockFlags.songExtras = true;
+  });
+
+  const props = {
+    song: { ...SONG, level: null } as Song,
+    stats: STATS,
+    learners: LEARNERS,
+    related: RELATED,
+    sections: [],
+    canSeeHarmony: true,
+  };
+  const EXTRAS = [/harmony is doing/i, 'Usage', /^Related/i, /Blackbird/, /^Song card/];
+  const expectNoExtras = () => {
+    for (const text of EXTRAS) expect(screen.queryByText(text)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Chords & structure',
+      'Lyrics',
+    ]);
+    for (const query of [getSongMap, getSongTranscription, getSongChordReview]) {
+      expect(query).not.toHaveBeenCalled();
+    }
+    for (const query of [listExercisesOfSong, getSongTechniques, getSongDifficultyMetrics]) {
+      expect(query).not.toHaveBeenCalled();
+    }
+  };
+
+  it('leaves staff the core: chords, sections, learners, assigning and recordings', async () => {
+    await renderServerTree(<SongDetail {...props} canSeeProduction canEdit />);
+    expectNoExtras();
+    expect(screen.getByText('Am')).toBeInTheDocument();
+    expect(screen.getByText('Learning · 12')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit song' })).toBeInTheDocument();
+    expect(listRecordingsOfSong).toHaveBeenCalledWith(SONG.id);
+  });
+
+  it('leaves a student their stage, also for a song of their repertoire', async () => {
+    const entry = {
+      status: 'started',
+      totalPracticeMinutes: 0,
+      isRemovable: true,
+    } as ViewerSongEntry;
+    await renderServerTree(
+      <SongDetail {...props} canSeeProduction={false} canPickToLearn viewerEntry={entry} />
+    );
+    expectNoExtras();
+    expect(screen.getByText('Progress')).toBeInTheDocument();
+    expect(screen.getByText(/In your repertoire/)).toBeInTheDocument();
   });
 });

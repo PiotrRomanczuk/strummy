@@ -4,6 +4,7 @@ import '@/app/design-tokens.css';
 
 import { notFound } from 'next/navigation';
 
+import { SHOW_SONG_EXTRAS } from '@/lib/config/features';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -97,7 +98,7 @@ export default async function SongDetailPage({ params }: PageProps) {
   ] = await Promise.all([
     getSongUsageStats(song.id),
     getSongLearners(song.id),
-    getRelatedSongs(song.id, song.level ?? null),
+    SHOW_SONG_EXTRAS ? getRelatedSongs(song.id, song.level ?? null) : Promise.resolve([]),
     // Staff read the learners list instead; skip the extra round trip for them.
     isStudent ? getViewerSongEntry(song.id, profileId) : Promise.resolve(null),
     loadSongSections(song.id),
