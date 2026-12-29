@@ -2,6 +2,7 @@ import { buildTemplateSummary } from './lesson-summary-template';
 
 const base = {
   studentFirstName: 'Ania',
+  teacherFirstName: 'Piotr',
   lessonDate: '2026-10-28T15:00:00Z',
   songs: [],
   teacherNotes: null,
@@ -38,6 +39,13 @@ describe('buildTemplateSummary', () => {
     expect(buildTemplateSummary({ ...base, teacherNotes: 'Dobra lekcja.' })).toBe(
       'Cześć Ania,\nkrótko po lekcji z 28 października.\n\nDobra lekcja.\n\nPiotr'
     );
+  });
+
+  it('signs with the teacher of the lesson, or not at all', () => {
+    const sign = (teacherFirstName: string | null) =>
+      buildTemplateSummary({ ...base, teacherFirstName, teacherNotes: 'Dobra lekcja.' });
+    expect(sign('Marta')).toMatch(/\n\nMarta$/);
+    expect(sign(null)).toMatch(/Dobra lekcja\.$/);
   });
 
   it('drops working markers from the notes', () => {

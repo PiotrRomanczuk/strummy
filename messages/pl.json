@@ -378,6 +378,8 @@
     "summaryTitle": "Podsumowanie lekcji",
     "summaryGenerate": "✦ Wygeneruj z AI",
     "summaryRegenerate": "✦ Wygeneruj ponownie",
+    "summaryFill": "Uzupełnij z lekcji",
+    "summaryManualPlaceholder": "Napisz kilka słów do ucznia albo uzupełnij z piosenek, notatek i pracy domowej tej lekcji.",
     "summaryWorking": "Piszę…",
     "summaryEmpty": "Brak podsumowania. Wygeneruj je z piosenek, notatek i pracy domowej tej lekcji, popraw i wyślij uczniowi.",
     "summarySave": "Zapisz",
@@ -1812,7 +1814,7 @@
       "step2Body": "Zaznacz, co każdy uczeń zagrał i jak mu idzie. Ich repertuar i status postępów przesuwają się do przodu same, nigdy przypadkiem się nie cofając.",
       "step3Title": "Wchodzisz na lekcję z planem",
       "step3Body": "Zanim zacznie się lekcja, notatki z ostatniej sesji, lista utworów i to, nad czym pracować dalej, są już na ekranie.",
-      "step3Chip": "Notatki z lekcji tworzone przez AI"
+      "step3Chip": "Notatki i podsumowanie lekcji"
     },
     "dayInTheLife": {
       "kicker": "Pewien czwartek",
@@ -1856,7 +1858,7 @@
       "feature1Body": "Synchronizacja z Google Calendar oznacza koniec podwójnych rezerwacji o 16:00. Zadania i notatki są przy każdej sesji — gdy ją zamykasz, zapis jest już gotowy.",
       "feature1Bullet0": "Dwukierunkowa synchronizacja z Google Calendar",
       "feature1Bullet1": "Zadania ze śledzeniem ćwiczeń",
-      "feature1Bullet2": "Podsumowania lekcji tworzone przez AI",
+      "feature1Bullet2": "Podsumowania lekcji dla ucznia",
       "feature1Alt": "Lekcje pogrupowane według daty z filtrami statusu i liczbą utworów na lekcję",
       "feature2Kicker": "Biblioteka",
       "feature2Title": "Setki utworów, tabulatury już znalezione.",
@@ -6049,7 +6051,7 @@
   },
   "AdminDebug": {
     "title": "Stan systemu",
-    "subtitle": "Usługi zewnętrzne, zadania cykliczne i infrastruktura AI.",
+    "subtitle": "Usługi zewnętrzne i zadania cykliczne.",
     "checkedAt": "Sprawdzono o {time}.",
     "refresh": "Odśwież",
     "refreshing": "Odświeżanie…",

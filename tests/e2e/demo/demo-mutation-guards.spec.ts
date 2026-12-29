@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 import { dashboardGreeting } from '../../helpers/dashboard';
 import { suppressDemoTour } from '../../helpers/demo-tour';
 import { waitForSongsList } from '../../helpers/songs-list';
@@ -55,11 +56,13 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
     });
 
     // AI page
-    await page.goto('/dashboard/ai/chat');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-testid="ai-assistant-input"]')).toBeVisible({
-      timeout: 15_000,
-    });
+    if (IS_AI_ENABLED) {
+      await page.goto('/dashboard/ai/chat');
+      await page.waitForLoadState('networkidle');
+      await expect(page.locator('[data-testid="ai-assistant-input"]')).toBeVisible({
+        timeout: 15_000,
+      });
+    }
   });
 
   // ── Test 2: Song creation blocked (Mobile) ─────────────────────────
@@ -208,6 +211,7 @@ test.describe('Demo Account Mutation Guards', { tag: ['@demo', '@security'] }, (
 
   // ── Test 7: AI conversation mutations blocked (Desktop only) ────────
   test('demo user cannot send AI messages', async ({ page, loginAs, browserName }) => {
+    test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
     // Skip on mobile — bottom nav overlaps the chat input fixed footer
     test.skip(
       !!page.viewportSize() && page.viewportSize()!.width < 768,

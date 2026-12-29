@@ -354,6 +354,40 @@ describeIfRls('post-lesson message actions on the real database', () => {
       expect(await draft()).toContain(text);
     });
 
+    describe('with AI switched off', () => {
+      beforeEach(() => {
+        process.env.NEXT_PUBLIC_AI_ENABLED = 'false';
+      });
+      afterEach(() => {
+        process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+      });
+
+      it('fills in an empty summary from the lesson and asks no model', async () => {
+        await updateRow(fx.service, 'lessons', lessonId, { notes: 'Barre na F.' });
+
+        const result = await generateLessonSummaryAction(lessonId);
+
+        expect(result).toEqual({ success: true, summary: expect.stringContaining('Barre na F.') });
+        expect(await draft()).toContain('Barre na F.');
+        expect(askModel).not.toHaveBeenCalled();
+        const { data: log } = await fx.service
+          .from('ai_generations')
+          .select('id')
+          .eq('context_entity_id', lessonId);
+        expect(log).toEqual([]);
+      });
+
+      it('never replaces a text the teacher saved, for example in another tab', async () => {
+        await updateRow(fx.service, 'lessons', lessonId, { notes: 'Barre na F.' });
+        await saveLessonSummaryAction(lessonId, 'Mój własny tekst');
+
+        const result = await generateLessonSummaryAction(lessonId);
+
+        expect(result).toMatchObject({ success: true });
+        expect(await draft()).toBe('Mój własny tekst');
+      });
+    });
+
     it('refuses a lesson with neither songs nor notes, without asking the model', async () => {
       await expect(generateLessonSummaryAction(lessonId)).resolves.toEqual({
         success: false,

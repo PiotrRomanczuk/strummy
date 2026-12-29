@@ -86,7 +86,7 @@ export async function GET(request: Request, { params }: Params) {
  * POST /api/lessons/[id]/summary — the post-lesson message to the student.
  * Body: `{ text?, regenerate?, send? }`. Without `text`, generates from the
  * lesson's songs, notes and homework unless a summary is already saved
- * (`regenerate: true` forces it). `send: true` e-mails it as a lesson_recap.
+ * (`regenerate: true` forces it; with AI off a saved text is kept). `send: true` e-mails it as a lesson_recap.
  */
 export async function POST(request: Request, { params }: Params) {
   return withApiAuth(request, async (authed) => {

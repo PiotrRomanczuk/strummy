@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures';
 import { purgeOwnedSince } from '../../helpers/purge';
 import { adminClient, getAdminId } from '../../helpers/seed-ids';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * AIA-2 (docs/app-blueprint/08-ai-assistant.md, Tranche 5) — is_helpful
@@ -9,6 +10,8 @@ import { adminClient, getAdminId } from '../../helpers/seed-ids';
  * for the shared gating pattern).
  */
 test.describe('AI chat feedback', { tag: ['@ai', '@admin'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   // A few seconds back, so a clock that differs from the database's cannot hide a row.
   const startedAt = new Date(Date.now() - 5_000);
 

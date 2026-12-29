@@ -15,6 +15,7 @@ jest.mock('@/lib/services/notification-service', () => ({
 const LESSON = {
   id: 'l1',
   student_id: 's1',
+  teacher_id: 't1',
   scheduled_at: '2026-10-28T15:00:00Z',
   title: null,
   notes: 'Pilnuj bicia.',
@@ -108,6 +109,27 @@ describe('generateLessonSummary', () => {
     expect(drafts[0].body).toContain('Pilnuj bicia.');
     expect(inserts.ai_generations.is_successful).toBe(false);
     expect(inserts.ai_generations.error_message).toBeTruthy();
+  });
+
+  it('fills in from the lesson without asking a model while AI is off', async () => {
+    process.env.NEXT_PUBLIC_AI_ENABLED = 'false';
+    try {
+      const { supabase, inserts, drafts } = fakeClient();
+      const result = await generateLessonSummary(supabase, 'l1', 'p1');
+
+      expect(result).toEqual({ ok: true, summary: expect.stringContaining('Pilnuj bicia.') });
+      expect(drafts).toEqual([expect.objectContaining({ lesson_id: 'l1' })]);
+      expect(mockGenerate).not.toHaveBeenCalled();
+      expect(inserts).toEqual({});
+
+      const saved = fakeClient({
+        lesson_summary_drafts: { body: 'Mój tekst', updated_at: '2026-10-28T17:00:00Z' },
+      });
+      await generateLessonSummary(saved.supabase, 'l1', 'p1');
+      expect(saved.drafts).toEqual([]);
+    } finally {
+      process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+    }
   });
 });
 

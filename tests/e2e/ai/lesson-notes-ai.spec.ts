@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '../../fixtures';
 import { pickFirstLessonSong, pickLessonStudent } from '../../helpers/lesson-form';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * Lesson Notes AI
@@ -28,6 +29,8 @@ async function selectFirstStudent(page: Page): Promise<boolean> {
 const selectFirstSong = (page: Page): Promise<boolean> => pickFirstLessonSong(page);
 
 test.describe('Lesson Notes AI', { tag: ['@ai', '@lessons'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   test.beforeEach(async ({ page, loginAs }) => {
     await loginAs('admin');
     await page.goto('/dashboard/lessons/new');
