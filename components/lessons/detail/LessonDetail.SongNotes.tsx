@@ -15,7 +15,14 @@ import { toStage } from './useSongStage';
 const isFailure = (result: unknown): boolean =>
   typeof result === 'object' && result !== null && 'error' in result;
 
-/** "› Notes & history": this lesson's note on the song, plus earlier lessons' takes. */
+/** The keys of the toggle: "note" alone, or "notes & history" when earlier lessons are listed. */
+const toggleKey = (isOpen: boolean, hasNote: boolean, hasHistory: boolean): string => {
+  if (isOpen) return hasHistory ? 'songNotesHide' : 'songNoteHide';
+  if (hasHistory) return 'songNotesShow';
+  return hasNote ? 'songNoteShow' : 'songNotesAdd';
+};
+
+/** "› Note": this lesson's note on the song, plus earlier lessons' takes when given. */
 export const LessonSongNotes = ({
   lessonId,
   songId,
@@ -43,11 +50,7 @@ export const LessonSongNotes = ({
     if (isFailure(result)) throw new Error('save failed');
   });
   const Chevron = isOpen ? ChevronDown : ChevronRight;
-  const toggleLabel = isOpen
-    ? t('songNotesHide')
-    : note || history.length
-      ? t('songNotesShow')
-      : t('songNotesAdd');
+  const toggleLabel = t(toggleKey(isOpen, Boolean(note), history.length > 0));
 
   const stageName = (status: string | null) => {
     if (!status) return '—';

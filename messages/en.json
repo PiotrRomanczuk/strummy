@@ -282,6 +282,8 @@
     "songNotesHide": "Hide notes & history",
     "songNotesShow": "Notes & history",
     "songNotesAdd": "Add note",
+    "songNoteShow": "Show note",
+    "songNoteHide": "Hide note",
     "songNotesPlaceholder": "Per-lesson note on this song…",
     "songHistoryLabel": "History",
     "assignAsHomework": "Assign as homework",

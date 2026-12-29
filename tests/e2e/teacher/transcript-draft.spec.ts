@@ -1,3 +1,4 @@
+import { SHOW_LESSON_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
 import { deleteOwnStudent, insertRow, seedOwnStudent } from '../../helpers/seed-rows';
@@ -28,6 +29,7 @@ const draftSong = (title: string, songId: string | null, role: string) => ({
 });
 
 test.describe('Lesson draft from a recording', { tag: ['@teacher', '@lessons'] }, () => {
+  test.skip(!SHOW_LESSON_EXTRAS, 'The draft card is hidden with the lesson extras');
   test.use({ viewport: { width: 1440, height: 900 } });
   let studentId = '';
   let teacherId = '';

@@ -45,7 +45,8 @@ type Props = {
   transcript?: LessonTranscript | null;
   /** Change log for the "⋯" menu (staff only; empty for students). */
   history?: LessonHistoryEntry[];
-  continuity?: ContinuityLesson[];
+  /** `null` leaves the earlier lessons out. */
+  continuity?: ContinuityLesson[] | null;
   counterpartFirstName?: string;
   /** Rendered after the sections, above the sticky bar (the summary card). */
   children?: ReactNode;
@@ -196,7 +197,9 @@ export async function LessonDetailMobile({
         )}
       </MobileSection>
 
-      <LessonContinuityCard lessons={continuity} counterpartFirstName={counterpartFirstName} />
+      {continuity && (
+        <LessonContinuityCard lessons={continuity} counterpartFirstName={counterpartFirstName} />
+      )}
 
       {children && <div className="mt-4">{children}</div>}
 

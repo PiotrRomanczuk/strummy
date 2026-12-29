@@ -13,7 +13,10 @@ import { lessonErrorRefs } from './lesson-form-errors.helpers';
 import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edit';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 
-jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: false }));
+jest.mock('@/lib/config/features', () => ({
+  SHOW_AI_FEATURES: false,
+  SHOW_LESSON_EXTRAS: true, // the live preview is asserted below
+}));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
 }));

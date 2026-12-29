@@ -7,7 +7,7 @@ import React from 'react';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import type { LessonDetail } from '@/lib/services/lesson-detail-queries';
+import type { LessonDetail, LessonHistoryEntry } from '@/lib/services/lesson-detail-queries';
 
 const updateLessonSongStatusMock = jest.fn();
 jest.mock('@/app/dashboard/lessons/actions', () => ({
@@ -60,7 +60,7 @@ const makeLesson = (overrides: Partial<LessonDetail> = {}): LessonDetail => ({
 
 const library = [{ id: 'song-9', title: 'Blackbird', author: 'The Beatles' }];
 
-const renderStaff = (overrides: Partial<LessonDetail> = {}) =>
+const renderStaff = (overrides: Partial<LessonDetail> = {}, history: LessonHistoryEntry[] = []) =>
   renderServerTree(
     <LessonDetailMobile
       lesson={makeLesson(overrides)}
@@ -68,6 +68,7 @@ const renderStaff = (overrides: Partial<LessonDetail> = {}) =>
       assignments={[]}
       counterpartDisplay="Emma Stone"
       library={library}
+      history={history}
     />
   );
 
@@ -115,8 +116,17 @@ describe('LessonDetailMobile — staff', () => {
     );
   });
 
-  it('offers Edit, History and Delete in the ⋯ menu', async () => {
+  it('offers no History in the ⋯ menu when the page gives none', async () => {
     await renderStaff();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Lesson menu' }), { key: 'Enter' });
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.queryByRole('menuitem', { name: /History/ })).not.toBeInTheDocument();
+  });
+
+  it('offers Edit, History and Delete in the ⋯ menu', async () => {
+    await renderStaff({}, [
+      { id: 'h1', changeType: 'created', label: 'Created', changedAt: '2026-12-01T10:00:00Z' },
+    ]);
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Lesson menu' }), { key: 'Enter' });
 
