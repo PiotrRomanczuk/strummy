@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures';
-import { adminClient, getTeacherId } from '../../helpers/seed-ids';
+import { adminClient, getTeacherAccountId, getTeacherId } from '../../helpers/seed-ids';
 import { insertRow } from '../../helpers/seed-rows';
 
 /**
@@ -26,7 +26,7 @@ test.describe('Production tab — the work', { tag: ['@teacher', '@songs'] }, ()
       filename: `${RUN}.mp4`,
       mime_type: 'video/mp4',
       google_drive_file_id: `e2e-${RUN}`,
-      uploaded_by: await getTeacherId(db),
+      uploaded_by: await getTeacherAccountId(db),
     });
   });
 

@@ -80,17 +80,18 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 ## Songs and repertoire
 
-| #                | Function                                  | E2E                                                                                                                            | Also                                           |
-| ---------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| 1579, 1967       | Browse, search and filter the catalogue   | F06.3, `e2e/student/songs-read.spec.ts`, `e2e/teacher/song-list-row.spec.ts`, `e2e/cross-role/songs-difficulty-filter.spec.ts` |                                                |
-| 1580, 1969, 1970 | The song page: chords, lyrics, tablature  | `e2e/cross-role/song-detail-content-tabs.spec.ts`                                                                              |                                                |
-| 1586, 1974, 1977 | Practise with the song card, also slower  | `e2e/cross-role/song-card.spec.ts`                                                                                             |                                                |
-| 1588, 1589       | Add and edit a song                       | F06.1, F06.2, `e2e/teacher/songs-crud.spec.ts`                                                                                 |                                                |
-| 1593             | Delete a song                             | `e2e/teacher/song-delete.spec.ts`                                                                                              | `lib/testing/rls/song-soft-delete.rls.test.ts` |
-| 1603, 1604       | The student's repertoire and own rating   | F06.4, `e2e/student/repertoire.spec.ts`, `e2e/student/want-to-learn.spec.ts`                                                   |                                                |
-| 1605             | The teacher runs a student's repertoire   | `e2e/teacher/student-card-tabs.spec.ts`                                                                                        |                                                |
-| 1606             | Give a song to a student                  | `e2e/teacher/song-detail-quick-assign.spec.ts`                                                                                 |                                                |
-| 1607             | Take a song out of a student's repertoire | no control in the app yet                                                                                                      | `app/actions/repertoire.rls.test.ts`           |
+| #                | Function                                   | E2E                                                                                                                            | Also                                           |
+| ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| 1579, 1967       | Browse, search and filter the catalogue    | F06.3, `e2e/student/songs-read.spec.ts`, `e2e/teacher/song-list-row.spec.ts`, `e2e/cross-role/songs-difficulty-filter.spec.ts` |                                                |
+| 1580, 1969, 1970 | The song page: chords, lyrics, tablature   | `e2e/cross-role/song-detail-content-tabs.spec.ts`                                                                              |                                                |
+| 4206             | The teacher's recordings of a song (links) | `e2e/cross-role/song-recordings.spec.ts`                                                                                       | `app/actions/song-recordings.rls.test.ts`      |
+| 1586, 1974, 1977 | Practise with the song card, also slower   | `e2e/cross-role/song-card.spec.ts`                                                                                             |                                                |
+| 1588, 1589       | Add and edit a song                        | F06.1, F06.2, `e2e/teacher/songs-crud.spec.ts`                                                                                 |                                                |
+| 1593             | Delete a song                              | `e2e/teacher/song-delete.spec.ts`                                                                                              | `lib/testing/rls/song-soft-delete.rls.test.ts` |
+| 1603, 1604       | The student's repertoire and own rating    | F06.4, `e2e/student/repertoire.spec.ts`, `e2e/student/want-to-learn.spec.ts`                                                   |                                                |
+| 1605             | The teacher runs a student's repertoire    | `e2e/teacher/student-card-tabs.spec.ts`                                                                                        |                                                |
+| 1606             | Give a song to a student                   | `e2e/teacher/song-detail-quick-assign.spec.ts`                                                                                 |                                                |
+| 1607             | Take a song out of a student's repertoire  | no control in the app yet                                                                                                      | `app/actions/repertoire.rls.test.ts`           |
 
 ## Practice, chords and skills
 
