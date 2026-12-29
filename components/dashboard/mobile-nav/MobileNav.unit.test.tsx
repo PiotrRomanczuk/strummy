@@ -76,8 +76,9 @@ describe('MobileNav', () => {
     const items = Array.from(sheet.querySelectorAll('[data-nav-item]')).map((el) =>
       el.getAttribute('data-nav-item')
     );
-    expect(items).toEqual(expect.arrayContaining(['Calendar', 'Assignments', 'Fretboard']));
+    expect(items).toEqual(expect.arrayContaining(['Calendar', 'Assignments']));
     expect(items).not.toContain('Theory');
+    expect(items).not.toContain('Fretboard');
     expect(items).not.toContain('Lessons');
     expect(within(sheet).getByTestId('sidebar-signout')).toBeInTheDocument();
   });

@@ -43,9 +43,7 @@ describe('getMobileNav', () => {
 
   it('teacher "More" holds the rest of the teaching menu', () => {
     const ids = getMobileNav(TEACHER).more.flatMap((g) => g.items.map((i) => i.id));
-    expect(ids).toEqual(
-      expect.arrayContaining(['exercises', 'assignments', 'calendar', 'fretboard', 'skills'])
-    );
+    expect(ids).toEqual(expect.arrayContaining(['assignments', 'calendar']));
   });
 
   it('parent falls back to the dashboard alone, with an empty "More"', () => {
@@ -70,6 +68,11 @@ describe('getPageTitleId', () => {
     expect(getPageTitleId('/dashboard/tasks', TEACHER)).toBe('tasks');
     expect(getPageTitleId('/dashboard/calendar', STUDENT)).toBe('calendar');
     expect(getPageTitleId('/dashboard/practice', TEACHER)).toBe('practice');
+    // Hidden from the menu (SHOW_TOOL_PAGES), still open by address.
+    expect(getPageTitleId('/dashboard/exercises', TEACHER)).toBe('exercises');
+    expect(getPageTitleId('/dashboard/fretboard', STUDENT)).toBe('fretboard');
+    expect(getPageTitleId('/dashboard/skills/chord-quiz', STUDENT)).toBe('practice-tools');
+    expect(getPageTitleId('/dashboard/my-skills', STUDENT)).toBe('my-skills');
   });
 
   it('returns null for unknown paths', () => {

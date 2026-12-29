@@ -60,7 +60,8 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 
 **Out of scope until there are users** (same source, § Scope): Cal.com intake, Google Calendar
 sync as a product promise, AI surfaces (off since 2026-12-29, `NEXT_PUBLIC_AI_ENABLED`), lesson and song extras (hidden since 2026-12-29,
-`SHOW_LESSON_EXTRAS` / `SHOW_SONG_EXTRAS` in `lib/config/features.ts`), practice features behind
+`SHOW_LESSON_EXTRAS` / `SHOW_SONG_EXTRAS` in `lib/config/features.ts`), the menu entries Exercises, Fretboard, Skills and
+My Skills (`SHOW_TOOL_PAGES`, same date), practice features behind
 `SHOW_PRACTICE_FEATURES`, parent portal as a tested flow, Spotify / Ultimate Guitar import, admin
 stats stubs. Gated by the Tranche 3 rule (new schema **and** a student-facing surface with no
 teacher-visible result → wait for usage): achievements/streaks, tempo ladder, student

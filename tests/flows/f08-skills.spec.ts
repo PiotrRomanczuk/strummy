@@ -1,3 +1,4 @@
+import { SHOW_TOOL_PAGES } from '../../lib/config/features';
 import { test, expect } from '../fixtures';
 import { openNav } from '../helpers/dashboard';
 import { adminClient, getStudentId } from '../helpers/seed-ids';
@@ -171,6 +172,7 @@ test.describe('F08 skills', { tag: ['@flow'] }, () => {
   });
 
   test('F08.4 the teacher reaches Skills from the sidebar', async ({ page, loginAs }) => {
+    test.skip(!SHOW_TOOL_PAGES, 'Out of the menu with the tool pages');
     await loginAs('teacher');
     await page.goto('/dashboard');
     // Below `md` the aside is display:none but still in the DOM ahead of the
