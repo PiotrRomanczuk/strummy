@@ -133,7 +133,10 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await expect(page).toHaveURL(new RegExp(`/dashboard/users/${profileId}$`), {
       timeout: 15_000,
     });
-    await expect(page.getByText(EMAIL).first()).toBeVisible({ timeout: 15_000 });
+    // The name, not the e-mail: a phone header leaves the e-mail out.
+    await expect(page.getByRole('heading', { level: 1, name: FULL_NAME })).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test('F11.2 a deactivated student is sent away and cannot sign in until reactivated', async ({

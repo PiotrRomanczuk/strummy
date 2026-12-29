@@ -3,10 +3,12 @@ import {
   cell,
   noteChips,
   openFretboard,
+  RAIL_ONLY,
   HIGH_E,
   A_STRING,
   TOTAL_CELLS,
 } from '../../helpers/fretboard';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — the board and its controls (admin POV).
@@ -32,6 +34,7 @@ test.describe('Fretboard Explorer — board', { tag: ['@teacher', '@fretboard'] 
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ loginAs, page }) => {
+    test.skip(isPhoneViewport(page), RAIL_ONLY);
     // Serial mode prevents parallel dev-server overload; generous timeout for
     // first-compile + auth roundtrip under the full parallel suite.
     test.setTimeout(90_000);

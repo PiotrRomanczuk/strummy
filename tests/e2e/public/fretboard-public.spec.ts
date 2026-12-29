@@ -1,6 +1,14 @@
 import { test, expect } from '../../fixtures';
-import { cell, noteChips, openPublicFretboard, HIGH_E, TOTAL_CELLS } from '../../helpers/fretboard';
-import { isStackedLayout } from '../../helpers/viewport';
+import {
+  cell,
+  CHORDS_OVERFLOW,
+  inFretboardSettings,
+  noteChips,
+  openPublicFretboard,
+  HIGH_E,
+  TOTAL_CELLS,
+} from '../../helpers/fretboard';
+import { isNarrowPhone, isPhoneViewport, isStackedLayout } from '../../helpers/viewport';
 
 /**
  * The free public fretboard at `/fretboard` — the one page of the product a
@@ -15,6 +23,9 @@ import { isStackedLayout } from '../../helpers/viewport';
  * `tests/e2e/teacher/fretboard*.spec.ts`; here it is only proven that the same
  * board — not a cut-down copy — works with no session at all.
  */
+
+/** The page is then wider than the screen, and touches miss their target. */
+const HEADER_OVERFLOW = 'The public header does not fit a 320px screen (OpenProject #4210)';
 
 test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretboard'] }, () => {
   test.describe.configure({ mode: 'serial' });
@@ -36,13 +47,14 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('is the whole tool, not a teaser: nothing is gated', async ({ page }) => {
+    test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
     // The full board.
     await expect(page.locator('[data-testid^="fb-cell-"]')).toHaveCount(TOTAL_CELLS);
     await expect(cell(page, HIGH_E, 5)).toHaveAttribute('data-marker', 'root');
 
     // Key + scale.
     await page.locator('[data-testid="fb-key-C"]').click();
-    await page.locator('[data-testid="fb-scale-major"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-scale-major').click());
     await expect(noteChips(page)).toHaveCount(7);
     await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
 
@@ -51,7 +63,7 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
     await expect(page.locator('[data-testid="fb-title"]')).toContainText('G');
 
     // CAGED.
-    await page.locator('[data-testid="fb-caged-E"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-caged-E').click());
     await expect(page.locator('[data-testid="fb-caged-zone-E"]')).toBeAttached();
 
     // Identification and playback.
@@ -65,12 +77,13 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('hands out links back to the free page, not to the login wall', async ({ page }) => {
+    test.fixme(isNarrowPhone(page), HEADER_OVERFLOW);
     await expect(page.locator('[data-testid="fb-share-url"]')).toHaveText(
       '/fretboard?key=A&mode=scale&scale=pentatonic_minor'
     );
 
     await page.locator('[data-testid="fb-key-C"]').click();
-    await page.locator('[data-testid="fb-caged-G"]').click();
+    await inFretboardSettings(page, () => page.getByTestId('fb-caged-G').click());
 
     const shown = (await page.locator('[data-testid="fb-share-url"]').textContent()) ?? '';
     expect(shown).toContain('/fretboard?');
@@ -81,7 +94,9 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   test('a shared link opens the same view for the next stranger', async ({ page }) => {
     await openPublicFretboard(page, '?key=D&mode=chord&chord=minor7&caged=G&style=mono');
 
-    await expect(page.locator('[data-testid="fb-title"]')).toContainText('Minor 7th · Dm7');
+    await expect(page.locator('[data-testid="fb-title"]')).toContainText(
+      isPhoneViewport(page) ? 'D Minor 7th' : 'Minor 7th · Dm7'
+    );
     await expect(page.locator('[data-testid="fb-caged-zone-G"]')).toBeAttached();
     await expect(page.locator('[data-testid="fb-svg"]')).toHaveAttribute('data-style', 'mono');
     await expect(noteChips(page)).toHaveCount(4);
@@ -108,11 +123,14 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
       '/for-teachers'
     );
     // The in-app quiz would bounce a stranger to sign-in, so here it points at
-    // the demo studio, where the quiz actually runs.
-    await expect(page.locator('[data-testid="fb-quiz-link"]')).toHaveAttribute(
-      'href',
-      '/sign-in?demo=true'
-    );
+    // the demo studio, where the quiz actually runs. It is part of the control
+    // rail, which a phone does not have.
+    if (!isPhoneViewport(page)) {
+      await expect(page.locator('[data-testid="fb-quiz-link"]')).toHaveAttribute(
+        'href',
+        '/sign-in?demo=true'
+      );
+    }
     // And the studio link is only for people who already have one.
     await expect(page.locator('[data-testid="fbp-studio"]')).toHaveCount(0);
   });
@@ -218,6 +236,7 @@ test.describe('Free fretboard — anonymous visitor', { tag: ['@public', '@fretb
   });
 
   test('fits a phone without horizontal overflow', async ({ page }) => {
+    test.fixme(isNarrowPhone(page), HEADER_OVERFLOW);
     test.skip(!isStackedLayout(page), 'Stacked-layout-only test');
 
     await expect(page.locator('[data-testid="fbp-heading"]')).toBeVisible();

@@ -54,8 +54,9 @@ export const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (c) 
 type Order = { column: string; ascending: boolean; nullsFirst?: boolean };
 
 /**
- * Orderings for a sort param. Default "needs attention": overdue first, then the
- * soonest due date (undated last), then newest. `id` last keeps pages stable.
+ * Orderings for a sort param. Default "needs attention": overdue, then open, then
+ * finished homework; in each group the soonest due date (undated last), then the
+ * newest. `id` last keeps pages stable.
  */
 export const ordersFor = (params: AssignmentListParams): Order[] => {
   const tail: Order = { column: 'id', ascending: true };

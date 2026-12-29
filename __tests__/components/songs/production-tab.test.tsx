@@ -29,6 +29,15 @@ jest.mock('@/lib/services/song-exercises', () => ({
   listExercisesOfSong: jest.fn().mockResolvedValue([]),
 }));
 
+// And the teacher's recordings (SongRecordingsCard.test.tsx).
+jest.mock('@/lib/services/song-recordings', () => ({
+  listRecordingsOfSong: jest.fn().mockResolvedValue([]),
+}));
+jest.mock('@/app/actions/song-recordings', () => ({
+  addSongRecording: jest.fn(),
+  deleteSongRecording: jest.fn(),
+}));
+
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ push: jest.fn(), refresh: jest.fn() })),
   usePathname: jest.fn(() => '/dashboard/songs/song-abc'),

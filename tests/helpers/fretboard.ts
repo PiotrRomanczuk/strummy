@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { isPhoneViewport } from './viewport';
 
 /**
  * Shared vocabulary for the Fretboard Explorer specs.
@@ -54,6 +55,28 @@ export async function closeFretboardSettings(page: Page): Promise<void> {
   await done.click();
   await expect(page.getByRole('dialog')).toBeHidden();
 }
+
+/**
+ * Why the feature-by-feature specs do not run on phones: they drive the control
+ * rail, which a phone does not have, and what they check (theory, sound, links)
+ * does not depend on the width. The phone layout has a spec of its own.
+ */
+export const RAIL_ONLY =
+  'Drives the control rail; phones are covered by tests/e2e/mobile/fretboard-mobile.spec.ts';
+
+/** Do something in the settings, wherever they are: the rail, or the phone sheet. */
+export async function inFretboardSettings(page: Page, act: () => Promise<void>): Promise<void> {
+  await openFretboardSettings(page);
+  await act();
+  await closeFretboardSettings(page);
+}
+
+/**
+ * On a 320px screen the seven chords of a key push the page wider than the
+ * screen, and touches then miss their target: a spec that picks a seven-note
+ * scale cannot pass there until that is fixed.
+ */
+export const CHORDS_OVERFLOW = 'The chords of a key do not fit a 320px screen (OpenProject #4208)';
 
 /**
  * Open the free public tool at `/fretboard` — the same board, no account.

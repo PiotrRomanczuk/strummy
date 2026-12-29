@@ -24,6 +24,7 @@ import { SongTechniquesCard } from './SongTechniquesCard';
 import { SongExercisesCard } from './SongExercisesCard';
 import { SongTranscriptionCard } from './SongTranscriptionCard';
 import { SongResourcesCard } from './SongResourcesCard';
+import { SongRecordingsCard } from './recordings/SongRecordingsCard';
 import ProductionTab from '@/components/songs/production/ProductionTab';
 import { SongDetailContentTabs } from './SongDetail.ContentTabs';
 import { SongHero } from './song-hero/SongHero';
@@ -47,6 +48,8 @@ type Props = {
   sections: SongSection[];
   /** Teacher/admin only — roster for the Quick Assign sidebar widget. */
   students?: StudentPickerOption[];
+  /** Whose recordings the viewer may remove: their own. */
+  viewerProfileId?: string | null;
   /** The viewer's own repertoire row for this song, if they have one. */
   viewerEntry?: ViewerSongEntry | null;
   /** Student viewers may mark the song "want to learn"; parents may not. */
@@ -88,6 +91,7 @@ export const SongDetail = async ({
   related,
   sections,
   students = [],
+  viewerProfileId = null,
   viewerEntry = null,
   canPickToLearn = false,
   canSeeProduction,
@@ -149,6 +153,12 @@ export const SongDetail = async ({
         />
       </div>
       <div className="flex flex-col gap-5">
+        <SongRecordingsCard
+          songId={song.id}
+          canEdit={canEdit}
+          isAdmin={admin !== null}
+          viewerProfileId={viewerProfileId}
+        />
         {isStaffViewer ? (
           <>
             <UsageCard stats={stats} />

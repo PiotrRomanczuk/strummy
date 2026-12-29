@@ -276,6 +276,7 @@ _Shipped 2026-11-13: SNG-8 — chord review queue, "Chord sources" card, empty-f
 | SNG-15 | AI proposals (genre, level, artist) from a home machine, accepted by an admin                                          | SNG-13 |
 | SNG-16 | `song_segments` + loader + staff song map card (parts, chords and loops, drum groove, bass riff)                       | SNG-12 |
 | SNG-17 | Interactive song card: YouTube clock, parts, chords in time, strum grid, backing track, teacher approval, student view | SNG-16 |
+| SNG-18 | Teacher's recordings: YouTube / TikTok links with a kind, YouTube played on the song page                              | —      |
 
 Suggested order: CNT-7 (one afternoon, no AI, no schema) → BIL-11 (after the BIL-7
 answers) → CNT-6 → CNT-8.
