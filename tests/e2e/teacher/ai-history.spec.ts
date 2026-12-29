@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * A9.3 — AI generation history: list · star · filter. Seeds a generation owned
@@ -12,6 +13,8 @@ const OUTPUT = `${MARKER} — practice barre chords daily at 60 BPM`;
 const TEACHER_EMAIL = process.env.TEST_TEACHER_EMAIL || 'teacher@dev.local';
 
 test.describe('AI generation history', { tag: ['@teacher', '@ai'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   let seededId: string | null = null;
 
   test.beforeEach(async ({ loginAs }) => {

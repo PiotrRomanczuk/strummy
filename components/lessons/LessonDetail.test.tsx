@@ -307,7 +307,7 @@ describe('LessonDetail — per-song progress stepper', () => {
 
 describe('LessonDetail — lesson summary card', () => {
   // jsdom renders the phone and desktop compositions together, so the card appears twice.
-  it('offers the editor once the lesson is completed and the AI flag is on', async () => {
+  it('offers the editor once the lesson is completed', async () => {
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'completed' })} canEdit={true} />
     );
@@ -315,14 +315,14 @@ describe('LessonDetail — lesson summary card', () => {
     expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('editor');
   });
 
-  it('hides the editor when the feature flag is off', async () => {
+  it('keeps the editor with AI switched off: the teacher writes it by hand', async () => {
     featuresMock.SHOW_AI_FEATURES = false;
 
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'completed' })} canEdit={true} />
     );
 
-    expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('editor');
   });
 
   it('hides the editor when the lesson has not happened yet (not completed)', async () => {

@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { pickFirstLessonSong, pickLessonStudent } from '../../helpers/lesson-form';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * Lesson Notes AI — form (re-wired).
@@ -20,6 +21,8 @@ import { pickFirstLessonSong, pickLessonStudent } from '../../helpers/lesson-for
 test.describe.configure({ retries: 1 });
 
 test.describe('Lesson Notes AI (form)', { tag: ['@ai', '@lessons'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('admin');
   });

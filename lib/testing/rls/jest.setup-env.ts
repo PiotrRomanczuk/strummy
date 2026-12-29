@@ -69,3 +69,6 @@ function dropInfaktConfig(): void {
 }
 
 dropInfaktConfig();
+
+/** AI is off by default in the app; these suites test its features with a faked model. */
+process.env.NEXT_PUBLIC_AI_ENABLED = 'true';

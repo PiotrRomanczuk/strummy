@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * Cross-Role Access Control E2E Tests (C1 / C2)
@@ -44,6 +45,7 @@ test.describe(
     });
 
     test('C1.2b student redirected away from /dashboard/ai/history', async ({ page }) => {
+      test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
       await page.goto('/dashboard/ai/history');
       await expect(page).toHaveURL(/\/dashboard\/?(\?.*)?$/);
     });

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { guardDemoAI, guardTestAccountMutation } from '@/lib/auth/test-account-guard';
+import { isAiEnabled } from '@/lib/config/ai';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { generateLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
 import { saveLessonDraft } from '@/lib/services/lesson-summary-draft';
@@ -36,12 +37,18 @@ async function accessFor(lessonId: string) {
     : { ok: false as const, error: access.error };
 }
 
-export async function generateLessonSummaryAction(lessonId: string): Promise<SummaryActionResult> {
+/** `seenText`: the saved text the teacher has on screen, see generateLessonSummary. */
+export async function generateLessonSummaryAction(
+  lessonId: string,
+  seenText?: string | null
+): Promise<SummaryActionResult> {
   const access = await accessFor(lessonId);
   if (!access.ok) return { success: false, error: access.error };
-  const demo = guardDemoAI(access.isDevelopment);
+  // Filling in from the lesson asks no model, so only the AI path is closed to demo accounts.
+  const demo = isAiEnabled() ? guardDemoAI(access.isDevelopment) : null;
   if (demo) return demo;
-  const result = await generateLessonSummary(access.supabase, lessonId, access.profileId);
+  const seen = typeof seenText === 'string' ? seenText : null;
+  const result = await generateLessonSummary(access.supabase, lessonId, access.profileId, seen);
   revalidatePath(`/dashboard/lessons/${lessonId}`);
   return result.ok
     ? { success: true, summary: result.summary, isTemplate: result.isTemplate }

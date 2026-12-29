@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 
+import { IS_AI_ENABLED } from '../../helpers/ai';
 import { apiPathFor, listApiRoutes } from '../../helpers/api-routes';
 import { isDeployedRun, isProductionAppUrl } from '../../helpers/deployed-target';
 
@@ -63,6 +64,13 @@ const ANONYMOUS_EXCEPTIONS: Record<string, { why: string; anonymous: number[] }>
     anonymous: [403, 404],
   },
 };
+
+/** Closed for everybody while AI is switched off (lib/config/ai.ts); with AI on they must refuse. */
+if (!IS_AI_ENABLED) {
+  for (const key of ['GET ai/debug', 'POST admin/song-chord-extract']) {
+    ANONYMOUS_EXCEPTIONS[key] = { why: 'AI is switched off', anonymous: [404] };
+  }
+}
 
 /** Refused: unauthenticated or forbidden. */
 const REFUSED = [401, 403];

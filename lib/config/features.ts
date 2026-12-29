@@ -1,3 +1,5 @@
+import { isAiEnabled } from './ai';
+
 /**
  * Frontend feature flags — progressive reveal of surfaces in the UI.
  *
@@ -12,13 +14,16 @@
  * When `false`, hides:
  *  - the "AI Assistant" and "AI Chat" sidebar items (see `menuConfig.ts`)
  *  - the in-form AI generators: lesson notes, song notes, assignment
- *    suggestions, and the post-lesson summary
+ *    suggestions, and the draft from a lesson recording
  *
- * AI was briefly hidden 2026-07-20 to slim the app to the core teaching loop,
- * but verified live 2026-07-19 and kept visible as main moved on. Set to
- * `false` to hide the AI UI everywhere at once if it needs to come down again.
+ * The post-lesson summary stays: the teacher writes it by hand or fills it in
+ * from the lesson's own data.
+ *
+ * It follows the server switch in `lib/config/ai.ts` (NEXT_PUBLIC_AI_ENABLED,
+ * off by default since 2026-12-29): a visible button always has a model behind
+ * it, and a hidden one is also refused on the server.
  */
-export const SHOW_AI_FEATURES = true;
+export const SHOW_AI_FEATURES = isAiEnabled();
 
 /**
  * Master switch for every practice-tracking surface.

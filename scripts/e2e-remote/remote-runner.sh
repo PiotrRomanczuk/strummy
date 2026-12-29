@@ -38,7 +38,8 @@ state "DEPS"
 app_install_deps "$RUN_DIR" || fail "npm ci"
 npx playwright install chromium || fail "playwright install chromium"
 
-# E2E runs real AI through the same chain as production (AI_PROVIDER=auto):
+# With AI on (NEXT_PUBLIC_AI_ENABLED=true; off by default since 2026-12-29, and then
+# the @ai specs skip themselves) E2E runs real AI through the same chain as production (AI_PROVIDER=auto):
 # OpenRouter → Ollama on the Windows box (reachable: this runs on uwh, in the
 # LAN) → OpenAI, each tried until one answers — so a pass only goes red when
 # all three are down. AI_PROVIDER=ollama forces the free local model;
