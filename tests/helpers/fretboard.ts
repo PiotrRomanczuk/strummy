@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { isPhoneViewport } from './viewport';
 
 /**
  * Shared vocabulary for the Fretboard Explorer specs.
