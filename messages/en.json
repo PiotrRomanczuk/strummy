@@ -378,6 +378,8 @@
     "summaryTitle": "Lesson summary",
     "summaryGenerate": "✦ Generate with AI",
     "summaryRegenerate": "✦ Generate again",
+    "summaryFill": "Fill in from the lesson",
+    "summaryManualPlaceholder": "Write a few words to the student, or fill this in from the lesson's songs, notes and homework.",
     "summaryWorking": "Writing…",
     "summaryEmpty": "No summary yet. Generate it from this lesson's songs, notes and homework, then edit and send it to the student.",
     "summarySave": "Save",
@@ -1812,7 +1814,7 @@
       "step2Body": "Mark what each student played and how it's landing. Their repertoire and progress status advance forward on their own, never sliding back by accident.",
       "step3Title": "Walk in ready",
       "step3Body": "Before the lesson starts, last session's notes, their song list, and what to work on next are already on the screen.",
-      "step3Chip": "AI-drafted lesson notes & recap"
+      "step3Chip": "Lesson notes & recap"
     },
     "dayInTheLife": {
       "kicker": "A Thursday",
@@ -1856,7 +1858,7 @@
       "feature1Body": "Google Calendar sync means no double-booked 4 o'clocks. Assignments and notes live on every session — when you close it, the record is already written.",
       "feature1Bullet0": "Two-way Google Calendar sync",
       "feature1Bullet1": "Assignments with practice tracking",
-      "feature1Bullet2": "AI-drafted lesson summaries",
+      "feature1Bullet2": "Lesson summaries for the student",
       "feature1Alt": "Lessons grouped by date with status filters and per-lesson song counts",
       "feature2Kicker": "Library",
       "feature2Title": "Hundreds of songs, tabs already found.",
@@ -6049,7 +6051,7 @@
   },
   "AdminDebug": {
     "title": "System status",
-    "subtitle": "External services, scheduled jobs and AI infrastructure.",
+    "subtitle": "External services and scheduled jobs.",
     "checkedAt": "Checked at {time}.",
     "refresh": "Refresh",
     "refreshing": "Refreshing…",

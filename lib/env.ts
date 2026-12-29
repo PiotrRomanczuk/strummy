@@ -37,6 +37,8 @@ const requiredForProduction = ['CRON_SECRET'] as const;
 // NEXT_PUBLIC_ENABLED_MODULES: comma-separated modules to run (`users,songs`),
 //   `none` for the core only; unset = all, which is production. See
 //   lib/config/modules.ts.
+// NEXT_PUBLIC_AI_ENABLED: `true` switches the AI features on; anything else, or
+//   unset, keeps them off (the default since 2026-12-29). See lib/config/ai.ts.
 
 /**
  * Validate that required environment variables are set.

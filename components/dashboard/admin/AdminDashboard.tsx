@@ -1,3 +1,4 @@
+import { SHOW_AI_FEATURES } from '@/lib/config/features';
 import type { LockedAccount } from '@/app/actions/admin/lockout';
 import type { AuditEntry } from '@/lib/services/admin-audit-queries';
 import type { AdminPendingInvite, PlatformPulse } from '@/lib/services/admin-dashboard-queries';
@@ -59,9 +60,11 @@ export const AdminDashboard = ({ pulse, platform, audit, invites, lockedAccounts
             <div className="order-3 empty:hidden md:order-none">
               <LockedAccountsCard accounts={lockedAccounts} />
             </div>
-            <div className="order-7 md:order-none">
-              <AdminAssistantStrip topName={top ? (top.name ?? top.email) : null} />
-            </div>
+            {SHOW_AI_FEATURES && (
+              <div className="order-7 md:order-none">
+                <AdminAssistantStrip topName={top ? (top.name ?? top.email) : null} />
+              </div>
+            )}
           </div>
         </div>
       </div>

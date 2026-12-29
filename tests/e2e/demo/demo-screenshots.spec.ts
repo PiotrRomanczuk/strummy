@@ -1,4 +1,5 @@
 import { test } from '../../fixtures';
+import { IS_AI_ENABLED } from '../../helpers/ai';
 import { suppressDemoTour } from '../../helpers/demo-tour';
 
 const OUT = 'screenshots/demo';
@@ -86,8 +87,10 @@ test.describe.serial('Demo Screenshots', { tag: ['@demo', '@screenshots'] }, () 
     await waitAndScreenshot(page, '09-skills--desktop');
 
     // 11. AI Assistant
-    await page.goto('/dashboard/ai/chat');
-    await waitAndScreenshot(page, '11-ai--desktop', { selector: '[data-testid="ai-messages"]' });
+    if (IS_AI_ENABLED) {
+      await page.goto('/dashboard/ai/chat');
+      await waitAndScreenshot(page, '11-ai--desktop', { selector: '[data-testid="ai-messages"]' });
+    }
 
     // 12. Fretboard
     await page.goto('/dashboard/fretboard');
@@ -165,8 +168,10 @@ test.describe.serial('Demo Screenshots', { tag: ['@demo', '@screenshots'] }, () 
     await waitAndScreenshot(page, '09-skills--mobile');
 
     // 11. AI Assistant
-    await page.goto('/dashboard/ai/chat');
-    await waitAndScreenshot(page, '11-ai--mobile', { selector: '[data-testid="ai-messages"]' });
+    if (IS_AI_ENABLED) {
+      await page.goto('/dashboard/ai/chat');
+      await waitAndScreenshot(page, '11-ai--mobile', { selector: '[data-testid="ai-messages"]' });
+    }
 
     // 12. Fretboard
     await page.goto('/dashboard/fretboard');

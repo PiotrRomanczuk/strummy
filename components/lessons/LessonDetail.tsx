@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import { SHOW_AI_FEATURES } from '@/lib/config/features';
 import type {
   ContinuityLesson,
   LessonAssignment,
@@ -56,7 +55,7 @@ export const LessonDetail = async ({
   // Teacher: once the lesson happened (a summary of a future lesson would be
   // fiction). Student: only a summary the teacher sent.
   const showSummary = canEdit
-    ? SHOW_AI_FEATURES && lesson.status?.toLowerCase() === 'completed'
+    ? lesson.status?.toLowerCase() === 'completed'
     : Boolean(lesson.summary);
   const summaryProps = {
     lessonId: lesson.id,

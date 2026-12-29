@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 import { deleteOwnStudent, seedOwnStudent } from '../../helpers/seed-rows';
 
 /**
@@ -9,6 +10,8 @@ import { deleteOwnStudent, seedOwnStudent } from '../../helpers/seed-rows';
 const STUDENT = `Flow AI Student ${Date.now()}`;
 
 test.describe('AI tools page', { tag: ['@teacher'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   let studentId = '';
 
   test.beforeAll(async () => {

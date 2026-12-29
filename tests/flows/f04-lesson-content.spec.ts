@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { IS_AI_ENABLED } from '../helpers/ai';
 import {
   fetchMessageBody,
   isMailpitSmtpConfigured,
@@ -207,6 +208,25 @@ test.describe('F04 lesson content', { tag: ['@flow'] }, () => {
         .getByText(/Podsumowanie lekcji|Lesson summary/)
         .first()
     ).toBeVisible({ timeout: 15_000 });
+
+    // With AI off (the default) the card is written by hand or filled in from the lesson.
+    if (!IS_AI_ENABLED) {
+      const card = page.getByTestId('lesson-summary-card').filter({ visible: true }).first();
+      const field = card.getByRole('textbox');
+      await expect(field).toHaveValue('');
+      await expect(async () => {
+        // The button leaves once the field has text, so a slow answer must not be clicked for again.
+        const fill = card.getByRole('button', { name: 'Fill in from the lesson' });
+        if (await fill.isVisible()) await fill.click({ timeout: 2_000 });
+        await expect(field).toHaveValue(new RegExp(SEEDED_SONG), { timeout: 5_000 });
+      }).toPass({ timeout: 20_000 });
+      // F04.6 starts from its own text, so the draft made here must not stay.
+      const { error } = await adminClient()
+        .from('lesson_summary_drafts')
+        .delete()
+        .eq('lesson_id', lessonId);
+      expect(error).toBeNull();
+    }
   });
 
   test('F04.6 the summary reaches the student by mail and on the lesson once it is sent', async ({

@@ -13,6 +13,8 @@ import { DesignCard, DesignCardBody, DesignCardHeader } from '@/components/share
 import FormAlert from '@/components/shared/FormAlert';
 import { Button } from '@/components/ui/button';
 
+import { SHOW_AI_FEATURES } from '@/lib/config/features';
+
 import { formatLessonDate } from '../lesson-format.helpers';
 import { summaryErrorKey } from './lesson-summary-error.helpers';
 import { DRAFT_FIELD } from './transcript-draft.styles';
@@ -28,9 +30,15 @@ const MESSAGE =
   'm-0 whitespace-pre-wrap font-[family-name:var(--serif)] text-[15px] leading-[1.7] text-[var(--ink)]';
 const META = 'm-0 text-[12.5px] text-[var(--ink-3)]';
 
+const generateLabelKey = (hasText: boolean) => {
+  if (!SHOW_AI_FEATURES) return 'summaryFill';
+  return hasText ? 'summaryRegenerate' : 'summaryGenerate';
+};
+
 /**
  * "Podsumowanie lekcji": the teacher's message to the student after the
- * lesson. Teacher: generate with AI, edit, save, e-mail. Student: read only,
+ * lesson. Teacher: write it or fill it in from the lesson (with AI on, let the
+ * model draft it), edit, save, e-mail. Student: read only,
  * shown once a summary exists.
  */
 export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props) => {
@@ -52,6 +60,10 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
     setSent(sentAt);
     if (text.trim() === (fromPage.summary ?? '').trim()) setText(summary ?? '');
   }
+  // The last saved text this field really showed. A newer one that came with the page
+  // while something else was typed here (or the field was cleared) was not seen.
+  const [seen, setSeen] = useState(summary);
+  if (summary && summary !== seen && text.trim() === summary.trim()) setSeen(summary);
 
   if (!canEdit) {
     if (!summary) return null;
@@ -88,15 +100,17 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
       />
       <DesignCardBody>
         <div className="flex flex-col gap-3">
-          {text || isPending || isEdited ? (
+          {text || isPending || isEdited || !SHOW_AI_FEATURES ? (
             <textarea
               aria-label={t('summaryTitle')}
+              rows={6}
               className={`${DRAFT_FIELD} min-h-[140px] font-[family-name:var(--serif)] text-[15px]`}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
                 setIsEdited(true);
               }}
+              placeholder={SHOW_AI_FEATURES ? undefined : t('summaryManualPlaceholder')}
               disabled={isPending}
             />
           ) : (
@@ -105,19 +119,18 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
           {error && <FormAlert type="error" message={error} />}
           {isTemplate && <p className={META}>{t('summaryTemplateNotice')}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={isPending}
-              onClick={() => run(() => generateLessonSummaryAction(lessonId))}
-            >
-              {isPending
-                ? t('summaryWorking')
-                : text
-                  ? t('summaryRegenerate')
-                  : t('summaryGenerate')}
-            </Button>
+            {/* Without AI the text is the teacher's own: filling in never replaces it. */}
+            {(SHOW_AI_FEATURES || !text) && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isPending}
+                onClick={() => run(() => generateLessonSummaryAction(lessonId, seen))}
+              >
+                {isPending ? t('summaryWorking') : t(generateLabelKey(Boolean(text)))}
+              </Button>
+            )}
             {text && (
               <>
                 <Button

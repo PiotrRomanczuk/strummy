@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { SHOW_AI_FEATURES } from '@/lib/config/features';
 import type { AIDebugResponse, HealthResponse } from '@/types/health';
 
 /** The last good result stays in `data` when a later fetch fails. */
@@ -43,10 +44,13 @@ export function useDebugData() {
     try {
       const [healthRes, aiRes] = await Promise.allSettled([
         loadJson<HealthResponse>('/api/health', isHealth),
-        loadJson<AIDebugResponse>('/api/ai/debug', isAiDebug),
+        // The endpoint is closed while AI is off: no panel, not an error.
+        SHOW_AI_FEATURES ? loadJson<AIDebugResponse>('/api/ai/debug', isAiDebug) : null,
       ]);
       setHealth((prev) => settle(healthRes, prev));
-      setAi((prev) => settle(aiRes, prev));
+      if (aiRes.status === 'rejected' || aiRes.value) {
+        setAi((prev) => settle(aiRes as PromiseSettledResult<AIDebugResponse>, prev));
+      }
       setHasLoadedOnce(true);
     } finally {
       setIsLoading(false);

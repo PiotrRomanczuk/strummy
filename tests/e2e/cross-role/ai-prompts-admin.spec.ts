@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
+import { AI_OFF_REASON, IS_AI_ENABLED } from '../../helpers/ai';
 
 /**
  * Cross-Role Tests: AI Prompt Admin
@@ -7,6 +8,8 @@ import { adminClient } from '../../helpers/seed-ids';
  */
 
 test.describe('AI Prompts Administration', { tag: ['@cross-role', '@prompts'] }, () => {
+  test.skip(!IS_AI_ENABLED, AI_OFF_REASON);
+
   const adminUrl = '/dashboard/admin/prompts';
   /** Set only when this spec had to create the prompt, so afterAll deletes exactly that row. */
   let seededPromptId: string | null = null;

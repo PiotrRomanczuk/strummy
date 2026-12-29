@@ -264,3 +264,7 @@ global.oo_tx = (id, ...args) => args;
 global.oo_oo = (id, ...args) => args;
 
 console.log('Jest setup finished.');
+
+// AI is off by default in the app (lib/config/ai.ts). The suites of the AI features
+// test them switched on; the off state has its own tests (lib/config/ai.unit.test.ts).
+process.env.NEXT_PUBLIC_AI_ENABLED = 'true';

@@ -34,6 +34,8 @@ Zwróć wyłącznie treść wiadomości.`;
 
 export type SummaryPromptInput = {
   studentFirstName: string;
+  /** Signs the template; null leaves it unsigned. */
+  teacherFirstName?: string | null;
   lessonDate: string;
   songs: { title: string; artist: string | null; status: string | null; notes: string | null }[];
   teacherNotes: string | null;
@@ -57,7 +59,11 @@ export const STATUS_PL: Record<string, string> = {
 export function polishDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long' });
+  return date.toLocaleDateString('pl-PL', {
+    timeZone: 'Europe/Warsaw',
+    day: 'numeric',
+    month: 'long',
+  });
 }
 
 /** Notes are capped: the summary needs the gist, not a whole lesson log. */
@@ -66,8 +72,10 @@ const NOTES_LIMIT = 4000;
 export function buildSummaryUserMessage(input: SummaryPromptInput): string {
   const songs = input.songs
     .map((s) => {
-      const status = s.status ? STATUS_PL[s.status] ?? s.status : null;
-      const extra = [status, s.notes?.replace(/\s+/g, ' ').slice(0, 300)].filter(Boolean).join('; ');
+      const status = s.status ? (STATUS_PL[s.status] ?? s.status) : null;
+      const extra = [status, s.notes?.replace(/\s+/g, ' ').slice(0, 300)]
+        .filter(Boolean)
+        .join('; ');
       return `${s.title}${s.artist ? ` – ${s.artist}` : ''}${extra ? ` (${extra})` : ''}`;
     })
     .join('; ');

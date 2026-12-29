@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import { IS_AI_ENABLED } from '../../helpers/ai';
+
 /**
  * Shot list for the product walkthrough document
  * (`docs/product-walkthrough/`). Each entry is one captured screen; the id is
@@ -135,7 +137,7 @@ export const TEACHER_SHOTS: Shot[] = [
   phone('t-skills', 'demo', '/dashboard/skills'),
   phone('t-chord-quiz', 'demo', '/dashboard/skills/chord-quiz'),
   phone('t-fretboard', 'demo', '/dashboard/fretboard'),
-  phone('t-ai', 'demo', '/dashboard/ai'),
+  ...(IS_AI_ENABLED ? [phone('t-ai', 'demo', '/dashboard/ai')] : []),
   phone('t-theory', 'demo', '/dashboard/theory'),
   phone('st-not-found', 'demo', '/dashboard/lessons/00000000-0000-0000-0000-000000000000'),
   { id: 'd-home', role: 'demo', viewport: 'desktop', path: '/dashboard' },

@@ -5,6 +5,7 @@ import { ChevronDown, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { generateLessonDraftAction } from '@/app/dashboard/lessons/transcript-draft-actions';
+import { SHOW_AI_FEATURES } from '@/lib/config/features';
 import type { LessonTranscriptDraftState } from '@/lib/services/lesson-transcript-queries';
 
 import { TranscriptDraftReview } from './LessonDetail.TranscriptDraftReview';
@@ -42,6 +43,9 @@ export function LessonTranscriptDraftCard({ lessonId, draft }: Props) {
       </p>
     );
   }
+
+  // With AI off a draft that is ready can still be reviewed; a new one cannot be made.
+  if (!SHOW_AI_FEATURES && !isReady) return null;
 
   const failure = error ?? (draft.status === 'failed' ? draft.error : null);
   const buttonLabel = isPending
@@ -96,14 +100,16 @@ export function LessonTranscriptDraftCard({ lessonId, draft }: Props) {
           </p>
         )}
 
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={generate}
-          className={isReady ? `${DRAFT_BUTTON_GHOST} mt-3` : DRAFT_BUTTON_PRIMARY}
-        >
-          {buttonLabel}
-        </button>
+        {SHOW_AI_FEATURES && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={generate}
+            className={isReady ? `${DRAFT_BUTTON_GHOST} mt-3` : DRAFT_BUTTON_PRIMARY}
+          >
+            {buttonLabel}
+          </button>
+        )}
       </div>
     </details>
   );

@@ -4,9 +4,6 @@ import {
   type SummaryPromptInput,
 } from '@/lib/ai/agents/post-lesson-summary-prompt';
 
-/** Same sign-off as the AI prompt: the studio has one teacher. */
-const SIGNATURE = 'Piotr';
-
 /** Teacher notes may hold working markers that a student should not read. */
 const cleanNotes = (notes: string | null) =>
   (notes ?? '')
@@ -22,11 +19,19 @@ function songLine({ title, artist, status }: SummaryPromptInput['songs'][number]
 }
 
 /**
- * The post-lesson message built from the lesson's data alone, for when AI does
- * not answer. It states only what is stored, so it cannot invent progress.
+ * The post-lesson message built from the lesson's data alone, for when AI is
+ * off or does not answer. Signed by the lesson's own teacher. It states only what is stored, so it cannot invent progress.
  */
 export function buildTemplateSummary(input: SummaryPromptInput): string {
-  const { studentFirstName, lessonDate, songs, teacherNotes, homework, nextLessonDate } = input;
+  const {
+    studentFirstName,
+    teacherFirstName,
+    lessonDate,
+    songs,
+    teacherNotes,
+    homework,
+    nextLessonDate,
+  } = input;
   const notes = cleanNotes(teacherNotes);
 
   const blocks = [
@@ -37,7 +42,7 @@ export function buildTemplateSummary(input: SummaryPromptInput): string {
       ? `Na następny raz:\n${[homework.title, ...homework.checklist].map((item) => `- ${item}`).join('\n')}`
       : '',
     nextLessonDate ? `Do zobaczenia ${polishDate(nextLessonDate)}.` : '',
-    SIGNATURE,
+    teacherFirstName ?? '',
   ];
 
   return blocks.filter(Boolean).join('\n\n');
