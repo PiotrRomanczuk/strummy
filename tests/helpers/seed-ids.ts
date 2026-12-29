@@ -44,6 +44,23 @@ export function getTeacherId(db: SupabaseClient): Promise<string> {
 }
 
 /**
+ * Sign-in account id (`auth.users.id`) of the E2E teacher. Not the profile id:
+ * the two are equal on the dev stack and differ on a fresh one. For the columns
+ * that reference `auth.users`, such as `song_videos.uploaded_by`.
+ */
+export async function getTeacherAccountId(db: SupabaseClient): Promise<string> {
+  const { data, error } = await db
+    .from('profiles')
+    .select('user_id')
+    .eq('email', teacherEmail())
+    .single();
+  if (error || !data?.user_id) {
+    throw new Error(`seed-ids: no account for ${teacherEmail()}: ${error?.message ?? 'not found'}`);
+  }
+  return data.user_id as string;
+}
+
+/**
  * Profile id of the admin (TEST_ADMIN_EMAIL, default admin@dev.local), who
  * is also a teacher. Use as an alternate lesson teacher so specs that seed
  * lessons for the same student in parallel don't collide on the per-(teacher,

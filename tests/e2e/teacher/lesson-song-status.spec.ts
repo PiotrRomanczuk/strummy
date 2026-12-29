@@ -141,4 +141,39 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
 
     await db.from('lesson_songs').update({ status: 'to_learn' }).eq('id', lessonSongId);
   });
+
+  test('A4.3 a note on the song is saved and the student reads it', async ({ page, loginAs }) => {
+    const db = adminClient();
+    const note = `Slower in the bridge ${Date.now()}`;
+    const field = page
+      .getByRole('textbox', { name: 'Per-lesson note on this song…' })
+      .filter({ visible: true });
+
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    await page.waitForLoadState('networkidle');
+    // Behind a toggle on the desktop, open at once on a phone.
+    const toggle = page.getByRole('button', { name: 'Add note' }).filter({ visible: true });
+    await expect(toggle.or(field).first()).toBeVisible({ timeout: 15_000 });
+    if (await toggle.isVisible()) await toggle.click();
+    await field.fill(note);
+    await field.blur();
+    await expect
+      .poll(
+        async () =>
+          (await db.from('lesson_songs').select('notes').eq('id', lessonSongId!).single()).data
+            ?.notes,
+        { timeout: 10_000 }
+      )
+      .toBe(note);
+
+    await loginAs('student');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    await page.waitForLoadState('networkidle');
+    const show = page.getByRole('button', { name: 'Notes & history' }).filter({ visible: true });
+    const text = page.getByText(note).filter({ visible: true });
+    await expect(show.or(text).first()).toBeVisible({ timeout: 15_000 });
+    if (await show.isVisible()) await show.click();
+    await expect(text.first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add note' })).toHaveCount(0);
+  });
 });
