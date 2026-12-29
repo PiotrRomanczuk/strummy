@@ -1,3 +1,4 @@
+import { SHOW_TOOL_PAGES } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import {
   cell,
@@ -34,6 +35,7 @@ test.describe(
     });
 
     test('is reachable from the student sidebar', async ({ page }) => {
+      test.skip(!SHOW_TOOL_PAGES, 'Out of the menu with the tool pages');
       test.skip(
         isStackedLayout(page),
         'The sidebar collapses into a sheet below the md breakpoint'

@@ -19,8 +19,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES } from '@/lib/config/features';
-import { isRouteEnabled } from '@/lib/config/modules';
+import { SHOW_AI_FEATURES, SHOW_PRACTICE_FEATURES, SHOW_TOOL_PAGES } from '@/lib/config/features';
+import { hasModuleSelection, isRouteEnabled } from '@/lib/config/modules';
 
 export interface MenuItem {
   id: string;
@@ -82,6 +82,10 @@ const AI_ITEMS = ['ai', 'ai-chat'];
 // toggle together off SHOW_PRACTICE_FEATURES.
 const PRACTICE_ITEMS = ['practice'];
 
+// Beyond the core that other teachers try first (SHOW_TOOL_PAGES). A chosen set
+// of modules keeps them: there the menu is the only way in.
+const TOOL_ITEMS = ['exercises', 'fretboard', 'skills', 'practice-tools', 'my-skills'];
+
 function hideNonCore(
   groups: MenuGroup[],
   { isAdmin = false, hasPrivateData = false } = {}
@@ -92,6 +96,7 @@ function hideNonCore(
     ...(isAdmin && hasPrivateData ? [] : ['lab']),
     ...(SHOW_AI_FEATURES ? [] : AI_ITEMS),
     ...(SHOW_PRACTICE_FEATURES ? [] : PRACTICE_ITEMS),
+    ...(SHOW_TOOL_PAGES || hasModuleSelection() ? [] : TOOL_ITEMS),
   ];
   return groups
     .map((g) => ({

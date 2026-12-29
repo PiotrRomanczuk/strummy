@@ -2,9 +2,9 @@
  * menuConfig.test — locks the sidebar scope.
  *
  * The sidebar is trimmed (CORE_LOOP_HIDDEN_ITEMS) to the core loop plus the
- * features that have been individually verified: Calendar, Fretboard, the AI
- * assistant, the Skills hub (chord quiz, teacher-directable via chord drills),
- * and — for students — Repertoire.
+ * features that have been individually verified: Calendar, the AI assistant
+ * and — for students — Repertoire. The tool pages (Exercises, Fretboard, Skills,
+ * My Skills) are out since 2026-12-29, behind SHOW_TOOL_PAGES.
  *
  * Everything still on the hidden list is either a "Coming soon" stub or would
  * render empty. This test fails if one of those leaks back into nav.
@@ -15,49 +15,41 @@
  */
 import { getMenuGroups } from '@/components/navigation/menu.constants';
 
+const mockFlags = { toolPages: false };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_TOOL_PAGES() {
+    return mockFlags.toolPages;
+  },
+}));
+
 function itemIds(groups: ReturnType<typeof getMenuGroups>): string[] {
   return groups.flatMap((g) => g.items.map((i) => i.id));
 }
 
-// Tools follows the Claude Design `SidebarNav` (Calendar, Fretboard, AI
-// Assistant). The chord-quiz hub and AI Chat are reached from inside the
-// Fretboard and AI Assistant pages respectively, so they left the teacher nav.
-const TEACHER_ITEMS = [
-  'lessons',
-  'songs',
-  'exercises',
-  'assignments',
-  'students',
-  'calendar',
-  'fretboard',
-  'skills',
-  'ai',
-];
+// AI Chat is reached from inside the AI Assistant page, so it left the teacher nav.
+const TEACHER_ITEMS = ['lessons', 'songs', 'assignments', 'students', 'calendar', 'ai'];
 
-// `fretboard` and the practice-tools hub joined on 2026-08-01: both already
-// worked for a student and are advertised on the landing page, but neither was
-// reachable from the student sidebar — only by typing the URL.
-// The hub's id was `skills` until 2026-08-15 (SKL-2), when it was split from the
-// teacher entry it collided with — the shared id meant this student item
-// rendered as "Skills" rather than its own label.
 const STUDENT_ITEMS = [
   'my-lessons',
   'my-songs',
   'my-assignments',
   'repertoire',
-  // SKL-1, 2026-08-15: the student's own assessment checklist. Revealed with
-  // its route, not before it — a nav entry pointing at a 404 is exactly the
-  // placeholder navigation the core-loop trim exists to prevent.
-  'my-skills',
-  'fretboard',
-  'practice-tools',
   // On at SHOW_PRACTICE_FEATURES since 2026-08-19 (see lib/config/features.ts).
   // Move back to HIDDEN if that flag ever goes off again.
   'practice',
 ];
 
 /** Parked tools and flagged-off surfaces that must not appear in nav. */
-const HIDDEN = ['theory', 'logs'];
+const HIDDEN = [
+  'theory',
+  'logs',
+  'exercises',
+  'fretboard',
+  'skills',
+  'practice-tools',
+  'my-skills',
+];
 
 describe('menuConfig — sidebar scope', () => {
   it('admin sidebar shows the teaching items, verified tools and the admin logs', () => {
@@ -95,7 +87,14 @@ describe('menuConfig — sidebar scope', () => {
 describe('menuConfig — every item has a Nav label', () => {
   // The sidebar renders t(`Nav.${id}`); a missing key is a render-time throw in
   // next-intl, so one forgotten label takes the whole dashboard down for that
-  // role (caught only by E2E on 2026-10-21, for `data-quality`).
+  // role (caught only by E2E on 2026-10-21, for `data-quality`). Checked with the
+  // tool pages on, so a label cannot go missing while they are hidden.
+  beforeEach(() => {
+    mockFlags.toolPages = true;
+  });
+  afterEach(() => {
+    mockFlags.toolPages = false;
+  });
   const ROLE_FLAGS = [
     { isAdmin: true, isTeacher: true, isStudent: false },
     { isAdmin: false, isTeacher: true, isStudent: false },

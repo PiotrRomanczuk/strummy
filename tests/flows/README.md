@@ -37,27 +37,27 @@ depend on them).
 
 ## The flows and their state
 
-Every step is a real test: **60 steps, 0 fixme, 0 TODO skips** (2026-12-25). Full run on `main` (`9ff6c10e`,
+Every step is a real test: **60 steps, 0 fixme, 0 TODO skips** (2026-12-25; F08.4 is skipped while `SHOW_TOOL_PAGES` is off). Full run on `main` (`9ff6c10e`,
 2026-10-12, F01–F11) against the dev stack with SMTP pointed at Mailpit (below): **50 passed,
 0 skipped, 0 failed**. (Earlier "40" was a miscount; the table always summed to more.) Run it
 while no CI E2E job is using the shared dev stack — its seed and teardown race a local run. In CI the
 `Core flows (Desktop Chrome)` job runs the same suite on every PR.
 
-| #   | Flow                                                                                                     | Steps | Spec                         |
-| --- | -------------------------------------------------------------------------------------------------------- | ----- | ---------------------------- |
-| F01 | Sign in, wrong password, reset mail, reset link to new password, sign out, teacher onboarding            | 6     | `f01-account.spec.ts`        |
-| F02 | Add student with e-mail → invited from their page → claims → journey → roles → teacher edits/archives    | 6     | `f02-student-invite.spec.ts` |
-| F03 | Schedule a lesson (incl. weekly) → student sees it → 24h reminder mail                                   | 4     | `f03-lesson.spec.ts`         |
-| F04 | Lesson content: songs, stage, notes → student sees them → recap mail                                     | 6     | `f04-lesson-content.spec.ts` |
-| F05 | Assignment: create → complete → teacher notified → overdue reminder mail                                 | 6     | `f05-assignment.spec.ts`     |
-| F06 | Song library: create/edit → student browses, wants to learn                                              | 4     | `f06-songs.spec.ts`          |
-| F07 | Practice: at-risk before → log → dashboard → flag gone after                                             | 4     | `f07-practice.spec.ts`       |
-| F08 | Skills: chord quiz with SRS, checklist, roadmap, Skills in teacher nav                                   | 4     | `f08-skills.spec.ts`         |
-| F09 | Fretboard explorer + save preset                                                                         | 2     | `f09-fretboard.spec.ts`      |
-| F10 | Notifications: bell, inbox, preference toggle, queued mail delivered                                     | 4     | `f10-notifications.spec.ts`  |
-| F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                                    | 7     | `f11-admin.spec.ts`          |
-| F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)                    | 3     | `f12-own-students.spec.ts`   |
-| F13 | Billing: price list → sale → payment → lessons held → the student sees the balance and what to pay (#99) | 4     | `f13-billing.spec.ts`        |
+| #   | Flow                                                                                                            | Steps | Spec                         |
+| --- | --------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------- |
+| F01 | Sign in, wrong password, reset mail, reset link to new password, sign out, teacher onboarding                   | 6     | `f01-account.spec.ts`        |
+| F02 | Add student with e-mail → invited from their page → claims → journey → roles → teacher edits/archives           | 6     | `f02-student-invite.spec.ts` |
+| F03 | Schedule a lesson (incl. weekly) → student sees it → 24h reminder mail                                          | 4     | `f03-lesson.spec.ts`         |
+| F04 | Lesson content: songs, stage, notes → student sees them → recap mail                                            | 6     | `f04-lesson-content.spec.ts` |
+| F05 | Assignment: create → complete → teacher notified → overdue reminder mail                                        | 6     | `f05-assignment.spec.ts`     |
+| F06 | Song library: create/edit → student browses, wants to learn                                                     | 4     | `f06-songs.spec.ts`          |
+| F07 | Practice: at-risk before → log → dashboard → flag gone after                                                    | 4     | `f07-practice.spec.ts`       |
+| F08 | Skills: chord quiz with SRS, checklist, roadmap, Skills in teacher nav (skipped while `SHOW_TOOL_PAGES` is off) | 4     | `f08-skills.spec.ts`         |
+| F09 | Fretboard explorer + save preset                                                                                | 2     | `f09-fretboard.spec.ts`      |
+| F10 | Notifications: bell, inbox, preference toggle, queued mail delivered                                            | 4     | `f10-notifications.spec.ts`  |
+| F11 | Admin: roster, deactivate, unlock, roles, invite teacher, logs in nav                                           | 7     | `f11-admin.spec.ts`          |
+| F12 | Non-admin teacher: add student → sees them → first lesson → end collaboration (#1073)                           | 3     | `f12-own-students.spec.ts`   |
+| F13 | Billing: price list → sale → payment → lessons held → the student sees the balance and what to pay (#99)        | 4     | `f13-billing.spec.ts`        |
 
 **Mail-delivery steps** (F03.4, F04.6, F05.6, F10.4) refuse to run unless `SMTP_HOST` points at the
 dev stack's Mailpit and `STUDENT_EMAILS_ENABLED=true` — otherwise the app would use the real Gmail

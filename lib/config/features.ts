@@ -87,3 +87,18 @@ export const SHOW_LESSON_EXTRAS: boolean = false;
  * brings everything back.
  */
 export const SHOW_SONG_EXTRAS: boolean = false;
+
+/**
+ * The menu entries beyond the core: Exercises, Fretboard, Skills (a student's
+ * Practice Tools) and My Skills.
+ *
+ * When `false`, they are left out of the sidebar and the phone's "More" sheet.
+ * The pages still open by their address, and links to them from elsewhere (a
+ * chord drill in an assignment, for example) still work. An environment that
+ * runs a chosen set of modules (`NEXT_PUBLIC_ENABLED_MODULES`) keeps them: the
+ * menu is the only way into a module picked on its own.
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback.
+ */
+export const SHOW_TOOL_PAGES: boolean = false;
