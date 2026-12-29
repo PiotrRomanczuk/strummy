@@ -52,3 +52,19 @@ export const SHOW_AI_FEATURES = isAiEnabled();
  * restores or hides every surface above with no other change.
  */
 export const SHOW_PRACTICE_FEATURES = true;
+
+/**
+ * The parts of the lesson screens beyond the core (date, student, held or not,
+ * songs, notes, homework, summary).
+ *
+ * When `false`, hides:
+ *  - on a lesson: the recording's transcript and the draft made from it, the
+ *    change history, the earlier lessons with the student, and each song's
+ *    history from earlier lessons (the page does not even query them)
+ *  - in the lesson form: the live preview beside the fields
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: the components, the
+ * queries and the stored rows stay, and `true` brings everything back.
+ */
+export const SHOW_LESSON_EXTRAS: boolean = false;

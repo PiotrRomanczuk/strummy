@@ -38,7 +38,8 @@ export const LessonDetail = async ({
   lesson: LessonDetailRow;
   canEdit?: boolean;
   assignments?: LessonAssignment[];
-  continuity?: ContinuityLesson[];
+  /** Earlier lessons with the student; `null` leaves the card out. */
+  continuity?: ContinuityLesson[] | null;
   /** The signed-in user is the lesson's student, so "with X" means the teacher. */
   viewerIsStudent?: boolean;
   history?: LessonHistoryEntry[];
@@ -137,10 +138,12 @@ export const LessonDetail = async ({
               lessonId={lesson.id}
               songs={lesson.songs.map((s) => ({ id: s.songId, title: s.title }))}
             />
-            <LessonContinuityCard
-              lessons={continuity}
-              counterpartFirstName={counterpartFirstName}
-            />
+            {continuity && (
+              <LessonContinuityCard
+                lessons={continuity}
+                counterpartFirstName={counterpartFirstName}
+              />
+            )}
           </div>
         </div>
       </div>

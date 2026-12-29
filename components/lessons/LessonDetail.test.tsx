@@ -279,6 +279,13 @@ describe('LessonDetail — continuity card', () => {
     expect(mobile().getByRole('link', { name: /Chord transitions/ })).toBeInTheDocument();
   });
 
+  it('is left out of both layouts when the page passes null (extras off)', async () => {
+    await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit continuity={null} />);
+    expect(screen.queryByTestId('lesson-continuity-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /History/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lesson-transcript')).not.toBeInTheDocument();
+  });
+
   it('shows an empty state when there is no history', async () => {
     await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={false} continuity={[]} />);
 

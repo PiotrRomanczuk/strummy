@@ -22,16 +22,24 @@ jest.mock('next/navigation', () => ({
 const mockUser = jest.fn();
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: () => mockUser() }));
 const mockDetail = jest.fn();
+/** Which of the optional queries the page ran. */
+const mockQueried: string[] = [];
+const mockExtra = async (name: string, value: unknown) => {
+  mockQueried.push(name);
+  return value;
+};
+jest.mock('@/lib/config/features', () => ({ SHOW_LESSON_EXTRAS: false }));
+const features = jest.requireMock('@/lib/config/features') as { SHOW_LESSON_EXTRAS: boolean };
 jest.mock('@/lib/services/lesson-detail-queries', () => ({
   getLessonDetail: () => mockDetail(),
   getLessonAssignments: async () => [],
-  getLessonContinuity: async () => [],
-  getLessonHistory: async () => [],
-  getLessonSongHistory: async () => ({}),
+  getLessonContinuity: () => mockExtra('continuity', []),
+  getLessonHistory: () => mockExtra('history', []),
+  getLessonSongHistory: () => mockExtra('songHistory', {}),
 }));
 jest.mock('@/lib/services/lesson-form-data', () => ({ getSongOptions: async () => [] }));
 jest.mock('@/lib/services/lesson-transcript-queries', () => ({
-  getLessonTranscript: async () => null,
+  getLessonTranscript: () => mockExtra('transcript', null),
 }));
 jest.mock('@/components/lessons/LessonDetail', () => ({ LessonDetail: () => null }));
 
@@ -75,5 +83,44 @@ describe('LessonDetailPage owner check', () => {
     await expect(render()).rejects.toThrow(
       'redirect:/sign-in?redirect=/dashboard/lessons/lesson-1'
     );
+  });
+});
+
+describe('LessonDetailPage extras (SHOW_LESSON_EXTRAS)', () => {
+  type Page = { props: { children: { props: Record<string, unknown> } } };
+  const propsOf = async () => ((await render()) as unknown as Page).props.children.props;
+
+  beforeEach(() => {
+    mockDetail.mockResolvedValue(LESSON);
+    mockQueried.length = 0;
+  });
+  afterEach(() => {
+    features.SHOW_LESSON_EXTRAS = false;
+  });
+
+  it.each([
+    ['teacher', as('teacher-a', false, true)],
+    ['student', as('student-a')],
+  ])('off: the %s gets none of them and nothing is queried', async (_who, user) => {
+    mockUser.mockResolvedValue(user);
+    expect(await propsOf()).toMatchObject({
+      continuity: null,
+      history: [],
+      songHistory: {},
+      transcript: null,
+    });
+    expect(mockQueried).toEqual([]);
+  });
+
+  it('on: the teacher gets all, the student neither change history nor transcript', async () => {
+    features.SHOW_LESSON_EXTRAS = true;
+    mockUser.mockResolvedValue(as('teacher-a', false, true));
+    expect((await propsOf()).continuity).toEqual([]);
+    expect(mockQueried).toEqual(['continuity', 'history', 'songHistory', 'transcript']);
+
+    mockQueried.length = 0;
+    mockUser.mockResolvedValue(as('student-a'));
+    await render();
+    expect(mockQueried).toEqual(['continuity', 'songHistory']);
   });
 });

@@ -169,7 +169,7 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
     await loginAs('student');
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await page.waitForLoadState('networkidle');
-    const show = page.getByRole('button', { name: 'Notes & history' }).filter({ visible: true });
+    const show = page.getByRole('button', { name: 'Show note' }).filter({ visible: true });
     const text = page.getByText(note).filter({ visible: true });
     await expect(show.or(text).first()).toBeVisible({ timeout: 15_000 });
     if (await show.isVisible()) await show.click();

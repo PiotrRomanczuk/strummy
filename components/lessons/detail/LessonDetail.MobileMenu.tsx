@@ -19,7 +19,8 @@ import { LessonDeleteButton } from './LessonDetail.DeleteButton';
 const itemClass = 'min-h-11 cursor-pointer gap-2.5 text-sm';
 
 /**
- * The "⋯" menu of the phone header (staff): Edit, History, Delete. History and
+ * The "⋯" menu of the phone header (staff): Edit, History (when there is one,
+ * as on the desktop), Delete. History and
  * Delete are the existing dialogs; their own triggers stay hidden and the menu
  * items click them, so the dialogs are not written a second time.
  */
@@ -53,9 +54,14 @@ export const LessonMobileMenu = ({
               <Pencil size={14} aria-hidden="true" /> {t('editShort')}
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem className={itemClass} onSelect={() => historyTrigger.current?.click()}>
-            <History size={14} aria-hidden="true" /> {t('historyButton')}
-          </DropdownMenuItem>
+          {history.length > 0 && (
+            <DropdownMenuItem
+              className={itemClass}
+              onSelect={() => historyTrigger.current?.click()}
+            >
+              <History size={14} aria-hidden="true" /> {t('historyButton')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             className={`${itemClass} text-[var(--danger)]`}
             onSelect={() => deleteHolder.current?.querySelector('button')?.click()}
@@ -64,12 +70,14 @@ export const LessonMobileMenu = ({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <RevisionHistoryModal
-        history={history}
-        triggerButton={
-          <button ref={historyTrigger} type="button" tabIndex={-1} aria-hidden="true" hidden />
-        }
-      />
+      {history.length > 0 && (
+        <RevisionHistoryModal
+          history={history}
+          triggerButton={
+            <button ref={historyTrigger} type="button" tabIndex={-1} aria-hidden="true" hidden />
+          }
+        />
+      )}
       <span ref={deleteHolder} hidden>
         <LessonDeleteButton lessonId={lessonId} />
       </span>

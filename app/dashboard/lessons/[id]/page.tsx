@@ -6,6 +6,7 @@ import { LessonDetail } from '@/components/lessons/LessonDetail';
 import { getSongOptions } from '@/lib/services/lesson-form-data';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { canViewLesson } from '@/lib/access/lesson-access';
+import { SHOW_LESSON_EXTRAS } from '@/lib/config/features';
 import {
   getLessonAssignments,
   getLessonContinuity,
@@ -39,19 +40,25 @@ export default async function LessonDetailPage({ params }: PageProps) {
   // always false, so the Edit affordance never rendered and lesson notes were
   // unreachable through the UI.
   const canEdit = isAdmin || (isTeacher && lesson.teacherId === profileId);
+  // The extras are switched off as one (lib/config/features.ts); a hidden part is not queried.
+  const canSeeExtras = SHOW_LESSON_EXTRAS && canEdit;
   const [assignments, continuity, history, songHistory, library, transcript] = await Promise.all([
     getLessonAssignments(id),
-    getLessonContinuity(lesson.studentId, id, lesson.scheduledAt),
-    canEdit ? getLessonHistory(id) : Promise.resolve([]),
-    getLessonSongHistory(
-      lesson.studentId,
-      lesson.songs.map((s) => s.songId),
-      lesson.scheduledAt
-    ),
+    SHOW_LESSON_EXTRAS
+      ? getLessonContinuity(lesson.studentId, id, lesson.scheduledAt)
+      : Promise.resolve(null),
+    canSeeExtras ? getLessonHistory(id) : Promise.resolve([]),
+    SHOW_LESSON_EXTRAS
+      ? getLessonSongHistory(
+          lesson.studentId,
+          lesson.songs.map((s) => s.songId),
+          lesson.scheduledAt
+        )
+      : Promise.resolve({}),
     canEdit ? getSongOptions() : Promise.resolve([]),
     // RLS already hides the row from students; skipping the query keeps the
     // student page free of a request it can never use.
-    canEdit ? getLessonTranscript(id) : Promise.resolve(null),
+    canSeeExtras ? getLessonTranscript(id) : Promise.resolve(null),
   ]);
 
   return (
