@@ -383,7 +383,47 @@ describeIfRls('post-lesson message actions on the real database', () => {
 
         const result = await generateLessonSummaryAction(lessonId);
 
-        expect(result).toMatchObject({ success: true });
+        expect(result).toEqual({ success: true, summary: 'Mój własny tekst' });
+        expect(await draft()).toBe('Mój własny tekst');
+      });
+
+      it('returns a saved text also for a lesson with neither songs nor notes', async () => {
+        await saveLessonSummaryAction(lessonId, 'Mój własny tekst');
+
+        await expect(generateLessonSummaryAction(lessonId)).resolves.toEqual({
+          success: true,
+          summary: 'Mój własny tekst',
+        });
+        await expect(
+          generateLessonSummaryAction(lessonId, 'Mój własny tekst')
+        ).resolves.toMatchObject({ success: false });
+        expect(await draft()).toBe('Mój własny tekst');
+      });
+
+      it('is open to a demo teacher who may write: only the model is closed to them', async () => {
+        const own = await seedLesson({ teacher_id: demoTeacher.id, notes: 'Barre na F.' });
+        await actAs(demoTeacher);
+        process.env.DEMO_WRITES_ENABLED = 'true';
+        try {
+          await expect(generateLessonSummaryAction(own)).resolves.toEqual({
+            success: true,
+            summary: expect.stringContaining('Barre na F.'),
+          });
+          process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+          await expect(generateLessonSummaryAction(own)).resolves.toMatchObject({ success: false });
+          expect(askModel).not.toHaveBeenCalled();
+        } finally {
+          delete process.env.DEMO_WRITES_ENABLED;
+        }
+      });
+
+      it('gives a fresh, unsaved text to a teacher who cleared the saved one', async () => {
+        await updateRow(fx.service, 'lessons', lessonId, { notes: 'Barre na F.' });
+        await saveLessonSummaryAction(lessonId, 'Mój własny tekst');
+
+        const result = await generateLessonSummaryAction(lessonId, 'Mój własny tekst');
+
+        expect(result).toEqual({ success: true, summary: expect.stringContaining('Barre na F.') });
         expect(await draft()).toBe('Mój własny tekst');
       });
     });

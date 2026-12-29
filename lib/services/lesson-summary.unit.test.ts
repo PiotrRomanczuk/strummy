@@ -125,7 +125,13 @@ describe('generateLessonSummary', () => {
       const saved = fakeClient({
         lesson_summary_drafts: { body: 'Mój tekst', updated_at: '2026-10-28T17:00:00Z' },
       });
-      await generateLessonSummary(saved.supabase, 'l1', 'p1');
+      await expect(generateLessonSummary(saved.supabase, 'l1', 'p1')).resolves.toEqual({
+        ok: true,
+        summary: 'Mój tekst',
+      });
+      await expect(generateLessonSummary(saved.supabase, 'l1', 'p1', 'Mój tekst')).resolves.toEqual(
+        { ok: true, summary: expect.stringContaining('Pilnuj bicia.') }
+      );
       expect(saved.drafts).toEqual([]);
     } finally {
       process.env.NEXT_PUBLIC_AI_ENABLED = 'true';

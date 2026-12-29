@@ -8,6 +8,7 @@ import {
   isDemoMutationBlocked,
   TEST_ACCOUNT_MUTATION_ERROR,
 } from '@/lib/auth/test-account-guard';
+import { isAiEnabled } from '@/lib/config/ai';
 import { createLogger } from '@/lib/logger';
 import { generateLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
 import { loadLessonMessage, saveLessonDraft } from '@/lib/services/lesson-summary-draft';
@@ -109,7 +110,7 @@ export async function POST(request: Request, { params }: Params) {
       } else {
         const saved = await loadLessonMessage(supabase, parsed.id);
         if (!saved?.text || body.data.regenerate) {
-          const demo = guardDemoAI(authed.flags.isDevelopment);
+          const demo = isAiEnabled() ? guardDemoAI(authed.flags.isDevelopment) : null;
           if (demo) return NextResponse.json({ error: demo.error }, { status: 403 });
           const generated = await generateLessonSummary(supabase, parsed.id, authed.profileId);
           if (!generated.ok) {

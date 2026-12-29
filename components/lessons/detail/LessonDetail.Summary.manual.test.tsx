@@ -40,4 +40,30 @@ describe('LessonSummaryCard with AI off', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij z lekcji' }));
     expect(await screen.findByDisplayValue('Cześć Ania')).toBeInTheDocument();
   });
+
+  it('says which text was cleared, so a newer one from another tab is not lost', async () => {
+    generate.mockResolvedValue({ success: true, summary: 'Nowy szkic' });
+    card('Szkic');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij z lekcji' }));
+    expect(await screen.findByDisplayValue('Nowy szkic')).toBeInTheDocument();
+    expect(generate).toHaveBeenLastCalledWith('l1', 'Szkic');
+  });
+
+  it('does not count a text as seen when it came with the page while the field was empty', async () => {
+    generate.mockResolvedValue({ success: true, summary: 'Z drugiej karty' });
+    const { rerender } = card('Szkic');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+    rerender(<LessonSummaryCard lessonId="l1" summary="Z drugiej karty" sentAt={null} canEdit />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij z lekcji' }));
+    expect(await screen.findByDisplayValue('Z drugiej karty')).toBeInTheDocument();
+    expect(generate).toHaveBeenLastCalledWith('l1', 'Szkic');
+
+    // Now it was shown: clearing it means starting over.
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij z lekcji' }));
+    await screen.findByDisplayValue('Z drugiej karty');
+    expect(generate).toHaveBeenLastCalledWith('l1', 'Z drugiej karty');
+  });
 });

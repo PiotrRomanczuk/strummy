@@ -2,7 +2,8 @@
  * @jest-environment node
  */
 import { POST } from './route';
-import { generateLessonSummary } from '@/lib/services/lesson-summary';
+import { TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
+import { generateLessonSummary, sendLessonSummary } from '@/lib/services/lesson-summary';
 import { managedLessonClient } from '@/lib/services/lesson-transcript-draft-access';
 import { callAs } from '@/lib/testing/api-auth-as';
 import { fakeSupabase } from '@/lib/testing/query-chain-mock';
@@ -76,6 +77,35 @@ describe('POST /api/lessons/[id]/summary: the demo account and the model', () =>
     expect((await post({ text: 'Written by hand' })).status).toBe(200);
     expect(generateLessonSummary).not.toHaveBeenCalled();
   });
+
+  it('fills in for a demo teacher while AI is off: no model is involved', async () => {
+    process.env.NEXT_PUBLIC_AI_ENABLED = 'false';
+    try {
+      callAs('demo-teacher');
+      expect((await post()).status).toBe(200);
+      expect(generateLessonSummary).toHaveBeenCalledTimes(1);
+    } finally {
+      process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+    }
+  });
+
+  it.each([{}, { text: 'Mój tekst' }, { send: true }])(
+    'refuses a demo teacher every write while demo writes and AI are off: %j',
+    async (body) => {
+      delete process.env.DEMO_WRITES_ENABLED;
+      process.env.NEXT_PUBLIC_AI_ENABLED = 'false';
+      try {
+        callAs('demo-teacher');
+        const res = await post(body);
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: TEST_ACCOUNT_MUTATION_ERROR });
+        expect(generateLessonSummary).not.toHaveBeenCalled();
+        expect(sendLessonSummary).not.toHaveBeenCalled();
+      } finally {
+        process.env.NEXT_PUBLIC_AI_ENABLED = 'true';
+      }
+    }
+  );
 
   it('generates for an ordinary teacher', async () => {
     callAs('teacher');

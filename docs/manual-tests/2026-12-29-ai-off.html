@@ -11,6 +11,9 @@
 <li>Zaloguj się jako nauczyciel, otwórz odbytą lekcję z piosenką lub notatką. Oczekiwane: puste pole i przycisk „Uzupełnij z lekcji”.</li>
 <li>Kliknij przycisk. Oczekiwane: tekst z piosenkami, notatkami i Twoim imieniem; przycisk znika.</li>
 <li>Wyczyść pole, wpisz własny tekst, zapisz, odśwież. Oczekiwane: tekst zostaje.</li>
+<li>Przy zapisanym tekście wyczyść pole i kliknij „Uzupełnij z lekcji”. Oczekiwane: świeży tekst z lekcji; w bazie zostaje stary, dopóki nie klikniesz „Zapisz”.</li>
+<li>Otwórz lekcję w dwóch kartach. W pierwszej wyczyść pole, w drugiej zapisz inny tekst, wróć do pierwszej i kliknij „Uzupełnij z lekcji”. Oczekiwane: pojawia się tekst z drugiej karty, nie szablon.</li>
+<li>Konto demo: domyślnie zapis i uzupełnianie są odrzucone. Z <code>DEMO_WRITES_ENABLED=true</code> i wyłączonym AI „Uzupełnij z lekcji” działa.</li>
 <li>Otwórz adresy z tabeli. Oczekiwane: 404.</li>
 <li>Jako admin otwórz stan systemu. Oczekiwane: OpenRouter i Ollama „nieskonfigurowane”, bez czerwonego błędu.</li>
 <li>Ustaw <code>NEXT_PUBLIC_AI_ENABLED=true</code> i uruchom serwer ponownie. Oczekiwane: AI wraca.</li></ol>

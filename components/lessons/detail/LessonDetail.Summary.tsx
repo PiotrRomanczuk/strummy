@@ -60,6 +60,10 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
     setSent(sentAt);
     if (text.trim() === (fromPage.summary ?? '').trim()) setText(summary ?? '');
   }
+  // The last saved text this field really showed. A newer one that came with the page
+  // while something else was typed here (or the field was cleared) was not seen.
+  const [seen, setSeen] = useState(summary);
+  if (summary && summary !== seen && text.trim() === summary.trim()) setSeen(summary);
 
   if (!canEdit) {
     if (!summary) return null;
@@ -122,7 +126,7 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
                 variant="secondary"
                 size="sm"
                 disabled={isPending}
-                onClick={() => run(() => generateLessonSummaryAction(lessonId))}
+                onClick={() => run(() => generateLessonSummaryAction(lessonId, seen))}
               >
                 {isPending ? t('summaryWorking') : t(generateLabelKey(Boolean(text)))}
               </Button>

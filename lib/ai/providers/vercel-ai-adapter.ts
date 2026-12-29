@@ -81,7 +81,7 @@ export function splitInstructions(messages: AICompletionRequest['messages']): {
 }
 
 // Cached provider instance
-let cachedProvider: ReturnType<typeof createOpenAICompatible> | null = null;
+let cachedProvider: ReturnType<typeof createVercelOpenRouterProvider> | null = null;
 
 function getVercelProvider() {
   if (!cachedProvider) {

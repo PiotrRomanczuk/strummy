@@ -14,6 +14,7 @@ import {
   publishLessonMessage,
   saveLessonDraft,
 } from '@/lib/services/lesson-summary-draft';
+import { loadSummaryInput, loadSummaryLesson } from '@/lib/services/lesson-summary-input';
 import { buildTemplateSummary } from '@/lib/services/lesson-summary-template';
 import { cancelPendingQueueEntries, sendNotification } from '@/lib/services/notification-service';
 
@@ -34,101 +35,12 @@ export const summaryModel = () =>
   process.env.LESSON_DRAFT_MODEL ||
   'nvidia/nemotron-3.5-super-vl:free';
 
-type Lesson = {
-  id: string;
-  student_id: string;
-  teacher_id: string | null;
-  scheduled_at: string;
-  title: string | null;
-  notes: string | null;
-};
-type SongRow = {
-  status: string | null;
-  notes: string | null;
-  songs: { title: string; author: string | null } | null;
-};
-
 export type SummaryResult =
   | { ok: true; summary: string; sent?: boolean; isTemplate?: boolean }
   | { ok: false; code: 'not_found' | 'empty' | 'send_failed'; message: string };
 
-async function loadLesson(supabase: SupabaseClient, lessonId: string): Promise<Lesson | null> {
-  const { data } = await supabase
-    .from('lessons')
-    .select('id, student_id, teacher_id, scheduled_at, title, notes')
-    .eq('id', lessonId)
-    .is('deleted_at', null)
-    .maybeSingle();
-  return (data as Lesson | null) ?? null;
-}
-
-async function loadFirstName(supabase: SupabaseClient, profileId: string | null) {
-  if (!profileId) return null;
-  const { data } = await supabase
-    .from('profiles')
-    .select('first_name, full_name')
-    .eq('id', profileId)
-    .maybeSingle();
-  return (data?.first_name || data?.full_name?.split(' ')[0] || null) as string | null;
-}
-
-async function loadNextLessonDate(supabase: SupabaseClient, lesson: Lesson) {
-  const { data } = await supabase
-    .from('lessons')
-    .select('scheduled_at')
-    .eq('student_id', lesson.student_id)
-    .is('deleted_at', null)
-    .neq('status', 'CANCELLED')
-    .gt('scheduled_at', lesson.scheduled_at)
-    .order('scheduled_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return (data?.scheduled_at as string | undefined) ?? null;
-}
-
-async function loadPromptInput(
-  supabase: SupabaseClient,
-  lesson: Lesson
-): Promise<SummaryPromptInput> {
-  const [studentFirstName, teacherFirstName, songs, homework, nextLessonDate] = await Promise.all([
-    loadFirstName(supabase, lesson.student_id),
-    loadFirstName(supabase, lesson.teacher_id),
-    supabase
-      .from('lesson_songs')
-      .select('status, notes, songs(title, author)')
-      .eq('lesson_id', lesson.id),
-    supabase
-      .from('assignments')
-      .select('title, checklist')
-      .eq('lesson_id', lesson.id)
-      .is('deleted_at', null)
-      .limit(1)
-      .maybeSingle(),
-    loadNextLessonDate(supabase, lesson),
-  ]);
-  const checklist = (homework.data?.checklist as { text?: string }[] | null) ?? [];
-  return {
-    studentFirstName: studentFirstName ?? 'uczniu',
-    teacherFirstName,
-    lessonDate: lesson.scheduled_at,
-    songs: ((songs.data ?? []) as unknown as SongRow[])
-      .filter((r) => r.songs)
-      .map((r) => ({
-        title: r.songs!.title,
-        artist: r.songs!.author,
-        status: r.status,
-        notes: r.notes,
-      })),
-    teacherNotes: lesson.notes,
-    homework: homework.data
-      ? {
-          title: homework.data.title as string,
-          checklist: checklist.map((c) => c.text ?? '').filter(Boolean),
-        }
-      : null,
-    nextLessonDate,
-  };
-}
+const hasMaterial = (input: SummaryPromptInput) =>
+  input.songs.length > 0 || Boolean(input.teacherNotes);
 
 async function saveTemplateSummary(
   supabase: SupabaseClient,
@@ -140,44 +52,34 @@ async function saveTemplateSummary(
   return summary;
 }
 
+const EMPTY: SummaryResult = {
+  ok: false,
+  code: 'empty',
+  message: 'The lesson has no songs or notes to summarise yet',
+};
+
 /**
- * The text offered while AI is off. It is saved only when the lesson has no text
- * yet: a saved one is the teacher's own and is replaced by "Save", never here.
+ * The text offered while AI is off. A saved one is the teacher's own and is
+ * never replaced here. `seenText` is what the teacher had on screen: when that is
+ * the saved text, they cleared it to start over and get a fresh one, unsaved;
+ * otherwise (it was written in another tab) they get the saved text back.
  */
 async function offerTemplateSummary(
   supabase: SupabaseClient,
   lessonId: string,
-  input: SummaryPromptInput
-): Promise<string> {
-  const saved = await loadLessonMessage(supabase, lessonId);
-  if (saved?.text?.trim()) return buildTemplateSummary(input);
-  return saveTemplateSummary(supabase, lessonId, input);
+  input: SummaryPromptInput,
+  seenText?: string | null
+): Promise<SummaryResult> {
+  const saved = (await loadLessonMessage(supabase, lessonId))?.text?.trim();
+  if (saved && saved !== seenText?.trim()) return { ok: true, summary: saved };
+  if (!hasMaterial(input)) return EMPTY;
+  if (saved) return { ok: true, summary: buildTemplateSummary(input) };
+  return { ok: true, summary: await saveTemplateSummary(supabase, lessonId, input) };
 }
 
-export async function generateLessonSummary(
-  supabase: SupabaseClient,
-  lessonId: string,
-  actorProfileId: string
-): Promise<SummaryResult> {
-  const lesson = await loadLesson(supabase, lessonId);
-  if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
-  const input = await loadPromptInput(supabase, lesson);
-  if (!input.songs.length && !input.teacherNotes) {
-    return {
-      ok: false,
-      code: 'empty',
-      message: 'The lesson has no songs or notes to summarise yet',
-    };
-  }
+type ModelAnswer = { summary: string; error: string | null };
 
-  // AI off: the lesson's own data is the starting text, not a fallback after an error.
-  if (!isAiEnabled()) {
-    return { ok: true, summary: await offerTemplateSummary(supabase, lessonId, input) };
-  }
-
-  const model = summaryModel();
-  let summary = '';
-  let error: string | null = null;
+async function askModel(model: string, input: SummaryPromptInput): Promise<ModelAnswer> {
   try {
     const { generateTextOutput } = await import('@/lib/ai/providers/text-output');
     const result = await generateTextOutput({
@@ -186,11 +88,31 @@ export async function generateLessonSummary(
       userMessage: buildSummaryUserMessage(input),
       reasoningEffort: 'low',
     });
-    summary = result.text.trim();
-    if (!summary) error = `Empty answer (${result.finishReason ?? 'unknown'})`;
+    const summary = result.text.trim();
+    return {
+      summary,
+      error: summary ? null : `Empty answer (${result.finishReason ?? 'unknown'})`,
+    };
   } catch (e) {
-    error = e instanceof Error ? e.message : String(e);
+    return { summary: '', error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+export async function generateLessonSummary(
+  supabase: SupabaseClient,
+  lessonId: string,
+  actorProfileId: string,
+  seenText?: string | null
+): Promise<SummaryResult> {
+  const lesson = await loadSummaryLesson(supabase, lessonId);
+  if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
+  const input = await loadSummaryInput(supabase, lesson);
+  // AI off: the lesson's own data is the starting text, not a fallback after an error.
+  if (!isAiEnabled()) return offerTemplateSummary(supabase, lessonId, input, seenText);
+  if (!hasMaterial(input)) return EMPTY;
+
+  const model = summaryModel();
+  const { summary, error } = await askModel(model, input);
 
   await supabase.from('ai_generations').insert({
     profile_id: actorProfileId,
@@ -223,7 +145,7 @@ export async function sendLessonSummary(
   supabase: SupabaseClient,
   lessonId: string
 ): Promise<SummaryResult> {
-  const lesson = await loadLesson(supabase, lessonId);
+  const lesson = await loadSummaryLesson(supabase, lessonId);
   if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
   const text = (await loadLessonMessage(supabase, lessonId))?.text;
   if (!text?.trim()) return { ok: false, code: 'empty', message: 'No summary to send' };
