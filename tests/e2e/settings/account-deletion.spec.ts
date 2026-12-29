@@ -66,10 +66,6 @@ test.describe('Settings: account deletion request', { tag: ['@student', '@users'
   });
 
   test('a student requests deletion, sees it recorded, and withdraws it', async ({ page }) => {
-    test.fixme(
-      (page.viewportSize()?.height ?? 0) < 700,
-      'The confirmation is taller than a small phone and does not scroll (OpenProject #4207)'
-    );
     test.setTimeout(120_000);
     await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-testid="signin-email"]').fill(EMAIL);
@@ -91,8 +87,13 @@ test.describe('Settings: account deletion request', { tag: ['@student', '@users'
       if (!(await dialog.isVisible())) await request.click();
       await expect(dialog).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
+    // The text is longer than a small phone, so the window has to scroll to its
+    // buttons. Set here because CI runs this on a desktop screen only.
+    const screen = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 568 });
     // The footer holds "keep" first and "confirm" last.
     await dialog.locator('[data-slot="alert-dialog-footer"] button').last().click();
+    if (screen) await page.setViewportSize(screen);
 
     await expect(recorded).toBeVisible({ timeout: 15_000 });
     await expect(request).toHaveCount(0);
