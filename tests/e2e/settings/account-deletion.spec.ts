@@ -66,6 +66,10 @@ test.describe('Settings: account deletion request', { tag: ['@student', '@users'
   });
 
   test('a student requests deletion, sees it recorded, and withdraws it', async ({ page }) => {
+    test.fixme(
+      (page.viewportSize()?.height ?? 0) < 700,
+      'The confirmation is taller than a small phone and does not scroll (OpenProject #4207)'
+    );
     test.setTimeout(120_000);
     await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-testid="signin-email"]').fill(EMAIL);

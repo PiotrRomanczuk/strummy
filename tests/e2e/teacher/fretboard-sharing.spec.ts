@@ -3,9 +3,11 @@ import {
   cell,
   noteChips,
   openFretboard,
+  RAIL_ONLY,
   waitForFretboardReady,
   HIGH_E,
 } from '../../helpers/fretboard';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — what sits under the board: the chords of the key, the
@@ -20,6 +22,7 @@ test.describe('Fretboard Explorer — diatonic chords', { tag: ['@teacher', '@fr
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ loginAs, page }) => {
+    test.skip(isPhoneViewport(page), RAIL_ONLY);
     test.setTimeout(90_000);
     await loginAs('admin');
     await openFretboard(page);
@@ -94,6 +97,7 @@ test.describe('Fretboard Explorer — shareable state', { tag: ['@teacher', '@fr
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ loginAs, page }) => {
+    test.skip(isPhoneViewport(page), RAIL_ONLY);
     test.setTimeout(90_000);
     await loginAs('admin');
     await openFretboard(page);

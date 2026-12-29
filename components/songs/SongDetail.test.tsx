@@ -16,6 +16,7 @@ import { SongDetail } from './SongDetail';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
 import type { Song } from '@/components/songs/types';
+import { listRecordingsOfSong } from '@/lib/services/song-recordings';
 import { getSongMap } from '@/lib/services/song-segments-queries';
 import { getSongTranscription } from '@/lib/services/song-transcription-queries';
 import type {
@@ -37,6 +38,15 @@ jest.mock('@/lib/services/song-transcription-queries', () => ({
 // And the exercises card (SongExercisesCard.test.tsx).
 jest.mock('@/lib/services/song-exercises', () => ({
   listExercisesOfSong: jest.fn().mockResolvedValue([]),
+}));
+
+// And the teacher's recordings (recordings/SongRecordingsCard.test.tsx).
+jest.mock('@/lib/services/song-recordings', () => ({
+  listRecordingsOfSong: jest.fn().mockResolvedValue([]),
+}));
+jest.mock('@/app/actions/song-recordings', () => ({
+  addSongRecording: jest.fn(),
+  deleteSongRecording: jest.fn(),
 }));
 
 // So does the song map card (SongMapCard.test.tsx).
@@ -248,6 +258,34 @@ describe('SongDetail shell', () => {
     await renderServerTree(<SongDetail {...props} canSeeProduction />);
     expect(getTranscription).toHaveBeenCalledWith('song-abc');
     expect(getMap).toHaveBeenCalledWith('song-abc');
+  });
+
+  it("plays the teacher's recordings and lets the viewer remove their own", async () => {
+    jest.mocked(listRecordingsOfSong).mockResolvedValueOnce([
+      {
+        id: 'recording-1',
+        kind: 'full',
+        url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
+        createdBy: 'teacher-1',
+      },
+    ]);
+    await renderServerTree(
+      <SongDetail
+        song={SONG}
+        stats={STATS}
+        learners={LEARNERS}
+        related={RELATED}
+        sections={[]}
+        viewerProfileId="teacher-1"
+        canSeeProduction
+        canEdit
+      />
+    );
+    expect(listRecordingsOfSong).toHaveBeenCalledWith(SONG.id);
+    expect(screen.getByTitle('Recording: Whole song')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Delete recording: Whole song' })
+    ).toBeInTheDocument();
   });
 
   it('counts everyone who is learning the song, not only the few it lists', async () => {

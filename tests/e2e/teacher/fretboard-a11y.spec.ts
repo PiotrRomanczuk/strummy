@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
-import { cell, openFretboard, HIGH_E, A_STRING } from '../../helpers/fretboard';
+import { cell, openFretboard, RAIL_ONLY, HIGH_E, A_STRING } from '../../helpers/fretboard';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — keyboard operation and assistive-tech surface.
@@ -18,6 +19,7 @@ test.describe('Fretboard Explorer — accessibility', { tag: ['@teacher', '@fret
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ loginAs, page }) => {
+    test.skip(isPhoneViewport(page), RAIL_ONLY);
     test.setTimeout(90_000);
     await loginAs('admin');
     await openFretboard(page);

@@ -115,6 +115,7 @@ export default async function SongDetailPage({ params }: PageProps) {
         stats={stats}
         learners={learners}
         related={related}
+        viewerProfileId={profileId}
         viewerEntry={viewerEntry}
         sections={sections}
         students={students}

@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { markNotificationRead } from '../../helpers/notifications';
 import { adminClient, getAdminId } from '../../helpers/seed-ids';
 
 /**
@@ -8,6 +9,9 @@ import { adminClient, getAdminId } from '../../helpers/seed-ids';
  *  A10.1/B8.4 — View inbox, mark single read, mark all read
  */
 
+const RUN = Date.now();
+const FIRST = `E2E Notification 1 ${RUN}`;
+const SECOND = `E2E Notification 2 ${RUN}`;
 const insertedIds: string[] = [];
 
 test.describe.configure({ mode: 'serial' });
@@ -27,14 +31,14 @@ test.describe('Notifications Inbox', { tag: ['@admin', '@notifications'] }, () =
         {
           profile_id: adminProfileId,
           notification_type: 'assignment_created',
-          title: 'E2E Notification 1',
+          title: FIRST,
           body: 'Test notification body one',
           is_read: false,
         },
         {
           profile_id: adminProfileId,
           notification_type: 'lesson_reminder_24h',
-          title: 'E2E Notification 2',
+          title: SECOND,
           body: 'Test notification body two',
           is_read: false,
         },
@@ -71,37 +75,23 @@ test.describe('Notifications Inbox', { tag: ['@admin', '@notifications'] }, () =
     await page.goto('/dashboard/notifications');
     await page.waitForLoadState('networkidle');
 
-    // Find the first "Mark read" button and click it
-    const markReadBtn = page.getByRole('button', { name: /Mark read/i }).first();
-    await expect(markReadBtn).toBeVisible({ timeout: 10_000 });
-    // Record how many unread buttons exist before clicking
-    const countBefore = await page.getByRole('button', { name: /Mark read/i }).count();
+    await markNotificationRead(page, FIRST);
 
-    await markReadBtn.click();
+    const unread = async () => {
+      const { data } = await adminClient()
+        .from('in_app_notifications')
+        .select('title')
+        .in('id', insertedIds)
+        .eq('is_read', false);
+      return data?.map((row) => row.title);
+    };
+    await expect.poll(unread, { timeout: 15_000 }).toEqual([SECOND]);
 
-    // Confirm the server action actually persisted the change (avoids racing
-    // reload against revalidation timing — assert the source of truth first).
-    const db = adminClient();
-    await expect
-      .poll(
-        async () => {
-          const { data } = await db
-            .from('in_app_notifications')
-            .select('id')
-            .in('id', insertedIds)
-            .eq('is_read', false);
-          return data?.length ?? -1;
-        },
-        { timeout: 15_000 }
-      )
-      .toBe(countBefore - 1);
-
+    // A fresh load still lists both; only the second one waits to be read.
     await page.reload();
     await page.waitForLoadState('networkidle');
-
-    // After reload, there should be one fewer "Mark read" button than before
-    const remaining = page.getByRole('button', { name: /Mark read/i });
-    await expect(remaining).toHaveCount(countBefore - 1, { timeout: 10_000 });
+    await expect(page.getByText(FIRST, { exact: true })).toBeVisible({ timeout: 10_000 });
+    expect(await unread()).toEqual([SECOND]);
   });
 
   test('A10.1 mark all notifications as read', async ({ page }) => {

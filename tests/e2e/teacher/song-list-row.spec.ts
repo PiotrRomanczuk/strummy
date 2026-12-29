@@ -75,7 +75,7 @@ test.describe('Songs list rows', { tag: ['@teacher', '@songs'] }, () => {
     await page.waitForURL(songUrl + '/edit', { timeout: 20_000 });
     await page.waitForLoadState('networkidle');
     await page.locator('input[name="category"]').fill(CATEGORY);
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await submitSongForm(page);
     await page.waitForURL(/\/dashboard\/songs\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 
     await page.goto('/dashboard/songs');

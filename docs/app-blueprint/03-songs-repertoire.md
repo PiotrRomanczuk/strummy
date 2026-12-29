@@ -363,6 +363,17 @@ suggests stays a hint for the teacher. Students get the card without bass, drums
 yet approved are greyed with a note. A link can open the card on a part with its loop and tempo (homework).
 Design: Claude Design project "song2logic — Karta utworu", page "Karta utworu w Strummy" (2026-11-23).
 
+### SNG-18 · Teacher's recordings (v1.1)
+
+Concept: the teacher's own videos of a song as links — the files live on YouTube and TikTok (owner decision
+2026-12-28), Strummy stores the address and the kind: whole song, slow, hard part, short (`song_recordings`). The song
+page plays the YouTube ones in one player (youtube-nocookie, already the only site in `frame-src`) and links to TikTok.
+`songs.youtube_url` stays the ORIGINAL recording, which the song card plays along with — never the teacher's video.
+Staff read all and add; the author or an admin removes; no edit (remove and add). A student reads the recordings of the
+songs in their repertoire or lessons only, because the full videos are unlisted; a demo account
+reads none. Known limits: Strummy does not check
+that the video exists or may be embedded — the row's link to the site is the way out; parents see nothing.
+
 ## Test plan
 
 Journey catalog: `reference/E2E_JOURNEYS.md` §A3 (teacher songs), §B3 (student songs read-only),

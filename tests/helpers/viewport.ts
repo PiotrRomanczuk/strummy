@@ -30,6 +30,12 @@ export function isPhoneViewport(page: Page): boolean {
   return viewport ? viewport.width < MD_BREAKPOINT : false;
 }
 
+/** True on the narrowest phones still in use (iPhone SE, 320px). */
+export function isNarrowPhone(page: Page): boolean {
+  const viewport = page.viewportSize();
+  return viewport ? viewport.width < 360 : false;
+}
+
 /**
  * True when the list surfaces render their desktop form: the column-header
  * strip (and its sort links) and the side panel rather than the bottom sheet.
