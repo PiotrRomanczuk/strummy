@@ -10,8 +10,8 @@ import { insertRow } from '../../helpers/seed-rows';
  * "Add to Repertoire" turns into the "added" state → the song is in the
  * student's repertoire (database row and the repertoire page).
  *
- * The pick is a single shared row (one active per category), so the spec
- * remembers the real active pick(s) and gives them back in `afterAll`.
+ * The app shows the one active pick, a shared row, so the spec
+ * remembers the real active picks of all categories and gives them back in `afterAll`.
  */
 
 const token = Date.now();
@@ -48,12 +48,13 @@ test.describe('Student song of the week', { tag: ['@student', '@songs'] }, () =>
 
     // The service role is not an admin session, so `set_song_of_the_week` would
     // refuse it: do what the RPC does, by hand — retire the live pick, add ours.
-    // Only the student pick: the test needs that one, and the others are not ours to touch.
-    const { data: active } = await db
+    // All categories, like the RPC: the app expects one live pick in total, and
+    // S3 picks in the UI, which retires every category again.
+    const { data: active, error: activeError } = await db
       .from('song_of_the_week')
       .select('id')
-      .eq('is_active', true)
-      .eq('category', 'student');
+      .eq('is_active', true);
+    expect(activeError, `reading the live picks failed: ${activeError?.message}`).toBeNull();
     previouslyActive = (active ?? []).map((row) => row.id);
     if (previouslyActive.length > 0) {
       const { error } = await db
@@ -98,7 +99,7 @@ test.describe('Student song of the week', { tag: ['@student', '@songs'] }, () =>
         .from('song_of_the_week')
         .update({ is_active: true })
         .in('id', previouslyActive);
-      check('restoring the previous pick', restored.error);
+      check('restoring the previous picks', restored.error);
     }
     await purgeByToken('songs', 'title', token);
     expect(failures, 'song-of-the-week cleanup').toEqual([]);
