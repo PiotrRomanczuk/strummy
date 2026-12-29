@@ -71,6 +71,7 @@ const config: Config = {
     'app/actions/chord-srs.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
+    'app/actions/song-recordings.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
@@ -111,6 +112,7 @@ const config: Config = {
     'lib/email/retry-handler.ts',
     'lib/cron/audit-partitions.ts',
     'lib/cron/cron-runs.ts',
+    'lib/services/song-recordings.ts',
     'lib/services/song-request-review.ts',
     'lib/services/lesson-transcript-draft-access.ts',
     'lib/notifications/billing-notices.ts',
@@ -329,6 +331,12 @@ const config: Config = {
     },
     './lib/cron/cron-runs.ts': { branches: 70, functions: 80, lines: 95, statements: 95 },
     './app/actions/song-links.ts': { branches: 90, functions: 100, lines: 95, statements: 95 },
+    './app/actions/song-recordings.ts': {
+      branches: 80,
+      functions: 100,
+      lines: 90,
+      statements: 90,
+    },
     './lib/services/lesson-transcript-draft-access.ts': {
       branches: 90,
       functions: 100,
@@ -339,6 +347,12 @@ const config: Config = {
       functions: 100,
       lines: 98,
       statements: 98,
+    },
+    './lib/services/song-recordings.ts': {
+      branches: 50,
+      functions: 100,
+      lines: 80,
+      statements: 80,
     },
     './lib/services/song-request-review.ts': {
       branches: 75,
