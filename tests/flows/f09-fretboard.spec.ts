@@ -25,6 +25,8 @@ test.describe('F09 fretboard', { tag: ['@flow'] }, () => {
       await page.getByRole('button', { name: /save preset/i }).click();
       await page.getByPlaceholder(/preset name|name/i).fill(name);
       await page.getByRole('button', { name: /^save$/i }).click();
+      // Listed at once; reloading before that would cancel the save.
+      await expect(page.getByTestId('fb-presets').getByText(name)).toBeVisible({ timeout: 15_000 });
       await page.reload();
       await openFretboard(page);
       await expect(page.getByText(name)).toBeVisible({ timeout: 15_000 });

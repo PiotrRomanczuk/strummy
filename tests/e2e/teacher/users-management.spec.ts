@@ -70,11 +70,15 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
     // Search for a student that IS in the teacher's lesson list.
     // Filters apply live (debounced ~350ms) — there is no submit button.
     await searchInput.fill(studentEmail());
-    await page.waitForLoadState('networkidle');
+    await page.waitForURL(/[?&]search=/, { timeout: 10_000 });
 
-    await expect(page.locator(`text=${studentEmail()}`).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    // By the row's address: a phone row has no room for the e-mail.
+    const rows = page
+      .locator('a[href*="/dashboard/users/"]:not([href$="/users/new"])')
+      .filter({ visible: true });
+    const studentId = await getStudentId(adminClient());
+    await expect(rows).toHaveCount(1, { timeout: 10_000 });
+    await expect(rows).toHaveAttribute('href', `/dashboard/users/${studentId}`);
   });
 
   test('A6.1 teacher filters by status tab, not by role', async ({ page }) => {
@@ -108,6 +112,7 @@ test.describe('Users Management', { tag: ['@teacher', '@users'] }, () => {
       page
         .locator(`text=${STUDENT_NAME}`)
         .or(page.locator(`text=${studentEmail()}`))
+        .filter({ visible: true })
         .first()
     ).toBeVisible({ timeout: 15_000 });
   });
