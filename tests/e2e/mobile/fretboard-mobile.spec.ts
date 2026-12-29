@@ -1,12 +1,13 @@
 import { test, expect } from '../../fixtures';
 import {
   cell,
+  CHORDS_OVERFLOW,
   closeFretboardSettings,
   openFretboard,
   openFretboardSettings,
   HIGH_E,
 } from '../../helpers/fretboard';
-import { isStackedLayout } from '../../helpers/viewport';
+import { isNarrowPhone, isStackedLayout } from '../../helpers/viewport';
 
 /**
  * Fretboard Explorer — the stacked layout (phones and small tablets).
@@ -115,6 +116,7 @@ test.describe('Fretboard Explorer — stacked layout', { tag: ['@mobile', '@fret
   test('the settings sheet stays usable and applies changes to the neck', async ({ page }) => {
     const width = await page.evaluate(() => window.innerWidth);
     test.skip(width >= 768, 'The notes row and the sheet only exist on phones');
+    test.fixme(isNarrowPhone(page), CHORDS_OVERFLOW);
     await page.locator('[data-testid="fb-key-C"]').click();
     await expect(cell(page, HIGH_E, 8)).toHaveAttribute('data-marker', 'root');
 

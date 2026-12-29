@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures';
 import { openNav } from '../../helpers/dashboard';
+import { createOwnAccount, signInOwnAccount } from '../../helpers/own-account';
+import { purgeAccountsByToken } from '../../helpers/purge';
 
 /**
  * Sign-out E2E Tests (A1.2)
@@ -9,12 +11,28 @@ import { openNav } from '../../helpers/dashboard';
  *
  * Since the Claude Design shell (2026-10-10) sign-out is a plain link to
  * /auth/signout in the rail footer, not an item in a top-bar menu.
+ *
+ * Each role signs in with an account of its own. `loginAs` reuses one cached
+ * session per role, and signing out ends that session on the server too: the
+ * spec running beside this one then landed on /sign-in half-way (every full run
+ * of 2026-12-28 lost the first try of `cross-role/access-control` to it).
  */
+const RUN = Date.now();
 
 test.describe('Sign-out', { tag: ['@auth', '@sign-out'] }, () => {
+  test.afterAll(({}, testInfo) => purgeAccountsByToken(`${RUN}${testInfo.workerIndex}`));
+
   for (const role of ['admin', 'student'] as const) {
-    test(`A1.2 ${role} signs out from the rail and lands on sign-in`, async ({ page, loginAs }) => {
-      await loginAs(role);
+    test(`A1.2 ${role} signs out from the rail and lands on sign-in`, async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(90_000);
+      const account = await createOwnAccount(
+        Number(`${RUN}${testInfo.workerIndex}`),
+        `signout${role}`,
+        { [`is_${role}`]: true }
+      );
+      await signInOwnAccount(page, account);
       await page.goto('/dashboard');
       await page.waitForLoadState('networkidle');
 

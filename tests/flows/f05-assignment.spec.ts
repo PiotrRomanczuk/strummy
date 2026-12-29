@@ -52,9 +52,10 @@ test.describe('F05 assignment', { tag: ['@flow'] }, () => {
     test.skip(!assignmentId, 'F05.1 did not create an assignment');
     await loginAs('student');
     await page.goto('/dashboard/assignments');
-    await expect(page.locator(`a[href*="selected=${assignmentId}"]`).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    // Desktop opens it beside the list (`?selected=`), a phone on its own page.
+    await expect(
+      page.locator(`a[href*="${assignmentId}"]`).filter({ visible: true }).first()
+    ).toBeVisible({ timeout: 15_000 });
   });
 
   test('F05.3 the student starts and completes it', async ({ page, loginAs }) => {

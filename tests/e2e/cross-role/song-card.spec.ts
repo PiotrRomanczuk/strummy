@@ -144,4 +144,15 @@ test.describe('Song card', { tag: ['@cross-role', '@access-control'] }, () => {
     await page.goto(`/dashboard/songs/${songs.bare}/card`);
     await expect(page.getByTestId('song-card-empty')).toBeVisible();
   });
+
+  test('a student slows the backing track down', async ({ page, loginAs }) => {
+    await loginAs('student');
+    await page.goto(`/dashboard/songs/${songs.analysed}/card`);
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Backing', exact: true }).click();
+    const tempo = page.getByRole('slider', { name: 'Backing tempo in percent' });
+    await expect(tempo).toBeVisible();
+    await tempo.fill('50');
+    await expect(page.getByText('50% · 60 BPM')).toBeVisible();
+  });
 });

@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * Lesson Song Display E2E Tests (A4.3)
@@ -113,26 +114,66 @@ test.describe('Lesson Song Display', { tag: ['@teacher', '@lessons'] }, () => {
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await page.waitForLoadState('networkidle');
 
-    // Desktop and phone compositions both render a stepper; use the visible one.
-    const remembered = page
-      .getByRole('button', { name: 'Set status to Remembered' })
-      .filter({ visible: true })
-      .first();
-    await expect(remembered).toBeVisible({ timeout: 15_000 });
-    await expect(remembered).toHaveAttribute('aria-pressed', 'false');
-
-    await remembered.click();
-    await expect.poll(stageInDb, { timeout: 10_000 }).toBe('remembered');
-
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await expect(
-      page
+    if (isPhoneViewport(page)) {
+      // A phone moves one stage at a time and names the current one in text.
+      const next = page
+        .getByRole('button', { name: `Next stage of ${SONG_TITLE}` })
+        .filter({ visible: true });
+      for (const stage of ['started', 'remembered']) {
+        await next.click({ timeout: 15_000 });
+        await expect.poll(stageInDb, { timeout: 10_000 }).toBe(stage);
+      }
+      await page.reload();
+      await expect(
+        page.getByRole('status').filter({ hasText: 'Remembered', visible: true })
+      ).toBeVisible({ timeout: 15_000 });
+    } else {
+      const remembered = page
         .getByRole('button', { name: 'Set status to Remembered' })
         .filter({ visible: true })
-        .first()
-    ).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+        .first();
+      await expect(remembered).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
+      await remembered.click();
+      await expect.poll(stageInDb, { timeout: 10_000 }).toBe('remembered');
+      await page.reload();
+      await expect(remembered).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+    }
 
     await db.from('lesson_songs').update({ status: 'to_learn' }).eq('id', lessonSongId);
+  });
+
+  test('A4.3 a note on the song is saved and the student reads it', async ({ page, loginAs }) => {
+    const db = adminClient();
+    const note = `Slower in the bridge ${Date.now()}`;
+    const field = page
+      .getByRole('textbox', { name: 'Per-lesson note on this song…' })
+      .filter({ visible: true });
+
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    await page.waitForLoadState('networkidle');
+    // Behind a toggle on the desktop, open at once on a phone.
+    const toggle = page.getByRole('button', { name: 'Add note' }).filter({ visible: true });
+    await expect(toggle.or(field).first()).toBeVisible({ timeout: 15_000 });
+    if (await toggle.isVisible()) await toggle.click();
+    await field.fill(note);
+    await field.blur();
+    await expect
+      .poll(
+        async () =>
+          (await db.from('lesson_songs').select('notes').eq('id', lessonSongId!).single()).data
+            ?.notes,
+        { timeout: 10_000 }
+      )
+      .toBe(note);
+
+    await loginAs('student');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+    await page.waitForLoadState('networkidle');
+    const show = page.getByRole('button', { name: 'Notes & history' }).filter({ visible: true });
+    const text = page.getByText(note).filter({ visible: true });
+    await expect(show.or(text).first()).toBeVisible({ timeout: 15_000 });
+    if (await show.isVisible()) await show.click();
+    await expect(text.first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add note' })).toHaveCount(0);
   });
 });

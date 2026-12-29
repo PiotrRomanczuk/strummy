@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { suppressDemoTour } from '../../helpers/demo-tour';
+import { lessonLinks } from '../../helpers/lessons-list';
 import { waitForSongsList } from '../../helpers/songs-list';
 
 /**
@@ -42,13 +43,9 @@ test.describe('Demo studio content', { tag: ['@demo'] }, () => {
     await page.goto('/dashboard/lessons');
     await page.waitForLoadState('networkidle');
 
-    // Anchored on the lesson row itself, not the student name: the phone
-    // layout leads with "#<number> <title>" and drops the name for space, so
-    // an earlier version of this assertion failed on every phone project
-    // against a list that was rendering perfectly.
-    await expect(page.getByRole('link', { name: /#\d+\s+\S/ }).first()).toBeVisible({
-      timeout: 20_000,
-    });
+    // By where the row leads, not by its text: a phone row shows the time, the
+    // title and the student, a desktop row the number and the date.
+    await expect(lessonLinks(page).first()).toBeVisible({ timeout: 20_000 });
 
     // And the empty state must NOT be what we are looking at.
     await expect(page.getByText(/no lessons|brak lekcji/i)).toHaveCount(0);
