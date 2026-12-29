@@ -4,6 +4,7 @@
  * Staff always see it. Stored in `student_feature_access`.
  */
 
+import { SHOW_SONG_EXTRAS } from './features';
 import { isModuleEnabled, type ModuleId } from './modules';
 
 export const STUDENT_FEATURES = ['song-harmony', 'chord-map'] as const;
@@ -16,8 +17,14 @@ export const STUDENT_FEATURE_MODULE = {
   'chord-map': 'skills',
 } as const satisfies Record<StudentFeature, ModuleId>;
 
+/** Features whose surface is hidden for everyone; their switch would save and change nothing. */
+const isHidden = (feature: StudentFeature): boolean =>
+  feature === 'song-harmony' && !SHOW_SONG_EXTRAS;
+
 export const availableStudentFeatures = (): StudentFeature[] =>
-  STUDENT_FEATURES.filter((feature) => isModuleEnabled(STUDENT_FEATURE_MODULE[feature]));
+  STUDENT_FEATURES.filter(
+    (feature) => isModuleEnabled(STUDENT_FEATURE_MODULE[feature]) && !isHidden(feature)
+  );
 
 export const isStudentFeature = (value: string): value is StudentFeature =>
   (STUDENT_FEATURES as readonly string[]).includes(value);

@@ -149,14 +149,14 @@ The `@ai` specs need a model and run nightly, not on a pull request.
 
 ## Administration and recordings
 
-| #                      | Function                                   | E2E                                                                                   | Also                                              |
-| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 1630                   | State of the services                      | `e2e/admin/debug-dashboard.spec.ts`                                                   | `app/api/health/route.rls.test.ts`                |
-| 1631                   | The address an outside monitor asks        |                                                                                       | `__tests__/app/api/health/live.test.ts`           |
-| 1632, 1633             | The log of warnings and errors             | F11.6, `e2e/admin/system-logs.spec.ts`                                                | `lib/logger/pino-backend.unit.test.ts`            |
-| 1636                   | The admin's dashboard                      | F11.3, `e2e/admin/lockout-widget.spec.ts`                                             | `lib/services/admin-platform-queries.rls.test.ts` |
-| 1638, 2184             | API keys, and a client that uses one       | `e2e/settings/api-keys.spec.ts`, `e2e/cross-role/api-auth-roles.spec.ts`              |                                                   |
-| 1704, 1707, 2231, 2233 | Recordings of a song and the planned posts | `e2e/teacher/song-production-work.spec.ts`, `e2e/teacher/song-production-tab.spec.ts` | `lib/testing/rls/__tests__/content.rls.test.ts`   |
+| #                      | Function                                                                               | E2E                                                                                   | Also                                              |
+| ---------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1630                   | State of the services                                                                  | `e2e/admin/debug-dashboard.spec.ts`                                                   | `app/api/health/route.rls.test.ts`                |
+| 1631                   | The address an outside monitor asks                                                    |                                                                                       | `__tests__/app/api/health/live.test.ts`           |
+| 1632, 1633             | The log of warnings and errors                                                         | F11.6, `e2e/admin/system-logs.spec.ts`                                                | `lib/logger/pino-backend.unit.test.ts`            |
+| 1636                   | The admin's dashboard                                                                  | F11.3, `e2e/admin/lockout-widget.spec.ts`                                             | `lib/services/admin-platform-queries.rls.test.ts` |
+| 1638, 2184             | API keys, and a client that uses one                                                   | `e2e/settings/api-keys.spec.ts`, `e2e/cross-role/api-auth-roles.spec.ts`              |                                                   |
+| 1704, 1707, 2231, 2233 | Recordings of a song and the planned posts (hidden, `SHOW_SONG_EXTRAS`: specs skipped) | `e2e/teacher/song-production-work.spec.ts`, `e2e/teacher/song-production-tab.spec.ts` | `lib/testing/rls/__tests__/content.rls.test.ts`   |
 
 ## Public pages
 

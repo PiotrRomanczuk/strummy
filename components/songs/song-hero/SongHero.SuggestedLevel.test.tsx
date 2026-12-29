@@ -10,6 +10,11 @@ import type { Song } from '@/components/songs/types';
 
 import { SongHero } from './SongHero';
 
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  SHOW_SONG_EXTRAS: true,
+}));
+
 const mockMetrics = jest.fn();
 jest.mock('@/lib/services/song-difficulty-queries', () => ({
   getSongDifficultyMetrics: (...args: unknown[]) => mockMetrics(...args),

@@ -1,3 +1,4 @@
+import { SHOW_SONG_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { purgeByToken } from '../../helpers/purge';
 import { adminClient } from '../../helpers/seed-ids';
@@ -45,6 +46,7 @@ test.describe('Song techniques', { tag: ['@cross-role', '@songs'] }, () => {
   });
 
   test('a student sees how much of the song a technique is', async ({ page, loginAs }) => {
+    test.skip(!SHOW_SONG_EXTRAS, 'Hidden with the song extras');
     await loginAs('student');
     await page.goto(`/dashboard/songs/${bendsId}`);
     const chip = page

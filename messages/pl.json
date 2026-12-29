@@ -4879,7 +4879,7 @@
         },
         "chords-verified": {
           "label": "Akordy niezgodne z nagraniem",
-          "hint": "Chord ID Logica słyszy w nagraniu inne akordy niż zapisane. Otwórz piosenkę: karta „Źródła akordów” pokazuje, gdzie."
+          "hint": "Chord ID Logica słyszy w nagraniu inne akordy niż zapisane. Sprawdź je z nagraniem."
         }
       }
     }

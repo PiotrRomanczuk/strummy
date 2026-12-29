@@ -9,6 +9,11 @@ import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderWithIntl, renderServerTree } from '@/lib/testing/intl-test-utils';
 
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  SHOW_SONG_EXTRAS: true,
+}));
+
 // Stub out heavy children so the render stays fast.
 jest.mock('@/components/songs/production/RecordingList', () => ({
   __esModule: true,
