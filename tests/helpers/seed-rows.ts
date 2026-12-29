@@ -43,7 +43,8 @@ export async function seedOwnStudent(
 export async function deleteOwnStudent(studentId: string): Promise<void> {
   if (!studentId) return;
   const db = adminClient();
-  await db.from('lessons').delete().eq('student_id', studentId);
+  const lessons = await db.from('lessons').delete().eq('student_id', studentId);
+  if (lessons.error) throw new Error(`delete lessons of ${studentId}: ${lessons.error.message}`);
   const { error } = await db.from('profiles').delete().eq('id', studentId);
   if (error) throw new Error(`delete student ${studentId}: ${error.message}`);
 }

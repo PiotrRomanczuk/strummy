@@ -11,6 +11,13 @@ import { insertRow } from '../../helpers/seed-rows';
  * itself shows the new state.
  */
 const RUN = Date.now();
+/**
+ * A year and a minute of this worker's own. A notice links to the lessons list,
+ * not to the lesson, and names it by date; other workers move lessons of the
+ * same student, so a shared date could be somebody else's notice.
+ */
+const YEAR = 2031 + (Math.floor(RUN / 60) % 50);
+const MINUTE = String(RUN % 60).padStart(2, '0');
 
 /** A click before hydration is dropped; saving the same edit twice changes nothing. */
 async function saveLesson(page: Page): Promise<void> {
@@ -33,7 +40,7 @@ test.describe('Lesson change reaches the student', { tag: ['@cross-role', '@less
       teacher_id: teacherId,
       student_id: studentId,
       title: `E2E Notice Lesson ${RUN}-${testInfo.workerIndex}`,
-      scheduled_at: '2031-05-06T10:00:00Z',
+      scheduled_at: `${YEAR}-05-06T10:${MINUTE}:00Z`,
       status: 'SCHEDULED',
     });
     await loginAs('teacher');
@@ -61,21 +68,23 @@ test.describe('Lesson change reaches the student', { tag: ['@cross-role', '@less
   };
 
   test('a moved lesson: the student is told the new date', async ({ page, loginAs }) => {
-    await setLessonWhen(page, '2031-05-08T17:30');
+    await setLessonWhen(page, `${YEAR}-05-08T17:${MINUTE}`);
     await saveLesson(page);
     const notices = await noticeOf('lesson_rescheduled');
     expect(notices).toHaveLength(1);
-    expect(notices[0].body).toContain('May 8, 2031 at 17:30');
+    expect(notices[0].body).toContain(`May 8, ${YEAR} at 17:${MINUTE}`);
 
     await loginAs('student');
     await page.goto('/dashboard/notifications');
-    await expect(page.getByText(/moved to .*May\s+0?8, 2031/).first()).toBeVisible({
+    await expect(
+      page.getByText(new RegExp(`moved to .*May\\s+0?8, ${YEAR}.*${MINUTE}`)).first()
+    ).toBeVisible({
       timeout: 15_000,
     });
     await page.goto(`/dashboard/lessons/${lessonId}`);
     await expect(
       page
-        .getByText(/17:30|5:30/)
+        .getByText(new RegExp(`(17|5):${MINUTE}`))
         .filter({ visible: true })
         .first()
     ).toBeVisible({
@@ -96,7 +105,9 @@ test.describe('Lesson change reaches the student', { tag: ['@cross-role', '@less
 
     await loginAs('student');
     await page.goto('/dashboard/notifications');
-    await expect(page.getByText(/May\s+0?6, 2031.*cancelled/).first()).toBeVisible({
+    await expect(
+      page.getByText(new RegExp(`May\\s+0?6, ${YEAR}.*${MINUTE}.*cancelled`)).first()
+    ).toBeVisible({
       timeout: 15_000,
     });
     await page.goto(`/dashboard/lessons/${lessonId}`);
