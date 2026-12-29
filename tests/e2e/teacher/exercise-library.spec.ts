@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
-import { adminClient } from '../../helpers/seed-ids';
+import { adminClient, getTeacherId } from '../../helpers/seed-ids';
+import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * SNG-18: the exercise library (#1146, #1213). A teacher saves a part of a song as an exercise from the card, finds
@@ -92,6 +93,8 @@ test.describe('Exercise library', { tag: ['@teacher'] }, () => {
     const parts = page.getByRole('group', { name: /Parts|Części/ });
     await parts.getByRole('button', { name: /verse/i }).click();
 
+    // On a phone the button sits behind the player's "More options".
+    if (isPhoneViewport(page)) await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: /Save as exercise|Zapisz jako ćwiczenie/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel(/^(Name|Nazwa)$/).fill(NAME);
@@ -112,5 +115,54 @@ test.describe('Exercise library', { tag: ['@teacher'] }, () => {
       'aria-pressed',
       'true'
     );
+  });
+
+  test('the library is narrowed by name and kind, and an exercise is deleted', async ({
+    page,
+    loginAs,
+  }) => {
+    const exercise = {
+      song_id: songId,
+      part_n: 1,
+      recording_url: VIDEO,
+      source: 'recording',
+      tempo_percent: 80,
+      created_by: await getTeacherId(db),
+    };
+    const strum = `E2E strum ${STAMP}`;
+    const changes = `E2E changes ${STAMP}`;
+    const { error } = await db.from('song_exercises').insert([
+      { ...exercise, name: strum, kind: 'strum' },
+      { ...exercise, name: changes, kind: 'chords' },
+    ]);
+    expect(error).toBeNull();
+    const row = (name: string) =>
+      page.getByRole('link', { name: `Open exercise ${name} in the card` });
+
+    await loginAs('teacher');
+    await page.goto(`/dashboard/exercises?song=${songId}`);
+    await page.waitForLoadState('networkidle');
+    await expect(row(strum)).toHaveCount(1);
+    await expect(row(changes)).toHaveCount(1);
+
+    await page.getByRole('combobox', { name: 'Kind' }).click();
+    await page.getByRole('option', { name: 'Strumming' }).click();
+    await expect(page).toHaveURL(/kind=strum/, { timeout: 15_000 });
+    await expect(row(changes)).toHaveCount(0, { timeout: 15_000 });
+    await page.getByRole('searchbox', { name: 'Name' }).fill(`nothing ${STAMP}`);
+    await expect(page.getByText('No exercise matches this filter')).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.getByRole('searchbox', { name: 'Name' }).fill(strum);
+    await expect(row(strum)).toHaveCount(1, { timeout: 15_000 });
+    await expect(page).toHaveURL(/kind=strum/);
+
+    await page.getByRole('button', { name: `Delete exercise ${strum}` }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText(`Deleted “${strum}”.`)).toBeVisible({ timeout: 15_000 });
+    const { data } = await db.from('song_exercises').select('name').eq('song_id', songId);
+    const names = (data ?? []).map((entry) => entry.name);
+    expect(names).toContain(changes);
+    expect(names).not.toContain(strum);
   });
 });

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E: chord map, quiz history, techniques, song links, exercises (#4198)</title>
+    <style>
+      body {
+        font: 15px/1.5 system-ui;
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>E2E: chord map, quiz history, techniques, song links, exercises (#4198)</h1>
+    <p>
+      Tests only, no change in the app. Run 2026-12-28 on the dev stack against `next dev` built
+      from dev (b5b2cb769), on the projects Desktop Chrome and iPhone SE.
+    </p>
+    <h2>How to run</h2>
+    <pre>
+npx playwright test tests/e2e/cross-role/chord-map.spec.ts tests/e2e/cross-role/song-techniques.spec.ts tests/e2e/student/quiz-history.spec.ts tests/e2e/teacher/song-links.spec.ts tests/e2e/teacher/exercise-library.spec.ts --project=&quot;Desktop Chrome&quot;</pre>
+    <h2>What each test does</h2>
+    <table>
+      <tr>
+        <th>Spec</th>
+        <th>Steps</th>
+        <th>Expected</th>
+        <th>Result</th>
+      </tr>
+      <tr>
+        <td><code>chord-map</code></td>
+        <td>
+          A new student opens the map before and after it is turned on, marks one more shape as
+          known, starts over
+        </td>
+        <td>Closed at first; then the song one shape away appears and goes again</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>chord-map: permissions</code></td>
+        <td>The student&#x27;s teacher and another student open that student&#x27;s map</td>
+        <td>The teacher sees it; the other student is sent away</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>quiz-history</code></td>
+        <td>A new student plays one round of the chord quiz</td>
+        <td>History is empty before, and shows the accuracy of the saved answers after</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>song-techniques</code></td>
+        <td>Teacher filters the songs list by Bends; a student opens the song</td>
+        <td>Only the song with bends stays; the student sees the chip Bends, a lot</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>song-links</code></td>
+        <td>
+          Teacher pastes a wrong address, then a YouTube link; files another song as an exercise and
+          undoes it
+        </td>
+        <td>The wrong address is refused; the link is saved; Undo brings the song back</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>exercise-library: new test</code></td>
+        <td>Teacher filters by kind and name, then deletes an exercise</td>
+        <td>The list narrows; only the chosen exercise is gone</td>
+        <td>passed on both</td>
+      </tr>
+      <tr>
+        <td><code>exercise-library: existing test</code></td>
+        <td>On a phone it now opens More options first</td>
+        <td>The test failed on phones before; the button is there, one tap away</td>
+        <td>passed on both</td>
+      </tr>
+    </table>
+    <h2>Notes</h2>
+    <ul>
+      <li>
+        Seen once: a name typed right after choosing a kind dropped the kind filter (OpenProject
+        #4203).
+      </li>
+      <li>Exercises have no edit screen, so only filtering and deleting are tested.</li>
+    </ul>
+  </body>
+</html>
