@@ -178,7 +178,7 @@ describe('authenticateRequest — API key shape and state', () => {
       const result = await authenticateRequest(request(`Bearer ${apiKey()}`));
 
       expect(result.status).toBe(200);
-      expect(result.user).toEqual(KEY_OWNER);
+      expect(result.user).toMatchObject(KEY_OWNER);
     });
   });
 
@@ -235,7 +235,7 @@ describe('authenticateRequest — a header and a cookie session at once', () => 
 
     const result = await authenticateRequest(request(`Bearer ${apiKey()}`));
 
-    expect(result.user).toEqual(KEY_OWNER);
+    expect(result.user).toMatchObject(KEY_OWNER);
     expect(createClient).not.toHaveBeenCalled();
   });
 

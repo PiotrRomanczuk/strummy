@@ -53,6 +53,9 @@ describe('getTeacherLeads', () => {
     await expect(getTeacherLeads(PAGE)).resolves.toEqual({ leads: [ROW], count: 7 });
     expect(from).toHaveBeenCalledWith('teacher_leads');
     expect(calls.map(([m]) => m)).toEqual(['select', 'order', 'range']);
+    expect(calls[0][1][0]).toBe(
+      'id, created_at, full_name, email, phone, preferred_time, locale, source, status'
+    );
     expect(calls[1][1]).toEqual(['created_at', { ascending: false }]);
     expect(calls[2][1]).toEqual([0, 9]);
   });

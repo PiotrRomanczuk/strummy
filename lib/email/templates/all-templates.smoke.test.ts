@@ -71,6 +71,7 @@ describe('email templates — smoke coverage', () => {
       fullName: 'Anna Kowalska',
       email: 'anna.kowalska@example.com',
       phone: '600 100 200',
+      preferredTime: null,
       teachingContext: 'private',
       studentCount: '6-15',
       biggestPain: 'Ginę w notatkach w zeszycie.',
@@ -94,6 +95,7 @@ describe('email templates — smoke coverage', () => {
     const html = generateTeacherLeadNotificationHtml({
       fullName: 'Jan Nowak',
       email: 'jan@example.com',
+      preferredTime: null,
       wantsContact: false,
       leadId: 'abc',
     });

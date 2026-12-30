@@ -11,6 +11,9 @@
  * exists yet, so uploaded objects are named with a random UUID. Orphaned
  * objects (upload then abandon the form) are acceptable — the bucket is public
  * and cheap, and covers are only referenced by URL from the songs row.
+ *
+ * Who may write is the bucket's policies (may_write_song_cover): a cover under
+ * `<song id>/` whoever may change the song, any other object its uploader.
  */
 
 const MAX_SONG_COVER_BYTES = 2 * 1024 * 1024; // 2 MB

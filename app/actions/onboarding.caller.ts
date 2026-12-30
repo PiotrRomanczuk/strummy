@@ -1,5 +1,5 @@
 import 'server-only';
-import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   ACTION_UNAUTHORIZED,
@@ -26,8 +26,8 @@ async function createMissingProfile(user: ActionCaller['user']): Promise<string 
     .insert({
       user_id: user.id,
       email: user.email ?? '',
-      first_name: (user.user_metadata?.first_name as string) || '',
-      last_name: (user.user_metadata?.last_name as string) || '',
+      first_name: (user.metadata.first_name as string) || '',
+      last_name: (user.metadata.last_name as string) || '',
     })
     .select('id')
     .single();
@@ -50,12 +50,8 @@ export async function resolveOnboardingCaller(): Promise<ActionAuthResult> {
   const auth = await authorizeAction({ name: 'resolveOnboardingCaller', write: true });
   if ('caller' in auth || auth.error !== ACTION_UNAUTHORIZED) return auth;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return auth;
+  const user = await getSessionUser();
+  if (!user) return auth;
 
   const profileId = await createMissingProfile(user);
   if (!profileId) return { error: 'Failed to update profile' };

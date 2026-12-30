@@ -12,8 +12,8 @@ export async function listIdentities() {
       identities: identities.map((i) => ({
         id: i.id,
         provider: i.provider,
-        createdAt: i.created_at,
-        lastSignInAt: i.last_sign_in_at,
+        createdAt: i.createdAt,
+        lastSignInAt: i.lastSignInAt,
       })),
     };
   });
@@ -27,12 +27,18 @@ export async function unlinkIdentity(identityId: string) {
       return { error: 'Cannot remove your only sign-in method. Add another method first.' };
     }
 
-    const identity = identities.find((i) => i.id === identityId);
-    if (!identity) {
+    if (!identities.some((i) => i.id === identityId)) {
       return { error: 'Identity not found.' };
     }
 
+    // Unlinking is the auth server's own operation and takes its own identity
+    // record, so this one read stays outside the session seam.
     const supabase = await createClient();
+    const { data, error: readError } = await supabase.auth.getUser();
+    const identity = data.user?.identities?.find((i) => i.id === identityId);
+    if (readError || !identity) {
+      return { error: 'Could not read your sign-in methods. Try again.' };
+    }
     const { error } = await supabase.auth.unlinkIdentity(identity);
 
     if (error) {

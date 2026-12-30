@@ -149,7 +149,7 @@ The app picks its database in `lib/supabase/config.ts`: `NEXT_PUBLIC_SUPABASE_LO
 `docs/runbooks/supabase-stack-restart.md` first.** The CLI rebuilds containers
 from `config.toml` and drops every repair made outside it, so a restart
 breaks auth e-mail links (they point at `127.0.0.1`), the mail templates,
-Google sign-in, realtime and the account policy — and **the restart itself
+realtime and the account policy — and **the restart itself
 reports no error**. A dead link gives no error later either; a failed template
 fetch fails the send itself: the mail does not go out, GoTrue returns an
 error such as _"Error sending confirmation email"_ and logs a `templatemailer`
@@ -295,7 +295,6 @@ Semantics that matter to agents:
 - The role accounts are `is_development: false`, so they are **not** blocked by
   `guardTestAccountMutation` — create/edit/delete flows work normally. (Accounts
   with `is_development: true` are blocked unless `DEMO_WRITES_ENABLED=true`.)
-- Google SSO does not work against a LAN dev stack — use email/password.
 - Sample data on the dev stack comes from `scripts/database/seeding/dev/` (its
   README has the commands) and expects the role accounts to exist.
   `npm run seed` is **not** that: it wipes the Mac-local stack.

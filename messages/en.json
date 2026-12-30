@@ -4346,13 +4346,11 @@
       "unhandled": "Unhandled"
     },
     "column": {
-      "date": "Date",
       "name": "Name",
       "email": "Email",
-      "language": "Language",
-      "source": "Source",
-      "status": "Status",
-      "action": "Action"
+      "phone": "Phone",
+      "preferredTime": "Preferred time",
+      "status": "Status"
     },
     "status": {
       "new": "New",

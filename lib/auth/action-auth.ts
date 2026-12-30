@@ -1,5 +1,5 @@
 import 'server-only';
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { hasRole, type Role } from '@/lib/auth/loadAuthedProfile';
 import { isDemoMutationBlocked, TEST_ACCOUNT_MUTATION_ERROR } from '@/lib/auth/test-account-guard';
@@ -25,7 +25,7 @@ export const ACTION_FORBIDDEN = 'Forbidden';
 export type ActionRole = Role | 'parent';
 
 export type ActionCaller = {
-  user: User;
+  user: SessionUser;
   /** `profiles.id`, the id every domain FK uses. `user.id` is the auth id. */
   profileId: string;
   isAdmin: boolean;

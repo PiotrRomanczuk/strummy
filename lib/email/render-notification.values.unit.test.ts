@@ -74,6 +74,7 @@ const OTHER_MAILS: Record<string, (text: string) => string> = {
       fullName: text,
       email: 'anna@example.com',
       phone: text,
+      preferredTime: text,
       teachingContext: text,
       studentCount: text,
       biggestPain: text,
