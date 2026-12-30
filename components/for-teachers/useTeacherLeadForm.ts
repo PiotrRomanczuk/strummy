@@ -51,6 +51,8 @@ export function useTeacherLeadForm() {
     const form = event.currentTarget;
     const found = validateLead(values);
     // Rendered at once: a field in the closed section must be open before it can take focus.
+    // Cleared first, so a message still standing appears again and reopens its section.
+    flushSync(() => setErrors({}));
     flushSync(() => setErrors(found));
     setServerError(null);
     const first = VALIDATED_FIELDS.find((field) => found[field]);

@@ -91,6 +91,39 @@ describe('TeacherLeadForm', () => {
     expect(screen.getByLabelText(messages.ForTeachers.form.students.label)).toBeVisible();
     expect(screen.getByTestId('lead-pain')).toBeVisible();
     expect(screen.queryByText('Where do you teach?')).not.toBeInTheDocument();
+    // The student count is the only choice left: no second select asks where.
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+  });
+
+  it('opens the section when an error appears and lets it be closed again', () => {
+    renderForm();
+    openMore();
+    fireEvent.change(screen.getByTestId('lead-pain'), { target: { value: 'a'.repeat(1001) } });
+    openMore();
+    expect(screen.getByTestId('lead-more')).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.blur(screen.getByTestId('lead-pain'));
+    expect(screen.getByTestId('lead-more')).toHaveAttribute('aria-expanded', 'true');
+
+    openMore();
+    expect(screen.getByTestId('lead-more')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('lead-pain')).not.toBeVisible();
+  });
+
+  it('opens a section closed over its error again on the next submit', () => {
+    renderForm();
+    fillRequired();
+    openMore();
+    fireEvent.change(screen.getByTestId('lead-pain'), { target: { value: 'a'.repeat(1001) } });
+    submit();
+    openMore();
+    expect(screen.getByTestId('lead-pain')).not.toBeVisible();
+
+    submit();
+
+    expect(screen.getByTestId('lead-pain')).toBeVisible();
+    expect(screen.getByTestId('lead-pain')).toHaveFocus();
+    expect(mockSubmit).not.toHaveBeenCalled();
   });
 
   it('keeps every field at 16 px, the select too', () => {

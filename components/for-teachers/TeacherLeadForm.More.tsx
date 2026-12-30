@@ -18,8 +18,14 @@ export const TeacherLeadMore = (props: LeadFieldsProps) => {
   const t = useTranslations('ForTeachers.form');
   const [isOpen, setIsOpen] = useState(false);
 
-  // A message inside a closed section could be neither read nor focused.
-  if (errors.biggestPain && !isOpen) setIsOpen(true);
+  // A message inside a closed section could be neither read nor focused, so the
+  // section opens when one appears. Only then: the visitor may close it again.
+  const hasError = Boolean(errors.biggestPain);
+  const [hadError, setHadError] = useState(hasError);
+  if (hasError !== hadError) {
+    setHadError(hasError);
+    if (hasError) setIsOpen(true);
+  }
 
   return (
     <div>
@@ -30,7 +36,7 @@ export const TeacherLeadMore = (props: LeadFieldsProps) => {
         aria-expanded={isOpen}
         aria-controls={PANEL_ID}
         onClick={() => setIsOpen((open) => !open)}
-        className="h-11 w-full justify-between px-0 text-[14px] text-[var(--ink-2)]"
+        className="h-11 w-full justify-between px-0 text-[14px] has-[>svg]:px-0 text-[var(--ink-2)]"
       >
         {t('more')}
         <ChevronDown className={isOpen ? 'rotate-180' : undefined} aria-hidden />

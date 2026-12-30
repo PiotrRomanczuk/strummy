@@ -3620,7 +3620,7 @@
       "optional": "optional",
       "phonePlaceholder": "+48 600 100 200",
       "time": "When suits you?",
-      "timePlaceholder": "e.g. Tuesday after 6 pm or Saturday morning",
+      "timePlaceholder": "e.g. Tue after 6 pm or Sat morning",
       "more": "Tell me more",
       "students": {
         "label": "How many students?",
