@@ -93,6 +93,20 @@ describeIfRls('billing invoice actions on the real database', () => {
     expect(data).toEqual([]);
   });
 
+  it('refuses incomplete input and a student who does not exist', async () => {
+    const details = { firstName: 'Jan', lastName: 'Testowy', city: 'Miastowo' };
+    await actAs(fx.teacherA);
+    const invalid = { error: 'Invalid request' };
+    expect(await retryPurchaseInvoice({ purchaseId: 'not-an-id' })).toEqual(invalid);
+    expect(
+      await saveBillingCustomer({ studentId: fx.studentA1.id, ...details, city: ' ' })
+    ).toEqual(invalid);
+    // A teacher's profile is not a student.
+    expect(await saveBillingCustomer({ studentId: fx.teacherB.id, ...details })).toEqual({
+      error: 'Student not found',
+    });
+  });
+
   describe('with inFakt configured', () => {
     const realFetch = global.fetch;
     // infakt_client_id and infakt_invoice_id are unique across the shared stack.
@@ -172,6 +186,31 @@ describeIfRls('billing invoice actions on the real database', () => {
         payment_url: 'https://pay.example.test/strummy',
         invoice_error: null,
       });
+    });
+
+    it('refuses an inFakt client that already belongs to someone else', async () => {
+      const taken = clientId + 4;
+      await fx.service
+        .from('billing_customers')
+        .insert({ profile_id: fx.teacherB.id, infakt_client_id: String(taken) })
+        .throwOnError();
+      const infakt = createFakeFetch([{ status: 200, body: { entities: [{ id: taken }] } }]);
+      routeInfakt(infakt.fetch);
+      await actAs(fx.teacherA);
+
+      expect(
+        await saveBillingCustomer({
+          studentId: fx.studentB1.id,
+          firstName: 'Ola',
+          lastName: 'Testowa',
+          city: 'Miastowo',
+        })
+      ).toEqual({ error: 'inFakt client already linked' });
+      const { data } = await fx.service
+        .from('billing_customers')
+        .select('profile_id')
+        .eq('profile_id', fx.studentB1.id);
+      expect(data).toEqual([]);
     });
 
     it("makes a child's invoices out to the linked parent, waiting sales included", async () => {
