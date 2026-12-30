@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { logger } from '@/lib/logger';
 
 /**
@@ -13,9 +14,7 @@ import { logger } from '@/lib/logger';
 
 export async function getLatestAssistantMessageId(conversationId: string): Promise<string | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -39,9 +38,7 @@ export async function submitAIFeedback(
   isHelpful: boolean
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { success: false, error: 'Unauthorized' };
 
   // RLS (update_own_messages) already scopes this to messages in

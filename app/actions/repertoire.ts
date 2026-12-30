@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
@@ -20,12 +21,9 @@ export async function getStudentRepertoireAction(
   studentId: string
 ): Promise<{ data: StudentRepertoireWithSong[] } | { error: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -73,12 +71,9 @@ export async function addSongToRepertoireAction(input: {
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user || !profileId) {
+  if (!user || !profileId) {
     return { error: 'Unauthorized' };
   }
 
@@ -134,12 +129,9 @@ export async function assignSongToStudentsAction(input: {
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user || !profileId) {
+  if (!user || !profileId) {
     return { error: 'Unauthorized' };
   }
 
@@ -183,12 +175,9 @@ export async function updateRepertoireEntryAction(
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -258,12 +247,9 @@ export async function removeFromRepertoireAction(
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -300,12 +286,9 @@ export async function addSongToNextLessonAction(
   if (guard) return { error: guard.error };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -368,12 +351,9 @@ export async function searchSongsForRepertoireAction(
   | { error: string }
 > {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 
@@ -424,12 +404,9 @@ export async function getStudentSongProgressAction(
   if (!studentId) return { progressMap: {} };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     return { error: 'Unauthorized' };
   }
 

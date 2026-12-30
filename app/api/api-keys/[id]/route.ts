@@ -3,6 +3,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import {
   TEST_ACCOUNT_MUTATION_ERROR,
@@ -19,12 +20,9 @@ export async function DELETE(
     const { id } = await params;
     const supabase = await createClient();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
-    if (authError || !user) {
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

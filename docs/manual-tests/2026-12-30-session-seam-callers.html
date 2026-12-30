@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manual test report: actions and routes on the session seam (2026-12-30)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1c1b19; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; }
+  th, td { border: 1px solid #d8d4cc; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f4f1ea; }
+  code { background: #f4f1ea; padding: .1rem .3rem; border-radius: 4px; }
+  .ok { color: #1d6b3a; font-weight: 600; }
+  .note { background: #fbf6e6; border-left: 4px solid #c9a227; padding: .6rem .9rem; }
+</style>
+</head>
+<body>
+<h1>Every action and route asks the session seam who is signed in</h1>
+<p><strong>Date:</strong> 2026-12-30 · <strong>Task:</strong> OpenProject #4291 · <strong>Decision:</strong> ADR-0004</p>
+
+<h2>What was done</h2>
+<p>Nothing a user can see changes. Eighteen files under <code>app/</code> asked the auth server directly who is signed in; they now call <code>getSessionUser()</code>. The AI history actions, which had no test, got one on the real database.</p>
+<p class="note">Three places still use the auth server's own API on purpose: <code>app/auth/callback</code> (it exchanges that server's code), <code>app/actions/identity.ts</code> (it needs the raw sign-in method) and <code>lib/supabase/middleware.ts</code> (nothing imports it).</p>
+
+<h2>How to test by hand</h2>
+<p>Setup: <code>npm run dev</code> against the dev stack, the four role accounts from <code>playwright.config.ts</code>.</p>
+<table>
+  <tr><th>#</th><th>Step</th><th>Expected</th></tr>
+  <tr><td>1</td><td>As teacher open a student, add a song to the repertoire, change its priority, remove it.</td><td>Each change is saved and still there after a reload.</td></tr>
+  <tr><td>2</td><td>As teacher: Settings → API keys, create a key, then revoke it.</td><td>The key is shown once, listed, and gone after revoking.</td></tr>
+  <tr><td>3</td><td>As admin open the service status page; as teacher call <code>/api/health</code>.</td><td>The admin sees the services; the teacher gets 403, a signed-out visitor 401.</td></tr>
+  <tr><td>4</td><td>Open an invitation link in a browser where the teacher is signed in.</td><td>The page asks whether to sign out and continue.</td></tr>
+  <tr><td>5</td><td>With a new account open <code>/onboarding</code>.</td><td>The greeting uses the first name given at sign-up.</td></tr>
+</table>
+
+<h2>What was run</h2>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td>Types, lint, lint ratchet, <code>check:structure</code>, <code>check:gates</code></td><td class="ok">green</td></tr>
+  <tr><td>Unit and integration tests</td><td class="ok">green (14 618 and 205 passed before the last test was added; that suite re-run on its own)</td></tr>
+  <tr><td>Real dev database: the suites of the changed files</td><td class="ok">68 passed, plus 7 new for the AI history</td></tr>
+  <tr><td>Browser (Desktop Chrome, production build): F01, F02, F04, F06, F10, F12, onboarding</td><td>33 passed, 2 skipped, <strong>1 failed (F12.1), 2 not run after it</strong>; leak check clean</td></tr>
+</table>
+<p><strong>F12.1</strong> (a teacher adds a student) fails on the shared dev database because it already carries a migration of an open pull request (#1883) that the code on <code>dev</code> does not know yet. This change does not touch that path. Run F12 again once #1883 is merged.</p>
+<p>No screenshots: no screen changed.</p>
+
+<h2>Not covered</h2>
+<ul><li>Steps 2 and 3 were not clicked through; the actions and the refusals are covered by tests.</li></ul>
+</body>
+</html>

@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { generateApiKey, hashApiKey } from '@/lib/api-keys';
 import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -17,9 +18,7 @@ export interface ApiKey {
 
 export async function getApiKeys(): Promise<{ success: boolean; data?: ApiKey[]; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return { success: false, error: 'Unauthorized' };
@@ -47,9 +46,7 @@ export async function createApiKey(
   if (guard) return guard;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return { success: false, error: 'Unauthorized' };
@@ -82,9 +79,7 @@ export async function revokeApiKey(
   if (guard) return guard;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return { success: false, error: 'Unauthorized' };
