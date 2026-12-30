@@ -93,8 +93,6 @@
     "action:app/dashboard/theory/actions.ts#revokeCourseAccess",
     "action:app/dashboard/theory/actions.ts#updateTheoryCourse",
     "action:app/dashboard/theory/actions.ts#updateTheoryLesson",
-    "route:app/api/admin/drive-sync/route.ts#POST",
-    "route:app/api/admin/drive-videos/create-from-spotify/route.ts#POST",
     "route:app/api/admin/drive-videos/route.ts#DELETE",
     "route:app/api/admin/drive-videos/route.ts#PATCH",
     "route:app/api/admin/lessons/route.ts#POST",
@@ -125,7 +123,6 @@
     "route:app/api/song/route.ts#PUT",
     "route:app/api/song/update/route.ts#PUT",
     "route:app/api/spotify/matches/reject/route.ts#POST",
-    "route:app/api/spotify/send-to-strummy/route.ts#POST",
     "route:app/api/spotify/sync/route.ts#POST",
     "route:app/api/student/lessons/route.ts#POST"
   ]

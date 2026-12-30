@@ -69,6 +69,10 @@ const ADMIN_ONLY_SPOTIFY: Call[] = [
   ['POST', '/api/spotify/sync/stream', {}],
   ['GET', '/api/spotify/now-playing'],
   ['POST', '/api/admin/spotify-enrich', {}],
+  ['POST', '/api/spotify/send-to-strummy', {}],
+  ['GET', '/api/admin/drive-sync'],
+  ['POST', '/api/admin/drive-sync', {}],
+  ['POST', '/api/admin/drive-videos/create-from-spotify', {}],
 ];
 
 const STAFF_SPOTIFY: Call[] = [
@@ -76,7 +80,6 @@ const STAFF_SPOTIFY: Call[] = [
   ['GET', '/api/spotify/features?id=abc'],
   ['GET', '/api/spotify/track-from-url?url=x'],
   ['POST', '/api/song/from-spotify', {}],
-  ['POST', '/api/spotify/send-to-strummy', {}],
 ];
 
 const STAFF_STATS: Call[] = [
@@ -117,7 +120,7 @@ test.describe('Songs API — who gets through @security @cross-role @songs', () 
     await api?.dispose();
   });
 
-  test('Spotify review, sync and enrich routes are admin-only', async () => {
+  test("Spotify review and sync, and imports from the owner's accounts, are admin-only", async () => {
     await expectAll('student', 403, ADMIN_ONLY_SPOTIFY);
     await expectAll('teacher', 403, ADMIN_ONLY_SPOTIFY);
   });

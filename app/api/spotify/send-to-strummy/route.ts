@@ -15,12 +15,12 @@ import type { SpotifyApiTrack } from '@/types/spotify';
  * POST /api/spotify/send-to-strummy
  * One-tap: gets currently playing track from Spotify → creates draft song.
  * This is the single endpoint the Apple Shortcut calls.
- * Requires API key auth with teacher/admin role.
+ * Admin only (session or API key): it reads what plays on the owner's Spotify account.
  */
 export async function POST(request: Request) {
   return withApiAuth(
     request,
-    { requiredRole: ['admin', 'teacher'], allowApiKey: true },
+    { requiredRole: 'admin', allowApiKey: true },
     async ({ profileId }) => {
       try {
         // Get currently playing track

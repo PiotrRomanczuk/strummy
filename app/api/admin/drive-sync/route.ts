@@ -6,15 +6,15 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger('DriveSyncAPI');
 
-/** Admin or teacher; the gate refuses a demo account on POST. */
-const STAFF: WithApiAuthOptions = { requiredRole: ['admin', 'teacher'] };
+/** Admin only: the folder it reads is the owner's. The gate refuses a demo account on POST. */
+const ADMIN: WithApiAuthOptions = { requiredRole: 'admin' };
 
 /**
  * GET /api/admin/drive-sync?folder=07_Guitar+Videos&folderId=xxx
  * Preview matches (dry run). Returns match results without inserting.
  */
 export async function GET(request: NextRequest) {
-  return withApiAuth(request, STAFF, ({ user }) => previewSync(request, user.id));
+  return withApiAuth(request, ADMIN, ({ user }) => previewSync(request, user.id));
 }
 
 async function previewSync(request: NextRequest, userId: string) {
@@ -86,7 +86,7 @@ async function previewSync(request: NextRequest, userId: string) {
  * - Or default sync without action
  */
 export async function POST(request: NextRequest) {
-  return withApiAuth(request, STAFF, ({ user }) => runSync(request, user.id));
+  return withApiAuth(request, ADMIN, ({ user }) => runSync(request, user.id));
 }
 
 async function runSync(request: NextRequest, userId: string) {

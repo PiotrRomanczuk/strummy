@@ -28,8 +28,8 @@ const CreateFromSpotifySchema = z.object({
  * Creates a new song from Spotify track and links a Drive video to it
  */
 export async function POST(request: NextRequest) {
-  // Admin or teacher; the gate refuses a demo account.
-  return withApiAuth(request, { requiredRole: ['admin', 'teacher'] }, ({ user, profileId }) =>
+  // Admin only: the video comes from the owner's Drive folder. The gate refuses a demo account.
+  return withApiAuth(request, { requiredRole: 'admin' }, ({ user, profileId }) =>
     createFromSpotify(request, user.id, profileId)
   );
 }
