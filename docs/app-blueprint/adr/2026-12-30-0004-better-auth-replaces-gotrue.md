@@ -41,7 +41,7 @@ Option A.
 5. **Password hashes are copied as they are**; people keep their passwords. Sessions are not copied: everyone signs in once after the switch.
 6. **The application sends auth mail** (reset, confirmation, invitation, address change) through the notification pipeline. Templates are no longer fetched by another server.
 7. **An invited account has no password** until the person sets one. "Password pending" is the absence of a password, not a metadata flag.
-8. **No Google sign-in.** It is not in the code today and will not be added (owner decision 2026-12-30). The Google Calendar connection is a separate OAuth flow and stays.
+8. **No Google sign-in.** It is not in the code today and will not be added (owner decision 2026-12-30). The auth server's Google provider is still switched on in the stack configuration; switching it off is a separate task and does not wait for this migration. The Google Calendar connection is a separate OAuth flow and stays.
 9. **GoTrue stays enabled in `config.toml`, unused.** A fresh database cannot be built without it: the baseline migration needs objects that GoTrue creates.
 
 ## How it lands

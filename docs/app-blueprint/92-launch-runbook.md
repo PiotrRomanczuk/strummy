@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-18
+updated: 2026-12-30
 ---
 
 # Self-Host Launch Runbook

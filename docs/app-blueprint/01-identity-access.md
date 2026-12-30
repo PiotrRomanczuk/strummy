@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-16
+updated: 2026-12-30
 domain: Identity & Access
 tables:
   [
@@ -84,7 +84,7 @@ Notable constraints/indexes: `ix_profiles_email_lower` (unique, case-insensitive
 - **Soft delete, never hard**: `DELETE /api/users/[id]` sets `is_active=false` + `deleted_at` + auth ban; reactivation lifts both. The only remaining `profiles.delete()` paths are shadow-only cleanups in `app/dashboard/actions.ts` (orphan sweep + explicit shadow delete), which is intentional — shadows have no auth account to strand.
 - **Lockout**: 5 failed attempts → 30-min `locked_until` (`lib/auth/account-lockout.ts`, consulted by `signIn`). Unlock clears both `failed_login_attempts` and `locked_until` (`app/actions/admin/lockout.ts`).
 - **Rate limiting**: dual-layer — in-memory `lib/auth/rate-limiter.ts` per identifier+operation, backed by the `check_auth_rate_limit` RPC over `auth_rate_limits`; a cleanup cron prunes rows. Details: `docs/app-blueprint/reference/ARCHITECTURE.md` §Rate Limiting.
-- **No Google sign-in** (owner decision 2026-12-30, [ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): people sign in with e-mail and password only; the code has nothing that starts a Google sign-in and none will be added. The Google Calendar connection is a separate OAuth flow with its own callback `/api/oauth2/callback` (see 02) and stays.
+- **No Google sign-in** (owner decision 2026-12-30, [ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): people sign in with e-mail and password only; the code has nothing that starts a Google sign-in and none will be added. The auth server's Google provider is still switched on in the stack configuration until it is switched off separately. The Google Calendar connection is a separate OAuth flow with its own callback `/api/oauth2/callback` (see 02) and stays.
 - **Accounts and sessions are moving from GoTrue to better-auth** ([ADR-0004](adr/2026-12-30-0004-better-auth-replaces-gotrue.md)): account ids, RLS and every policy stay as they are; until the switch, everything in this document describes GoTrue.
 - **MFA was removed by design** (spec 06 §6.4) — sign-in is single-step; do not reintroduce.
 - **Who may get an account**: only somebody who was invited. The auth server takes no sign-ups (`[auth] enable_signup = false`, 2026-12-24: no self-registration, no one-time code for a new address), and it accepts an invite only for an address an unclaimed profile holds (`invite_email` or `email`), through the hook `hook_before_user_created` (migration `20261222210000`). An invite therefore needs the profile first: `inviteUser` creates it (`lib/services/expected-profile.ts`). `auth.admin.createUser` does not run the hook.
