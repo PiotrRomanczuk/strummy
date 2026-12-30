@@ -6019,6 +6019,7 @@ export type Database = {
           id: string
           locale: string | null
           phone: string | null
+          preferred_time: string | null
           source: string | null
           status: string
           student_count: string | null
@@ -6035,6 +6036,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -6051,6 +6053,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -7625,6 +7628,8 @@ export type Database = {
           p_full_name: string
           p_locale?: string
           p_phone?: string
+          p_preferred_time?: string
+          p_reopen?: boolean
           p_source?: string
           p_student_count?: string
           p_teaching_context?: string
