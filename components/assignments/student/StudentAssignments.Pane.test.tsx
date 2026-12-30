@@ -10,6 +10,13 @@ import { renderServerTree } from '@/lib/testing/intl-test-utils';
 
 import { StudentAssignmentPane } from './StudentAssignments.Pane';
 
+const mockFlags = { extras: true };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
 jest.mock('@/lib/services/assignment-detail-queries', () => ({
   getAssignmentDetail: jest.fn(),
   getPracticeWeek: jest.fn(),
@@ -52,6 +59,7 @@ const markedLate = () =>
   );
 
 beforeEach(() => {
+  mockFlags.extras = true;
   jest.clearAllMocks();
   jest.mocked(getPracticeWeek).mockResolvedValue([]);
 });
@@ -74,6 +82,13 @@ it('says who gave it, by when and how much a day', async () => {
     'href',
     '/dashboard/assignments/a1'
   );
+});
+
+it('says nothing about a daily target without the extras, in the practice log either', async () => {
+  mockFlags.extras = false;
+  await show();
+  expect(screen.getByText('due August 1, 2020')).toBeInTheDocument();
+  expect(screen.queryByText(/target/)).not.toBeInTheDocument();
 });
 
 it('is named after its song and counts the practice of that song', async () => {

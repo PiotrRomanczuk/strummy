@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { FormAvatar } from '@/components/shared/FormAvatar';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import type { SubmissionType } from '@/schemas/AssignmentSchema';
 
@@ -46,6 +47,7 @@ export const AssignmentCreatePreview = ({
   const due = dueDate ? new Date(`${dueDate}T00:00:00Z`) : null;
   const dueLabel =
     due && !Number.isNaN(due.getTime()) ? format.dateTime(due, DUE_FORMAT) : t('previewNoDueDate');
+  const counts = { steps: stepCount, chords: chordCount };
   const form = t(SUBMISSION_KEYS[submissionType]).toLocaleLowerCase();
 
   return (
@@ -71,12 +73,14 @@ export const AssignmentCreatePreview = ({
 
       <div className="border-t border-border pt-3 text-xs text-muted-foreground">
         {t('previewDueLabel')} <strong className="text-foreground">{dueLabel}</strong>
-        {dailyTargetMinutes
+        {SHOW_ASSIGNMENT_EXTRAS && dailyTargetMinutes
           ? ` · ${t('createFormMinPerDay', { minutes: dailyTargetMinutes })}`
           : ''}
       </div>
       <div className="mt-2 text-sm">
-        {t('previewSummary', { steps: stepCount, chords: chordCount, form })}
+        {SHOW_ASSIGNMENT_EXTRAS
+          ? t('previewSummary', { ...counts, form })
+          : t('previewSummaryCore', counts)}
       </div>
     </>
   );

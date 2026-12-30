@@ -7,7 +7,7 @@ import { AssignmentAI } from '@/components/assignments/form/AssignmentAI';
 import FormAlert from '@/components/shared/FormAlert';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
-import { SHOW_AI_FEATURES } from '@/lib/config/features';
+import { SHOW_AI_FEATURES, SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { blankStepIds, type ChecklistItem, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
@@ -117,7 +117,12 @@ export const AssignmentCreate = ({
 
       {mode === 'edit' && (
         <div className="mb-4">
-          <FormAlert type="info" message={t('createFormEditNotice')} />
+          <FormAlert
+            type="info"
+            message={t(
+              SHOW_ASSIGNMENT_EXTRAS ? 'createFormEditNotice' : 'createFormEditNoticeCore'
+            )}
+          />
         </div>
       )}
       {error && (
@@ -179,16 +184,18 @@ export const AssignmentCreate = ({
             }
           />
 
-          <AssignmentCreateSection
-            numeral={t('createFormNumeralProof')}
-            title={t('createFormSectionSubmissionTitle')}
-          >
-            <AssignmentSubmissionTypeToggle
-              value={submissionType}
-              onChange={setSubmissionType}
-              disabled={isSaving}
-            />
-          </AssignmentCreateSection>
+          {SHOW_ASSIGNMENT_EXTRAS && (
+            <AssignmentCreateSection
+              numeral={t('createFormNumeralProof')}
+              title={t('createFormSectionSubmissionTitle')}
+            >
+              <AssignmentSubmissionTypeToggle
+                value={submissionType}
+                onChange={setSubmissionType}
+                disabled={isSaving}
+              />
+            </AssignmentCreateSection>
+          )}
 
           <AssignmentCreateExtras
             mode={mode}

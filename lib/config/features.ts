@@ -102,3 +102,22 @@ export const SHOW_SONG_EXTRAS: boolean = false;
  * extras come back after their feedback.
  */
 export const SHOW_TOOL_PAGES: boolean = false;
+
+/**
+ * The parts of an assignment beyond the core (student, song, text, due date,
+ * title, steps, chord drill).
+ *
+ * When `false`, hides:
+ *  - templates: the link on the list, "start from template" and "also save as
+ *    template" in the form, "Save as template" on an assignment
+ *  - the submission type, in both forms, the preview and on the assignment
+ *  - the daily target, in both forms, the preview, on the assignment and in the
+ *    student's practice log; "Today's practice" on the student's home counts
+ *    each piece as the default length
+ *
+ * Off since 2026-12-29 (owner decision): other teachers try the core first,
+ * extras come back after their feedback. Visibility only: editing an assignment
+ * keeps its stored target and submission type, the template pages still open by
+ * their address, and `true` brings everything back.
+ */
+export const SHOW_ASSIGNMENT_EXTRAS: boolean = false;

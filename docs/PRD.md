@@ -50,7 +50,7 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 - Roster: add a Student (a Shadow Student until they claim an invite; a paid first lesson sends it by itself, or the teacher does), claim via invite, roles.
 - Lessons: schedule (incl. weekly repeat), edit, status; Student sees it; 24 h reminder mail.
 - Lesson content: songs with Progress Status, notes; recap mail; Repertoire materialises from Lessons.
-- Assignments: create → Student completes → Teacher notified; overdue reminder mail; templates.
+- Assignments: create → Student completes → Teacher notified; overdue reminder mail; templates (hidden, `SHOW_ASSIGNMENT_EXTRAS`).
 - Song library: CRUD, filters, Student browses and marks "want to learn".
 - Practice logging and the at-risk signal on the teacher dashboard.
 - Skills: curriculum checklist per Student, chord quiz with SRS, skills roadmap.
@@ -61,7 +61,8 @@ Detail: [01-identity-access.md](app-blueprint/01-identity-access.md) § Behavior
 **Out of scope until there are users** (same source, § Scope): Cal.com intake, Google Calendar
 sync as a product promise, AI surfaces (off since 2026-12-29, `NEXT_PUBLIC_AI_ENABLED`), lesson and song extras (hidden since 2026-12-29,
 `SHOW_LESSON_EXTRAS` / `SHOW_SONG_EXTRAS` in `lib/config/features.ts`), the menu entries Exercises, Fretboard, Skills and
-My Skills (`SHOW_TOOL_PAGES`, same date), practice features behind
+My Skills (`SHOW_TOOL_PAGES`, same date), assignment templates, daily target and submission type
+(`SHOW_ASSIGNMENT_EXTRAS`, same date), practice features behind
 `SHOW_PRACTICE_FEATURES`, parent portal as a tested flow, Spotify / Ultimate Guitar import, admin
 stats stubs. Gated by the Tranche 3 rule (new schema **and** a student-facing surface with no
 teacher-visible result → wait for usage): achievements/streaks, tempo ladder, student
@@ -88,7 +89,7 @@ Routes are those under `app/`; each step names the page it happens on.
 1. Open today's Lessons — `/dashboard` (teacher view), `/dashboard/lessons`.
 2. Run the Lesson: attach songs, set Progress Status per song, write notes (AI draft optional) — `/dashboard/lessons/[id]`, `/dashboard/lessons/[id]/edit`.
 3. Mark the Lesson completed; the recap mail goes out; Repertoire advances forward-only via trigger.
-4. Assign homework, optionally from a template or linked to a song / chord drill — `/dashboard/assignments/new`, `/dashboard/assignments/templates`.
+4. Assign homework, optionally from a template (hidden since 2026-12-29) or linked to a song / chord drill — `/dashboard/assignments/new`, `/dashboard/assignments/templates`.
 5. Assess skills on the Student's checklist — `/dashboard/users/[id]` (Skills tab).
 6. Add or edit songs the roster needs — `/dashboard/songs/new`, `/dashboard/songs/[id]/edit`.
 7. Review the roster: at-risk card, practice, completions — `/dashboard`, `/dashboard/users/[id]`.
@@ -181,9 +182,9 @@ levels, the row names the surface that sets it.
 
 | Feature          | Behaviour / rules                                                                                                                       | Surfaces (routes)                                       | Maturity |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------- |
-| Assignment CRUD  | Optional lesson/song/drill link, due date, daily target, submission type; AI description                                                | `/dashboard/assignments`, `/new`, `/[id]`, `/[id]/edit` | mounted  |
+| Assignment CRUD  | Optional lesson/song/drill link, due date; daily target and submission type (hidden, `SHOW_ASSIGNMENT_EXTRAS`); AI description          | `/dashboard/assignments`, `/new`, `/[id]`, `/[id]/edit` | mounted  |
 | State machine    | `not_started → in_progress → completed`, `cancelled`, read-time `overdue`; Student advances own via RPC; teacher notified on completion | `/dashboard/assignments/[id]`                           | mounted  |
-| Templates        | Title + checklist inherited on start-from-template                                                                                      | `/dashboard/assignments/templates{,/new,/[id]}`         | mounted  |
+| Templates        | Title + checklist inherited on start-from-template; hidden since 2026-12-29, open by address                                            | `/dashboard/assignments/templates{,/new,/[id]}`         | mounted  |
 | History timeline | `assignment_history` written by trigger, shown on detail                                                                                | `/dashboard/assignments/[id]`                           | mounted  |
 
 ### 5.7 Notifications & e-mail — [07-notifications-email.md](app-blueprint/07-notifications-email.md)

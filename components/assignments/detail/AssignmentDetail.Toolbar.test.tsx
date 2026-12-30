@@ -5,6 +5,13 @@ import '@testing-library/jest-dom';
 import { renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentDetailToolbar } from './AssignmentDetail.Toolbar';
 
+const mockFlags = { extras: false };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ refresh: jest.fn() })),
 }));
@@ -31,7 +38,11 @@ const openMenuAndSave = async () => {
 jest.setTimeout(45000);
 
 describe('AssignmentDetailToolbar save as template', () => {
+  afterEach(() => {
+    mockFlags.extras = false;
+  });
   beforeEach(() => {
+    mockFlags.extras = true;
     jest.clearAllMocks();
     mockSaveTemplate.mockImplementation(
       () => new Promise((resolve) => (answerSave = (result) => act(async () => resolve(result))))
@@ -60,6 +71,24 @@ describe('AssignmentDetailToolbar save as template', () => {
     await answerSave({ templateId: 't9' });
 
     expect(screen.getByRole('link', { name: 'View template' })).toBeInTheDocument();
+  });
+});
+
+describe('AssignmentDetailToolbar without the extras', () => {
+  it('keeps the other actions and drops the template', async () => {
+    renderToolbar();
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Cancel assignment',
+    ]);
+  });
+
+  it('shows no empty "More" menu when nothing is left in it', () => {
+    renderWithIntl(
+      <AssignmentDetailToolbar assignmentId="a1" canManage canCancel={false} history={[]} />
+    );
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
   });
 });
 

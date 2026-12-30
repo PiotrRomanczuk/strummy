@@ -27,6 +27,14 @@ import type {
   AssignmentHistoryEntry,
 } from '@/lib/services/assignment-detail-queries';
 
+const mockFlags = { extras: false };
+jest.mock('@/lib/config/features', () => ({
+  ...jest.requireActual('@/lib/config/features'),
+  get SHOW_ASSIGNMENT_EXTRAS() {
+    return mockFlags.extras;
+  },
+}));
+
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ refresh: mockRefresh })),
@@ -179,7 +187,39 @@ describe('AssignmentDetail', () => {
     expect(screen.queryByText('Lesson')).not.toBeInTheDocument();
   });
 
+  describe('without the extras', () => {
+    const show = (overrides: Partial<AssignmentDetail>, canManage = true) =>
+      renderServerTree(
+        <AssignmentDetail
+          assignment={buildAssignment(overrides)}
+          canManage={canManage}
+          canAct
+          history={[]}
+        />
+      );
+
+    it.each([true, false])('hides target and submission type (canManage: %s)', async (manages) => {
+      await show({ dailyTargetMinutes: 15, submissionType: 'audio' }, manages);
+      expect(screen.getByRole('link', { name: /Wonderwall/ })).toBeInTheDocument();
+      expect(screen.queryByText(/min\/day/)).not.toBeInTheDocument();
+      expect(screen.queryByText('Goal')).not.toBeInTheDocument();
+      expect(screen.queryByText('Submit as')).not.toBeInTheDocument();
+    });
+
+    it('leaves no empty list of details under the description', async () => {
+      await show({ song: null, lesson: null });
+      expect(document.querySelector('dl')).toBeNull();
+    });
+  });
+
   describe('daily target & submission type', () => {
+    beforeEach(() => {
+      mockFlags.extras = true;
+    });
+    afterEach(() => {
+      mockFlags.extras = false;
+    });
+
     it('surfaces the daily practice target and submission label', async () => {
       await renderServerTree(
         <AssignmentDetail
