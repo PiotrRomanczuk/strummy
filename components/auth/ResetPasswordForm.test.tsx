@@ -7,16 +7,8 @@ import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 // Mock Supabase browser client
 const mockUpdateUser = jest.fn();
 
-jest.mock('@/lib/supabase-browser', () => ({
-  getSupabaseBrowserClient: jest.fn(() => ({
-    auth: {
-      updateUser: mockUpdateUser,
-    },
-  })),
-}));
-
-// useAuthHashSession uses the canonical client module. Without this mock the
-// hook would attempt a real network getUser() and never leave 'loading'.
+// The browser session seam runs for real over this client. Without the mock the
+// session check would attempt a real network getUser() and never leave 'loading'.
 const mockSetSession = jest.fn();
 const mockGetUser = jest.fn();
 
@@ -25,6 +17,7 @@ jest.mock('@/lib/supabase/client', () => ({
     auth: {
       setSession: mockSetSession,
       getUser: mockGetUser,
+      updateUser: mockUpdateUser,
     },
   })),
 }));

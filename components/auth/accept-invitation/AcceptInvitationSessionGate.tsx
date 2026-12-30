@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { createClient } from '@/lib/supabase/client';
+import { signOutHere } from '@/lib/auth/browser-session';
 import AcceptInvitationForm from '@/components/auth/accept-invitation/AcceptInvitationForm';
 import { Button } from '@/components/ui/button';
 import { AuthHeader } from '@/components/auth/AuthLayout';
@@ -60,10 +60,8 @@ export const AcceptInvitationSessionGate = ({ email }: { email: string }) => {
 
   const signOutAndContinue = async () => {
     setPhase('signingOut');
-    // `local`: end only this browser's session, not the teacher's other devices.
-    await createClient()
-      .auth.signOut({ scope: 'local' })
-      .catch(() => undefined);
+    // This browser only, not the teacher's other devices.
+    await signOutHere().catch(() => undefined);
     setPhase('accept');
   };
 

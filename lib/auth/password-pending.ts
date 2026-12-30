@@ -12,8 +12,8 @@ export const PASSWORD_PENDING_SET = { password_pending: true } as const;
 export const PASSWORD_PENDING_CLEARED = { password_pending: false } as const;
 
 /**
- * The server hands out `SessionUser` (`metadata`); the browser still holds the
- * auth server's own user (`user_metadata`) until its seam lands.
+ * Everyone hands over `SessionUser` (`metadata`) except `app/auth/callback`,
+ * which still holds the auth server's own user (`user_metadata`).
  */
 type PasswordPendingSource = Pick<SessionUser, 'metadata'> | Pick<User, 'user_metadata'>;
 

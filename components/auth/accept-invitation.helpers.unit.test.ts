@@ -22,14 +22,12 @@ describe('accept-invitation helpers', () => {
     expect(getStrengthLevel('abc')).toBe(1);
   });
 
-  it('takes the first name from user_metadata.full_name', () => {
-    expect(
-      toInviteUser({ email: 'a@b.pl', user_metadata: { full_name: ' Anna  Kowalska ' } })
-    ).toEqual({
+  it('takes the first name from metadata.full_name', () => {
+    expect(toInviteUser({ email: 'a@b.pl', metadata: { full_name: ' Anna  Kowalska ' } })).toEqual({
       email: 'a@b.pl',
       firstName: 'Anna',
     });
-    expect(toInviteUser({ email: 'a@b.pl', user_metadata: {} }).firstName).toBeNull();
+    expect(toInviteUser({ email: 'a@b.pl', metadata: {} }).firstName).toBeNull();
     expect(toInviteUser(null)).toEqual({ email: '', firstName: null });
   });
 });

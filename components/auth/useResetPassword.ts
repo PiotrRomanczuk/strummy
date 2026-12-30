@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { getSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { ResetPasswordSchema } from '@/schemas/AuthSchema';
 import { translateAuthError, translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { authLogger } from '@/lib/logger';
-import { PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import { setPassword as saveNewPassword } from '@/lib/auth/browser-session';
 
 type Field = 'password' | 'confirmPassword';
 
@@ -69,13 +68,10 @@ export function useResetPassword(onSuccess?: () => void) {
     if (!ResetPasswordSchema.safeParse({ password, confirmPassword }).success) return;
     setIsSaving(true);
     setError(null);
-    const { error: updateError } = await getSupabaseBrowserClient().auth.updateUser({
-      password,
-      data: PASSWORD_PENDING_CLEARED,
-    });
+    const { error: updateError } = await saveNewPassword(password);
     setIsSaving(false);
     if (updateError) {
-      setError(translateAuthError(t, updateError.message, logUnknown, 'resetSaveFailed'));
+      setError(translateAuthError(t, updateError, logUnknown, 'resetSaveFailed'));
       return;
     }
     setIsSuccess(true);

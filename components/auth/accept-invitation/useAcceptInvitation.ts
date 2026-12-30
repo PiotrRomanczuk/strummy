@@ -3,11 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
-import { isPasswordPending, PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import { getBrowserUser, setPassword as saveNewPassword } from '@/lib/auth/browser-session';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 import { useAuthHashSession } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import {
@@ -28,9 +28,8 @@ function useInvitee(isReady: boolean): InviteUser {
   useEffect(() => {
     if (!isReady) return;
     let isCancelled = false;
-    createClient()
-      .auth.getUser()
-      .then(({ data }) => !isCancelled && setInvitee(toInviteUser(data.user)))
+    getBrowserUser()
+      .then((user) => !isCancelled && setInvitee(toInviteUser(user)))
       .catch(() => undefined);
     return () => {
       isCancelled = true;
@@ -110,14 +109,11 @@ export function useAcceptInvitation() {
 
     setSubmitError(null);
     setIsSubmitting(true);
-    const { error } = await createClient().auth.updateUser({
-      password: fields.password,
-      data: PASSWORD_PENDING_CLEARED,
-    });
+    const { error } = await saveNewPassword(fields.password);
     if (error) {
       // GoTrue's own text is English; only messages we can translate are shown.
-      const translated = translateAuthMessage(t, error.message);
-      setSubmitError(translated === error.message ? t('acceptSetFailed') : translated);
+      const translated = translateAuthMessage(t, error);
+      setSubmitError(translated === error ? t('acceptSetFailed') : translated);
       setIsSubmitting(false);
       return;
     }
