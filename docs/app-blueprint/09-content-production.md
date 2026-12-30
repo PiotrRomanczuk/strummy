@@ -41,7 +41,9 @@ set of `published` posts, so the video row is always an accurate rollup of its d
 **`drive_files` polymorphic attachment + visibility model**: one row per Drive file, attached via
 `entity_type` (`song/lesson/assignment/profile`) + `entity_id`; `file_type` in
 `audio/pdf/video/document/image`; soft-delete via `deleted_at`; ordered by `display_order`.
-Visibility is a three-level enum: **`private`** (uploader/teacher only), **`students`** (visible
+Staff read a file when they uploaded it, are an admin, or may attach there: any teacher for a
+song, only the student's teacher for a lesson, an assignment or a profile (OpenProject #4282).
+For students, visibility is a three-level enum: **`private`** (staff only), **`students`** (visible
 to students linked to the entity), **`public`** (any authenticated user). Enforced by RLS plus
 the `/api/drive/files*` handlers; binary content streams through
 `/api/drive/files/[fileId]/stream` so Drive credentials never reach the client.

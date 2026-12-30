@@ -13,7 +13,8 @@ type Client = SupabaseClient<Database>;
  * Whether the caller may attach a file to a lesson or an assignment: an admin
  * anywhere, a teacher only where the student is theirs (the lesson is theirs,
  * or they teach the student of the lesson / assignment / profile). A song is
- * shared: any teacher adds. The database says the same (may_attach_drive_file).
+ * shared: any teacher adds. The database says the same (may_attach_drive_file), and
+ * uses it for reading too.
  * Fails closed: an entity that cannot be read, or whose lookup errors, is a no.
  */
 export async function mayAttachToEntity(
