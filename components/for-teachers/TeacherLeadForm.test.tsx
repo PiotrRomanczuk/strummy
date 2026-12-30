@@ -93,7 +93,7 @@ describe('TeacherLeadForm', () => {
     expect(screen.queryByText('Where do you teach?')).not.toBeInTheDocument();
   });
 
-  it('keeps every field at 16 px on a phone, the select too', () => {
+  it('keeps every field at 16 px, the select too', () => {
     renderForm();
     openMore();
     const fields = ['lead-name', 'lead-email', 'lead-phone', 'lead-time', 'lead-pain'].map((id) =>
@@ -104,6 +104,7 @@ describe('TeacherLeadForm', () => {
     for (const field of fields) {
       expect(field).toHaveClass('text-base');
       expect(field).not.toHaveClass('text-sm');
+      expect(field).not.toHaveClass('md:text-sm');
     }
   });
 
