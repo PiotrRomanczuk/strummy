@@ -11,7 +11,9 @@ import type {
 } from '@/lib/services/lesson-detail-queries';
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { LessonTranscript } from '@/lib/services/lesson-transcript-queries';
+import { isModuleEnabled } from '@/lib/config/modules';
 
+import { LessonAttendance } from './attendance/LessonAttendance';
 import { LessonActionBar } from './detail/LessonDetail.ActionBar';
 import { LessonSummaryCard } from './detail/LessonDetail.Summary';
 import { LessonHero } from './detail/LessonDetail.Hero';
@@ -55,15 +57,24 @@ export const LessonDetail = async ({
   const showTranscript = canEdit && transcript !== null;
   // Teacher: once the lesson happened (a summary of a future lesson would be
   // fiction). Student: only a summary the teacher sent.
-  const showSummary = canEdit
-    ? lesson.status?.toLowerCase() === 'completed'
-    : Boolean(lesson.summary);
+  const showSummary = canEdit || Boolean(lesson.summary);
   const summaryProps = {
     lessonId: lesson.id,
     summary: lesson.summary,
     sentAt: lesson.summarySentAt,
     canEdit,
+    isHeld: lesson.status?.toLowerCase() === 'completed',
   };
+  const attendance = canEdit && (
+    <LessonAttendance
+      lessonId={lesson.id}
+      status={lesson.status}
+      isAbsenceBillable={lesson.isAbsenceBillable ?? false}
+      scheduledAt={lesson.scheduledAt}
+      canCount={isModuleEnabled('billing')}
+      renderedAt={new Date().getTime()}
+    />
+  );
   const t = await getTranslations('Lessons');
   const studentDisplay = lesson.studentName ?? lesson.studentEmail ?? t('studentFallback');
   // "with X" / "With X" name the *other* party in the lesson. Hardcoding the
@@ -96,6 +107,7 @@ export const LessonDetail = async ({
           history={history}
           continuity={continuity}
           counterpartFirstName={counterpartFirstName}
+          attendance={attendance}
         >
           {showSummary && <LessonSummaryCard {...summaryProps} />}
         </LessonDetailMobile>
@@ -107,6 +119,7 @@ export const LessonDetail = async ({
           counterpartDisplay={counterpartDisplay}
           isStudentView={viewerIsStudent}
         />
+        {attendance}
 
         <div className="ui-grid-hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

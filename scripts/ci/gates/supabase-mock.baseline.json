@@ -1,5 +1,5 @@
 {
-  "count": 185,
+  "count": 184,
   "items": [
     "__tests__/api/notifications/unsubscribe.test.ts",
     "__tests__/app/actions/assign-song-to-students.test.ts",
@@ -40,7 +40,6 @@
     "app/actions/__tests__/dashboard-actions.test.ts",
     "app/actions/__tests__/get-authors.unit.test.ts",
     "app/actions/__tests__/identity.test.ts",
-    "app/actions/__tests__/lesson-attendance.test.ts",
     "app/actions/__tests__/lesson-edit.helpers.test.ts",
     "app/actions/__tests__/notification-preferences.test.ts",
     "app/actions/__tests__/onboarding.test.ts",

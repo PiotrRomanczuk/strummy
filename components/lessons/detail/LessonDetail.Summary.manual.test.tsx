@@ -2,6 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+import { sendLessonSummaryAction } from '@/app/dashboard/lessons/lesson-summary-actions';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 
 import { LessonSummaryCard } from './LessonDetail.Summary';
@@ -65,5 +66,34 @@ describe('LessonSummaryCard with AI off', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij z lekcji' }));
     await screen.findByDisplayValue('Z drugiej karty');
     expect(generate).toHaveBeenLastCalledWith('l1', 'Z drugiej karty');
+  });
+
+  it('stays for unsaved text when the lesson turns out not to have taken place', () => {
+    const page = (isHeld: boolean) => (
+      <LessonSummaryCard lessonId="l1" summary="Zapisane" sentAt={null} canEdit isHeld={isHeld} />
+    );
+    const { rerender } = renderPolish(page(true));
+    rerender(page(false));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    rerender(page(true));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Niezapisane' } });
+    rerender(page(false));
+    expect(screen.getByRole('textbox')).toHaveValue('Niezapisane');
+  });
+
+  it('stays to show a failed send, though the text itself was saved', async () => {
+    (sendLessonSummaryAction as jest.Mock).mockResolvedValue({ success: false, error: 'x' });
+    const page = (summary: string | null, isHeld: boolean) => (
+      <LessonSummaryCard lessonId="l1" summary={summary} sentAt={null} canEdit isHeld={isHeld} />
+    );
+    const { rerender } = renderPolish(page(null, true));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Tekst' } });
+    rerender(page(null, false));
+    fireEvent.click(screen.getByRole('button', { name: /Wyślij/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    rerender(page('Tekst', false));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures';
 import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids';
 
 /**
- * Calendar → "Lessons held": the teacher answers for past lessons, and only the
+ * Calendar → "Lessons held" and the lesson page: the teacher answers for past lessons, and only the
  * teacher can. The answer is what the lesson-package balance will count, so the
  * spec checks the database, not just the row disappearing.
  */
@@ -42,6 +42,13 @@ test.describe('Lesson attendance', { tag: ['@teacher'] }, () => {
           student_id: studentId,
           title: `${TITLE} not held`,
           scheduled_at: startedAt(5),
+          status: 'SCHEDULED',
+        },
+        {
+          teacher_id: teacherId,
+          student_id: studentId,
+          title: `${TITLE} lesson page`,
+          scheduled_at: startedAt(3),
           status: 'SCHEDULED',
         },
       ])
@@ -94,11 +101,40 @@ test.describe('Lesson attendance', { tag: ['@teacher'] }, () => {
     expect(data?.status).toBe('CANCELLED');
   });
 
+  test('teacher answers on the lesson page and corrects the answer', async ({ page, loginAs }) => {
+    const lessonId = lessonIds[2];
+    const stored = async () => {
+      const { data } = await adminClient()
+        .from('lessons')
+        .select('status, absence_billable')
+        .eq('id', lessonId)
+        .single();
+      return data;
+    };
+    await loginAs('teacher');
+    await page.goto(`/dashboard/lessons/${lessonId}`);
+
+    // Both layouts are mounted; CSS shows one.
+    const block = page.getByTestId('lesson-attendance').filter({ visible: true });
+    await block.getByTestId('attendance-held').click();
+    await expect(block.getByTestId('attendance-answer')).toHaveText('Took place');
+    expect(await stored()).toEqual({ status: 'COMPLETED', absence_billable: false });
+
+    await block.getByTestId('attendance-change').click();
+    await block.getByTestId('attendance-not-held').click();
+    await expect(block.getByTestId('attendance-answer')).toHaveText('Did not take place');
+    expect(await stored()).toEqual({ status: 'CANCELLED', absence_billable: false });
+  });
+
   test('a student gets no attendance controls', async ({ page, loginAs }) => {
     await loginAs('student');
     await page.goto('/dashboard/calendar');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('attendance-review')).toHaveCount(0);
+
+    await page.goto(`/dashboard/lessons/${lessonIds[2]}`);
+    await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId('lesson-attendance')).toHaveCount(0);
   });
 });

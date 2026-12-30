@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-07-27
+updated: 2026-12-30
 domain: Lessons & Calendar
 tables:
   [lessons, lesson_history, lesson_songs, user_integrations, webhook_subscriptions, sync_conflicts]
@@ -99,6 +99,12 @@ Views: `lesson_counts_per_student` / `lesson_counts_per_teacher` / `v_teacher_le
   renews subscriptions expiring <24h (sequentially, 1s apart, exponential backoff — avoids
   Google rate limits) and purges expired `webhook_subscriptions` rows. Webhook URLs must be
   HTTPS (`NEXT_PUBLIC_APP_URL`; ngrok in dev).
+- **Attendance**: nothing closes a past lesson on its own; the teacher answers "took place",
+  "did not take place" or (with billing) "did not take place, count it" in the calendar's month
+  review or, since 2026-12-30, on the lesson page, where the answer can also be corrected
+  (`confirmLessonAttendance`, `components/lessons/attendance/`). The update is conditional on
+  what the page showed, so a stale tab overwrites nothing. A lesson still to come is changed in
+  the edit form.
 - **Conflicts**: when a lesson and its Google event diverge, a `sync_conflicts` row is
   written for manual resolution (`use_local`/`use_remote`) rather than last-write-wins.
   Edits landing < 60s apart (`simultaneousThresholdMs`,

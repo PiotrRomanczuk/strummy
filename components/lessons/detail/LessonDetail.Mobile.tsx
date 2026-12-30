@@ -48,6 +48,8 @@ type Props = {
   /** `null` leaves the earlier lessons out. */
   continuity?: ContinuityLesson[] | null;
   counterpartFirstName?: string;
+  /** "Did the lesson take place?", under the status (staff only). */
+  attendance?: ReactNode;
   /** Rendered after the sections, above the sticky bar (the summary card). */
   children?: ReactNode;
 };
@@ -64,8 +66,8 @@ const emptyLineClass = 'm-0 px-3.5 py-3 text-[13px] text-[var(--ink-4)]';
 /**
  * Phone lesson detail, design v2 1d/1e: "← Lessons · #n" with the "⋯" menu,
  * title, status and time, the student, songs with stage buttons and notes,
- * lesson notes, assignments, earlier lessons, and (staff) a sticky "+ Song" /
- * "Finish lesson" bar. The student gets the same page read-only. Songs and
+ * lesson notes, assignments, earlier lessons, and (staff) a sticky "+ Song"
+ * bar. The student gets the same page read-only. Songs and
  * Assignments always render, with an empty line and, for staff, the add control.
  */
 export async function LessonDetailMobile({
@@ -79,6 +81,7 @@ export async function LessonDetailMobile({
   history = [],
   continuity = [],
   counterpartFirstName = counterpartDisplay,
+  attendance,
   children,
 }: Props) {
   const [t, tUsers] = await Promise.all([getTranslations('Lessons'), getTranslations('Users')]);
@@ -130,6 +133,8 @@ export async function LessonDetailMobile({
         />
         <span className={mobileMono}>{time}</span>
       </div>
+
+      {attendance}
 
       <div className="mb-4">
         <CounterpartCard
@@ -203,14 +208,7 @@ export async function LessonDetailMobile({
 
       {children && <div className="mt-4">{children}</div>}
 
-      {canEdit && (
-        <MobileActions
-          lessonId={lesson.id}
-          status={lesson.status}
-          currentSongIds={songIds}
-          library={library}
-        />
-      )}
+      {canEdit && <MobileActions lessonId={lesson.id} currentSongIds={songIds} library={library} />}
     </div>
   );
 }

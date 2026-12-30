@@ -1,4 +1,5 @@
 import type { LessonRow } from '@/lib/services/lessons-queries';
+import type { AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
 /**
  * A lesson whose time has come and that nobody has answered for yet. Nothing
@@ -8,6 +9,16 @@ export const isAwaitingConfirmation = (lesson: LessonRow, now: Date): boolean =>
   const status = lesson.status.toUpperCase();
   if (status !== 'SCHEDULED' && status !== 'IN_PROGRESS') return false;
   return new Date(lesson.scheduledAt).getTime() <= now.getTime();
+};
+
+/** The teacher's answer the lesson carries, or null while it waits for one. */
+export const attendanceAnswer = (
+  status: string,
+  isAbsenceBillable: boolean
+): AttendanceOutcome | null => {
+  if (status.toUpperCase() === 'COMPLETED') return 'held';
+  if (status.toUpperCase() !== 'CANCELLED') return null;
+  return isAbsenceBillable ? 'not_held_billable' : 'not_held';
 };
 
 export type StudentAttendance = {
