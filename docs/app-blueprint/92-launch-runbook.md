@@ -26,7 +26,7 @@ All of these, no exceptions:
 4. Song library present (447 songs, content fidelity verified)
 5. All 5 students onboarded and able to log in
 6. Invite email lands in a **non-Gmail** inbox
-7. Both login paths (password + Google) reach a dashboard
+7. Password login reaches a dashboard
 8. RLS cross-read test green **against StrummyProd** (not dev — see
    [91-testing-strategy.md](91-testing-strategy.md#rls-testing))
 9. Practice triggers fixed (PRA-1, [04-practice-progress.md](04-practice-progress.md)) —
@@ -61,13 +61,12 @@ collides with `supabase start/stop` and breaks stack boot. Real SMTP/URL config 
 
 1. **Freeze**: announce/observe a quiet window; take a manual backup of both StudentManager and
    StrummyProd (`pg_dump -Fc` as `supabase_admin`).
-2. **Configure StrummyProd auth properly** via `config.toml` (Gmail SMTP, site/redirect URLs,
-   Google provider on) so the CLI owns the auth container; restart stack.
-3. **Google OAuth**: consent screen → Production, login-only scopes; redirect URIs → StrummyProd
-   GoTrue (tunnel URL).
+2. **Configure StrummyProd auth properly** via `config.toml` (Gmail SMTP, site/redirect URLs) so the CLI owns the auth container; restart stack.
+3. **Google OAuth** (Calendar connection only; there is no Google sign-in, ADR-0004): consent
+   screen → Production.
 4. **Repoint Vercel**: swap the prod env vars (Supabase URL/keys: Cloud/StudentManager →
    StrummyProd tunnel). Redeploy `production`.
-5. **Smoke test** (manual, ~15 min): password login, Google login, teacher dashboard, student
+5. **Smoke test** (manual, ~15 min): password login, teacher dashboard, student
    dashboard, create+edit a lesson, assign a song, log practice, invite flow to a throwaway
    address.
 6. **Run the RLS cross-role suite against StrummyProd** (gate 8).
