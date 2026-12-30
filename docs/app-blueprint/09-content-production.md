@@ -62,7 +62,9 @@ the `/api/drive/files*` handlers; binary content streams through
 - **API** — `/api/content/{posts,posts/[id],posts/[id]/metrics,hashtag-sets,calendar}` (RLS-scoped,
   teacher/admin only; ADR-0001 — handlers don't re-filter ownership);
   `/api/song/[id]/videos*` for per-song recordings; `/api/admin/drive-videos*` for the admin
-  video pool; `/api/drive/files*` for generic attachments.
+  video pool; `/api/drive/files*` for generic attachments. The imports from the owner's own
+  accounts are admin only (OpenProject #4281): `/api/admin/drive-sync`,
+  `/api/admin/drive-videos/create-from-spotify` and `/api/spotify/send-to-strummy` (the Shortcut).
 
 ## UI surfaces
 
