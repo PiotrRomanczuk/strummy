@@ -25,5 +25,5 @@ export async function getNextLessonDays(openedLessonId?: string): Promise<Record
     log.warn('next lessons could not be read', { error: error.message });
     return {};
   }
-  return nextLessonDays(data ?? [], openedLessonId);
+  return nextLessonDays(data, openedLessonId);
 }

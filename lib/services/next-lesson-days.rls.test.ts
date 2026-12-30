@@ -7,6 +7,7 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  actAsAnonymous,
   describeIfRls,
   seedRow,
   seedTwoTeachers,
@@ -57,5 +58,10 @@ describeIfRls('getNextLessonDays on the real database', () => {
   it("gives another teacher nothing about teacher A's student", async () => {
     await actAs(fx.teacherB);
     expect(await getNextLessonDays()).not.toHaveProperty(fx.studentA1.id);
+  });
+
+  it('gives an anonymous visitor nothing', async () => {
+    await actAsAnonymous();
+    expect(await getNextLessonDays()).toEqual({});
   });
 });
