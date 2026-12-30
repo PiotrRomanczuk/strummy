@@ -102,6 +102,7 @@ begin
 end;
 $$;
 
+-- definer-gate: skip-function submit_teacher_lead the public lead form calls it before anyone signs in, so anon keeps execute
 -- Deliberately open to anon: the public form is sent before anyone signs in
 -- (20261208090300_definer_grants_rpc.sql).
 revoke all on function public.submit_teacher_lead(
