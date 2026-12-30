@@ -21,17 +21,11 @@
 
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { resolveProfileIds } from './system-log-profiles';
+import { insertLogRows, type LogLevelName, type SystemLogRow } from './system-log-rows';
 
 const BATCH_SIZE = 50;
 const FLUSH_MS = 5_000;
 const PINO_LEVEL_WARN = 40;
-
-/** foreign_key_violation, invalid_text_representation (not a uuid at all). */
-const BAD_PROFILE_ID = new Set(['23503', '22P02']);
-type InsertError = { code?: string; message: string };
-
-type LogLevelName = 'debug' | 'info' | 'warn' | 'error';
 
 interface PinoLogShape {
   level: number;
@@ -43,17 +37,6 @@ interface PinoLogShape {
   profileId?: string;
   err?: unknown;
   [key: string]: unknown;
-}
-
-interface SystemLogRow {
-  occurred_at: string;
-  level: LogLevelName;
-  prefix: string;
-  message: string;
-  request_id: string | null;
-  profile_id: string | null;
-  context: Record<string, unknown> | null;
-  error: Record<string, unknown> | null;
 }
 
 function pinoLevelToName(level: number): LogLevelName | null {
@@ -118,7 +101,7 @@ function pinoLogToRow(parsed: PinoLogShape): SystemLogRow | null {
     prefix: prefix ?? 'app',
     message: msg ?? '',
     request_id: requestId ?? null,
-    // Code that logs outside the gates names only `userId`; `resolveProfileIds`
+    // Code that logs outside the gates names only `userId`; `insertLogRows`
     // turns an auth id into the profile's before the row is given up.
     profile_id: profileId ?? userId ?? null,
     context,
@@ -167,18 +150,7 @@ class SupabaseLogDestination {
     const batch = this.buffer.splice(0, this.buffer.length);
     try {
       const supabase = createAdminClient();
-      // `system_logs` is added by the 20260518000000 migration; generated types
-      // catch up on first run. Cast keeps the build green until then.
-      const insert = (rows: SystemLogRow[]) =>
-        (
-          supabase.from('system_logs' as never) as unknown as {
-            insert: (rows: SystemLogRow[]) => Promise<{ error: InsertError | null }>;
-          }
-        ).insert(rows);
-      let { error } = await insert(batch);
-      if (error?.code && BAD_PROFILE_ID.has(error.code)) {
-        ({ error } = await insert(await resolveProfileIds(supabase, batch)));
-      }
+      const error = await insertLogRows(supabase, batch);
       if (error) {
         // Fail-quiet: don't throw, but make the drop visible in stdout.
         // console.error is allowed by the no-console rule; we use it (not

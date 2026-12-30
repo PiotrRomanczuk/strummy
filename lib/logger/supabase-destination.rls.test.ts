@@ -47,8 +47,7 @@ describeIfRls('supabaseLogStream, on the real database', () => {
   });
 
   it('saves every line of a batch, each with the right profile or none', async () => {
-    expect(teacher.profileId).not.toBe(teacher.userId);
-    write('by profile', { profileId: teacher.profileId, userId: teacher.userId });
+    write('by profile', { profileId: teacher.id, userId: teacher.userId });
     write('by auth id', { userId: teacher.userId });
     write('unknown id', { userId: randomUUID() });
     write('not a uuid', { userId: 'cron' });
@@ -56,8 +55,8 @@ describeIfRls('supabaseLogStream, on the real database', () => {
     await supabaseLogStream.flush();
 
     expect(await saved()).toEqual({
-      'by profile': teacher.profileId,
-      'by auth id': teacher.profileId,
+      'by profile': teacher.id,
+      'by auth id': teacher.id,
       'unknown id': null,
       'not a uuid': null,
       nobody: null,

@@ -102,7 +102,7 @@ error tracking had been inert. If Sentry ever looks quiet again, check this firs
   was left out (`lib/auth/refusal-throttle.ts`; the memory is per server instance). No body,
   query string or e-mail address; the IP address only when there is no profile to name.
 - **`system_logs.profile_id`** is the caller's `profiles.id` (`profileId` in the log context).
-  A batch refused over a wrong id is repaired and sent again (`lib/logger/system-log-profiles.ts`).
+  A batch refused over a wrong id is repaired and sent again (`lib/logger/system-log-rows.ts`).
 - **`logger.error` accepts a context wrapper** — `log.error(msg, { error, ...ctx })` is
   unwrapped by `lib/logger/normalize-error.ts` (ADR 0003 amendment 2026-07-29). Before that,
   the 90 call sites using this shape persisted as `message: '[object Object]'`. Passing a real
