@@ -5,7 +5,15 @@ import type { TeacherLeadRow } from '@/schemas/TeacherLeadSchema';
 /** The columns the admin list shows — contact details and triage, not the free-text answers. */
 export type TeacherLeadListItem = Pick<
   TeacherLeadRow,
-  'id' | 'created_at' | 'full_name' | 'email' | 'locale' | 'source' | 'status'
+  | 'id'
+  | 'created_at'
+  | 'full_name'
+  | 'email'
+  | 'phone'
+  | 'preferred_time'
+  | 'locale'
+  | 'source'
+  | 'status'
 >;
 
 export type TeacherLeadPage = { leads: TeacherLeadListItem[]; count: number };
@@ -17,7 +25,7 @@ export type TeacherLeadQuery = {
   isUnhandledOnly: boolean;
 };
 
-const COLUMNS = 'id, created_at, full_name, email, locale, source, status';
+const COLUMNS = 'id, created_at, full_name, email, phone, preferred_time, locale, source, status';
 
 /**
  * One page of `/for-teachers` leads, newest first, paginated in the query.
