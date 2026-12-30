@@ -151,12 +151,12 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
       return data as unknown as Triage;
     };
 
-    /** A lead filed by onboarding, with a time on it, that the owner already answered. */
-    const seedContactedLead = async (email: string) => {
+    /** A lead filed from `source`, with a time on it, that the owner already answered. */
+    const seedContactedLead = async (email: string, source: string) => {
       const filed = await anon.rpc('submit_teacher_lead', {
         p_full_name: 'Anna Kowalska',
         p_email: email,
-        p_source: 'onboarding',
+        p_source: source,
         p_preferred_time: 'środa w południe',
       });
       expect(filed.error).toBeNull();
@@ -188,7 +188,7 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
     });
 
     it('a repeat request with p_reopen reopens the lead', async () => {
-      await seedContactedLead(reopenEmail);
+      await seedContactedLead(reopenEmail, 'onboarding');
 
       const { error } = await anon.rpc('submit_teacher_lead', {
         p_full_name: 'Anna Kowalska',
@@ -205,18 +205,20 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
       });
     });
 
-    it('a repeat request without p_reopen keeps status and first source', async () => {
-      await seedContactedLead(keepEmail);
+    it('a repeat request without p_reopen keeps status, first source and time', async () => {
+      await seedContactedLead(keepEmail, 'telefon');
 
+      // Every value differs from the stored one, so an overwrite would show.
       const { error } = await anon.rpc('submit_teacher_lead', {
         p_full_name: 'Anna Kowalska',
         p_email: keepEmail,
         p_source: 'onboarding',
+        p_preferred_time: 'piątek',
       });
       expect(error).toBeNull();
       expect(await adminReads(keepEmail)).toEqual({
         status: 'contacted',
-        source: 'onboarding',
+        source: 'telefon',
         preferred_time: 'środa w południe',
       });
     });
