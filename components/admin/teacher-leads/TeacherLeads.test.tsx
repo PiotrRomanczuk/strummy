@@ -26,6 +26,8 @@ const lead = (over: Partial<TeacherLeadListItem>): TeacherLeadListItem => ({
   created_at: '2026-11-20T10:00:00Z',
   full_name: 'Jan Testowy',
   email: 'jan@example.com',
+  phone: '+48 600 100 200',
+  preferred_time: 'sobota rano',
   locale: 'pl',
   source: 'facebook',
   status: 'new',
@@ -99,6 +101,40 @@ describe('TeacherLeads', () => {
     expect(first.getAllByText('New').length).toBeGreaterThan(0);
     expect(within(rows[1]).getAllByText('Replied').length).toBeGreaterThan(0);
     expect(within(rows[1]).getByText('—')).toBeInTheDocument();
+  });
+
+  it('shows the phone as a tel link and the preferred time, also on the stacked phone row', async () => {
+    await renderServerTree(<TeacherLeads params={ALL} page={{ count: 1, leads: [lead({})] }} />);
+
+    expect(screen.getByText('Phone')).toBeInTheDocument();
+    expect(screen.getByText('Preferred time')).toBeInTheDocument();
+    const row = screen.getByTestId('teacher-lead-row');
+    const phoneLinks = within(row).getAllByRole('link', { name: '+48 600 100 200' });
+    expect(phoneLinks).toHaveLength(2);
+    phoneLinks.forEach((link) => expect(link).toHaveAttribute('href', 'tel:+48600100200'));
+    expect(within(row).getAllByText('sobota rano')).toHaveLength(2);
+
+    // Below the grid breakpoint the cells are hidden; the meta line stacks what they held.
+    const meta = row.querySelector('.ui-datalist-mobile-meta');
+    const stack = meta?.firstElementChild as HTMLElement;
+    expect(stack).toHaveClass('flex', 'flex-col', 'break-words');
+    expect(within(stack).getByRole('link', { name: '+48 600 100 200' })).toBeInTheDocument();
+    expect(within(stack).getByText('sobota rano')).toBeInTheDocument();
+  });
+
+  it('shows a dash for a missing phone and time, and no empty line on the phone row', async () => {
+    await renderServerTree(
+      <TeacherLeads
+        params={ALL}
+        page={{ count: 1, leads: [lead({ phone: null, preferred_time: null })] }}
+      />
+    );
+
+    const row = screen.getByTestId('teacher-lead-row');
+    expect(within(row).getAllByText('—')).toHaveLength(2);
+    expect(row.querySelector('a[href^="tel:"]')).toBeNull();
+    const stack = row.querySelector('.ui-datalist-mobile-meta')?.firstElementChild;
+    expect(stack?.children).toHaveLength(1);
   });
 
   it('marks the active filter and links to the unhandled view', async () => {

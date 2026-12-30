@@ -6,7 +6,17 @@ import type { TeacherLeadListItem } from '@/lib/services/teacher-leads-queries';
 import { TeacherLeadsRow } from './TeacherLeads.Row';
 import { TEACHER_LEADS_TEMPLATE } from './teacher-leads.helpers';
 
-const COLUMNS = ['date', 'name', 'email', 'language', 'source', 'status', 'action'] as const;
+const COLUMNS = [
+  'date',
+  'name',
+  'email',
+  'phone',
+  'preferredTime',
+  'language',
+  'source',
+  'status',
+  'action',
+] as const;
 
 /** The leads of one page: column headers and a row per lead. */
 export async function TeacherLeadsTable({ leads }: { leads: TeacherLeadListItem[] }) {

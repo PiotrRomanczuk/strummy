@@ -4342,6 +4342,8 @@
       "date": "Date",
       "name": "Name",
       "email": "Email",
+      "phone": "Phone",
+      "preferredTime": "Preferred time",
       "language": "Language",
       "source": "Source",
       "status": "Status",
