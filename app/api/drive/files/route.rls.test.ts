@@ -18,7 +18,10 @@ import {
   actAs,
   actAsAnonymous,
   describeIfRls,
+  RLS_TEST_PASSWORD,
+  rlsUserMetadata,
   seedTwoTeachers,
+  signInAs,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
@@ -228,6 +231,134 @@ describeIfRls('song content — author or admin changes and removes', () => {
       expect((await READ(apiRequest(`/api/drive/files/${id}`), one())).status).toBe(200);
       await actAs(fx.studentA1);
       expect((await READ(apiRequest(`/api/drive/files/${id}`), one())).status).toBe(404);
+    });
+  });
+
+  describe('drive_files — who reads', () => {
+    const readBy = async (who: 'teacherA' | 'teacherB' | 'studentA1', id: string) => {
+      const { data, error } = await fx[who].client.from('drive_files').select('id').eq('id', id);
+      expect(error).toBeNull();
+      return (data ?? []).length === 1;
+    };
+
+    it.each(['lesson', 'profile'] as const)(
+      "a file on a %s is read by that student's teacher, not by another one",
+      async (entityType) => {
+        const id = await seed('drive_files', {
+          ...fileRow(fx.teacherA.userId),
+          uploaded_by: null, // added by someone else, so only the student link counts
+          entity_type: entityType,
+          entity_id: entityType === 'lesson' ? fx.lessonA.id : fx.studentA1.id,
+        });
+        expect(await readBy('teacherA', id)).toBe(true);
+        expect(await readBy('teacherB', id)).toBe(false);
+
+        const one = { params: Promise.resolve({ fileId: id }) };
+        await actAs(fx.teacherB);
+        expect((await READ(apiRequest(`/api/drive/files/${id}`), one)).status).toBe(404);
+        expect((await STREAM(apiRequest(`/api/drive/files/${id}/stream`), one)).status).toBe(404);
+        const list = await LIST(apiRequest('/api/drive/files'));
+        const { files } = (await list.json()) as { files: { id: string }[] };
+        expect(files.map((file) => file.id)).not.toContain(id);
+      }
+    );
+
+    it('whoever uploaded a file reads it also when the student is not theirs any more', async () => {
+      const id = await seed('drive_files', {
+        ...fileRow(fx.teacherB.userId),
+        entity_type: 'profile',
+        entity_id: fx.studentA1.id,
+      });
+      expect(await readBy('teacherB', id)).toBe(true);
+    });
+  });
+
+  it('after the collaboration ended: files of the past lesson stay, those of the student go', async () => {
+    const reads = async (entityType: string, entityId: string) => {
+      const id = await seed('drive_files', {
+        ...fileRow(fx.teacherA.userId),
+        uploaded_by: null,
+        entity_type: entityType,
+        entity_id: entityId,
+      });
+      const { data, error } = await fx.teacherA.client
+        .from('drive_files')
+        .select('id')
+        .eq('id', id);
+      expect(error).toBeNull();
+      return (data ?? []).length === 1;
+    };
+    const link = async (ended_at: string | null) => {
+      const { data, error } = await fx.service
+        .from('teacher_student_links')
+        .update({ ended_at })
+        .eq('teacher_id', fx.teacherA.id)
+        .eq('student_id', fx.studentA1.id)
+        .select('id');
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+    };
+    // A minute ahead: the end may not precede the start, whatever this machine's clock says.
+    await link(new Date(Date.now() + 60_000).toISOString());
+    try {
+      expect(await reads('lesson', fx.lessonA.id)).toBe(true);
+      expect(await reads('profile', fx.studentA1.id)).toBe(false);
+    } finally {
+      await link(null);
+    }
+  });
+
+  // Storage is off on the dev stack, so the rule its policies ask is called directly.
+  describe('may_write_song_cover — who writes a cover image', () => {
+    const may = async (who: 'teacherA' | 'teacherB' | 'studentA1', name: string, owner: string) => {
+      const { data, error } = await fx[who].client.rpc('may_write_song_cover', {
+        p_name: name,
+        p_owner_id: owner,
+      });
+      expect(error).toBeNull();
+      return data;
+    };
+
+    it("a saved song's cover: only whoever added the song", async () => {
+      await updateRow(fx.service, 'songs', songId, { created_by: fx.teacherA.id });
+      const name = `${songId}/cover.png`;
+      expect(await may('teacherA', name, fx.teacherA.userId)).toBe(true);
+      expect(await may('teacherB', name, fx.teacherB.userId)).toBe(false);
+      expect(await may('studentA1', name, fx.studentA1.userId)).toBe(false);
+    });
+
+    it('a cover uploaded before the song exists: whoever uploaded it', async () => {
+      expect(await may('teacherA', `${token}.png`, fx.teacherA.userId)).toBe(true);
+      expect(await may('teacherB', `${token}.png`, fx.teacherA.userId)).toBe(false);
+      expect(await may('studentA1', `${token}.png`, fx.studentA1.userId)).toBe(false);
+    });
+
+    it('a demo account writes none', async () => {
+      // A demo account is one with this domain (is_demo_account), not the flag.
+      const { data, error } = await fx.service.auth.admin.createUser({
+        email: `rls-demo-cover-${token}@strummy.app`,
+        password: RLS_TEST_PASSWORD,
+        email_confirm: true,
+        user_metadata: rlsUserMetadata(),
+      });
+      if (error) throw error;
+      try {
+        await fx.service
+          .from('profiles')
+          .update({ is_teacher: true, is_student: false })
+          .eq('user_id', data.user.id)
+          .select('id')
+          .single()
+          .throwOnError();
+        const client = await signInAs(`rls-demo-cover-${token}@strummy.app`, RLS_TEST_PASSWORD);
+        const answer = await client.rpc('may_write_song_cover', {
+          p_name: `${token}.png`,
+          p_owner_id: data.user.id,
+        });
+        expect(answer).toMatchObject({ data: false, error: null });
+      } finally {
+        await fx.service.auth.admin.deleteUser(data.user.id);
+      }
     });
   });
 

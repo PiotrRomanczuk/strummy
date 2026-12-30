@@ -104,6 +104,10 @@ port = 54324
 # sender_name = "Admin"
 
 [storage]
+# Turning Storage on: the migrations that make the song-covers bucket and its
+# policies (20260723000001, 20261230170100) were recorded as applied while it was
+# off and did nothing. Write a NEW migration with the bucket and the policies of
+# 20261230170100; the July file alone is older and does not know the author.
 #
 # ⚠ DISABLED HERE **AND ON BOTH DEPLOYED STACKS** (verified 2026-07-31: no
 # supabase_storage_StrummyDevelopment or _StudentProduction container exists).

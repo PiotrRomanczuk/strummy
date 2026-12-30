@@ -6044,6 +6044,7 @@ export type Database = {
           id: string
           locale: string | null
           phone: string | null
+          preferred_time: string | null
           source: string | null
           status: string
           student_count: string | null
@@ -6060,6 +6061,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -6076,6 +6078,7 @@ export type Database = {
           id?: string
           locale?: string | null
           phone?: string | null
+          preferred_time?: string | null
           source?: string | null
           status?: string
           student_count?: string | null
@@ -7426,6 +7429,10 @@ export type Database = {
         Returns: boolean
       }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      may_write_song_cover: {
+        Args: { p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
       package_expiry_amounts: {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
@@ -7650,6 +7657,8 @@ export type Database = {
           p_full_name: string
           p_locale?: string
           p_phone?: string
+          p_preferred_time?: string
+          p_reopen?: boolean
           p_source?: string
           p_student_count?: string
           p_teaching_context?: string

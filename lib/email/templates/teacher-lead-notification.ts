@@ -27,6 +27,7 @@ export interface TeacherLeadNotificationData {
   fullName: string;
   email: string;
   phone?: string | null;
+  preferredTime: string | null;
   teachingContext?: string | null;
   studentCount?: string | null;
   biggestPain?: string | null;
@@ -72,6 +73,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
     fullName,
     email,
     phone,
+    preferredTime,
     teachingContext,
     studentCount,
     biggestPain,
@@ -103,6 +105,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
           : email
       )}
       ${createDetailRow('Telefon', phone || EM_DASH)}
+      ${preferredTime ? createDetailRow('Kiedy pasuje', preferredTime) : ''}
       ${createDetailRow('Gdzie uczy', label(teachingContext, TEACHING_CONTEXT_LABELS))}
       ${createDetailRow('Liczba uczniów', label(studentCount, STUDENT_COUNT_LABELS))}
       ${createDetailRow('Skąd trafił', source || EM_DASH)}

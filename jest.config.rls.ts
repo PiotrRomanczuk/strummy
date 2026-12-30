@@ -95,6 +95,7 @@ const config: Config = {
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
     'app/actions/tasks.ts',
+    'app/actions/teacher-leads.ts',
     'lib/services/admin-platform-queries.ts',
     'lib/services/billing/*-queries.ts',
     'lib/services/billing/billing-start.ts',
@@ -387,6 +388,8 @@ const config: Config = {
       statements: 95,
     },
     './app/actions/tasks.ts': { branches: 80, functions: 100, lines: 90, statements: 90 },
+    // Uncovered: the lines that send the owner's mail when SMTP is not configured.
+    './app/actions/teacher-leads.ts': { branches: 75, functions: 100, lines: 95, statements: 95 },
     './lib/services/billing/billing-queries.ts': {
       branches: 70,
       functions: 100,

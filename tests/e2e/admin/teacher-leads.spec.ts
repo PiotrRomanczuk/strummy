@@ -11,6 +11,8 @@ const RUN = Date.now();
 const NAME = `Flow Lead ${RUN}`;
 
 test.describe('Teacher leads', { tag: ['@admin', '@permissions'] }, () => {
+  // One worker: two would each run beforeAll and could insert the same e-mail.
+  test.describe.configure({ mode: 'serial' });
   let leadId = '';
 
   test.beforeAll(async () => {

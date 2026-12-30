@@ -4349,13 +4349,11 @@
       "unhandled": "Nieobsłużone"
     },
     "column": {
-      "date": "Data",
       "name": "Imię i nazwisko",
       "email": "E-mail",
-      "language": "Język",
-      "source": "Źródło",
-      "status": "Status",
-      "action": "Akcja"
+      "phone": "Telefon",
+      "preferredTime": "Kiedy pasuje",
+      "status": "Status"
     },
     "status": {
       "new": "Nowe",

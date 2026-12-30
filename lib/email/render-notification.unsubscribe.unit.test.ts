@@ -61,6 +61,7 @@ describe('the unsubscribe link in notification mails', () => {
       fullName: 'Anna Kowalska',
       email: 'anna@example.com',
       phone: null,
+      preferredTime: null,
       teachingContext: 'private',
       studentCount: '6-15',
       biggestPain: null,
