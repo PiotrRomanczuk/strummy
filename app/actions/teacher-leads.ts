@@ -110,7 +110,7 @@ async function notifyOwner(
       fullName: lead.fullName,
       email: lead.email,
       phone: lead.phone || null,
-      preferredTime: lead.preferredTime || null,
+      preferredTime: lead.preferredTime?.trim() || null,
       teachingContext: lead.teachingContext ?? null,
       studentCount: lead.studentCount ?? null,
       biggestPain: lead.biggestPain || null,

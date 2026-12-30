@@ -33,7 +33,7 @@ describe('teacher lead notification — preferred time', () => {
     expect(html).not.toContain('<b>jutro</b>');
   });
 
-  it('keeps the subject as it was', () => {
+  it('keeps the document title as it was', () => {
     const html = generateTeacherLeadNotificationHtml({ ...LEAD, preferredTime: 'sobota rano' });
 
     expect(html).toContain('<title>Nowy nauczyciel zainteresowany Strummy: Anna Testowa</title>');

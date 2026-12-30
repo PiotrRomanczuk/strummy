@@ -22,7 +22,7 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
   const service = createServiceClient();
   const token = `${Date.now()}`;
   const email = (label: string) => `action-${label}-${token}@example.com`;
-  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp', 'time', 'again'].map(email);
+  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp', 'time', 'blank', 'again'].map(email);
 
   const rowsFor = async (address: string) => {
     const { data, error } = await service.from('teacher_leads').select('*').eq('email', address);
@@ -73,6 +73,20 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
         html: expect.stringContaining('wtorek po 18'),
       })
     );
+  });
+
+  it('treats a time of only spaces as none, in the row and in the mail', async () => {
+    sendMail.mockClear();
+
+    await submitTeacherLead({
+      fullName: 'Iga Testowa',
+      email: email('blank'),
+      preferredTime: '   ',
+    });
+
+    const [row] = await rowsFor(email('blank'));
+    expect(row).toMatchObject({ preferred_time: null });
+    expect(sendMail.mock.calls[0][0].html).not.toContain('Kiedy pasuje');
   });
 
   it('reopens an answered lead on a new request and takes its source', async () => {
