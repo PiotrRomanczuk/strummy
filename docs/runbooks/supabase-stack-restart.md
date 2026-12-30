@@ -1,6 +1,6 @@
 ---
 created: 2026-07-31
-updated: 2026-12-22
+updated: 2026-12-30
 ---
 
 # Restarting a self-hosted Supabase stack (uwh)
@@ -63,7 +63,12 @@ the link uses without ever reading the token:
 to:p.romanczuk+testteacher@gmail.com "db.strummy.online" newer_than:1h
 ```
 
-## 2. Restarting also silently breaks Google sign-in
+## 2. Restarting also resets the auth server's Google redirect
+
+The application has no Google sign-in (ADR-0004, 2026-12-30), so nothing a
+person can click depends on this. The auth server's Google provider is still
+switched on in the stack configuration, though, and until it is switched off
+the variable below should stay correct.
 
 Same root cause as section 1, different var. `config.toml` has no knob for
 `[auth.external.google].redirect_uri` either, so the CLI defaults
@@ -104,8 +109,8 @@ python3 ~/ops/restore-gotrue-mail-urls.py prod           # repair
 ssh uwh 'docker exec supabase_auth_StudentProduction env | grep GOOGLE_REDIRECT_URI'
 ```
 
-Must show `https://db.strummy.online/auth/v1/callback`. Then do
-a real Google sign-in attempt on `strummy.online` and confirm it completes.
+Must show `https://db.strummy.online/auth/v1/callback`. There is no Google
+sign-in to try in the application; the container value is the check.
 
 Apple's redirect URI (`GOTRUE_EXTERNAL_APPLE_REDIRECT_URI`) has the identical
 gap in `config.toml` but is left unrepaired deliberately — the Apple provider
@@ -253,8 +258,6 @@ new WebSocket(
    - `docker logs supabase_auth_StudentProduction | grep templatemailer` is silent
 5. Send one real test email to a `+alias` and confirm it ARRIVES and the link
    host is the tunnel — a 200 from the API proves neither.
-6. Do one real Google sign-in attempt on `strummy.online` and confirm it
-   completes (not just that the container env looks right).
 
 ## What is safe to change in config.toml
 
