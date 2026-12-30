@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Who reads a Drive file, who writes a song cover</title>
+<style>body{font:16px/1.55 system-ui;max-width:860px;margin:32px auto;padding:0 16px;color:#1c1c1e;background:#fff}td,th{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse}code{background:#f2f2f2;padding:1px 4px}</style></head><body>
+<h1>Who reads a Drive file, who writes a song cover</h1><p><b>Date</b>: 2026-12-30 · OpenProject #4282</p>
+<h2>What changed</h2><ul>
+<li>A file on a lesson is read by the teacher of that lesson, a file on an assignment or a profile by the student's present teacher; also by whoever uploaded it and by the admin. A file on a song is read by every teacher, as the song library is shared.</li>
+<li>A teacher still sees the files on their own past lessons after the collaboration ended, like the lesson itself.</li>
+<li>A song's cover image is replaced or removed by the teacher who added the song, or by the admin. A demo account writes none.</li>
+<li>Students and parents see what they saw before. No screen changed, so there are no screenshots.</li></ul>
+<h2>How to test</h2><p>Dev stack, <code>npm run dev</code>, two teacher accounts and an admin.</p>
+<table><tr><th>Step</th><th>Expected</th></tr>
+<tr><td>Teacher A attaches a file to a lesson of their student; teacher B opens <code>/api/drive/files</code></td><td>The file is not on the list; <code>/api/drive/files/&lt;id&gt;</code> answers 404</td></tr>
+<tr><td>Teacher A and the admin open the same address</td><td>The file is there</td></tr>
+<tr><td>Teacher A attaches a file to a song; teacher B opens the list</td><td>The file is on the list</td></tr>
+<tr><td>Teacher A removes their own file</td><td>Removed, no error</td></tr></table>
+<h2>Automated checks</h2><p>Both rules run on the real dev database with two teachers, a student and a demo account: <code>npm run test:rls -- drive song-content</code>.</p>
+<h2>Not checked</h2><p>File storage is switched off on every stack, so the cover rule was tested by calling it directly, not by uploading an image. It needs one real upload before storage is ever switched on.</p>
+</body></html>

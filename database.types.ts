@@ -7429,6 +7429,10 @@ export type Database = {
         Returns: boolean
       }
       may_teach_student: { Args: { p_student_id: string }; Returns: boolean }
+      may_write_song_cover: {
+        Args: { p_name: string; p_owner_id: string }
+        Returns: boolean
+      }
       owns_content: { Args: { p_owner_id: string }; Returns: boolean }
       package_expiry_amounts: {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
