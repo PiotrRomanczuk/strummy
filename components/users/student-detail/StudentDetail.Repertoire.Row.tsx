@@ -18,6 +18,7 @@ import type { StudentRepertoireRow } from '@/lib/services/student-detail-queries
 import { cn } from '@/lib/utils';
 import { updateRepertoireEntryAction } from '@/app/actions/repertoire';
 import { formatMinutes } from './student-detail.shared';
+import { RemoveFromRepertoire } from './StudentDetail.Repertoire.Remove';
 import { TAB_ROW_CLASS } from './StudentDetail.Section';
 
 /** Static class names so Tailwind sees them; same colours as `STAGE_COLOR`. */
@@ -39,7 +40,7 @@ const STAGE_TONE: Record<StageKey, Tone> = {
 
 const isStage = (status: string): status is StageKey => STAGES.some((s) => s.key === status);
 
-const TitleBlock = ({ row }: { row: StudentRepertoireRow }) => {
+const TitleBlock = ({ row, className }: { row: StudentRepertoireRow; className?: string }) => {
   const t = useTranslations('Users');
   const meta = [row.songAuthor, formatMinutes(row.totalPracticeMinutes)]
     .filter(Boolean)
@@ -47,7 +48,7 @@ const TitleBlock = ({ row }: { row: StudentRepertoireRow }) => {
   return (
     <Link
       href={`/dashboard/songs/${row.songId}`}
-      className="min-w-0 flex-1 text-inherit no-underline"
+      className={cn('min-w-0 flex-1 text-inherit no-underline', className)}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0 truncate font-[family-name:var(--serif)] text-[15px] italic text-[var(--ink)]">
@@ -112,7 +113,10 @@ const StageSelect = ({ row, status, isPending, onChange }: StageSelectProps) => 
   );
 };
 
-/** Staff view: a stage select; a failed save rolls back and shows the error under the row. */
+/**
+ * Staff view: a stage select and a remove button, under the title on a phone. A
+ * failed save rolls back; its error, like a failed removal, shows under the row.
+ */
 export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
   const router = useRouter();
   const [status, setStatus] = useState(row.status);
@@ -137,9 +141,12 @@ export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
 
   return (
     <div className="border-b border-[var(--rule)] last:border-b-0">
-      <div className={`${TAB_ROW_CLASS} border-b-0`}>
-        <TitleBlock row={row} />
+      <div className={cn(TAB_ROW_CLASS, 'border-b-0 max-md:flex-wrap max-md:gap-y-1')}>
+        <TitleBlock row={row} className="max-md:basis-full" />
         <StageSelect row={row} status={status} isPending={isPending} onChange={handleChange} />
+        <div className="max-md:ml-auto">
+          <RemoveFromRepertoire row={row} onError={setError} />
+        </div>
       </div>
       {error && (
         <p role="alert" className="m-0 px-4 pb-3 text-[13px] text-[var(--danger)] md:px-5">
