@@ -37,6 +37,8 @@ type SubmitArgs = {
   onSent: (studentIds: string[]) => void;
   /** The form is on the homework list, where a batch returns to: it stays mounted. */
   isOnList?: boolean;
+  /** Gets the focus when there is neither a song nor a task; the forms start with different ones. */
+  emptyFieldId?: string;
 };
 
 export function useAssignmentFormSubmit({
@@ -56,13 +58,14 @@ export function useAssignmentFormSubmit({
   alsoSaveAsTemplate,
   onSent,
   isOnList = false,
+  emptyFieldId = 'assignment-notes',
 }: SubmitArgs) {
   const router = useRouter();
   const tError = useTranslations('Assignments.actionErrors');
   const t = useTranslations('Assignments');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  // The mockup has no title field up front: fall back to the song, then the brief.
+  // The title field is folded away: without one, use the song, then the brief.
   const resolvedTitle = title.trim() || borrowedTitle(fallbackTitle || description);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -89,10 +92,13 @@ export function useAssignmentFormSubmit({
         const firstInvalid = errs.student
           ? 'assignment-student'
           : errs.title
-            ? 'assignment-song'
+            ? emptyFieldId
             : `step-${emptyStep?.id}`;
         // By id within this form; ids of steps are not safe in a `#…` selector.
-        event.currentTarget.querySelector<HTMLElement>(`[id="${firstInvalid}"]`)?.focus();
+        const field = event.currentTarget.querySelector<HTMLElement>(`[id="${firstInvalid}"]`);
+        field?.focus();
+        // Focus alone leaves a field behind the bar at the bottom of a phone.
+        field?.scrollIntoView({ block: 'center' });
         return;
       }
 
@@ -164,6 +170,7 @@ export function useAssignmentFormSubmit({
       alsoSaveAsTemplate,
       onSent,
       isOnList,
+      emptyFieldId,
       initialAssignmentId,
       router,
       tError,

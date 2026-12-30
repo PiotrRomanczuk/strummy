@@ -139,3 +139,11 @@ it('without the extras asks for no target and no submission type, and sends the 
     submissionType: 'self_report',
   });
 });
+
+it('without a song and a task puts the focus on the song', async () => {
+  renderWithIntl(<QuickAssign students={students} songs={[]} />);
+  await add('Emma Stone');
+  fireEvent.click(send());
+  expect(document.activeElement).toBe(document.querySelector('#assignment-song'));
+  expect(mockCreate).not.toHaveBeenCalled();
+});

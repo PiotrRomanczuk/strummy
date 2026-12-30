@@ -11,8 +11,8 @@ import {
  * Teacher Assignments CRUD E2E Tests
  *
  *  - List `/dashboard/assignments` — heading + "New assignment" affordance.
- *  - Create `/dashboard/assignments/new` (Claude Design form: student pills,
- *    title in the "Extras" section, header "Send assignment") → detail page.
+ *  - Create `/dashboard/assignments/new` (student pills, title in the
+ *    folded part, "Send assignment" at the end) → detail page.
  *  - Edit `/dashboard/assignments/[id]/edit` → "Save changes" → detail.
  */
 

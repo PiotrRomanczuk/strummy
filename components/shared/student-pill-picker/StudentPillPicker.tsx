@@ -15,6 +15,8 @@ export type PillStudent = {
 
 type Props = {
   students: PillStudent[];
+  /** Everyone a first name could be confused with, when `students` is only a part of them. */
+  labelAmong?: PillStudent[];
   selectedIds: string[];
   onToggle: (id: string) => void;
   /** Accessible name for the group. */
@@ -49,6 +51,7 @@ const pillStyle = (isActive: boolean): CSSProperties => ({
  */
 export const StudentPillPicker = ({
   students,
+  labelAmong = students,
   selectedIds,
   onToggle,
   label,
@@ -96,7 +99,7 @@ export const StudentPillPicker = ({
               style={pillStyle(isActive)}
             >
               <StudentInitials name={s.name} email={s.email} color={s.color} size={22} />
-              <span>{pillLabel(s, students)}</span>
+              <span>{pillLabel(s, labelAmong)}</span>
             </button>
           );
         })}

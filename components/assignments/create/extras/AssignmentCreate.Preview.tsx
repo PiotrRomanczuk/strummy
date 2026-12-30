@@ -51,7 +51,7 @@ export const AssignmentCreatePreview = ({
   const form = t(SUBMISSION_KEYS[submissionType]).toLocaleLowerCase();
 
   return (
-    <>
+    <aside aria-label={t('previewTitle')} className="rounded-xl border border-border bg-card p-5">
       <div className="mb-1.5 font-serif text-xl leading-tight font-medium italic">
         {title || song?.title || '—'}
       </div>
@@ -82,6 +82,6 @@ export const AssignmentCreatePreview = ({
           ? t('previewSummary', { ...counts, form })
           : t('previewSummaryCore', counts)}
       </div>
-    </>
+    </aside>
   );
 };

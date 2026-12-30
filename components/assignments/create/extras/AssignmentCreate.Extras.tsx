@@ -13,7 +13,7 @@ import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-q
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 
-import { TITLE_MAX } from './assignment-form.constants';
+import { TITLE_MAX } from '../assignment-form.constants';
 import { AssignmentCreateSection } from './AssignmentCreate.Section';
 import { TemplatePicker } from './TemplatePicker';
 
@@ -69,21 +69,15 @@ export const AssignmentCreateExtras = (props: Props) => {
 
   return (
     <AssignmentCreateSection
-      numeral={t(
-        SHOW_ASSIGNMENT_EXTRAS ? 'createFormNumeralExtras' : 'createFormNumeralExtrasCore'
-      )}
       title={t('createFormSectionExtrasTitle')}
-      isCollapsible
       defaultOpen={mode === 'edit' && Boolean(title || checklist.length || chordIds.length)}
       hasError={props.invalidStepIds.length > 0}
     >
       {hasTemplates && templates && (
         <TemplatePicker templates={templates} disabled={disabled} onApply={props.onApplyTemplate} />
       )}
-      <div className="flex flex-col gap-1.5">
-        <Label variant="field" htmlFor="assignment-title">
-          {t('createFormTitleLabel')}
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="assignment-title">{t('createFormTitleLabel')}</Label>
         <Input
           id="assignment-title"
           maxLength={TITLE_MAX}

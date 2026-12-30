@@ -4,23 +4,28 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { AssignmentAI } from '@/components/assignments/form/AssignmentAI';
-import FormAlert from '@/components/shared/FormAlert';
 import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-queries';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { SHOW_AI_FEATURES, SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { blankStepIds, type ChecklistItem, type SubmissionType } from '@/schemas/AssignmentSchema';
 
 import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
-import { AssignmentCreateExtras } from './AssignmentCreate.Extras';
-import { AssignmentCreateFields } from './AssignmentCreate.Fields';
+import { AssignmentCreateBar } from './AssignmentCreate.Bar';
+import { AssignmentCreateDailyTarget } from './extras/AssignmentCreate.DailyTarget';
+import { AssignmentCreateExtras } from './extras/AssignmentCreate.Extras';
+import {
+  AssignmentDueField,
+  AssignmentSongField,
+  AssignmentTaskField,
+} from './AssignmentCreate.Fields';
 import { AssignmentCreateHeader } from './AssignmentCreate.Header';
-import { AssignmentCreatePreview } from './AssignmentCreate.Preview';
-import { AssignmentCreateSection } from './AssignmentCreate.Section';
-import { AssignmentSubmissionTypeToggle } from './AssignmentCreate.SubmissionType';
+import { AssignmentCreatePreview } from './extras/AssignmentCreate.Preview';
+import { AssignmentCreateStudents } from './AssignmentCreate.Students';
+import { AssignmentSubmissionTypeToggle } from './extras/AssignmentCreate.SubmissionType';
 import type { HomeworkLesson } from './assignment-submit.helpers';
 import { useAssignmentFormSubmit } from './useAssignmentFormSubmit';
+import { useDueDate } from './useDueDate';
 
-const FORM_ID = 'assignment-form';
 const toDateInput = (iso: string | null): string => (iso ? iso.slice(0, 10) : '');
 
 type Props = {
@@ -32,6 +37,8 @@ type Props = {
   defaultStudentId?: string;
   /** Opened from a lesson: its student is preselected, their homework stays on it. */
   lesson?: HomeworkLesson;
+  /** Create: the day of each student's next lesson, suggested as the due date. */
+  nextLessonDays?: Record<string, string>;
   initial?: {
     assignmentId: string;
     studentId: string;
@@ -46,7 +53,15 @@ type Props = {
   };
 };
 
-/** Design v2 "New *assignment*." — five sections beside a live preview; edit drops "Who". */
+/** On a phone the bar covers the bottom of the screen: a focused field stops above it. */
+const FORM_CLASS =
+  'flex flex-col gap-6 max-md:[&_button]:scroll-mb-40 max-md:[&_input]:scroll-mb-40 max-md:[&_textarea]:scroll-mb-40';
+
+/**
+ * New or edited homework: plain fields one under another (student, what to do,
+ * song, due date), the rest folded, sending at the end. Edit has no student
+ * field. The preview, target and proof come only with `SHOW_ASSIGNMENT_EXTRAS`.
+ */
 export const AssignmentCreate = ({
   mode,
   students,
@@ -54,6 +69,7 @@ export const AssignmentCreate = ({
   templates,
   defaultStudentId,
   lesson,
+  nextLessonDays = {},
   initial,
 }: Props) => {
   const t = useTranslations('Assignments');
@@ -61,7 +77,11 @@ export const AssignmentCreate = ({
   const [studentIds, setStudentIds] = useState<string[]>(firstStudent ? [firstStudent] : []);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [dueDate, setDueDate] = useState(toDateInput(initial?.dueDate ?? null));
+  const { dueDate, isSuggested, setDueDate } = useDueDate(
+    initial && toDateInput(initial.dueDate),
+    nextLessonDays,
+    studentIds
+  );
   const [songId, setSongId] = useState(initial?.songId ?? '');
   const [checklist, setChecklist] = useState<ChecklistItem[]>(initial?.checklist ?? []);
   const [chordIds, setChordIds] = useState<string[]>(initial?.chordIds ?? []);
@@ -89,7 +109,11 @@ export const AssignmentCreate = ({
     dailyTargetMinutes,
     submissionType,
     alsoSaveAsTemplate,
-    onSent: (sent) => setStudentIds((ids) => ids.filter((id) => !sent.includes(id))),
+    onSent: (sent) => {
+      setStudentIds((ids) => ids.filter((id) => !sent.includes(id)));
+      // Whoever is left gets the date the others got, not their own next lesson.
+      setDueDate(dueDate);
+    },
   });
 
   const toggleStudent = (id: string) => {
@@ -103,132 +127,107 @@ export const AssignmentCreate = ({
     if (fieldErrors.hasEmptyStep) clearFieldError('hasEmptyStep');
   };
 
+  /** A song or a description: either one settles the missing title. */
+  const withTitleFixed = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (fieldErrors.title) clearFieldError('title');
+  };
+  const backHref = initial
+    ? `/dashboard/assignments/${initial.assignmentId}`
+    : '/dashboard/assignments';
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 pb-44 md:px-8 md:pt-7 md:pb-16">
+    <div className="mx-auto max-w-2xl px-4 pt-4 pb-6 md:px-8 md:pt-7 md:pb-16">
       <AssignmentCreateHeader
         mode={mode}
-        backHref={
-          initial ? `/dashboard/assignments/${initial.assignmentId}` : '/dashboard/assignments'
-        }
+        backHref={backHref}
         backLabel={initial ? (selectedSong?.title ?? initial.title) : t('createFormCrumb')}
-        subtitle={
-          mode === 'edit'
-            ? t('createFormSubtitleEdit', { student: firstName })
-            : t('createFormSubtitle')
-        }
-        formId={FORM_ID}
-        isSaving={isSaving}
+        studentName={mode === 'edit' ? firstName : undefined}
       />
 
-      {mode === 'edit' && (
-        <div className="mb-4">
-          <FormAlert
-            type="info"
-            message={t(
-              SHOW_ASSIGNMENT_EXTRAS ? 'createFormEditNotice' : 'createFormEditNoticeCore'
-            )}
-          />
-        </div>
-      )}
-      {error && (
-        <div
-          role="alert"
-          className="mb-4 rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <b>{t('createFormSaveErrorTitle')}</b>
-          <div>{error}</div>
-          <div>{t('createFormSaveErrorKept')}</div>
-        </div>
-      )}
-
-      <form
-        id={FORM_ID}
-        onSubmit={handleSubmit}
-        noValidate
-        className="grid items-start gap-6 lg:grid-cols-[1fr_320px]"
-      >
-        <div className="rounded-xl border border-border bg-card p-5 md:p-6">
-          <AssignmentCreateFields
-            mode={mode}
+      <form onSubmit={handleSubmit} noValidate className={FORM_CLASS}>
+        {mode === 'create' && (
+          <AssignmentCreateStudents
             students={students}
-            songs={songs}
-            studentIds={studentIds}
-            dueDate={dueDate}
-            songId={songId}
-            description={description}
-            dailyTargetMinutes={dailyTargetMinutes}
-            fieldErrors={fieldErrors}
-            onToggleStudent={toggleStudent}
-            onDueDate={setDueDate}
-            onSongId={(v) => {
-              setSongId(v);
-              if (fieldErrors.title) clearFieldError('title');
-            }}
-            onDescription={(v) => {
-              setDescription(v);
-              if (fieldErrors.title) clearFieldError('title');
-            }}
-            onDailyTargetMinutes={setDailyTargetMinutes}
-            descriptionExtra={
-              SHOW_AI_FEATURES ? (
-                <div data-testid="assignment-notes-ai">
-                  <AssignmentAI
-                    studentName={firstName}
-                    studentId={studentIds[0]}
-                    studentLevel={lowestLevel(
-                      studentIds.map((id) => students.find((stu) => stu.id === id)?.level)
-                    )}
-                    recentSongs={selectedSong ? [selectedSong.title] : []}
-                    focusArea={title || selectedSong?.title || ''}
-                    duration={timeUntilDue(dueDate)}
-                    onAssignmentGenerated={setDescription}
-                    disabled={isSaving}
-                  />
-                </div>
-              ) : null
-            }
+            selectedIds={studentIds}
+            isPreselected={Boolean(firstStudent)}
+            error={fieldErrors.student}
+            onToggle={toggleStudent}
           />
+        )}
+        <AssignmentTaskField
+          value={description}
+          error={fieldErrors.title}
+          onChange={withTitleFixed(setDescription)}
+          extra={
+            SHOW_AI_FEATURES && (
+              <div data-testid="assignment-notes-ai">
+                <AssignmentAI
+                  studentName={firstName}
+                  studentId={studentIds[0]}
+                  studentLevel={lowestLevel(
+                    studentIds.map((id) => students.find((stu) => stu.id === id)?.level)
+                  )}
+                  recentSongs={selectedSong ? [selectedSong.title] : []}
+                  focusArea={title || selectedSong?.title || ''}
+                  duration={timeUntilDue(dueDate)}
+                  onAssignmentGenerated={setDescription}
+                  disabled={isSaving}
+                />
+              </div>
+            )
+          }
+        />
+        <AssignmentSongField
+          songs={songs}
+          songId={songId}
+          hasError={Boolean(fieldErrors.title)}
+          onChange={withTitleFixed(setSongId)}
+        />
+        <AssignmentDueField
+          value={dueDate}
+          isNextLesson={isSuggested}
+          studentCount={studentIds.length}
+          onChange={setDueDate}
+        />
 
-          {SHOW_ASSIGNMENT_EXTRAS && (
-            <AssignmentCreateSection
-              numeral={t('createFormNumeralProof')}
-              title={t('createFormSectionSubmissionTitle')}
-            >
-              <AssignmentSubmissionTypeToggle
-                value={submissionType}
-                onChange={setSubmissionType}
-                disabled={isSaving}
-              />
-            </AssignmentCreateSection>
-          )}
+        {SHOW_ASSIGNMENT_EXTRAS && (
+          <>
+            <AssignmentCreateDailyTarget
+              value={dailyTargetMinutes}
+              onChange={setDailyTargetMinutes}
+            />
+            <AssignmentSubmissionTypeToggle
+              value={submissionType}
+              onChange={setSubmissionType}
+              disabled={isSaving}
+            />
+          </>
+        )}
 
-          <AssignmentCreateExtras
-            mode={mode}
-            title={title}
-            titlePlaceholder={selectedSong?.title ?? t('createFormTitlePlaceholder')}
-            checklist={checklist}
-            invalidStepIds={invalidStepIds}
-            chordIds={chordIds}
-            templates={templates}
-            songs={songs}
-            alsoSaveAsTemplate={alsoSaveAsTemplate}
-            disabled={isSaving}
-            onTitle={setTitle}
-            onChecklist={changeChecklist}
-            onChordIds={setChordIds}
-            onApplyTemplate={(tpl) => {
-              setTitle(tpl.title);
-              setDescription(tpl.description ?? '');
-              setChecklist(tpl.checklist);
-            }}
-            onAlsoSaveAsTemplate={setAlsoSaveAsTemplate}
-          />
-        </div>
+        <AssignmentCreateExtras
+          mode={mode}
+          title={title}
+          titlePlaceholder={selectedSong?.title ?? t('createFormTitlePlaceholder')}
+          checklist={checklist}
+          invalidStepIds={invalidStepIds}
+          chordIds={chordIds}
+          templates={templates}
+          songs={songs}
+          alsoSaveAsTemplate={alsoSaveAsTemplate}
+          disabled={isSaving}
+          onTitle={setTitle}
+          onChecklist={changeChecklist}
+          onChordIds={setChordIds}
+          onApplyTemplate={(tpl) => {
+            setTitle(tpl.title);
+            setDescription(tpl.description ?? '');
+            setChecklist(tpl.checklist);
+          }}
+          onAlsoSaveAsTemplate={setAlsoSaveAsTemplate}
+        />
 
-        <aside className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-4">
-          <div className="mb-3.5 font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
-            {t('previewTitle')}
-          </div>
+        {SHOW_ASSIGNMENT_EXTRAS && (
           <AssignmentCreatePreview
             students={students.filter((stu) => studentIds.includes(stu.id))}
             song={selectedSong}
@@ -239,7 +238,9 @@ export const AssignmentCreate = ({
             chordCount={chordIds.length}
             submissionType={submissionType}
           />
-        </aside>
+        )}
+
+        <AssignmentCreateBar mode={mode} cancelHref={backHref} isSaving={isSaving} error={error} />
       </form>
     </div>
   );

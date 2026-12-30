@@ -50,25 +50,21 @@ const submit = () => fireEvent.click(screen.getByTestId('assignment-submit'));
 
 beforeEach(() => jest.clearAllMocks());
 
-it('offers the core fields only, numbered without a gap', () => {
+it('offers the core fields only, without section numbers or a preview', () => {
   renderWithIntl(
     <AssignmentCreate mode="create" students={students} songs={[]} templates={[template]} />
   );
-  fireEvent.click(screen.getByRole('button', { name: /^Expand/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Title, checklist & drills' }));
 
-  for (const label of [/^Song \/ drill/, 'Task description', 'Due date', 'Title']) {
+  for (const label of [/^Song/, 'What to do', 'Due date', 'Title']) {
     expect(screen.getByLabelText(label)).toBeVisible();
   }
   expect(screen.getByRole('button', { name: '+ Add checklist item' })).toBeVisible();
   expect(screen.queryByLabelText('Daily target')).not.toBeInTheDocument();
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   expect(screen.queryByText(/template/i)).not.toBeInTheDocument();
-  expect(screen.getAllByText(/^[IV]+ · /).map((el) => el.textContent)).toEqual([
-    'I · WHO',
-    'II · WHAT',
-    'III · WHEN',
-    'IV · EXTRAS',
-  ]);
+  expect(screen.queryByText(/^[IV]+ · /)).not.toBeInTheDocument();
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
 });
 
 it('sends no target and a self-report for new homework', async () => {
@@ -77,7 +73,7 @@ it('sends no target and a self-report for new homework', async () => {
   fireEvent.click(
     within(screen.getByRole('group', { name: 'Student' })).getByRole('button', { name: 'Emma' })
   );
-  fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'Scales' } });
+  fireEvent.change(screen.getByLabelText('What to do'), { target: { value: 'Scales' } });
   submit();
 
   await waitFor(() => expect(createAssignmentAction).toHaveBeenCalled());
@@ -90,7 +86,7 @@ it('sends no target and a self-report for new homework', async () => {
 it('keeps the stored target and submission type when the homework is edited', async () => {
   jest.mocked(updateAssignmentAction).mockResolvedValue({ assignmentId: 'a1' });
   renderWithIntl(edit());
-  fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'Slower' } });
+  fireEvent.change(screen.getByLabelText('What to do'), { target: { value: 'Slower' } });
   submit();
 
   await waitFor(() => expect(updateAssignmentAction).toHaveBeenCalled());
@@ -103,7 +99,6 @@ it('keeps the stored target and submission type when the homework is edited', as
 
 it('mentions neither the template, the target nor the submission type on edit', () => {
   renderPolish(edit());
-  expect(screen.getByText('1 krok · 2 akordy')).toBeInTheDocument();
-  expect(screen.getByText(/^W edycji nie zmienia się ucznia\./)).toBeInTheDocument();
+  expect(screen.getByText('Dla: Emma Stone')).toBeInTheDocument();
   expect(screen.queryByText(/min\/dzień|szablon|nagranie audio/i)).not.toBeInTheDocument();
 });
