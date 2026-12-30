@@ -20,7 +20,8 @@
 import { authenticateRequest } from '@/lib/auth/api-auth';
 import { loadAuthedProfile, type AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
-export type Caller = 'anonymous' | 'no-role' | 'student' | 'teacher' | 'admin' | 'demo-teacher';
+export type Caller =
+  'anonymous' | 'no-role' | 'student' | 'teacher' | 'admin' | 'demo-teacher' | 'demo-admin';
 
 /** The auth user id and profile id every caller below has. */
 export const CALLER_AUTH_ID = 'auth-caller-1';
@@ -28,7 +29,8 @@ export const CALLER_PROFILE_ID = 'profile-caller-1';
 
 /**
  * The role table of a staff-only write: anonymous 401; a profile with no role,
- * a student and (when `demoBlocked`) a demo teacher 403. `call` sends the
+ * a student and (when `demoBlocked`) a demo teacher and a demo admin 403. The
+ * demo admin is the one the demo block itself refuses on an admin-only route. `call` sends the
  * request as the caller `asCaller` set up.
  */
 export function describeStaffRefusals(
@@ -46,8 +48,8 @@ export function describeStaffRefusals(
       expect((await call()).status).toBe(403);
     });
     if (demoBlocked) {
-      it('403 for a demo teacher', async () => {
-        asCaller('demo-teacher');
+      it.each(['demo-teacher', 'demo-admin'] as const)('403 for %s', async (caller) => {
+        asCaller(caller);
         expect((await call()).status).toBe(403);
       });
     }
@@ -68,10 +70,10 @@ export function asCaller(caller: Caller): void {
     profileId: CALLER_PROFILE_ID,
     isActive: true,
     roles: {
-      isAdmin: caller === 'admin',
+      isAdmin: caller === 'admin' || caller === 'demo-admin',
       isTeacher: caller === 'teacher' || caller === 'demo-teacher',
       isStudent: caller === 'student',
     },
-    flags: { isParent: false, isDevelopment: caller === 'demo-teacher' },
+    flags: { isParent: false, isDevelopment: caller.startsWith('demo-') },
   });
 }

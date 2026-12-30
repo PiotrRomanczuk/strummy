@@ -22,17 +22,25 @@ describe('POST /api/spotify/send-to-strummy', () => {
     jest.mocked(getCurrentlyPlaying).mockResolvedValue(null);
   });
 
-  describe('role table: admin and teacher, API key accepted', () => {
-    expectRoleTable(send, { allowed: ['admin', 'teacher'], apiKey: true, mutating: true });
+  describe('role table: admin only, API key accepted', () => {
+    expectRoleTable(send, { allowed: ['admin'], apiKey: true, mutating: true });
 
-    it('does not read Spotify for a refused caller', async () => {
-      callAs('student');
-      await send();
-      expect(getCurrentlyPlaying).not.toHaveBeenCalled();
+    it("refuses a teacher's API key", async () => {
+      callAs('api-key-teacher');
+      expect((await send()).status).toBe(403);
     });
+
+    it.each(['student', 'teacher', 'api-key-teacher'] as const)(
+      'does not read Spotify for %s',
+      async (caller) => {
+        callAs(caller);
+        await send();
+        expect(getCurrentlyPlaying).not.toHaveBeenCalled();
+      }
+    );
   });
 
-  it.each(['admin', 'teacher', 'api-key-admin', 'api-key-teacher'] as const)(
+  it.each(['admin', 'api-key-admin'] as const)(
     'reaches the handler for %s (404: nothing is playing)',
     async (caller) => {
       callAs(caller);
@@ -43,7 +51,7 @@ describe('POST /api/spotify/send-to-strummy', () => {
   );
 
   it('answers a Spotify failure with fixed text', async () => {
-    callAs('teacher');
+    callAs('admin');
     jest.mocked(getCurrentlyPlaying).mockRejectedValue(new Error('upstream detail 123'));
     const response = await send();
     expect(response.status).toBe(502);
