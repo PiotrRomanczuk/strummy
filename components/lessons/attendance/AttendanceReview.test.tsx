@@ -65,7 +65,9 @@ describe('AttendanceReview', () => {
     (confirmLessonAttendance as jest.Mock).mockResolvedValue({ success: true });
     await render([lesson('a', 's1', 'Anna Kowalska')]);
     fireEvent.click(screen.getByTestId('attendance-held'));
-    await waitFor(() => expect(confirmLessonAttendance).toHaveBeenCalledWith('a', 'held'));
+    await waitFor(() =>
+      expect(confirmLessonAttendance).toHaveBeenCalledWith('a', 'held', undefined)
+    );
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
   });
 
@@ -74,7 +76,7 @@ describe('AttendanceReview', () => {
     const { unmount } = await render([lesson('a', 's1', 'Anna Kowalska')]);
     fireEvent.click(screen.getByRole('button', { name: 'Did not take place, count it' }));
     await waitFor(() =>
-      expect(confirmLessonAttendance).toHaveBeenCalledWith('a', 'not_held_billable')
+      expect(confirmLessonAttendance).toHaveBeenCalledWith('a', 'not_held_billable', undefined)
     );
     unmount();
 

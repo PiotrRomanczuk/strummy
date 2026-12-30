@@ -1,6 +1,6 @@
 /**
  * Component tests: LessonDetailMobile — the phone lesson page (design v2 1d/1e).
- * Staff change a song's stage, open the "⋯" menu and finish the lesson; the
+ * Staff change a song's stage and open the "⋯" menu; the
  * student sees the same page with no edit action at all.
  */
 import React from 'react';
@@ -137,45 +137,16 @@ describe('LessonDetailMobile — staff', () => {
     expect(screen.getByRole('menuitem', { name: /History/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Delete lesson/ })).toBeInTheDocument();
   });
-
-  it('finishes a scheduled lesson through the lessons API', async () => {
-    const fetchMock = jest.fn().mockResolvedValue({ ok: true });
-    global.fetch = fetchMock as unknown as typeof fetch;
-    await renderStaff();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Finish lesson' }));
-
-    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/lessons/lesson-1',
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ status: 'COMPLETED' }) })
-    );
-  });
-
-  it('says so when finishing fails', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as unknown as typeof fetch;
-    await renderStaff();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Finish lesson' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not finish the lesson.');
-  });
-
-  it('does not offer to finish a lesson that is already completed', async () => {
-    await renderStaff({ status: 'COMPLETED' });
-    expect(screen.queryByRole('button', { name: 'Finish lesson' })).not.toBeInTheDocument();
-  });
 });
 
 describe('LessonDetailMobile — student', () => {
-  it('shows the lesson read-only: no menu, stage buttons, finish bar or editable notes', async () => {
+  it('shows the lesson read-only: no menu, stage buttons or editable notes', async () => {
     await renderStudent();
 
     expect(screen.getByRole('heading', { name: 'Intro lesson' })).toBeInTheDocument();
     expect(screen.getByText('Slow intro.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lesson menu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /stage of/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Finish lesson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Assign/ })).not.toBeInTheDocument();
   });

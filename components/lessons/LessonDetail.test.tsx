@@ -27,10 +27,17 @@ import type {
 
 jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: true }));
 jest.mock('@/components/lessons/detail/LessonDetail.Summary', () => ({
-  LessonSummaryCard: ({ canEdit, summary }: { canEdit: boolean; summary: string | null }) => (
-    <div data-testid="post-lesson-summary-ai">{canEdit ? 'editor' : `student: ${summary}`}</div>
-  ),
+  LessonSummaryCard: (card: { canEdit: boolean; summary: string | null; isHeld: boolean }) =>
+    card.canEdit && !card.isHeld ? (
+      <div data-testid="summary-not-held" />
+    ) : (
+      <div data-testid="post-lesson-summary-ai">
+        {card.canEdit ? 'editor' : `student: ${card.summary}`}
+      </div>
+    ),
 }));
+
+jest.mock('@/app/actions/lesson-attendance', () => ({ confirmLessonAttendance: jest.fn() }));
 
 const updateLessonSongStatusMock = jest.fn();
 jest.mock('@/app/dashboard/lessons/actions', () => ({
@@ -332,12 +339,25 @@ describe('LessonDetail — lesson summary card', () => {
     expect(screen.getAllByTestId('post-lesson-summary-ai')[0]).toHaveTextContent('editor');
   });
 
+  it('asks staff in both layouts whether a past lesson took place, never the student', async () => {
+    const past = makeLesson({ status: 'SCHEDULED' });
+    const { unmount } = await renderServerTree(<LessonDetail lesson={past} canEdit={true} />);
+    expect(mobile().getByTestId('lesson-attendance')).toBeInTheDocument();
+    expect(desktop().getByTestId('lesson-attendance')).toBeInTheDocument();
+    unmount();
+
+    await renderServerTree(<LessonDetail lesson={past} canEdit={false} viewerIsStudent />);
+    expect(screen.queryByTestId('lesson-attendance')).not.toBeInTheDocument();
+  });
+
   it('hides the editor when the lesson has not happened yet (not completed)', async () => {
     await renderServerTree(
       <LessonDetail lesson={makeLesson({ status: 'scheduled' })} canEdit={true} />
     );
 
     expect(screen.queryByTestId('post-lesson-summary-ai')).not.toBeInTheDocument();
+    // Mounted all the same, in both layouts: it may hold text typed before a correction.
+    expect(screen.getAllByTestId('summary-not-held')).toHaveLength(2);
   });
 
   it('shows the student the message the teacher sent', async () => {

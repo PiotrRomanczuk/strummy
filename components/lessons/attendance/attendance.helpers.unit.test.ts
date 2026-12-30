@@ -1,6 +1,10 @@
 import type { LessonRow } from '@/lib/services/lessons-queries';
 
-import { isAwaitingConfirmation, summariseAttendance } from './attendance.helpers';
+import {
+  attendanceAnswer,
+  isAwaitingConfirmation,
+  summariseAttendance,
+} from './attendance.helpers';
 
 const NOW = new Date('2026-11-12T12:00:00Z');
 
@@ -71,5 +75,18 @@ describe('summariseAttendance', () => {
 
   it('returns nothing for a month that has not started', () => {
     expect(summariseAttendance([lesson({ scheduledAt: '2026-12-01T10:00:00Z' })], NOW)).toEqual([]);
+  });
+});
+
+describe('attendanceAnswer', () => {
+  it.each([
+    ['COMPLETED', false, 'held'],
+    ['completed', false, 'held'],
+    ['CANCELLED', false, 'not_held'],
+    ['CANCELLED', true, 'not_held_billable'],
+    ['SCHEDULED', false, null],
+    ['IN_PROGRESS', false, null],
+  ])('reads %s (counted: %s) as %s', (status, isCounted, expected) => {
+    expect(attendanceAnswer(status, isCounted)).toBe(expected);
   });
 });

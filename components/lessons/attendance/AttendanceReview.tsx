@@ -48,6 +48,7 @@ export async function AttendanceReview({ lessons, month, now }: Props) {
     notHeld: t('attendanceNotHeld'),
     ...(isModuleEnabled('billing') ? { notHeldBillable: t('attendanceNotHeldBillable') } : {}),
     failed: t('attendanceFailed'),
+    ended: t('attendanceEnded'),
   };
 
   return (

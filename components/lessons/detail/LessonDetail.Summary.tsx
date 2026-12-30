@@ -24,6 +24,8 @@ type Props = {
   summary: string | null;
   sentAt: string | null;
   canEdit: boolean;
+  /** Staff: the lesson took place. Otherwise the card is there only for unsaved text. */
+  isHeld?: boolean;
 };
 
 const MESSAGE =
@@ -41,7 +43,7 @@ const generateLabelKey = (hasText: boolean) => {
  * model draft it), edit, save, e-mail. Student: read only,
  * shown once a summary exists.
  */
-export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props) => {
+export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit, isHeld = true }: Props) => {
   const t = useTranslations('Lessons');
   const locale = useLocale();
   const [text, setText] = useState(summary ?? '');
@@ -50,6 +52,8 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
   const [isTemplate, setIsTemplate] = useState(false);
   // Emptying the field is how a teacher starts over: it must not take the field away.
   const [isEdited, setIsEdited] = useState(false);
+  // Saved or sent from here: the card stays to show how that went.
+  const [hasActed, setHasActed] = useState(false);
   const [isPending, startTransition] = useTransition();
   // The phone and the desktop layout each mount this card. What was saved or sent in
   // one comes to the other with the page, unless something unsaved is typed here:
@@ -79,6 +83,7 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
 
   const run = (action: () => Promise<SummaryActionResult>, markSent = false) =>
     startTransition(async () => {
+      setHasActed(true);
       setError(null);
       const result = await action();
       if (!result.success) return setError(t(summaryErrorKey(result.error)));
@@ -88,6 +93,9 @@ export const LessonSummaryCard = ({ lessonId, summary, sentAt, canEdit }: Props)
     });
 
   const dirty = text.trim() !== (summary ?? '').trim();
+  // An answer corrected to "did not take place" must not take typed text away.
+  if (!isHeld && !dirty && !isPending && !hasActed) return null;
+
   const sentLabel = sent
     ? t('summarySentAt', { date: formatLessonDate(sent, locale) })
     : t('summaryNotSent');

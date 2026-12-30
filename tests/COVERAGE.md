@@ -53,17 +53,17 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 ## Lessons
 
-| #          | Function                                      | E2E                                                                                                    | Also                                                   |
-| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| 1787       | The list, its order and filters               | F03.2, `e2e/teacher/lesson-list-row.spec.ts`, `e2e/student/lessons-read.spec.ts`                       |                                                        |
-| 1788       | The lesson page                               | F04.4, `e2e/student/lessons-read.spec.ts`                                                              |                                                        |
-| 1789       | Schedule a lesson, also a weekly series       | F03.1, F03.3, `e2e/teacher/lesson-duration-format.spec.ts`, `e2e/teacher/lesson-repeat-weekly.spec.ts` |                                                        |
-| 1790, 1929 | Edit and delete a lesson                      | `e2e/teacher/lessons-crud.spec.ts`                                                                     | `app/dashboard/lessons/actions.not-saved.rls.test.ts`  |
-| 1794, 1932 | Songs of the lesson, their stage and notes    | F04.1, F04.2, `e2e/teacher/lesson-song-status.spec.ts`                                                 |                                                        |
-| 1795       | Homework straight from a lesson               | `e2e/teacher/lesson-homework.spec.ts`                                                                  |                                                        |
-| 1798       | Confirm that a past lesson took place         | `e2e/teacher/lesson-attendance.spec.ts`                                                                |                                                        |
-| 1928       | Correct the lesson notes                      | F04.3                                                                                                  |                                                        |
-| 1797, 1934 | A Cal.com booking creates, moves, cancels one |                                                                                                        | `lib/testing/rls/__tests__/calcom-webhook.rls.test.ts` |
+| #          | Function                                                  | E2E                                                                                                    | Also                                                   |
+| ---------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 1787       | The list, its order and filters                           | F03.2, `e2e/teacher/lesson-list-row.spec.ts`, `e2e/student/lessons-read.spec.ts`                       |                                                        |
+| 1788       | The lesson page                                           | F04.4, `e2e/student/lessons-read.spec.ts`                                                              |                                                        |
+| 1789       | Schedule a lesson, also a weekly series                   | F03.1, F03.3, `e2e/teacher/lesson-duration-format.spec.ts`, `e2e/teacher/lesson-repeat-weekly.spec.ts` |                                                        |
+| 1790, 1929 | Edit and delete a lesson                                  | `e2e/teacher/lessons-crud.spec.ts`                                                                     | `app/dashboard/lessons/actions.not-saved.rls.test.ts`  |
+| 1794, 1932 | Songs of the lesson, their stage and notes                | F04.1, F04.2, `e2e/teacher/lesson-song-status.spec.ts`                                                 |                                                        |
+| 1795       | Homework straight from a lesson                           | `e2e/teacher/lesson-homework.spec.ts`                                                                  |                                                        |
+| 1798       | Confirm that a past lesson took place, correct the answer | `e2e/teacher/lesson-attendance.spec.ts`                                                                | `app/actions/lesson-attendance.rls.test.ts`            |
+| 1928       | Correct the lesson notes                                  | F04.3                                                                                                  |                                                        |
+| 1797, 1934 | A Cal.com booking creates, moves, cancels one             |                                                                                                        | `lib/testing/rls/__tests__/calcom-webhook.rls.test.ts` |
 
 ## Homework
 

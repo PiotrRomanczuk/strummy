@@ -69,6 +69,7 @@ const config: Config = {
     'app/actions/billing-purchases.ts',
     'app/actions/billing-validity.ts',
     'app/actions/chord-srs.ts',
+    'app/actions/lesson-attendance.ts',
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'app/actions/song-recordings.ts',
@@ -133,6 +134,12 @@ const config: Config = {
       branches: 60,
       functions: 100,
       lines: 90,
+    },
+    './app/actions/lesson-attendance.ts': {
+      branches: 90,
+      functions: 100,
+      lines: 90,
+      statements: 90,
     },
     './app/actions/assignment-status.ts': {
       branches: 90,

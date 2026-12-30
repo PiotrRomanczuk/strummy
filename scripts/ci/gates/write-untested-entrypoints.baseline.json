@@ -1,5 +1,5 @@
 {
-  "count": 132,
+  "count": 131,
   "items": [
     "action:app/actions/admin/ai-check.ts#checkOpenRouterStatus",
     "action:app/actions/admin/prompts.ts#createPromptTemplate",
@@ -52,7 +52,6 @@
     "action:app/actions/in-app-notifications.ts#getInAppNotifications",
     "action:app/actions/in-app-notifications.ts#markAllNotificationsAsRead",
     "action:app/actions/in-app-notifications.ts#markNotificationAsRead",
-    "action:app/actions/lesson-attendance.ts#confirmLessonAttendance",
     "action:app/actions/notification-preferences.ts#getUserNotificationPreferences",
     "action:app/actions/notification-preferences.ts#updateAllNotificationPreferences",
     "action:app/actions/notification-preferences.ts#updateNotificationPreference",
