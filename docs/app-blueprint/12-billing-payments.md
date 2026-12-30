@@ -1,6 +1,6 @@
 ---
 created: 2026-10-13
-updated: 2026-12-25
+updated: 2026-12-30
 domain: Billing & Payments
 tables:
   [lesson_packages, package_purchases, lesson_credit_entries, billing_settings, billing_customers]
@@ -35,17 +35,18 @@ ma".
 
 **Decisions this doc is built on** (owner, 2026-11-12):
 
-| Question              | Decision                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                       |
-| Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                |
-| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)      |
-| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                        |
-| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable` |
-| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)        |
-| Invoice               | Issued automatically in inFakt for every package                                                               |
-| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                   |
-| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)    |
+| Question              | Decision                                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who runs billing      | Only the admin (2026-12-29). Another teacher sees no price list, sales, rates or "count it", and cannot take back a "count it" the admin set on the lesson page; a student and a parent see their own balance |
+| Billing model         | Prepaid packages from a shared price list; a student's `lesson_rate` overrides the price                                                                                                                      |
+| Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                                                                                                               |
+| First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)                                                                                                     |
+| Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                                                                                                                       |
+| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable`                                                                                                |
+| Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)                                                                                                       |
+| Invoice               | Issued automatically in inFakt for every package                                                                                                                                                              |
+| Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                                                                                                                  |
+| Stripe                | Deferred until one of: foreign cards, automatic monthly tuition, Strummy charging other teachers (BIL-6, 8)                                                                                                   |
 
 ## Data model
 
@@ -157,12 +158,18 @@ failed` and retried; without an API key it is `skipped`, so dev and CI never iss
 
 ## UI surfaces
 
+"The teacher" in this document is the teacher who runs billing: an account with the admin flag
+(`canManageBilling`, `lib/access/billing-access.ts`; every write a signed-in person makes goes
+through `requireBillingTeacher`). Two things run without a person and follow the teacher's stored
+settings, whatever their flags: an online booking sells the first lesson, and the lesson trigger
+counts from the start day.
+
 All four surfaces exist. The pay link and invoice numbers appear once BIL-11 fills `payment_url` and `invoice_number`.
 
 | Surface                                     | Role            | What it shows                                                                                                                       |
 | ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/dashboard/settings` → "Płatności"         | teacher         | Price list (add, edit, switch off), billing start date, payment term, first lesson price, transfer details                          |
-| `/dashboard/users/[id]` → tab "Rozliczenia" | teacher         | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
+| `/dashboard/settings` → "Płatności"         | admin           | Price list (add, edit, switch off), billing start date, payment term, first lesson price, transfer details                          |
+| `/dashboard/users/[id]` → tab "Rozliczenia" | admin           | Balance and "Popraw saldo", ledger history, "Wystaw karnet", "Wpłata", "Cofnij wpłatę", "Zwrot", invoice number and status, "Ponów" |
 | `/dashboard/billing`                        | student, parent | Balance, open packages with **Zapłać** (inFakt link), price list, balance history                                                   |
 | Student / parent home                       | student, parent | "Zostały N lekcji" or "N lekcji do zapłaty" and the amount due; hidden without billing                                              |
 

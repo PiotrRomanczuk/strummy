@@ -96,6 +96,8 @@ describeIfRls('package validity on the real database', () => {
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
+    // Only an admin runs billing; teacher B stays a plain teacher.
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
     demoTeacher = await createRlsUser(
       fx.service,
       'teacher',
@@ -333,7 +335,14 @@ describeIfRls('package validity on the real database', () => {
       const attempt = () => setPackageExpiry({ purchaseId, expiresOn: '' });
 
       await actAs(fx.teacherB);
-      await expect(attempt()).resolves.toEqual({ error: 'Purchase not found' });
+      await expect(attempt()).resolves.toEqual({ error: 'Only an admin can manage billing' });
+      try {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: true });
+        await actAs(fx.teacherB);
+        await expect(attempt()).resolves.toEqual({ error: 'Purchase not found' });
+      } finally {
+        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: false });
+      }
       await actAs(fx.studentA1);
       await expect(attempt()).resolves.toHaveProperty('error');
       await actAs(demoTeacher);

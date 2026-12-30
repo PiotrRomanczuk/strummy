@@ -545,7 +545,7 @@ export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   teacher_daily_summary: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
-  payment_received: ['teacher', 'admin'],
+  payment_received: ['admin'],
   calendar_conflict_alert: ['teacher', 'admin'],
   webhook_expiration_notice: ['teacher', 'admin'],
   admin_error_alert: ['admin'],

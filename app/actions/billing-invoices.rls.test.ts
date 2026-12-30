@@ -29,7 +29,8 @@ describeIfRls('billing invoice actions on the real database', () => {
     fx = await seedTwoTeachers();
     // Fixture users are demo accounts by default, which the test-account guard blocks.
     for (const user of [fx.teacherA, fx.teacherB]) {
-      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+      // Only an admin runs billing; the actions stay pinned to their own rows.
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false, is_admin: true });
     }
     purchaseId = await seedRow(fx.service, 'package_purchases', {
       teacher_id: fx.teacherA.id,
@@ -67,12 +68,19 @@ describeIfRls('billing invoice actions on the real database', () => {
     });
   });
 
-  it("refuses another teacher's student, then refuses without inFakt", async () => {
+  it('refuses a teacher who is not an admin, then refuses without inFakt', async () => {
     const details = { firstName: 'Jan', lastName: 'Testowy', city: 'Miastowo' };
-    await actAs(fx.teacherB);
-    expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual({
-      error: 'Student not found',
-    });
+    const refused = { error: 'Only an admin can manage billing' };
+    try {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
+      await actAs(fx.teacherA);
+      expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual(
+        refused
+      );
+      expect(await retryPurchaseInvoice({ purchaseId })).toEqual(refused);
+    } finally {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
+    }
 
     await actAs(fx.teacherA);
     expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual({

@@ -5,15 +5,10 @@ import '@testing-library/jest-dom';
 import { confirmLessonAttendance } from '@/app/actions/lesson-attendance';
 import { renderServerTree } from '@/lib/testing/intl-test-utils';
 import type { LessonRow } from '@/lib/services/lessons-queries';
-import { isModuleEnabled } from '@/lib/config/modules';
 import { AttendanceReview } from './AttendanceReview';
 
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
-jest.mock('@/lib/config/modules', () => ({
-  ...jest.requireActual('@/lib/config/modules'),
-  isModuleEnabled: jest.fn(() => true),
-}));
 jest.mock('@/app/actions/lesson-attendance', () => ({ confirmLessonAttendance: jest.fn() }));
 
 const NOW = new Date('2026-12-09T12:00:00');
@@ -29,8 +24,10 @@ const lesson = (id: string, studentId: string, name: string, status = 'scheduled
     studentEmail: null,
   }) as LessonRow;
 
-const render = (lessons: LessonRow[]) =>
-  renderServerTree(<AttendanceReview lessons={lessons} month={MONTH} now={NOW} />);
+const render = (lessons: LessonRow[], canCount = true) =>
+  renderServerTree(
+    <AttendanceReview lessons={lessons} month={MONTH} now={NOW} canCount={canCount} />
+  );
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -71,7 +68,7 @@ describe('AttendanceReview', () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
   });
 
-  it('offers to count a missed lesson, only when lessons are paid for in Strummy', async () => {
+  it('offers to count a missed lesson, only to who runs billing', async () => {
     (confirmLessonAttendance as jest.Mock).mockResolvedValue({ lessonId: 'a' });
     const { unmount } = await render([lesson('a', 's1', 'Anna Kowalska')]);
     fireEvent.click(screen.getByRole('button', { name: 'Did not take place, count it' }));
@@ -80,8 +77,7 @@ describe('AttendanceReview', () => {
     );
     unmount();
 
-    (isModuleEnabled as jest.Mock).mockReturnValueOnce(false);
-    await render([lesson('a', 's1', 'Anna Kowalska')]);
+    await render([lesson('a', 's1', 'Anna Kowalska')], false);
     expect(screen.queryByTestId('attendance-not-held-billable')).not.toBeInTheDocument();
   });
 

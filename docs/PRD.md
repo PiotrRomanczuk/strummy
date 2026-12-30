@@ -231,11 +231,11 @@ levels, the row names the surface that sets it.
 
 ### 5.12 Billing & payments — [12-billing-payments.md](app-blueprint/12-billing-payments.md)
 
-| Feature                        | Behaviour / rules                                                                                         | Surfaces (routes)                                            | Maturity               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
-| Prepaid packages               | Price list, sale, "Wpłata"; a held Lesson takes one off the balance; optional validity in days            | `/dashboard/settings`, `/dashboard/users/[id]` (Rozliczenia) | mounted                |
-| Student / parent sees and pays | Balance, what is due, transfer details; pay link through inFakt needs Autopay on the account              | `/dashboard/billing`, `/dashboard`                           | mounted (link unbuilt) |
-| Notices, invoices              | Payment request and reminder via doc 07; inFakt document per sale; document kind and VAT are open (BIL-7) | —                                                            | mounted (sandbox only) |
+| Feature                        | Behaviour / rules                                                                                                     | Surfaces (routes)                                            | Maturity               |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
+| Prepaid packages               | Run by the admin only; price list, sale, "Wpłata"; a held Lesson takes one off the balance; optional validity in days | `/dashboard/settings`, `/dashboard/users/[id]` (Rozliczenia) | mounted                |
+| Student / parent sees and pays | Balance, what is due, transfer details; pay link through inFakt needs Autopay on the account                          | `/dashboard/billing`, `/dashboard`                           | mounted (link unbuilt) |
+| Notices, invoices              | Payment request and reminder via doc 07; inFakt document per sale; document kind and VAT are open (BIL-7)             | —                                                            | mounted (sandbox only) |
 
 ## 6. Non-functional requirements
 

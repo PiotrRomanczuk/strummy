@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { isModuleEnabled } from '@/lib/config/modules';
 import type { LessonRow } from '@/lib/services/lessons-queries';
 
 import { AttendanceReviewActions } from './AttendanceReview.Actions';
@@ -14,6 +13,8 @@ type Props = {
   /** First day of that month — only its lessons count, not the grid's spill-over days. */
   month: Date;
   now: Date;
+  /** The viewer runs billing, so a missed lesson can be counted. */
+  canCount: boolean;
 };
 
 const isInMonth = (lesson: LessonRow, month: Date): boolean => {
@@ -27,7 +28,7 @@ const isInMonth = (lesson: LessonRow, month: Date): boolean => {
  * the lesson-package balance will be built on, so nothing here is inferred —
  * a lesson is "held" only because the teacher said so.
  */
-export async function AttendanceReview({ lessons, month, now }: Props) {
+export async function AttendanceReview({ lessons, month, now, canCount }: Props) {
   const [t, locale] = await Promise.all([getTranslations('Calendar'), getLocale()]);
   const monthLessons = lessons.filter((l) => isInMonth(l, month));
   const awaiting = monthLessons.filter((l) => isAwaitingConfirmation(l, now));
@@ -46,7 +47,7 @@ export async function AttendanceReview({ lessons, month, now }: Props) {
   const labels = {
     held: t('attendanceHeld'),
     notHeld: t('attendanceNotHeld'),
-    ...(isModuleEnabled('billing') ? { notHeldBillable: t('attendanceNotHeldBillable') } : {}),
+    ...(canCount ? { notHeldBillable: t('attendanceNotHeldBillable') } : {}),
     failed: t('attendanceFailed'),
     ended: t('attendanceEnded'),
   };

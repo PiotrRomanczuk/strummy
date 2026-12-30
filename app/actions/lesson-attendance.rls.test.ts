@@ -44,6 +44,8 @@ describeIfRls('confirmLessonAttendance', () => {
     for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
       await updateRow(fx.service, 'profiles', user.id, { is_development: false });
     }
+    // Counting a missed lesson belongs to billing, so the teacher here runs it.
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
   }, 60_000);
 
   afterAll(async () => fx?.cleanup());
@@ -69,6 +71,32 @@ describeIfRls('confirmLessonAttendance', () => {
       expect(await stored()).toEqual({ status, absence_billable: counted });
     }
   );
+
+  describe('a teacher who does not run billing', () => {
+    beforeEach(() => updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false }));
+    afterEach(() => updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true }));
+
+    it('cannot count a missed lesson', async () => {
+      const refused = { error: 'Only an admin can count a missed lesson' };
+      await expect(answer('not_held_billable')).resolves.toEqual(refused);
+      expect(await stored()).toEqual({ status: 'SCHEDULED', absence_billable: false });
+
+      await put({ status: 'CANCELLED' });
+      await expect(answer('not_held_billable', 'not_held')).resolves.toEqual(refused);
+      expect(await stored()).toEqual({ status: 'CANCELLED', absence_billable: false });
+    });
+
+    it('answers a lesson, and leaves alone the one the admin counted', async () => {
+      await expect(answer('held')).resolves.toEqual({ lessonId: fx.lessonA.id });
+      await put({ status: 'CANCELLED', absence_billable: true });
+      for (const outcome of ['not_held', 'held'] as const) {
+        await expect(answer(outcome, 'not_held_billable')).resolves.toEqual({
+          error: 'Only an admin can count a missed lesson',
+        });
+      }
+      expect(await stored()).toEqual({ status: 'CANCELLED', absence_billable: true });
+    });
+  });
 
   it.each([
     ['held', 'not_held', 'CANCELLED', false],
@@ -129,6 +157,8 @@ describeIfRls('confirmLessonAttendance', () => {
         .eq('teacher_id', fx.teacherA.id)
         .eq('student_id', fx.studentA1.id)
         .select('id');
+    // The rule is for a teacher; an admin may still change the lesson.
+    await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
     // Not before its start, which the fixture has just set.
     expect((await link(at(60_000))).data).toHaveLength(1);
     try {
@@ -139,6 +169,7 @@ describeIfRls('confirmLessonAttendance', () => {
       expect((await stored()).status).toBe('SCHEDULED');
     } finally {
       expect((await link(null)).data).toHaveLength(1);
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
     }
   });
 
