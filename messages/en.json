@@ -408,6 +408,7 @@
     "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
     "errorSaveFailed": "Couldn't save the lesson. Try again.",
     "errorLessonNotFound": "Lesson not found.",
+    "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
     "errorEmailNotStudent": "That email belongs to an account that is not a student. Pick the student from the list.",
     "errorTestAccount": "This action is not available on test accounts.",

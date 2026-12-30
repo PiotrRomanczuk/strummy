@@ -6,7 +6,8 @@
 <li>A teacher without the admin flag no longer sees the Payments tab in Settings, the Billing tab of a student, the finance page or the rate field. The server refuses the same things.</li>
 <li>"Did not take place, count it" is offered to the admin only. Such an answer cannot be changed by the teacher on the lesson page.</li>
 <li>When adding a student, such a teacher is told to send the invite from the student's profile. The old text promised an automatic invite after the first payment, which would never come.</li>
-<li>Students and parents still see their own balance, what to pay and the price list. The admin works as before. No database change.</li></ul>
+<li>Students and parents still see their own balance, what to pay and the price list. The admin works as before.</li>
+<li>The database refuses too: only an admin (or server code) can write a student's rate, its cycle and the "count it" mark of a missed lesson, whichever way the row is written. Migration <code>20261230163000</code>, applied automatically.</li></ul>
 <h2>How to test</h2><p>Dev stack, <code>npm run dev</code>, the role accounts (teacher, admin, student, parent).</p>
 <table><tr><th>Step</th><th>Expected</th></tr>
 <tr><td>Teacher: open <code>/dashboard/billing</code></td><td>Back on the dashboard</td></tr>
@@ -14,6 +15,7 @@
 <tr><td>Teacher: a student's page</td><td>No Billing tab</td></tr>
 <tr><td>Teacher: add a student, then edit one</td><td>No rate; the last card is "Notes"; saving works and keeps a rate the admin set</td></tr>
 <tr><td>Teacher: a past lesson</td><td>Two answers: took place, did not take place</td></tr>
+<tr><td>Teacher: edit a missed lesson the admin counted and change its status</td><td>Not saved: "The admin counted this missed lesson, so only the admin can change its status." Editing its note works</td></tr>
 <tr><td>Admin: the same screens</td><td>Everything as before: tab, rate, finance page, third answer</td></tr>
 <tr><td>Student, parent: <code>/dashboard/billing</code></td><td>Their balance and price list</td></tr>
 <tr><td>An account that is a teacher and a student: <code>/dashboard/billing</code></td><td>Their own balance as a student</td></tr></table>

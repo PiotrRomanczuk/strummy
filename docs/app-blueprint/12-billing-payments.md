@@ -42,7 +42,7 @@ ma".
 | Expiry                | Optional, in days from the payment, set in the price list; the teacher can move it (2026-12-06)                                                                                                               |
 | First lesson          | Paid on its own, once per student, at its own price; a package counts from the second lesson (2026-12-06)                                                                                                     |
 | Empty balance         | The balance may go negative; negative lessons are shown as "do zapłaty"                                                                                                                                       |
-| Absence, cancellation | Free, unless the teacher answers "did not take place, count it" (2026-12-06). `CANCELLED` + `absence_billable`                                                                                                |
+| Absence, cancellation | Free, unless the admin answers "did not take place, count it" (2026-12-06, 2026-12-29). `CANCELLED` + `absence_billable`                                                                                      |
 | Which lessons count   | Lessons come from Google Calendar; a lesson counts only after the teacher confirms it was held (doc 02)                                                                                                       |
 | Invoice               | Issued automatically in inFakt for every package                                                                                                                                                              |
 | Payment               | inFakt payment link ("Szybka Płatność"); cash or a plain transfer is recorded by the teacher                                                                                                                  |
@@ -91,9 +91,10 @@ credit themselves.
    leaves `COMPLETED` or is soft-deleted, the entry is removed. With no `billing_start_on` set,
    nothing is charged; the first sale sets it to the day of the sale (2026-12-25): older `COMPLETED` rows came from the historical calendar import and say
    nothing about what was paid.
-   A lesson that did not take place costs nothing, unless the teacher counts the absence
+   A lesson that did not take place costs nothing, unless the admin counts the absence
    (`lessons.absence_billable`): then it takes the same −1. The mark goes when the lesson is no
-   longer cancelled. A lesson that was simply cancelled can still be charged by a manual correction.
+   longer cancelled. Only an admin sets it or takes it back; the trigger
+   `trg_lessons_guard_absence_billable` refuses anybody else, a change of status included. The teacher can still delete or move such a lesson, as any other of theirs, and the charge follows the lesson. A lesson that was simply cancelled can still be charged by a manual correction.
 2. **A paid package adds N — once.** Marking a purchase `paid` writes one `purchase` entry of
    `+lesson_count`. The unique index makes a second credit for the same purchase impossible,
    whether the sync runs twice or the teacher clicks twice.
@@ -363,7 +364,8 @@ The owner chose prepaid packages and inFakt instead; the IDs are retired, not re
   `syncPurchasePayments` never credits twice; the architecture test for `lib/invoicing/`.
 - **RLS** (`npm run test:rls`, `billing.rls.test.ts`): teacher ↔ teacher and student ↔ student
   isolation; a parent reads the child's rows; `authenticated` cannot insert, update or delete;
-  one credit per purchase. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
+  one credit per purchase. `billing-fields-admin-only.rls.test.ts`: only an admin writes
+  `lesson_rate`, `billing_cycle` and `absence_billable`. `lesson-credit-trigger.rls.test.ts`: the trigger against the real
   database, including the start-date boundary by the Europe/Warsaw calendar day.
 - **E2E** (≤ 3, Desktop Chrome): F13 (BIL-13) · the student billing page (BIL-12). Never mocked;
   inFakt is `skipped` on the dev stack and checked by hand with one real invoice.

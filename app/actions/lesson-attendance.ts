@@ -7,7 +7,7 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { PG_INSUFFICIENT_PRIVILEGE } from '@/lib/api/pg-error-codes';
 import { createLogger } from '@/lib/logger';
-import { canManageBilling } from '@/lib/access/billing-access';
+import { canManageBilling, COUNTED_ABSENCE_ADMIN_ONLY } from '@/lib/access/billing-access';
 import { LessonAttendanceSchema, type AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
 
 const log = createLogger('lesson-attendance');
@@ -51,7 +51,7 @@ export async function confirmLessonAttendance(
   // Neither set nor taken back: the teacher could not put the admin's answer back.
   const isCountingTouched = [parsed.data.outcome, parsed.data.from].includes('not_held_billable');
   if (isCountingTouched && !canManageBilling({ isAdmin })) {
-    return { error: 'Only an admin can count a missed lesson' };
+    return { error: COUNTED_ABSENCE_ADMIN_ONLY };
   }
 
   const supabase = await createClient();

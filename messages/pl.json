@@ -408,6 +408,7 @@
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
+    "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
     "errorEmailNotStudent": "Ten adres e-mail należy do konta, które nie jest uczniem. Wybierz ucznia z listy.",
     "errorTestAccount": "To działanie jest niedostępne na kontach testowych.",
