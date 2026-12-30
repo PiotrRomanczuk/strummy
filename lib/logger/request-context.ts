@@ -7,7 +7,7 @@
  * reliably available, so the helpers gracefully no-op.
  *
  * Wire-in points:
- *   - API routes: withApiAuth sets requestId + userId at the boundary
+ *   - API routes: withApiAuth sets requestId, userId + profileId at the boundary
  *   - Middleware (proxy.ts): can generate a requestId per request and
  *     propagate via response header for downstream readers
  *
@@ -18,7 +18,10 @@ import { isEdgeRuntime } from './shared';
 
 export interface RequestContext {
   requestId?: string;
+  /** `auth.users.id`: the sign-in account. */
   userId?: string;
+  /** `profiles.id`: what `system_logs.profile_id` refers to. */
+  profileId?: string;
   role?: string;
   [key: string]: unknown;
 }

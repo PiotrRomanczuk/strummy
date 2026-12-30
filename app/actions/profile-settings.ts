@@ -76,6 +76,8 @@ const notSignedIn =
     error: error === ACTION_UNAUTHORIZED ? t('errNotSignedIn') : error,
   });
 
+const SAVE_NAME = { name: 'updateProfileNameAction', write: true };
+
 /**
  * Self-edit of the caller's own Profile (RLS-scoped to auth.uid()). Covers
  * full_name + first/last name + phone + avatar_url — the same field set the
@@ -103,7 +105,7 @@ export async function updateProfileNameAction(
   if (!data.full_name && data.first_name === undefined && data.last_name === undefined) {
     return validationState(t, [{ path: ['full_name'] } as z.ZodIssue]);
   }
-  return runAction({ write: true }, ({ user }) => saveProfile(t, user.id, data), notSignedIn(t));
+  return runAction(SAVE_NAME, ({ user }) => saveProfile(t, user.id, data), notSignedIn(t));
 }
 
 async function saveProfile(
@@ -169,7 +171,7 @@ export async function updateLocaleAction(locale: AppLocale): Promise<{ error?: s
   }
 
   // A logged-out visitor only gets the cookie, so a refusal here is not an error.
-  const auth = await authorizeAction();
+  const auth = await authorizeAction({ name: 'updateLocaleAction', allowsVisitors: true });
 
   if ('caller' in auth) {
     const userId = auth.caller.user.id;

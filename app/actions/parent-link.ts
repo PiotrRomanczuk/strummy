@@ -34,7 +34,7 @@ function failed(what: string, error: { code?: string }, message: string): { erro
 }
 
 /** Staff only, and never a demo account: every action here writes. */
-const STAFF = { roles: ['admin', 'teacher'], write: true } as const;
+const staff = (name: string) => ({ name, roles: ['admin', 'teacher'], write: true }) as const;
 /** The card shows this text; the gate's generic "Forbidden" would say less. */
 const refused = (error: string): ParentLinkResult => ({
   error: error === ACTION_FORBIDDEN ? 'Only teachers and admins can link parents' : error,
@@ -113,7 +113,7 @@ export async function inviteParent(input: ParentInviteInput): Promise<ParentLink
   const parsed = ParentInviteSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid name or email' };
   const data = parsed.data;
-  return runAction(STAFF, (caller) => linkAndInvite(caller, data), refused);
+  return runAction(staff('inviteParent'), (caller) => linkAndInvite(caller, data), refused);
 }
 
 async function linkAndInvite(
@@ -153,7 +153,11 @@ export async function resendParentInvite(input: { studentId: string }): Promise<
   const parsed = StudentIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
   const { studentId } = parsed.data;
-  return runAction(STAFF, (caller) => resendInvite(caller, studentId), refused);
+  return runAction(
+    staff('resendParentInvite'),
+    (caller) => resendInvite(caller, studentId),
+    refused
+  );
 }
 
 async function resendInvite(caller: ActionCaller, studentId: string): Promise<ParentLinkResult> {
@@ -177,7 +181,7 @@ export async function unlinkParent(input: { studentId: string }): Promise<Parent
   const parsed = StudentIdSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid request' };
   const { studentId } = parsed.data;
-  return runAction(STAFF, (caller) => unlink(caller, studentId), refused);
+  return runAction(staff('unlinkParent'), (caller) => unlink(caller, studentId), refused);
 }
 
 async function unlink(caller: ActionCaller, studentId: string): Promise<ParentLinkResult> {

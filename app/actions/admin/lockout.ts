@@ -39,7 +39,7 @@ const UNLOCKED = { failed_login_attempts: 0, locked_until: null };
 
 export async function getLockedAccounts(): Promise<LockedAccountsResult> {
   return runAction<LockedAccountsResult, UnlockResult>(
-    { roles: ['admin'] },
+    { name: 'getLockedAccounts', roles: ['admin'] },
     async () => {
       const { data, error } = await createAdminClient()
         .from('profiles')
@@ -67,7 +67,7 @@ export async function getLockedAccounts(): Promise<LockedAccountsResult> {
 
 export async function unlockAccount(profileId: string): Promise<UnlockResult> {
   return runAction<UnlockResult, UnlockResult>(
-    { roles: ['admin'], write: true },
+    { name: 'unlockAccount', roles: ['admin'], write: true },
     async () => {
       const parsed = profileIdSchema.safeParse(profileId);
       if (!parsed.success) return { success: false, error: 'Invalid profileId' };

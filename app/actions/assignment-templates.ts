@@ -21,7 +21,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 export async function createAssignmentTemplate(
   data: z.infer<typeof AssignmentTemplateInputSchema>
 ): Promise<{ templateId: string } | Failure> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'createAssignmentTemplate' });
   if ('error' in auth) return auth;
 
   const result = AssignmentTemplateInputSchema.safeParse(data);
@@ -53,7 +53,7 @@ export async function createAssignmentTemplate(
 export async function saveAssignmentAsTemplate(
   assignmentId: string
 ): Promise<{ templateId: string } | Failure> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'saveAssignmentAsTemplate' });
   if ('error' in auth) return auth;
 
   const supabase = await createClient();
@@ -97,7 +97,7 @@ async function ownerRefusal(
 export async function updateAssignmentTemplate(
   data: z.infer<typeof AssignmentTemplateUpdateSchema>
 ): Promise<{ templateId: string } | Failure> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'updateAssignmentTemplate' });
   if ('error' in auth) return auth;
 
   const result = AssignmentTemplateUpdateSchema.safeParse(data);
@@ -124,7 +124,7 @@ export async function updateAssignmentTemplate(
 export async function deleteAssignmentTemplate(
   id: string
 ): Promise<{ deletedId: string } | Failure> {
-  const auth = await authorizeAssignmentAction(STAFF);
+  const auth = await authorizeAssignmentAction({ ...STAFF, name: 'deleteAssignmentTemplate' });
   if ('error' in auth) return auth;
 
   const supabase = await createClient();

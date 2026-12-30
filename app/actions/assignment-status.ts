@@ -45,7 +45,7 @@ export async function updateAssignmentStatusAction(
   shownStatus?: AssignmentStatus
 ): Promise<StatusResult> {
   return runAction(
-    { write: true },
+    { name: 'updateAssignmentStatusAction', write: true },
     (caller) => moveAssignment(caller, assignmentId, newStatus, shownStatus),
     (error): StatusResult => ({ error: assignmentDenialCode(error) })
   );
