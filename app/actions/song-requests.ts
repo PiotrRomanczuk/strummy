@@ -141,7 +141,7 @@ export async function reviewSongRequest(
   reviewData: SongRequestReviewData
 ): Promise<ReviewSongRequestResult> {
   return runAction(
-    STAFF_WRITE,
+    { ...STAFF_WRITE, name: 'reviewSongRequest' },
     async (caller) => {
       const id = RequestIdSchema.safeParse(requestId);
       const parsed = SongRequestReviewSchema.safeParse(reviewData);
@@ -164,7 +164,7 @@ export async function reviewSongRequest(
 /** Takes a decision back: an approved or rejected request is pending again (`code: 'undone'`). */
 export async function undoSongRequestReview(requestId: string): Promise<ReviewSongRequestResult> {
   return runAction(
-    STAFF_WRITE,
+    { ...STAFF_WRITE, name: 'undoSongRequestReview' },
     async () => {
       const id = RequestIdSchema.safeParse(requestId);
       if (!id.success) return deny('invalidInput');
@@ -183,5 +183,9 @@ export async function undoSongRequestReview(requestId: string): Promise<ReviewSo
 export async function getPendingSongRequestCount(): Promise<
   { ok: true; count: number } | SongRequestDenied
 > {
-  return runAction({ roles: ['admin', 'teacher'] }, countPendingSongRequests, refusalCode);
+  return runAction(
+    { name: 'getPendingSongRequestCount', roles: ['admin', 'teacher'] },
+    countPendingSongRequests,
+    refusalCode
+  );
 }

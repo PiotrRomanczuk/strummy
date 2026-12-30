@@ -95,6 +95,14 @@ error tracking had been inert. If Sentry ever looks quiet again, check this firs
   `server-only`, so `instrumentation.ts` attaches it on the Node.js server
   (`attachPersistStream`); the logger itself never imports it. Scripts (`tsx`) and Jest
   attach nothing and log to stdout only.
+- **What the gates write** (`lib/auth/access-log.ts`, 2026-12-30). Every call through
+  `withApiAuth` or `runAction` leaves one info line in the server log only: method and path or
+  the action's name, result, duration, caller. A refusal (401/403) also leaves a warn line, so it
+  reaches `system_logs`: once per client, path and status in ten minutes, with a count of what
+  was left out (`lib/auth/refusal-throttle.ts`; the memory is per server instance). No body,
+  query string or e-mail address; the IP address only when there is no profile to name.
+- **`system_logs.profile_id`** is the caller's `profiles.id` (`profileId` in the log context).
+  A batch refused over a wrong id is repaired and sent again (`lib/logger/system-log-rows.ts`).
 - **`logger.error` accepts a context wrapper** — `log.error(msg, { error, ...ctx })` is
   unwrapped by `lib/logger/normalize-error.ts` (ADR 0003 amendment 2026-07-29). Before that,
   the 90 call sites using this shape persisted as `message: '[object Object]'`. Passing a real

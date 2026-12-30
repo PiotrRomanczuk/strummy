@@ -74,7 +74,10 @@ type InviteUserResult =
   { success: true; userId: string } | { success: false; error: 'accountDeactivated' };
 
 export async function sendUserInvite(rawUserId: string) {
-  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
+  const caller = await requireActionCaller(
+    { name: 'sendUserInvite', roles: INVITER.roles, write: true },
+    INVITER.texts
+  );
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const currentUser = caller.user;
   const supabase = await createClient();
@@ -164,7 +167,10 @@ export async function inviteShadowUser(
   // Normalised like GoTrue stores auth emails, so the signup claim matches it.
   const trimmed = parseOrThrow(ActionEmailSchema, inviteEmail, 'An invite email is required');
 
-  const caller = await requireActionCaller({ roles: INVITER.roles, write: true }, INVITER.texts);
+  const caller = await requireActionCaller(
+    { name: 'inviteShadowUser', roles: INVITER.roles, write: true },
+    INVITER.texts
+  );
   const userId = parseOrThrow(ProfileIdSchema, rawUserId, USER_NOT_FOUND);
   const supabase = await createClient();
   const supabaseAdmin = createAdminClient();
@@ -224,7 +230,7 @@ export async function inviteUser(
   rawPhone?: string
 ): Promise<InviteUserResult> {
   const { user: currentUser } = await requireActionCaller(
-    { roles: ['admin'], write: true },
+    { name: 'inviteUser', roles: ['admin'], write: true },
     { unauthorized: AUTH_REQUIRED, forbidden: 'Unauthorized: Only admins can invite users' }
   );
   const { email, fullName, role, phone } = parseInvite(rawEmail, rawFullName, rawRole, rawPhone);
@@ -301,7 +307,7 @@ export async function inviteUser(
 
 export async function createShadowUser(rawEmail: string) {
   const caller = await requireActionCaller(
-    { roles: ['admin', 'teacher'], write: true },
+    { name: 'createShadowUser', roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: 'Unauthorized',
       forbidden: 'Unauthorized: Only teachers and admins can create shadow users',
@@ -335,7 +341,10 @@ export async function createShadowUser(rawEmail: string) {
 export async function deleteUser(rawUserId: string) {
   // `userId` is a profiles.id (target), while `user.id` is an auth id (caller):
   // the self-deactivation guard compares the caller's own profiles.id.
-  const caller = await requireActionCaller({ roles: ['admin'], write: true }, ADMIN_ONLY);
+  const caller = await requireActionCaller(
+    { name: 'deleteUser', roles: ['admin'], write: true },
+    ADMIN_ONLY
+  );
   const userId = parseOrThrow(
     ProfileIdSchema,
     rawUserId,
@@ -373,7 +382,7 @@ export interface AuthEventFilters {
 }
 
 export async function getAuthEvents(rawFilters: AuthEventFilters = {}): Promise<AuthEvent[]> {
-  await requireActionCaller({ roles: ['admin'] }, ADMIN_ONLY);
+  await requireActionCaller({ name: 'getAuthEvents', roles: ['admin'] }, ADMIN_ONLY);
   // Bad filters end where a query error does: an empty list.
   const parsedFilters = AuthEventFiltersSchema.safeParse(rawFilters);
   if (!parsedFilters.success) {
@@ -426,7 +435,7 @@ export async function deleteShadowUser(
   rawUserId: string
 ): Promise<{ error: 'has_sales' } | undefined> {
   await requireActionCaller(
-    { roles: ['admin', 'teacher'], write: true },
+    { name: 'deleteShadowUser', roles: ['admin', 'teacher'], write: true },
     {
       unauthorized: AUTH_REQUIRED,
       forbidden: 'Unauthorized: Only admins and teachers can delete shadow profiles',

@@ -42,7 +42,7 @@ const STAFF = { roles: ['teacher', 'admin'] } as const;
 export async function fetchPendingConflicts(): Promise<
   { success: true; conflicts: Conflict[] } | { success: false; code: ConflictsLoadCode }
 > {
-  const auth = await authorizeAction(STAFF);
+  const auth = await authorizeAction({ ...STAFF, name: 'fetchPendingConflicts' });
   if ('error' in auth) {
     return {
       success: false,
@@ -68,7 +68,7 @@ export async function resolveConflict(
   conflictId: string,
   resolution: 'use_local' | 'use_remote'
 ): Promise<{ success: boolean; error?: string }> {
-  const auth = await authorizeAction({ ...STAFF, write: true });
+  const auth = await authorizeAction({ name: 'resolveConflict', ...STAFF, write: true });
   if ('error' in auth) return { success: false, error: auth.error };
   if (!UUIDPattern.safeParse(conflictId).success) {
     return { success: false, error: 'Conflict not found' };
@@ -99,7 +99,11 @@ export async function autoResolveOldConflictsAction(): Promise<{
   failed?: number;
   error?: string;
 }> {
-  const auth = await authorizeAction({ ...STAFF, write: true });
+  const auth = await authorizeAction({
+    name: 'autoResolveOldConflictsAction',
+    ...STAFF,
+    write: true,
+  });
   if ('error' in auth) return { success: false, error: auth.error };
   try {
     const supabase = await createClient();

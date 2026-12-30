@@ -32,7 +32,10 @@ export async function endCollaboration(input: unknown): Promise<{ error?: string
   const parsed = InputSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid input' };
   const data = parsed.data;
-  return runAction({ roles: ['admin', 'teacher'], write: true }, (caller) => endLink(caller, data));
+  return runAction(
+    { name: 'endCollaboration', roles: ['admin', 'teacher'], write: true },
+    (caller) => endLink(caller, data)
+  );
 }
 
 async function endLink(
@@ -75,7 +78,9 @@ export async function assignStudentToTeacher(
   const parsed = AssignSchema.safeParse(input);
   if (!parsed.success) return { error: 'Invalid input' };
   const data = parsed.data;
-  return runAction({ roles: ['admin'], write: true }, () => assignLink(data));
+  return runAction({ name: 'assignStudentToTeacher', roles: ['admin'], write: true }, () =>
+    assignLink(data)
+  );
 }
 
 async function assignLink({ studentId, teacherId }: AssignInput) {

@@ -28,7 +28,7 @@ const NO_ROW = 'PGRST116';
 
 /** The caller's profile id, or the refusal code. Every write blocks demo accounts. */
 async function ownerOrError(): Promise<{ profileId: string } | { error: TaskErrorCode }> {
-  const auth = await authorizeAction({ write: true });
+  const auth = await authorizeAction({ name: 'tasks', write: true });
   if ('error' in auth) {
     return { error: auth.error === ACTION_UNAUTHORIZED ? 'unauthorized' : 'demo' };
   }

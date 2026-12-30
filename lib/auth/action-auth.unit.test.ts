@@ -102,7 +102,7 @@ describe('runAction', () => {
     signIn(held);
     const result = await runAction({}, async (caller) => ({ seen: getRequestContext(), caller }));
     expect(result).toEqual({
-      seen: { requestId: expect.any(String), userId: USER.id, role },
+      seen: { requestId: expect.any(String), userId: USER.id, profileId: 'profile-id-1', role },
       caller: expect.objectContaining({ profileId: 'profile-id-1' }),
     });
     expect(getRequestContext()).toBeUndefined();

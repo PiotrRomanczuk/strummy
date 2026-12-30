@@ -175,7 +175,7 @@ export async function listDeletionRequests(
 export async function readDeletionRequests(
   makeClient: () => Promise<Client> = createClient
 ): Promise<{ list: DeletionRequestList | null } | { error: string }> {
-  const auth = await authorizeAction({ roles: ['admin'] });
+  const auth = await authorizeAction({ name: 'readDeletionRequests', roles: ['admin'] });
   if ('error' in auth) return { error: auth.error };
   return { list: await listDeletionRequests(await makeClient(), new Date()) };
 }
