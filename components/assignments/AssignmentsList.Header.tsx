@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { ListPageHeader } from '@/components/shared/ListPageHeader';
 import { Button } from '@/components/ui/button';
 import type { AssignmentListCounts } from '@/lib/services/assignment-list-params';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -31,6 +32,7 @@ export const AssignmentsListHeader = async ({ counts, canCreate }: Props) => {
           </>
         }
         extraActions={
+          SHOW_ASSIGNMENT_EXTRAS &&
           canCreate && (
             <Button variant="outline" asChild>
               <Link href="/dashboard/assignments/templates">{t('listTemplatesLink')}</Link>

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { themeFontClass } from '@/components/shared/fonts.constants';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { getSongOptions, getStudentOptions } from '@/lib/services/lesson-form-data';
 import { getAssignmentTemplates } from '@/lib/services/assignment-template-queries';
@@ -23,7 +24,7 @@ export default async function NewAssignmentPage({ searchParams }: { searchParams
     searchParams,
     getStudentOptions(profileId, isAdmin),
     getSongOptions(),
-    getAssignmentTemplates(),
+    SHOW_ASSIGNMENT_EXTRAS ? getAssignmentTemplates() : undefined,
   ]);
 
   // `?studentId=` lets a lesson's "add homework" action carry its student over.

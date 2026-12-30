@@ -70,17 +70,17 @@ The assignments list follows `reference/LIST_TABLE_PATTERN.md`. All of its state
 lives in the query string, so any view is one shareable link and Back/Forward
 work.
 
-| Param     | Meaning                                    | Omitted when          |
-| --------- | ------------------------------------------ | --------------------- |
-| `status`  | Tab filter over **effective** status       | "All"                 |
-| `student` | Teacher/admin only — one student           | unset                 |
-| `q`       | Title search (`ilike`)                     | empty                 |
-| `sort`    | `due_date｜created_at｜updated_at｜title｜status` | needs-attention default |
-| `dir`     | `asc｜desc`                                 | no `sort`, or `asc`   |
-| `page`    | 1-based                                    | page 1                |
-| `selected`| Assignment open in the panel               | panel closed          |
+| Param      | Meaning                                           | Omitted when            |
+| ---------- | ------------------------------------------------- | ----------------------- |
+| `status`   | Tab filter over **effective** status              | "All"                   |
+| `student`  | Teacher/admin only — one student                  | unset                   |
+| `q`        | Title search (`ilike`)                            | empty                   |
+| `sort`     | `due_date｜created_at｜updated_at｜title｜status` | needs-attention default |
+| `dir`      | `asc｜desc`                                       | no `sort`, or `asc`     |
+| `page`     | 1-based                                           | page 1                  |
+| `selected` | Assignment open in the panel                      | panel closed            |
 
-**Filtering.** Status tabs carry counts tallied over the *whole* set, not the
+**Filtering.** Status tabs carry counts tallied over the _whole_ set, not the
 filtered one, so a badge still tells you what is behind a tab you are not on.
 Search is debounced ~350 ms and uses `router.replace`, so typing a title does
 not leave one history entry per keystroke. Every filter change resets to page 1.
@@ -124,17 +124,19 @@ and the standard mandates neither. Converging them is cosmetic churn on working
 code; revisit only if a fourth list makes the inconsistency actually cost
 something.
 
-
-| Surface                                                           | Route / component                                                                       | Maturity                                                      |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| List (role-aware, counts, status pills)                           | `/dashboard/assignments` → `AssignmentsList`                                   | mounted (nav "Assignments" / "My Assignments")                |
-| Create (student/song pickers, due date, AI description)           | `/dashboard/assignments/new` → `AssignmentCreate`                              | mounted                                                       |
-| Detail (links to lesson/song, student status controls, edit link) | `/dashboard/assignments/[id]` → `AssignmentDetail` + `AssignmentStatusActions` | mounted                                                       |
-| Edit (teacher/admin)                                              | `/dashboard/assignments/[id]/edit` → `AssignmentCreate` (edit mode)            | mounted                                                       |
-| Templates list / new / detail                                     | `/dashboard/assignments/templates{,/new,/[id]}` → `TemplatesList`                       | mounted (built 2026-07-20, reversing ASG-1)                   |
-| Assignment history timeline                                       | — (table written by trigger, read nowhere)                                              | unbuilt                                                       |
+| Surface                                                           | Route / component                                                              | Maturity                                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| List (role-aware, counts, status pills)                           | `/dashboard/assignments` → `AssignmentsList`                                   | mounted (nav "Assignments" / "My Assignments")                                                      |
+| Create (student/song pickers, due date, AI description)           | `/dashboard/assignments/new` → `AssignmentCreate`                              | mounted                                                                                             |
+| Detail (links to lesson/song, student status controls, edit link) | `/dashboard/assignments/[id]` → `AssignmentDetail` + `AssignmentStatusActions` | mounted                                                                                             |
+| Edit (teacher/admin)                                              | `/dashboard/assignments/[id]/edit` → `AssignmentCreate` (edit mode)            | mounted                                                                                             |
+| Templates list / new / detail                                     | `/dashboard/assignments/templates{,/new,/[id]}` → `TemplatesList`              | mounted (built 2026-07-20, reversing ASG-1); nav-hidden since 2026-12-29 (`SHOW_ASSIGNMENT_EXTRAS`) |
+| Assignment history timeline                                       | — (table written by trigger, read nowhere)                                     | unbuilt                                                                                             |
 
 ## Gaps & planned work
+
+_Hidden 2026-12-29 (`SHOW_ASSIGNMENT_EXTRAS`, owner decision): templates, daily target and
+submission type. The columns and pages stay; an edit keeps the stored values._
 
 _Shipped 2026-07-19: ASG-2 (`assignment_history` surfaced as a detail timeline) · ASG-3 (student status write column-scoped in the database)._
 _Shipped 2026-07-22: ASG-4 (assignable chord drills — the first v1.1 slice)._

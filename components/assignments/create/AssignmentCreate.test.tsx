@@ -7,7 +7,8 @@
  *
  * AssignmentAI is hidden in production behind SHOW_AI_FEATURES; this suite
  * forces the flag on so the wiring guard stays meaningful for when the feature
- * is re-enabled.
+ * is re-enabled. SHOW_ASSIGNMENT_EXTRAS is on for the same reason; the form
+ * without the extras is covered in AssignmentCreate.core.test.tsx.
  */
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -16,7 +17,10 @@ import { renderPolish, renderWithIntl } from '@/lib/testing/intl-test-utils';
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { createAssignmentAction, updateAssignmentAction } from '@/app/actions/assignment-edit';
 
-jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: true }));
+jest.mock('@/lib/config/features', () => ({
+  SHOW_AI_FEATURES: true,
+  SHOW_ASSIGNMENT_EXTRAS: true,
+}));
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock('next/navigation', () => ({

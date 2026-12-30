@@ -1,3 +1,4 @@
+import { SHOW_ASSIGNMENT_EXTRAS } from '../../../lib/config/features';
 import { test, expect } from '../../fixtures';
 import { adminClient } from '../../helpers/seed-ids';
 import {
@@ -34,6 +35,7 @@ test.describe(
     test('create an assignment with a 10-min target + audio submission → shows on detail', async ({
       page,
     }) => {
+      test.skip(!SHOW_ASSIGNMENT_EXTRAS, 'Hidden with the assignment extras');
       test.setTimeout(120_000);
 
       await page.goto('/dashboard/assignments/new');

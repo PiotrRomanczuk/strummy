@@ -14,7 +14,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
+import { cn } from '@/lib/utils';
 import {
   DAILY_TARGET_OPTIONS,
   SubmissionTypeEnum,
@@ -121,7 +123,7 @@ export const QuickAssign = ({
             className="min-h-[72px] resize-y"
           />
         </QaField>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={cn('grid gap-2.5', SHOW_ASSIGNMENT_EXTRAS && 'grid-cols-2')}>
           <QaField label={t('quickAssignDue')} htmlFor="quick-assign-due">
             <Input
               id="quick-assign-due"
@@ -130,42 +132,46 @@ export const QuickAssign = ({
               onChange={(e) => setDueDate(e.target.value)}
             />
           </QaField>
-          <QaField label={t('createFormDailyTargetLabel')} htmlFor="quick-assign-target">
-            <Select
-              value={dailyTarget === null ? NO_TARGET : String(dailyTarget)}
-              onValueChange={(v) => setDailyTarget(v === NO_TARGET ? null : Number(v))}
-            >
-              <SelectTrigger id="quick-assign-target" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
-                {DAILY_TARGET_OPTIONS.map((m) => (
-                  <SelectItem key={m} value={String(m)}>
-                    {t('createFormMinPerDay', { minutes: m })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </QaField>
-        </div>
-        <QaField label={t('submissionTypeQuestion')}>
-          <div role="radiogroup" className="flex flex-wrap gap-1.5">
-            {SubmissionTypeEnum.options.map((opt) => (
-              <Button
-                key={opt}
-                type="button"
-                role="radio"
-                size="sm"
-                variant={submissionType === opt ? 'default' : 'outline'}
-                aria-checked={submissionType === opt}
-                onClick={() => setSubmissionType(opt)}
+          {SHOW_ASSIGNMENT_EXTRAS && (
+            <QaField label={t('createFormDailyTargetLabel')} htmlFor="quick-assign-target">
+              <Select
+                value={dailyTarget === null ? NO_TARGET : String(dailyTarget)}
+                onValueChange={(v) => setDailyTarget(v === NO_TARGET ? null : Number(v))}
               >
-                {t(SUBMISSION_KEYS[opt])}
-              </Button>
-            ))}
-          </div>
-        </QaField>
+                <SelectTrigger id="quick-assign-target" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
+                  {DAILY_TARGET_OPTIONS.map((m) => (
+                    <SelectItem key={m} value={String(m)}>
+                      {t('createFormMinPerDay', { minutes: m })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </QaField>
+          )}
+        </div>
+        {SHOW_ASSIGNMENT_EXTRAS && (
+          <QaField label={t('submissionTypeQuestion')}>
+            <div role="radiogroup" className="flex flex-wrap gap-1.5">
+              {SubmissionTypeEnum.options.map((opt) => (
+                <Button
+                  key={opt}
+                  type="button"
+                  role="radio"
+                  size="sm"
+                  variant={submissionType === opt ? 'default' : 'outline'}
+                  aria-checked={submissionType === opt}
+                  onClick={() => setSubmissionType(opt)}
+                >
+                  {t(SUBMISSION_KEYS[opt])}
+                </Button>
+              ))}
+            </div>
+          </QaField>
+        )}
         {error && (
           <p role="alert" className="font-[family-name:var(--mono)] text-xs text-[var(--danger)]">
             {error}

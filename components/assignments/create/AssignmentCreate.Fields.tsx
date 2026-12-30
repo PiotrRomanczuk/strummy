@@ -18,6 +18,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { StudentPillPicker } from '@/components/shared/student-pill-picker';
 import { SongSelect } from '@/components/songs/song-picker';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import type { SongOption, StudentOption } from '@/lib/services/lesson-form-data';
 import { cn } from '@/lib/utils';
 import { DAILY_TARGET_OPTIONS } from '@/schemas/AssignmentSchema';
@@ -120,7 +121,12 @@ export const AssignmentCreateFields = (props: Props) => {
         </div>
       </Section>
 
-      <Section numeral={t('createFormNumeralWhen')} title={t('createFormSectionDueTitle')}>
+      <Section
+        numeral={t('createFormNumeralWhen')}
+        title={t(
+          SHOW_ASSIGNMENT_EXTRAS ? 'createFormSectionDueTitle' : 'createFormSectionDueTitleCore'
+        )}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label variant="field" htmlFor="assignment-due">
@@ -133,27 +139,31 @@ export const AssignmentCreateFields = (props: Props) => {
               onChange={(e) => props.onDueDate(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label variant="field" htmlFor="assignment-daily-target">
-              {t('createFormDailyTargetLabel')}
-            </Label>
-            <Select
-              value={props.dailyTargetMinutes ? String(props.dailyTargetMinutes) : NO_TARGET}
-              onValueChange={(v) => props.onDailyTargetMinutes(v === NO_TARGET ? null : Number(v))}
-            >
-              <SelectTrigger id="assignment-daily-target" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
-                {DAILY_TARGET_OPTIONS.map((m) => (
-                  <SelectItem key={m} value={String(m)}>
-                    {t('createFormMinPerDay', { minutes: m })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {SHOW_ASSIGNMENT_EXTRAS && (
+            <div className="flex flex-col gap-1.5">
+              <Label variant="field" htmlFor="assignment-daily-target">
+                {t('createFormDailyTargetLabel')}
+              </Label>
+              <Select
+                value={props.dailyTargetMinutes ? String(props.dailyTargetMinutes) : NO_TARGET}
+                onValueChange={(v) =>
+                  props.onDailyTargetMinutes(v === NO_TARGET ? null : Number(v))
+                }
+              >
+                <SelectTrigger id="assignment-daily-target" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_TARGET}>{t('createFormNoTargetOption')}</SelectItem>
+                  {DAILY_TARGET_OPTIONS.map((m) => (
+                    <SelectItem key={m} value={String(m)}>
+                      {t('createFormMinPerDay', { minutes: m })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
       </Section>
     </>

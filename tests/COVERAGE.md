@@ -67,16 +67,16 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 
 ## Homework
 
-| #    | Function                                 | E2E                                                                                             | Also |
-| ---- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ---- |
-| 1663 | The list and its filters                 | `e2e/teacher/assignments-filter.spec.ts`, `e2e/student/assignments-interact.spec.ts`            |      |
-| 1664 | The student's view of their homework     | F05.2, `e2e/student/assignments-interact.spec.ts`                                               |      |
-| 1665 | Set homework                             | F05.1, `e2e/teacher/assignment-target-submission.spec.ts`                                       |      |
-| 1666 | Edit homework                            | `e2e/teacher/assignments-crud.spec.ts`                                                          |      |
-| 1669 | Details and history of changes           | F05.4, `e2e/teacher/assignment-history.spec.ts`                                                 |      |
-| 1670 | Start and finish it; the teacher is told | F05.3, F05.5, `e2e/student/assignments-interact.spec.ts`                                        |      |
-| 1671 | Tick the steps                           | `e2e/student/assignments-interact.spec.ts`, `e2e/teacher/assignment-checklist-exercise.spec.ts` |      |
-| 2163 | Delete or archive homework in the app    | not built (the API route is covered by `e2e/teacher/assignments-crud.spec.ts`)                  |      |
+| #    | Function                                 | E2E                                                                                                       | Also |
+| ---- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- |
+| 1663 | The list and its filters                 | `e2e/teacher/assignments-filter.spec.ts`, `e2e/student/assignments-interact.spec.ts`                      |      |
+| 1664 | The student's view of their homework     | F05.2, `e2e/student/assignments-interact.spec.ts`                                                         |      |
+| 1665 | Set homework                             | F05.1, `e2e/teacher/assignment-target-submission.spec.ts` (skipped while `SHOW_ASSIGNMENT_EXTRAS` is off) |      |
+| 1666 | Edit homework                            | `e2e/teacher/assignments-crud.spec.ts`                                                                    |      |
+| 1669 | Details and history of changes           | F05.4, `e2e/teacher/assignment-history.spec.ts`                                                           |      |
+| 1670 | Start and finish it; the teacher is told | F05.3, F05.5, `e2e/student/assignments-interact.spec.ts`                                                  |      |
+| 1671 | Tick the steps                           | `e2e/student/assignments-interact.spec.ts`, `e2e/teacher/assignment-checklist-exercise.spec.ts`           |      |
+| 2163 | Delete or archive homework in the app    | not built (the API route is covered by `e2e/teacher/assignments-crud.spec.ts`)                            |      |
 
 ## Songs and repertoire
 

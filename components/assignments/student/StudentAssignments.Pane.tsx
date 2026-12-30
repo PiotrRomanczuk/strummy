@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { DesignCard, DesignCardBody, DesignCardHeader } from '@/components/shared/DesignCard';
+import { SHOW_ASSIGNMENT_EXTRAS } from '@/lib/config/features';
 import { getAssignmentDetail, getPracticeWeek } from '@/lib/services/assignment-detail-queries';
 import { deriveEffectiveStatus } from '@/lib/services/assignment-list-params';
 import { assignmentStatusLabel } from '@/lib/services/assignments-queries';
@@ -24,13 +25,14 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
   if (!a) return <StudentAssignmentPickOne />;
   const status = deriveEffectiveStatus(a.dueDate, a.status);
   const days = await getPracticeWeek(a.studentId, a.song?.id ?? null);
+  const dailyTarget = SHOW_ASSIGNMENT_EXTRAS ? a.dailyTargetMinutes : null;
   const due = a.dueDate
     ? `${t('previewDueLabel').toLowerCase()} ${format.dateTime(new Date(a.dueDate), DUE_LONG_FORMAT)}`
     : null;
   const meta = [
     a.teacherName ? t('studentAssignedBy', { name: a.teacherName }) : null,
     due,
-    a.dailyTargetMinutes ? t('studentDailyTarget', { minutes: a.dailyTargetMinutes }) : null,
+    dailyTarget ? t('studentDailyTarget', { minutes: dailyTarget }) : null,
   ].filter(Boolean);
 
   return (
@@ -76,7 +78,7 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
               </div>
             </DesignCardBody>
           </DesignCard>
-          <StudentPracticeLog days={days} dailyTarget={a.dailyTargetMinutes} />
+          <StudentPracticeLog days={days} dailyTarget={dailyTarget} />
           <DesignCard>
             <DesignCardHeader eyebrow={t('studentSubmitEyebrow')} title={t('studentSubmitTitle')} />
             <DesignCardBody>
