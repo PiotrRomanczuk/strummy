@@ -22,7 +22,7 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
   const service = createServiceClient();
   const token = `${Date.now()}`;
   const email = (label: string) => `action-${label}-${token}@example.com`;
-  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp'].map(email);
+  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp', 'time', 'again'].map(email);
 
   const rowsFor = async (address: string) => {
     const { data, error } = await service.from('teacher_leads').select('*').eq('email', address);
@@ -54,6 +54,42 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
     const [row] = await rowsFor(email('ok'));
     expect(row).toMatchObject({ full_name: 'Anna Testowa', source: 'facebook' });
     expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ replyTo: email('ok') }));
+  });
+
+  it('stores the preferred time and puts it in the mail to the owner', async () => {
+    const result = await submitTeacherLead({
+      fullName: 'Anna Testowa',
+      email: email('time'),
+      preferredTime: 'wtorek po 18',
+    });
+
+    expect(result).toEqual({ success: true });
+    const [row] = await rowsFor(email('time'));
+    expect(row).toMatchObject({ preferred_time: 'wtorek po 18' });
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: 'Nowy nauczyciel zainteresowany Strummy: Anna Testowa',
+        replyTo: email('time'),
+        html: expect.stringContaining('wtorek po 18'),
+      })
+    );
+  });
+
+  it('reopens an answered lead on a new request and takes its source', async () => {
+    const lead = { fullName: 'Ewa Testowa', email: email('again') };
+    await submitTeacherLead({ ...lead, source: 'facebook' });
+    const answered = await service
+      .from('teacher_leads')
+      .update({ status: 'contacted' })
+      .eq('email', lead.email);
+    expect(answered.error).toBeNull();
+
+    const result = await submitTeacherLead({ ...lead, source: 'telefon' });
+
+    expect(result).toEqual({ success: true });
+    const rows = await rowsFor(lead.email);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'new', source: 'telefon' });
   });
 
   it('returns the validation key as the error and writes nothing', async () => {

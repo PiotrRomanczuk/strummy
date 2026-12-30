@@ -56,6 +56,9 @@ export async function submitTeacherLead(
     p_wants_contact: parsed.data.wantsContact,
     p_source: parsed.data.source || null,
     p_locale: locale,
+    p_preferred_time: parsed.data.preferredTime || null,
+    // A request through the form is a fresh one: the lead comes back as new.
+    p_reopen: true,
   });
 
   if (error) {
@@ -107,6 +110,7 @@ async function notifyOwner(
       fullName: lead.fullName,
       email: lead.email,
       phone: lead.phone || null,
+      preferredTime: lead.preferredTime || null,
       teachingContext: lead.teachingContext ?? null,
       studentCount: lead.studentCount ?? null,
       biggestPain: lead.biggestPain || null,
