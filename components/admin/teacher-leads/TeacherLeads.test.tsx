@@ -106,7 +106,7 @@ describe('TeacherLeads', () => {
   it('shows the phone as a tel link and the preferred time, also on the stacked phone row', async () => {
     await renderServerTree(<TeacherLeads params={ALL} page={{ count: 1, leads: [lead({})] }} />);
 
-    expect(screen.getByText('Phone')).toBeInTheDocument();
+    expect(screen.getByText('Email · Phone')).toBeInTheDocument();
     expect(screen.getByText('Preferred time')).toBeInTheDocument();
     const row = screen.getByTestId('teacher-lead-row');
     const phoneLinks = within(row).getAllByRole('link', { name: '+48 600 100 200' });
@@ -135,6 +135,21 @@ describe('TeacherLeads', () => {
     expect(row.querySelector('a[href^="tel:"]')).toBeNull();
     const stack = row.querySelector('.ui-datalist-mobile-meta')?.firstElementChild;
     expect(stack?.children).toHaveLength(1);
+  });
+
+  it('keeps to four columns, with date, language and source under the name', async () => {
+    await renderServerTree(<TeacherLeads params={ALL} page={{ count: 1, leads: [lead({})] }} />);
+
+    const row = screen.getByTestId('teacher-lead-row');
+    // Narrow enough for the narrowest grid: the desktop card is 565 px at an 861 px viewport.
+    expect(row.querySelector('.ui-datalist-grid')).toHaveStyle({
+      '--cols': 'minmax(100px, 1fr) minmax(140px, 1.4fr) minmax(96px, 1fr) 130px',
+    });
+    const identity = within(row).getByText('Jan Testowy').parentElement as HTMLElement;
+    ['Polish', 'facebook'].forEach((text) =>
+      expect(within(identity).getByText(text).closest('.ui-datalist-desktop')).not.toBeNull()
+    );
+    expect(identity.querySelector('time')?.closest('.ui-datalist-desktop')).not.toBeNull();
   });
 
   it('marks the active filter and links to the unhandled view', async () => {

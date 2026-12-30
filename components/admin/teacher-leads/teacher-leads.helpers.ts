@@ -8,8 +8,9 @@ import type { TeacherLeadStatus } from '@/schemas/TeacherLeadSchema';
 
 export const TEACHER_LEADS_PATH = '/dashboard/admin/teacher-leads';
 export const TEACHER_LEADS_PAGE_SIZE = 25;
-/** DataList grid: date, name, email, phone, preferred time, language, source, status, reply toggle. */
-export const TEACHER_LEADS_TEMPLATE = '140px 1fr 1.3fr 120px 1fr 70px 90px 100px 150px';
+/** DataList grid: name (+ date, language, source), contact, preferred time, status + reply. */
+export const TEACHER_LEADS_TEMPLATE =
+  'minmax(100px, 1fr) minmax(140px, 1.4fr) minmax(96px, 1fr) 130px';
 
 export const TEACHER_LEADS_FILTERS = ['all', 'unhandled'] as const;
 export type TeacherLeadsFilter = (typeof TEACHER_LEADS_FILTERS)[number];

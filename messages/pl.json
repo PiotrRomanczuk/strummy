@@ -4339,15 +4339,11 @@
       "unhandled": "Nieobsłużone"
     },
     "column": {
-      "date": "Data",
       "name": "Imię i nazwisko",
       "email": "E-mail",
       "phone": "Telefon",
       "preferredTime": "Kiedy pasuje",
-      "language": "Język",
-      "source": "Źródło",
-      "status": "Status",
-      "action": "Akcja"
+      "status": "Status"
     },
     "status": {
       "new": "Nowe",
