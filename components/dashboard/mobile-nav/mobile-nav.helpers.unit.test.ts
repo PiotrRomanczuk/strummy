@@ -36,9 +36,9 @@ describe('getMobileNav', () => {
     for (const item of all) expect(reachable.has(item.id)).toBe(true);
   });
 
-  it.each(ROLES)('%s: "More" does not offer Theory', (_name, roles) => {
+  it.each(ROLES)('%s: "More" offers Theory', (_name, roles) => {
     const ids = getMobileNav(roles).more.flatMap((g) => g.items.map((i) => i.id));
-    expect(ids).not.toContain('theory');
+    expect(ids).toContain('theory');
   });
 
   it('teacher "More" holds the rest of the teaching menu', () => {

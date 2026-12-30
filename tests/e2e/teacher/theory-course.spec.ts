@@ -2,7 +2,6 @@ import { test, expect } from '../../fixtures';
 import { purgeByToken } from '../../helpers/purge';
 import { adminClient } from '../../helpers/seed-ids';
 import { deleteOwnStudent, insertRow, seedOwnStudent } from '../../helpers/seed-rows';
-import { isPhoneViewport } from '../../helpers/viewport';
 
 /**
  * A theory course from the teacher's side: write it, publish it, decide who
@@ -39,10 +38,6 @@ test.describe('Theory course (teacher)', { tag: ['@teacher', '@theory'] }, () =>
     });
 
   test('a new course starts as a draft', async ({ page }) => {
-    test.skip(
-      isPhoneViewport(page),
-      'OpenProject #4202: the bottom nav covers "Create Course" on a phone'
-    );
     await page.goto('/dashboard/theory/new');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Course Title').fill(COURSE);

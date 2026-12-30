@@ -22,7 +22,7 @@ user type it drives it as — lives in
 [`docs/2026-07-28-e2e-tested-journeys.md`](../../2026-07-28-e2e-tested-journeys.md); this
 file is the curated role-oriented view with coverage status.
 
-What is currently *failing* (and why none of it is an unfixed app bug), plus the six
+What is currently _failing_ (and why none of it is an unfixed app bug), plus the six
 application bugs this suite surfaced, is written up in
 [`docs/analysis/2026-07-28-e2e-suite-audit.md`](../../analysis/2026-07-28-e2e-suite-audit.md).
 
@@ -192,10 +192,10 @@ application bugs this suite surfaced, is written up in
 
 ### B2. Dashboard & navigation (scoped)
 
-| ID   | Journey                                                   | Key assertion                | Cover                                 |
-| ---- | --------------------------------------------------------- | ---------------------------- | ------------------------------------- |
+| ID   | Journey                                                   | Key assertion                | Cover                |
+| ---- | --------------------------------------------------------- | ---------------------------- | -------------------- |
 | B2.1 | Student dashboard: next lesson + my songs, no admin cards | only student cards/nav shown | ✅ dashboard/sidebar |
-| B2.2 | Sidebar shows only Learning + Progress groups             | admin nav hidden             | ✅ sidebar                            |
+| B2.2 | Sidebar shows only Learning + Progress groups             | admin nav hidden             | ✅ sidebar           |
 
 ### B3. Songs (read-only + request)
 
@@ -251,7 +251,7 @@ application bugs this suite surfaced, is written up in
 | B8.3 | API keys create/delete (own)                            | key lifecycle works    | ✅ settings/api-keys                  |
 | B8.4 | Notifications inbox: mark read/dismiss (own)            | unread updates         | 🟡 notifications/inbox (admin-tested) |
 | B8.5 | Chord quiz: take quiz, SRS review, attempt logged (own) | attempt saved          | ✅ student/chord-quiz-srs             |
-| B8.6 | Theory: read a granted course                           | granted course visible | ⏸ stub                                |
+| B8.6 | Theory: read a granted course                           | granted course visible | ✅ cross-role/theory-reading          |
 
 ---
 

@@ -87,7 +87,10 @@ describe('Sidebar (desktop)', () => {
     expect(screen.queryByRole('link', { name: 'Notifications' })).not.toBeInTheDocument();
 
     // Gated / stub items stay out of the nav entirely
-    expect(screen.queryByRole('link', { name: 'Theory' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Theory' })).toHaveAttribute(
+      'href',
+      '/dashboard/theory'
+    );
     expect(screen.queryByRole('link', { name: 'Health Monitor' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Cohorts' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Logs' })).not.toBeInTheDocument();
@@ -113,7 +116,10 @@ describe('Sidebar (desktop)', () => {
     // Teacher-only / stub / flagged-off items are not shown to a student
     expect(screen.queryByRole('link', { name: 'Students' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'My Stats' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Theory' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Theory' })).toHaveAttribute(
+      'href',
+      '/dashboard/theory'
+    );
 
     // On at SHOW_PRACTICE_FEATURES since 2026-08-19, and the only surviving
     // member of the Progress group now that My Stats is hidden.

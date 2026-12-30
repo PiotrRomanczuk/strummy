@@ -196,9 +196,9 @@ scale selection, transposition, all client-side. No writes, no reads, no RLS inv
 
 | Surface                                                                           | Route                                                                             | State                                                                                                                                                  |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Chord quiz (with SRS review toggle)                                               | `/dashboard/skills/chord-quiz` → `components/skills/ChordQuiz/`                   | routed + working, but **no nav link** (parent "Skills" item is nav-hidden and the hub page is a stub) — URL-only                                       |
-| Skills hub                                                                        | `/dashboard/skills`                                                               | **stub** ("Coming soon"); `skills` in `CORE_LOOP_HIDDEN_ITEMS`                                                                                         |
-| Theory: course list, course detail, lesson reader, new/edit forms, access manager | `/dashboard/theory`, `/[courseId]`, `/[courseId]/[lessonId]`, `new`/`edit` routes | **nav-hidden** (`theory` hidden for both teacher and student menus) but fully routed                                                                   |
+| Chord quiz (with SRS review toggle)                                               | `/dashboard/skills/chord-quiz` → `components/skills/ChordQuiz/`                   | routed + working; reached from the Skills hub, which is out of the menu since 2026-12-29                                                               |
+| Skills hub                                                                        | `/dashboard/skills`                                                               | **nav-hidden** since 2026-12-29 (`SHOW_TOOL_PAGES`), open by address                                                                                   |
+| Theory: course list, course detail, lesson reader, new/edit forms, access manager | `/dashboard/theory`, `/[courseId]`, `/[courseId]/[lessonId]`, `new`/`edit` routes | mounted (teacher and student menus) since 2026-12-30                                                                                                   |
 | Fretboard explorer                                                                | `/dashboard/fretboard` → `components/fretboard/`                                  | **nav-hidden** since 2026-12-29 (`SHOW_TOOL_PAGES`), open by address; before that in teacher "Tools" (2026-07-19) and student "Resources" (2026-08-01) |
 | Chord map (student)                                                               | `/dashboard/chord-map` → `components/chord-map/`                                  | **nav-hidden**: per-student feature `chord-map`; linked from "My Repertoire" when on, else redirects there                                             |
 | Chord map (teacher, one student)                                                  | `/dashboard/users/[id]/chord-map`                                                 | mounted — link in the student header actions                                                                                                           |
@@ -207,16 +207,17 @@ scale selection, transposition, all client-side. No writes, no reads, no RLS inv
 
 Scope frame: the chord-quiz surfacing bundle (CHT-1 + CHT-2, with ASG-4 in doc 06) shipped
 2026-07-22, ahead of the "wait for real usage data" gate — see [90-roadmap.md](90-roadmap.md)
-§Tranche 3. THY-1 below remains genuinely blocked, on content authoring rather than on usage.
+§Tranche 3. THY-1 below is about content; the menu no longer waits for it (2026-12-30).
 
 **Surfacing mechanism (grill 2026-07-22).** Theory and the chord quiz graduate out of
 `nav-hidden` by attaching to the **teacher-driven loop** — a tool earns a nav reveal once a
 teacher can direct it and see its outcome (chord quiz → real score + SRS state; theory → a
 read-receipt). The chord quiz was the first tool through this door, surfaced via **assignable
-chord drills** (ASG-4, doc 06) and revealed in nav on 2026-07-22; theory still waits on content
-authoring (THY-1). **The fretboard took a different, simpler path**: being self-contained and
+chord drills** (ASG-4, doc 06) and revealed in nav on 2026-07-22; theory followed on
+2026-12-30, by owner decision. **The fretboard took a different, simpler path**: being self-contained and
 needing no data at all, it cleared the lower "clicked through end to end" bar instead — revealed
-to teachers 2026-07-19 and to students 2026-08-01 (`components/navigation/menu.constants.ts:58,203-209`).
+to teachers 2026-07-19 and to students 2026-08-01 (`components/navigation/menu.constants.ts`).
+Since 2026-12-29 the fretboard and the Skills hub are out of the menu again (`SHOW_TOOL_PAGES`) and open by address.
 It remains stateless by design (no result to weave into the teacher-driven loop), which is fine
 for a self-study tool that isn't gated on one.
 
@@ -225,19 +226,18 @@ _Shipped 2026-07-22: CHT-1 (SRS due-count nudge on the skills hub) · CHT-2 (ski
 ### THY-1 · Theory LMS activation (v1.1)
 
 Concept: decide whether the theory platform joins the student surface at all. Everything is
-built (CRUD, publish flags, grants, reader) but nav-hidden with no real content. Before
-unhiding: author at least one real course; test the student path (published + granted) end to
-end; fix discoverability (grant flow lives on the course page, easy to forget → student sees
+built (CRUD, publish flags, grants, reader) and in the menu since 2026-12-30. Still
+open: import or publish the courses kept in the repo; fix discoverability (grant flow lives on the course page, easy to forget → student sees
 nothing). Open design questions: content format commitment (plain text/markdown in
-`theoretical_lessons.content` — no renderer contract is documented); **no completion tracking
-exists** (no read/progress table — is "read" state needed, or is theory reference material?);
+`theoretical_lessons.content` — no renderer contract is documented); completion
+is tracked per chapter (`theoretical_lesson_progress`);
 per-lesson vs per-course publish semantics (both flags exist — the interaction is undocumented).
 
 **Grill 2026-07-22:** theory surfaces through its **own `theoretical_course_access` grant model
 plus a lightweight read-receipt** — that settles the "read state needed?" question (yes, a
 receipt, not full progress tracking) — and explicitly **not** through the assignment system (ASG-4
-is chord-only). Theory is **not** the first v1.1 slice: activation stays blocked on **content
-authoring** (a content problem, not code), so it trails the chord-quiz slice.
+is chord-only). It was held back for content then;
+superseded on 2026-12-30, when it returned to the menu.
 
 ### CHT-3 · "What next" tree (Mapa nauki, view 2)
 
@@ -267,17 +267,12 @@ Missing: the map's tiles are a what-if; a shape learned outside lessons is forgo
 Approach: table `student_known_shapes` (student writes through an RPC, ADR-0001) merged into
 `getKnownShapes`. Gated by the Tranche 3 rule: new schema, so only after the map is used.
 
-### Theory's nav absence is deliberate — not a gap
+### Theory is in the menu since 2026-12-30
 
-Raised as a finding in the 2026-07-27 click-through audit ("`/dashboard/theory` and its whole route
-family render for a teacher but nothing links to them"), then **closed on inspection**: `theory` is
-listed in `CORE_LOOP_HIDDEN_ITEMS` in `components/navigation/menuConfig.ts`, commented "Built, but
-no seeded course content yet". The hiding is intentional and already recorded in code, so there is
-nothing to fix — noted here so the same observation isn't re-filed.
-
-The one real tension worth remembering when THY-1 is picked up: the surface a teacher would use to
-**author** the missing content is itself hidden pending that content. Whoever starts THY-1 should
-un-hide it for teachers first (the student-facing reveal stays gated on THY-1 proper).
+Owner decision 2026-12-29 (OpenProject #4269): theory belongs to the core that other teachers try
+first, so the entry is back for teacher, admin and student; a parent has none. A student with no
+granted course sees an empty list that says so. Deleting a course or a
+chapter is built but switched off, because it fails on the database side (OpenProject #3432).
 
 ## Test plan
 
@@ -286,8 +281,9 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §B8.5 (quiz attempt logged), §A11
 - **E2E (exist)**: `tests/e2e/student/chord-quiz-srs.spec.ts` — C1.1 quiz page loads (not Coming
   Soon), C1.2 answer + advance, C1.3 no review toggle without SRS state, C1.4 toggle appears when
   chords seeded due, C1.5 review limited to due count, C1.6 admin access.
-- **E2E (missing)**: theory has **zero** E2E coverage (author→publish→grant→student-reads is the
-  journey to add when THY-1 activates); fretboard render journey A11.1.
+- **E2E (theory)**: `tests/e2e/teacher/theory-course.spec.ts` (author, publish, grant) and
+  `tests/e2e/cross-role/theory-reading.spec.ts` (the student reads).
+- **E2E (missing)**: fretboard render journey A11.1.
 - **Unit**: `lib/music-theory/srs.ts` interval/ease math (time-injected — cover reset, 1→6→round
   progression, ease floor); `components/skills/ChordQuiz/chord-quiz.helpers.unit.test.ts`
   (exists). Chord map: `lib/music-theory/chord-shape.unit.test.ts` (real `songs.chords`
@@ -303,7 +299,7 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §B8.5 (quiz attempt logged), §A11
   chords reference table someday?
 - Attempts and SRS state are kept forever with no retention policy — fine at studio scale;
   revisit only if the quiz sees real use.
-- Should fretboard/theory/skills remain URL-reachable while nav-hidden, or be access-gated until
+- Should fretboard/skills remain URL-reachable while nav-hidden, or be access-gated until
   their v1.1 activation? (Current stance: reachable-but-hidden is acceptable because none of them
   can corrupt core-loop data.)
 
@@ -315,5 +311,5 @@ Journey catalog: `reference/E2E_JOURNEYS.md` §B8.5 (quiz attempt logged), §A11
   Actions: `app/actions/{chord-quiz,chord-srs}.ts`, `app/dashboard/theory/actions.ts`
 - UI: `components/skills/ChordQuiz/`, `components/theory/`,
   `components/fretboard/`, routes under `app/dashboard/{skills,theory,fretboard}/`
-- Nav gating: `components/navigation/menuConfig.ts` (`CORE_LOOP_HIDDEN_ITEMS`)
+- Nav gating: `components/navigation/menu.constants.ts` (`hideNonCore`)
 - Related: doc 04 (practice/BPM), doc 10 (admin chord-analysis stats), `reference/E2E_JOURNEYS.md`

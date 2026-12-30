@@ -141,6 +141,8 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
 
   const updateData: Record<string, unknown> = {
     ...parsed.data,
+    // An emptied field arrives as undefined, which an update would skip.
+    description: parsed.data.description || null,
     cover_image_url: parsed.data.cover_image_url || null,
   };
   if (publishedAt) updateData.published_at = publishedAt;
@@ -273,7 +275,11 @@ export async function updateTheoryLesson(lessonId: string, courseId: string, inp
   const publishedAt =
     parsed.data.is_published && !existing?.is_published ? new Date().toISOString() : undefined;
 
-  const updateData: Record<string, unknown> = { ...parsed.data };
+  const updateData: Record<string, unknown> = {
+    ...parsed.data,
+    // An emptied field arrives as undefined, which an update would skip.
+    excerpt: parsed.data.excerpt || null,
+  };
   if (publishedAt) updateData.published_at = publishedAt;
 
   const { error } = await supabase

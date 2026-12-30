@@ -169,8 +169,8 @@ All run via the dispatcher at daily 06:00 UTC unless noted.
 
 ## UI surfaces
 
-Analytics/logs nav ids (`logs`, `song-stats`, `lesson-stats`, `chord-analysis`, `cohorts`) are in
-`CORE_LOOP_HIDDEN_ITEMS` → nav-hidden. Most admin pages below still render a **"Coming soon"
+`logs` is in the menu for admins only; `song-stats`, `lesson-stats`, `chord-analysis` and `cohorts`
+have no menu entry. Most admin pages below still render a **"Coming soon"
 placeholder** (honest status: unbuilt-behind-a-route), but the first two shipped on 2026-07-19 —
 this table claimed otherwise until 2026-07-30, contradicting the Gaps section right below it.
 

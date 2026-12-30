@@ -46,7 +46,7 @@ export const chapter13: Chapter = {
         ],
         [
           '8 · Mniej, ale prawdziwe',
-          'Funkcja, która nie działa od końca do końca, jest ukryta z nawigacji, nie pokazana jako „wkrótce”. Ukryte dziś: teoria (brak treści), statystyki, kohorty.',
+          'Funkcja, która nie działa od końca do końca, jest ukryta z nawigacji, nie pokazana jako „wkrótce”. Ukryte dziś: statystyki, kohorty.',
           'Menu „Więcej”',
         ],
       ],

@@ -63,15 +63,16 @@ the home Windows box), with per-model mapping between them.
 
 ## UI surfaces
 
-All AI nav items (`ai`, `ai-chat`) are in `CORE_LOOP_HIDDEN_ITEMS` → **nav-hidden** per the
-core-loop trust pass; routes stay URL-reachable.
+All AI nav items (`ai`, `ai-chat`) follow `SHOW_AI_FEATURES` in the menu
+(`hideNonCore`, `menu.constants.ts`). While AI is switched off (the default, `lib/config/ai.ts`) the
+routes answer 404 too (`lib/config/modules.ts`).
 
-| Surface            | Route                                                                                          | Status                               |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------ |
-| AI hub             | `/dashboard/ai` — `EmailDraftGenerator`, `StudentProgressInsights`, `AdminDashboardInsights`   | **nav-hidden**                       |
-| Chat playground    | `/dashboard/ai/chat` — `components/ai/chat/*` (model switcher, conversation reset)             | **nav-hidden**                       |
-| Generation history | `/dashboard/ai/history` — `AIGenerationHistory` (+ Filters/Table/Detail) over `ai_generations` | **nav-hidden**                       |
-| Inline generators  | Lesson-notes AI, assignment-description AI inside their domain editors (docs 02, 06)           | **mounted** (inside mounted editors) |
+| Surface            | Route                                                                                          | Status                          |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------- |
+| AI hub             | `/dashboard/ai` — `EmailDraftGenerator`, `StudentProgressInsights`, `AdminDashboardInsights`   | **nav-hidden**                  |
+| Chat playground    | `/dashboard/ai/chat` — `components/ai/chat/*` (model switcher, conversation reset)             | **nav-hidden**                  |
+| Generation history | `/dashboard/ai/history` — `AIGenerationHistory` (+ Filters/Table/Detail) over `ai_generations` | **nav-hidden**                  |
+| Inline generators  | Lesson-notes AI, assignment-description AI inside their domain editors (docs 02, 06)           | hidden while AI is switched off |
 
 ## Gaps & planned work
 
@@ -95,4 +96,4 @@ _Shipped 2026-07-19: AIA-1 (Ollama fallback model pinned; `ai-agents-e2e` repair
 - Architecture internals (providers, streaming, context builders): `docs/app-blueprint/reference/ARCHITECTURE.md`
 - Code: `lib/ai/*`, `app/dashboard/ai/*`, `components/ai/*`, `app/actions/ai-conversations.ts`
 - Schema: `supabase/baseline/cloud_schema_2026-06-22.sql` (6 `ai_*`/agent tables, 4 AI enums)
-- Nav gating: `components/navigation/menuConfig.ts` (`CORE_LOOP_HIDDEN_ITEMS`)
+- Nav gating: `components/navigation/menu.constants.ts` (`hideNonCore`)
