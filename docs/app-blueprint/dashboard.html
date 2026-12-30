@@ -1383,8 +1383,9 @@
             <span class="idchip">CHT-1</span> + <span class="idchip">CHT-2</span> +
             <span class="idchip">ASG-4</span> — the chord-quiz surfacing bundle: a teacher assigns a
             chord drill → the student drills (real SM-2) → score + due-count flow back to the
-            teacher. The Skills hub is live and revealed in nav (2026-07-22). Theory still trails
-            (blocked on content authoring); the fretboard stays stateless by design.
+            teacher. The Skills hub is live; it was in the menu 2026-07-22 to
+            2026-12-29 and now opens by address. Theory is in
+            the menu since 2026-12-30; the fretboard stays stateless by design.
           </p>
         </div>
       </section>
@@ -1694,11 +1695,11 @@ T5 parked/backlog ──────── 3 items remain                     �
               </tr>
               <tr>
                 <td>Profile / settings / notif</td>
-                <td>4</td>
+                <td>5</td>
                 <td>1</td>
                 <td>—</td>
                 <td>
-                  profile · prefs · API keys · chord-quiz ✅ · inbox (admin-tested) 🟡 · theory ⏸
+                  profile · prefs · API keys · chord-quiz · theory ✅ · inbox (admin-tested) 🟡
                 </td>
               </tr>
               <tr>
@@ -2130,7 +2131,7 @@ T5 parked/backlog ──────── 3 items remain                     �
             },
             {
               t: 'Skills hub',
-              d: 'Real hub at /dashboard/skills with a due-count badge (CHT-1/CHT-2); skills revealed in nav 2026-07-22.',
+              d: 'Real hub at /dashboard/skills with a due-count badge (CHT-1/CHT-2); in the menu 2026-07-22 to 2026-12-29, now opens by address.',
               m: 'mounted',
             },
             {
@@ -2140,12 +2141,12 @@ T5 parked/backlog ──────── 3 items remain                     �
             },
             {
               t: 'Theory LMS',
-              d: 'Courses → ordered lessons with publish flags and explicit per-student access grants; full CRUD + reader built; nav-hidden pending real course content (THY-1 — a content problem, not code).',
-              m: 'nav-hidden',
+              d: 'Courses → ordered lessons with publish flags and explicit per-student access grants; create, edit and reader built; in the menu since 2026-12-30; deleting is switched off.',
+              m: 'mounted',
             },
             {
               t: 'Fretboard explorer',
-              d: 'Pure client-side chord/scale visualizer with transposition; no tables, no persistence by design; revealed 2026-07-19.',
+              d: 'Pure client-side chord/scale visualizer with transposition; no tables, no persistence by design; in the menu 2026-07-19 to 2026-12-29, now opens by address.',
               m: 'mounted',
             },
             {
@@ -2538,7 +2539,7 @@ T5 parked/backlog ──────── 3 items remain                     �
           s: 'shipped',
           tr: 'T3',
           slice: true,
-          note: 'shipped 2026-07-22 — real hub at /dashboard/skills; skills revealed in nav',
+          note: 'shipped 2026-07-22 — real hub at /dashboard/skills; out of the menu since 2026-12-29',
         },
         {
           id: 'THY-1',
@@ -2546,7 +2547,7 @@ T5 parked/backlog ──────── 3 items remain                     �
           t: 'Theory LMS activation',
           s: 'open',
           tr: 'T3',
-          note: 'blocked on content authoring; own grant model, not assignments',
+          note: 'in the menu since 2026-12-30, what is left is content; own grant model, not assignments',
         },
         {
           id: 'ASG-1',

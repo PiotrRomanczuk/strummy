@@ -2,7 +2,7 @@ import type { Chapter } from './walkthrough.types';
 
 export const chapter09: Chapter = {
   title: 'Umiejętności i narzędzia',
-  lead: 'Trzy narzędzia do samodzielnej pracy, które przeszły z „ciekawostki” do menu dopiero, gdy dało się je zadać i zobaczyć wynik: quiz akordów z powtórkami, gryf z presetami, lista umiejętności prowadzona przez nauczyciela. Teoria jest zbudowana, ale schowana — ma jeden kurs.',
+  lead: 'Trzy narzędzia do samodzielnej pracy, które przeszły z „ciekawostki” do menu dopiero, gdy dało się je zadać i zobaczyć wynik: quiz akordów z powtórkami, gryf z presetami, lista umiejętności prowadzona przez nauczyciela. Od 2026-12-29 są poza menu i otwierają się z adresu. Teoria jest w menu od 2026-12-30 — ma jeden kurs.',
   blocks: [
     {
       kind: 'screens',
@@ -35,11 +35,10 @@ export const chapter09: Chapter = {
           why: 'Lista umiejętności (lista kontrolna wg poziomu + mapa drogowa) jest prowadzona przez nauczyciela z profilu ucznia; uczeń widzi odhaczenia. Pusto mówi, kto i kiedy to wypełni.',
         },
         {
-          title: 'Teoria (ukryta w menu)',
+          title: 'Teoria',
           shot: 't-theory',
           see: '„Teoria · 1 kurs”: „Podstawy gitary — z notatnika” (Początkujący, 8 rozdziałów: akordy, tonacje, gryf, strumowanie, capo, fingerpicking, czytanie…), przycisk „+” do dodania kursu.',
-          why: 'Mechanika kursów (rozdziały, lekcje, dostęp per uczeń) jest gotowa; brakuje treści. Dlatego nie ma jej w menu — zasada 8 z rozdziału 13.',
-          note: 'Dostępna tylko z adresu /dashboard/theory. Do pokazania na demo dopiero po dopisaniu drugiego kursu.',
+          why: 'Mechanika kursów (rozdziały, lekcje, dostęp per uczeń) jest gotowa. Nauczyciel pisze kurs i udostępnia go wybranym uczniom; uczeń widzi tylko udostępnione.',
         },
       ],
     },

@@ -1,9 +1,9 @@
 /**
  * menuConfig.test — locks the sidebar scope.
  *
- * The sidebar is trimmed (CORE_LOOP_HIDDEN_ITEMS) to the core loop plus the
+ * The sidebar is trimmed to the core loop plus the
  * features that have been individually verified: Calendar, the AI assistant
- * and — for students — Repertoire. The tool pages (Exercises, Fretboard, Skills,
+ * Theory and — for students — Repertoire. The tool pages (Exercises, Fretboard, Skills,
  * My Skills) are out since 2026-12-29, behind SHOW_TOOL_PAGES.
  *
  * Everything still on the hidden list is either a "Coming soon" stub or would
@@ -28,28 +28,21 @@ function itemIds(groups: ReturnType<typeof getMenuGroups>): string[] {
 }
 
 // AI Chat is reached from inside the AI Assistant page, so it left the teacher nav.
-const TEACHER_ITEMS = ['lessons', 'songs', 'assignments', 'students', 'calendar', 'ai'];
+const TEACHER_ITEMS = ['lessons', 'songs', 'assignments', 'students', 'calendar', 'ai', 'theory'];
 
 const STUDENT_ITEMS = [
   'my-lessons',
   'my-songs',
   'my-assignments',
   'repertoire',
+  'theory',
   // On at SHOW_PRACTICE_FEATURES since 2026-08-19 (see lib/config/features.ts).
   // Move back to HIDDEN if that flag ever goes off again.
   'practice',
 ];
 
 /** Parked tools and flagged-off surfaces that must not appear in nav. */
-const HIDDEN = [
-  'theory',
-  'logs',
-  'exercises',
-  'fretboard',
-  'skills',
-  'practice-tools',
-  'my-skills',
-];
+const HIDDEN = ['logs', 'exercises', 'fretboard', 'skills', 'practice-tools', 'my-skills'];
 
 describe('menuConfig — sidebar scope', () => {
   it('admin sidebar shows the teaching items, verified tools and the admin logs', () => {
@@ -76,6 +69,11 @@ describe('menuConfig — sidebar scope', () => {
       expect(teacher).not.toContain(hidden);
       expect(student).not.toContain(hidden);
     }
+  });
+
+  it('a parent sees no Theory', () => {
+    const flags = { isAdmin: false, isTeacher: false, isStudent: false, isParent: true };
+    expect(itemIds(getMenuGroups(flags))).toEqual([]);
   });
 
   it('empty groups are dropped (no group with zero items)', () => {

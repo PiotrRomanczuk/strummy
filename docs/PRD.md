@@ -172,11 +172,11 @@ levels, the row names the surface that sets it.
 
 ### 5.5 Chords, theory, fretboard — [05-chords-theory.md](app-blueprint/05-chords-theory.md)
 
-| Feature            | Behaviour / rules                                                               | Surfaces (routes)                                                                | Maturity   |
-| ------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| Chord quiz + SRS   | SM-2 per chord; due-count nudge; assignable as a drill (ASG-4)                  | `/dashboard/skills`, `/dashboard/skills/chord-quiz`, `/dashboard/skills/history` | mounted    |
-| Fretboard explorer | Pure client-side; scale/key/chord/interval in URL; saved presets                | `/dashboard/fretboard`, `/fretboard` (public)                                    | mounted    |
-| Theory LMS         | Courses → ordered lessons, publish flags, per-student grants; no seeded content | `/dashboard/theory/**`                                                           | nav-hidden |
+| Feature            | Behaviour / rules                                                                          | Surfaces (routes)                                                                | Maturity |
+| ------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | -------- |
+| Chord quiz + SRS   | SM-2 per chord; due-count nudge; assignable as a drill (ASG-4)                             | `/dashboard/skills`, `/dashboard/skills/chord-quiz`, `/dashboard/skills/history` | mounted  |
+| Fretboard explorer | Pure client-side; scale/key/chord/interval in URL; saved presets                           | `/dashboard/fretboard`, `/fretboard` (public)                                    | mounted  |
+| Theory LMS         | Courses → ordered lessons, publish flags, per-student grants; in the menu since 2026-12-30 | `/dashboard/theory/**`                                                           | mounted  |
 
 ### 5.6 Assignments — [06-assignments.md](app-blueprint/06-assignments.md)
 

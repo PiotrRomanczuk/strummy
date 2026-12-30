@@ -44,7 +44,7 @@ hard gate in [92-launch-runbook.md](92-launch-runbook.md). Passing against dev d
 | 02 Lessons & Calendar  | `teacher/lessons-crud`, `teacher/lesson-song-status`, `student/lessons-read`, `dashboard/today-lessons`, `dashboard/upcoming-lessons` |
 | 03 Songs & Repertoire  | `teacher/songs-crud`, `student/songs-read`, `student/repertoire`                                                                      |
 | 04 Practice & Progress | `student/practice`, `student/practice-bpm`                                                                                            |
-| 05 Chords & Theory     | `student/chord-quiz-srs`, `teacher/fretboard`                                                                                         |
+| 05 Chords & Theory     | `student/chord-quiz-srs`, `teacher/fretboard`, `teacher/theory-course`, `cross-role/theory-reading`                                   |
 | 06 Assignments         | `teacher/assignments-crud`, `student/assignments-interact`                                                                            |
 | 07 Notifications       | `notifications/inbox`, `notifications/prefs`                                                                                          |
 | 08 AI                  | `ai/*` (playground, assignment-ai, lesson-notes)                                                                                      |
