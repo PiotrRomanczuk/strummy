@@ -258,4 +258,20 @@ describeIfRls('assignment status action on the real database', () => {
     await expect(updateAssignmentStatusAction(id, 'in_progress')).resolves.toEqual({ error });
     expect(await statusOf(id)).toBe('not_started');
   });
+
+  // Last: it ends teacher A's work with the student for the rest of the file.
+  it('the database refuses a teacher who no longer teaches the student', async () => {
+    const id = await assignment('completed');
+    const { error } = await fx.service
+      .from('teacher_student_links')
+      .update({ ended_at: new Date(Date.now() + 60_000).toISOString() })
+      .match({ teacher_id: fx.teacherA.id, student_id: fx.studentA1.id })
+      .is('ended_at', null);
+    expect(error).toBeNull();
+    await actAs(fx.teacherA);
+    await expect(updateAssignmentStatusAction(id, 'in_progress', 'completed')).resolves.toEqual({
+      error: 'failed',
+    });
+    expect(await statusOf(id)).toBe('completed');
+  });
 });
