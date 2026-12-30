@@ -118,8 +118,12 @@ describe('TeacherLeads', () => {
     const meta = row.querySelector('.ui-datalist-mobile-meta');
     const stack = meta?.firstElementChild as HTMLElement;
     expect(stack).toHaveClass('flex', 'flex-col', 'break-words');
-    expect(within(stack).getByRole('link', { name: '+48 600 100 200' })).toBeInTheDocument();
     expect(within(stack).getByText('sobota rano')).toBeInTheDocument();
+    // The link itself is the 44 px target: a taller wrapper would not react to a tap.
+    const call = within(stack).getByRole('link', { name: '+48 600 100 200' });
+    expect(call).toHaveClass('inline-flex', 'min-h-11', 'items-center');
+    const mail = within(stack).getByRole('link', { name: 'jan@example.com' });
+    expect(mail).toHaveClass('inline-flex', 'min-h-11', 'items-center', 'break-all');
   });
 
   it('shows a dash for a missing phone and time, and no empty line on the phone row', async () => {
