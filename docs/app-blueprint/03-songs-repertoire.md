@@ -1,6 +1,6 @@
 ---
 created: 2026-07-18
-updated: 2026-11-17
+updated: 2026-12-30
 domain: Songs & Repertoire
 tables:
   [
@@ -51,6 +51,13 @@ All DDL: `supabase/baseline/cloud_schema_2026-06-22.sql`. Behavioral summaries o
 | `song_of_the_week`               | Single active teacher pick with `teacher_message` and active_from/until window. RLS: any authenticated reads; admin mutates. Actions in `app/actions/song-of-the-week.ts` (setting a SOTW also adds it to repertoires via `addSongToRepertoireAction`); **no UI imports them**.                                                                                                                                                                            | **built-unmounted** (actions only) |
 | `apple_shortcut_song_import_log` | Audit trail for the iOS-Shortcut Spotify→Strummy import (status success/duplicate/error, source shortcut/api/debug-page). The current endpoint `app/api/spotify/send-to-strummy/route.ts` inserts into `songs` but **no code writes this log table anymore**.                                                                                                                                                                                              | **dormant**                        |
 | `spotify_matches`                | AI-scored candidate matches (track metadata, `confidence_score` 0–100, `ai_reasoning`, status pending/approved/rejected/auto_applied, reviewer fields). Written by `app/api/spotify/sync/*`; reviewed via `app/api/spotify/matches/*` routes; **no UI consumes the review routes**.                                                                                                                                                                        | **unbuilt UI** (API-only)          |
+
+**Who changes a song** (2026-12-30): every teacher reads the whole library. A song and its sections,
+techniques and card reviews are changed by the teacher who added it (`songs.created_by`; `songs.author`
+is the artist) or an admin; a song without `created_by` is the admin's. The author cannot delete a song
+that another teacher's lesson, homework or student uses (a student
+they both teach does not count). Other teachers get "Make my own copy" on the song page.
+Policies: `20261230160000_songs_author.sql` with `owns_content()`; in the app `lib/access/song-author.ts`.
 
 **Matviews** (no app readers found — dormant analytics infra): `mv_song_engagement` (per-song
 learner counts, mastery, avg practice minutes/difficulty, lesson appearances) and

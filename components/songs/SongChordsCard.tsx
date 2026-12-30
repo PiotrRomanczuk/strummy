@@ -9,7 +9,7 @@ import { ChordGrid } from './ChordGrid';
 import { SongChordsCardNewForYou } from './SongChordsCard.NewForYou';
 import { Card, CardHeader } from './SongPrimitives';
 
-export type ChordsEmptyFor = 'editor' | 'student' | 'other';
+export type ChordsEmptyFor = 'editor' | 'reader' | 'student' | 'other';
 
 type Props = {
   songId: string;
@@ -17,12 +17,13 @@ type Props = {
   chordTokens: string[];
   /** A student's shapes new in this song; null hides the line (staff, feature off). */
   newShapes?: ChordShape[] | null;
-  /** Who is looking, for the empty state: staff can add chords, a student waits for the teacher. */
+  /** Who is looking, for the empty state: the song's teacher can add chords, another teacher cannot, a student waits for the teacher. */
   emptyFor?: ChordsEmptyFor;
 };
 
 const EMPTY_KEY: Record<ChordsEmptyFor, string> = {
   editor: 'emptyChordsEditor',
+  reader: 'emptyChordsEditor',
   student: 'emptyChordsStudent',
   other: 'emptyChordsOther',
 };

@@ -2,6 +2,7 @@ import '@/app/design-tokens.css';
 
 import { notFound, redirect } from 'next/navigation';
 
+import { mayChangeAuthored } from '@/lib/access/song-content-author';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
@@ -21,11 +22,12 @@ async function loadSong(songId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('songs')
-    .select('id, title, author, capo_fret')
+    .select('id, title, author, capo_fret, created_by')
     .eq('id', songId)
     .is('deleted_at', null)
     .maybeSingle();
   if (error) logger.error('[song card page] song fetch error', error);
+  if (!data) notFound();
   return data;
 }
 
@@ -65,7 +67,6 @@ export default async function SongCardPage({ params, searchParams }: PageProps) 
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { isAdmin, isTeacher, profileId } = await signedInRoles(id, query);
   const song = await loadSong(id);
-  if (!song) notFound();
   const isStaff = isAdmin || isTeacher;
   const [loaded, progress] = await Promise.all([
     loadCard(id, isStaff),
@@ -93,6 +94,7 @@ export default async function SongCardPage({ params, searchParams }: PageProps) 
             card={loaded.card}
             review={loaded.review}
             isTeacher={isStaff}
+            canReview={isStaff && mayChangeAuthored(song.created_by, profileId, isAdmin)}
             start={parseCardStart(query, loaded.card)}
             linkPath={isStaff ? `/dashboard/songs/${id}/card` : null}
             songTitle={song.title ?? ''}

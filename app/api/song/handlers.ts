@@ -5,6 +5,7 @@ import { SongInputSchema, SongDraftSchema } from '@/schemas/SongSchema';
 import { ZodError } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { songChangeRefusal } from '@/lib/access/song-author';
 import { mapSupabaseError } from '@/lib/api/errors';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { applySortAndPagination } from '@/lib/database/query-helpers';
@@ -131,7 +132,7 @@ export async function getSongsHandler(
 export async function createSongHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
-  profile: { isAdmin?: boolean; isTeacher?: boolean } | null,
+  profile: { isAdmin?: boolean; isTeacher?: boolean; profileId?: string } | null,
   body: unknown
 ): Promise<{ song?: Song; error?: string; status: number }> {
   if (!user) {
@@ -139,10 +140,7 @@ export async function createSongHandler(
   }
 
   if (!validateMutationPermission(profile)) {
-    return {
-      error: 'Forbidden: Only teachers and admins can create songs',
-      status: 403,
-    };
+    return { error: 'Forbidden: Only teachers and admins can create songs', status: 403 };
   }
 
   try {
@@ -156,7 +154,8 @@ export async function createSongHandler(
 
     const { data: song, error } = await supabase
       .from('songs')
-      .insert(validatedSong)
+      // The service role has no profile, so the column's default would leave no author.
+      .insert({ ...validatedSong, created_by: profile?.profileId ?? null })
       .select()
       .single();
 
@@ -187,7 +186,7 @@ export async function createSongHandler(
 export async function updateSongHandler(
   supabase: SupabaseClient,
   user: { id: string } | null,
-  profile: { isAdmin?: boolean; isTeacher?: boolean } | null,
+  profile: { isAdmin?: boolean; isTeacher?: boolean; profileId?: string } | null,
   songId: string,
   body: unknown
 ): Promise<{ song?: Song; error?: string; status: number }> {
@@ -207,6 +206,9 @@ export async function updateSongHandler(
     const isDraft = (body as { is_draft?: boolean })?.is_draft === true;
     const schema = isDraft ? SongDraftSchema : SongInputSchema;
     const validatedSong = schema.parse(body);
+
+    const refusal = await songChangeRefusal(supabase, songId, profile ?? {});
+    if (refusal) return refusal;
 
     const updateData = {
       ...validatedSong,

@@ -14,7 +14,13 @@ jest.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }));
 
-type Call = { table: string; op: string; payload?: unknown; options?: unknown; filters: Record<string, unknown> };
+type Call = {
+  table: string;
+  op: string;
+  payload?: unknown;
+  options?: unknown;
+  filters: Record<string, unknown>;
+};
 type Resolver = (call: Call) => { data: unknown; error: { message: string } | null };
 
 function createMockSupabase(resolve: Resolver): { supabase: SupabaseClient; calls: Call[] } {
@@ -44,7 +50,8 @@ function createMockSupabase(resolve: Resolver): { supabase: SupabaseClient; call
       limit: () => chain,
       single: () => Promise.resolve(resolve(call)),
       maybeSingle: () => Promise.resolve(resolve(call)),
-      then: (ok: (v: unknown) => unknown, err: (e: unknown) => unknown) => Promise.resolve(resolve(call)).then(ok, err),
+      then: (ok: (v: unknown) => unknown, err: (e: unknown) => unknown) =>
+        Promise.resolve(resolve(call)).then(ok, err),
     });
     return chain;
   };
@@ -69,7 +76,12 @@ const input: LessonDraftApply = {
   markCompleted: false,
   songs: [
     { songId: SONG, newSong: null, status: 'started', notes: 'lżej' },
-    { songId: null, newSong: { title: 'Blitzkrieg Bop', author: 'Ramones' }, status: 'to_learn', notes: '' },
+    {
+      songId: null,
+      newSong: { title: 'Blitzkrieg Bop', author: 'Ramones' },
+      status: 'to_learn',
+      notes: '',
+    },
   ],
   assignment: {
     title: 'Blitzkrieg Bop',
@@ -85,7 +97,8 @@ const input: LessonDraftApply = {
 
 function happyResolver(claimed = true): Resolver {
   return (call) => {
-    if (call.table === 'lesson_transcripts') return { data: claimed ? [{ id: 't-1' }] : [], error: null };
+    if (call.table === 'lesson_transcripts')
+      return { data: claimed ? [{ id: 't-1' }] : [], error: null };
     if (call.table === 'lessons' && call.op === 'select' && call.filters['gt:scheduled_at']) {
       return { data: { scheduled_at: '2026-10-25T09:30:00Z' }, error: null };
     }
@@ -102,7 +115,13 @@ describe('applyLessonDraft', () => {
     const { supabase, calls } = createMockSupabase(happyResolver());
     const result = await applyLessonDraft(supabase, 'lesson-1', input);
 
-    expect(result).toEqual({ ok: true, songs: 2, newSongs: 1, assignmentId: 'assignments-new', skills: 1 });
+    expect(result).toEqual({
+      ok: true,
+      songs: 2,
+      newSongs: 1,
+      assignmentId: 'assignments-new',
+      skills: 1,
+    });
     const writes = calls.filter((c) => c.op !== 'select').map((c) => `${c.op}:${c.table}`);
     expect(writes).toEqual([
       'update:lesson_transcripts',
@@ -119,43 +138,73 @@ describe('applyLessonDraft', () => {
     const { supabase, calls } = createMockSupabase(happyResolver());
     await applyLessonDraft(supabase, 'lesson-1', input);
     const lessonUpdate = calls.find((c) => c.table === 'lessons' && c.op === 'update');
-    expect(lessonUpdate?.payload).toEqual({ notes: 'Notatka nauczyciela\n\n## Piosenki\n- …', title: 'Power chordy' });
+    expect(lessonUpdate?.payload).toEqual({
+      notes: 'Notatka nauczyciela\n\n## Piosenki\n- …',
+      title: 'Power chordy',
+    });
   });
 
   it('marks the lesson COMPLETED only when markCompleted is set', async () => {
     const { supabase, calls } = createMockSupabase(happyResolver());
     await applyLessonDraft(supabase, 'lesson-1', { ...input, markCompleted: true });
-    expect(calls.find((c) => c.table === 'lessons' && c.op === 'update')?.payload).toMatchObject({ status: 'COMPLETED' });
+    expect(calls.find((c) => c.table === 'lessons' && c.op === 'update')?.payload).toMatchObject({
+      status: 'COMPLETED',
+    });
   });
 
   it('creates new songs as drafts, upserts lesson songs on (lesson, song), dates homework to the next lesson', async () => {
     const { supabase, calls } = createMockSupabase(happyResolver());
     await applyLessonDraft(supabase, 'lesson-1', input);
 
-    expect(calls.find((c) => c.op === 'insert' && c.table === 'songs')?.payload).toEqual({ title: 'Blitzkrieg Bop', author: 'Ramones', is_draft: true });
-    expect(calls.find((c) => c.table === 'lesson_songs')?.options).toEqual({ onConflict: 'lesson_id,song_id' });
-    const assignment = calls.find((c) => c.table === 'assignments')?.payload as Record<string, unknown>;
-    expect(assignment).toMatchObject({ lesson_id: 'lesson-1', student_id: 'student-1', due_date: '2026-10-25', status: 'not_started' });
+    expect(calls.find((c) => c.op === 'insert' && c.table === 'songs')?.payload).toEqual({
+      title: 'Blitzkrieg Bop',
+      author: 'Ramones',
+      is_draft: true,
+      created_by: 'teacher-1',
+    });
+    expect(calls.find((c) => c.table === 'lesson_songs')?.options).toEqual({
+      onConflict: 'lesson_id,song_id',
+    });
+    const assignment = calls.find((c) => c.table === 'assignments')?.payload as Record<
+      string,
+      unknown
+    >;
+    expect(assignment).toMatchObject({
+      lesson_id: 'lesson-1',
+      student_id: 'student-1',
+      due_date: '2026-10-25',
+      status: 'not_started',
+    });
     const nextLookup = calls.find((c) => c.table === 'lessons' && c.filters['gt:scheduled_at']);
     expect(nextLookup?.filters['neq:status']).toBe('CANCELLED'); // a cancelled lesson is not the next one
-    expect(assignment.checklist).toEqual([expect.objectContaining({ text: 'Znajdź akordy', done: false })]);
-    expect(queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'assignment_created', recipientUserId: 'student-1' }));
+    expect(assignment.checklist).toEqual([
+      expect.objectContaining({ text: 'Znajdź akordy', done: false }),
+    ]);
+    expect(queueNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'assignment_created', recipientUserId: 'student-1' })
+    );
   });
 
   it('refuses when the draft is not ready (already applied or missing) and writes nothing', async () => {
     const { supabase, calls } = createMockSupabase(happyResolver(false));
     const result = await applyLessonDraft(supabase, 'lesson-1', input);
     expect(result).toMatchObject({ ok: false, code: 'not_ready' });
-    expect(calls.filter((c) => c.op !== 'select' && c.table !== 'lesson_transcripts')).toHaveLength(0);
+    expect(calls.filter((c) => c.op !== 'select' && c.table !== 'lesson_transcripts')).toHaveLength(
+      0
+    );
   });
 
   it('reports a failed write and keeps the draft claimed', async () => {
     const base = happyResolver();
     const { supabase, calls } = createMockSupabase((call) =>
-      call.table === 'assignments' ? { data: null, error: { message: 'violates check' } } : base(call)
+      call.table === 'assignments'
+        ? { data: null, error: { message: 'violates check' } }
+        : base(call)
     );
     const result = await applyLessonDraft(supabase, 'lesson-1', input);
     expect(result).toMatchObject({ ok: false, code: 'write_failed' });
-    expect(calls.filter((c) => c.table === 'lesson_transcripts' && c.op === 'update')).toHaveLength(1);
+    expect(calls.filter((c) => c.table === 'lesson_transcripts' && c.op === 'update')).toHaveLength(
+      1
+    );
   });
 });

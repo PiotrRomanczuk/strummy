@@ -114,7 +114,7 @@ describeIfRls('song card — app loaders and review action by role', () => {
     });
   });
 
-  it('a teacher approves, corrects a chord and sets a strum; another teacher reads the same review', async () => {
+  it('a teacher approves, corrects a chord and sets a strum; another teacher only reads it', async () => {
     await actAs(fx.teacherA);
     expect(await saveSongCardReview(inRepertoire, VIDEO, approve('verse', true))).toMatchObject({
       review: { approvedGroups: ['verse'] },
@@ -138,8 +138,10 @@ describeIfRls('song card — app loaders and review action by role', () => {
     expect(read.approvedGroups).toEqual(['verse']);
     expect(read.chordEdits).toEqual({ 2: 'Am' });
 
-    await saveSongCardReview(inRepertoire, VIDEO, approve('verse', false));
-    expect((await getSongCardReview(inRepertoire, VIDEO)).approvedGroups).toEqual([]);
+    expect(await saveSongCardReview(inRepertoire, VIDEO, approve('verse', false))).toEqual({
+      error: 'failed',
+    });
+    expect((await getSongCardReview(inRepertoire, VIDEO)).approvedGroups).toEqual(['verse']);
   });
 
   it('a student sees the teacher review of a repertoire card; a review of another recording is ignored', async () => {
@@ -147,7 +149,7 @@ describeIfRls('song card — app loaders and review action by role', () => {
     await saveSongCardReview(inRepertoire, VIDEO, approve('chorus', true));
     await actAs(fx.studentA1);
     const own = await getSongCardForStudent(inRepertoire);
-    expect(own?.review.approvedGroups).toEqual(['chorus']);
+    expect(own?.review.approvedGroups).toEqual(['verse', 'chorus']);
 
     await actAs(fx.teacherA);
     expect((await getSongCardReview(inRepertoire, 'AAAAAAAAAAA')).approvedGroups).toEqual([]);

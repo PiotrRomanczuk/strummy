@@ -45,9 +45,9 @@ const review: SongChordReview = {
   sounding_key: null,
 };
 
-const renderCard = async (value: SongChordReview | null) => {
+const renderCard = async (value: SongChordReview | null, canEdit = true) => {
   jest.mocked(getSongChordReview).mockResolvedValue(value);
-  const view = render(await SongChordSourcesCard({ songId: 'song-1' }));
+  const view = render(await SongChordSourcesCard({ songId: 'song-1', canEdit }));
   expect(getSongChordReview).toHaveBeenCalledWith('song-1');
   return view;
 };
@@ -98,4 +98,10 @@ describe('SongChordSourcesCard', () => {
       expect(container).toBeEmptyDOMElement();
     }
   );
+
+  it("does not send a teacher to edit someone else's song", async () => {
+    await renderCard(review, false);
+    expect(screen.queryByRole('link', { name: 'chordSourcesEditChords' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'chordSourcesOpenCard' })).toBeInTheDocument();
+  });
 });

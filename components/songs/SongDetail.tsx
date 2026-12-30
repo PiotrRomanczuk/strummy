@@ -14,7 +14,7 @@ import type {
 import type { StudentPickerOption } from '@/components/users/student-picker/StudentPicker';
 
 import EmptyState from '@/components/shared/EmptyState';
-import { SongChordsCard } from './SongChordsCard';
+import { SongChordsCard, type ChordsEmptyFor } from './SongChordsCard';
 import { SongChordSourcesCard } from './SongChordSourcesCard';
 import { SongHarmonyCard } from './SongHarmonyCard';
 import { SongLyricsCard } from './SongLyricsCard';
@@ -57,7 +57,7 @@ type Props = {
   canPickToLearn?: boolean;
   /** Teacher/admin only — gates the Production tab. Students never see it. */
   canSeeProduction: boolean;
-  /** Teacher/admin only — shows the "Edit song" link in the hero. */
+  /** The teacher who added the song, or an admin: edit, sections, delete. */
   canEdit?: boolean;
   /** Staff, or a student whose teacher turned the feature on. */
   canSeeHarmony?: boolean;
@@ -75,6 +75,12 @@ const chordTokensFromSong = (song: Song): string[] => [
 const wantToLearnState = (entry: ViewerSongEntry | null): WantToLearnState => {
   if (!entry) return { kind: 'absent' };
   return entry.isRemovable ? { kind: 'added-removable' } : { kind: 'added-locked' };
+};
+
+const chordsEmptyFor = (canEdit: boolean, isStaff: boolean, canPick: boolean): ChordsEmptyFor => {
+  if (canEdit) return 'editor';
+  if (isStaff) return 'reader';
+  return canPick ? 'student' : 'other';
 };
 
 const harmonyOfSong = (song: Song) =>
@@ -116,11 +122,11 @@ export const SongDetail = async ({
         chordTokens={chordTokens}
         newShapes={newShapes}
         songId={song.id}
-        emptyFor={canEdit ? 'editor' : canPickToLearn ? 'student' : 'other'}
+        emptyFor={chordsEmptyFor(canEdit, isStaffViewer, canPickToLearn)}
       />
       {SHOW_SONG_EXTRAS && canSeeHarmony && <SongHarmonyCard analysis={harmonyOfSong(song)} />}
       {SHOW_SONG_EXTRAS && <SongTechniquesCard songId={song.id} />}
-      {canSeeStaffExtras && <SongChordSourcesCard songId={song.id} />}
+      {canSeeStaffExtras && <SongChordSourcesCard songId={song.id} canEdit={canEdit} />}
       {canSeeStaffExtras && <SongTranscriptionCard songId={song.id} />}
       {canSeeStaffExtras && <SongMapCard songId={song.id} canEdit={canEdit} />}
       {canSeeProduction && <SongSections songId={song.id} sections={sections} canEdit={canEdit} />}
@@ -157,7 +163,7 @@ export const SongDetail = async ({
       <div className="flex flex-col gap-5">
         <SongRecordingsCard
           songId={song.id}
-          canEdit={canEdit}
+          canEdit={isStaffViewer}
           isAdmin={admin !== null}
           viewerProfileId={viewerProfileId}
         />
@@ -188,6 +194,7 @@ export const SongDetail = async ({
       <SongHero
         song={song}
         canEdit={canEdit}
+        canCopy={isStaffViewer}
         canOpenCard={SHOW_SONG_EXTRAS && (canSeeProduction || viewerEntry !== null)}
         studentCount={isStaffViewer ? stats.assignedTo : undefined}
         wantToLearn={canPickToLearn ? wantToLearnState(viewerEntry) : undefined}

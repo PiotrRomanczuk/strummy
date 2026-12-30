@@ -19,8 +19,10 @@ type Props = {
   card: SongCard;
   /** The teacher's stored review of the card (approved chords, corrections, strums). */
   review: CardReview;
-  /** Staff review the card, always see the degrees and loops (a student switches them on) and the drums. */
+  /** Staff always see the degrees and loops (a student switches them on) and the drums. */
   isTeacher: boolean;
+  /** The teacher who added the song, or an admin: approves chords, corrects them and the strums. */
+  canReview: boolean;
   /** Where to open: a part, its loop and the tempo from the address. */
   start: CardStart;
   /** The card's own path, for the practice link; null hides the link. */
@@ -35,6 +37,7 @@ export const SongCardView = ({
   card,
   review,
   isTeacher,
+  canReview,
   start,
   linkPath,
   songTitle = '',
@@ -90,6 +93,7 @@ export const SongCardView = ({
         loopPart={loopPart}
         onSeek={seek}
         isTeacher={isTeacher}
+        canReview={canReview}
         reviewState={reviewState}
       />
     </div>

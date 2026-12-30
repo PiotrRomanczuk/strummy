@@ -166,7 +166,7 @@ describeIfRls('student page reads — own teacher only, on the real database', (
 
     const { data } = await fx.service.rpc('soft_delete_song_with_cascade', {
       song_uuid: songId,
-      user_uuid: fx.teacherA.id,
+      user_uuid: fx.teacherA.userId,
     });
     expect(data).toMatchObject({ success: true });
     const left = await songIds();

@@ -13,65 +13,68 @@ const REVIEW = {
   chord_edits: { '4': 'Am' },
 };
 
-describeIfRls('song_card_reviews RLS — staff read and write, students nothing', () => {
-  let fx: TwoTeacherFixture;
-  let songId: string;
+describeIfRls(
+  "song_card_reviews RLS — staff read, the song's teacher writes, students nothing",
+  () => {
+    let fx: TwoTeacherFixture;
+    let songId: string;
 
-  beforeAll(async () => {
-    fx = await seedTwoTeachers();
-    songId = await fx.seedSong('card-review');
-  }, 30_000);
+    beforeAll(async () => {
+      fx = await seedTwoTeachers();
+      songId = await fx.seedSong('card-review');
+    }, 30_000);
 
-  afterAll(async () => {
-    // songs → song_card_reviews cascades; fixture cleanup deletes the song.
-    await fx?.cleanup();
-  });
-
-  it('a teacher saves the review and another teacher reads and changes it', async () => {
-    const saved = await fx.teacherA.client
-      .from('song_card_reviews')
-      .upsert({ song_id: songId, ...REVIEW });
-    expect(saved.error).toBeNull();
-
-    const read = await fx.teacherB.client
-      .from('song_card_reviews')
-      .select('approved_groups, strums, chord_edits')
-      .eq('song_id', songId)
-      .maybeSingle();
-    expect(read.error).toBeNull();
-    expect(read.data).toEqual({
-      approved_groups: REVIEW.approved_groups,
-      strums: REVIEW.strums,
-      chord_edits: REVIEW.chord_edits,
+    afterAll(async () => {
+      // songs → song_card_reviews cascades; fixture cleanup deletes the song.
+      await fx?.cleanup();
     });
 
-    const changed = await fx.teacherB.client
-      .from('song_card_reviews')
-      .update({ approved_groups: [] })
-      .eq('song_id', songId)
-      .select('approved_groups');
-    expect(changed.error).toBeNull();
-    expect(changed.data).toEqual([{ approved_groups: [] }]);
-  });
+    it("the song's teacher saves the review; another teacher reads it and cannot change it", async () => {
+      const saved = await fx.teacherA.client
+        .from('song_card_reviews')
+        .upsert({ song_id: songId, ...REVIEW });
+      expect(saved.error).toBeNull();
 
-  it('a student reads 0 rows and cannot write', async () => {
-    const read = await fx.studentA1.client
-      .from('song_card_reviews')
-      .select('song_id')
-      .eq('song_id', songId);
-    expect(read.error).toBeNull();
-    expect(read.data).toEqual([]);
+      const read = await fx.teacherB.client
+        .from('song_card_reviews')
+        .select('approved_groups, strums, chord_edits')
+        .eq('song_id', songId)
+        .maybeSingle();
+      expect(read.error).toBeNull();
+      expect(read.data).toEqual({
+        approved_groups: REVIEW.approved_groups,
+        strums: REVIEW.strums,
+        chord_edits: REVIEW.chord_edits,
+      });
 
-    const insert = await fx.studentA1.client
-      .from('song_card_reviews')
-      .upsert({ song_id: songId, ...REVIEW, approved_groups: ['x'] });
-    expect(insert.error).not.toBeNull();
+      const changed = await fx.teacherB.client
+        .from('song_card_reviews')
+        .update({ approved_groups: [] })
+        .eq('song_id', songId)
+        .select('approved_groups');
+      expect(changed.error).toBeNull();
+      expect(changed.data).toEqual([]);
+    });
 
-    const update = await fx.studentA1.client
-      .from('song_card_reviews')
-      .update({ approved_groups: ['x'] })
-      .eq('song_id', songId)
-      .select('song_id');
-    expect(update.data ?? []).toEqual([]);
-  });
-});
+    it('a student reads 0 rows and cannot write', async () => {
+      const read = await fx.studentA1.client
+        .from('song_card_reviews')
+        .select('song_id')
+        .eq('song_id', songId);
+      expect(read.error).toBeNull();
+      expect(read.data).toEqual([]);
+
+      const insert = await fx.studentA1.client
+        .from('song_card_reviews')
+        .upsert({ song_id: songId, ...REVIEW, approved_groups: ['x'] });
+      expect(insert.error).not.toBeNull();
+
+      const update = await fx.studentA1.client
+        .from('song_card_reviews')
+        .update({ approved_groups: ['x'] })
+        .eq('song_id', songId)
+        .select('song_id');
+      expect(update.data ?? []).toEqual([]);
+    });
+  }
+);

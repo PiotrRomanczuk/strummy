@@ -696,6 +696,7 @@
         "chords",
         "cover_image_url",
         "created_at",
+        "created_by",
         "deleted_at",
         "duration_ms",
         "exercise_key",

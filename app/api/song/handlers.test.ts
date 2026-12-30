@@ -6,6 +6,8 @@ import {
   validateMutationPermission,
 } from '@/app/api/song/handlers';
 
+// Who may change which song is proven on the real database in app/api/song/route.rls.test.ts.
+jest.mock('@/lib/access/song-author', () => ({ songChangeRefusal: async () => null }));
 describe('Song API Handlers', () => {
   const mockSupabase = {
     from: jest.fn(),
