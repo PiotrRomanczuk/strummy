@@ -42,12 +42,13 @@ const homework = (id: string, step: string): AssignmentDetail => ({
   createdAt: '2026-07-01T00:00:00Z',
   updatedAt: '2026-07-01T00:00:00Z',
 });
-const panel = (assignment: AssignmentDetail) => (
+const panel = (assignment: AssignmentDetail, pinHref?: string) => (
   <AssignmentSubmitPanel
     assignment={assignment}
     canManage={false}
     canAct
     effectiveStatus="in_progress"
+    pinHref={pinHref}
   />
 );
 const scales = homework('scales', 'Play the scale slowly');
@@ -69,8 +70,15 @@ it('leaves an error behind with the homework it belongs to', async () => {
   jest.mocked(updateAssignmentStatusAction).mockResolvedValue({ error: 'failed' });
   const { rerender } = await renderServerTree(panel(scales));
   await userEvent.click(screen.getByRole('button', { name: 'Mark complete' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Hand in' }));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
 
   rerender(await resolveServerTree(panel(chords)));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('keeps a homework that is open by default in the address when asked to hand it in', async () => {
+  await renderServerTree(panel(scales, '/dashboard/assignments?selected=scales'));
+  await userEvent.click(screen.getByRole('button', { name: 'Mark complete' }));
+  expect(window.location.search).toBe('?selected=scales');
 });

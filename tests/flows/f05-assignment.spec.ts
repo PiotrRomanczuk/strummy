@@ -65,6 +65,7 @@ test.describe('F05 assignment', { tag: ['@flow'] }, () => {
     await page.getByTestId('assignment-status-in_progress').click();
     await expect.poll(statusInDb, { timeout: 10_000 }).toBe('in_progress');
     await page.getByTestId('assignment-status-completed').click();
+    await page.getByTestId('assignment-hand-in-confirm').click();
     await expect.poll(statusInDb, { timeout: 10_000 }).toBe('completed');
   });
 
@@ -78,6 +79,12 @@ test.describe('F05 assignment', { tag: ['@flow'] }, () => {
       .select('id', { count: 'exact', head: true })
       .eq('assignment_id', assignmentId!);
     expect(count ?? 0).toBeGreaterThanOrEqual(2);
+
+    // Taken back by the teacher, and closed again for the steps below.
+    await page.getByTestId('assignment-status-reopen').click();
+    await expect.poll(statusInDb, { timeout: 10_000 }).toBe('in_progress');
+    await page.getByTestId('assignment-status-completed').click();
+    await expect.poll(statusInDb, { timeout: 10_000 }).toBe('completed');
   });
 
   test('F05.5 the teacher is notified when the student completes', async ({ page, loginAs }) => {

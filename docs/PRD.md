@@ -180,12 +180,12 @@ levels, the row names the surface that sets it.
 
 ### 5.6 Assignments — [06-assignments.md](app-blueprint/06-assignments.md)
 
-| Feature          | Behaviour / rules                                                                                                                       | Surfaces (routes)                                       | Maturity |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------- |
-| Assignment CRUD  | Optional lesson/song/drill link, due date; daily target and submission type (hidden, `SHOW_ASSIGNMENT_EXTRAS`); AI description          | `/dashboard/assignments`, `/new`, `/[id]`, `/[id]/edit` | mounted  |
-| State machine    | `not_started → in_progress → completed`, `cancelled`, read-time `overdue`; Student advances own via RPC; teacher notified on completion | `/dashboard/assignments/[id]`                           | mounted  |
-| Templates        | Title + checklist inherited on start-from-template; hidden since 2026-12-29, open by address                                            | `/dashboard/assignments/templates{,/new,/[id]}`         | mounted  |
-| History timeline | `assignment_history` written by trigger, shown on detail                                                                                | `/dashboard/assignments/[id]`                           | mounted  |
+| Feature          | Behaviour / rules                                                                                                                                                                  | Surfaces (routes)                                       | Maturity |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------- |
+| Assignment CRUD  | Optional lesson/song/drill link, due date; daily target and submission type (hidden, `SHOW_ASSIGNMENT_EXTRAS`); AI description                                                     | `/dashboard/assignments`, `/new`, `/[id]`, `/[id]/edit` | mounted  |
+| State machine    | `not_started → in_progress → completed`, `cancelled`, read-time `overdue`; Student advances own via RPC, after a confirmation; teacher notified on completion and may take it back | `/dashboard/assignments/[id]`                           | mounted  |
+| Templates        | Title + checklist inherited on start-from-template; hidden since 2026-12-29, open by address                                                                                       | `/dashboard/assignments/templates{,/new,/[id]}`         | mounted  |
+| History timeline | `assignment_history` written by trigger, shown on detail                                                                                                                           | `/dashboard/assignments/[id]`                           | mounted  |
 
 ### 5.7 Notifications & e-mail — [07-notifications-email.md](app-blueprint/07-notifications-email.md)
 

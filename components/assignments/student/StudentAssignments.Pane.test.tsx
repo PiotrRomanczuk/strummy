@@ -22,8 +22,11 @@ jest.mock('@/lib/services/assignment-detail-queries', () => ({
   getPracticeWeek: jest.fn(),
 }));
 jest.mock('../detail/AssignmentDetail.SubmitPanel', () => ({
-  AssignmentSubmitPanel: ({ canAct, effectiveStatus }: Record<string, unknown>) => (
-    <div data-testid="submit-panel">{`${effectiveStatus}, may act: ${canAct}`}</div>
+  AssignmentSubmitPanel: ({ canAct, effectiveStatus, pinHref }: Record<string, unknown>) => (
+    <div
+      data-testid="submit-panel"
+      data-pin={String(pinHref)}
+    >{`${effectiveStatus}, may act: ${canAct}`}</div>
   ),
 }));
 
@@ -114,4 +117,10 @@ describe('late homework', () => {
     expect(markedLate()).toEqual([]);
     expect(screen.getByTestId('submit-panel')).toHaveTextContent('completed, may act: true');
   });
+});
+
+it('hands the address that keeps it open on to the hand-in', async () => {
+  jest.mocked(getAssignmentDetail).mockResolvedValue(homework);
+  await renderServerTree(<StudentAssignmentPane assignmentId="a1" pinHref="/x?selected=a1" />);
+  expect(screen.getByTestId('submit-panel')).toHaveAttribute('data-pin', '/x?selected=a1');
 });

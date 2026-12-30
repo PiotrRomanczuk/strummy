@@ -60,8 +60,9 @@ derived at read time (`calculateAssignmentStatus`), not written by the student p
   the cookie-bound client so RLS is exercised. Non-status fields from a student 403 at the
   app layer (`validateStudentUpdate` on the PATCH route).
 - **State machine**: `not_started → in_progress | cancelled`; `in_progress → completed |
-cancelled`; `overdue → in_progress | completed | cancelled`; `completed`/`cancelled`
-  terminal; same-status no-op allowed. Terminal states render no buttons.
+cancelled`; `overdue → in_progress | completed | cancelled`; `completed → in_progress`
+  by the teacher or admin only (2026-12-30, #2375; a student is asked before handing in and
+  cannot take it back; completing again notifies the teacher again); `cancelled` terminal; same-status no-op allowed. Terminal states render no buttons.
 - **Roles in the list**: teachers/admins see student column + counts; a pure student
   (`isStudent && !isTeacher && !isAdmin`) gets the condensed "From your teacher" layout.
 - **AI assist**: the create form can draft the description via the AI action layer (08 owns
