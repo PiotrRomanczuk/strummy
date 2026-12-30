@@ -4,9 +4,12 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
 
 const mockUnlinkIdentity = jest.fn();
+const mockGetUser = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() => ({ auth: { unlinkIdentity: mockUnlinkIdentity } })),
+  createClient: jest.fn(() => ({
+    auth: { unlinkIdentity: mockUnlinkIdentity, getUser: mockGetUser },
+  })),
 }));
 
 const mockRoles = getUserWithRolesSSR as jest.MockedFunction<typeof getUserWithRolesSSR>;
@@ -18,9 +21,19 @@ type Identity = {
   last_sign_in_at: string | null;
 };
 
-const signedIn = (identities: Identity[], isDevelopment = false) =>
+/** The session carries the application's view; unlinking reads the auth server's own record. */
+const signedIn = (identities: Identity[], isDevelopment = false) => {
+  mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123', identities } }, error: null });
   mockRoles.mockResolvedValue({
-    user: { id: 'user-123', identities },
+    user: {
+      id: 'user-123',
+      identities: identities.map((i) => ({
+        id: i.id,
+        provider: i.provider,
+        createdAt: i.created_at,
+        lastSignInAt: i.last_sign_in_at ?? undefined,
+      })),
+    },
     profileId: 'profile-123',
     isAdmin: false,
     isTeacher: false,
@@ -28,6 +41,7 @@ const signedIn = (identities: Identity[], isDevelopment = false) =>
     isParent: false,
     isDevelopment,
   } as unknown as Roles);
+};
 
 const signedOut = () =>
   mockRoles.mockResolvedValue({ user: null, profileId: '' } as unknown as Roles);
@@ -100,6 +114,14 @@ describe('unlinkIdentity', () => {
     signedIn([email, google]);
     const result = await unlinkIdentity('id-nonexistent');
     expect(result).toEqual({ error: 'Identity not found.' });
+  });
+
+  it('reports a failed read of the sign-in methods and unlinks nothing', async () => {
+    signedIn([email, google]);
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'timeout' } });
+    const result = await unlinkIdentity('id-2');
+    expect(result).toEqual({ error: 'Could not read your sign-in methods. Try again.' });
+    expect(mockUnlinkIdentity).not.toHaveBeenCalled();
   });
 
   it('unlinks the identity for its owner', async () => {

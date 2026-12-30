@@ -131,7 +131,7 @@ describe('getUserWithRolesSSR', () => {
 
       const result = await getUserWithRolesSSR();
 
-      expect(result).toEqual({ ...baseEmpty, user: mockUser });
+      expect(result).toEqual({ ...baseEmpty, user: expect.objectContaining(mockUser) });
     });
   });
 

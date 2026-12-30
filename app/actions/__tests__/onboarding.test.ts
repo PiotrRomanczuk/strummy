@@ -69,7 +69,7 @@ const studentPayload: OnboardingSavePayload = {
   student: { skillLevel: 'novice', goals: ['jam'], dailyGoalMinutes: 20, guitars: [] },
 };
 
-const authedUser = { id: 'auth-1', email: 'm@example.com', user_metadata: {} };
+const authedUser = { id: 'auth-1', email: 'm@example.com', metadata: {} };
 
 type Flags = Partial<{
   isAdmin: boolean;
@@ -237,7 +237,7 @@ describe('saveOnboarding', () => {
     signInWith();
     mockSession.mockResolvedValue({
       ...(await mockSession()),
-      user: { ...authedUser, user_metadata: { first_name: ' Ola ', last_name: '' } },
+      user: { ...authedUser, metadata: { first_name: ' Ola ', last_name: '' } },
     });
     await saveOnboarding(teacherPayload);
     const written = lastWrite();

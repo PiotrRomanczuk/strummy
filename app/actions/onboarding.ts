@@ -113,7 +113,7 @@ async function saveForCaller(
       .from('profiles')
       .update({
         // Invited students have no name metadata: never blank the teacher's name.
-        ...namesFromMetadata(user.user_metadata),
+        ...namesFromMetadata(user.metadata),
         ...roleUpdate(journeyOnly, wantsToTeach),
         // skill_level is single-sourced on profiles; an unchanged answer writes nothing.
         ...(wantsToTeach

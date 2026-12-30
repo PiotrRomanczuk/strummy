@@ -7,6 +7,7 @@
 
 import { AI_DISABLED_MESSAGE, isAiEnabled } from '@/lib/config/ai';
 import { DEMO_AI_ERROR, guardDemoAI } from '@/lib/auth/test-account-guard';
+import { getSessionUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 
 export interface AIAuthUser {
@@ -48,12 +49,9 @@ export async function requireAIAuth(): Promise<AIAuthUser> {
 
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (authError || !user) {
+  if (!user) {
     throw new AIAuthError('UNAUTHENTICATED', 'Authentication required to use AI features.');
   }
 
