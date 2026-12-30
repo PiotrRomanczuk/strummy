@@ -4,7 +4,8 @@ import { deleteOwnStudent, insertRow, seedOwnStudent } from '../../helpers/seed-
 
 /**
  * The student's card as the teacher works with it: the Lessons, Repertoire and
- * Practice tabs show that student's rows, and a stage set on the card is saved.
+ * Practice tabs show that student's rows, a stage set on the card is saved, and a
+ * song can be taken out of the repertoire.
  */
 const RUN = Date.now();
 const STUDENT = `Flow Card Student ${RUN}`;
@@ -109,5 +110,33 @@ test.describe('Student card — tabs', { tag: ['@teacher'] }, () => {
     await expect(page).toHaveURL(/tab=practice/);
     await expect(page.getByText(PRACTICE_NOTE)).toBeVisible();
     await expect(page.getByText(SONG)).toBeVisible();
+  });
+
+  // Last: it removes the row the tests above read.
+  test('a song taken out of the repertoire is gone, its practice stays', async ({ page }) => {
+    await page.goto(`/dashboard/users/${studentId}?tab=repertoire`);
+    const song = page.getByRole('link', { name: new RegExp(SONG) });
+    await expect(song).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: `Remove ${SONG} from the repertoire` }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Remove' }).click();
+    // The page behind an open dialog is hidden from role locators: wait it out.
+    await expect(dialog).toHaveCount(0);
+    await expect
+      .poll(
+        async () =>
+          (
+            await adminClient()
+              .from('student_repertoire')
+              .select('id')
+              .eq('student_id', studentId)
+              .eq('song_id', songId)
+          ).data,
+        { timeout: 10_000 }
+      )
+      .toEqual([]);
+    await expect(song).toHaveCount(0, { timeout: 15_000 });
+    await page.getByRole('tab', { name: 'Practice Log' }).click();
+    await expect(page.getByText(PRACTICE_NOTE)).toBeVisible();
   });
 });

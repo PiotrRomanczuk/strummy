@@ -91,7 +91,7 @@ suite that covers it, on a real database (`*.rls.test.ts`) where it writes data.
 | 1603, 1604       | The student's repertoire and own rating    | F06.4, `e2e/student/repertoire.spec.ts`, `e2e/student/want-to-learn.spec.ts`                                                   |                                                |
 | 1605             | The teacher runs a student's repertoire    | `e2e/teacher/student-card-tabs.spec.ts`                                                                                        |                                                |
 | 1606             | Give a song to a student                   | `e2e/teacher/song-detail-quick-assign.spec.ts`                                                                                 |                                                |
-| 1607             | Take a song out of a student's repertoire  | no control in the app yet                                                                                                      | `app/actions/repertoire.rls.test.ts`           |
+| 1607             | Take a song out of a student's repertoire  | `e2e/teacher/student-card-tabs.spec.ts`                                                                                        | `app/actions/repertoire.rls.test.ts`           |
 
 ## Practice, chords and skills
 
