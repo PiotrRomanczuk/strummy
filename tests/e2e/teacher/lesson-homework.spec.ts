@@ -106,7 +106,7 @@ test.describe('Homework from a lesson', { tag: ['@teacher', '@lessons', '@assign
         'aria-pressed',
         'true'
       );
-      await page.getByLabel('Task description').fill(title);
+      await page.getByLabel('What to do').fill(title);
       await page.getByTestId('assignment-submit').click();
       await page.waitForURL(/\/dashboard\/assignments\/[0-9a-f-]{36}$/, { timeout: 15_000 });
 

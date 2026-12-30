@@ -3,6 +3,7 @@ import { getAssignmentTemplates } from '@/lib/services/assignment-template-queri
 
 import { AssignmentCreate } from '@/components/assignments/create/AssignmentCreate';
 import { getAssignmentLesson } from '@/lib/services/assignment-lesson';
+import { getNextLessonDays } from '@/lib/services/next-lesson-days';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import NewAssignmentPage from './page';
@@ -20,6 +21,7 @@ jest.mock('@/components/assignments/create/AssignmentCreate', () => ({
   AssignmentCreate: jest.fn(() => null),
 }));
 jest.mock('@/lib/services/assignment-lesson', () => ({ getAssignmentLesson: jest.fn() }));
+jest.mock('@/lib/services/next-lesson-days', () => ({ getNextLessonDays: jest.fn() }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: async () => ({
     user: { id: 'u1' },
@@ -72,6 +74,13 @@ describe('opened from a lesson', () => {
   ])('drops a lesson that is %s', async (_what, found) => {
     mockLesson.mockResolvedValue(found);
     expect((await formProps({ lessonId: LESSON_ID })).lesson).toBeUndefined();
+  });
+
+  it("suggests the days of the students' next lessons, counted from this lesson", async () => {
+    const days = { s1: '2027-01-11' };
+    jest.mocked(getNextLessonDays).mockResolvedValue(days);
+    expect((await formProps({ lessonId: LESSON_ID })).nextLessonDays).toEqual(days);
+    expect(getNextLessonDays).toHaveBeenLastCalledWith(LESSON_ID);
   });
 
   it('still preselects a plain ?studentId=', async () => {

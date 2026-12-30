@@ -69,21 +69,15 @@ export const AssignmentCreateExtras = (props: Props) => {
 
   return (
     <AssignmentCreateSection
-      numeral={t(
-        SHOW_ASSIGNMENT_EXTRAS ? 'createFormNumeralExtras' : 'createFormNumeralExtrasCore'
-      )}
       title={t('createFormSectionExtrasTitle')}
-      isCollapsible
       defaultOpen={mode === 'edit' && Boolean(title || checklist.length || chordIds.length)}
       hasError={props.invalidStepIds.length > 0}
     >
       {hasTemplates && templates && (
         <TemplatePicker templates={templates} disabled={disabled} onApply={props.onApplyTemplate} />
       )}
-      <div className="flex flex-col gap-1.5">
-        <Label variant="field" htmlFor="assignment-title">
-          {t('createFormTitleLabel')}
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="assignment-title">{t('createFormTitleLabel')}</Label>
         <Input
           id="assignment-title"
           maxLength={TITLE_MAX}

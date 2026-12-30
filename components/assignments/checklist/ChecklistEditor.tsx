@@ -29,7 +29,7 @@ export const ChecklistEditor = (props: Props) => {
 
   return (
     <div className="mt-4 flex flex-col gap-1.5">
-      <Label variant="field">{t('checklistEditorLabel')}</Label>
+      <Label>{t('checklistEditorLabel')}</Label>
       {items.map((item, index) => (
         <ChecklistEditorItem
           key={item.id}

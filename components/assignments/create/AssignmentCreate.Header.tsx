@@ -2,54 +2,26 @@
 
 import { useTranslations } from 'next-intl';
 
-import { FormPageHeader, FormTitleAccent } from '@/components/shared/FormPageHeader';
+import { PlainFormHeader } from '@/components/shared/FormPageHeader';
 
 type Props = {
   mode: 'create' | 'edit';
-  /** Where "back" and "Cancel" lead; edit returns to the assignment. */
+  /** Where "back" leads; edit returns to the assignment. */
   backHref: string;
   backLabel: string;
-  /** Subtitle: the one-per-student note on create, "For: {student}" on edit. */
-  subtitle: string;
-  formId: string;
-  isSaving: boolean;
+  /** Edit: whose homework it is, which an edit cannot change. */
+  studentName?: string;
 };
 
-/** Design v2 header, through the shared form header (breadcrumb, title, Cancel + submit). */
-export const AssignmentCreateHeader = ({
-  mode,
-  backHref,
-  backLabel,
-  subtitle,
-  formId,
-  isSaving,
-}: Props) => {
+export const AssignmentCreateHeader = ({ mode, backHref, backLabel, studentName }: Props) => {
   const t = useTranslations('Assignments');
-  const lead = mode === 'edit' ? t('createFormTitleEditLead') : t('createFormTitleNewLead');
-  const noun = t('createFormTitleNoun');
-  const submitLabel = isSaving
-    ? t('createFormSavingButton')
-    : mode === 'edit'
-      ? t('createFormSaveChangesButton')
-      : t('createFormSendButton');
-
   return (
-    <FormPageHeader
+    <PlainFormHeader
       crumbLabel={backLabel}
       crumbHref={backHref}
-      current={`${lead} ${noun}`}
-      title={
-        <>
-          {lead} <FormTitleAccent>{noun}</FormTitleAccent>.
-        </>
-      }
-      sub={subtitle}
-      cancelHref={backHref}
-      cancelLabel={t('createFormCancelLink')}
-      submitLabel={submitLabel}
-      formId={formId}
-      isSaving={isSaving}
-      submitTestId="assignment-submit"
+      current={mode === 'edit' ? t('createFormEyebrowEdit') : t('createFormEyebrowNew')}
+      sub={studentName ? t('createFormSubtitleEdit', { student: studentName }) : undefined}
+      backLabel={t('createFormCancelLink')}
     />
   );
 };
