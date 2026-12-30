@@ -74,7 +74,8 @@ export async function saveOnboarding(input: OnboardingSavePayload): Promise<Onbo
   const auth = await resolveOnboardingCaller();
   if ('error' in auth) return { error: auth.error };
 
-  const context = { requestId: generateRequestId(), userId: auth.caller.user.id };
+  const { user, profileId } = auth.caller;
+  const context = { requestId: generateRequestId(), userId: user.id, profileId };
   return runWithRequestContext(context, () => saveForCaller(auth.caller, payload));
 }
 
