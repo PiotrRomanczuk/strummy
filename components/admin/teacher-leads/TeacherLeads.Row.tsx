@@ -28,7 +28,7 @@ export async function TeacherLeadsRow({ lead }: { lead: TeacherLeadListItem }) {
       dense
       mobileSplit
       mobileTrail={status}
-      mobileMeta={<TeacherLeadsMobileContact lead={lead} />}
+      mobileMeta={<TeacherLeadsMobileContact lead={lead} timeLabel={t('column.preferredTime')} />}
     >
       <TeacherLeadsIdentity lead={lead} />
       <DataListCell>
