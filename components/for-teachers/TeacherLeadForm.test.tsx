@@ -28,6 +28,9 @@ const fillRequired = () => {
   fireEvent.change(screen.getByTestId('lead-email'), { target: { value: 'anna@example.com' } });
 };
 
+const openMore = () => fireEvent.click(screen.getByTestId('lead-more'));
+const submit = () => fireEvent.click(screen.getByTestId('lead-submit'));
+
 describe('TeacherLeadForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -46,14 +49,76 @@ describe('TeacherLeadForm', () => {
     );
   });
 
-  it('defaults the contact consent to opted in', async () => {
+  it('asks to be contacted with only name and e-mail, without a consent box', async () => {
     mockSubmit.mockResolvedValue({ success: true });
     renderForm();
+    expect(screen.queryByTestId('lead-consent')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     fillRequired();
-    fireEvent.click(screen.getByTestId('lead-submit'));
+    submit();
+
+    await waitFor(() => expect(screen.getByTestId('lead-success')).toBeInTheDocument());
+    expect(mockSubmit).toHaveBeenCalledWith(expect.objectContaining({ wantsContact: true }));
+  });
+
+  it('asks when a showing suits, in view, and sends the answer', async () => {
+    mockSubmit.mockResolvedValue({ success: true });
+    renderForm();
+    const time = screen.getByLabelText(messages.ForTeachers.form.time);
+    expect(time).toBe(screen.getByTestId('lead-time'));
+    expect(time).toBeVisible();
+    expect(screen.getByTestId('lead-phone')).toBeVisible();
+    fillRequired();
+    fireEvent.change(time, { target: { value: 'Tuesday after 6 pm' } });
+    submit();
 
     await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
-    expect(mockSubmit).toHaveBeenCalledWith(expect.objectContaining({ wantsContact: true }));
+    expect(mockSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ preferredTime: 'Tuesday after 6 pm' })
+    );
+  });
+
+  it('keeps the rest closed until asked for, and never asks where they teach', () => {
+    renderForm();
+    const more = screen.getByTestId('lead-more');
+    const panel = document.getElementById(more.getAttribute('aria-controls') as string);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toBeVisible();
+
+    openMore();
+
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText(messages.ForTeachers.form.students.label)).toBeVisible();
+    expect(screen.getByTestId('lead-pain')).toBeVisible();
+    expect(screen.queryByText('Where do you teach?')).not.toBeInTheDocument();
+  });
+
+  it('refuses a preferred time over 200 characters', () => {
+    renderForm();
+    fillRequired();
+    fireEvent.change(screen.getByTestId('lead-time'), { target: { value: 'a'.repeat(201) } });
+    submit();
+
+    expect(screen.getByTestId('lead-time')).toHaveAccessibleDescription(
+      messages.ForTeachers.validation.timeTooLong
+    );
+    expect(screen.getByTestId('lead-time')).toHaveFocus();
+    expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
+  it('reopens the closed section to show what is wrong inside it', () => {
+    renderForm();
+    fillRequired();
+    openMore();
+    fireEvent.change(screen.getByTestId('lead-pain'), { target: { value: 'a'.repeat(1001) } });
+    openMore();
+    expect(screen.getByTestId('lead-pain')).not.toBeVisible();
+
+    submit();
+
+    expect(screen.getByTestId('lead-more')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('lead-pain')).toHaveFocus();
+    expect(mockSubmit).not.toHaveBeenCalled();
   });
 
   it('passes a filled honeypot through so the server can drop it', async () => {
@@ -162,6 +227,7 @@ describe('TeacherLeadForm', () => {
 
   it('counts the free-text field and links the beta notice', () => {
     renderForm();
+    openMore();
     fireEvent.change(screen.getByTestId('lead-pain'), { target: { value: 'abcd' } });
 
     expect(screen.getByTestId('lead-pain-count')).toHaveTextContent('4 / 1000');
