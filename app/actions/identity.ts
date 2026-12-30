@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { unlinkSessionIdentity } from '@/lib/auth/session';
 import { runAction } from '@/lib/auth/action-auth';
 
 export async function listIdentities() {
@@ -31,16 +31,11 @@ export async function unlinkIdentity(identityId: string) {
       return { error: 'Identity not found.' };
     }
 
-    // Unlinking is the auth server's own operation and takes its own identity
-    // record, so this one read stays outside the session seam.
-    const supabase = await createClient();
-    const { data, error: readError } = await supabase.auth.getUser();
-    const identity = data.user?.identities?.find((i) => i.id === identityId);
-    if (readError || !identity) {
+    const { error } = await unlinkSessionIdentity(identityId);
+
+    if (error === 'not-found') {
       return { error: 'Could not read your sign-in methods. Try again.' };
     }
-    const { error } = await supabase.auth.unlinkIdentity(identity);
-
     if (error) {
       return { error: error.message };
     }

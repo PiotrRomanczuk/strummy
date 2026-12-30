@@ -944,7 +944,7 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
       }),
     }));
     const sendInvite = jest.fn((_email: string, _options: unknown) =>
-      Promise.resolve({ error: null as unknown })
+      Promise.resolve({ data: { user: null }, error: null as unknown })
     );
     (createClient as jest.Mock).mockResolvedValue({
       from: () => ({
@@ -1053,7 +1053,10 @@ describe('Users API - PATCH: an admin sets a free invite address', () => {
 
   it('answers fixed text when the invite cannot be sent, without the mail error', async () => {
     const { sendInvite } = mockClients();
-    sendInvite.mockResolvedValueOnce({ error: { message: 'smtp down at mail.internal' } });
+    sendInvite.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'smtp down at mail.internal' },
+    });
 
     expect(await patch()).toEqual({
       status: 502,

@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { PASSWORD_PENDING_SET } from './password-pending';
 
 /**
- * User metadata passed with `auth.admin.inviteUserByEmail`.
+ * User metadata passed with `inviteAccount` (`accounts.ts`).
  *
  * - `inviter_name` lets the invite template (`public/email/invite.html`) name
  *   the person who invited: GoTrue exposes it as `{{ .Data.inviter_name }}`.

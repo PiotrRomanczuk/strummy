@@ -1,6 +1,7 @@
 'use server';
 
 import { isDeactivatedInvitee } from '@/lib/auth/deactivated-invitee';
+import { inviteAccount } from '@/lib/auth/accounts';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { appBaseUrl } from '@/lib/config/app-base-url';
 import { createClient } from '@/lib/supabase/server';
@@ -123,21 +124,15 @@ export async function sendUserInvite(rawUserId: string) {
     throw new Error('This profile has no email address to invite');
   }
 
-  // `userId` is a profiles.id; auth.admin takes an auth.users id. They are
+  // `userId` is a profiles.id; the auth server takes an auth.users id. They are
   // independent id spaces post-rebuild, so always go through user_id. Shadow
   // profiles have no auth account yet and always get a plain invite.
   const delivery: InviteDelivery = targetProfile.user_id
-    ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
+    ? await resolveInviteDelivery(supabase, userId, targetProfile.user_id)
     : 'invite';
 
   const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
-  const inviteError = await dispatchInvite(
-    supabaseAdmin,
-    inviteAddress,
-    delivery,
-    appBaseUrl(),
-    metadata
-  );
+  const inviteError = await dispatchInvite(inviteAddress, delivery, appBaseUrl(), metadata);
   if (inviteError) {
     logInviteFailed(inviteAddress, currentUser.id, inviteError.message);
     throw new Error(`Failed to send invite: ${inviteError.message}`);
@@ -244,23 +239,19 @@ export async function inviteUser(
 
   // The auth server refuses an address no profile is waiting for.
   const expectedId = await createExpectedProfile(supabaseAdmin, person);
-  const { data: authData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-    email,
-    {
-      // Without it the link leads to the site root, which ignores the token.
-      redirectTo: `${appBaseUrl()}/accept-invitation`,
-      // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
-      data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
-    }
-  );
+  const { accountId: authUserId, error: inviteError } = await inviteAccount(email, {
+    // Without it the link leads to the site root, which ignores the token.
+    redirectTo: `${appBaseUrl()}/accept-invitation`,
+    // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
+    metadata: await inviteMetadataFor(supabaseAdmin, currentUser.id),
+  });
 
   if (inviteError) {
     await removeExpectedProfile(supabaseAdmin, expectedId);
     logInviteFailed(email, currentUser.id, inviteError.message);
     throw new Error(`Failed to invite user: ${inviteError.message}`);
   }
-  if (!authData.user) throw new Error('User creation failed');
-  const authUserId = authData.user.id;
+  if (!authUserId) throw new Error('User creation failed');
   logInviteSent(email, currentUser.id, authUserId);
 
   const updates: TablesUpdate<'profiles'> = {

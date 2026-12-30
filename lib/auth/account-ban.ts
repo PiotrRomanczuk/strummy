@@ -1,4 +1,5 @@
 import 'server-only';
+import { setAccountBan } from '@/lib/auth/accounts';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { PG_PROFILE_ANONYMIZED } from '@/lib/api/pg-error-codes';
@@ -10,7 +11,6 @@ type ProfileUpdate<T> = () => PromiseLike<{ data: T; error: unknown }>;
 type Failure = { data: null; error: string; status: 404 | 409 | 500 };
 type SaveResult<T> = { data: T; error: null; status: 200 } | Failure;
 
-const BAN_FOREVER = '876000h'; // ~100 years; the auth server has no "forever"
 const NO_ROW = 'PGRST116'; // what `.single()` answers when nothing matched
 
 const fail = (error: string, status: Failure['status'] = 500): Failure => ({
@@ -48,12 +48,10 @@ async function readAccount(profileId: string, connect: Connect): Promise<Account
 }
 
 /** Returns whether the account is now in the wanted state. */
-async function setBan({ userId }: Account, isBanned: boolean, connect: Connect): Promise<boolean> {
+async function setBan({ userId }: Account, isBanned: boolean): Promise<boolean> {
   if (!userId) return true;
   try {
-    const { error } = await connect().auth.admin.updateUserById(userId, {
-      ban_duration: isBanned ? BAN_FOREVER : 'none',
-    });
+    const { error } = await setAccountBan(userId, isBanned);
     if (!error) return true;
     logger.error('Could not change the sign-in ban of an account:', error);
   } catch (error) {
@@ -87,7 +85,7 @@ async function undoBan(profileId: string, connect: Connect): Promise<void> {
     logger.error('Ban kept after a failed deactivation: profile state unknown', undefined, {
       profileId,
     });
-  } else if (now.isActive && !(await setBan(now, false, connect))) {
+  } else if (now.isActive && !(await setBan(now, false))) {
     logger.error(
       'Ban not lifted after a failed deactivation: profile active but banned',
       undefined,
@@ -113,7 +111,7 @@ async function undoBan(profileId: string, connect: Connect): Promise<void> {
  *
  * Uses the admin client (bans exist only there), so the caller MUST have
  * checked that the signed-in user is an admin. `connect` exists so a test can
- * hand in an auth server that fails; callers leave it out.
+ * hand in a database that fails; callers leave it out.
  */
 export async function saveWithAccountBan<T>(
   profileId: string,
@@ -126,7 +124,7 @@ export async function saveWithAccountBan<T>(
   const account = await readAccount(profileId, connect);
   if ('error' in account) return account;
 
-  if (!isActive && !(await setBan(account, true, connect))) return BAN_FAILED;
+  if (!isActive && !(await setBan(account, true))) return BAN_FAILED;
 
   const result = await runUpdate(updateProfile);
   if (result.error !== null) {
@@ -134,6 +132,6 @@ export async function saveWithAccountBan<T>(
     return result;
   }
 
-  if (isActive && !(await setBan(account, false, connect))) return UNBAN_FAILED;
+  if (isActive && !(await setBan(account, false))) return UNBAN_FAILED;
   return result;
 }

@@ -5,9 +5,10 @@
 
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { findAccountById } from '@/lib/auth/accounts';
 import { hashApiKey } from '@/lib/api-keys';
 import { getBearerUser, getSessionUser } from '@/lib/auth/session';
-import { toSessionUser, type SessionUser } from '@/lib/auth/session-user';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { logger } from '@/lib/logger';
 
 export interface AuthResult {
@@ -86,11 +87,9 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
     );
 
   // Get user details from auth.users
-  const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(
-    apiKeyRecord.user_id
-  );
+  const { account } = await findAccountById(apiKeyRecord.user_id);
 
-  if (userError || !userData.user) {
+  if (!account) {
     return {
       user: null,
       error: 'User not found',
@@ -99,7 +98,7 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
   }
 
   return {
-    user: toSessionUser(userData.user),
+    user: account,
     status: 200,
     via: 'api-key',
   };
