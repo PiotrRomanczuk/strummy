@@ -273,6 +273,41 @@ describeIfRls('song content — author or admin changes and removes', () => {
     });
   });
 
+  it('after the collaboration ended: files of the past lesson stay, those of the student go', async () => {
+    const reads = async (entityType: string, entityId: string) => {
+      const id = await seed('drive_files', {
+        ...fileRow(fx.teacherA.userId),
+        uploaded_by: null,
+        entity_type: entityType,
+        entity_id: entityId,
+      });
+      const { data, error } = await fx.teacherA.client
+        .from('drive_files')
+        .select('id')
+        .eq('id', id);
+      expect(error).toBeNull();
+      return (data ?? []).length === 1;
+    };
+    const link = async (ended_at: string | null) => {
+      const { data, error } = await fx.service
+        .from('teacher_student_links')
+        .update({ ended_at })
+        .eq('teacher_id', fx.teacherA.id)
+        .eq('student_id', fx.studentA1.id)
+        .select('id');
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+    };
+    // A minute ahead: the end may not precede the start, whatever this machine's clock says.
+    await link(new Date(Date.now() + 60_000).toISOString());
+    try {
+      expect(await reads('lesson', fx.lessonA.id)).toBe(true);
+      expect(await reads('profile', fx.studentA1.id)).toBe(false);
+    } finally {
+      await link(null);
+    }
+  });
+
   // Storage is off on the dev stack, so the rule its policies ask is called directly.
   describe('may_write_song_cover — who writes a cover image', () => {
     const may = async (who: 'teacherA' | 'teacherB' | 'studentA1', name: string, owner: string) => {
@@ -312,6 +347,8 @@ describeIfRls('song content — author or admin changes and removes', () => {
           .from('profiles')
           .update({ is_teacher: true, is_student: false })
           .eq('user_id', data.user.id)
+          .select('id')
+          .single()
           .throwOnError();
         const client = await signInAs(`rls-demo-cover-${token}@strummy.app`, RLS_TEST_PASSWORD);
         const answer = await client.rpc('may_write_song_cover', {

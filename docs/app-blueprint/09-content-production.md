@@ -42,7 +42,8 @@ set of `published` posts, so the video row is always an accurate rollup of its d
 `entity_type` (`song/lesson/assignment/profile`) + `entity_id`; `file_type` in
 `audio/pdf/video/document/image`; soft-delete via `deleted_at`; ordered by `display_order`.
 Staff read a file when they uploaded it, are an admin, or may attach there: any teacher for a
-song, only the student's teacher for a lesson, an assignment or a profile (OpenProject #4282).
+song, the teacher of that lesson for a lesson (also after the collaboration ended), the student's
+present teacher for an assignment or a profile (OpenProject #4282).
 For students, visibility is a three-level enum: **`private`** (staff only), **`students`** (visible
 to students linked to the entity), **`public`** (any authenticated user). Enforced by RLS plus
 the `/api/drive/files*` handlers; binary content streams through
