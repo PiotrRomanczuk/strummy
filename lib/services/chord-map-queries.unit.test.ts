@@ -30,7 +30,10 @@ jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(async () => ({ from: (table: string) => query(table) })),
 }));
 
-jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('@/lib/logger', () => ({
+  logger: { warn: jest.fn() },
+  createLogger: () => ({ error: jest.fn() }),
+}));
 
 beforeEach(() => {
   results.clear();

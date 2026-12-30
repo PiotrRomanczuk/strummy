@@ -27,7 +27,7 @@ const LINK = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 describeIfRls('song links queue on the real database', () => {
   let fx: TwoTeacherFixture;
   let demoTeacher: SeededUser;
-  const songs = { queued: '', exercise: '', linked: '' };
+  const songs = { queued: '', exercise: '', linked: '', notMine: '' };
 
   const readSong = async (id: string) => {
     const { data } = await fx.service
@@ -54,6 +54,7 @@ describeIfRls('song links queue on the real database', () => {
     songs.queued = await fx.seedSong('links-queued');
     songs.exercise = await fx.seedSong('links-exercise');
     songs.linked = await fx.seedSong('links-linked');
+    songs.notMine = await fx.seedSong('links-not-mine', fx.teacherB.id);
     await updateRow(fx.service, 'songs', songs.queued, { category: 'Rock' });
     await updateRow(fx.service, 'songs', songs.exercise, {
       category: NO_RECORDING_CATEGORIES.exercise,
@@ -72,6 +73,10 @@ describeIfRls('song links queue on the real database', () => {
     expect(all.ids).toContain(songs.queued);
     expect(all.ids).not.toContain(songs.exercise);
     expect(all.ids).not.toContain(songs.linked);
+    // Someone else's song: a teacher could not save a link on it.
+    expect(all.ids).not.toContain(songs.notMine);
+    expect(await saveSongYoutubeLink(songs.notMine, LINK)).toHaveProperty('success', false);
+    expect((await readSong(songs.notMine))?.youtube_url).toBeNull();
     expect(all.ids).toHaveLength(all.total);
 
     const first = await getSongsMissingLink({ limit: 1 });

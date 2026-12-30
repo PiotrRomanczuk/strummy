@@ -34,8 +34,8 @@ describeIfRls('song sections — saved through the app actions', () => {
     student = await createSignedInRlsUser(fx.service, 'student', `s-${tag}`, {
       is_development: false,
     });
-    songId = await fx.seedSong('sections-actions');
-    otherSongId = await fx.seedSong('sections-actions-other');
+    songId = await fx.seedSong('sections-actions', teacher.id);
+    otherSongId = await fx.seedSong('sections-actions-other', teacher.id);
   }, 30_000);
 
   afterAll(async () => {
@@ -94,10 +94,10 @@ describeIfRls('song sections — saved through the app actions', () => {
     expect(await saveSongSection(input())).toEqual({ success: true });
     const [created] = await sections(songId);
 
-    // Same id, other song: the update matches no row, the delete reports it, and the section is untouched.
+    // Same id, other song: the update and the delete match no row and say so, and the section is untouched.
     expect(
       await saveSongSection(input({ id: created.id, song_id: otherSongId, lyrics: 'hijacked' }))
-    ).toEqual({ success: true });
+    ).toEqual({ error: 'Section not found' });
     expect(await deleteSongSection({ id: created.id, song_id: otherSongId })).toEqual({
       error: 'Section not found',
     });

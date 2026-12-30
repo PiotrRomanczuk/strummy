@@ -37,6 +37,8 @@ describe('softDeleteSong', () => {
   it.each([
     ['Cannot delete song with active lesson assignments', 'in_active_lesson'],
     ['Song not found or already deleted', 'not_found'],
+    ['Only the teacher who added the song or an admin can delete it', 'not_yours'],
+    ['Another teacher uses this song', 'not_yours'],
     ['something else', 'failed'],
     [undefined, 'failed'],
   ])('names the refusal "%s" as %s', async (error, reason) => {

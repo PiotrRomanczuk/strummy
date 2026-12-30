@@ -6,6 +6,7 @@ import {
   SongImportValidationSchema,
 } from '@/schemas/SongSchema';
 import { TEST_ACCOUNT_MUTATION_ERROR, isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
+import { NOT_YOUR_SONG } from '@/lib/access/song-author';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { logger } from '@/lib/logger';
 import { BulkDeleteIdsSchema, softDeleteSongs } from '@/lib/services/song-soft-delete';
@@ -97,10 +98,14 @@ export async function POST(request: NextRequest) {
               })
               .eq('id', existingSong.id)
               .select()
-              .single();
+              .maybeSingle();
 
             if (error) {
               results.push({ title: song.title, status: 'error', error: error.message });
+              errorCount++;
+            } else if (!data) {
+              // It exists (read above), so RLS refused: another teacher's song.
+              results.push({ title: song.title, status: 'error', error: NOT_YOUR_SONG });
               errorCount++;
             } else {
               results.push({ title: song.title, status: 'updated', data });

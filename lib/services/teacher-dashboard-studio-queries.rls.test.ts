@@ -99,7 +99,8 @@ describeIfRls('teacher dashboard: roster, week comparison, library', () => {
     await knows(student.shared, song.deleted, { current_status: 'mastered' });
     const { data: deletion } = await fx.service.rpc('soft_delete_song_with_cascade', {
       song_uuid: song.deleted,
-      user_uuid: a.id,
+      // Nobody named: teacher B's student knows it, so its author could not delete it.
+      user_uuid: null,
     });
     expect(deletion).toMatchObject({ success: true });
     // Practises without choosing a song, which the form does not ask for.

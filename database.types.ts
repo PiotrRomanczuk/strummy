@@ -5163,6 +5163,7 @@ export type Database = {
           chords: string | null
           cover_image_url: string | null
           created_at: string
+          created_by: string | null
           deleted_at: string | null
           duration_ms: number | null
           exercise_key: string | null
@@ -5199,6 +5200,7 @@ export type Database = {
           chords?: string | null
           cover_image_url?: string | null
           created_at?: string
+          created_by?: string | null
           deleted_at?: string | null
           duration_ms?: number | null
           exercise_key?: string | null
@@ -5235,6 +5237,7 @@ export type Database = {
           chords?: string | null
           cover_image_url?: string | null
           created_at?: string
+          created_by?: string | null
           deleted_at?: string | null
           duration_ms?: number | null
           exercise_key?: string | null
@@ -5263,7 +5266,29 @@ export type Database = {
           updated_at?: string
           youtube_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_overview"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "songs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_teacher_lesson_trends"
+            referencedColumns: ["teacher_id"]
+          },
+        ]
       }
       spotify_matches: {
         Row: {

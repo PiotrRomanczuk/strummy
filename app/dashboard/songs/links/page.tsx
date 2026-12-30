@@ -37,14 +37,14 @@ export default async function SongLinksPage({
       <div className="min-h-full bg-[var(--ivory)] px-4 pb-16 pt-7 text-[var(--ink)] sm:px-8">
         <SongLinkFeedbackProvider>
           <div className="mx-auto max-w-4xl space-y-6">
-            <SongLinkHeader total={error ? null : total} />
+            <SongLinkHeader total={error ? null : total} isOwnOnly={!isAdmin} />
 
             <SongLinkFeedbackBar />
 
             {error ? (
               <SongLinkLoadError />
             ) : total === 0 ? (
-              <SongLinkAllLinked />
+              <SongLinkAllLinked isOwnOnly={!isAdmin} />
             ) : (
               <>
                 <ul className="space-y-3">

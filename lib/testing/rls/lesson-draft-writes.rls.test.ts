@@ -168,4 +168,18 @@ describeIfRls('writes of a lesson summary and a transcript draft', () => {
     expect(await call(readSummary, formerLesson)).toEqual({});
     expect(await call(readDraft, formerLesson)).toEqual({});
   });
+
+  it("a new song of an approved draft belongs to the lesson's teacher", async () => {
+    await actAs(fx.teacherA);
+    const title = `RLS draft song ${Date.now().toString(36)}`;
+    const songs = [
+      { songId: null, newSong: { title, author: null }, status: 'to_learn' as const, notes: '' },
+    ];
+    const id = await seedLesson(fx.studentA1.id);
+    expect(await call(applyDraft, id, { ...APPROVED, songs })).toEqual({});
+
+    const { data } = await fx.service.from('songs').select('id, created_by').eq('title', title);
+    await fx.service.from('songs').delete().eq('title', title);
+    expect(data).toEqual([{ id: expect.any(String), created_by: fx.teacherA.id }]);
+  });
 });

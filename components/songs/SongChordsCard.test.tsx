@@ -43,10 +43,16 @@ describe('SongChordsCard — new for you', () => {
 });
 
 describe('SongChordsCard — empty state by role', () => {
-  const renderEmpty = (emptyFor?: 'editor' | 'student' | 'other') =>
+  const renderEmpty = (emptyFor?: 'editor' | 'reader' | 'student' | 'other') =>
     renderServerTree(
       <SongChordsCard songId="s1" title="Wonderwall" chordTokens={[]} emptyFor={emptyFor} />
     );
+
+  it("tells a teacher on someone else's song that there are none, without an edit link", async () => {
+    await renderEmpty('reader');
+    expect(screen.getByText('No chords yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
 
   it('offers the teacher "Edit song"', async () => {
     await renderEmpty('editor');

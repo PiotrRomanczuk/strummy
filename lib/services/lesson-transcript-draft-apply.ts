@@ -3,7 +3,11 @@ import { randomUUID } from 'crypto';
 
 import { createLogger } from '@/lib/logger';
 import { queueNotification } from '@/lib/services/notification-service';
-import type { ApplyAssignment, ApplySong, LessonDraftApply } from '@/schemas/LessonDraftApplySchema';
+import type {
+  ApplyAssignment,
+  ApplySong,
+  LessonDraftApply,
+} from '@/schemas/LessonDraftApplySchema';
 
 const log = createLogger('lesson-transcript-draft-apply');
 
@@ -15,7 +19,15 @@ const log = createLogger('lesson-transcript-draft-apply');
  * so a double click or a retried API call can never apply it twice.
  */
 
-type Lesson = { id: string; student_id: string; teacher_id: string; title: string | null; notes: string | null; status: string; scheduled_at: string };
+type Lesson = {
+  id: string;
+  student_id: string;
+  teacher_id: string;
+  title: string | null;
+  notes: string | null;
+  status: string;
+  scheduled_at: string;
+};
 
 export type ApplyDraftResult =
   | { ok: true; songs: number; newSongs: number; assignmentId: string | null; skills: number }
@@ -36,7 +48,11 @@ async function claimDraft(supabase: SupabaseClient, lessonId: string): Promise<b
   return Boolean(data?.length);
 }
 
-async function updateLesson(supabase: SupabaseClient, lesson: Lesson, input: LessonDraftApply): Promise<void> {
+async function updateLesson(
+  supabase: SupabaseClient,
+  lesson: Lesson,
+  input: LessonDraftApply
+): Promise<void> {
   const notes = input.notes.trim();
   const patch: Record<string, unknown> = {};
   if (notes) patch.notes = lesson.notes?.trim() ? `${lesson.notes.trim()}\n\n${notes}` : notes;
@@ -46,30 +62,49 @@ async function updateLesson(supabase: SupabaseClient, lesson: Lesson, input: Les
   must('lesson update', await supabase.from('lessons').update(patch).eq('id', lesson.id));
 }
 
-async function resolveSongId(supabase: SupabaseClient, song: ApplySong): Promise<{ id: string; isNew: boolean }> {
+/** The service role writes here, so the author is named: the lesson's teacher. */
+async function resolveSongId(
+  supabase: SupabaseClient,
+  lesson: Lesson,
+  song: ApplySong
+): Promise<{ id: string; isNew: boolean }> {
   if (song.songId) return { id: song.songId, isNew: false };
   const created = must(
     'song create',
     await supabase
       .from('songs')
-      .insert({ title: song.newSong?.title, author: song.newSong?.author ?? null, is_draft: true })
+      .insert({
+        title: song.newSong?.title,
+        author: song.newSong?.author ?? null,
+        is_draft: true,
+        created_by: lesson.teacher_id,
+      })
       .select('id')
       .single()
   ) as { id: string };
   return { id: created.id, isNew: true };
 }
 
-async function writeSongs(supabase: SupabaseClient, lessonId: string, songs: ApplySong[]): Promise<number> {
+async function writeSongs(
+  supabase: SupabaseClient,
+  lesson: Lesson,
+  songs: ApplySong[]
+): Promise<number> {
   let created = 0;
   for (const song of songs) {
-    const { id, isNew } = await resolveSongId(supabase, song);
+    const { id, isNew } = await resolveSongId(supabase, lesson, song);
     if (isNew) created += 1;
     must(
       'lesson song upsert',
       await supabase
         .from('lesson_songs')
         .upsert(
-          { lesson_id: lessonId, song_id: id, status: song.status, notes: song.notes.trim() || null },
+          {
+            lesson_id: lesson.id,
+            song_id: id,
+            status: song.status,
+            notes: song.notes.trim() || null,
+          },
           { onConflict: 'lesson_id,song_id' }
         )
     );
@@ -91,7 +126,11 @@ async function nextLessonDate(supabase: SupabaseClient, lesson: Lesson): Promise
   return data?.scheduled_at ? String(data.scheduled_at).slice(0, 10) : null;
 }
 
-async function writeAssignment(supabase: SupabaseClient, lesson: Lesson, a: ApplyAssignment): Promise<string> {
+async function writeAssignment(
+  supabase: SupabaseClient,
+  lesson: Lesson,
+  a: ApplyAssignment
+): Promise<string> {
   const row = must(
     'assignment insert',
     await supabase
@@ -119,11 +158,15 @@ async function writeAssignment(supabase: SupabaseClient, lesson: Lesson, a: Appl
 /** Same best-effort in-app notification as a hand-made assignment. */
 async function notifyStudent(id: string, studentId: string, title: string): Promise<void> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE || '';
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE || '';
     await queueNotification({
       type: 'assignment_created',
       recipientUserId: studentId,
-      templateData: { assignmentTitle: title, assignmentLink: `${baseUrl}/dashboard/assignments/${id}` },
+      templateData: {
+        assignmentTitle: title,
+        assignmentLink: `${baseUrl}/dashboard/assignments/${id}`,
+      },
       entityType: 'assignment',
       entityId: id,
       priority: 6,
@@ -133,7 +176,11 @@ async function notifyStudent(id: string, studentId: string, title: string): Prom
   }
 }
 
-async function writeSkills(supabase: SupabaseClient, studentId: string, input: LessonDraftApply): Promise<void> {
+async function writeSkills(
+  supabase: SupabaseClient,
+  studentId: string,
+  input: LessonDraftApply
+): Promise<void> {
   if (!input.skills.length) return;
   const now = new Date().toISOString();
   must(
@@ -163,16 +210,33 @@ export async function applyLessonDraft(
     .maybeSingle();
   if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };
   if (!(await claimDraft(supabase, lessonId))) {
-    return { ok: false, code: 'not_ready', message: 'No draft ready to apply (missing or already applied)' };
+    return {
+      ok: false,
+      code: 'not_ready',
+      message: 'No draft ready to apply (missing or already applied)',
+    };
   }
 
   try {
     await updateLesson(supabase, lesson as Lesson, input);
-    const newSongs = await writeSongs(supabase, lessonId, input.songs);
-    const assignmentId = input.assignment ? await writeAssignment(supabase, lesson as Lesson, input.assignment) : null;
+    const newSongs = await writeSongs(supabase, lesson as Lesson, input.songs);
+    const assignmentId = input.assignment
+      ? await writeAssignment(supabase, lesson as Lesson, input.assignment)
+      : null;
     await writeSkills(supabase, (lesson as Lesson).student_id, input);
-    log.info('[apply] draft applied', { lessonId, songs: input.songs.length, newSongs, assignmentId });
-    return { ok: true, songs: input.songs.length, newSongs, assignmentId, skills: input.skills.length };
+    log.info('[apply] draft applied', {
+      lessonId,
+      songs: input.songs.length,
+      newSongs,
+      assignmentId,
+    });
+    return {
+      ok: true,
+      songs: input.songs.length,
+      newSongs,
+      assignmentId,
+      skills: input.skills.length,
+    };
   } catch (error) {
     // Steps before the failure stay written; the draft stays claimed so a
     // retry cannot append the notes or the homework a second time.

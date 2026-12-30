@@ -418,6 +418,8 @@ export async function duplicateSongAction(songId: string): Promise<DuplicateSong
     created_at: _created_at,
     updated_at: _updated_at,
     search_vector: _search_vector,
+    // A copy is the caller's own song (the column's default), whoever added the original.
+    created_by: _created_by,
     ...rest
   } = source;
 

@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   return withApiAuth(
     request,
     { requiredRole: ['admin', 'teacher'], allowApiKey: true },
-    async () => {
+    async ({ profileId }) => {
       try {
         // Get currently playing track
         let nowPlaying;
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         const supabase = createAdminClient();
         const { data: song, error: dbError } = await supabase
           .from('songs')
-          .insert(validationResult.data)
+          .insert({ ...validationResult.data, created_by: profileId })
           .select()
           .single();
 

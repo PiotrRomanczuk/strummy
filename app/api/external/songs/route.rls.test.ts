@@ -225,6 +225,22 @@ describeIfRls('/api/external/songs — roles on the shared song library', () => 
       expect((await songRow(liveSong))?.title).toBe(title);
     });
 
+    it("a teacher's key does not change or delete another author's song (403, 409)", async () => {
+      const foreign = await fx.seedSong(`ext-foreign-${token}`, fx.teacherB.id);
+      const before = await songRow(foreign);
+      actAsAnonymous();
+      const path = `/api/external/songs/${foreign}`;
+      const bearer = keys.teacher.key;
+      const edited = await call(
+        PUT(apiRequest(path, { method: 'PUT', bearer, body: { title: 'x' } }), one(foreign))
+      );
+      const removed = await call(
+        DELETE(apiRequest(path, { method: 'DELETE', bearer }), one(foreign))
+      );
+      expect([edited.status, removed.status]).toEqual([403, 409]);
+      expect(await songRow(foreign)).toEqual(before);
+    });
+
     it('nobody edits a deleted song (404), and a bad body is 400', async () => {
       actAsAnonymous();
       expect((await put(deletedSong, keys.admin.key, { title: `y ${token}` })).status).toBe(404);

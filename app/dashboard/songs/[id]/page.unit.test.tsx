@@ -10,7 +10,8 @@ jest.mock('@/lib/config/features', () => ({
   },
 }));
 
-const SONG = { id: 'song-1', title: 'Wonderwall', level: 'beginner' };
+const SONG = { id: 'song-1', title: 'Wonderwall', level: 'beginner', created_by: 'teacher-1' };
+const mockRoles = { isAdmin: false, profileId: 'teacher-1' };
 const RELATED = [{ id: 'song-2', title: 'Blackbird', author: null, songKey: 'D' }];
 
 jest.mock('@/lib/supabase/server', () => ({
@@ -27,10 +28,9 @@ jest.mock('@/lib/supabase/server', () => ({
 }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: async () => ({
-    isAdmin: false,
     isTeacher: true,
     isStudent: false,
-    profileId: 'teacher-1',
+    ...mockRoles,
   }),
 }));
 jest.mock('@/lib/services/song-detail-queries', () => ({
@@ -39,6 +39,7 @@ jest.mock('@/lib/services/song-detail-queries', () => ({
   getSongUsageStats: jest.fn(async () => ({})),
   getViewerSongEntry: jest.fn(async () => null),
 }));
+jest.mock('@/lib/services/data-quality-queries', () => ({ getSongQuality: async () => null }));
 jest.mock('@/lib/services/lesson-form-data', () => ({ getStudentOptions: async () => [] }));
 jest.mock('@/components/songs/SongDetail', () => ({ SongDetail: () => null }));
 jest.mock('@/components/shared/fonts.constants', () => ({ themeFontClass: '' }));
@@ -64,5 +65,16 @@ describe('song page: extras', () => {
     const props = await propsOfDetail();
     expect(props.related).toEqual(RELATED);
     expect(getRelatedSongs).toHaveBeenCalledWith(SONG.id, SONG.level);
+  });
+});
+
+describe('song page: who edits', () => {
+  it.each([
+    ['the teacher who added the song', { isAdmin: false, profileId: 'teacher-1' }, true],
+    ['another teacher', { isAdmin: false, profileId: 'teacher-2' }, false],
+    ['an admin', { isAdmin: true, profileId: 'teacher-2' }, true],
+  ])('%s', async (_who, roles, canEdit) => {
+    Object.assign(mockRoles, roles);
+    expect((await propsOfDetail()).canEdit).toBe(canEdit);
   });
 });
