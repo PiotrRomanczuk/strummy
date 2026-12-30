@@ -13,7 +13,7 @@ import type { AssignmentTemplateRow } from '@/lib/services/assignment-template-q
 import type { SongOption } from '@/lib/services/lesson-form-data';
 import type { ChecklistItem } from '@/schemas/AssignmentSchema';
 
-import { TITLE_MAX } from './assignment-form.constants';
+import { TITLE_MAX } from '../assignment-form.constants';
 import { AssignmentCreateSection } from './AssignmentCreate.Section';
 import { TemplatePicker } from './TemplatePicker';
 

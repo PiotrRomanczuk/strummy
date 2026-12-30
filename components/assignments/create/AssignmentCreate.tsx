@@ -11,17 +11,17 @@ import { blankStepIds, type ChecklistItem, type SubmissionType } from '@/schemas
 
 import { lowestLevel, timeUntilDue } from './assignment-ai.helpers';
 import { AssignmentCreateBar } from './AssignmentCreate.Bar';
-import { AssignmentCreateDailyTarget } from './AssignmentCreate.DailyTarget';
-import { AssignmentCreateExtras } from './AssignmentCreate.Extras';
+import { AssignmentCreateDailyTarget } from './extras/AssignmentCreate.DailyTarget';
+import { AssignmentCreateExtras } from './extras/AssignmentCreate.Extras';
 import {
   AssignmentDueField,
   AssignmentSongField,
   AssignmentTaskField,
 } from './AssignmentCreate.Fields';
 import { AssignmentCreateHeader } from './AssignmentCreate.Header';
-import { AssignmentCreatePreview } from './AssignmentCreate.Preview';
+import { AssignmentCreatePreview } from './extras/AssignmentCreate.Preview';
 import { AssignmentCreateStudents } from './AssignmentCreate.Students';
-import { AssignmentSubmissionTypeToggle } from './AssignmentCreate.SubmissionType';
+import { AssignmentSubmissionTypeToggle } from './extras/AssignmentCreate.SubmissionType';
 import type { HomeworkLesson } from './assignment-submit.helpers';
 import { useAssignmentFormSubmit } from './useAssignmentFormSubmit';
 import { useDueDate } from './useDueDate';
