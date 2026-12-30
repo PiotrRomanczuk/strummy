@@ -3656,7 +3656,7 @@
       "emailInvalid": "Please enter a valid email address",
       "emailTooLong": "That email address is too long",
       "phoneTooLong": "That phone number is too long",
-      "timeTooLong": "That preferred time is too long",
+      "timeTooLong": "Please keep this within 200 characters",
       "painTooLong": "Please keep this under 1000 characters",
       "sourceTooLong": "Invalid source",
       "generic": "Please check the form and try again"

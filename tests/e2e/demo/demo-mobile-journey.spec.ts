@@ -139,7 +139,7 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
     for (const id of ['lead-name', 'lead-email', 'lead-time', 'lead-more', 'lead-submit']) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box, `${id} has no box`).not.toBeNull();
-      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(40);
+      expect(box!.height, `${id} is under the 44px touch target`).toBeGreaterThanOrEqual(44);
     }
 
     const email = `e2e-mobile-${RUN}-${Math.random().toString(36).slice(2, 8)}@example.com`;

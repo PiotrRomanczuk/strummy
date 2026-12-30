@@ -93,6 +93,20 @@ describe('TeacherLeadForm', () => {
     expect(screen.queryByText('Where do you teach?')).not.toBeInTheDocument();
   });
 
+  it('keeps every field at 16 px on a phone, the select too', () => {
+    renderForm();
+    openMore();
+    const fields = ['lead-name', 'lead-email', 'lead-phone', 'lead-time', 'lead-pain'].map((id) =>
+      screen.getByTestId(id)
+    );
+    fields.push(screen.getByRole('combobox'));
+
+    for (const field of fields) {
+      expect(field).toHaveClass('text-base');
+      expect(field).not.toHaveClass('text-sm');
+    }
+  });
+
   it('refuses a preferred time over 200 characters', () => {
     renderForm();
     fillRequired();
