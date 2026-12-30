@@ -1,5 +1,5 @@
 import { getGoogleAuthUrl } from '@/lib/google';
-import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { canConnectGoogle } from '@/lib/auth/google-integration-access';
 import {
   GOOGLE_OAUTH_STATE_COOKIE,
@@ -18,10 +18,7 @@ import { NextRequest } from 'next/server';
  * short-lived cookie that /api/oauth2/callback checks before it accepts the code.
  */
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return redirect('/sign-in');
   }

@@ -22,7 +22,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { authenticateRequest } from '@/lib/auth/api-auth';
 import { createClient } from '@/lib/supabase/server';
 
@@ -32,7 +32,7 @@ export interface WithAuthOptions {
   requiredRole?: UserRole;
 }
 
-type AuthHandler = (user: User) => Promise<Response | NextResponse>;
+type AuthHandler = (user: SessionUser) => Promise<Response | NextResponse>;
 
 const ROLE_COLUMN_MAP: Record<UserRole, string> = {
   admin: 'is_admin',
@@ -66,7 +66,7 @@ async function hasRole(userId: string, role: UserRole): Promise<boolean> {
  * - Authenticates the request via cookie session or API key bearer token.
  * - Returns 401 if not authenticated.
  * - If `requiredRole` is set, checks the profiles table and returns 403 if missing.
- * - Passes the verified `User` to the handler.
+ * - Passes the verified `SessionUser` to the handler.
  */
 export async function withAuth(
   request: Request,

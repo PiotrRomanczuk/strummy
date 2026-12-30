@@ -79,7 +79,7 @@ describe('getUserWithRolesSSR', () => {
     expect(result.profileId).toBe('p-roles-1');
     expect(result.profileId).not.toBe(mockUser.id);
     expect(result).toEqual({
-      user: mockUser,
+      user: expect.objectContaining(mockUser),
       profileId: 'p-roles-1',
       isAdmin: true,
       isTeacher: false,
@@ -115,7 +115,7 @@ describe('getUserWithRolesSSR', () => {
 
     const result = await getUserWithRolesSSR();
     expect(result).toEqual({
-      user: mockUser,
+      user: expect.objectContaining(mockUser),
       profileId: '',
       isAdmin: false,
       isTeacher: false,
@@ -147,7 +147,7 @@ describe('getUserWithRolesSSR', () => {
 
     const result = await getUserWithRolesSSR();
     expect(result).toEqual({
-      user: mockUser,
+      user: expect.objectContaining(mockUser),
       profileId: '',
       isAdmin: false,
       isTeacher: false,

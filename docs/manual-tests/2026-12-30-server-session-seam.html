@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manual test report: server session seam (2026-12-30)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1c1b19; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; }
+  th, td { border: 1px solid #d8d4cc; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f4f1ea; }
+  code { background: #f4f1ea; padding: .1rem .3rem; border-radius: 4px; }
+  .ok { color: #1d6b3a; font-weight: 600; }
+  .note { background: #fbf6e6; border-left: 4px solid #c9a227; padding: .6rem .9rem; }
+</style>
+</head>
+<body>
+<h1>Server session seam: one place answers "who is signed in"</h1>
+<p><strong>Date:</strong> 2026-12-30 · <strong>Task:</strong> OpenProject #4290 · <strong>Decision:</strong> ADR-0004</p>
+
+<h2>What was done</h2>
+<p>Nothing a user can see changes. Before, five central modules asked the auth server directly who is signed in and passed its own user object around. Now they ask three small modules, and the rest of the code receives the application's own, smaller user object:</p>
+<ul>
+  <li><code>lib/auth/session.ts</code>: <code>getSessionUser()</code> (cookie), <code>getBearerUser(token)</code>, <code>signOutServer()</code>.</li>
+  <li><code>lib/auth/session-proxy.ts</code>: the same for the request proxy, which reads cookies from the request.</li>
+  <li><code>lib/auth/session-user.ts</code>: the type <code>SessionUser</code> (id, e-mail, verified, metadata, sign-in methods).</li>
+</ul>
+<p>Rewired: <code>proxy.ts</code>, <code>getUserWithRolesSSR</code>, <code>api-auth</code>, <code>loadAuthedProfile</code>, the AI gate, the action gate, the sign-out route, the two Google Calendar connection routes and the onboarding fallback. This is the first step of replacing the auth server: later only these three modules change.</p>
+<p class="note">One deliberate difference: when removing a sign-in method fails because the account could not be read, the message is now "Could not read your sign-in methods. Try again." No screen calls that action today.</p>
+
+<h2>How to test by hand</h2>
+<p>Setup: <code>npm run dev</code> against the dev stack, the four role accounts from <code>playwright.config.ts</code>.</p>
+<table>
+  <tr><th>#</th><th>Step</th><th>Expected</th></tr>
+  <tr><td>1</td><td>Open <code>/dashboard</code> in a private window.</td><td>Redirect to <code>/sign-in?redirect=/dashboard</code>.</td></tr>
+  <tr><td>2</td><td>Sign in as teacher, then as student, parent and admin.</td><td>Each lands on its own dashboard view; the name in the menu is right.</td></tr>
+  <tr><td>3</td><td>As teacher open <code>/dashboard/admin/debug</code>.</td><td>Back to <code>/dashboard?error=forbidden</code>.</td></tr>
+  <tr><td>4</td><td>As admin deactivate a student who is signed in elsewhere; in the student's window open any dashboard page.</td><td>The student is signed out and sees the "account deactivated" notice.</td></tr>
+  <tr><td>5</td><td>Click "Sign out", then press Back.</td><td>Sign-in page; Back does not show the dashboard.</td></tr>
+  <tr><td>6</td><td>Sign in on a phone and on a computer, sign out on the computer.</td><td>The phone stays signed in.</td></tr>
+  <tr><td>7</td><td>Invite a student, open the link, set a password.</td><td>Lands on the student dashboard; before the password is set, <code>/dashboard</code> sends back to the invitation page.</td></tr>
+  <tr><td>8</td><td>Call an API route with a valid API key, with a wrong key, and with no credentials.</td><td>200, 401 "Invalid API key", 401.</td></tr>
+  <tr><td>9</td><td>As teacher: Settings → connect Google Calendar (only where the connection is offered).</td><td>Google consent opens. As a student, opening <code>/api/auth/google</code> gives <code>google_auth_forbidden</code>.</td></tr>
+</table>
+
+<h2>What was run</h2>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td><code>npm run typecheck</code>, <code>npm run lint</code>, lint ratchet</td><td class="ok">green</td></tr>
+  <tr><td><code>npm test</code> (unit)</td><td class="ok">14 612 passed, 1 skipped</td></tr>
+  <tr><td><code>npm run test:integration</code> (includes the proxy as a gate)</td><td class="ok">205 passed, 2 skipped</td></tr>
+  <tr><td>Real dev database: <code>lib/auth/session.rls</code>, <code>proxy.rls</code>, <code>proxy.admin-gate.rls</code>, <code>app/auth/signout</code></td><td class="ok">25 passed, nothing left behind</td></tr>
+  <tr><td><code>npm run check:structure</code>, <code>npm run check:gates</code></td><td class="ok">green</td></tr>
+  <tr><td>Browser (Desktop Chrome, production build): <code>tests/flows/f01-account</code>, <code>f02-student-invite</code>, <code>tests/e2e/auth/role-login</code></td><td class="ok">15 passed, leak check clean</td></tr>
+  <tr><td>Independent review (read-only) and a second pass on the fixes</td><td>no behaviour change found; findings fixed</td></tr>
+</table>
+<p>No screenshots: no screen changed, and the browser run asserts the flows above.</p>
+
+<h2>Not covered</h2>
+<ul>
+  <li>The other direct reads of the signed-in user in actions and routes (task 1.3) and the browser side (task 1.5).</li>
+  <li>Step 9 was not clicked through by hand; the two routes are covered by unit tests only.</li>
+</ul>
+</body>
+</html>

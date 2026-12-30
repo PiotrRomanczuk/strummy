@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { loadAuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { getServerForceRemote } from '@/lib/supabase/provider-preference';
 
@@ -28,12 +28,8 @@ export const SIGNED_OUT = Object.freeze({
  * For new code, prefer `loadAuthedProfile(user)` directly.
  */
 export async function getUserWithRolesSSR() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return SIGNED_OUT;
+  const user = await getSessionUser();
+  if (!user) return SIGNED_OUT;
 
   const forceRemote = await getServerForceRemote();
   const authed = await loadAuthedProfile(user, { forceRemote });

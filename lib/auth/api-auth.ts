@@ -4,14 +4,14 @@
  */
 
 import 'server-only';
-import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hashApiKey } from '@/lib/api-keys';
-import type { User } from '@supabase/supabase-js';
+import { getBearerUser, getSessionUser } from '@/lib/auth/session';
+import { toSessionUser, type SessionUser } from '@/lib/auth/session-user';
 import { logger } from '@/lib/logger';
 
 export interface AuthResult {
-  user: User | null;
+  user: SessionUser | null;
   error?: string;
   status: number;
   /** How a signed-in caller proved who they are; set whenever `user` is. */
@@ -99,7 +99,7 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
   }
 
   return {
-    user: userData.user,
+    user: toSessionUser(userData.user),
     status: 200,
     via: 'api-key',
   };
@@ -109,12 +109,9 @@ async function validateApiKey(apiKey: string): Promise<AuthResult> {
  * Validate session token and return user
  */
 async function validateSessionToken(sessionToken: string): Promise<AuthResult> {
-  const supabase = await createClient();
+  const user = await getBearerUser(sessionToken);
 
-  // Set the session using the access token
-  const { data, error } = await supabase.auth.getUser(sessionToken);
-
-  if (error || !data.user) {
+  if (!user) {
     return {
       user: null,
       error: 'Invalid session token',
@@ -123,7 +120,7 @@ async function validateSessionToken(sessionToken: string): Promise<AuthResult> {
   }
 
   return {
-    user: data.user,
+    user,
     status: 200,
     via: 'session',
   };
@@ -168,13 +165,9 @@ export async function authenticateRequest(request: Request): Promise<AuthResult>
   }
 
   // Fall back to cookie-based session auth
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  if (error || !user) {
+  if (!user) {
     return {
       user: null,
       error: 'Unauthorized - no valid session or API key',
@@ -205,7 +198,7 @@ export async function authenticateRequest(request: Request): Promise<AuthResult>
  */
 export async function requireAuth(request: Request): Promise<
   | {
-      user: User;
+      user: SessionUser;
       errorResponse?: never;
     }
   | {

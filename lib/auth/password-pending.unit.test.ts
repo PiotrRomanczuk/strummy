@@ -15,6 +15,12 @@ describe('isPasswordPending', () => {
     expect(isPasswordPending({ user_metadata: { password_pending: 'true' } })).toBe(false);
     expect(isPasswordPending(null)).toBe(false);
   });
+
+  it('reads the flag from the server session user as well', () => {
+    expect(isPasswordPending({ metadata: { password_pending: true } })).toBe(true);
+    expect(isPasswordPending({ metadata: PASSWORD_PENDING_CLEARED })).toBe(false);
+    expect(isPasswordPending({ metadata: {} })).toBe(false);
+  });
 });
 
 describe('hasProviderIdentity', () => {

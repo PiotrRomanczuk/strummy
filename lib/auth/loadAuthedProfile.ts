@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { SessionUser } from '@/lib/auth/session-user';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export type Role = 'admin' | 'teacher' | 'student';
@@ -17,7 +17,7 @@ export type Flags = {
 };
 
 export type AuthedProfile = {
-  user: User;
+  user: SessionUser;
   /**
    * `profiles.id` — the value every domain FK is in (lessons.student_id,
    * student_repertoire.student_id, assignments.teacher_id, …). Exposed
@@ -98,7 +98,7 @@ const fetchProfileRow = cache(
 );
 
 export async function loadAuthedProfile(
-  user: User,
+  user: SessionUser,
   options: { forceRemote?: boolean } = {}
 ): Promise<AuthedProfile | null> {
   const row = await fetchProfileRow(user.id, options.forceRemote ?? false);
