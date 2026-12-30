@@ -17,7 +17,7 @@ Four recurring problems come from that server rather than from our code:
 
 1. Its configuration lives in the container. A stack restart rebuilds the container and drops every setting made outside `config.toml`, without an error.
 2. It fetches the mail templates over HTTP from the application. A failed fetch fails the send.
-3. Its sign-in limits count by an address the server cannot see correctly behind the proxy.
+3. Its sign-in limits cannot be tuned to our deployment.
 4. An invited account gets a password hash when the link is opened, so "password not set yet" has to be tracked in metadata.
 
 The coupling in application code is small: about 46 direct `auth.getUser` calls and 13 administrative call sites; everything else goes through `getUserWithRolesSSR` and `withApiAuth`. The coupling in the database is large: every policy and role helper reads `auth.uid()`.
