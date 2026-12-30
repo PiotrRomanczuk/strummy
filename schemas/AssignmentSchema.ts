@@ -229,7 +229,7 @@ export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   not_started: ['in_progress', 'cancelled'],
   in_progress: ['completed', 'cancelled'],
   overdue: ['in_progress', 'completed', 'cancelled'],
-  completed: [], // terminal state
+  completed: ['in_progress'], // taken back by the teacher or admin, never by the student
   cancelled: [], // terminal state
 };
 

@@ -122,7 +122,7 @@ describeIfRls('assignment status action on the real database', () => {
 
     it('cannot reopen a completed one', async () => {
       const id = await assignment('completed');
-      const result = await updateAssignmentStatusAction(id, 'in_progress');
+      const result = await updateAssignmentStatusAction(id, 'in_progress', 'completed');
       expect(result).toEqual({ error: 'invalid_transition' });
       expect(await statusOf(id)).toBe('completed');
     });
@@ -172,6 +172,71 @@ describeIfRls('assignment status action on the real database', () => {
     await updateAssignmentStatusAction(id, 'completed');
     expect(await statusOf(id)).toBe('completed');
     expect(await inboxOf(fx.teacherA.id, id)).toEqual([]);
+  });
+
+  it('the owning teacher takes a completion back, and hears about the next one', async () => {
+    const id = await assignment('in_progress');
+    await actAs(fx.studentA1);
+    await updateAssignmentStatusAction(id, 'completed');
+    await actAs(fx.teacherA);
+    await expect(updateAssignmentStatusAction(id, 'in_progress', 'completed')).resolves.toEqual({
+      success: true,
+      newStatus: 'in_progress',
+    });
+    expect(await statusOf(id)).toBe('in_progress');
+    await actAs(fx.studentA1);
+    await updateAssignmentStatusAction(id, 'completed');
+    expect(await inboxOf(fx.teacherA.id, id)).toHaveLength(2);
+  });
+
+  it.each([undefined, 'not_started', 'overdue'] as const)(
+    'a page that showed %s does not undo the hand-in',
+    async (shown) => {
+      const id = await assignment('completed');
+      await actAs(fx.teacherA);
+      await expect(updateAssignmentStatusAction(id, 'in_progress', shown)).resolves.toEqual({
+        error: 'invalid_transition',
+      });
+      expect(await statusOf(id)).toBe('completed');
+    }
+  );
+
+  it('a hand-in that lands between the read and the write wins', async () => {
+    const id = await assignment('in_progress');
+    await actAs(fx.teacherA);
+    const realFetch = global.fetch;
+    // The teacher's cancel has read "in progress"; the hand-in is saved just before its write.
+    global.fetch = async (input, init) => {
+      if (init?.method === 'PATCH') {
+        global.fetch = realFetch;
+        await updateRow(fx.service, 'assignments', id, { status: 'completed' });
+      }
+      return realFetch(input, init);
+    };
+    try {
+      const result = await updateAssignmentStatusAction(id, 'cancelled', 'in_progress');
+      expect(global.fetch).toBe(realFetch);
+      expect(result).toEqual({ error: 'invalid_transition' });
+    } finally {
+      global.fetch = realFetch;
+    }
+    expect(await statusOf(id)).toBe('completed');
+  });
+
+  it('an admin takes a completion back', async () => {
+    const id = await assignment('completed');
+    await actAs(admin);
+    await updateAssignmentStatusAction(id, 'in_progress', 'completed');
+    expect(await statusOf(id)).toBe('in_progress');
+  });
+
+  it('another teacher does not take a completion back', async () => {
+    const id = await assignment('completed');
+    await actAs(fx.teacherB);
+    await expect(updateAssignmentStatusAction(id, 'in_progress', 'completed')).resolves.toEqual({
+      error: 'not_found',
+    });
+    expect(await statusOf(id)).toBe('completed');
   });
 
   it("an admin moves another teacher's assignment", async () => {

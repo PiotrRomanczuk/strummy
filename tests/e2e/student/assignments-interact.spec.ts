@@ -142,6 +142,7 @@ test.describe(
       await expect.poll(statusInDb, { timeout: 10_000 }).toBe('in_progress');
 
       await page.getByTestId('assignment-status-completed').click();
+      await page.getByTestId('assignment-hand-in-confirm').click();
       await expect(page.getByText('No further actions')).toBeVisible({ timeout: 15_000 });
       await expect.poll(statusInDb, { timeout: 10_000 }).toBe('completed');
 

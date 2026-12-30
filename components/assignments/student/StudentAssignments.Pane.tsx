@@ -18,8 +18,14 @@ import { StudentPracticeLog } from './StudentAssignments.PracticeLog';
 /** "2 grudnia 2026" in Polish: the long date in the active locale. */
 const DUE_LONG_FORMAT = { day: 'numeric', month: 'long', year: 'numeric' } as const;
 
+type Props = {
+  assignmentId: string;
+  /** Set when the homework is open only by default; see AssignmentHandIn. */
+  pinHref?: string;
+};
+
 /** Right side of the student view (design v2 1b): task, practice log and hand-in. */
-export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: string }) => {
+export const StudentAssignmentPane = async ({ assignmentId, pinHref }: Props) => {
   const [t, format] = await Promise.all([getTranslations('Assignments'), getFormatter()]);
   const a = await getAssignmentDetail(assignmentId);
   if (!a) return <StudentAssignmentPickOne />;
@@ -87,6 +93,7 @@ export const StudentAssignmentPane = async ({ assignmentId }: { assignmentId: st
                 canManage={false}
                 canAct
                 effectiveStatus={status}
+                pinHref={pinHref}
               />
             </DesignCardBody>
           </DesignCard>

@@ -415,7 +415,8 @@ describe('AssignmentDetail', () => {
       await waitFor(() =>
         expect(mockUpdateAssignmentStatusAction).toHaveBeenCalledWith(
           'assignment-42',
-          'in_progress'
+          'in_progress',
+          'not_started'
         )
       );
       await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
