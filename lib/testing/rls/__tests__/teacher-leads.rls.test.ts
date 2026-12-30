@@ -1,6 +1,7 @@
 /**
- * RLS-real coverage for `teacher_leads` (migration
- * `20260826150000_teacher_leads.sql`).
+ * RLS-real coverage for `teacher_leads` (migrations
+ * `20260826150000_teacher_leads.sql` and
+ * `supabase/migrations/20261230120000_teacher_leads_preferred_time.sql`).
  *
  * This table is unusual in that its writers have no account: the public
  * interest form is filled in by teachers who are evaluating Strummy. The
@@ -10,7 +11,10 @@
  *   - anon may not read the table, and neither may a signed-in non-admin —
  *     these rows are other people's contact details,
  *   - submitting twice from one address updates rather than duplicates,
- *   - the hourly cap actually caps.
+ *   - the hourly cap actually caps,
+ *   - reopen rule: with `p_reopen` an existing lead goes back to `new`, takes
+ *     the new preferred time (none clears it) and a new source if one is given
+ *     (none keeps the old one); without it status, source and time stay.
  *
  * ## Running this suite
  * Auto-skips unless an RLS test DB is configured (see `lib/testing/rls/env.ts`).
@@ -36,7 +40,9 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
   const reopenEmail = `rls-reopen-${runId}@example.com`;
   const keepEmail = `rls-keep-${runId}@example.com`;
   const oldCallEmail = `rls-old-call-${runId}@example.com`;
+  const bareEmail = `rls-bare-${runId}@example.com`;
   const emails = [
+    bareEmail,
     leadEmail,
     capEmail,
     timeEmail,
@@ -202,6 +208,22 @@ describeIfRls('teacher_leads RLS — public interest form', () => {
         status: 'new',
         source: 'telefon',
         preferred_time: 'sobota rano',
+      });
+    });
+
+    it('a bare reopening request keeps the old source and clears the time', async () => {
+      await seedContactedLead(bareEmail, 'onboarding');
+
+      const { error } = await anon.rpc('submit_teacher_lead', {
+        p_full_name: 'Anna Kowalska',
+        p_email: bareEmail,
+        p_reopen: true,
+      });
+      expect(error).toBeNull();
+      expect(await adminReads(bareEmail)).toEqual({
+        status: 'new',
+        source: 'onboarding',
+        preferred_time: null,
       });
     });
 

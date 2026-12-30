@@ -44,6 +44,8 @@ export async function submitTeacherLead(
   }
 
   const locale = await resolveLocale();
+  // One value for the row and the mail. The database trims spaces only.
+  const preferredTime = parsed.data.preferredTime?.trim() || null;
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc('submit_teacher_lead', {
@@ -56,7 +58,7 @@ export async function submitTeacherLead(
     p_wants_contact: parsed.data.wantsContact,
     p_source: parsed.data.source || null,
     p_locale: locale,
-    p_preferred_time: parsed.data.preferredTime || null,
+    p_preferred_time: preferredTime,
     // A request through the form is a fresh one: the lead comes back as new.
     p_reopen: true,
   });
@@ -72,7 +74,7 @@ export async function submitTeacherLead(
   // Best-effort: a lead is already safely stored, so a dead SMTP relay must not
   // turn a successful submission into a visible failure.
   const leadId = String(data);
-  void notifyOwner(parsed.data, leadId, locale).catch((notifyError) => {
+  void notifyOwner({ ...parsed.data, preferredTime }, leadId, locale).catch((notifyError) => {
     // A relay's message can quote the recipient, so only its codes are logged.
     const { code, responseCode } = (notifyError ?? {}) as MailFailure;
     log.error('owner notification failed', undefined, { leadId, code, responseCode });
@@ -90,7 +92,7 @@ async function resolveLocale(): Promise<string> {
 }
 
 async function notifyOwner(
-  lead: TeacherLeadFormValues,
+  lead: Omit<TeacherLeadFormValues, 'preferredTime'> & { preferredTime: string | null },
   leadId: string,
   locale: string
 ): Promise<void> {
@@ -110,7 +112,7 @@ async function notifyOwner(
       fullName: lead.fullName,
       email: lead.email,
       phone: lead.phone || null,
-      preferredTime: lead.preferredTime?.trim() || null,
+      preferredTime: lead.preferredTime,
       teachingContext: lead.teachingContext ?? null,
       studentCount: lead.studentCount ?? null,
       biggestPain: lead.biggestPain || null,

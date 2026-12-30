@@ -22,7 +22,9 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
   const service = createServiceClient();
   const token = `${Date.now()}`;
   const email = (label: string) => `action-${label}-${token}@example.com`;
-  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp', 'time', 'blank', 'again'].map(email);
+  const emails = ['ok', 'honeypot', 'invalid', 'cap', 'smtp', 'time', 'blank', 'again', 'trim'].map(
+    email
+  );
 
   const rowsFor = async (address: string) => {
     const { data, error } = await service.from('teacher_leads').select('*').eq('email', address);
@@ -87,6 +89,18 @@ describeIfRls('submitTeacherLead — action against the dev database', () => {
     const [row] = await rowsFor(email('blank'));
     expect(row).toMatchObject({ preferred_time: null });
     expect(sendMail.mock.calls[0][0].html).not.toContain('Kiedy pasuje');
+  });
+
+  // The database trims spaces only; the action has to drop tabs and line breaks too.
+  it('stores the same trimmed time as the mail shows', async () => {
+    await submitTeacherLead({
+      fullName: 'Ula Testowa',
+      email: email('trim'),
+      preferredTime: '\n\t wtorek po 18 \t\n',
+    });
+
+    const [row] = await rowsFor(email('trim'));
+    expect(row).toMatchObject({ preferred_time: 'wtorek po 18' });
   });
 
   it('reopens an answered lead on a new request and takes its source', async () => {
