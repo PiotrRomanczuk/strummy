@@ -3,7 +3,14 @@ import { ArrowLeft } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 /** Back link, title, one-line intro and the size of the queue (plural-aware). */
-export async function SongLinkHeader({ total }: { total: number | null }) {
+export async function SongLinkHeader({
+  total,
+  isOwnOnly = false,
+}: {
+  total: number | null;
+  /** A teacher's queue holds only the songs they added. */
+  isOwnOnly?: boolean;
+}) {
   const t = await getTranslations('Songs');
 
   return (
@@ -19,7 +26,7 @@ export async function SongLinkHeader({ total }: { total: number | null }) {
         {t('linksTitle')}
       </h1>
       <p className="mt-1.5 max-w-2xl text-[13px] text-[var(--ink-3)]">
-        {t('linksIntro')}
+        {t(isOwnOnly ? 'linksIntroOwn' : 'linksIntro')}
         {total !== null && total > 0 && (
           <span className="ml-1 font-[family-name:var(--mono)] text-[var(--ink-2)]">
             {t('linksCount', { count: total })}

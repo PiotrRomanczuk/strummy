@@ -1,6 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { purgeByToken } from '../../helpers/purge';
-import { adminClient } from '../../helpers/seed-ids';
+import { adminClient, getTeacherId } from '../../helpers/seed-ids';
 import { insertRow } from '../../helpers/seed-rows';
 
 /**
@@ -12,12 +12,15 @@ const LINK = 'https://www.youtube.com/watch?v=Y7C21yNsw2g';
 
 test.describe('Songs without a recording', { tag: ['@teacher', '@songs'] }, () => {
   /** The queue is by title, a page at a time: "0…" puts the song on the first page. */
-  const seedSong = (name: string) =>
-    insertRow(adminClient(), 'songs', {
+  const seedSong = async (name: string) => {
+    const db = adminClient();
+    return insertRow(db, 'songs', {
       title: `0 E2E ${name} ${RUN}`,
       author: 'E2E',
       level: 'beginner',
+      created_by: await getTeacherId(db),
     });
+  };
 
   const songOf = async (id: string) => {
     const { data, error } = await adminClient()

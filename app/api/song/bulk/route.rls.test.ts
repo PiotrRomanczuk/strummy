@@ -2,6 +2,7 @@
  * Deleting songs on the real database: who may remove a row of the shared
  * library for good (`songs_delete_admin`), who may move one to the bin
  * (`soft_delete_song_with_cascade`) and what DELETE /api/song/bulk does.
+ * And the import: `overwrite` reaches only the caller's own songs.
  *
  * Every refusal is checked by reading the row back with the service role.
  *
@@ -21,7 +22,7 @@ import {
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 import { apiRequest, readResponse } from '@/lib/testing/rls/api-request';
-import { DELETE } from './route';
+import { DELETE, POST } from './route';
 
 describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
   let fx: TwoTeacherFixture;
@@ -205,5 +206,34 @@ describeIfRls('songs — bin for staff, permanent delete for the admin', () => {
       expect((await row(free))?.deleted_at).not.toBeNull();
       expect(await row(inLesson)).toEqual({ id: inLesson, deleted_at: null });
     });
+  });
+
+  it("the import overwrites the caller's own song and refuses another teacher's", async () => {
+    const mine = await fx.seedSong(`import-mine-${token}`);
+    const theirs = await fx.seedSong(`import-theirs-${token}`, fx.teacherB.id);
+    const titleOf = async (id: string) =>
+      (await fx.service.from('songs').select('title').eq('id', id).single()).data!.title as string;
+    const songs = await Promise.all(
+      [mine, theirs].map(async (id) => ({
+        title: await titleOf(id),
+        author: 'Import',
+        level: 'beginner',
+        key: 'C',
+      }))
+    );
+    await actAs(fx.teacherA);
+    const body = { songs, overwrite: true };
+    const { json } = await readResponse(await POST(apiRequest('/api/song/bulk', { body })));
+
+    expect(json.results).toEqual([
+      expect.objectContaining({ title: songs[0].title, status: 'updated' }),
+      {
+        title: songs[1].title,
+        status: 'error',
+        error: 'Only the teacher who added the song or an admin can change it',
+      },
+    ]);
+    const { data } = await fx.service.from('songs').select('author').eq('id', theirs).single();
+    expect(data?.author).not.toBe('Import');
   });
 });

@@ -102,18 +102,18 @@ describeIfRls('demo accounts and the side tables of a song', () => {
     return data;
   };
 
-  /** A new song with one stored row signed by `author`. */
+  /** A new song of `author`'s with one stored row signed by them. */
   const songWithRow = async (table: Table, author: Who) => {
-    const songId = await fx.seedSong(tag);
+    const songId = await fx.seedSong(tag, author.id);
     const row = { song_id: songId, ...TABLES[table].row(author.id) };
     const { error } = await fx.service.from(table).insert(row);
     if (error) throw new Error(`seed ${table}: ${error.message}`);
     return songId;
   };
 
-  /** `who` adds a row to an empty song, then changes and deletes the row `author` saved. */
+  /** `who` adds a row to an empty song of `author`'s, then changes and deletes the row `author` saved. */
   const attempt = async (table: Table, who: Who, author: Who) => {
-    const emptySong = await fx.seedSong(tag);
+    const emptySong = await fx.seedSong(tag, author.id);
     const song = await songWithRow(table, author);
     const before = await stored(table, song);
     const own = { song_id: emptySong, ...TABLES[table].row(who.id) };
@@ -189,11 +189,11 @@ describeIfRls('demo accounts and the side tables of a song', () => {
 
   it.each<[Table, Ordinary, Step[]]>([
     ['song_techniques', 'teacherA', ALL],
-    ['song_techniques', 'teacherB', ALL],
+    ['song_techniques', 'teacherB', []],
     ['song_techniques', 'admin', ALL],
     ['song_techniques', 'studentA1', []],
     ['song_card_reviews', 'teacherA', ['add', 'change']],
-    ['song_card_reviews', 'teacherB', ['add', 'change']],
+    ['song_card_reviews', 'teacherB', []],
     ['song_card_reviews', 'admin', ['add', 'change']],
     ['song_card_reviews', 'studentA1', []],
     ['song_exercises', 'teacherA', ALL],

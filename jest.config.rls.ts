@@ -73,6 +73,7 @@ const config: Config = {
     'app/actions/lesson-edit.ts',
     'app/actions/song-links.ts',
     'app/actions/song-recordings.ts',
+    'lib/access/song-author.ts',
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
@@ -129,6 +130,8 @@ const config: Config = {
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    // Uncovered: the log line of a failed read.
+    './lib/access/song-author.ts': { branches: 85, functions: 100, lines: 90, statements: 90 },
     // Uncovered: the log line for a failed notice.
     './lib/services/assignment-completion-notifier.ts': {
       branches: 60,

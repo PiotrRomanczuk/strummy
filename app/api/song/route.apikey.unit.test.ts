@@ -10,6 +10,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 
 // Must mock before importing the route (module-level side effects)
+// Who may change which song is proven on the real database in app/api/song/route.rls.test.ts.
+jest.mock('@/lib/access/song-author', () => ({ songChangeRefusal: async () => null }));
 jest.mock('@/lib/supabase/admin');
 jest.mock('@/lib/supabase/server');
 jest.mock('@/lib/supabase/config', () => ({

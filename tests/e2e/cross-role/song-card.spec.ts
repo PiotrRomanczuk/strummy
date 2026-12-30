@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures';
-import { adminClient, getStudentId } from '../../helpers/seed-ids';
+import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids';
 
 /**
  * SNG-17: the song card. A teacher opens it for any song with an analysed recording; a student only for a song of
@@ -70,10 +70,17 @@ test.describe('Song card', { tag: ['@cross-role', '@access-control'] }, () => {
   const songs: Record<'analysed' | 'bare', string> = { analysed: '', bare: '' };
 
   test.beforeAll(async () => {
+    // The teacher's own: only the teacher who added a song reviews its card.
+    const created_by = await getTeacherId(db);
     for (const kind of ['analysed', 'bare'] as const) {
       const { data, error } = await db
         .from('songs')
-        .insert({ title: `E2E song card ${kind} ${STAMP}`, author: 'E2E', level: 'beginner' })
+        .insert({
+          title: `E2E song card ${kind} ${STAMP}`,
+          author: 'E2E',
+          level: 'beginner',
+          created_by,
+        })
         .select('id')
         .single();
       if (error || !data) throw new Error(`could not seed song: ${error?.message}`);

@@ -7,6 +7,7 @@ import type { Song } from '@/components/songs/types';
 
 import { levelLabel } from '../song-format.helpers';
 import { SongHeroCardLink } from './SongHero.CardLink';
+import { SongHeroCopyButton } from './SongHero.CopyButton';
 import { SongHeroEditLink } from './SongHero.EditLink';
 import { SongHeroFact } from './SongHero.Fact';
 import { SongHeroHeaderActions } from './SongHero.HeaderActions';
@@ -17,7 +18,10 @@ import type { WantToLearnState } from '../WantToLearnButton';
 
 type Props = {
   song: Song;
+  /** The teacher who added the song, or an admin. */
   canEdit?: boolean;
+  /** Staff: someone else's song is changed in a copy of one's own. */
+  canCopy?: boolean;
   /** Staff, or a student with the song in their repertoire: the song card (SNG-17) is theirs to open. */
   canOpenCard?: boolean;
   /** How many students have the song in their repertoire; the delete dialog says so. */
@@ -35,6 +39,7 @@ type Props = {
 export const SongHero = async ({
   song,
   canEdit = false,
+  canCopy = false,
   canOpenCard = canEdit,
   studentCount,
   wantToLearn,
@@ -45,7 +50,7 @@ export const SongHero = async ({
   const title = song.title || t('untitledFallback');
   const subtitle = [song.author, song.category].filter(Boolean).join(' · ');
   const isPickable = wantToLearn?.kind === 'absent';
-  const hasMainAction = canEdit || isPickable || canOpenCard;
+  const hasMainAction = canEdit || canCopy || isPickable || canOpenCard;
 
   return (
     <header className="px-4 pt-4 md:px-8 md:pt-6">
@@ -111,6 +116,8 @@ export const SongHero = async ({
           <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[var(--rule)] max-md:bg-[var(--paper)] max-md:p-3 max-md:[&>*]:flex-1">
             {canEdit ? (
               <SongHeroEditLink songId={song.id} />
+            ) : canCopy ? (
+              <SongHeroCopyButton songId={song.id} />
             ) : wantToLearn && isPickable ? (
               <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
             ) : (
@@ -118,7 +125,7 @@ export const SongHero = async ({
             )}
           </div>
         )}
-        {canEdit && canOpenCard && <SongHeroCardLink songId={song.id} />}
+        {(canEdit || canCopy) && canOpenCard && <SongHeroCardLink songId={song.id} />}
         {canEdit && (
           <SongHeroHeaderActions
             songId={song.id}
@@ -131,6 +138,9 @@ export const SongHero = async ({
           <SongHeroWantToLearn songId={song.id} state={wantToLearn} />
         )}
       </div>
+      {canCopy && !canEdit && (
+        <p className="mt-2 mb-0 text-[13px] text-[var(--ink-3)]">{d('sharedHint')}</p>
+      )}
     </header>
   );
 };

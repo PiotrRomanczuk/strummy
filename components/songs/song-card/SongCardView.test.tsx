@@ -38,6 +38,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -60,6 +61,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -78,6 +80,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher={false}
+        canReview={false}
         start={START}
         linkPath={null}
       />
@@ -96,6 +99,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -113,6 +117,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={{ ...card, parts: [] }}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -128,6 +133,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -147,6 +153,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -165,6 +172,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher={false}
+        canReview={false}
         start={START}
         linkPath={null}
       />
@@ -181,6 +189,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher={false}
+        canReview={false}
         start={START}
         linkPath={null}
       />
@@ -201,6 +210,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={{ part: 1, isLooping: true, rate: 1, source: 'recording' }}
         linkPath="/card"
       />
@@ -222,6 +232,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher={false}
+        canReview={false}
         start={START}
         linkPath={null}
       />
@@ -235,6 +246,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -262,6 +274,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -293,6 +306,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -309,6 +323,7 @@ describe('SongCardView', () => {
         review={REVIEW}
         card={card}
         isTeacher
+        canReview
         start={START}
         linkPath="/card"
       />
@@ -316,5 +331,23 @@ describe('SongCardView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Correct strum' }));
     expect(screen.getAllByRole('button', { name: /^Sixteenth / })).toHaveLength(16);
     expect(screen.getByRole('button', { name: 'Sixteenth 2 (e): –' })).toBeInTheDocument();
+  });
+
+  it('shows a teacher who did not add the song the degrees, and nothing to approve or correct', () => {
+    renderWithIntl(
+      <SongCardView
+        songId="s1"
+        review={{ ...REVIEW, approvedGroups: ['verse:I'] }}
+        card={card}
+        isTeacher
+        canReview={false}
+        start={START}
+        linkPath="/card"
+      />
+    );
+    fireEvent.click(parts().getByRole('button', { name: /verse/i }));
+    expect(chart().getAllByRole('button', { name: /^Bar \d+/ })[0]).toHaveTextContent('I');
+    expect(screen.queryByRole('button', { name: 'Approve chords' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /correct|edit/i })).not.toBeInTheDocument();
   });
 });

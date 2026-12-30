@@ -1,6 +1,6 @@
 /**
  * SongHero's "Edit song" link and "Delete song" button are both gated behind
- * `canEdit` (teacher/admin only — wired from `isAdmin || isTeacher` in
+ * `canEdit` (the teacher who added the song, or an admin — wired in
  * app/dashboard/songs/[id]/page.tsx). This locks in that they render when
  * allowed, point at/act on the right song, and — critically — stay absent by
  * default so students never see them.
@@ -119,5 +119,21 @@ describe('SongHero — delete button gating', () => {
     await renderServerTree(<SongHero song={SONG} canEdit canSetSongOfTheWeek />);
     openMore();
     expect(screen.getByRole('menuitem', { name: SOTW })).toBeInTheDocument();
+  });
+
+  it("offers a teacher a copy of someone else's song, with the reason, and no edit or delete", async () => {
+    await renderServerTree(<SongHero song={SONG} canCopy />);
+    expect(screen.getByRole('button', { name: 'Make my own copy' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Only the teacher who added it or an admin can change it/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edit song' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /More/ })).not.toBeInTheDocument();
+  });
+
+  it('says nothing about copies on a song of their own', async () => {
+    await renderServerTree(<SongHero song={SONG} canEdit canCopy />);
+    expect(screen.queryByTestId('song-copy-button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/This song is shared/)).not.toBeInTheDocument();
   });
 });

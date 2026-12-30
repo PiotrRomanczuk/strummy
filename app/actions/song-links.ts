@@ -49,19 +49,22 @@ const NO_RECORDING_LIST = `(${Object.values(NO_RECORDING_CATEGORIES).join(',')})
  * "other" entries are left out), one page at a time, by title.
  */
 export async function getSongsMissingLink(page?: SongLinkPage): Promise<SongsMissingLinkResult> {
-  const { isAdmin, isTeacher } = await getUserWithRolesSSR();
-  if (!isAdmin && !isTeacher) return { songs: [], total: 0, error: 'Not allowed' };
+  const { isAdmin, isTeacher, profileId } = await getUserWithRolesSSR();
+  if (!isAdmin && (!isTeacher || !profileId)) return { songs: [], total: 0, error: 'Not allowed' };
   const paging = SongLinkPageSchema.safeParse(page);
   if (!paging.success) return { songs: [], total: 0, error: 'Invalid page' };
   const { limit, offset } = paging.data;
 
   const supabase = await createClient();
-  const { data, count, error } = await supabase
+  let query = supabase
     .from('songs')
     .select('id, title, author, category, duration_ms, spotify_link_url', { count: 'exact' })
     .is('deleted_at', null)
     .or('youtube_url.is.null,youtube_url.eq.')
-    .or(`category.is.null,category.not.in.${NO_RECORDING_LIST}`)
+    .or(`category.is.null,category.not.in.${NO_RECORDING_LIST}`);
+  // A teacher can fix only the songs they added; the rest would be a list of refusals.
+  if (!isAdmin && profileId) query = query.eq('created_by', profileId);
+  const { data, count, error } = await query
     .order('title', { ascending: true })
     .order('id', { ascending: true })
     .range(offset, offset + limit - 1);

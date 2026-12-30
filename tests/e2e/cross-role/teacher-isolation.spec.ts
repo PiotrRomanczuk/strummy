@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { test, expect } from '../../fixtures';
+import { purgeByToken } from '../../helpers/purge';
 import { adminClient, getTeacherId } from '../../helpers/seed-ids';
 
 /**
@@ -20,12 +21,22 @@ import { adminClient, getTeacherId } from '../../helpers/seed-ids';
  * The student's card and edit page are refused the same way: a teacher reads
  * only the profiles of students they teach or taught (OpenProject #1477), and
  * the page answers "not found", the same as for a missing id.
+ *
+ * Songs are the exception: every teacher reads the whole library, and only the
+ * teacher who added a song changes it. Anyone else works on a copy of their own.
  */
 
 /** One run of the group. `--repeat-each` runs the group again in the same worker. */
 type Run = {
   // Not "E2E …": the global teardown deletes profiles by that name prefix mid-run.
-  names: { foreignStudent: string; ownStudent: string; lesson: string; homework: string };
+  names: {
+    foreignStudent: string;
+    ownStudent: string;
+    lesson: string;
+    homework: string;
+    song: string;
+  };
+  token: string;
   otherEmail: string;
   ids: {
     otherAuth: string;
@@ -33,6 +44,7 @@ type Run = {
     ownStudent: string;
     lesson: string;
     homework: string;
+    song: string;
   };
 };
 const runs = new Map<number, Run>();
@@ -58,11 +70,13 @@ async function seedRun(token: string): Promise<Run> {
     ownStudent: `Flow Iso Own Student ${token}`,
     lesson: `Flow Iso Lesson ${token}`,
     homework: `Flow Iso Homework ${token}`,
+    song: `Flow Iso Song ${token}`,
   };
   const run: Run = {
     names,
+    token,
     otherEmail: `flow.iso.teacher.${token}@dev.local`,
-    ids: { otherAuth: '', foreignStudent: '', ownStudent: '', lesson: '', homework: '' },
+    ids: { otherAuth: '', foreignStudent: '', ownStudent: '', lesson: '', homework: '', song: '' },
   };
   const student = (full_name: string) =>
     insertId(db, 'profiles', { full_name, is_student: true, is_shadow: true });
@@ -79,6 +93,13 @@ async function seedRun(token: string): Promise<Run> {
     teacher_id: teacherId,
     student_id: run.ids.foreignStudent,
     title: names.homework,
+  });
+
+  run.ids.song = await insertId(db, 'songs', {
+    title: names.song,
+    author: 'E2E',
+    level: 'beginner',
+    created_by: teacherId,
   });
 
   const { data: created, error } = await db.auth.admin.createUser({
@@ -114,6 +135,8 @@ async function seedRun(token: string): Promise<Run> {
 async function deleteRun(run: Run | undefined): Promise<void> {
   if (!run) return;
   const db = adminClient();
+  // The song and the other teacher's copy of it.
+  await purgeByToken('songs', 'title', run.token);
   if (run.ids.homework) await db.from('assignments').delete().eq('id', run.ids.homework);
   // Lessons and links cascade with the student profiles; the teacher's profile with the account.
   for (const id of [run.ids.foreignStudent, run.ids.ownStudent]) {
@@ -212,5 +235,33 @@ test.describe('Teacher isolation in the app', { tag: ['@security', '@cross-role'
       timeout: 30_000,
     });
     await expect(page.getByText(names.foreignStudent)).toHaveCount(0);
+  });
+
+  test("another teacher reads a colleague's song, cannot edit it, and makes a copy that is theirs", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const { names, ids } = current();
+    await signInAsOtherTeacher(page);
+
+    // The edit address leads back to the song.
+    await page.goto(`/dashboard/songs/${ids.song}/edit`);
+    await expect(page).toHaveURL(new RegExp(`/dashboard/songs/${ids.song}$`), { timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: names.song }).first()).toBeVisible();
+    await expect(
+      page.getByText(/Only the teacher who added it or an admin can change it/)
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit song' })).toHaveCount(0);
+    await expect(page.getByTestId('song-more-menu')).toHaveCount(0);
+
+    await page.getByTestId('song-copy-button').click();
+    await page.getByRole('button', { name: 'Open the copy' }).click({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: `Copy of ${names.song}` }).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(
+      page.getByRole('link', { name: 'Edit song' }).filter({ visible: true }).first()
+    ).toBeVisible();
+    await expect(page.getByTestId('song-copy-button')).toHaveCount(0);
   });
 });
