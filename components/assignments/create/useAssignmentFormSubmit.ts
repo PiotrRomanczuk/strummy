@@ -12,7 +12,7 @@ import {
   type SubmissionType,
 } from '@/schemas/AssignmentSchema';
 
-import { borrowedTitle, sendToStudents } from './assignment-submit.helpers';
+import { borrowedTitle, sendToStudents, type HomeworkLesson } from './assignment-submit.helpers';
 
 type FieldErrors = { student?: string; title?: string; hasEmptyStep?: boolean };
 
@@ -21,6 +21,7 @@ type SubmitArgs = {
   initialAssignmentId?: string;
   /** Create sends one assignment per student; edit carries exactly one. */
   studentIds: string[];
+  lesson?: HomeworkLesson;
   title: string;
   /** Used for the title when none is typed — the song's title. */
   fallbackTitle: string;
@@ -42,6 +43,7 @@ export function useAssignmentFormSubmit({
   mode,
   initialAssignmentId,
   studentIds,
+  lesson,
   title,
   fallbackTitle,
   description,
@@ -120,7 +122,7 @@ export function useAssignmentFormSubmit({
         return;
       }
 
-      const { sent, error: sendError } = await sendToStudents(base, studentIds);
+      const { sent, error: sendError } = await sendToStudents(base, studentIds, lesson);
       if (sent.length > 0) onSent(sent.map((item) => item.studentId));
       if (sendError) {
         const partly =
@@ -150,6 +152,7 @@ export function useAssignmentFormSubmit({
       isSaving,
       mode,
       studentIds,
+      lesson,
       resolvedTitle,
       description,
       dueDate,

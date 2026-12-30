@@ -249,12 +249,12 @@ describe('LessonDetail — assignments card', () => {
   it('exposes the Add affordance to editors', async () => {
     await renderServerTree(<LessonDetail lesson={makeLesson()} canEdit={true} assignments={[]} />);
 
-    // Carries the lesson's student so the teacher isn't asked to re-pick them.
+    // Carries the lesson, so the homework stays on it and its student is preselected.
     // Desktop card and phone section each render one.
     const links = screen.getAllByRole('link', { name: /Add/i });
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
-      expect(link).toHaveAttribute('href', '/dashboard/assignments/new?studentId=student-1');
+      expect(link).toHaveAttribute('href', '/dashboard/assignments/new?lessonId=lesson-1');
     }
   });
 });

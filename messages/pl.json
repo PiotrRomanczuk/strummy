@@ -2306,6 +2306,7 @@
       "invalid": "Sprawdź pola formularza.",
       "not_found": "Nie znaleziono tego zadania.",
       "not_your_student": "Możesz dawać zadania tylko swoim uczniom.",
+      "lesson_unavailable": "Tej lekcji już nie ma albo jest z innym uczniem. Zamknij formularz i zacznij od nowa z lekcji.",
       "invalid_transition": "Tej zmiany statusu nie da się zrobić.",
       "failed": "Nie udało się zapisać. Spróbuj ponownie."
     },

@@ -18,7 +18,9 @@ import {
   notifyAssignmentCreated,
   type CreatedAssignment,
 } from '@/lib/services/assignment-created-notifier';
+import type { ActionCaller } from '@/lib/auth/action-auth';
 import { createLogger } from '@/lib/logger';
+import { loadEditableLesson } from '@/lib/access/lesson-access';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 
 const log = createLogger('assignment-edit-actions');
@@ -30,7 +32,7 @@ export type AssignmentFormValues = {
   description?: string;
   dueDate?: string;
   songId?: string | null;
-  /** The lesson the homework belongs to. null = none; undefined = untouched on update. */
+  /** The lesson the homework belongs to: set on create, an update never moves it. */
   lessonId?: string | null;
   /** On update a step that is already stored keeps its stored tick (see `checklistToSave`). */
   checklist?: ChecklistItem[];
@@ -62,6 +64,22 @@ const toChordDrill = (ids?: string[]): { chord_ids: string[] } | null | undefine
   const valid = Array.from(new Set(ids)).filter((id) => getVoicingById(id));
   return valid.length > 0 ? { chord_ids: valid } : null;
 };
+
+/**
+ * Why this homework may not be given, or null. The student has to be the
+ * caller's (the insert policy says so too; this gives it its own code), and a
+ * lesson has to be one the caller may edit, with that same student.
+ */
+async function recipientRefusal(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  caller: ActionCaller,
+  { student_id, lesson_id }: { student_id: string; lesson_id?: string | null }
+): Promise<AssignmentActionError | null> {
+  if (!(await canActOnStudent(supabase, caller, student_id))) return 'not_your_student';
+  if (!lesson_id) return null;
+  const lesson = await loadEditableLesson(supabase, caller, lesson_id);
+  return lesson?.studentId === student_id ? null : 'lesson_unavailable';
+}
 
 /** Create an assignment (teacher/admin only) and notify the student in-app. */
 export async function createAssignmentAction(
@@ -95,11 +113,8 @@ export async function createAssignmentAction(
   if (!parsed.success) return { error: 'invalid' };
 
   const supabase = await createClient();
-  // The insert policy refuses another teacher's student too; this check turns
-  // that into its own code instead of a row-level-security error.
-  if (!(await canActOnStudent(supabase, { profileId, isAdmin }, parsed.data.student_id))) {
-    return { error: 'not_your_student' };
-  }
+  const refusal = await recipientRefusal(supabase, auth.caller, parsed.data);
+  if (refusal) return { error: refusal };
   const { data, error } = await supabase
     .from('assignments')
     .insert(parsed.data)
@@ -114,6 +129,7 @@ export async function createAssignmentAction(
   await notifyAssignmentCreated(created);
 
   revalidatePath('/dashboard/assignments');
+  if (parsed.data.lesson_id) revalidatePath(`/dashboard/lessons/${parsed.data.lesson_id}`);
   return { assignmentId: created.id };
 }
 
@@ -169,8 +185,6 @@ export async function updateAssignmentAction(
   if (values.submissionType !== undefined) {
     updatePayload.submission_type = values.submissionType;
   }
-  // The edit form has no lesson field, so an absent id must not unlink the homework.
-  if (values.lessonId !== undefined) updatePayload.lesson_id = values.lessonId || null;
 
   const supabase = await createClient();
   if (values.checklist !== undefined) {

@@ -57,12 +57,21 @@ export async function loadLessonParties(
   return { teacherId: data.teacher_id, studentId: data.student_id };
 }
 
+/** The lesson's people when `viewer` may change it, else null (not theirs or not found). */
+export async function loadEditableLesson(
+  client: SupabaseClient<Database>,
+  viewer: LessonViewer,
+  lessonId: string
+): Promise<LessonParties | null> {
+  const parties = await loadLessonParties(client, lessonId);
+  return parties && canEditLesson(viewer, parties) ? parties : null;
+}
+
 /** Whether `viewer` may change the lesson: it exists for them and they own it. */
 export async function lessonEditableBy(
   client: SupabaseClient<Database>,
   viewer: LessonViewer,
   lessonId: string
 ): Promise<boolean> {
-  const parties = await loadLessonParties(client, lessonId);
-  return parties !== null && canEditLesson(viewer, parties);
+  return (await loadEditableLesson(client, viewer, lessonId)) !== null;
 }

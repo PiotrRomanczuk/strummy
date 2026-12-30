@@ -81,6 +81,7 @@ const config: Config = {
     'lib/services/chord-quiz-days-queries.ts',
     'lib/services/chord-quiz-history-queries.ts',
     'lib/services/chord-quiz-stats-queries.ts',
+    'lib/services/assignment-lesson.ts',
     'lib/services/theory-progress.ts',
     'lib/services/theory-questions.ts',
     'lib/services/theory-question-notify.ts',
@@ -176,6 +177,13 @@ const config: Config = {
       functions: 100,
       lines: 90,
       statements: 90,
+    },
+    // The lesson behind `?lessonId=` of the homework form: own, foreign, malformed id.
+    './lib/services/assignment-lesson.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
     },
     // Theory chapter progress readers: both the reads and their failed-read branches run.
     './lib/services/theory-progress.ts': {

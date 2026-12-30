@@ -44,7 +44,10 @@ derived at read time (`calculateAssignmentStatus`), not written by the student p
 ## Behavior & rules
 
 - **Create** (teacher/admin): form → `app/actions/assignment-edit.ts`; validates
-  teacher/student pairing, optional `lesson_id` must belong to the same pair; queues an
+  teacher/student pairing, optional `lesson_id` must be a lesson the caller may edit, with
+  that same student (`lesson_unavailable` otherwise). "+ Add" on a lesson opens the form with
+  `?lessonId=`: the lesson's student is preselected and only their homework is linked. An
+  edit through the form never moves the link. Create queues an
   `assignment_created` in-app notification **best-effort** — a notification failure logs and
   never blocks the create (delivery is 07's job). API twin: `POST /api/assignments`.
 - **Edit / soft-delete** (teacher/admin): full-field edit through the same form in edit

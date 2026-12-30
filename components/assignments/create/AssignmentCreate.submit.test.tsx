@@ -107,6 +107,26 @@ describe('a batch that stops half-way', () => {
     expect(sentTo()).toEqual(['s1', 's2', 's2', 's3']);
   });
 
+  it("only the lesson's own student gets homework on that lesson", async () => {
+    mockCreate.mockResolvedValue({ assignmentId: 'a1' });
+    renderWithIntl(
+      <AssignmentCreate
+        mode="create"
+        students={students}
+        songs={[]}
+        lesson={{ id: 'l1', studentId: 's1' }}
+      />
+    );
+    fireEvent.click(pill('Liam'));
+    fireEvent.change(screen.getByLabelText('Task description'), { target: { value: 'Scales' } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    expect(mockCreate.mock.calls.map(([v]) => [v.studentId, v.lessonId])).toEqual([
+      ['s1', 'l1'],
+      ['s2', undefined],
+    ]);
+  });
+
   it('says nothing about others when the very first one fails', async () => {
     mockCreate.mockResolvedValueOnce({ error: 'not_your_student' });
     fillNew('Emma', 'Liam');

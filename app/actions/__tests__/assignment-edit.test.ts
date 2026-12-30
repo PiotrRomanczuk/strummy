@@ -22,8 +22,8 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
 
 const mockInsertSingle = jest.fn();
 const mockUpdateSingle = jest.fn();
-/** The stored checklist `updateAssignmentAction` reads before it saves an edited one. */
-const mockStoredChecklist = jest.fn();
+/** The row an action reads first: the stored checklist (update) or the lesson (create). */
+const mockStoredRow = jest.fn();
 const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
 /** `teacher_teaches_student` on the caller's client. */
@@ -39,7 +39,7 @@ jest.mock('@/lib/supabase/server', () => ({
           return { select: () => ({ single: () => mockInsertSingle() }) };
         },
         select: () => ({
-          eq: () => ({ is: () => ({ maybeSingle: () => mockStoredChecklist() }) }),
+          eq: () => ({ is: () => ({ maybeSingle: () => mockStoredRow() }) }),
         }),
         update: (payload: unknown) => {
           mockUpdate(payload);
@@ -92,6 +92,8 @@ const asTeacher = {
 };
 const asAdmin = { ...asTeacher, isAdmin: true, isTeacher: false };
 const asStudent = { ...asTeacher, isTeacher: false, isStudent: true };
+
+const ownLesson = { teacher_id: TEACHER_ID, student_id: STUDENT_ID };
 
 const validValues: AssignmentFormValues = {
   studentId: STUDENT_ID,
@@ -194,6 +196,7 @@ describe('createAssignmentAction', () => {
   });
 
   it('normalizes optional fields: valid date to ISO, empty strings dropped', async () => {
+    mockStoredRow.mockResolvedValue({ data: ownLesson, error: null });
     await createAssignmentAction({
       ...validValues,
       description: 'Slow first',
@@ -211,6 +214,24 @@ describe('createAssignmentAction', () => {
         checklist: [{ id: 'a', text: 'Bar 1', done: false }],
       })
     );
+  });
+
+  it("puts homework on the teacher's own lesson with that student and refreshes it", async () => {
+    mockStoredRow.mockResolvedValue({ data: ownLesson, error: null });
+    const result = await createAssignmentAction({ ...validValues, lessonId: LESSON_ID });
+    expect(result).toEqual({ assignmentId: ASSIGNMENT_ID });
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/dashboard/lessons/${LESSON_ID}`);
+  });
+
+  it.each([
+    ["another teacher's lesson", { ...ownLesson, teacher_id: OTHER_TEACHER_ID }],
+    ['a lesson with another student', { ...ownLesson, student_id: SONG_ID }],
+    ['a lesson that is gone', null],
+  ])('refuses %s and writes nothing', async (_what, row) => {
+    mockStoredRow.mockResolvedValue({ data: row, error: null });
+    const result = await createAssignmentAction({ ...validValues, lessonId: LESSON_ID });
+    expect(result).toEqual({ error: 'lesson_unavailable' });
+    expect(mockInsert).not.toHaveBeenCalled();
   });
 
   it('drops an unparseable due date and empty description/song/lesson', async () => {
@@ -297,7 +318,7 @@ describe('updateAssignmentAction', () => {
     jest.clearAllMocks();
     mockGetUserWithRolesSSR.mockResolvedValue(asTeacher);
     mockUpdateSingle.mockResolvedValue({ data: { id: ASSIGNMENT_ID }, error: null });
-    mockStoredChecklist.mockResolvedValue({ data: { checklist: [] }, error: null });
+    mockStoredRow.mockResolvedValue({ data: { checklist: [] }, error: null });
   });
 
   it('blocks demo/test accounts', async () => {
@@ -334,7 +355,6 @@ describe('updateAssignmentAction', () => {
         description: null,
         due_date: null,
         song_id: null,
-        lesson_id: null,
         updated_at: expect.any(String),
       })
     );
@@ -357,7 +377,7 @@ describe('updateAssignmentAction', () => {
   });
 
   it('stores the ticks the database holds, not the ones the form loaded', async () => {
-    mockStoredChecklist.mockResolvedValue({
+    mockStoredRow.mockResolvedValue({
       data: { checklist: [{ id: 'a', text: 'Old text', done: true }] },
       error: null,
     });
@@ -379,7 +399,7 @@ describe('updateAssignmentAction', () => {
   });
 
   it('saves the submitted list when the stored one is not a readable checklist', async () => {
-    mockStoredChecklist.mockResolvedValue({ data: { checklist: 'broken' }, error: null });
+    mockStoredRow.mockResolvedValue({ data: { checklist: 'broken' }, error: null });
     const checklist = [{ id: 'a', text: 'Bar 1', done: true }];
     await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist });
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ checklist }));
@@ -389,7 +409,7 @@ describe('updateAssignmentAction', () => {
     ['fails', { data: null, error: { code: '57014', message: 'timeout' } }, 'failed'],
     ['finds no such homework', { data: null, error: null }, 'not_found'],
   ])('writes nothing when reading the stored list %s', async (_what, answer, error) => {
-    mockStoredChecklist.mockResolvedValue(answer);
+    mockStoredRow.mockResolvedValue(answer);
     const checklist = [{ id: 'a', text: 'Bar 1', done: false }];
     expect(await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, checklist })).toEqual({
       error,
@@ -450,18 +470,13 @@ describe('updateAssignmentAction', () => {
     expect(payload).not.toHaveProperty('submission_type');
   });
 
-  it('omits the lesson link when the caller sends none (the edit form has no lesson field)', async () => {
-    await updateAssignmentAction(ASSIGNMENT_ID, validValues);
-    expect(mockUpdate.mock.calls[0][0]).not.toHaveProperty('lesson_id');
-  });
-
   it.each([
-    ['an id', LESSON_ID, LESSON_ID],
-    ['null', null, null],
-    ['an empty string', '', null],
-  ])('writes the lesson link when the caller sends %s', async (_what, lessonId, written) => {
+    ['nothing (the edit form has no lesson field)', undefined],
+    ['an id', LESSON_ID],
+    ['null', null],
+  ])('never touches the lesson link when the caller sends %s', async (_what, lessonId) => {
     await updateAssignmentAction(ASSIGNMENT_ID, { ...validValues, lessonId });
-    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ lesson_id: written }));
+    expect(mockUpdate.mock.calls[0][0]).not.toHaveProperty('lesson_id');
   });
 
   it('maps PGRST116 to a not-found error', async () => {
