@@ -2306,6 +2306,7 @@
       "invalid": "Check the form fields.",
       "not_found": "This assignment was not found.",
       "not_your_student": "You can only assign work to your own students.",
+      "lesson_unavailable": "This lesson is gone or belongs to another student. Close the form and start again from the lesson.",
       "invalid_transition": "This status change isn't possible.",
       "failed": "Saving failed. Please try again."
     },

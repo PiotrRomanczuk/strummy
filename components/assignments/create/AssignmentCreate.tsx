@@ -17,6 +17,7 @@ import { AssignmentCreateHeader } from './AssignmentCreate.Header';
 import { AssignmentCreatePreview } from './AssignmentCreate.Preview';
 import { AssignmentCreateSection } from './AssignmentCreate.Section';
 import { AssignmentSubmissionTypeToggle } from './AssignmentCreate.SubmissionType';
+import type { HomeworkLesson } from './assignment-submit.helpers';
 import { useAssignmentFormSubmit } from './useAssignmentFormSubmit';
 
 const FORM_ID = 'assignment-form';
@@ -27,8 +28,10 @@ type Props = {
   students: StudentOption[];
   songs: SongOption[];
   templates?: AssignmentTemplateRow[];
-  /** Create-mode prefill, e.g. arriving from a lesson's "add homework" action. */
+  /** Create-mode prefill. */
   defaultStudentId?: string;
+  /** Opened from a lesson: its student is preselected, their homework stays on it. */
+  lesson?: HomeworkLesson;
   initial?: {
     assignmentId: string;
     studentId: string;
@@ -50,10 +53,11 @@ export const AssignmentCreate = ({
   songs,
   templates,
   defaultStudentId,
+  lesson,
   initial,
 }: Props) => {
   const t = useTranslations('Assignments');
-  const firstStudent = initial?.studentId ?? defaultStudentId;
+  const firstStudent = initial?.studentId ?? lesson?.studentId ?? defaultStudentId;
   const [studentIds, setStudentIds] = useState<string[]>(firstStudent ? [firstStudent] : []);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -74,6 +78,7 @@ export const AssignmentCreate = ({
     mode,
     initialAssignmentId: initial?.assignmentId,
     studentIds,
+    lesson,
     title,
     fallbackTitle: selectedSong?.title ?? '',
     description,

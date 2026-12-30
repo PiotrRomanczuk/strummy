@@ -5,6 +5,7 @@ import { deleteOwnStudent, insertRow, seedOwnStudent } from '../../helpers/seed-
 /**
  * Homework straight from the lesson page: one song with "+ Assign", or every
  * song at once. It is due at the student's next lesson and belongs to them.
+ * "+ Add" opens the full form; what it saves is listed on the lesson too.
  */
 const RUN = Date.now();
 const SONG_A = `E2E Homework Song A ${RUN}`;
@@ -92,5 +93,26 @@ test.describe('Homework from a lesson', { tag: ['@teacher', '@lessons', '@assign
     });
     const titles = (await homework()).map((row) => row.title as string);
     expect(titles.some((title) => title.includes(SONG_B))).toBe(true);
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('homework written in the form stays on the lesson', async ({ page }) => {
+      const title = `E2E Homework Written ${RUN}`;
+      const addLink = page.locator(`a[href$="/assignments/new?lessonId=${lessonId}"]`);
+      await addLink.filter({ visible: true }).click();
+      await expect(page.locator(`button[data-student-id="${studentId}"]`)).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+      await page.getByLabel('Task description').fill(title);
+      await page.getByTestId('assignment-submit').click();
+      await page.waitForURL(/\/dashboard\/assignments\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+
+      await page.goto(`/dashboard/lessons/${lessonId}`);
+      const listed = page.getByRole('link', { name: new RegExp(title) });
+      await expect(listed.filter({ visible: true })).toBeVisible();
+    });
   });
 });

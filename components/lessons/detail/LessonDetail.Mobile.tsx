@@ -178,7 +178,7 @@ export async function LessonDetailMobile({
       <MobileSection
         title={t('mobileAssignments')}
         count={assignments.length}
-        action={canEdit ? <LessonAddAssignmentLink studentId={lesson.studentId} /> : undefined}
+        action={canEdit ? <LessonAddAssignmentLink lessonId={lesson.id} /> : undefined}
       >
         {assignments.length === 0 ? (
           <p className={cn(mobileCardClass, emptyLineClass)}>{t('noHomework')}</p>
