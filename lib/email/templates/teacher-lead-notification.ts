@@ -85,11 +85,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
   const bodyContent = `
     ${createKicker('Nowy kontakt · Formularz dla nauczycieli')}
     ${createSectionHeading(fullName)}
-    ${createParagraph(
-      wantsContact
-        ? 'Nauczyciel wypełnił formularz po obejrzeniu demo i zgodził się na kontakt.'
-        : 'Nauczyciel wypełnił formularz po obejrzeniu demo, ale <strong>nie wyraził zgody na kontakt</strong>.'
-    )}
+    ${createParagraph('Nauczyciel zostawił kontakt na stronie dla nauczycieli.')}
 
     ${createCardSection(`
       ${createDetailRow(

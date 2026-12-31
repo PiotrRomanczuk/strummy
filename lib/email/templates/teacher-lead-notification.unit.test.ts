@@ -52,6 +52,13 @@ describe('teacher lead notification — what the form no longer asks', () => {
     expect(html).toContain('W szkole muzycznej');
   });
 
+  it.each([true, false])('opens with one neutral sentence (wantsContact %s)', (wantsContact) => {
+    const html = generateTeacherLeadNotificationHtml({ ...LEAD, wantsContact });
+
+    expect(html).toContain('Nauczyciel zostawił kontakt na stronie dla nauczycieli.');
+    expect(html).not.toMatch(/demo|zgod/i);
+  });
+
   it('shows no consent badge', () => {
     const html = generateTeacherLeadNotificationHtml(LEAD);
 
