@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -44,7 +45,8 @@ const emptyCounts = (): Record<SyncOutcome, number> => ({
  * 11 failed deliveries): every sale whose invoice still needs a step — not
  * issued yet, failed, paid here but not in inFakt, issued and unpaid, or
  * withdrawn with a live payment link — gets one sync, oldest first.
- * A failure is recorded on its sale and does not fail the job.
+ * A failure is recorded on its sale; the other sales still get their step, and
+ * the job then answers `success: false`. A busy sale is not a failure.
  */
 export async function syncOpenPurchaseInvoices(
   deps: InvoiceDeps,
@@ -70,15 +72,24 @@ export async function syncOpenPurchaseInvoices(
   const { data, error } = await query.order('created_at', { ascending: true }).limit(BATCH_SIZE);
   if (error) {
     log.error('Failed to list sales waiting for inFakt', { error });
-    return { success: false, error: error.message, counts };
+    return { success: false, error: 'Failed to list sales waiting for inFakt', counts };
   }
 
   for (const { id } of data ?? []) {
-    counts[await syncPurchaseInvoice(deps, id)] += 1;
+    try {
+      counts[await syncPurchaseInvoice(deps, id)] += 1;
+    } catch (error) {
+      log.error('Invoice sync threw', error, { purchaseId: id });
+      counts.failed += 1;
+    }
   }
   if (counts.failed + counts.unavailable + counts.busy > 0)
     log.warn('Some invoices still need a step', counts);
-  return { success: true, counts };
+  const unfinished = counts.failed + counts.unavailable;
+  return {
+    ...batchOutcome(unfinished, data?.length ?? 0, 'sales still need an inFakt step'),
+    counts,
+  };
 }
 
 /** The dispatcher's daily job: this deployment's inFakt, the service-role database. */
