@@ -1,9 +1,8 @@
-import type { createAdminClient } from '@/lib/supabase/admin';
+import { findAccountById, inviteAccount, sendPasswordLink } from '@/lib/auth/accounts';
 import type { InviteMetadata } from '@/lib/auth/invite-metadata';
 import type { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 
-type AdminClient = ReturnType<typeof createAdminClient>;
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
@@ -30,7 +29,6 @@ export const ALREADY_SIGNED_IN = 'User has already signed in — no invite neede
  */
 export async function resolveInviteDelivery(
   supabase: SessionClient,
-  supabaseAdmin: AdminClient,
   profileId: string,
   authUserId: string
 ): Promise<InviteDelivery> {
@@ -40,12 +38,11 @@ export async function resolveInviteDelivery(
   if (error) logger.warn('[invite] credential lookup failed', { message: error.message });
   if ((claimed ?? []).length > 0) throw new Error(ALREADY_SIGNED_IN);
 
-  const { data: authUser, error: readError } =
-    await supabaseAdmin.auth.admin.getUserById(authUserId);
+  const { account, error: readError } = await findAccountById(authUserId);
   // Unknown is not "never signed in": an invite rewrites the account's metadata.
   if (readError) throw new Error(`Could not read the invited account: ${readError.message}`);
   // A confirmation cannot be taken back: GoTrue ignores `email_confirm: false`.
-  const isConfirmed = authUser?.user?.last_sign_in_at || authUser?.user?.email_confirmed_at;
+  const isConfirmed = account?.lastSignInAt || account?.emailVerified;
   return isConfirmed ? 'password-link' : 'invite';
 }
 
@@ -55,7 +52,6 @@ export async function resolveInviteDelivery(
  * reaches an existing account whose metadata is already set.
  */
 export async function dispatchInvite(
-  supabaseAdmin: AdminClient,
   address: string,
   delivery: InviteDelivery,
   baseUrl: string,
@@ -64,7 +60,7 @@ export async function dispatchInvite(
   const redirectTo = `${baseUrl}/accept-invitation`;
   const { error } =
     delivery === 'password-link'
-      ? await supabaseAdmin.auth.resetPasswordForEmail(address, { redirectTo })
-      : await supabaseAdmin.auth.admin.inviteUserByEmail(address, { redirectTo, data: metadata });
+      ? await sendPasswordLink(address, redirectTo)
+      : await inviteAccount(address, { redirectTo, metadata });
   return error ? { message: error.message } : null;
 }

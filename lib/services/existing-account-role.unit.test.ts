@@ -10,14 +10,17 @@ jest.mock('@/lib/logger', () => ({
   }),
 }));
 
+const mockFindAccount = jest.fn();
+jest.mock('@/lib/auth/accounts', () => ({
+  findAccountById: (id: string) => mockFindAccount(id),
+}));
+
 const maybeSingle = jest.fn();
 const findEq = jest.fn((_column: string, _value: string) => ({ maybeSingle }));
 const updateEq = jest.fn();
 const update = jest.fn((_row: unknown) => ({ eq: updateEq }));
-const getUserById = jest.fn();
 const admin = {
   from: () => ({ select: () => ({ eq: findEq }), update }),
-  auth: { admin: { getUserById } },
 } as never;
 
 const invite = (role: 'student' | 'teacher' | 'admin', fullName = 'Typed Name', phone = '222') =>
@@ -32,7 +35,7 @@ const setProfile = (profile: Record<string, unknown> | null) =>
 beforeEach(() => {
   jest.clearAllMocks();
   updateEq.mockResolvedValue({ error: null });
-  getUserById.mockResolvedValue({ data: { user: { email: 'boss@studio.pl' } }, error: null });
+  mockFindAccount.mockResolvedValue({ account: { email: 'boss@studio.pl' }, error: null });
   setProfile({ id: 'p1', user_id: 'auth-1', full_name: 'Real Name', phone: '111' });
 });
 
@@ -88,17 +91,17 @@ describe('addRoleToExistingAccount', () => {
   it.each([['new@studio.pl'], [undefined]])(
     'refuses an account that now uses another address (%s) and writes nothing',
     async (email) => {
-      getUserById.mockResolvedValue({ data: { user: { email } }, error: null });
+      mockFindAccount.mockResolvedValue({ account: { email }, error: null });
       await expect(invite('admin')).rejects.toThrow(
         /^Failed to invite user: this address is recorded for an account that now uses another one$/
       );
-      expect(getUserById).toHaveBeenCalledWith('auth-1');
+      expect(mockFindAccount).toHaveBeenCalledWith('auth-1');
       expect(update).not.toHaveBeenCalled();
     }
   );
 
   it('throws a fixed text when the account cannot be read, and writes nothing', async () => {
-    getUserById.mockResolvedValue({ data: { user: null }, error: { message: 'secret detail' } });
+    mockFindAccount.mockResolvedValue({ account: null, error: { message: 'secret detail' } });
     await expect(invite('teacher')).rejects.toThrow(
       /^Failed to invite user: the address could not be checked$/
     );

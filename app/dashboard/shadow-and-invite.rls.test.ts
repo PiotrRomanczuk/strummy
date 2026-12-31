@@ -197,13 +197,10 @@ describeIfRls('shadow students and invite scope on the real database', () => {
       delivery: 'invite',
     });
     expect(mockDispatchInvite).toHaveBeenCalledTimes(1);
-    expect(mockDispatchInvite).toHaveBeenCalledWith(
-      expect.anything(),
-      address,
-      'invite',
-      expect.any(String),
-      { inviter_name: expect.stringContaining('RLS teacher'), password_pending: true }
-    );
+    expect(mockDispatchInvite).toHaveBeenCalledWith(address, 'invite', expect.any(String), {
+      inviter_name: expect.stringContaining('RLS teacher'),
+      password_pending: true,
+    });
   });
 
   // #3730: the invite e-mail used to be saved by a plain UPDATE that RLS

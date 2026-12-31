@@ -1,6 +1,7 @@
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { createAccount } from '@/lib/auth/accounts';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
 import { randomUUID } from 'crypto';
@@ -356,22 +357,17 @@ async function createUser(
     if (takenAddress) return takenAddress;
 
     // Create user in auth.users - this triggers handle_new_user to create profile
-    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-      email: email,
-      email_confirm: true, // Auto-confirm email
-      user_metadata: {
-        firstName: firstName || '',
-        lastName: lastName || '',
-        full_name: finalFullName || '',
-      },
+    const { accountId: userId, error: authError } = await createAccount(email, {
+      firstName: firstName || '',
+      lastName: lastName || '',
+      full_name: finalFullName || '',
     });
 
-    if (authError) {
+    if (authError || !userId) {
       logger.error('Error creating auth user:', authError);
       return Response.json({ error: 'Could not create the account' }, { status: 500 });
     }
 
-    const userId = authData.user.id;
     logAdminUserCreated(email, user.id, userId);
 
     // The handle_new_user trigger mints an independent profiles.id and links

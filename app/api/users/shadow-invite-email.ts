@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createTypedClient } from '@/lib/supabase/typed-server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { AuthedProfile } from '@/lib/auth/loadAuthedProfile';
+import { inviteAccount } from '@/lib/auth/accounts';
 import { inviteMetadataFor } from '@/lib/auth/invite-metadata';
 import { appBaseUrl } from '@/lib/config/app-base-url';
 import { logShadowInviteEmailSet, logShadowInviteSent } from '@/lib/auth/auth-event-logger';
@@ -52,10 +53,9 @@ async function sendInvite(
   inviteEmail: string,
   isTeacher: boolean
 ): Promise<boolean> {
-  const supabaseAdmin = createAdminClient();
-  const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(inviteEmail, {
+  const { error } = await inviteAccount(inviteEmail, {
     redirectTo: `${appBaseUrl()}/accept-invitation`,
-    data: await inviteMetadataFor(supabaseAdmin, user.id, isTeacher),
+    metadata: await inviteMetadataFor(createAdminClient(), user.id, isTeacher),
   });
   if (error) log.error('Failed to send shadow invite', { error });
   return !error;

@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, TablesUpdate } from '@/types/database.types';
+import { findAccountById } from '@/lib/auth/accounts';
 import { createLogger } from '@/lib/logger';
 import type { ExpectedPerson } from '@/lib/services/expected-profile';
 import { normalizeEmail } from '@/lib/services/profile-email-lookup';
@@ -29,17 +30,13 @@ function addedRole(
  * a later change of address, so a match may be an account that now belongs to
  * another address. Throws unless the account still signs in with `email`.
  */
-async function requireCurrentAddress(
-  admin: SupabaseClient<Database>,
-  userId: string,
-  email: string
-): Promise<void> {
-  const { data, error } = await admin.auth.admin.getUserById(userId);
-  if (error) {
+async function requireCurrentAddress(userId: string, email: string): Promise<void> {
+  const { account, error } = await findAccountById(userId);
+  if (!account) {
     log.error('Could not read the account of an invited address', error);
     throw new Error('Failed to invite user: the address could not be checked');
   }
-  if (normalizeEmail(data.user.email ?? '') !== normalizeEmail(email)) {
+  if (normalizeEmail(account.email ?? '') !== normalizeEmail(email)) {
     log.warn('Invited address is recorded for an account that uses another one', { userId });
     throw new Error(
       'Failed to invite user: this address is recorded for an account that now uses another one'
@@ -72,7 +69,7 @@ export async function addRoleToExistingAccount(
     throw new Error('Failed to invite user: the address could not be checked');
   }
   if (!profile?.user_id) return null;
-  await requireCurrentAddress(admin, profile.user_id, person.email);
+  await requireCurrentAddress(profile.user_id, person.email);
 
   const { error: updateError } = await admin
     .from('profiles')
