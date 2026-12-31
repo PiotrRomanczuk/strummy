@@ -137,7 +137,7 @@ function renderFooter(
     <p style="margin: 0 0 14px 0; font-size: 12px; font-family: ${SERIF}; letter-spacing: 0.14em; text-transform: uppercase;">
     <a href="${baseUrl}/dashboard" class="footer-link" style="color: #8a5f24; text-decoration: none;">${chrome.viewDashboard}</a>
     <span class="text-muted" style="color: #c5c0b6; letter-spacing: 0; margin: 0 10px;">&middot;</span>
-    <a href="${baseUrl}/dashboard/settings" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
+    <a href="${baseUrl}/dashboard/settings/notifications" class="text-muted" style="color: #85806f; text-decoration: none;">${chrome.notificationSettings}</a>
     </p>
     <p class="text-muted" style="margin: 0 0 6px 0; font-size: 12px; color: #85806f; font-family: ${SERIF};">${chrome.receivingBecause}</p>
     ${UNSUBSCRIBE_SLOT}

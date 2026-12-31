@@ -52,7 +52,7 @@ describe('the unsubscribe link in notification mails', () => {
   ] as const)('is worded in the language of the mail (%s)', (locale, text) => {
     const html = renderNotificationHtml('lesson_reminder_24h', {}, RECIPIENT, locale);
     expect(html).toContain(`>${text}</a>`);
-    expect(html).toContain('href="https://strummy.example/dashboard/settings"');
+    expect(html).toContain('href="https://strummy.example/dashboard/settings/notifications"');
   });
 
   it('is absent when there is nobody to unsubscribe', () => {
@@ -80,6 +80,6 @@ describe('the unsubscribe link in notification mails', () => {
     const html = renderNotificationHtml('lesson_recap', {}, RECIPIENT);
 
     expect(unsubscribeLinks(html)).toEqual([]);
-    expect(html).toContain('/dashboard/settings');
+    expect(html).toContain('/dashboard/settings/notifications');
   });
 });
