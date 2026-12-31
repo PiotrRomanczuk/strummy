@@ -16,11 +16,12 @@ export const useDuplicateSong = (songId: string) => {
 
   const duplicate = async () => {
     setIsDuplicating(true);
-    const result = await duplicateSongAction(songId);
+    // A lost connection rejects the call: the same message as a refusal, so the button unlocks.
+    const result = await duplicateSongAction(songId).catch(() => null);
     setIsDuplicating(false);
 
-    if (!result.success || !result.id) {
-      toast.error(result.error ?? t('duplicateSongError'));
+    if (!result?.success || !result.id) {
+      toast.error(t('duplicateSongError'));
       return;
     }
 

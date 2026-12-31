@@ -1501,6 +1501,7 @@
     "detailSkillsTitleStudent": "Umiejętności i postępy",
     "detailSkillsIntroStudent": "Umiejętności, które śledzi z Tobą nauczyciel.",
     "skillsEmptyLevel": "Brak umiejętności skatalogowanych na tym poziomie.",
+    "skillSaveError": "Nie udało się zapisać umiejętności. Spróbuj ponownie.",
     "skillNoteAdd": "Dodaj notatkę",
     "skillNoteEdit": "Edytuj notatkę",
     "skillNoteLabel": "Notatka",

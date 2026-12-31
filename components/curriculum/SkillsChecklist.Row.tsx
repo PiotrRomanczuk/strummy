@@ -84,7 +84,7 @@ const RowNote = ({
   row: Row;
   canNote: boolean;
   isUpdating: boolean;
-  onSaveNote?: (skillId: string, notes: string) => void;
+  onSaveNote?: (skillId: string, notes: string) => Promise<boolean>;
 }) =>
   canNote ? (
     <SkillNoteEditor
@@ -108,7 +108,7 @@ export const SkillRow = ({
   canEdit: boolean;
   isUpdating: boolean;
   onUpdate: (skillId: string, status: SkillStatus) => void;
-  onSaveNote?: (skillId: string, notes: string) => void;
+  onSaveNote?: (skillId: string, notes: string) => Promise<boolean>;
 }) => {
   const t = useTranslations('Users');
   // A category added to the catalogue later shows as written until it gets a translation.

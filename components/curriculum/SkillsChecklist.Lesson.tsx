@@ -84,7 +84,7 @@ type Props = {
   canEdit: boolean;
   isUpdating: boolean;
   onUpdate: (skillId: string, status: SkillStatus) => void;
-  onSaveNote?: (skillId: string, notes: string) => void;
+  onSaveNote?: (skillId: string, notes: string) => Promise<boolean>;
   /** Student view: render only assessed rows. */
   assessedOnly?: boolean;
 };

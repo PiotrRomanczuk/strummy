@@ -130,7 +130,10 @@ export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
     setError(null);
 
     startTransition(async () => {
-      const result = await updateRepertoireEntryAction(row.id, { current_status: newStatus });
+      // A lost connection rejects the call: left unhandled it replaces the whole page.
+      const result = await updateRepertoireEntryAction(row.id, {
+        current_status: newStatus,
+      }).catch(() => ({ error: 'save_failed' as const }));
       if ('error' in result) {
         setStatus(previousStatus);
         setError(t(`repertoireError_${result.error}`));

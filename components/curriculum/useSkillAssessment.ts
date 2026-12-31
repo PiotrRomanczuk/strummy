@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { upsertStudentSkill } from '@/app/actions/student-skills';
 import type { StudentSkill } from '@/app/actions/student-skills';
@@ -17,15 +18,18 @@ import type { SkillStatus } from '@/types/StudentSkills';
  */
 export const useSkillAssessment = (studentId: string, studentSkills: StudentSkill[]) => {
   const router = useRouter();
+  const t = useTranslations('Users');
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** True when stored. A lost connection rejects the call and counts as not stored. */
   const save = async (skillId: string, status: SkillStatus, notes?: string) => {
     setIsUpdating(true);
     setError(null);
-    const res = await upsertStudentSkill(studentId, skillId, status, notes);
-    if (res.error) {
-      setError(res.error);
+    const res = await upsertStudentSkill(studentId, skillId, status, notes).catch(() => null);
+    const isSaved = res !== null && !res.error;
+    if (!isSaved) {
+      setError(t('skillSaveError'));
     } else {
       // `revalidatePath()` inside the action invalidates the server cache but
       // does not re-render an already-mounted client component — `studentSkills`
@@ -34,6 +38,7 @@ export const useSkillAssessment = (studentId: string, studentSkills: StudentSkil
       router.refresh();
     }
     setIsUpdating(false);
+    return isSaved;
   };
 
   /**
@@ -43,10 +48,10 @@ export const useSkillAssessment = (studentId: string, studentSkills: StudentSkil
    * only offers the editor for an assessed skill, so the lookup succeeds — it
    * bails rather than inventing a status if that ever stops being true.
    */
-  const saveNote = (skillId: string, notes: string) => {
+  const saveNote = async (skillId: string, notes: string) => {
     const current = studentSkills.find((ss) => ss.skill_id === skillId);
-    if (!current) return;
-    void save(skillId, current.status as SkillStatus, notes);
+    if (!current) return false;
+    return save(skillId, current.status as SkillStatus, notes);
   };
 
   return {
