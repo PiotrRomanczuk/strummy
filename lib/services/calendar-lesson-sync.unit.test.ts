@@ -17,6 +17,10 @@ jest.mock('@/lib/google', () => ({
   deleteGoogleCalendarEvent: (...args: unknown[]) => mockDelete(...args),
 }));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+const mockHasConnectedGoogle = jest.fn();
+jest.mock('./calendar-teacher-connection', () => ({
+  hasConnectedGoogle: (authUserId: string) => mockHasConnectedGoogle(authUserId),
+}));
 
 const TEACHER_PROFILE = 'profile-teacher';
 const TEACHER_AUTH = 'auth-teacher';
@@ -30,9 +34,14 @@ interface Tables {
   lessons?: Row;
   /** The database's rules refuse the lesson update (no row, no error). */
   isIdRefused?: boolean;
+  /** The teacher's integration cannot be read. */
+  isConnectionUnreadable?: boolean;
 }
 
-/** A client whose `.single()` answers from `tables`; records lesson updates. */
+/**
+ * A client whose `.single()` answers from `tables`; records lesson updates. As
+ * under RLS for an admin, it shows nobody's integration.
+ */
 function client(overrides: Tables = {}) {
   const tables: Tables = {
     profiles: {
@@ -44,7 +53,12 @@ function client(overrides: Tables = {}) {
     ...overrides,
   };
   const lessonUpdates: unknown[] = [];
-  const from = (table: keyof Tables) => {
+  const lessonRow = (table: string) => (table === 'lessons' ? (tables.lessons ?? null) : null);
+  mockHasConnectedGoogle.mockImplementation(async (authUserId: string) => {
+    if (tables.isConnectionUnreadable) throw new Error('not read');
+    return authUserId === TEACHER_AUTH && !!tables.user_integrations?.access_token;
+  });
+  const from = (table: 'profiles' | 'user_integrations' | 'lessons') => {
     let id: unknown;
     const chain = {
       select: () => chain,
@@ -54,9 +68,7 @@ function client(overrides: Tables = {}) {
       },
       single: async () => {
         const row =
-          table === 'profiles'
-            ? (tables.profiles?.[id as string] ?? null)
-            : ((tables[table] as Row) ?? null);
+          table === 'profiles' ? (tables.profiles?.[id as string] ?? null) : lessonRow(table);
         return { data: row, error: row ? null : { code: 'PGRST116' } };
       },
       update: (values: unknown) => {
@@ -215,6 +227,15 @@ describe('syncLessonUpdate', () => {
   it('does nothing when the teacher has not connected Google', async () => {
     await syncLessonUpdate(client({ user_integrations: null }).supabase, lesson, { title: 'X' });
 
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('says so when the teacher’s connection cannot be read', async () => {
+    const { supabase } = client({ isConnectionUnreadable: true });
+
+    await expect(syncLessonUpdate(supabase, lesson, { title: 'X' })).resolves.toEqual({
+      failed: true,
+    });
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 

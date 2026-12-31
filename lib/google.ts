@@ -257,7 +257,11 @@ export async function stopCalendarWatch(
 }
 
 /**
- * Create a new Google Calendar event from a lesson
+ * Create a new Google Calendar event from a lesson.
+ *
+ * This and the two functions below write to the calendar of the lesson's teacher,
+ * also when an admin saved the lesson. The caller has checked that the person may
+ * change that lesson (lib/services/calendar-lesson-sync.ts).
  */
 export async function createGoogleCalendarEvent(
   userId: string,
@@ -269,7 +273,7 @@ export async function createGoogleCalendarEvent(
     duration_minutes?: number;
   }
 ): Promise<{ eventId: string }> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const startTime = new Date(lesson.scheduled_at);
@@ -321,7 +325,7 @@ export async function updateGoogleCalendarEvent(
     duration_minutes?: number;
   }
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   const requestBody: Record<string, unknown> = {};
@@ -387,7 +391,7 @@ export async function deleteGoogleCalendarEvent(
   userId: string,
   googleEventId: string
 ): Promise<void> {
-  const client = await getGoogleClient(userId);
+  const client = await getGoogleClientAdmin(userId);
   const calendar = google.calendar({ version: 'v3', auth: client });
 
   await withRetry(

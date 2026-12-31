@@ -9,6 +9,7 @@ import {
   stopCalendarWatch,
 } from '@/lib/google';
 import { google } from 'googleapis';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 // Mock dependencies
@@ -43,6 +44,7 @@ jest.mock('googleapis', () => {
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(),
 }));
+jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 
 jest.mock('@/lib/ai/retry', () => ({
   withRetry: jest.fn((fn) => fn()),
@@ -211,7 +213,7 @@ describe('Google Library', () => {
     };
 
     beforeEach(() => {
-      (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+      (createAdminClient as jest.Mock).mockReturnValue(mockSupabase);
     });
 
     it('should create a Google Calendar event with correct parameters', async () => {
@@ -310,7 +312,7 @@ describe('Google Library', () => {
     };
 
     beforeEach(() => {
-      (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+      (createAdminClient as jest.Mock).mockReturnValue(mockSupabase);
     });
 
     it('should update event title only when specified', async () => {
@@ -403,7 +405,7 @@ describe('Google Library', () => {
     };
 
     beforeEach(() => {
-      (createClient as jest.Mock).mockResolvedValue(mockSupabase);
+      (createAdminClient as jest.Mock).mockReturnValue(mockSupabase);
     });
 
     it('should delete a Google Calendar event', async () => {

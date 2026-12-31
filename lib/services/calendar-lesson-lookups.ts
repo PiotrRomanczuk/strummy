@@ -2,6 +2,7 @@
 
 import type { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { hasConnectedGoogle } from './calendar-teacher-connection';
 
 export type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -28,6 +29,9 @@ export async function hasGoogleIntegration(
  * id, while `user_integrations` and the Google client are keyed by the auth
  * id — the two differ for every account created since S2, so passing the
  * profile id found no integration and nothing ever reached the calendar.
+ *
+ * Call it only for a lesson the caller was allowed to save. Throws when the
+ * connection cannot be read.
  */
 export async function connectedGoogleUser(
   supabase: SupabaseClient,
@@ -39,7 +43,7 @@ export async function connectedGoogleUser(
     .eq('id', teacherProfileId)
     .single();
   if (!profile?.user_id) return null;
-  return (await hasGoogleIntegration(supabase, profile.user_id)) ? profile.user_id : null;
+  return (await hasConnectedGoogle(profile.user_id)) ? profile.user_id : null;
 }
 
 /**

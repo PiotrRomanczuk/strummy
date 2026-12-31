@@ -37,16 +37,19 @@ const rows: Record<string, Record<string, unknown>> = {
 };
 const supabase = {
   from: (table: string) => {
+    const single = async () => ({ data: rows[table] ?? null, error: null });
     const chain = {
       select: () => chain,
       eq: () => chain,
       update: () => chain,
-      single: async () => ({ data: rows[table] ?? null, error: null }),
+      single,
+      maybeSingle: single,
     };
     return chain;
   },
 };
 jest.mock('@/lib/supabase/server', () => ({ createClient: async () => supabase }));
+jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => supabase }));
 
 const SAVED_AT = '2026-11-26T10:00:00Z';
 const lesson = {
