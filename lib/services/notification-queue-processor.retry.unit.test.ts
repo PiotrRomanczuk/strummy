@@ -292,10 +292,18 @@ describe('retryFailedNotifications — skips and failures', () => {
     expect(result.failed).toBe(1);
   });
 
-  it('returns zeros when the run itself fails', async () => {
+  it('rejects when the run itself fails', async () => {
     db.throwOnCreate = true;
 
-    expect(await retryFailedNotifications()).toEqual({ retried: 0, failed: 0, deadLettered: 0 });
+    await expect(retryFailedNotifications()).rejects.toThrow('no client');
+  });
+
+  it('runs the dead-letter step and rejects when the retry list cannot be read', async () => {
+    (getRetryableNotifications as jest.Mock).mockRejectedValueOnce(new Error('unreadable log'));
+    (processDeadLetterQueue as jest.Mock).mockClear();
+
+    await expect(retryFailedNotifications()).rejects.toThrow('unreadable log');
+    expect(processDeadLetterQueue).toHaveBeenCalled();
   });
 });
 
@@ -313,10 +321,16 @@ describe('processQueuedNotifications', () => {
   const queueStatuses = () =>
     db.updates.filter((u) => u.table === 'notification_queue').map((u) => u.values.status);
 
-  it('returns zeros when the claim fails or finds nothing', async () => {
+  it('rejects when the queue cannot be claimed', async () => {
     db.claimed = { data: null, error: { message: 'rpc failed' } };
-    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
 
+    await expect(processQueuedNotifications()).rejects.toThrow(
+      'Failed to fetch queued notifications'
+    );
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('returns zeros when there is nothing to claim', async () => {
     db.claimed = { data: [], error: null };
     expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
     expect(sendNotification).not.toHaveBeenCalled();
@@ -361,9 +375,9 @@ describe('processQueuedNotifications', () => {
     expect(queueStatuses()).toEqual(['failed']);
   });
 
-  it('returns zeros when the run itself fails', async () => {
+  it('rejects when the run itself fails', async () => {
     db.throwOnCreate = true;
 
-    expect(await processQueuedNotifications()).toEqual({ processed: 0, failed: 0 });
+    await expect(processQueuedNotifications()).rejects.toThrow('no client');
   });
 });

@@ -279,6 +279,7 @@ function dueForRetry(now: number): string {
  *
  * @param limit - Maximum number of notifications to retrieve
  * @returns Array of notifications ready for retry
+ * @throws when the log cannot be read, so that the run is not counted as a success
  */
 export async function getRetryableNotifications(limit: number = 50): Promise<NotificationLog[]> {
   try {
@@ -294,13 +295,7 @@ export async function getRetryableNotifications(limit: number = 50): Promise<Not
       .order('created_at', { ascending: true })
       .limit(limit);
 
-    if (error) {
-      logError(
-        'Failed to fetch retryable notifications',
-        error instanceof Error ? error : new Error('Failed to fetch retryable notifications')
-      );
-      return [];
-    }
+    if (error) throw new Error('Failed to fetch retryable notifications');
 
     // Filter by backoff schedule
     const currentTime = new Date();
@@ -317,7 +312,7 @@ export async function getRetryableNotifications(limit: number = 50): Promise<Not
       'getRetryableNotifications error',
       error instanceof Error ? error : new Error('Unknown error')
     );
-    return [];
+    throw error;
   }
 }
 
@@ -326,6 +321,7 @@ export async function getRetryableNotifications(limit: number = 50): Promise<Not
  *
  * @param limit - Maximum number of notifications to retrieve
  * @returns Array of notifications to move to dead letter
+ * @throws when the log cannot be read
  */
 export async function getDeadLetterCandidates(limit: number = 100): Promise<NotificationLog[]> {
   try {
@@ -341,13 +337,7 @@ export async function getDeadLetterCandidates(limit: number = 100): Promise<Noti
       .order('created_at', { ascending: true })
       .limit(limit);
 
-    if (error) {
-      logError(
-        'Failed to fetch dead letter candidates',
-        error instanceof Error ? error : new Error('Failed to fetch dead letter candidates')
-      );
-      return [];
-    }
+    if (error) throw new Error('Failed to fetch dead letter candidates');
 
     return (data || []) as unknown as NotificationLog[];
   } catch (error) {
@@ -355,7 +345,7 @@ export async function getDeadLetterCandidates(limit: number = 100): Promise<Noti
       'getDeadLetterCandidates error',
       error instanceof Error ? error : new Error('Unknown error')
     );
-    return [];
+    throw error;
   }
 }
 
@@ -387,6 +377,6 @@ export async function processDeadLetterQueue(): Promise<number> {
       'processDeadLetterQueue error',
       error instanceof Error ? error : new Error('Unknown error')
     );
-    return 0;
+    throw error;
   }
 }

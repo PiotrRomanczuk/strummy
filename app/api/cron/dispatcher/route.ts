@@ -143,8 +143,9 @@ const queueJob: Job = {
   name: 'process-notification-queue',
   fn: async () => {
     // Holds the drain lease: the uwh timer may be draining at the same minute.
-    const { skipped, queue, retry } = await drainNotificationQueue(100);
-    await cleanupExpiredAuthEntries();
+    const { skipped, queue, retry } = await drainNotificationQueue(100).finally(() =>
+      cleanupExpiredAuthEntries()
+    );
     return { skipped, queue, retry };
   },
 };
