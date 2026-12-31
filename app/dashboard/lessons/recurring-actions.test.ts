@@ -25,7 +25,7 @@ jest.mock('@/lib/auth/test-account-guard', () => ({
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 
-const mockSyncLessonCreation = jest.fn().mockResolvedValue(undefined);
+const mockSyncLessonCreation = jest.fn().mockResolvedValue({ failed: false });
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
   syncLessonCreation: (...args: any[]) => mockSyncLessonCreation(...args),
 }));
@@ -236,6 +236,31 @@ describe('generateRecurringLessons (LES-3)', () => {
     expect(mockInsertSongs).toHaveBeenCalledTimes(1);
     const songRows = mockInsertSongs.mock.calls[0][0] as { lesson_id: string; song_id: string }[];
     expect(songRows).toHaveLength(4); // 2 lessons x 2 songs
+  });
+
+  it.each([
+    ['the songs are refused', { code: '42501' }, false, ['songs_not_saved']],
+    ['Google fails for one of the lessons', null, true, ['calendar_not_updated']],
+    ['both fail', { code: '42501' }, true, ['songs_not_saved', 'calendar_not_updated']],
+  ])('keeps the series and warns when %s', async (_what, songError, isGoogleDown, warnings) => {
+    asTeacher();
+    mockInsertLessons.mockResolvedValue({ data: insertedRows(3), error: null });
+    mockInsertSongs.mockResolvedValue({ data: null, error: songError });
+    if (isGoogleDown) {
+      mockSyncLessonCreation
+        .mockResolvedValueOnce({ failed: false })
+        .mockResolvedValueOnce({ failed: true });
+    }
+
+    const result = await generateRecurringLessons({
+      studentId: STUDENT_ID,
+      dayOfWeek: 1,
+      time: '15:00',
+      weeks: 3,
+      songIds: ['323e4567-e89b-12d3-a456-426614174002'],
+    });
+
+    expect(result).toMatchObject({ created: 3, warnings });
   });
 
   it('surfaces a DB insert error without throwing', async () => {

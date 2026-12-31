@@ -1,9 +1,10 @@
 import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
-import { LessonInputSchema } from '@/schemas/LessonSchema';
+import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
+import { lessonStatusBefore } from '../lesson-status';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
@@ -41,7 +42,13 @@ export async function updateLessonHandler(
   profile: UserProfile | null,
   id: string,
   body: unknown
-): Promise<{ lesson?: unknown; status: number; error?: string }> {
+): Promise<{
+  lesson?: unknown;
+  status: number;
+  error?: string;
+  /** With an error: what else did not follow the saved lesson. */
+  warnings?: LessonSaveWarning[];
+}> {
   if (!user) return { error: 'Unauthorized', status: 401 };
   if (!profile) return { error: 'Profile not found', status: 404 };
 
@@ -69,6 +76,7 @@ export async function updateLessonHandler(
         {} as Record<string, unknown>
       );
 
+    const previousStatus = updateData.status ? await lessonStatusBefore(supabase, id) : undefined;
     let data;
     if (Object.keys(updateData).length > 0) {
       const result = await supabase
@@ -85,18 +93,27 @@ export async function updateLessonHandler(
       data = result.data;
     }
 
-    if (song_ids) await handleLessonSongsUpdate(supabase, id, song_ids);
+    const songs = song_ids ? await handleLessonSongsUpdate(supabase, id, song_ids) : {};
 
-    if (updateData.title || updateData.scheduled_at || updateData.notes !== undefined) {
-      await syncLessonUpdate(supabase, data, {
+    const warnings: LessonSaveWarning[] = [];
+    const isCalendarChange = ['title', 'scheduled_at', 'notes', 'status'].some(
+      (key) => updateData[key] !== undefined
+    );
+    if (isCalendarChange) {
+      const updates = {
         title: updateData.title as string | undefined,
         scheduled_at: updateData.scheduled_at as string | undefined,
         notes: updateData.notes as string | null | undefined,
-      });
+      };
+      const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
+      if (calendar.failed) warnings.push('calendar_not_updated');
     }
 
+    const unfinished = warnings.length > 0 ? { warnings } : {};
+    if (songs.error) return { error: songs.error, status: 500, ...unfinished };
+
     // Lesson recap email handled by DB trigger tr_notify_lesson_completed
-    return { lesson: data, status: 200 };
+    return { lesson: { ...data, ...unfinished }, status: 200 };
   } catch (error) {
     if (error instanceof ZodError) {
       return {

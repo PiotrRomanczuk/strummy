@@ -20,7 +20,7 @@ jest.mock('@/lib/email/send-lesson-email', () => ({
 }));
 
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
-  syncLessonCreation: jest.fn(),
+  syncLessonCreation: jest.fn(async () => ({ failed: false })),
   syncLessonUpdate: jest.fn(),
   syncLessonDeletion: jest.fn(),
 }));
@@ -32,17 +32,9 @@ jest.mock('../../app/api/lessons/utils', () => ({
   insertLessonRecord: jest.fn(),
 }));
 
-import {
-  createMockQueryBuilder,
-  createMockAuthContext,
-} from '@/lib/testing/integration-helpers';
-import {
-  getAssignmentsHandler,
-  createAssignmentHandler,
-} from '../../app/api/assignments/handlers';
-import {
-  validateMutationPermission,
-} from '../../app/api/lessons/handlers';
+import { createMockQueryBuilder, createMockAuthContext } from '@/lib/testing/integration-helpers';
+import { getAssignmentsHandler, createAssignmentHandler } from '../../app/api/assignments/handlers';
+import { validateMutationPermission } from '../../app/api/lessons/handlers';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -71,12 +63,7 @@ describe('RBAC - assignment handlers', () => {
     const qb = createMockQueryBuilder(all);
     const supabase = buildSupabase(qb);
 
-    const result = await getAssignmentsHandler(
-      supabase,
-      ADMIN.userId,
-      ADMIN.profileMapped,
-      {}
-    );
+    const result = await getAssignmentsHandler(supabase, ADMIN.userId, ADMIN.profileMapped, {});
 
     expect(result.status).toBe(200);
     expect(result.assignments).toEqual(all);
@@ -94,12 +81,7 @@ describe('RBAC - assignment handlers', () => {
     const qb = createMockQueryBuilder(mine);
     const supabase = buildSupabase(qb);
 
-    const result = await getAssignmentsHandler(
-      supabase,
-      TEACHER.userId,
-      TEACHER.profileMapped,
-      {}
-    );
+    const result = await getAssignmentsHandler(supabase, TEACHER.userId, TEACHER.profileMapped, {});
 
     expect(result.status).toBe(200);
     expect(qb.eq).toHaveBeenCalledWith('teacher_id', TEACHER.userId);
@@ -110,12 +92,7 @@ describe('RBAC - assignment handlers', () => {
     const qb = createMockQueryBuilder(mine);
     const supabase = buildSupabase(qb);
 
-    const result = await getAssignmentsHandler(
-      supabase,
-      STUDENT.userId,
-      STUDENT.profileMapped,
-      {}
-    );
+    const result = await getAssignmentsHandler(supabase, STUDENT.userId, STUDENT.profileMapped, {});
 
     expect(result.status).toBe(200);
     expect(qb.eq).toHaveBeenCalledWith('student_id', STUDENT.userId);
@@ -125,16 +102,11 @@ describe('RBAC - assignment handlers', () => {
     const qb = createMockQueryBuilder();
     const supabase = buildSupabase(qb);
 
-    const result = await createAssignmentHandler(
-      supabase,
-      STUDENT.userId,
-      STUDENT.profileMapped,
-      {
-        title: 'Self-assign',
-        teacher_id: TEACHER.userId,
-        student_id: STUDENT.userId,
-      }
-    );
+    const result = await createAssignmentHandler(supabase, STUDENT.userId, STUDENT.profileMapped, {
+      title: 'Self-assign',
+      teacher_id: TEACHER.userId,
+      student_id: STUDENT.userId,
+    });
 
     expect(result.status).toBe(403);
     expect(result.error).toMatch(/only teachers and admins/i);
@@ -146,12 +118,7 @@ describe('RBAC - assignment handlers', () => {
     const qb = createMockQueryBuilder([]);
     const supabase = buildSupabase(qb);
 
-    const result = await getAssignmentsHandler(
-      supabase,
-      'no-role-user-id',
-      noRoleProfile,
-      {}
-    );
+    const result = await getAssignmentsHandler(supabase, 'no-role-user-id', noRoleProfile, {});
 
     // The handler falls through to a dead-end filter (id = impossible UUID)
     expect(result.status).toBe(200);

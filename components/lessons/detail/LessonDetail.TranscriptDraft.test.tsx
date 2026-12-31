@@ -107,6 +107,34 @@ describe('LessonTranscriptDraftCard', () => {
     expect(selection.markCompleted).toBe(false);
   });
 
+  it('says in the language of the page that a draft which failed to save changed nothing', async () => {
+    (applyLessonDraftAction as jest.Mock).mockResolvedValue({
+      success: false,
+      error: 'The draft was not saved and nothing was changed',
+    });
+    renderWithIntl(
+      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save: nothing was changed. Please try again.'
+    );
+  });
+
+  it('stays on the draft when the request does not get through', async () => {
+    (applyLessonDraftAction as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderWithIntl(
+      <LessonTranscriptDraftCard lessonId={LESSON} draft={state({ status: 'ready', content, generatedAt: 'x' })} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to lesson' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save: Something went wrong');
+    expect(screen.getByTestId('transcript-draft-review')).toBeInTheDocument();
+  });
+
   it('collapses to one line once applied', () => {
     renderWithIntl(
       <LessonTranscriptDraftCard

@@ -32,7 +32,7 @@ const BodySchema = z
   })
   .default({});
 
-const STATUS_BY_CODE = { not_found: 404, empty: 409, send_failed: 502 } as const;
+const STATUS_BY_CODE = { not_found: 404, empty: 409, already_sent: 409, send_failed: 502 } as const;
 
 /** The request's body, or the 400 that says what is wrong with it. An empty body is `{}`. */
 async function readBody(
@@ -87,7 +87,8 @@ export async function GET(request: Request, { params }: Params) {
  * POST /api/lessons/[id]/summary — the post-lesson message to the student.
  * Body: `{ text?, regenerate?, send? }`. Without `text`, generates from the
  * lesson's songs, notes and homework unless a summary is already saved
- * (`regenerate: true` forces it; with AI off a saved text is kept). `send: true` e-mails it as a lesson_recap.
+ * (`regenerate: true` forces it; with AI off a saved text is kept). `send: true` e-mails it as a lesson_recap;
+ * 409 while the same message is being sent or was sent within the last minute.
  */
 export async function POST(request: Request, { params }: Params) {
   return withApiAuth(request, async (authed) => {
@@ -106,7 +107,8 @@ export async function POST(request: Request, { params }: Params) {
 
     try {
       if (body.data.text) {
-        await saveLessonDraft(supabase, parsed.id, body.data.text);
+        // With `send`, the text is saved once the send is claimed.
+        if (!body.data.send) await saveLessonDraft(supabase, parsed.id, body.data.text);
       } else {
         const saved = await loadLessonMessage(supabase, parsed.id);
         if (!saved?.text || body.data.regenerate) {
@@ -125,7 +127,7 @@ export async function POST(request: Request, { params }: Params) {
         const message = await loadLessonMessage(supabase, parsed.id);
         return NextResponse.json({ summary: message?.text ?? '', sent: false });
       }
-      const sent = await sendLessonSummary(supabase, parsed.id);
+      const sent = await sendLessonSummary(supabase, parsed.id, body.data.text);
       if (!sent.ok)
         return NextResponse.json(
           { error: sent.message, code: sent.code },

@@ -22,6 +22,7 @@ import {
   DRAFT_FIELD,
   DRAFT_SECTION_LABEL,
 } from './transcript-draft.styles';
+import { draftErrorKey } from './lesson-summary-error.helpers';
 import { useTranscriptDraftSelection } from './useTranscriptDraftSelection';
 
 type Props = { lessonId: string; draft: ResolvedLessonDraft; today: string };
@@ -36,8 +37,12 @@ export function TranscriptDraftReview({ lessonId, draft, today }: Props) {
   const run = (action: () => Promise<{ success: true } | { success: false; error: string }>) =>
     startTransition(async () => {
       setError(null);
-      const result = await action();
-      if (!result.success) setError(result.error);
+      // Offline the call itself throws, which would replace the page and lose the edits.
+      const result = await action().catch(() => null);
+      if (!result) return setError(t('summaryErrorGeneric'));
+      if (result.success) return;
+      const key = draftErrorKey(result.error);
+      setError(key ? t(key) : result.error);
     });
 
   return (

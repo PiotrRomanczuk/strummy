@@ -1,4 +1,4 @@
-import { LessonInputSchema } from '@/schemas/LessonSchema';
+import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { addSongsToLesson, insertLessonRecord } from '../utils';
 import { syncLessonCreation } from '@/lib/services/calendar-lesson-sync';
@@ -90,12 +90,17 @@ export async function createLessonHandler(
       return { error: 'Failed to create lesson', status: 500 };
     }
 
+    const warnings: LessonSaveWarning[] = [];
     if (song_ids && song_ids.length > 0) {
-      await addSongsToLesson(supabase, data.id, song_ids);
+      const songs = await addSongsToLesson(supabase, data.id, song_ids);
+      if (songs.error) warnings.push('songs_not_saved');
     }
 
-    await syncLessonCreation(supabase, data);
-    return { lesson: data, status: 201 };
+    const calendar = await syncLessonCreation(supabase, data);
+    if (calendar.failed) warnings.push('calendar_not_updated');
+    // Still 201: the lesson exists, and a retry would make a second one.
+    const lesson = warnings.length > 0 ? { ...data, warnings } : data;
+    return { lesson, status: 201 };
   } catch (error) {
     if (error instanceof ZodError) {
       return {

@@ -335,6 +335,8 @@
     "draftApplying": "Zapisuję…",
     "draftDismiss": "Odrzuć szkic",
     "draftApplyFailed": "Nie udało się zapisać: {error}",
+    "draftErrorNotSaved": "nic nie zostało zmienione. Spróbuj ponownie.",
+    "draftErrorNotReady": "szkic już nie czeka na zatwierdzenie. Odśwież stronę.",
     "draftStatus": {
       "to_learn": "Do nauki",
       "started": "Zaczęte",
@@ -355,7 +357,7 @@
     "quickAssignFailed": "Nie udało się zadać {count, plural, one {# utworu} other {# utworów}}.",
     "notesSavedAt": "✓ Zapisano {time}",
     "notesSaving": "Zapisywanie…",
-    "notesAutosaveHint": "Zapisuje się po wyjściu z pola.",
+    "notesAutosaveHint": "Zapisuje się w trakcie pisania i po wyjściu z pola.",
     "songKey": "tonacja {key}",
     "assignShort": "Zadaj",
     "notesSaveFailed": "Nie udało się zapisać notatek.",
@@ -407,6 +409,11 @@
     "errorTeacherOnly": "Tylko nauczyciel może planować lekcje.",
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
+    "errorSongsNotSaved": "Lekcja została zapisana, ale nie wszystkie zmiany utworów. Zapisz jeszcze raz.",
+    "warningSongsNotSaved": "Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.",
+    "warningCalendarNotUpdated": "Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.",
+    "warningSeriesSongsNotSaved": "Lekcje zostały zapisane, ale utwory nie. Dodaj je w każdej lekcji.",
+    "warningSeriesCalendarNotUpdated": "Lekcje zostały zapisane, ale nie wszystkie trafiły do Kalendarza Google.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
     "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",
@@ -430,6 +437,7 @@
     "summaryErrorTextInvalid": "Podsumowanie jest puste albo za długie (do 4000 znaków).",
     "summaryErrorNothingToSummarise": "Lekcja nie ma jeszcze utworów ani notatek, z których można zrobić podsumowanie.",
     "summaryErrorNothingToSend": "Nie ma podsumowania do wysłania.",
+    "summaryErrorAlreadySent": "To podsumowanie jest właśnie wysyłane albo przed chwilą zostało wysłane. Aby wysłać ten sam tekst ponownie, odczekaj minutę.",
     "summaryErrorSendFailed": "Nie udało się wysłać wiadomości do ucznia. Spróbuj ponownie."
   },
   "Songs": {

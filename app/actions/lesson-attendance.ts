@@ -7,12 +7,16 @@ import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
 import { PG_INSUFFICIENT_PRIVILEGE } from '@/lib/api/pg-error-codes';
 import { createLogger } from '@/lib/logger';
+import { followCancellationInCalendar } from '@/app/api/lessons/handlers/delete';
 import { canManageBilling, COUNTED_ABSENCE_ADMIN_ONLY } from '@/lib/access/billing-access';
 import { LessonAttendanceSchema, type AttendanceOutcome } from '@/schemas/LessonAttendanceSchema';
+import type { LessonSaveWarning } from '@/schemas/LessonSchema';
 
 const log = createLogger('lesson-attendance');
 
-type AttendanceResult = { lessonId: string } | { error: string; hasCollaborationEnded?: true };
+type AttendanceResult =
+  | { lessonId: string; warnings?: LessonSaveWarning[] }
+  | { error: string; hasCollaborationEnded?: true };
 
 const OUTCOME_VALUES = {
   held: { status: 'COMPLETED' },
@@ -23,6 +27,10 @@ const OUTCOME_VALUES = {
 
 /** Statuses a lesson can be in while it still waits for the teacher's answer. */
 const UNCONFIRMED_STATUSES = ['SCHEDULED', 'IN_PROGRESS'] as const;
+
+/** What the calendar sync needs to remove or restore the lesson's event. */
+const CALENDAR_COLUMNS =
+  'id, title, scheduled_at, notes, student_id, teacher_id, google_event_id, status, duration_minutes';
 
 /**
  * Record whether a past lesson took place. One that did not is not charged,
@@ -66,7 +74,7 @@ export async function confirmLessonAttendance(
         .eq('status', OUTCOME_VALUES[parsed.data.from].status)
         .eq('absence_billable', parsed.data.from === 'not_held_billable')
     : started.in('status', UNCONFIRMED_STATUSES);
-  const { data, error } = await shown.select('id').maybeSingle();
+  const { data, error } = await shown.select(CALENDAR_COLUMNS).maybeSingle();
 
   // The database lets nobody change a lesson of a pair that no longer works together.
   if (error?.code === PG_INSUFFICIENT_PRIVILEGE) {
@@ -78,9 +86,13 @@ export async function confirmLessonAttendance(
   }
   if (!data) return { error: 'The lesson has changed in the meantime' };
 
+  const previousStatus = parsed.data.from && OUTCOME_VALUES[parsed.data.from].status;
+  const calendar = await followCancellationInCalendar(supabase, data, previousStatus);
+
   revalidatePath('/dashboard/calendar');
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${parsed.data.lessonId}`);
   revalidatePath('/dashboard');
-  return { lessonId: parsed.data.lessonId };
+  const { lessonId: id } = parsed.data;
+  return { lessonId: id, ...(calendar.failed && { warnings: ['calendar_not_updated' as const] }) };
 }

@@ -7253,6 +7253,10 @@ export type Database = {
         Returns: string
       }
       apply_due_package_expiries: { Args: { p_today: string }; Returns: number }
+      apply_lesson_draft: {
+        Args: { p_draft: Json; p_lesson_id: string }
+        Returns: Json
+      }
       apply_package_expiry: {
         Args: { p_student_id: string; p_teacher_id: string; p_today: string }
         Returns: undefined

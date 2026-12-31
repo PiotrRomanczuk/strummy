@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Card, CardHeader } from './LessonDetailPrimitives';
 import { lessonMono, lessonTextareaClass } from './lesson-detail.styles';
 
-/** Lesson-notes card: textarea that saves on blur through the lessons API and shows the result. */
+/** Lesson-notes card: textarea that autosaves through the lessons API and shows the result. */
 export const LessonNotesEditor = ({ lessonId, initial }: { lessonId: string; initial: string }) => {
   const t = useTranslations('Lessons');
   const locale = useLocale();

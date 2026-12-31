@@ -87,12 +87,19 @@ describeIfRls('/api/lessons — teacher and student isolation on the real databa
     expect(oldError).toBeNull();
     formerLessonId = old?.id ?? '';
     createdLessonIds.push(formerLessonId);
-    const { error: endError } = await fx.service
+    const { data: link } = await fx.service
       .from('teacher_student_links')
-      .update({ ended_at: new Date().toISOString() })
+      .select('id, created_at')
       .eq('teacher_id', fx.teacherA.id)
       .eq('student_id', former.id)
-      .is('ended_at', null);
+      .is('ended_at', null)
+      .single();
+    // The database's own time: this machine's clock can be behind it, and a link cannot
+    // end before it was created.
+    const { error: endError } = await fx.service
+      .from('teacher_student_links')
+      .update({ ended_at: link?.created_at })
+      .eq('id', link?.id ?? '');
     expect(endError).toBeNull();
   }, 60_000);
 

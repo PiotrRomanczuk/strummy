@@ -335,6 +335,8 @@
     "draftApplying": "Saving…",
     "draftDismiss": "Dismiss draft",
     "draftApplyFailed": "Could not save: {error}",
+    "draftErrorNotSaved": "nothing was changed. Please try again.",
+    "draftErrorNotReady": "the draft is no longer waiting. Refresh the page.",
     "draftStatus": {
       "to_learn": "To learn",
       "started": "Started",
@@ -355,7 +357,7 @@
     "quickAssignFailed": "Could not assign {count, plural, one {# song} other {# songs}}.",
     "notesSavedAt": "✓ Saved {time}",
     "notesSaving": "Saving…",
-    "notesAutosaveHint": "Saves when you leave the field.",
+    "notesAutosaveHint": "Saves as you type and when you leave the field.",
     "songKey": "key {key}",
     "assignShort": "Assign",
     "notesSaveFailed": "Could not save notes.",
@@ -407,6 +409,11 @@
     "errorTeacherOnly": "Only a teacher can schedule lessons.",
     "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
     "errorSaveFailed": "Couldn't save the lesson. Try again.",
+    "errorSongsNotSaved": "The lesson was saved, but not all changes to its songs. Save again.",
+    "warningSongsNotSaved": "The lesson was saved, but its songs were not. Add them in the lesson.",
+    "warningCalendarNotUpdated": "The lesson was saved, but Google Calendar was not updated.",
+    "warningSeriesSongsNotSaved": "The lessons were saved, but their songs were not. Add them in each lesson.",
+    "warningSeriesCalendarNotUpdated": "The lessons were saved, but not all of them reached Google Calendar.",
     "errorLessonNotFound": "Lesson not found.",
     "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
@@ -430,6 +437,7 @@
     "summaryErrorTextInvalid": "The summary is empty or too long (up to 4000 characters).",
     "summaryErrorNothingToSummarise": "The lesson has no songs or notes to summarise yet.",
     "summaryErrorNothingToSend": "There is no summary to send.",
+    "summaryErrorAlreadySent": "This summary is being sent or was just sent. To send the same text again, wait a minute.",
     "summaryErrorSendFailed": "Could not send the message to the student. Please try again."
   },
   "Songs": {
