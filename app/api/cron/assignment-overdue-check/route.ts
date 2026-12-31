@@ -17,7 +17,7 @@ import { NextResponse } from 'next/server';
 import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
-import { getConfiguredBaseUrl } from '@/lib/email/templates/base-template';
+import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import {
   logCronStart,
   logCronComplete,
@@ -25,7 +25,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { formatLongDate } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';

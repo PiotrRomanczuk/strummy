@@ -11,7 +11,7 @@
 import { NextResponse } from 'next/server';
 import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('cron:update-student-status');

@@ -10,22 +10,22 @@ jest.mock('server-only', () => ({}));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
 jest.mock('@/lib/services/google-calendar-sync', () => ({ fetchAndSyncRecentEvents: jest.fn() }));
 
-let mockRead: { data: unknown[] | null; error: { message: string } | null };
-
-jest.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: () => ({ select: () => ({ eq: () => ({ not: async () => mockRead }) }) }),
-  }),
-}));
+const reading = (result: { data: unknown[] | null; error: { message: string } | null }) =>
+  ({ from: () => ({ select: () => ({ eq: () => ({ not: async () => result }) }) }) }) as never;
 
 it('rejects when the integrations cannot be read', async () => {
-  mockRead = { data: null, error: { message: 'statement timeout' } };
+  const client = reading({ data: null, error: { message: 'statement timeout' } });
 
-  await expect(syncAllTeacherCalendars()).rejects.toThrow('Failed to read calendar integrations');
+  await expect(syncAllTeacherCalendars(client)).rejects.toThrow(
+    'Failed to read calendar integrations'
+  );
 });
 
 it('has nothing to do without integrations', async () => {
-  mockRead = { data: [], error: null };
+  const client = reading({ data: [], error: null });
 
-  await expect(syncAllTeacherCalendars()).resolves.toMatchObject({ teachersSynced: 0, errors: [] });
+  await expect(syncAllTeacherCalendars(client)).resolves.toMatchObject({
+    teachersSynced: 0,
+    errors: [],
+  });
 });

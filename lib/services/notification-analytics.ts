@@ -6,7 +6,7 @@
 
 import 'server-only';
 
-import type { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient } from '@/lib/supabase/admin';
 import type { NotificationAnalytics, NotificationType } from '@/types/notifications';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -43,8 +43,9 @@ function countBy(rows: LogRow[], key: (row: LogRow) => string): Map<string, numb
 }
 
 export async function readNotificationAnalytics(
-  supabase: AdminClient,
-  since: Date
+  since: Date,
+  // Admin client: platform-wide figures; the route requires the admin role.
+  supabase: AdminClient = createAdminClient()
 ): Promise<NotificationAnalytics> {
   const rows = await readLogsSince(supabase, since.toISOString());
   const byStatus = countBy(rows, (row) => row.status);

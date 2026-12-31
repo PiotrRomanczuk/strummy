@@ -18,7 +18,7 @@ import {
   checkQueueBacklog,
 } from '@/lib/services/notification-monitoring';
 import { sendDailyAdminSummaryOnce } from '@/lib/cron/owner-mails';
-import { jobOutcome } from '@/lib/cron/job-outcome';
+import { jobOutcome } from '@/lib/api/job-outcome';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { logger } from '@/lib/logger';
 

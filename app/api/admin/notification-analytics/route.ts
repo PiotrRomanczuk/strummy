@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { withApiAuth } from '@/lib/auth/withApiAuth';
 import { readNotificationAnalytics } from '@/lib/services/notification-analytics';
 import { createLogger } from '@/lib/logger';
@@ -28,8 +27,7 @@ export async function GET(request: NextRequest) {
       startDate.setDate(startDate.getDate() - days);
 
       try {
-        // Admin client: platform-wide figures, behind the admin role below.
-        const analytics = await readNotificationAnalytics(createAdminClient(), startDate);
+        const analytics = await readNotificationAnalytics(startDate);
         return NextResponse.json(analytics, { status: 200 });
       } catch (error) {
         log.error('Error in notification analytics API', error);

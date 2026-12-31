@@ -44,6 +44,8 @@ jest.mock('@/lib/supabase/admin', () => ({
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
+      or: () => chain,
+      gte: () => chain,
       order: () => chain,
       limit: async () => ({ data: db.lookupError ? null : db.sentRows, error: db.lookupError }),
       single: async () => ({ data: recipient, error: null }),
@@ -379,5 +381,34 @@ describe('processQueuedNotifications', () => {
     db.throwOnCreate = true;
 
     await expect(processQueuedNotifications()).rejects.toThrow('no client');
+  });
+});
+
+/** The real retry handler on the same stand-in client. */
+describe('retry-handler reads', () => {
+  const handler = jest.requireActual<typeof import('@/lib/email/retry-handler')>(
+    '@/lib/email/retry-handler'
+  );
+
+  afterEach(() => {
+    db.lookupError = null;
+    db.sentRows = [];
+    db.throwOnCreate = false;
+  });
+
+  it.each([
+    'getRetryableNotifications',
+    'getDeadLetterCandidates',
+    'processDeadLetterQueue',
+  ] as const)('%s rejects when the log cannot be read', async (read) => {
+    db.lookupError = { message: 'statement timeout' };
+
+    await expect(handler[read]()).rejects.toThrow('Failed to fetch');
+  });
+
+  it('answers an empty list for an empty log', async () => {
+    db.sentRows = [];
+
+    await expect(handler.getRetryableNotifications()).resolves.toEqual([]);
   });
 });

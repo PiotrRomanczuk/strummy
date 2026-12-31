@@ -178,6 +178,7 @@ describe('GET /api/cron/assignment-due-reminders', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+    expect(body.error).toBe('1 of 1 reminders were not queued');
     expect(body.queued).toBe(0);
     expect(body.failed).toBe(1);
   });
@@ -192,5 +193,33 @@ describe('GET /api/cron/assignment-due-reminders', () => {
 
     expect(res.status).toBe(200);
     expect(body.success).toBe(false);
+  });
+
+  it('queues a relative link when no app URL is set', async () => {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    delete process.env.NEXT_PUBLIC_API_BASE_URL_REMOTE;
+    (createAdminClient as jest.Mock).mockReturnValue(
+      mockAssignmentsClient({
+        data: [
+          {
+            id: 'a1',
+            title: 'Practice scales',
+            due_date: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+            student_id: 'student-1',
+            student_profile: null,
+          },
+        ],
+        error: null,
+      })
+    );
+    (queueNotification as jest.Mock).mockResolvedValue({ success: true });
+
+    await GET(makeRequest());
+
+    expect(queueNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateData: expect.objectContaining({ assignmentLink: '/dashboard/assignments/a1' }),
+      })
+    );
   });
 });

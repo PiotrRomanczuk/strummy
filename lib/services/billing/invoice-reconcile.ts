@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { createLogger } from '@/lib/logger';
 import { createAdminClient } from '@/lib/supabase/admin';
 

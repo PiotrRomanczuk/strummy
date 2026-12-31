@@ -11,7 +11,7 @@
 
 import { NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { logger } from '@/lib/logger';
 

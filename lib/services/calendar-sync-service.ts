@@ -23,8 +23,10 @@ interface CalendarSyncResult {
   errors: Array<{ teacherId: string; error: string }>;
 }
 
-export async function syncAllTeacherCalendars(): Promise<CalendarSyncResult> {
-  const admin = createAdminClient();
+export async function syncAllTeacherCalendars(
+  // The job takes no argument; a test passes a client of its own.
+  admin: ReturnType<typeof createAdminClient> = createAdminClient()
+): Promise<CalendarSyncResult> {
   const result: CalendarSyncResult = {
     teachersSynced: 0,
     lessonsImported: 0,

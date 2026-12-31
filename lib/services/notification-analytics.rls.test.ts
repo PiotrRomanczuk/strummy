@@ -30,10 +30,8 @@ describeIfRls('notification analytics on the real database', () => {
       created_at: '2033-01-02T10:00:00.000Z',
     });
 
-    const figures = await readNotificationAnalytics(
-      fx.service as never,
-      new Date('2033-01-01T00:00:00.000Z')
-    );
+    const since = new Date('2033-01-01T00:00:00.000Z');
+    const figures = await readNotificationAnalytics(since, fx.service as never);
 
     expect(figures.sentByDay).toContainEqual({ date: '2033-01-02', count: 1 });
   });

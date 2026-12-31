@@ -2,7 +2,7 @@ import { AssignmentFilterSchema, AssignmentSortSchema } from '@/schemas/Assignme
 import { containsFilter } from '@/lib/supabase/filter-pattern';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queueNotification } from '@/lib/services/notification-service';
-import { getConfiguredBaseUrl } from '@/lib/email/templates/base-template';
+import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import { logger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
 

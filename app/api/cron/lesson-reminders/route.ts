@@ -19,7 +19,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { lastSuccessfulRun } from '@/lib/cron/cron-runs';
 import { catchUpWindow } from '@/lib/notifications/reminder-window';
 // home-ops: cross-cut observability — emits lesson_reminders_{started,

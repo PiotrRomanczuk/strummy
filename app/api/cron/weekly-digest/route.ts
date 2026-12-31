@@ -12,7 +12,7 @@ import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { batchOutcome } from '@/lib/cron/job-outcome';
+import { batchOutcome } from '@/lib/api/job-outcome';
 import { isMissingTableError } from '@/lib/services/db-error-helpers';
 import { logger } from '@/lib/logger';
 import { formatDayLabel, formatMediumDate } from '@/lib/email/recipient-dates';

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { jobOutcome } from '@/lib/cron/job-outcome';
+import { jobOutcome } from '@/lib/api/job-outcome';
 import { syncDriveVideosToSongs } from '@/lib/services/drive-video-sync';
 import { withheldReason } from '@/lib/email/recipient';
 import { createInAppNotification } from '@/lib/services/in-app-notification-service';

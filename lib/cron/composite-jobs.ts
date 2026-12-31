@@ -1,6 +1,6 @@
 /**
  * Dispatcher jobs made of several steps. Every step runs even when an earlier
- * one failed, and the job then answers `success: false` (`job-outcome.ts`).
+ * one failed, and the job then answers `success: false` (`lib/api/job-outcome.ts`).
  */
 
 import 'server-only';
@@ -14,7 +14,7 @@ import {
   checkFailureRate,
   checkQueueBacklog,
 } from '@/lib/services/notification-monitoring';
-import { jobOutcome } from './job-outcome';
+import { jobOutcome } from '@/lib/api/job-outcome';
 import { sendDailyAdminSummaryOnce } from './owner-mails';
 
 const log = createLogger('cron:composite-jobs');
