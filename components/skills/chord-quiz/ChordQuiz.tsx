@@ -41,7 +41,9 @@ export function ChordQuiz({
   const [mode, setMode] = useState<QuizMode>(
     initialMode ?? (dueChordIds.length > 0 ? 'review' : 'random')
   );
-  const { submitState, submitError, save, retry, reset } = useQuizSave(drill?.assignmentId);
+  const { submitState, submitError, isUnsaved, save, retry, reset } = useQuizSave(
+    drill?.assignmentId
+  );
   // Frozen per session: saving revalidates the page, which would otherwise
   // re-render the summary with the already-updated streak.
   const [start, setStart] = useState({ streak, hasPlayedToday });
@@ -100,7 +102,7 @@ export function ChordQuiz({
   );
 
   const unsent = quiz.phase !== 'finished' && quiz.attempts.length > 0;
-  const atRisk = unsent ? 'round' : submitState === 'error' ? 'result' : null;
+  const atRisk = unsent ? 'round' : isUnsaved ? 'result' : null;
   const leaving = useLeaveGuard(atRisk);
 
   const closeHref = drill ? `/dashboard/assignments/${drill.assignmentId}` : '/dashboard/skills';

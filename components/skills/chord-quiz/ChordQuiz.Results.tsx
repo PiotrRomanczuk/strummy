@@ -8,7 +8,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { buttonVariants, Button } from '@/components/ui/button';
 import { xpFor } from '@/lib/services/chord-quiz-progress.helpers';
 import { cn } from '@/lib/utils';
-import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
+import type { ChordQuizAttemptInput, ChordQuizSaveError } from '@/schemas/ChordQuizAttemptSchema';
 import { type QuizQuestion } from './chord-quiz.helpers';
 import { ROUND_EYEBROW, ROUND_SERIF, verdictKey } from './chord-quiz.styles';
 import { ChordStrip, PillStat, SessionDots } from './ChordQuiz.ResultsParts';
@@ -20,7 +20,7 @@ interface ChordQuizResultsProps {
   attempts: ChordQuizAttemptInput[];
   score: number;
   submitState: SubmitState;
-  submitError: string | null;
+  submitError: ChordQuizSaveError | null;
   onRestart: () => void;
   /** Sends a round that failed to save once more. */
   onRetry: () => void;
@@ -126,11 +126,7 @@ export function ChordQuizResults({
         <Button type="button" variant="outline" size="lg" onClick={onRestart}>
           <RotateCcw size={15} /> {t('resultsPlayAgainButton')}
         </Button>
-        <Link
-          href={continueHref}
-          onClick={onContinue}
-          className={buttonVariants({ size: 'lg' })}
-        >
+        <Link href={continueHref} onClick={onContinue} className={buttonVariants({ size: 'lg' })}>
           {backHref ? t('resultsBackToAssignmentButton') : t('summaryContinue')}{' '}
           <ArrowRight size={15} />
         </Link>

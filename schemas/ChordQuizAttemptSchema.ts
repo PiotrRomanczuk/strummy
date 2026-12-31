@@ -8,6 +8,8 @@ export const MAX_RESPONSE_TIME_MS = 10 * 60 * 1000;
  * The student_id is derived server-side from the session, never trusted from the client.
  */
 export const ChordQuizAttemptInputSchema = z.object({
+  /** Made when the question is answered, so an answer sent twice is stored once. */
+  id: z.uuid().default(() => crypto.randomUUID()),
   chord_id: z.string().min(1, 'chord_id is required').max(64),
   selected_answer: z.string().min(1, 'selected_answer is required').max(64),
   is_correct: z.boolean(),
@@ -37,6 +39,13 @@ export const CHORD_QUIZ_SAVE_ERRORS = [
   'drill_closed',
   'drill_not_yours',
   'drill_missing',
+  'signed_out',
+  'demo_account',
+  'invalid',
 ] as const;
 
 export type ChordQuizSaveError = (typeof CHORD_QUIZ_SAVE_ERRORS)[number];
+
+/** The ones another try can fix; the rest would be refused every time. */
+export const canSaveAgain = (error: ChordQuizSaveError): boolean =>
+  error === 'save_failed' || error === 'signed_out';

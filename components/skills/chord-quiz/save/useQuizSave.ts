@@ -3,16 +3,22 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { submitChordQuizSession } from '@/app/actions/chord-quiz';
-import type { ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
+import {
+  canSaveAgain,
+  type ChordQuizAttemptInput,
+  type ChordQuizSaveError,
+} from '@/schemas/ChordQuizAttemptSchema';
 
 export type SubmitState = 'idle' | 'submitting' | 'saved' | 'error';
 
-/** Saves a finished round once; after a failure the same round can be sent again. */
+/**
+ * Saves a finished round once. After a failure the same round can be sent again:
+ * the server stores each answer once, also when only its reply was lost.
+ */
 export function useQuizSave(assignmentId?: string) {
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<ChordQuizSaveError | null>(null);
   const submittedRef = useRef(false);
-  const attemptsSavedRef = useRef(false);
   // An answer that comes back after a new round began belongs to nobody.
   const roundRef = useRef(0);
 
@@ -24,19 +30,18 @@ export function useQuizSave(assignmentId?: string) {
       setSubmitError(null);
 
       const round = roundRef.current;
-      const repeat = attemptsSavedRef.current ? [{ attemptsSaved: true }] : [];
-      submitChordQuizSession(attempts, assignmentId, ...repeat)
+      submitChordQuizSession(attempts, assignmentId)
         .then((result) => {
           if (round !== roundRef.current) return;
           setSubmitState('error' in result ? 'error' : 'saved');
-          if (!('error' in result)) return;
-          setSubmitError(result.error);
-          attemptsSavedRef.current = result.attemptsSaved === true;
+          if ('error' in result) setSubmitError(result.error);
         })
         // What was thrown is not for the student: in production React replaces a
         // server action's error with an English note of its own.
         .catch(() => {
-          if (round === roundRef.current) setSubmitState('error');
+          if (round !== roundRef.current) return;
+          setSubmitState('error');
+          setSubmitError('save_failed');
         });
     },
     [assignmentId]
@@ -53,10 +58,12 @@ export function useQuizSave(assignmentId?: string) {
   const reset = useCallback(() => {
     roundRef.current += 1;
     submittedRef.current = false;
-    attemptsSavedRef.current = false;
     setSubmitState('idle');
     setSubmitError(null);
   }, []);
 
-  return { submitState, submitError, save, retry, reset };
+  /** A round that is not stored yet and still can be. */
+  const isUnsaved = submitError !== null && canSaveAgain(submitError);
+
+  return { submitState, submitError, isUnsaved, save, retry, reset };
 }

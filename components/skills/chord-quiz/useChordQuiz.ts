@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
 import { MAX_RESPONSE_TIME_MS, type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
-import { buildSession, type QuizQuestion } from './chord-quiz.helpers';
+import { buildSession, newAttemptId, type QuizQuestion } from './chord-quiz.helpers';
 
 export type QuizPhase = 'answering' | 'reveal' | 'finished';
 
@@ -86,11 +86,13 @@ export function useChordQuiz({
       if (phase !== 'answering' || !current) return;
       const isCorrect = option === current.voicing.name;
       const elapsedMs = Math.max(0, Date.now() - questionStartRef.current);
+      const id = newAttemptId();
       setSelected(option);
       setPhase('reveal');
       setAttempts((prev) => [
         ...prev,
         {
+          id,
           chord_id: current.voicing.id,
           selected_answer: option,
           is_correct: isCorrect,

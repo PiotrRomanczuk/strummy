@@ -2,16 +2,20 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CHORD_QUIZ_SAVE_ERRORS } from '@/schemas/ChordQuizAttemptSchema';
+import { canSaveAgain, type ChordQuizSaveError } from '@/schemas/ChordQuizAttemptSchema';
 import type { SubmitState } from './useQuizSave';
 
-type Props = { submitState: SubmitState; submitError: string | null; onRetry: () => void };
+type Props = {
+  submitState: SubmitState;
+  submitError: ChordQuizSaveError | null;
+  onRetry: () => void;
+};
 
-/** Whether the round is stored; when it is not, why and a way to send it again. */
+/** Whether the round is stored; when it is not, why, and a way to send it again if that can help. */
 export function ChordQuizSaveStatus({ submitState, submitError, onRetry }: Props) {
   const t = useTranslations('Skills');
   const isError = submitState === 'error';
-  const reason = CHORD_QUIZ_SAVE_ERRORS.find((code) => code === submitError);
+  const reason = submitError ?? 'save_failed';
 
   return (
     <div
@@ -25,9 +29,9 @@ export function ChordQuizSaveStatus({ submitState, submitError, onRetry }: Props
       <p role="status" aria-live="polite">
         {submitState === 'submitting' && t('resultsSaving')}
         {submitState === 'saved' && t('resultsSaved')}
-        {isError && t(reason ? `resultsSaveError_${reason}` : 'resultsSaveError_save_failed')}
+        {isError && t(`resultsSaveError_${reason}`)}
       </p>
-      {isError && (
+      {isError && canSaveAgain(reason) && (
         <Button type="button" size="lg" onClick={onRetry}>
           {t('resultsSaveRetry')}
         </Button>

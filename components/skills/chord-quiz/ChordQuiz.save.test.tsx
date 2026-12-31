@@ -42,24 +42,49 @@ describe('saving a round', () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
-  it('gives the reason of a refusal in the student’s language', async () => {
-    submit.mockResolvedValueOnce({ error: 'drill_closed', attemptsSaved: true });
+  // Another try would be refused again, and there is nothing to lose by leaving.
+  it.each([
+    ['drill_closed', 'To zadanie nie przyjmuje już wyników.'],
+    ['drill_not_yours', 'To nie Twoje zadanie, więc wynik nie został na nim zapisany.'],
+    ['drill_missing', 'Tego zadania już nie ma.'],
+    ['demo_account', 'To konto demo, więc wyniki nie są zapisywane.'],
+  ] as const)('%s: says why, without "Save again" or a question', async (error, reason) => {
+    submit.mockResolvedValueOnce({ error });
     renderPolish(<ChordQuiz drill={drill} />);
     play();
 
-    expect(await screen.findByText('To zadanie nie przyjmuje już wyników.')).toBeInTheDocument();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zapisz ponownie' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Wyjdź z quizu' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('can be sent again, without storing the same answers twice', async () => {
-    submit.mockResolvedValueOnce({ error: 'save_failed', attemptsSaved: true });
+  it('a session that ended can be saved after signing in again', async () => {
+    submit.mockResolvedValueOnce({ error: 'signed_out' });
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+    await screen.findByText(/Your session has ended/);
+    fireEvent.click(screen.getByRole('button', { name: 'Save again' }));
+    expect(await screen.findByText('Results saved.')).toBeInTheDocument();
+  });
+
+  it('every try sends the same answers under the same ids, so they are stored once', async () => {
+    submit
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ error: 'signed_out' });
     renderWithIntl(<ChordQuiz drill={drill} />);
     play();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save again' }));
+    await screen.findByText(/Your session has ended/);
+    fireEvent.click(screen.getByRole('button', { name: 'Save again' }));
     await screen.findByText('Results saved.');
 
-    const [first, second] = submit.mock.calls;
-    expect(second).toEqual([first[0], 'a-1', { attemptsSaved: true }]);
+    const [first, second, third] = submit.mock.calls;
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    const ids = (first[0] as Array<{ id: string }>).map((attempt) => attempt.id);
+    expect(new Set(ids).size).toBe(drill.chordIds.length);
   });
 
   it('asks before "Play again" throws away an unsaved result', async () => {

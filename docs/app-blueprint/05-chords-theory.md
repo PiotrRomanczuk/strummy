@@ -56,6 +56,11 @@ whole session in one round-trip: `submitChordQuizSession` (`app/actions/chord-qu
 via `ChordQuizSessionSchema`, inserts the attempt batch (student_id always from the session,
 never the payload), and calls `updateChordSRSBatch`.
 
+Every answer gets its id in the browser, when it is given. The insert skips ids already stored and
+only new answers move the schedule, so "Save again" after a lost reply counts nothing twice. The
+button is offered only when another try can help (`canSaveAgain`): a failed save or an ended session,
+not a closed drill or a demo account.
+
 ### Streak, daily goal and history
 
 Days of play are counted in the database: `chord_quiz_days(student)` returns one row per Warsaw
