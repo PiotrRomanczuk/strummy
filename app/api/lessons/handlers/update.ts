@@ -1,3 +1,4 @@
+import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { LessonInputSchema } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
@@ -28,6 +29,7 @@ function updateFailure(error: { code?: string; message: string }): {
   error: string;
 } {
   if (error.code === 'PGRST116') return { error: 'Lesson not found', status: 404 };
+  if (isCountedAbsenceRefusal(error)) return { error: COUNTED_ABSENCE_ADMIN_ONLY, status: 403 };
   if (error.code === RLS_VIOLATION) return { error: LESSON_NOT_YOUR_STUDENT, status: 403 };
   logger.error('Lesson update failed', { code: error.code, error: error.message });
   return { error: LESSON_UPDATE_FAILED, status: 500 };

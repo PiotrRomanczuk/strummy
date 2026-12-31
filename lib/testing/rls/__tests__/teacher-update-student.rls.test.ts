@@ -136,7 +136,7 @@ describeIfRls('teacher_update_student RLS', () => {
 
       const { error } = await fx.teacherA.client.rpc('teacher_update_student', {
         p_student_id: newStudent.id,
-        p_changes: { full_name: 'RLS New Student', lesson_rate: 120 },
+        p_changes: { full_name: 'RLS New Student', instrument: 'Bass' },
       });
       expect(error).toBeNull();
       expect(await profile(newStudent.id)).toMatchObject({ full_name: 'RLS New Student' });

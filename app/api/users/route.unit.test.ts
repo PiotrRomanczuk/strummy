@@ -711,6 +711,27 @@ describe('Users API - POST endpoint', () => {
     expect(response.status).toBe(401);
   });
 
+  it.each([{ lessonRate: 120 }, { lessonRate: null }, { billingCycle: 'weekly' }])(
+    'refuses a teacher who sends %p (403): only an admin sets the rate',
+    async (field) => {
+      mockCaller.mockResolvedValue({
+        user: { id: 'teacher-id', email: 'teacher@example.com' },
+        isAdmin: false,
+        isTeacher: true,
+        isStudent: false,
+        isDevelopment: false,
+      });
+      const response = await POST({
+        url: 'http://localhost:3000/api/users',
+        method: 'POST',
+        text: jest.fn().mockResolvedValue(JSON.stringify({ full_name: 'New Student', ...field })),
+      } as unknown as Request);
+
+      expect(response.status).toBe(403);
+      expect(createClient).not.toHaveBeenCalled();
+    }
+  );
+
   it('should return 403 when teacher tries to create admin or teacher', async () => {
     mockCaller.mockResolvedValue({
       user: { id: 'teacher-id', email: 'teacher@example.com' },

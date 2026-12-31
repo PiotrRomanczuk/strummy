@@ -29,7 +29,8 @@ describeIfRls('billing invoice actions on the real database', () => {
     fx = await seedTwoTeachers();
     // Fixture users are demo accounts by default, which the test-account guard blocks.
     for (const user of [fx.teacherA, fx.teacherB]) {
-      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+      // Only an admin runs billing; the actions stay pinned to their own rows.
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false, is_admin: true });
     }
     purchaseId = await seedRow(fx.service, 'package_purchases', {
       teacher_id: fx.teacherA.id,
@@ -67,12 +68,19 @@ describeIfRls('billing invoice actions on the real database', () => {
     });
   });
 
-  it("refuses another teacher's student, then refuses without inFakt", async () => {
+  it('refuses a teacher who is not an admin, then refuses without inFakt', async () => {
     const details = { firstName: 'Jan', lastName: 'Testowy', city: 'Miastowo' };
-    await actAs(fx.teacherB);
-    expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual({
-      error: 'Student not found',
-    });
+    const refused = { error: 'Only an admin can manage billing' };
+    try {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: false });
+      await actAs(fx.teacherA);
+      expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual(
+        refused
+      );
+      expect(await retryPurchaseInvoice({ purchaseId })).toEqual(refused);
+    } finally {
+      await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_admin: true });
+    }
 
     await actAs(fx.teacherA);
     expect(await saveBillingCustomer({ studentId: fx.studentA1.id, ...details })).toEqual({
@@ -83,6 +91,20 @@ describeIfRls('billing invoice actions on the real database', () => {
       .select('profile_id')
       .eq('profile_id', fx.studentA1.id);
     expect(data).toEqual([]);
+  });
+
+  it('refuses incomplete input and a student who does not exist', async () => {
+    const details = { firstName: 'Jan', lastName: 'Testowy', city: 'Miastowo' };
+    await actAs(fx.teacherA);
+    const invalid = { error: 'Invalid request' };
+    expect(await retryPurchaseInvoice({ purchaseId: 'not-an-id' })).toEqual(invalid);
+    expect(
+      await saveBillingCustomer({ studentId: fx.studentA1.id, ...details, city: ' ' })
+    ).toEqual(invalid);
+    // A teacher's profile is not a student.
+    expect(await saveBillingCustomer({ studentId: fx.teacherB.id, ...details })).toEqual({
+      error: 'Student not found',
+    });
   });
 
   describe('with inFakt configured', () => {
@@ -164,6 +186,31 @@ describeIfRls('billing invoice actions on the real database', () => {
         payment_url: 'https://pay.example.test/strummy',
         invoice_error: null,
       });
+    });
+
+    it('refuses an inFakt client that already belongs to someone else', async () => {
+      const taken = clientId + 4;
+      await fx.service
+        .from('billing_customers')
+        .insert({ profile_id: fx.teacherB.id, infakt_client_id: String(taken) })
+        .throwOnError();
+      const infakt = createFakeFetch([{ status: 200, body: { entities: [{ id: taken }] } }]);
+      routeInfakt(infakt.fetch);
+      await actAs(fx.teacherA);
+
+      expect(
+        await saveBillingCustomer({
+          studentId: fx.studentB1.id,
+          firstName: 'Ola',
+          lastName: 'Testowa',
+          city: 'Miastowo',
+        })
+      ).toEqual({ error: 'inFakt client already linked' });
+      const { data } = await fx.service
+        .from('billing_customers')
+        .select('profile_id')
+        .eq('profile_id', fx.studentB1.id);
+      expect(data).toEqual([]);
     });
 
     it("makes a child's invoices out to the linked parent, waiting sales included", async () => {

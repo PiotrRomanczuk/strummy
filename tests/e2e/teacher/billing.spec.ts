@@ -1,18 +1,20 @@
 import type { Page } from '@playwright/test';
 
 import { test, expect } from '../../fixtures';
+import { createPerson, signInAsPerson, type Person } from '../../helpers/people';
+import { purgeAccountsByToken } from '../../helpers/purge';
 import { adminClient, getStudentId, getTeacherId } from '../../helpers/seed-ids';
 
 /**
- * Lesson packages end to end, on the seeded teacher and student:
- * Settings → Payments (price list, billing start), then the student page's
- * "Rozliczenia" tab (sell, record the payment, withdraw) and a lesson confirmed
- * in the calendar taking one off the balance.
+ * Lesson packages end to end: Settings → Payments (price list, billing start),
+ * then the student page's "Rozliczenia" tab (sell, record the payment, withdraw)
+ * and a lesson confirmed in the calendar taking one off the balance.
  *
- * One file, serial: every test reads or writes the same teacher's billing
- * settings, so running them in parallel workers would make them race. The
- * seeded student is shared with other specs, so balances are checked relative
- * to the one found at the start.
+ * Only an admin runs billing, so the owner here is an admin who teaches, with a
+ * student and a parent of their own. The shared teacher account, which is not an
+ * admin, is used for the opposite: it must find no trace of billing.
+ *
+ * One file, serial: the tests build on one another's rows.
  */
 const RUN = Date.now();
 const NAME = `E2E Karnet ${RUN}`;
@@ -25,17 +27,17 @@ const balanceOf = async (page: Page) =>
 
 test.describe('Billing', { tag: ['@teacher'] }, () => {
   test.describe.configure({ mode: 'serial' });
-  let teacherId: string;
-  let studentId: string;
+  let owner: Person;
+  let student: Person;
+  let parent: Person;
   let lessonId: string;
-  let previousSettings: { billing_start_on: string | null; payment_term_days: number } | null;
   let startBalance: number;
 
   const settingsInDb = async () => {
     const { data } = await adminClient()
       .from('billing_settings')
       .select('billing_start_on, payment_term_days')
-      .eq('teacher_id', teacherId)
+      .eq('teacher_id', owner.id)
       .maybeSingle();
     return data;
   };
@@ -53,7 +55,7 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
   };
 
   const openBillingTab = async (page: Page) => {
-    await page.goto(`/dashboard/users/${studentId}`);
+    await page.goto(`/dashboard/users/${student.id}`);
     await page.getByRole('tab', { name: /Rozliczenia|Billing/ }).click();
     await expect(page.getByTestId('student-billing')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('sell-package')).toBeEnabled({ timeout: 15_000 });
@@ -69,13 +71,14 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
 
   test.beforeAll(async () => {
     const db = adminClient();
-    [teacherId, studentId] = await Promise.all([getTeacherId(db), getStudentId(db)]);
-    previousSettings = await settingsInDb();
+    owner = await createPerson('bill.owner', RUN, { is_teacher: true, is_admin: true });
+    parent = await createPerson('bill.parent', RUN, { is_parent: true });
+    student = await createPerson('bill.student', RUN, { is_student: true, parent_id: parent.id });
     const { data, error } = await db
       .from('lessons')
       .insert({
-        teacher_id: teacherId,
-        student_id: studentId,
+        teacher_id: owner.id,
+        student_id: student.id,
         title: `E2E Billing ${RUN}`,
         scheduled_at: new Date(Date.now() - 10 * 60_000).toISOString(),
         status: 'SCHEDULED',
@@ -88,26 +91,19 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
 
   test.afterAll(async () => {
     const db = adminClient();
-    // Purchases take their ledger credits with them (on delete cascade); the lesson takes its −1.
-    // By description, not package: a deleted package leaves its sales behind with no link.
-    await db.from('package_purchases').delete().like('description', `${NAME}%`);
-    await db.from('lesson_packages').delete().like('name', `${NAME}%`);
-    await db.from('notification_log').delete().eq('entity_id', lessonId);
-    await db.from('in_app_notifications').delete().eq('entity_id', lessonId);
-    await db.from('lessons').delete().eq('id', lessonId);
-    if (previousSettings) {
-      await db.from('billing_settings').update(previousSettings).eq('teacher_id', teacherId);
-    } else {
-      await db.from('billing_settings').delete().eq('teacher_id', teacherId);
+    const people = [owner?.id].filter(Boolean);
+    for (const table of ['package_purchases', 'lesson_credit_entries', 'lessons']) {
+      const { error } = await db.from(table).delete().in('teacher_id', people);
+      if (error) throw new Error(`purge ${table}: ${error.message}`);
     }
-    await db.rpc('rebuild_lesson_credit_entries', { p_teacher_id: teacherId });
+    // Packages, settings, links and notices go with the accounts.
+    await purgeAccountsByToken(RUN);
   });
 
   test('teacher adds a package, edits its price and switches it off', async ({
     page,
-    loginAs,
   }, testInfo) => {
-    await loginAs('teacher');
+    await signInAsPerson(page, owner);
     await page.goto('/dashboard/settings?tab=billing');
 
     // The add form opens from "+ New package" (or the empty state's button).
@@ -144,15 +140,15 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
       .eq('name', `${NAME} edit`)
       .single();
     expect(data).toEqual({
-      teacher_id: teacherId,
+      teacher_id: owner.id,
       lesson_count: 4,
       price_cents: 50050,
       is_active: false,
     });
   });
 
-  test('teacher sets the day lessons start to count', async ({ page, loginAs }) => {
-    await loginAs('teacher');
+  test('teacher sets the day lessons start to count', async ({ page }) => {
+    await signInAsPerson(page, owner);
     await saveTerms(page, isoDaysAgo(2), '14');
     expect(await settingsInDb()).toEqual({
       billing_start_on: isoDaysAgo(2),
@@ -160,11 +156,11 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     });
   });
 
-  test('teacher sells a package and records the payment', async ({ page, loginAs }, testInfo) => {
+  test('teacher sells a package and records the payment', async ({ page }, testInfo) => {
     await adminClient()
       .from('lesson_packages')
-      .insert({ teacher_id: teacherId, name: NAME, lesson_count: 4, price_cents: 48000 });
-    await loginAs('teacher');
+      .insert({ teacher_id: owner.id, name: NAME, lesson_count: 4, price_cents: 48000 });
+    await signInAsPerson(page, owner);
     await openBillingTab(page);
     startBalance = await balanceOf(page);
 
@@ -191,11 +187,8 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     expect(credits).toEqual([{ delta: 4 }]);
   });
 
-  test('a lesson confirmed as held takes one off the balance', async ({
-    page,
-    loginAs,
-  }, testInfo) => {
-    await loginAs('teacher');
+  test('a lesson confirmed as held takes one off the balance', async ({ page }, testInfo) => {
+    await signInAsPerson(page, owner);
     await page.goto('/dashboard/calendar');
     const awaiting = page
       .getByTestId('attendance-awaiting-row')
@@ -216,8 +209,8 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     expect(data).toEqual([{ delta: -1, reason: 'lesson' }]);
   });
 
-  test('an unpaid package can be withdrawn and changes nothing', async ({ page, loginAs }) => {
-    await loginAs('teacher');
+  test('an unpaid package can be withdrawn and changes nothing', async ({ page }) => {
+    await signInAsPerson(page, owner);
     await openBillingTab(page);
     const before = await balanceOf(page);
 
@@ -232,12 +225,9 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     expect(await balanceOf(page)).toBe(before);
   });
 
-  test('the student sees the balance and the package to pay', async ({
-    page,
-    loginAs,
-  }, testInfo) => {
+  test('the student sees the balance and the package to pay', async ({ page }, testInfo) => {
     // The teacher issues one more package and leaves it unpaid.
-    await loginAs('teacher');
+    await signInAsPerson(page, owner);
     await openBillingTab(page);
     await sellPackage(page);
     const pending = page
@@ -247,8 +237,7 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     await expect(pending).toHaveCount(1, { timeout: 15_000 });
     const balance = await balanceOf(page);
 
-    await page.context().clearCookies();
-    await loginAs('student');
+    await signInAsPerson(page, student);
     await page.goto('/dashboard');
     await expect(page.getByTestId('billing-home-card')).toBeVisible({ timeout: 15_000 });
     expect(await balanceOf(page)).toBe(balance);
@@ -263,41 +252,67 @@ test.describe('Billing', { tag: ['@teacher'] }, () => {
     await page.screenshot({ path: testInfo.outputPath('05-student-billing.png'), fullPage: true });
   });
 
-  test("the parent sees the child's balance and the package to pay", async ({
-    page,
-    loginAs,
-  }, testInfo) => {
-    // parent@dev.local is linked to the seeded student (profiles.parent_id); the
-    // unpaid package from the previous test is still open.
+  test("the parent sees the child's balance and the package to pay", async ({ page }, testInfo) => {
+    // The unpaid package from the previous test is still open.
     const { balance } = await adminClient()
       .from('lesson_credit_entries')
       .select('delta')
-      .eq('student_id', studentId)
+      .eq('student_id', student.id)
       .then(({ data }) => ({ balance: (data ?? []).reduce((sum, row) => sum + row.delta, 0) }));
 
-    await loginAs('parent');
+    await signInAsPerson(page, parent);
     await page.goto('/dashboard');
     const card = page.getByTestId('billing-home-card');
     await expect(card).toBeVisible({ timeout: 15_000 });
     expect(await balanceOf(page)).toBe(balance);
 
     await card.getByRole('link').click();
-    await expect(page).toHaveURL(new RegExp(`/dashboard/billing\\?child=${studentId}`));
+    await expect(page).toHaveURL(new RegExp(`/dashboard/billing\\?child=${student.id}`));
     await expect(page.getByTestId('family-billing')).toBeVisible({ timeout: 15_000 });
     expect(await balanceOf(page)).toBe(balance);
     await expect(page.getByTestId('family-open-purchase').filter({ hasText: NAME })).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('08-parent-billing.png'), fullPage: true });
   });
 
-  test('a teacher opening the billing page gets the Finanse page, not the family view', async ({
+  test('the admin opening the billing page gets the Finanse page, not the family view', async ({
     page,
-    loginAs,
   }) => {
-    await loginAs('teacher');
+    await signInAsPerson(page, owner);
     await page.goto('/dashboard/billing');
     await expect(page.getByTestId('teacher-finance')).toBeVisible({ timeout: 15_000 });
     await expect(page).toHaveURL(/\/dashboard\/billing$/);
     await expect(page.getByTestId('family-billing')).toHaveCount(0);
+  });
+
+  test('a teacher who is not an admin finds no billing', async ({ page, loginAs }) => {
+    test.setTimeout(90_000);
+    const db = adminClient();
+    const [teacherId, taughtId] = await Promise.all([getTeacherId(db), getStudentId(db)]);
+    const { data: teacher } = await db
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', teacherId)
+      .single();
+    expect(teacher?.is_admin, 'the shared teacher is not an admin').toBe(false);
+
+    await loginAs('teacher');
+    await page.goto('/dashboard/billing');
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
+
+    await page.goto('/dashboard/settings?tab=billing');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profile');
+    await expect(page.locator('a[href="/dashboard/settings?tab=billing"]')).toHaveCount(0);
+
+    await page.goto(`/dashboard/users/${taughtId}?tab=billing`);
+    await expect(page.getByRole('tab').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('tab', { name: 'Billing' })).toHaveCount(0);
+    await expect(page.getByTestId('student-billing')).toHaveCount(0);
+
+    for (const form of ['/dashboard/users/new', `/dashboard/users/${taughtId}/edit`]) {
+      await page.goto(form);
+      await expect(page.getByTestId('student-card-billing')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('lesson-rate-input')).toHaveCount(0);
+    }
   });
 
   test('a student has no payments tab', async ({ page, loginAs }) => {

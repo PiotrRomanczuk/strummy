@@ -29,6 +29,8 @@ type Login = { email: string; password: string; id: string; userId: string };
 describeIfRls('billing corrections on the real database', () => {
   let fx: TwoTeacherFixture;
   let demoTeacher: Login;
+  /** A teacher with no admin flag: every billing action refuses them. */
+  let plainTeacher: Login;
 
   const saleRow = async (id: string) => {
     const { data } = await fx.service.from('package_purchases').select('*').eq('id', id).single();
@@ -67,13 +69,23 @@ describeIfRls('billing corrections on the real database', () => {
 
   beforeAll(async () => {
     fx = await seedTwoTeachers();
-    for (const user of [fx.teacherA, fx.teacherB, fx.studentA1]) {
-      await updateRow(fx.service, 'profiles', user.id, { is_development: false });
+    for (const user of [fx.teacherA, fx.teacherB]) {
+      // Only an admin runs billing; the actions stay pinned to their own rows.
+      await updateRow(fx.service, 'profiles', user.id, { is_development: false, is_admin: true });
     }
+    await updateRow(fx.service, 'profiles', fx.studentA1.id, { is_development: false });
     demoTeacher = await createRlsUser(
       fx.service,
       'teacher',
       `billing-corr-${Date.now().toString(36)}`
+    );
+    plainTeacher = await createRlsUser(
+      fx.service,
+      'teacher',
+      `billing-plain-${Date.now().toString(36)}`,
+      {
+        is_development: false,
+      }
     );
   }, 60_000);
 
@@ -83,7 +95,9 @@ describeIfRls('billing corrections on the real database', () => {
   });
 
   afterAll(async () => {
-    if (demoTeacher) await fx.service.auth.admin.deleteUser(demoTeacher.userId);
+    for (const user of [demoTeacher, plainTeacher]) {
+      if (user) await fx.service.auth.admin.deleteUser(user.userId);
+    }
     await fx?.cleanup();
   });
 
@@ -199,24 +213,11 @@ describeIfRls('billing corrections on the real database', () => {
       ]);
     });
 
-    it("is refused for another teacher's student", async () => {
+    it('is refused to an admin who does not teach the student', async () => {
       await actAs(fx.teacherB);
       await expect(
         correctLessonBalance({ studentId: fx.studentA1.id, delta: 5, note: 'nie moje' })
       ).resolves.toEqual({ error: 'Student not found' });
-      expect(await balance()).toBe(0);
-    });
-
-    it('is refused to an admin who does not teach the student', async () => {
-      try {
-        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: true });
-        await actAs(fx.teacherB);
-        await expect(
-          correctLessonBalance({ studentId: fx.studentA1.id, delta: 5, note: 'nie moje' })
-        ).resolves.toEqual({ error: 'Student not found' });
-      } finally {
-        await updateRow(fx.service, 'profiles', fx.teacherB.id, { is_admin: false });
-      }
       const { count } = await fx.service
         .from('lesson_credit_entries')
         .select('id', { count: 'exact', head: true })
@@ -238,7 +239,12 @@ describeIfRls('billing corrections on the real database', () => {
   });
 
   it.each([
-    ['a student', () => actAs(fx.studentA1), 'Only teachers and admins can manage billing'],
+    ['a student', () => actAs(fx.studentA1), 'Only an admin can manage billing'],
+    [
+      'a teacher who is not an admin',
+      () => actAs(plainTeacher),
+      'Only an admin can manage billing',
+    ],
     ['an anonymous visitor', async () => actAsAnonymous(), 'Unauthorized'],
     ['a demo teacher account', () => actAs(demoTeacher), TEST_ACCOUNT_MUTATION_ERROR],
   ])('refuses %s', async (_who, signIn, error) => {

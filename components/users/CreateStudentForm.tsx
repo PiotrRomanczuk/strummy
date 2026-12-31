@@ -13,9 +13,9 @@ const FORM_ID = 'create-student-form';
  * preview on the right from `lg` up (hidden on phones), submit pinned to the
  * bottom on phones.
  */
-export const CreateStudentForm = () => {
+export const CreateStudentForm = ({ canSetRate }: { canSetRate: boolean }) => {
   const { values, errors, error, isPending, setField, handleSubmit, previewName } =
-    useCreateStudentForm();
+    useCreateStudentForm(canSetRate);
 
   return (
     <div className="min-h-full bg-[var(--ivory)] px-4 pb-40 pt-6 text-[13px] leading-snug text-[var(--ink)] md:px-10 md:pb-24 md:pt-7">
@@ -34,7 +34,12 @@ export const CreateStudentForm = () => {
               <AlertDescription className="text-destructive">{error}</AlertDescription>
             </Alert>
           )}
-          <CreateStudentFormFields values={values} onChange={setField} errors={errors} />
+          <CreateStudentFormFields
+            values={values}
+            onChange={setField}
+            errors={errors}
+            canSetRate={canSetRate}
+          />
         </div>
 
         <aside className="hidden rounded-[14px] border border-[var(--rule)] bg-[var(--card)] p-5 lg:sticky lg:top-4 lg:block">
@@ -46,7 +51,7 @@ export const CreateStudentForm = () => {
             lessonDay={values.lessonDay}
             lessonTime={values.lessonTime}
             lessonDuration={values.lessonDuration}
-            lessonRate={values.lessonRate}
+            lessonRate={canSetRate ? values.lessonRate : null}
           />
         </aside>
       </form>

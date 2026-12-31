@@ -6,6 +6,7 @@ import { LessonDetail } from '@/components/lessons/LessonDetail';
 import { getSongOptions } from '@/lib/services/lesson-form-data';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { canViewLesson } from '@/lib/access/lesson-access';
+import { canManageBilling } from '@/lib/access/billing-access';
 import { SHOW_LESSON_EXTRAS } from '@/lib/config/features';
 import {
   getLessonAssignments,
@@ -66,6 +67,7 @@ export default async function LessonDetailPage({ params }: PageProps) {
       <LessonDetail
         lesson={lesson}
         canEdit={canEdit}
+        canCountAbsence={canManageBilling({ isAdmin })}
         assignments={assignments}
         continuity={continuity}
         viewerIsStudent={lesson.studentId === profileId}

@@ -27,6 +27,7 @@ type Lesson = {
   notes: string | null;
   status: string;
   scheduled_at: string;
+  absence_billable: boolean;
 };
 
 export type ApplyDraftResult =
@@ -57,7 +58,10 @@ async function updateLesson(
   const patch: Record<string, unknown> = {};
   if (notes) patch.notes = lesson.notes?.trim() ? `${lesson.notes.trim()}\n\n${notes}` : notes;
   if (input.lessonTitle && !lesson.title?.trim()) patch.title = input.lessonTitle;
-  if (input.markCompleted && lesson.status !== 'COMPLETED') patch.status = 'COMPLETED';
+  // A missed lesson the admin counted keeps its status: the service role writes
+  // here, so the database would not refuse a teacher (guard_absence_billable).
+  const isCompletable = lesson.status !== 'COMPLETED' && !lesson.absence_billable;
+  if (input.markCompleted && isCompletable) patch.status = 'COMPLETED';
   if (!Object.keys(patch).length) return;
   must('lesson update', await supabase.from('lessons').update(patch).eq('id', lesson.id));
 }
@@ -96,17 +100,15 @@ async function writeSongs(
     if (isNew) created += 1;
     must(
       'lesson song upsert',
-      await supabase
-        .from('lesson_songs')
-        .upsert(
-          {
-            lesson_id: lesson.id,
-            song_id: id,
-            status: song.status,
-            notes: song.notes.trim() || null,
-          },
-          { onConflict: 'lesson_id,song_id' }
-        )
+      await supabase.from('lesson_songs').upsert(
+        {
+          lesson_id: lesson.id,
+          song_id: id,
+          status: song.status,
+          notes: song.notes.trim() || null,
+        },
+        { onConflict: 'lesson_id,song_id' }
+      )
     );
   }
   return created;
@@ -205,7 +207,7 @@ export async function applyLessonDraft(
 ): Promise<ApplyDraftResult> {
   const { data: lesson } = await supabase
     .from('lessons')
-    .select('id, student_id, teacher_id, title, notes, status, scheduled_at')
+    .select('id, student_id, teacher_id, title, notes, status, scheduled_at, absence_billable')
     .eq('id', lessonId)
     .maybeSingle();
   if (!lesson) return { ok: false, code: 'not_found', message: 'Lesson not found' };

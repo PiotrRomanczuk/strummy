@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
+import { canManageBilling } from '@/lib/access/billing-access';
 import { getLessonsInRange } from '@/lib/services/lessons-queries';
 import { countPendingConflicts } from '@/lib/services/sync-conflict-queries';
 import { CalendarPageAside } from '@/components/lessons/CalendarPage.Aside';
@@ -98,6 +99,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
                 lessons={lessons}
                 month={month}
                 now={now}
+                canCount={canManageBilling({ isAdmin })}
                 canConnectGoogle={isGoogleConnectOffered()}
                 {...integrations}
               />

@@ -81,14 +81,14 @@ export function useUserEditForm(user: EditableUser, canManageAccount = true) {
       const res = await fetch(`/api/users/${user.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        // A teacher may not send role flags or the account toggle: the API
+        // A teacher may not send role flags, the account toggle or the rate: the API
         // refuses them (403), and so does the database RPC (#1178).
         body: JSON.stringify({
           full_name: values.fullName.trim(),
           phone: values.phone,
           ...(canManageAccount ? { isAdmin, isTeacher, isStudent, isActive } : {}),
           studentStatus,
-          ...(isStudent ? studentIntakePayload(values, initial) : {}),
+          ...(isStudent ? studentIntakePayload(values, canManageAccount, initial) : {}),
         }),
       });
       // The API's own text is English and may name internals: show ours.

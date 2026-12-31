@@ -22,7 +22,7 @@ const FORM_ID = 'user-edit-form';
 
 type Props = {
   user: EditableUser;
-  /** Admin only: role flags and the account-active toggle. A teacher edits the card and archives. */
+  /** Admin only: role flags, the account-active toggle and the rate. A teacher edits the card and archives. */
   canManageAccount?: boolean;
 };
 
@@ -72,7 +72,12 @@ export const UserEditForm = ({ user, canManageAccount = true }: Props) => {
                 showStudentEmail={false}
               />
               <StudentFieldsSchedule values={values} onChange={setField} errors={errors} />
-              <StudentFieldsBilling values={values} onChange={setField} errors={errors} />
+              <StudentFieldsBilling
+                values={values}
+                onChange={setField}
+                errors={errors}
+                canSetRate={canManageAccount}
+              />
             </>
           ) : (
             <StudentFormCard
