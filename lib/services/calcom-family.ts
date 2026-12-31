@@ -78,11 +78,16 @@ export async function resolveChildProfile(
   parentName: string,
   intake: IntakeAnswers
 ): Promise<string> {
-  const { data } = await admin
+  const { data, error: readError } = await admin
     .from('profiles')
     .select('id, full_name')
     .eq('parent_id', parentId)
     .eq('is_student', true);
+  // An unreadable list is not "no children": that would create a duplicate child.
+  if (readError) {
+    log.error('Error reading children for Cal.com booking:', readError);
+    throw new Error('Cal.com webhook: could not read children');
+  }
   const children = (data ?? []) as Array<{ id: string; full_name: string | null }>;
   const placeholder = placeholderChildName(parentName);
 
