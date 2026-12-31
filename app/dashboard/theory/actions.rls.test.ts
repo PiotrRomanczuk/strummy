@@ -112,7 +112,7 @@ describeIfRls('theory actions', () => {
     expect(await getCourseAccess(courseId)).toEqual([]);
     expect(await revokeCourseAccess(courseId, fx.studentA1.id)).toEqual({
       success: false,
-      error: 'No access to revoke',
+      error: 'not_found',
     });
   });
 
@@ -128,19 +128,29 @@ describeIfRls('theory actions', () => {
 
     await actAs(fx.teacherB);
     const renamed = { title: 'changed title' };
-    const refused = { success: false };
-    const notTheAuthor = { ...refused, error: 'Only the author can change this course' };
+    const notTheAuthor = { success: false, error: 'forbidden' };
     expect(await updateTheoryCourse(courseId, { ...course, ...renamed })).toEqual(notTheAuthor);
     expect(await updateTheoryLesson(lessonId, courseId, { ...chapter, ...renamed })).toEqual(
       notTheAuthor
     );
     expect(await deleteTheoryLesson(lessonId, courseId)).toEqual(notTheAuthor);
     expect(await deleteTheoryCourse(courseId)).toEqual(notTheAuthor);
-    expect(await createTheoryLesson(courseId, chapter)).toMatchObject(refused);
-    expect(await grantCourseAccess(courseId, [fx.studentB1.id])).toMatchObject(refused);
+    expect(await createTheoryLesson(courseId, chapter)).toEqual(notTheAuthor);
+    expect(await grantCourseAccess(courseId, [fx.studentB1.id])).toEqual(notTheAuthor);
     expect(await getTheoryCourse(courseId)).toMatchObject({
       title: 'RLS theory of A',
       lessons: [{ id: lessonId, title: 'RLS chapter of A' }],
+    });
+  });
+
+  it('a database error becomes a code, without its message', async () => {
+    await actAs(fx.teacherA);
+    const created = await createTheoryCourse({ title: 'RLS theory unknown student' });
+    const courseId = (created as { courseId: string }).courseId;
+    // Nobody has this id: the foreign key refuses the row.
+    expect(await grantCourseAccess(courseId, [crypto.randomUUID()])).toEqual({
+      success: false,
+      error: 'unknown',
     });
   });
 });

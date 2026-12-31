@@ -2,13 +2,24 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
-import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { TheoryCourseInputSchema, TheoryLessonInputSchema } from '@/schemas/TheoryLessonSchema';
-import { logger } from '@/lib/logger';
+import {
+  TheoryCourseAccessInputSchema,
+  TheoryCourseInputSchema,
+  TheoryLessonInputSchema,
+} from '@/schemas/TheoryLessonSchema';
+import { createLogger } from '@/lib/logger';
+import { authorizeTheoryWrite, theoryWriteFailure } from './theory-action-auth';
+
+const log = createLogger('theory');
 
 /** The policies let only the author or an admin through: no row changed means not theirs. */
-const NOT_THE_AUTHOR = { success: false, error: 'Only the author can change this course' };
+const NOT_THE_AUTHOR = theoryWriteFailure('forbidden');
+
+/** The database's own words go to nobody: its code to the log, ours to the caller. */
+function writeFailed(action: string, { code }: { code: string }) {
+  log.error(`${action} failed`, { code });
+  return theoryWriteFailure(code === '42501' ? 'forbidden' : 'unknown');
+}
 
 // ============================================================================
 // COURSES
@@ -31,7 +42,7 @@ export async function getTheoryCourses() {
     .order('sort_order', { ascending: true });
 
   if (error) {
-    logger.error('[getTheoryCourses] Error:', error);
+    log.error('getTheoryCourses failed', { code: error.code });
     return [];
   }
 
@@ -61,7 +72,7 @@ export async function getTheoryCourse(courseId: string) {
     .single();
 
   if (error) {
-    logger.error('[getTheoryCourse] Error:', error);
+    log.error('getTheoryCourse failed', { code: error.code });
     return null;
   }
 
@@ -76,16 +87,11 @@ export async function getTheoryCourse(courseId: string) {
 }
 
 export async function createTheoryCourse(input: unknown) {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
-
-  if (!user || !profileId) return { success: false, error: 'Not authenticated' };
+  const auth = await authorizeTheoryWrite([]);
+  if ('error' in auth) return auth;
 
   const parsed = TheoryCourseInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
-  }
+  if (!parsed.success) return theoryWriteFailure('validation');
 
   const supabase = await createClient();
 
@@ -105,31 +111,25 @@ export async function createTheoryCourse(input: unknown) {
     .insert({
       ...parsed.data,
       cover_image_url: parsed.data.cover_image_url || null,
-      created_by: profileId,
+      created_by: auth.profileId,
       sort_order: nextOrder,
       published_at: parsed.data.is_published ? new Date().toISOString() : null,
     })
     .select('id')
     .single();
 
-  if (error) {
-    logger.error('[createTheoryCourse] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('createTheoryCourse', error);
 
   revalidatePath('/dashboard/theory');
   return { success: true, courseId: data.id };
 }
 
 export async function updateTheoryCourse(courseId: string, input: unknown) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([courseId]);
+  if ('error' in auth) return auth;
 
   const parsed = TheoryCourseInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
-  }
+  if (!parsed.success) return theoryWriteFailure('validation');
 
   const supabase = await createClient();
 
@@ -157,10 +157,7 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
     .eq('id', courseId)
     .select('id');
 
-  if (error) {
-    logger.error('[updateTheoryCourse] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('updateTheoryCourse', error);
   if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath('/dashboard/theory');
@@ -173,9 +170,8 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
  * hide a deleted row and so refuse an update that makes one.
  */
 export async function deleteTheoryCourse(courseId: string) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([courseId]);
+  if ('error' in auth) return auth;
 
   const supabase = await createClient();
 
@@ -183,10 +179,7 @@ export async function deleteTheoryCourse(courseId: string) {
     p_course_id: courseId,
   });
 
-  if (error) {
-    logger.error('[deleteTheoryCourse] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('deleteTheoryCourse', error);
   if (!isDeleted) return NOT_THE_AUTHOR;
 
   revalidatePath('/dashboard/theory');
@@ -213,7 +206,7 @@ export async function getTheoryLesson(lessonId: string) {
     .single();
 
   if (error) {
-    logger.error('[getTheoryLesson] Error:', error);
+    log.error('getTheoryLesson failed', { code: error.code });
     return null;
   }
 
@@ -221,14 +214,11 @@ export async function getTheoryLesson(lessonId: string) {
 }
 
 export async function createTheoryLesson(courseId: string, input: unknown) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([courseId]);
+  if ('error' in auth) return auth;
 
   const parsed = TheoryLessonInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
-  }
+  if (!parsed.success) return theoryWriteFailure('validation');
 
   const supabase = await createClient();
 
@@ -255,24 +245,18 @@ export async function createTheoryLesson(courseId: string, input: unknown) {
     .select('id')
     .single();
 
-  if (error) {
-    logger.error('[createTheoryLesson] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('createTheoryLesson', error);
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true, lessonId: data.id };
 }
 
 export async function updateTheoryLesson(lessonId: string, courseId: string, input: unknown) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([lessonId, courseId]);
+  if ('error' in auth) return auth;
 
   const parsed = TheoryLessonInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
-  }
+  if (!parsed.success) return theoryWriteFailure('validation');
 
   const supabase = await createClient();
 
@@ -298,10 +282,7 @@ export async function updateTheoryLesson(lessonId: string, courseId: string, inp
     .eq('id', lessonId)
     .select('id');
 
-  if (error) {
-    logger.error('[updateTheoryLesson] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('updateTheoryLesson', error);
   if (changed.length === 0) return NOT_THE_AUTHOR;
 
   revalidatePath(`/dashboard/theory/${courseId}`);
@@ -310,9 +291,8 @@ export async function updateTheoryLesson(lessonId: string, courseId: string, inp
 }
 
 export async function deleteTheoryLesson(lessonId: string, courseId: string) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([lessonId, courseId]);
+  if ('error' in auth) return auth;
 
   const supabase = await createClient();
 
@@ -320,10 +300,7 @@ export async function deleteTheoryLesson(lessonId: string, courseId: string) {
     p_lesson_id: lessonId,
   });
 
-  if (error) {
-    logger.error('[deleteTheoryLesson] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('deleteTheoryLesson', error);
   if (!isDeleted) return NOT_THE_AUTHOR;
 
   revalidatePath(`/dashboard/theory/${courseId}`);
@@ -349,7 +326,7 @@ export async function getCourseAccess(courseId: string) {
     .order('granted_at', { ascending: false });
 
   if (error) {
-    logger.error('[getCourseAccess] Error:', error);
+    log.error('getCourseAccess failed', { code: error.code });
     return [];
   }
 
@@ -365,37 +342,36 @@ export async function getCourseAccess(courseId: string) {
 }
 
 export async function grantCourseAccess(courseId: string, userIds: string[]) {
-  const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([courseId]);
+  if ('error' in auth) return auth;
 
-  if (!user || !profileId) return { success: false, error: 'Not authenticated' };
+  const parsed = TheoryCourseAccessInputSchema.safeParse({
+    course_id: courseId,
+    user_ids: userIds,
+  });
+  if (!parsed.success) return theoryWriteFailure('validation');
 
   const supabase = await createClient();
 
-  const rows = userIds.map((userId) => ({
+  const rows = parsed.data.user_ids.map((userId) => ({
     course_id: courseId,
     profile_id: userId,
-    granted_by: profileId,
+    granted_by: auth.profileId,
   }));
 
   const { error } = await supabase
     .from('theoretical_course_access')
     .upsert(rows, { onConflict: 'course_id,profile_id', ignoreDuplicates: true });
 
-  if (error) {
-    logger.error('[grantCourseAccess] Error:', error);
-    return { success: false, error: error.message };
-  }
+  if (error) return writeFailed('grantCourseAccess', error);
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };
 }
 
 export async function revokeCourseAccess(courseId: string, userId: string) {
-  const { isDevelopment } = await getUserWithRolesSSR();
-  const guard = guardTestAccountMutation(isDevelopment);
-  if (guard) return guard;
+  const auth = await authorizeTheoryWrite([courseId, userId]);
+  if ('error' in auth) return auth;
 
   const supabase = await createClient();
 
@@ -406,11 +382,8 @@ export async function revokeCourseAccess(courseId: string, userId: string) {
     .eq('profile_id', userId)
     .select('id');
 
-  if (error) {
-    logger.error('[revokeCourseAccess] Error:', error);
-    return { success: false, error: error.message };
-  }
-  if (revoked.length === 0) return { success: false, error: 'No access to revoke' };
+  if (error) return writeFailed('revokeCourseAccess', error);
+  if (revoked.length === 0) return theoryWriteFailure('not_found');
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };
@@ -427,7 +400,7 @@ export async function getStudentsList() {
     .order('full_name');
 
   if (error) {
-    logger.error('[getStudentsList] Error:', error);
+    log.error('getStudentsList failed', { code: error.code });
     return [];
   }
 

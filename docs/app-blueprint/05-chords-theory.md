@@ -179,6 +179,11 @@ soft delete through `theory_delete_course` / `theory_delete_lesson`
 plain update cannot set `deleted_at`. The chapters go with their course. Both functions return false
 when nothing was deleted, whether the row is unknown, already deleted or somebody else's.
 
+Every action that writes a course starts with `authorizeTheoryWrite`
+(`app/dashboard/theory/theory-action-auth.ts`: teacher or admin, well-formed ids) and answers a
+refusal with a code: `forbidden`, `validation`, `not_found` or `unknown`. Whose course it is, the
+policies decide.
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all

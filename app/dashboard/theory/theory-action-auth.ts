@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 
-const Id = z.string().uuid();
+/** Shape only, as Postgres reads a `uuid` (see lib/api/validate-id.ts). */
+const Id = z.guid();
 const Ids = z.object({ courseId: Id, targetId: Id });
 
 export type TheoryActionFailure = { error: string };
@@ -52,4 +53,26 @@ export async function authorizeTheoryTarget(
   const parsed = Id.safeParse(targetId);
   if (!parsed.success) return { error: INVALID_ID };
   return { targetId: parsed.data, profileId: caller.profileId };
+}
+
+/** Why a write to a course, its chapters or its access did not happen. */
+export type TheoryWriteError = 'forbidden' | 'validation' | 'not_found' | 'unknown';
+export type TheoryWriteFailure = { success: false; error: TheoryWriteError };
+
+export const theoryWriteFailure = (error: TheoryWriteError): TheoryWriteFailure => ({
+  success: false,
+  error,
+});
+
+/**
+ * The same for writing a course: a teacher or an admin, with well-formed ids.
+ * Whose course it is, the database decides.
+ */
+export async function authorizeTheoryWrite(
+  ids: unknown[]
+): Promise<{ profileId: string } | TheoryWriteFailure> {
+  const caller = await authorizeCaller('staff');
+  if ('error' in caller) return theoryWriteFailure('forbidden');
+  if (!ids.every((id) => Id.safeParse(id).success)) return theoryWriteFailure('validation');
+  return caller;
 }
