@@ -59,6 +59,13 @@ describe('teacher lead notification — what the form no longer asks', () => {
     expect(html).not.toMatch(/demo|zgod/i);
   });
 
+  it('says so when a lead asked for no contact', () => {
+    const html = generateTeacherLeadNotificationHtml({ ...LEAD, wantsContact: false });
+
+    expect(html).toContain('Prośba o kontakt');
+    expect(generateTeacherLeadNotificationHtml(LEAD)).not.toContain('Prośba o kontakt');
+  });
+
   it('shows no consent badge', () => {
     const html = generateTeacherLeadNotificationHtml(LEAD);
 

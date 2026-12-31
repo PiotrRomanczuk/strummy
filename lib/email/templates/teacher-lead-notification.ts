@@ -99,6 +99,7 @@ export function generateTeacherLeadNotificationHtml(data: TeacherLeadNotificatio
             )
           : email
       )}
+      ${wantsContact ? '' : createDetailRow('Prośba o kontakt', 'nie')}
       ${createDetailRow('Telefon', phone || EM_DASH)}
       ${preferredTime ? createDetailRow('Kiedy pasuje', preferredTime) : ''}
       ${
