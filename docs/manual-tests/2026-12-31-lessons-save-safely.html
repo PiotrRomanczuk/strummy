@@ -17,8 +17,11 @@ figure.phone{display:inline-block;width:260px;margin-right:1rem;vertical-align:t
 <li>Creating a lesson: if its songs cannot be saved, the lesson is created once and a warning is shown (API: 201 with <code>warnings</code>).</li>
 <li>Cancelling (form, API or "did not take place") removes the Google event; restoring creates a new one. If Google Calendar cannot follow on create, edit or an attendance answer, a warning is shown.</li>
 <li>A transcript draft is applied in one transaction: everything or nothing.</li>
-<li>The lesson summary is mailed once when "Send" is asked for twice within a minute with the same text.</li>
-<li>A failed read shows the error state with a retry, not an empty list.</li>
+<li>A weekly series: the same warnings, once for the whole series (2027-01-01).</li>
+<li>An admin who cancels, moves or restores a teacher's lesson updates that teacher's Google event (2027-01-01).</li>
+<li>Notes typed in one sitting are one entry in the lesson's history (2027-01-01).</li>
+<li>The lesson summary is mailed once when "Send" is asked for twice within a minute with the same text. A refused send saves nothing; a text saved while another is being mailed stays as the next draft (2027-01-01).</li>
+<li>A failed read shows the error state with a retry, not an empty list (theory courses too, 2027-01-01).</li>
 <li>Lesson and song notes save while typing; closing the tab asks first while something is not saved.</li>
 <li>A summary or draft request that does not get through leaves the page and the typed text in place.</li>
 </ul>
@@ -67,7 +70,8 @@ figure.phone{display:inline-block;width:260px;margin-right:1rem;vertical-align:t
 <li>A real Google account: an event actually created, moved or removed.</li>
 <li>A real summary mail, a mail failure during sending, and two tabs pressing "Send" at the same instant (covered by unit tests).</li>
 <li>Draft generation from a recording (AI is off).</li>
-<li>Recurring lessons, the parent view, the Polish interface and dark mode.</li>
+<li>The changes marked 2027-01-01 above, in a browser: they are covered by unit tests and by tests on the development database, with Google faked. To check by hand: tick "repeat weekly", choose a song, save while <code>lesson_songs</code> is refused, and expect 4 lessons and one warning in the plural.</li>
+<li>The parent view, the Polish interface and dark mode.</li>
 <li>Real phones and other browsers: the narrow width was Chromium at 390 px.</li>
 </ul>
 <h2>Seen, not changed here</h2>
