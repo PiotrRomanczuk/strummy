@@ -13,6 +13,7 @@ import {
   prepareLessonForDb,
 } from '@/app/api/lessons/utils';
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
+import { lessonStatusBefore } from '@/lib/services/calendar-lesson-lookups';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
 import type { LessonSaveWarning } from '@/schemas/LessonSaveWarning';
@@ -146,6 +147,9 @@ export async function updateLessonAction(
     )
   );
 
+  const previousStatus = updateData.status
+    ? await lessonStatusBefore(supabase, lessonId)
+    : undefined;
   const { data, error } = await supabase
     .from('lessons')
     .update(updateData)
@@ -163,13 +167,14 @@ export async function updateLessonAction(
     ? await handleLessonSongsUpdate(supabase, lessonId, values.songIds, values.openedSongIds)
     : {};
   // The form always sends the time, so every saved edit reaches the calendar;
-  // syncLessonUpdate sends only what changed and skips a lesson with no event.
-  await syncLessonUpdate(supabase, data, {
+  // syncLessonUpdate also follows a cancellation and a restore.
+  const updates = {
     title: (updateData.title as string | null | undefined) ?? undefined,
     scheduled_at: updateData.scheduled_at as string | undefined,
     duration_minutes: updateData.duration_minutes as number | null | undefined,
     notes: updateData.notes as string | null | undefined,
-  });
+  };
+  await syncLessonUpdate(supabase, data, updates, previousStatus);
 
   revalidatePath('/dashboard/lessons');
   revalidatePath(`/dashboard/lessons/${lessonId}`);

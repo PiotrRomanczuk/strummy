@@ -3,15 +3,16 @@
  * Handles bidirectional sync between Strummy lessons and Google Calendar events
  */
 
-import { createClient } from '@/lib/supabase/server';
-import {
-  createGoogleCalendarEvent,
-  updateGoogleCalendarEvent,
-  deleteGoogleCalendarEvent,
-} from '@/lib/google';
+import { updateGoogleCalendarEvent, deleteGoogleCalendarEvent } from '@/lib/google';
 import { logger } from '@/lib/logger';
+import {
+  connectedGoogleUser,
+  getStudentEmail,
+  type SupabaseClient,
+} from './calendar-lesson-lookups';
+import { createLinkedEvent, removeLinkedEvent } from './calendar-lesson-events';
 
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+export { connectedGoogleUser, hasGoogleIntegration } from './calendar-lesson-lookups';
 
 interface LessonData {
   id: string;
@@ -25,63 +26,19 @@ interface LessonData {
   duration_minutes?: number | null;
 }
 
-/**
- * Check if a user has Google Calendar integration enabled
- */
-export async function hasGoogleIntegration(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('user_integrations')
-    .select('access_token')
-    .eq('user_id', userId)
-    .eq('provider', 'google')
-    .single();
-
-  return !error && !!data?.access_token;
+interface LessonUpdates {
+  title?: string;
+  scheduled_at?: string;
+  duration_minutes?: number | null;
+  notes?: string | null;
 }
 
-/**
- * The auth id whose Google account receives this teacher's lessons, or null
- * when the teacher has not connected one. `lessons.teacher_id` is a profile
- * id, while `user_integrations` and the Google client are keyed by the auth
- * id — the two differ for every account created since S2, so passing the
- * profile id found no integration and nothing ever reached the calendar.
- */
-export async function connectedGoogleUser(
-  supabase: SupabaseClient,
-  teacherProfileId: string
-): Promise<string | null> {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('user_id')
-    .eq('id', teacherProfileId)
-    .single();
-  if (!profile?.user_id) return null;
-  return (await hasGoogleIntegration(supabase, profile.user_id)) ? profile.user_id : null;
-}
+/** `failed` only when Google is connected and its calendar could not follow. */
+export type CalendarSyncResult = { failed: boolean };
 
-/**
- * Get student email for Google Calendar attendee
- */
-async function getStudentEmail(
-  supabase: SupabaseClient,
-  studentId: string
-): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('email')
-    .eq('id', studentId)
-    .single();
-
-  if (error || !data) {
-    logger.error('Failed to fetch student email:', error);
-    return null;
-  }
-
-  return data.email;
-}
+const SYNCED: CalendarSyncResult = { failed: false };
+const FAILED: CalendarSyncResult = { failed: true };
+const CANCELLED = 'CANCELLED';
 
 /**
  * Sync a newly created lesson to Google Calendar
@@ -90,78 +47,88 @@ async function getStudentEmail(
 export async function syncLessonCreation(
   supabase: SupabaseClient,
   lessonData: LessonData
-): Promise<void> {
+): Promise<CalendarSyncResult> {
   try {
+    if (lessonData.status === CANCELLED) return SYNCED;
     const googleUser = await connectedGoogleUser(supabase, lessonData.teacher_id);
-    if (!googleUser) return; // No Google Calendar connected
+    if (!googleUser) return SYNCED; // No Google Calendar connected
 
-    // Get student email
     const studentEmail = await getStudentEmail(supabase, lessonData.student_id);
     if (!studentEmail) {
       logger.warn('Cannot sync lesson to Google Calendar: student has no email');
-      return;
+      return FAILED;
     }
 
-    // Create Google Calendar event
-    const { eventId } = await createGoogleCalendarEvent(googleUser, {
+    const isLinked = await createLinkedEvent(supabase, googleUser, lessonData.id, {
       title: lessonData.title,
       scheduled_at: lessonData.scheduled_at,
       notes: lessonData.notes || undefined,
       student_email: studentEmail,
       duration_minutes: lessonData.duration_minutes ?? undefined,
     });
-
-    // Update lesson with Google event ID
-    await supabase.from('lessons').update({ google_event_id: eventId }).eq('id', lessonData.id);
-
-    // Lesson synced to Google Calendar
+    return isLinked ? SYNCED : FAILED;
   } catch (error) {
     // Log error but don't fail the lesson creation
     logger.error('Failed to sync lesson to Google Calendar:', error);
+    return FAILED;
   }
 }
 
+async function patchEvent(
+  googleUser: string,
+  eventId: string,
+  lessonData: LessonData,
+  updates: LessonUpdates
+) {
+  // Start and end both come from the saved lesson. Without the length
+  // Google falls back to a 60-minute event, and the calendar sync would
+  // read that back as a resize of the lesson.
+  const isRescheduled =
+    updates.scheduled_at !== undefined || updates.duration_minutes !== undefined;
+  await updateGoogleCalendarEvent(googleUser, eventId, {
+    title: updates.title,
+    notes: updates.notes || undefined,
+    ...(isRescheduled && {
+      scheduled_at: lessonData.scheduled_at,
+      duration_minutes: lessonData.duration_minutes ?? undefined,
+    }),
+  });
+}
+
 /**
- * Sync lesson updates to Google Calendar
- * Updates the corresponding Google Calendar event if it exists
+ * Sync a saved lesson to its Google Calendar event: a cancelled lesson loses the
+ * event, a restored one (`previousStatus` was cancelled) gets a new one, any
+ * other is patched with `updates`.
  */
 export async function syncLessonUpdate(
   supabase: SupabaseClient,
   lessonData: LessonData,
-  updates: {
-    title?: string;
-    scheduled_at?: string;
-    duration_minutes?: number | null;
-    notes?: string | null;
-  }
-): Promise<void> {
+  updates: LessonUpdates,
+  previousStatus?: string
+): Promise<CalendarSyncResult> {
   try {
-    // Only sync if lesson has a Google event ID
-    if (!lessonData.google_event_id) {
-      return;
+    const isCancelled = lessonData.status === CANCELLED;
+    const isRestored = previousStatus === CANCELLED && !isCancelled;
+    const eventId = lessonData.google_event_id;
+    if (!eventId) {
+      return isRestored ? syncLessonCreation(supabase, lessonData) : SYNCED;
     }
 
     const googleUser = await connectedGoogleUser(supabase, lessonData.teacher_id);
-    if (!googleUser) return;
+    if (!googleUser) return SYNCED;
 
-    // Start and end both come from the saved lesson. Without the length
-    // Google falls back to a 60-minute event, and the calendar sync would
-    // read that back as a resize of the lesson.
-    const isRescheduled =
-      updates.scheduled_at !== undefined || updates.duration_minutes !== undefined;
-    await updateGoogleCalendarEvent(googleUser, lessonData.google_event_id, {
-      title: updates.title,
-      notes: updates.notes || undefined,
-      ...(isRescheduled && {
-        scheduled_at: lessonData.scheduled_at,
-        duration_minutes: lessonData.duration_minutes ?? undefined,
-      }),
-    });
+    if (isCancelled || isRestored) {
+      // A restored lesson's old event may be gone already (cancelled in Google).
+      if (!(await removeLinkedEvent(supabase, googleUser, lessonData.id, eventId))) return FAILED;
+      return isRestored ? syncLessonCreation(supabase, lessonData) : SYNCED;
+    }
 
-    // Lesson updated in Google Calendar
+    await patchEvent(googleUser, eventId, lessonData, updates);
+    return SYNCED;
   } catch (error) {
     // Log error but don't fail the lesson update
     logger.error('Failed to update Google Calendar event:', error);
+    return FAILED;
   }
 }
 

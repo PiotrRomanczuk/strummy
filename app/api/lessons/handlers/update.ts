@@ -4,6 +4,7 @@ import { LessonInputSchema } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
+import { lessonStatusBefore } from '@/lib/services/calendar-lesson-lookups';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
@@ -69,6 +70,9 @@ export async function updateLessonHandler(
         {} as Record<string, unknown>
       );
 
+    const previousStatus = updateData.status
+      ? await lessonStatusBefore(supabase, id)
+      : undefined;
     let data;
     if (Object.keys(updateData).length > 0) {
       const result = await supabase
@@ -87,12 +91,16 @@ export async function updateLessonHandler(
 
     const songs = song_ids ? await handleLessonSongsUpdate(supabase, id, song_ids) : {};
 
-    if (updateData.title || updateData.scheduled_at || updateData.notes !== undefined) {
-      await syncLessonUpdate(supabase, data, {
+    const isCalendarChange = ['title', 'scheduled_at', 'notes', 'status'].some(
+      (key) => updateData[key] !== undefined
+    );
+    if (isCalendarChange) {
+      const updates = {
         title: updateData.title as string | undefined,
         scheduled_at: updateData.scheduled_at as string | undefined,
         notes: updateData.notes as string | null | undefined,
-      });
+      };
+      await syncLessonUpdate(supabase, data, updates, previousStatus);
     }
 
     if (songs.error) return { error: songs.error, status: 500 };

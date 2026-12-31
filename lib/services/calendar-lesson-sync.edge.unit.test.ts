@@ -41,7 +41,7 @@ function fakeClient(tables: Partial<Record<string, Result | Error>>) {
         if (answer instanceof Error) throw answer;
         return answer ?? { data: null, error: { message: 'no row' } };
       };
-      query.then = (resolve: (r: Result) => void) => resolve({ data: null, error: null });
+      query.then = (resolve: (r: Result) => void) => resolve({ data: [{}], error: null });
       return query;
     },
   } as unknown as Client;
@@ -114,7 +114,7 @@ describe('syncLessonCreation: edges', () => {
   ])('survives %s: no throw, no event id stored, no e-mail in the log', async (_label, failure) => {
     (createGoogleCalendarEvent as jest.Mock).mockRejectedValue(failure);
     const { client, lessonUpdates } = fakeClient(connected);
-    await expect(syncLessonCreation(client, lessonData)).resolves.toBeUndefined();
+    await expect(syncLessonCreation(client, lessonData)).resolves.toEqual({ failed: true });
     expect(lessonUpdates).toEqual([]);
     expect(JSON.stringify((logger.error as jest.Mock).mock.calls)).not.toContain('example.com');
   });
@@ -176,7 +176,7 @@ describe('syncLessonUpdate: edges', () => {
     const frozen = Object.freeze({ ...lessonData });
     await expect(
       syncLessonUpdate(client, frozen, { scheduled_at: frozen.scheduled_at })
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ failed: true });
     expect(logger.error).toHaveBeenCalled();
   });
 });
