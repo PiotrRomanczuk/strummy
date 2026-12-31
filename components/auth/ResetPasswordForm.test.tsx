@@ -6,24 +6,14 @@ import { HASH_SESSION_TIMEOUT_MS } from '@/components/auth/useAuthHashSession';
 
 // Mock Supabase browser client
 const mockUpdateUser = jest.fn();
-const mockSignedInUser = jest.fn();
 const mockUpdateLocale = jest.fn();
 
 jest.mock('@/app/actions/profile-settings', () => ({
   updateLocaleAction: (...args: unknown[]) => mockUpdateLocale(...args),
 }));
 
-jest.mock('@/lib/supabase-browser', () => ({
-  getSupabaseBrowserClient: jest.fn(() => ({
-    auth: {
-      updateUser: mockUpdateUser,
-      getUser: mockSignedInUser,
-    },
-  })),
-}));
-
-// useAuthHashSession uses the canonical client module. Without this mock the
-// hook would attempt a real network getUser() and never leave 'loading'.
+// The browser session seam runs for real over this client. Without the mock the
+// session check would attempt a real network getUser() and never leave 'loading'.
 const mockSetSession = jest.fn();
 const mockGetUser = jest.fn();
 
@@ -32,6 +22,7 @@ jest.mock('@/lib/supabase/client', () => ({
     auth: {
       setSession: mockSetSession,
       getUser: mockGetUser,
+      updateUser: mockUpdateUser,
     },
   })),
 }));
@@ -56,7 +47,6 @@ describe('ResetPasswordForm', () => {
     // Default: an existing (PKCE cookie) session, the normal in-app path.
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     mockSetSession.mockResolvedValue({ data: {}, error: null });
-    mockSignedInUser.mockResolvedValue({ data: { user: { user_metadata: {} } }, error: null });
     mockUpdateLocale.mockResolvedValue({});
   });
 
@@ -325,10 +315,13 @@ describe('ResetPasswordForm', () => {
       fireEvent.click(screen.getByRole('button', { name: /reset password/i }));
       await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
     };
-    const pending = { data: { user: { user_metadata: { password_pending: true } } }, error: null };
+    const pending = {
+      data: { user: { id: 'user-1', user_metadata: { password_pending: true } } },
+      error: null,
+    };
 
     it('is the one the page was read in, for a first password', async () => {
-      mockSignedInUser.mockResolvedValue(pending);
+      mockGetUser.mockResolvedValue(pending);
       mockUpdateUser.mockResolvedValue({ error: null });
       await save();
       await waitFor(() => expect(mockUpdateLocale).toHaveBeenCalledWith('en'));
@@ -345,7 +338,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('is not saved when the password was refused', async () => {
-      mockSignedInUser.mockResolvedValue(pending);
+      mockGetUser.mockResolvedValue(pending);
       mockUpdateUser.mockResolvedValue({ error: { message: 'weak' } });
       await save();
       expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -353,9 +346,13 @@ describe('ResetPasswordForm', () => {
     });
 
     it('does not stop the password when nobody can tell who is signed in', async () => {
-      mockSignedInUser.mockRejectedValue(new Error('network'));
+      // The page finds the session; the question asked on saving fails.
+      mockGetUser
+        .mockResolvedValueOnce({ data: { user: { id: 'user-1' } }, error: null })
+        .mockRejectedValue(new Error('network'));
       mockUpdateUser.mockResolvedValue({ error: null });
       await save();
+      expect(mockGetUser).toHaveBeenCalledTimes(2);
       expect(mockUpdateLocale).not.toHaveBeenCalled();
     });
   });

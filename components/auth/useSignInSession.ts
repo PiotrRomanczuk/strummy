@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { getBrowserUser } from '@/lib/auth/browser-session';
 import { SESSION_CHECK_TIMEOUT_MS } from '@/components/auth/sign-in.helpers';
 
 /**
  * True while we find out whether someone is already signed in (they go straight
- * to `nextPath`). `getUser()` can hang — supabase-js navigator.locks contention
+ * to `nextPath`). The answer can hang — supabase-js navigator.locks contention
  * under dev HMR — so it races a timeout and falls through to the form.
  *
  * `isSentBack`: the proxy refused the dashboard and sent the visitor here with a
@@ -23,10 +23,7 @@ export function useSignInSession(nextPath: string, isSentBack = false): boolean 
     if (isSentBack) return;
     let isCancelled = false;
     const check = async () => {
-      const resolveUser = createClient()
-        .auth.getUser()
-        .then((res) => res.data.user)
-        .catch(() => null);
+      const resolveUser = getBrowserUser().catch(() => null);
       const timeout = new Promise<null>((resolve) =>
         setTimeout(() => resolve(null), SESSION_CHECK_TIMEOUT_MS)
       );

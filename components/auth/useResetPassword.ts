@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
-import { getSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { ResetPasswordSchema } from '@/schemas/AuthSchema';
 import { TIMED_OUT, withTimeout } from '@/components/auth/useAuthHashSession';
 import { translateAuthError, translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import { authLogger } from '@/lib/logger';
-import { isPasswordPending, PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import { getBrowserUser, setPassword as saveNewPassword } from '@/lib/auth/browser-session';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 
 type Field = 'password' | 'confirmPassword';
 
@@ -50,8 +50,8 @@ function collectErrors(
 /** Whether this is the first password of an invited account; a failed or stalled check counts as no. */
 async function isChoosingFirstPassword(): Promise<boolean> {
   try {
-    const result = await withTimeout(getSupabaseBrowserClient().auth.getUser());
-    return result !== TIMED_OUT && isPasswordPending(result.data.user);
+    const user = await withTimeout(getBrowserUser());
+    return user !== TIMED_OUT && isPasswordPending(user);
   } catch {
     return false;
   }
@@ -87,10 +87,7 @@ export function useResetPassword(onSuccess?: () => void) {
     setIsSaving(true);
     setError(null);
     const isFirstPassword = await isChoosingFirstPassword();
-    const { error: updateError } = await getSupabaseBrowserClient().auth.updateUser({
-      password,
-      data: PASSWORD_PENDING_CLEARED,
-    });
+    const { error: updateError } = await saveNewPassword(password);
     // As on the invitation page: a new profile says 'en' until somebody chooses.
     // An older account keeps the language it already has.
     if (!updateError && isFirstPassword && isAppLocale(locale)) {
@@ -98,7 +95,7 @@ export function useResetPassword(onSuccess?: () => void) {
     }
     setIsSaving(false);
     if (updateError) {
-      setError(translateAuthError(t, updateError.message, logUnknown, 'resetSaveFailed'));
+      setError(translateAuthError(t, updateError, logUnknown, 'resetSaveFailed'));
       return;
     }
     if (isFirstPassword) setNextPath('/onboarding');

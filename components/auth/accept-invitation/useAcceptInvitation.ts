@@ -3,11 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
 import { StrongPasswordSchema } from '@/schemas/AuthSchema';
 import { updateLocaleAction } from '@/app/actions/profile-settings';
 import { isAppLocale } from '@/i18n/locales';
-import { isPasswordPending, PASSWORD_PENDING_CLEARED } from '@/lib/auth/password-pending';
+import { createClient } from '@/lib/supabase/client';
+import { getBrowserUser, setPassword as saveNewPassword } from '@/lib/auth/browser-session';
+import { isPasswordPending } from '@/lib/auth/password-pending';
 import { TIMED_OUT, useAuthHashSession, withTimeout } from '@/components/auth/useAuthHashSession';
 import { translateAuthMessage } from '@/components/auth/auth-messages.helpers';
 import {
@@ -38,9 +39,8 @@ type Invitee = InviteUser & { isStudent: boolean };
 const UNKNOWN: Invitee = { email: '', firstName: null, isStudent: false };
 
 async function readInvitee(): Promise<Invitee> {
-  const session = await withTimeout(createClient().auth.getUser());
-  if (session === TIMED_OUT || !session.data.user) return UNKNOWN;
-  const { user } = session.data;
+  const user = await withTimeout(getBrowserUser());
+  if (user === TIMED_OUT || !user) return UNKNOWN;
   // The steps are a nicety: without an answer the address is still shown.
   const isStudent = await withTimeout(hasStudentSteps(user.id)).catch(() => false);
   return { ...toInviteUser(user), isStudent: isStudent === true };
@@ -137,14 +137,11 @@ export function useAcceptInvitation() {
 
     setSubmitError(null);
     setIsSubmitting(true);
-    const { error } = await createClient().auth.updateUser({
-      password: fields.password,
-      data: PASSWORD_PENDING_CLEARED,
-    });
+    const { error } = await saveNewPassword(fields.password);
     if (error) {
       // GoTrue's own text is English; only messages we can translate are shown.
-      const translated = translateAuthMessage(t, error.message);
-      setSubmitError(translated === error.message ? t('acceptSetFailed') : translated);
+      const translated = translateAuthMessage(t, error);
+      setSubmitError(translated === error ? t('acceptSetFailed') : translated);
       setIsSubmitting(false);
       return;
     }
