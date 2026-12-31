@@ -11,6 +11,7 @@
 
 import { NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
 import { logger } from '@/lib/logger';
 
@@ -29,7 +30,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     logger.info('[CalendarSyncCron] Sync complete', { ...result });
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(
+        result.errors.length,
+        result.errors.length + result.teachersSynced,
+        'calendar syncs failed'
+      ),
       teachersSynced: result.teachersSynced,
       lessonsImported: result.lessonsImported,
       lessonsSkipped: result.lessonsSkipped,

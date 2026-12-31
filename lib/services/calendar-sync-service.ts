@@ -38,7 +38,12 @@ export async function syncAllTeacherCalendars(): Promise<CalendarSyncResult> {
     .eq('provider', 'google')
     .not('access_token', 'is', null);
 
-  if (error || !integrations?.length) return result;
+  // A read that failed is not "nobody has connected a calendar".
+  if (error) {
+    logger.error('[CalendarSync] Failed to read the integrations', error);
+    throw new Error('Failed to read calendar integrations');
+  }
+  if (!integrations?.length) return result;
 
   for (const integration of integrations) {
     const sync = await fetchAndSyncRecentEvents(integration.user_id);

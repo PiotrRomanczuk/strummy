@@ -52,7 +52,8 @@ function getWebhookUrl(): string {
 }
 
 /**
- * Find webhook subscriptions that will expire within the next day
+ * Find webhook subscriptions that will expire within the next day.
+ * Throws when they cannot be read.
  */
 export async function findExpiringWebhooks(): Promise<WebhookSubscription[]> {
   const supabase = createAdminClient();
@@ -66,7 +67,7 @@ export async function findExpiringWebhooks(): Promise<WebhookSubscription[]> {
 
   if (error) {
     logger.error('Error fetching expiring webhooks:', error);
-    return [];
+    throw new Error('Failed to fetch expiring webhooks');
   }
 
   return data || [];
@@ -183,7 +184,7 @@ export async function cleanupExpiredWebhooks(): Promise<number> {
 
   if (error) {
     logger.error('Error cleaning up expired webhooks:', error);
-    return 0;
+    throw new Error('Failed to delete expired webhooks');
   }
 
   const deletedCount = data?.length || 0;

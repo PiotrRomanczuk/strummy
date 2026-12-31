@@ -199,9 +199,9 @@ function resolveAllJobsSuccessfully() {
 
   (sendAdminSongReport as jest.Mock).mockResolvedValue({ success: true });
   (sendWeeklyInsights as jest.Mock).mockResolvedValue({ success: true, emailsSent: 1 });
-  (updateStudentActivityStatus as jest.Mock).mockResolvedValue({ processed: 0 });
-  (syncAllTeacherCalendars as jest.Mock).mockResolvedValue({ teachersSynced: 0 });
-  (renewExpiringWebhooks as jest.Mock).mockResolvedValue({ totalChecked: 0 });
+  (updateStudentActivityStatus as jest.Mock).mockResolvedValue({ processed: 0, failed: 0 });
+  (syncAllTeacherCalendars as jest.Mock).mockResolvedValue({ teachersSynced: 0, errors: [] });
+  (renewExpiringWebhooks as jest.Mock).mockResolvedValue({ totalChecked: 0, failed: 0 });
   (cleanupExpiredWebhooks as jest.Mock).mockResolvedValue(0);
   (processQueuedNotifications as jest.Mock).mockResolvedValue({ processed: 0, failed: 0 });
   (retryFailedNotifications as jest.Mock).mockResolvedValue({
@@ -381,7 +381,9 @@ describe('GET /api/cron/dispatcher', () => {
       (j: { name: string }) => j.name === 'sync-calendars-and-update-status'
     );
     expect(failedJob.status).toBe('error');
-    expect(failedJob.error).toBe('calendar API down');
+    // Fixed text: what was thrown goes to the log, not into the response.
+    expect(failedJob.error).toBe('calendar sync failed');
+    expect(updateStudentActivityStatus).toHaveBeenCalledTimes(1);
 
     // Independent jobs still ran despite the failure
     expect(sendAdminSongReport).toHaveBeenCalledTimes(1);

@@ -100,15 +100,13 @@ describe('webhook-renewal', () => {
       expect(result).toEqual([]);
     });
 
-    it('should return empty array on database error', async () => {
+    it('should reject on database error: unreadable is not "none expiring"', async () => {
       mockSupabase.lt.mockResolvedValue({
         data: null,
         error: { message: 'Database error' },
       });
 
-      const result = await findExpiringWebhooks();
-
-      expect(result).toEqual([]);
+      await expect(findExpiringWebhooks()).rejects.toThrow('Failed to fetch expiring webhooks');
     });
   });
 
@@ -411,15 +409,13 @@ describe('webhook-renewal', () => {
       expect(deletedCount).toBe(0);
     });
 
-    it('should return 0 on database error', async () => {
+    it('should reject on database error', async () => {
       mockSupabase.select.mockResolvedValue({
         data: null,
         error: { message: 'Database error' },
       });
 
-      const deletedCount = await cleanupExpiredWebhooks();
-
-      expect(deletedCount).toBe(0);
+      await expect(cleanupExpiredWebhooks()).rejects.toThrow('Failed to delete expired webhooks');
     });
   });
 });

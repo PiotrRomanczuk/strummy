@@ -73,6 +73,7 @@ describe('student-activity-service (smoke)', () => {
       processed: 0,
       activatedCount: 0,
       deactivatedCount: 0,
+      failed: 0,
       activated: [],
       deactivated: [],
     });
@@ -315,6 +316,7 @@ describe('student-activity-service — status transitions', () => {
     expect(spies.insert).not.toHaveBeenCalled();
     // Nothing changed, so nothing is reported as changed.
     expect(result).toMatchObject({ processed: 1, deactivatedCount: 0, deactivated: [] });
+    expect(result.failed).toBe(1);
   });
 
   const failed = { data: null, error: { message: 'statement timeout' } };
@@ -334,6 +336,7 @@ describe('student-activity-service — status transitions', () => {
 
       const result = await updateStudentActivityStatus();
 
+      expect(result.failed).toBe(1);
       expect(result.deactivated.map(({ id }) => id)).toEqual(['stu-2']);
       expect(spies.update).toHaveBeenCalledTimes(1);
       expect(logger.error).toHaveBeenCalledWith(
@@ -342,6 +345,18 @@ describe('student-activity-service — status transitions', () => {
       );
     }
   );
+
+  it('counts a history entry that could not be written, the status having changed', async () => {
+    arm({
+      students: [student()],
+      lessons: [{ data: null }, { data: null }],
+      historyError: { message: 'insert refused' },
+    });
+
+    const result = await updateStudentActivityStatus();
+
+    expect(result).toMatchObject({ deactivatedCount: 1, failed: 1 });
+  });
 
   it('does not report or log a change somebody else made first', async () => {
     const { spies } = arm({

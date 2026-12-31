@@ -17,12 +17,9 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
-import type { Database } from '@/types/database.types';
+import { updateStudentStatus } from './student-activity-status-write';
 
 type SupabaseClient = ReturnType<typeof createAdminClient>;
-// profiles.student_status is a 2-value Postgres enum — keep the TS type in
-// lockstep so a bad value is a compile error, not a runtime constraint failure.
-type StudentStatus = Database['public']['Enums']['student_status'];
 
 const INACTIVITY_DAYS = 28;
 
@@ -30,6 +27,8 @@ interface StatusUpdateResult {
   processed: number;
   activatedCount: number;
   deactivatedCount: number;
+  /** Students whose lessons could not be read or whose change could not be written. */
+  failed: number;
   activated: Array<{ id: string; email: string | null; full_name: string | null }>;
   deactivated: Array<{ id: string; email: string | null; full_name: string | null }>;
 }
@@ -54,6 +53,7 @@ export async function updateStudentActivityStatus(
     processed: 0,
     activatedCount: 0,
     deactivatedCount: 0,
+    failed: 0,
     activated: [],
     deactivated: [],
   };
@@ -75,7 +75,7 @@ export async function updateStudentActivityStatus(
       details: studentsError.details,
       hint: studentsError.hint,
     });
-    throw new Error(`Failed to fetch students: ${studentsError.message}`);
+    throw new Error('Failed to fetch students');
   }
 
   if (!students || students.length === 0) {
@@ -115,6 +115,7 @@ export async function updateStudentActivityStatus(
     const readError = lastCompletedError ?? nextScheduledError;
     if (readError) {
       logger.error(`Failed to read lessons of student ${student.id}:`, readError);
+      result.failed++;
       continue;
     }
 
@@ -139,7 +140,9 @@ export async function updateStudentActivityStatus(
     // Update if status changed
     if (newStatus !== student.student_status) {
       const activity = { hasRecentLesson, hasFutureLesson };
-      if (!(await updateStudentStatus(supabase, student, newStatus, activity))) continue;
+      const write = await updateStudentStatus(supabase, student, newStatus, activity);
+      if (write.failed) result.failed++;
+      if (!write.changed) continue;
 
       const studentInfo = {
         id: student.id,
@@ -161,55 +164,8 @@ export async function updateStudentActivityStatus(
     processed: result.processed,
     activated: result.activatedCount,
     deactivated: result.deactivatedCount,
+    failed: result.failed,
   });
 
   return result;
-}
-
-/**
- * Updates student status and logs to user_history. Returns whether the status
- * changed: false when the write failed, or when somebody changed the status
- * after this run read it.
- */
-async function updateStudentStatus(
-  supabase: SupabaseClient,
-  { id: studentId, student_status: previousStatus }: { id: string; student_status: StudentStatus },
-  newStatus: StudentStatus,
-  context: { hasRecentLesson: boolean; hasFutureLesson: boolean }
-): Promise<boolean> {
-  // Update student_status
-  const { data: changed, error: updateError } = await supabase
-    .from('profiles')
-    .update({
-      student_status: newStatus,
-      status_changed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', studentId)
-    .eq('student_status', previousStatus)
-    .select('id');
-
-  if (updateError) {
-    logger.error(`Failed to update student ${studentId}:`, updateError);
-    return false;
-  }
-  if (!changed?.length) return false;
-
-  // Log to user_history
-  const { error: historyError } = await supabase.from('user_history').insert({
-    profile_id: studentId,
-    changed_by: null, // System-initiated change
-    change_type: 'status_changed',
-    previous_data: { student_status: previousStatus },
-    new_data: { student_status: newStatus },
-    notes:
-      `Automatic status update: ${previousStatus} → ${newStatus}. ` +
-      `Recent lesson (28d): ${context.hasRecentLesson}. ` +
-      `Future lesson scheduled: ${context.hasFutureLesson}.`,
-  });
-
-  if (historyError) {
-    logger.error(`Failed to log history for student ${studentId}:`, historyError);
-  }
-  return true;
 }

@@ -8,9 +8,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
+import { renewAndCleanWebhooks } from '@/lib/cron/composite-jobs';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
-import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,37 +17,20 @@ export async function GET(request: NextRequest) {
   const authError = verifyCronSecret(request);
   if (authError) return authError;
 
-  try {
-    // Renew expiring webhooks
-    const renewalSummary = await renewExpiringWebhooks();
+  const { success, renewal, cleanup, ...outcome } = await renewAndCleanWebhooks();
 
-    // Clean up expired webhooks from database
-    const cleanedUp = await cleanupExpiredWebhooks();
-
-    const response = {
-      success: true,
+  return NextResponse.json(
+    {
+      success,
+      ...outcome,
       timestamp: new Date().toISOString(),
-      renewal: {
-        totalChecked: renewalSummary.totalChecked,
-        renewed: renewalSummary.renewed,
-        failed: renewalSummary.failed,
+      renewal: renewal && {
+        totalChecked: renewal.totalChecked,
+        renewed: renewal.renewed,
+        failed: renewal.failed,
       },
-      cleanup: {
-        deleted: cleanedUp,
-      },
-    };
-
-    return NextResponse.json(response, { status: 200 });
-  } catch (error) {
-    logger.error('Cron job failed:', error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        timestamp: new Date().toISOString(),
-      },
-      { status: 200 }
-    );
-  }
+      cleanup: { deleted: cleanup ?? 0 },
+    },
+    { status: 200 }
+  );
 }

@@ -33,9 +33,7 @@ import {
   sendWeeklyInsightsOnce,
 } from '@/lib/cron/owner-mails';
 import { ensureAuditPartitions } from '@/lib/cron/audit-partitions';
-import { updateStudentActivityStatus } from '@/lib/services/student-activity-service';
-import { syncAllTeacherCalendars } from '@/lib/services/calendar-sync-service';
-import { renewExpiringWebhooks, cleanupExpiredWebhooks } from '@/lib/services/webhook-renewal';
+import { renewAndCleanWebhooks, syncCalendarsAndUpdateStatus } from '@/lib/cron/composite-jobs';
 import { drainNotificationQueue } from '@/lib/notifications/queue-drain';
 import { cleanupExpiredAuthEntries } from '@/lib/auth/rate-limiter';
 import { runBillingInvoicesJob } from '@/lib/services/billing/invoice-reconcile';
@@ -88,22 +86,8 @@ function buildDailyJobs(authRequest: NextRequest): Job[] {
       name: 'drive-video-scan',
       fn: () => runDriveVideoScan(authRequest).then((r) => r.json()),
     },
-    {
-      name: 'sync-calendars-and-update-status',
-      fn: async () => {
-        const sync = await syncAllTeacherCalendars();
-        const status = await updateStudentActivityStatus();
-        return { sync, status };
-      },
-    },
-    {
-      name: 'renew-webhooks',
-      fn: async () => {
-        const renewal = await renewExpiringWebhooks();
-        const cleanup = await cleanupExpiredWebhooks();
-        return { renewal, cleanup };
-      },
-    },
+    { name: 'sync-calendars-and-update-status', fn: syncCalendarsAndUpdateStatus },
+    { name: 'renew-webhooks', fn: renewAndCleanWebhooks },
     {
       // GDPR: auth_events holds emails + IPs. This was a direct vercel.json
       // cron until 3d2f1c25 collapsed the schedule into this dispatcher and
