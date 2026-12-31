@@ -1,9 +1,11 @@
-/** updateLessonHandler: a lesson's songs that could not be saved are a 500. */
+/** updateLessonHandler: songs that could not be saved are a 500, a calendar that did not follow a warning. */
 jest.mock('../utils', () => ({
   handleLessonSongsUpdate: jest.fn(),
   prepareLessonForDb: jest.fn((data: object) => ({ ...data })),
 }));
-jest.mock('@/lib/services/calendar-lesson-sync', () => ({ syncLessonUpdate: jest.fn() }));
+jest.mock('@/lib/services/calendar-lesson-sync', () => ({
+  syncLessonUpdate: jest.fn(async () => ({ failed: false })),
+}));
 jest.mock('@/lib/access/lesson-access', () => ({ lessonEditableBy: jest.fn(async () => true) }));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
 
@@ -54,5 +56,30 @@ describe('updateLessonHandler — calendar', () => {
     await updateLessonHandler(supabase, { id: 'u1' }, teacher, 'l1', { status: 'SCHEDULED' });
 
     expect(syncLessonUpdate).toHaveBeenCalledWith(supabase, lesson, expect.anything(), 'CANCELLED');
+  });
+
+  it.each([
+    [
+      'with the lesson',
+      {},
+      { status: 200, lesson: { id: 'l1', warnings: ['calendar_not_updated'] } },
+    ],
+    [
+      'next to the songs error',
+      { error: 'Could not save the songs of the lesson' },
+      {
+        status: 500,
+        error: 'Could not save the songs of the lesson',
+        warnings: ['calendar_not_updated'],
+      },
+    ],
+  ])('says %s that the calendar was not updated', async (_where, songs, answer) => {
+    (syncLessonUpdate as jest.Mock).mockResolvedValueOnce({ failed: true });
+    (handleLessonSongsUpdate as jest.Mock).mockResolvedValue(songs);
+    const body = { status: 'CANCELLED', song_ids: ['00000000-0000-4000-a000-000000000009'] };
+
+    await expect(updateLessonHandler(supabase, { id: 'u1' }, teacher, 'l1', body)).resolves.toEqual(
+      answer
+    );
   });
 });

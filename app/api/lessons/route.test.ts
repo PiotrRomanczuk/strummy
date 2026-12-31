@@ -35,7 +35,7 @@ jest.mock('@/lib/supabase/server', () => ({
 // Mock calendar sync to avoid real side effects
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
   syncLessonCreation: jest.fn().mockResolvedValue({ failed: false }),
-  syncLessonUpdate: jest.fn().mockResolvedValue(undefined),
+  syncLessonUpdate: jest.fn().mockResolvedValue({ failed: false }),
   syncLessonDeletion: jest.fn().mockResolvedValue(undefined),
 }));
 

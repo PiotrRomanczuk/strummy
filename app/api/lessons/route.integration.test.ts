@@ -8,7 +8,7 @@
 /* ---------- Mocks (BEFORE imports) ---------- */
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
   syncLessonCreation: jest.fn().mockResolvedValue({ failed: false }),
-  syncLessonUpdate: jest.fn().mockResolvedValue(undefined),
+  syncLessonUpdate: jest.fn().mockResolvedValue({ failed: false }),
   syncLessonDeletion: jest.fn().mockResolvedValue(undefined),
 }));
 

@@ -58,7 +58,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 /**
  * PUT /api/lessons/[id]
- * Update a lesson (admin/teacher only)
+ * Update a lesson (admin/teacher only). `warnings` in the answer lists what did
+ * not follow the saved lesson (Google Calendar), as POST /api/lessons does.
  */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   return withApiAuth(request, { allowApiKey: true }, async ({ user, profileId, roles, flags }) => {
@@ -82,7 +83,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       );
 
       if (result.error) {
-        return NextResponse.json({ error: result.error }, { status: result.status });
+        const { error, warnings, status } = result;
+        return NextResponse.json({ error, ...(warnings && { warnings }) }, { status });
       }
 
       return NextResponse.json(result.lesson, { status: result.status });

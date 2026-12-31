@@ -1,6 +1,6 @@
 import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
-import { LessonInputSchema } from '@/schemas/LessonSchema';
+import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
@@ -42,7 +42,13 @@ export async function updateLessonHandler(
   profile: UserProfile | null,
   id: string,
   body: unknown
-): Promise<{ lesson?: unknown; status: number; error?: string }> {
+): Promise<{
+  lesson?: unknown;
+  status: number;
+  error?: string;
+  /** With an error: what else did not follow the saved lesson. */
+  warnings?: LessonSaveWarning[];
+}> {
   if (!user) return { error: 'Unauthorized', status: 401 };
   if (!profile) return { error: 'Profile not found', status: 404 };
 
@@ -89,6 +95,7 @@ export async function updateLessonHandler(
 
     const songs = song_ids ? await handleLessonSongsUpdate(supabase, id, song_ids) : {};
 
+    const warnings: LessonSaveWarning[] = [];
     const isCalendarChange = ['title', 'scheduled_at', 'notes', 'status'].some(
       (key) => updateData[key] !== undefined
     );
@@ -98,13 +105,15 @@ export async function updateLessonHandler(
         scheduled_at: updateData.scheduled_at as string | undefined,
         notes: updateData.notes as string | null | undefined,
       };
-      await syncLessonUpdate(supabase, data, updates, previousStatus);
+      const calendar = await syncLessonUpdate(supabase, data, updates, previousStatus);
+      if (calendar.failed) warnings.push('calendar_not_updated');
     }
 
-    if (songs.error) return { error: songs.error, status: 500 };
+    const unfinished = warnings.length > 0 ? { warnings } : {};
+    if (songs.error) return { error: songs.error, status: 500, ...unfinished };
 
     // Lesson recap email handled by DB trigger tr_notify_lesson_completed
-    return { lesson: data, status: 200 };
+    return { lesson: { ...data, ...unfinished }, status: 200 };
   } catch (error) {
     if (error instanceof ZodError) {
       return {

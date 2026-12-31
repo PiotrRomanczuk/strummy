@@ -2,7 +2,7 @@
  * A lesson's songs: a failed write is reported to the caller, and an edit never
  * removes songs when the new ones could not be added.
  */
-import { handleLessonSongsUpdate, LESSON_SONGS_NOT_SAVED } from './lesson-songs';
+import { addSongsToLesson, handleLessonSongsUpdate, LESSON_SONGS_NOT_SAVED } from './lesson-songs';
 
 jest.mock('@/lib/logger', () => {
   const log = { error: jest.fn(), warn: jest.fn(), info: jest.fn() };
@@ -61,5 +61,47 @@ describe('handleLessonSongsUpdate', () => {
       error: LESSON_SONGS_NOT_SAVED,
     });
     expect(writes).toEqual(expected);
+  });
+});
+
+describe('addSongsToLesson', () => {
+  const refused = { data: null, error: { code: '42501' } };
+  /** `failing` tables refuse every request; `inserted` records the lesson's songs. */
+  function newLesson(failing: string[]) {
+    const inserted: unknown[] = [];
+    const from = (table: string) => {
+      const answer = (data: unknown) => (failing.includes(table) ? refused : { data, error: null });
+      return {
+        select: () => ({
+          eq: () => ({
+            single: async () => answer({ student_id: 's1', teacher_id: 't1' }),
+            in: async () => answer([{ id: 'r1', song_id: 'a' }]),
+          }),
+        }),
+        upsert: async () => answer(null),
+        insert: async (rows: unknown[]) => {
+          inserted.push(...rows);
+          return answer(null);
+        },
+      };
+    };
+    return { supabase: { from } as never, inserted };
+  }
+
+  it.each([
+    ['everything works', [], 'r1'],
+    ['the repertoire cannot be written or read', ['student_repertoire'], null],
+    ['the lesson cannot be read', ['lessons'], null],
+  ])('says nothing is missing when the songs are on the lesson: %s', async (_when, failing, id) => {
+    const { supabase, inserted } = newLesson(failing);
+    await expect(addSongsToLesson(supabase, 'l1', ['a'])).resolves.toEqual({});
+    expect(inserted).toEqual([{ lesson_id: 'l1', song_id: 'a', repertoire_id: id }]);
+  });
+
+  it('reports songs that are not on the lesson', async () => {
+    const { supabase } = newLesson(['lesson_songs']);
+    await expect(addSongsToLesson(supabase, 'l1', ['a'])).resolves.toEqual({
+      error: LESSON_SONGS_NOT_SAVED,
+    });
   });
 });

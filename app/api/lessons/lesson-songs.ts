@@ -76,18 +76,20 @@ export async function handleLessonSongsUpdate(
 
 /**
  * Puts the songs the student does not have yet into their repertoire and returns
- * song id → repertoire id. `isFailed` when a step was refused; what could be read
- * is still returned, so the lesson gets as much as possible.
+ * song id → repertoire id. A refused step is logged and what could be read is still
+ * returned: the lesson keeps its songs without the link.
  */
-async function linkRepertoire(supabase: SupabaseClientType, lessonId: string, songIds: string[]) {
-  const none = new Map<string, string>();
+async function linkRepertoire(
+  supabase: SupabaseClientType,
+  lessonId: string,
+  songIds: string[]
+): Promise<Map<string, string>> {
   const { data: lesson, error: lessonError } = await supabase
     .from('lessons')
     .select('student_id, teacher_id')
     .eq('id', lessonId)
     .single();
-  if (failed('lesson', lessonId, lessonError)) return { isFailed: true, ids: none };
-  if (!lesson?.student_id) return { isFailed: false, ids: none };
+  if (failed('lesson', lessonId, lessonError) || !lesson?.student_id) return new Map();
 
   const entries = songIds.map((songId) => ({
     student_id: lesson.student_id,
@@ -99,20 +101,18 @@ async function linkRepertoire(supabase: SupabaseClientType, lessonId: string, so
   const { error: upsertError } = await supabase
     .from('student_repertoire')
     .upsert(entries, { onConflict: 'student_id,song_id', ignoreDuplicates: true });
-  const isUpsertFailed = failed('repertoire', lessonId, upsertError);
+  failed('repertoire', lessonId, upsertError);
 
   const { data, error } = await supabase
     .from('student_repertoire')
     .select('id, song_id')
     .eq('student_id', lesson.student_id)
     .in('song_id', songIds);
-  const isReadFailed = failed('repertoire-read', lessonId, error);
-  return {
-    isFailed: isUpsertFailed || isReadFailed,
-    ids: new Map((data ?? []).map((r) => [r.song_id, r.id])),
-  };
+  failed('repertoire-read', lessonId, error);
+  return new Map((data ?? []).map((r) => [r.song_id, r.id]));
 }
 
+/** Puts songs on a new lesson. An error means that they are not on it. */
 export async function addSongsToLesson(
   supabase: SupabaseClientType,
   lessonId: string,
@@ -120,14 +120,13 @@ export async function addSongsToLesson(
 ): Promise<LessonSongsResult> {
   if (!songIds || songIds.length === 0) return {};
 
-  const { isFailed, ids } = await linkRepertoire(supabase, lessonId, songIds);
+  const repertoireIds = await linkRepertoire(supabase, lessonId, songIds);
   const lessonSongs = songIds.map((songId) => ({
     lesson_id: lessonId,
     song_id: songId,
-    repertoire_id: ids.get(songId) || null,
+    repertoire_id: repertoireIds.get(songId) || null,
   }));
 
   const { error } = await supabase.from('lesson_songs').insert(lessonSongs);
-  const isInsertFailed = failed('insert', lessonId, error);
-  return isFailed || isInsertFailed ? { error: LESSON_SONGS_NOT_SAVED } : {};
+  return failed('insert', lessonId, error) ? { error: LESSON_SONGS_NOT_SAVED } : {};
 }
