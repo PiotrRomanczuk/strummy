@@ -153,4 +153,18 @@ describeIfRls('theory actions', () => {
       error: 'unknown',
     });
   });
+
+  it('a failed read of the course list is an error, not an empty list', async () => {
+    await actAs(fx.teacherA);
+    const failure = { code: '57014', message: 'raw text', details: null, hint: null };
+    const down = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(failure, { status: 500 }));
+    try {
+      await expect(getTheoryCourses()).rejects.toThrow('Could not load the theory courses');
+    } finally {
+      down.mockRestore();
+    }
+    await expect(getTheoryCourses()).resolves.toEqual(expect.any(Array));
+  });
 });

@@ -25,6 +25,7 @@ function writeFailed(action: string, { code }: { code: string }) {
 // COURSES
 // ============================================================================
 
+/** Throws when the read fails (error.tsx offers a retry): an empty list means no courses. */
 export async function getTheoryCourses() {
   const supabase = await createClient();
 
@@ -43,7 +44,7 @@ export async function getTheoryCourses() {
 
   if (error) {
     log.error('getTheoryCourses failed', { code: error.code });
-    return [];
+    throw new Error('Could not load the theory courses');
   }
 
   return (data ?? []).map((c) => ({
