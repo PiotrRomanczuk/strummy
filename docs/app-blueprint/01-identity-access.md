@@ -52,6 +52,10 @@ synced to `user_roles`), `is_shadow` + `invite_email` (shadow lifecycle), `is_ac
 concept — see Behavior), `deletion_requested_at`/`deletion_scheduled_for` (GDPR-style
 deletion request), `onboarding_completed`, `sign_in_count`/`last_sign_in_at`.
 
+Data export: `/api/exports/student/[id]` (`?format=pdf|xlsx|json`) gives the name, e-mail,
+lessons with notes and active repertoire of one student. The student gets it in Settings (an
+account that is also a teacher too), their teacher and an admin in the card's "More" menu.
+
 `profiles.notes` stays writable but is always empty: `trg_profiles_move_private_notes`
 moves any text written to it into `student_private_notes` (a blank value clears the
 note). It does so only for a row that is saved, and only for an admin, a teacher of the
