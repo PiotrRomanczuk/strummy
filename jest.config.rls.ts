@@ -78,6 +78,7 @@ const config: Config = {
     'lib/services/assignment-completion-notifier.ts',
     'lib/services/assignments-list-db.ts',
     'lib/services/lesson-brief-queries.ts',
+    'lib/services/student-export/student-export-queries.ts',
     'lib/services/student-private-note-queries.ts',
     'lib/services/auth-account-queries.ts',
     'lib/services/checklist-exercises.ts',
@@ -242,6 +243,12 @@ const config: Config = {
       functions: 100,
       lines: 95,
       statements: 95,
+    },
+    './lib/services/student-export/student-export-queries.ts': {
+      branches: 75,
+      functions: 100,
+      lines: 90,
+      statements: 90,
     },
     // #3744: what stays uncovered is the log line for a failed read.
     './lib/services/student-private-note-queries.ts': {
