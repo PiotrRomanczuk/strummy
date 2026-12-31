@@ -60,6 +60,19 @@ describe('resolveInviteDelivery', () => {
     expect(admin.rpc).not.toHaveBeenCalled();
   });
 
+  it('refuses when the account cannot be read, instead of taking it for a new one', async () => {
+    const session = sessionClient({ data: [], error: null });
+    const admin = adminClient();
+    admin.getUserById.mockResolvedValue({
+      data: { user: null },
+      error: { message: 'timed out' },
+    } as never);
+
+    await expect(
+      resolveInviteDelivery(session.client, admin.client, PROFILE_ID, AUTH_ID)
+    ).rejects.toThrow('timed out');
+  });
+
   it('does nothing to the auth account when the lookup throws', async () => {
     const session = sessionClient(new Error('fetch failed'));
     const admin = adminClient();

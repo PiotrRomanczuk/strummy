@@ -29,6 +29,7 @@ import {
   RLS_TEST_PASSWORD,
   rlsRunId,
   rlsUserMetadata,
+  seedRow,
   updateRow,
 } from '@/lib/testing/rls';
 
@@ -126,7 +127,13 @@ describeIfRls('inviteUser — every invite is a mail that leads to the password 
     const userId = await invite('new');
 
     expect(sendInvite.mock.calls).toEqual([
-      [address('new'), expect.objectContaining({ redirectTo: LANDING })],
+      [
+        address('new'),
+        {
+          redirectTo: LANDING,
+          data: expect.objectContaining({ invited_as_teacher: true, password_pending: true }),
+        },
+      ],
     ]);
     expect(await profileOf(userId)).toMatchObject({
       full_name: `RLS new ${token}`,
@@ -137,6 +144,62 @@ describeIfRls('inviteUser — every invite is a mail that leads to the password 
       is_student: false,
       is_admin: false,
     });
+  });
+
+  it('a student’s card that waits for the address: becomes a teacher too, and keeps the rest', async () => {
+    const waiting = await seedRow(service, 'profiles', {
+      full_name: `RLS card ${token}`,
+      phone: '600700800',
+      invite_email: address('card'),
+      is_shadow: true,
+      is_student: true,
+    });
+    const result = await inviteUser(address('card'), 'Typed Name', 'teacher', '111222333');
+    if (!('userId' in result)) throw new Error(`refused: ${JSON.stringify(result)}`);
+    accountIds.push(result.userId);
+
+    expect(result.isMailSent).toBe(true);
+    const { data } = await service
+      .from('profiles')
+      .select('id, full_name, phone, is_student, is_teacher, is_admin')
+      .eq('user_id', result.userId)
+      .single();
+    expect(data).toEqual({
+      id: waiting,
+      full_name: `RLS card ${token}`,
+      phone: '600700800',
+      is_student: true,
+      is_teacher: true,
+      is_admin: false,
+    });
+  });
+
+  it('invited as a student, then as a teacher before opening the mail: the mail is a teacher’s', async () => {
+    const first = await inviteUser(address('twice'), `RLS twice ${token}`, 'student');
+    if (!('userId' in first)) throw new Error(`refused: ${JSON.stringify(first)}`);
+    accountIds.push(first.userId);
+    const metadata = async () =>
+      (await service.auth.admin.getUserById(first.userId)).data.user?.user_metadata;
+    expect(await metadata()).not.toHaveProperty('invited_as_teacher');
+
+    expect(await invite('twice')).toBe(first.userId);
+    // The mail is filled in from what the account holds, not from the second invite.
+    expect(await metadata()).toMatchObject({ invited_as_teacher: true, password_pending: true });
+    expect(await profileOf(first.userId)).toMatchObject({ is_teacher: true, is_student: true });
+  });
+
+  it('a mail that could not be sent: says so and leaves no profile behind', async () => {
+    sendInvite.mockResolvedValueOnce({ data: { user: null }, error: { message: 'smtp down' } });
+
+    expect(await inviteUser(address('nomail'), `RLS nomail ${token}`, 'teacher')).toEqual({
+      success: false,
+      error: 'mailNotSent',
+    });
+    const { data } = await service
+      .from('profiles')
+      .select('id')
+      .eq('invite_email', address('nomail'));
+    expect(data).toEqual([]);
   });
 
   it('invited again before opening the mail: the same account gets the mail again', async () => {
@@ -152,7 +215,7 @@ describeIfRls('inviteUser — every invite is a mail that leads to the password 
   });
 
   it('opened the link but chose no password: gets a password link; nothing once they can sign in', async () => {
-    await invite('opened');
+    const userId = await invite('opened');
     const browser = await openLink('opened');
     sendInvite.mockClear();
 
@@ -168,7 +231,11 @@ describeIfRls('inviteUser — every invite is a mail that leads to the password 
       data: PASSWORD_PENDING_CLEARED,
     });
     expect(set.error).toBeNull();
-    await invite('opened');
+    expect(await inviteUser(address('opened'), `RLS opened ${token}`, 'teacher')).toEqual({
+      success: true,
+      userId,
+      isMailSent: false,
+    });
     expect(sendInvite).not.toHaveBeenCalled();
     expect(sendPasswordLink).not.toHaveBeenCalled();
   });

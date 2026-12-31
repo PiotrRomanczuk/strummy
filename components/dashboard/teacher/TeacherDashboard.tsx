@@ -21,7 +21,7 @@ import { TeacherGreeting } from './TeacherGreeting';
 import { SongLibraryCard } from './TeacherDashboard.Library';
 import { TeacherMobileTop } from './mobile/TeacherDashboard.Mobile';
 import { AwaitingConfirmationCard } from './TeacherDashboard.AwaitingConfirmation';
-import { NewStudioCards } from './TeacherDashboard.NewStudio';
+import { FirstLessonCard, NewStudioCards } from './TeacherDashboard.NewStudio';
 import { NeedsAttentionCard } from './TeacherDashboard.NeedsAttention';
 import { StudioRosterCard } from './TeacherDashboard.Roster';
 import { UnclaimedStudentsCard } from './unclaimed/TeacherDashboard.Unclaimed';
@@ -29,6 +29,7 @@ import { WeekCompareCard } from './TeacherDashboard.WeekCompare';
 import { WeekDensityCard } from './TeacherDashboard.WeekDensity';
 import { summariseActiveLessons } from './teacher-format.helpers';
 import { unclaimedRows } from './unclaimed/teacher-unclaimed.helpers';
+import { cn } from '@/lib/utils';
 import { practiceTier } from '@/lib/services/student-health.helpers';
 
 type Props = {
@@ -49,6 +50,8 @@ type Props = {
   roster: { total: number; rows: StudioStudent[] };
   compare: WeekComparison;
   library: { total: number; songs: LibrarySong[] };
+  /** False until the teacher's first lesson, of any date: the first steps are shown. */
+  hasAnyLesson: boolean;
 };
 
 const firstName = (name: string | null, email: string | null): string =>
@@ -70,6 +73,7 @@ export const TeacherDashboard = ({
   roster,
   compare,
   library,
+  hasAnyLesson,
 }: Props) => {
   // "At risk" is days-since-practice only, so it goes dark with practice.
   const practiceFlags = SHOW_PRACTICE_FEATURES ? atRisk : [];
@@ -89,8 +93,8 @@ export const TeacherDashboard = ({
     ),
   }));
 
-  // Nothing yet: no lessons today, no students, no songs. Three cards, one action each.
-  const isNewStudio = lessons.length === 0 && roster.total === 0 && library.total === 0;
+  // The song library is shared by all teachers, so it says nothing about a new one.
+  const isNewStudio = !hasAnyLesson && roster.total === 0;
   const greeting = (
     <div className="hidden md:block">
       <TeacherGreeting
@@ -126,24 +130,31 @@ export const TeacherDashboard = ({
         now={now}
         avatarColor="var(--ink-2)"
       />
-      <div className="md:hidden">
-        <TeacherMobileTop
-          lessons={dayLessons}
-          flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3)}
-          now={now}
-          awaitingConfirmation={awaitingConfirmation}
-        />
-      </div>
+      {hasAnyLesson && (
+        <div className="md:hidden">
+          <TeacherMobileTop
+            lessons={dayLessons}
+            flags={buildAttentionFlags(practiceFlags, overdueAssignments, now, 3)}
+            now={now}
+            awaitingConfirmation={awaitingConfirmation}
+          />
+        </div>
+      )}
       {greeting}
       <div className="ui-grid-hero">
-        <div className="hidden min-w-0 md:block">
-          <TeacherDaySpine lessons={dayLessons} now={now} />
-        </div>
+        {hasAnyLesson ? (
+          <div className="hidden min-w-0 md:block">
+            <TeacherDaySpine lessons={dayLessons} now={now} />
+          </div>
+        ) : (
+          <FirstLessonCard />
+        )}
         <div className="flex min-w-0 flex-col gap-5">
           <div className="hidden md:block">
             <AwaitingConfirmationCard count={awaitingConfirmation} />
           </div>
-          <div className="hidden md:block">
+          {/* The phone stack above lists the same flags; it is not there before the first lesson. */}
+          <div className={cn(hasAnyLesson && 'hidden md:block')}>
             <NeedsAttentionCard atRisk={practiceFlags} overdue={overdueAssignments} now={now} />
           </div>
           <UnclaimedStudentsCard rows={unclaimedRows(unclaimed, toInvite)} />

@@ -28,7 +28,7 @@ export default function ResetPasswordForm({ onSuccess }: ResetPasswordFormProps)
     invalidMessage: t('resetInvalid'),
   });
 
-  if (form.isSuccess) return <ResetSuccess />;
+  if (form.isSuccess) return <ResetSuccess nextPath={form.nextPath} />;
   // The form stays hidden until the link is known to work (design 2b): a form
   // that cannot succeed should not be fillable, and a spinner is cheap.
   if (phase === 'loading') return <AuthWait title={t('checkingLink')} />;

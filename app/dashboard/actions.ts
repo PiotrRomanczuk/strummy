@@ -15,7 +15,10 @@ import {
   type InviteDelivery,
 } from '@/lib/auth/invite-delivery';
 import { createExpectedProfile, removeExpectedProfile } from '@/lib/services/expected-profile';
-import { addRoleToExistingAccount } from '@/lib/services/existing-account-role';
+import {
+  addRoleToExistingAccount,
+  addRoleToInvitedAccount,
+} from '@/lib/services/existing-account-role';
 import { shadowInviteAddress } from '@/lib/auth/shadow-email';
 import type { z } from 'zod';
 import {
@@ -33,7 +36,6 @@ import { isOnlyActiveAdmin } from '@/lib/auth/last-active-admin';
 import { requireActionCaller, type ActionCaller } from '@/lib/auth/action-auth';
 import { saveWithAccountBan } from '@/lib/auth/account-ban';
 import { keepAnActiveAdmin } from '@/lib/auth/last-admin-guard';
-import type { TablesUpdate } from '@/types/database.types';
 
 // Every export of this file is a server action, so each one establishes its
 // caller through the action gate first. Refusals keep the texts they always had.
@@ -69,9 +71,22 @@ const parseInvite = (email: string, fullName: string, role: string, phone?: stri
     'Failed to invite user: invalid input'
   );
 
-/** The refusal is returned: Next strips the text of a thrown error in a production build. */
+/**
+ * What went wrong is returned: Next strips the text of a thrown error in a
+ * production build. `isMailSent` is false for a person who can sign in already:
+ * they got the role and no mail.
+ */
+type InviteUserError =
+  | 'accountDeactivated'
+  /** Nothing was saved. */
+  | 'mailNotSent'
+  /** The person had an account: they have the role, the mail did not go out. */
+  | 'roleSavedMailNotSent'
+  /** The mail is out. */
+  | 'roleNotSaved';
 type InviteUserResult =
-  { success: true; userId: string } | { success: false; error: 'accountDeactivated' };
+  | { success: true; userId: string; isMailSent: boolean }
+  | { success: false; error: InviteUserError };
 
 export async function sendUserInvite(rawUserId: string) {
   const caller = await requireActionCaller(
@@ -95,7 +110,7 @@ export async function sendUserInvite(rawUserId: string) {
   // null == shadow (no auth account yet).
   const { data: targetProfile, error: targetProfileError } = await supabaseAdmin
     .from('profiles')
-    .select('email, is_shadow, invite_email, user_id, full_name')
+    .select('email, is_shadow, invite_email, user_id, full_name, is_teacher')
     .eq('id', userId)
     .single();
 
@@ -133,7 +148,15 @@ export async function sendUserInvite(rawUserId: string) {
     ? await resolveInviteDelivery(supabase, supabaseAdmin, userId, targetProfile.user_id)
     : 'invite';
 
-  const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id);
+  const metadata = await inviteMetadataFor(supabaseAdmin, currentUser.id, targetProfile.is_teacher);
+  // The auth server takes the metadata of an invite only when it creates the
+  // account; the mail to an account that is there would use the older one.
+  if (targetProfile.user_id && delivery === 'invite') {
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(targetProfile.user_id, {
+      user_metadata: metadata,
+    });
+    if (error) logger.warn('Could not refresh the metadata of a repeated invite', { error });
+  }
   const inviteError = await dispatchInvite(
     supabaseAdmin,
     inviteAddress,
@@ -205,7 +228,7 @@ export async function inviteShadowUser(
 async function mailAgainIfNeverSignedIn(
   supabaseAdmin: ReturnType<typeof createAdminClient>,
   authUserId: string
-) {
+): Promise<'sent' | 'notNeeded' | 'failed'> {
   const { data: profile, error: profileError } = await supabaseAdmin
     .from('profiles')
     .select('id, is_active')
@@ -213,13 +236,16 @@ async function mailAgainIfNeverSignedIn(
     .single();
   if (profileError) {
     logger.error('Could not read the profile of an invited account:', profileError);
-    throw new Error('Failed to invite user: the role is saved, but no mail was sent');
+    return 'failed';
   }
-  if (!profile.is_active) return;
+  if (!profile.is_active) return 'notNeeded';
   try {
     await sendUserInvite(profile.id);
+    return 'sent';
   } catch (error) {
-    if (!(error instanceof Error) || error.message !== ALREADY_SIGNED_IN) throw error;
+    if (error instanceof Error && error.message === ALREADY_SIGNED_IN) return 'notNeeded';
+    logger.error('Could not send the invite mail again:', error);
+    return 'failed';
   }
 }
 
@@ -244,8 +270,9 @@ export async function inviteUser(
   const person = { email, fullName, phone, role };
   const existingUserId = await addRoleToExistingAccount(supabaseAdmin, person, currentUser.id);
   if (existingUserId) {
-    await mailAgainIfNeverSignedIn(supabaseAdmin, existingUserId);
-    return { success: true, userId: existingUserId };
+    const mail = await mailAgainIfNeverSignedIn(supabaseAdmin, existingUserId);
+    if (mail === 'failed') return { success: false, error: 'roleSavedMailNotSent' };
+    return { success: true, userId: existingUserId, isMailSent: mail === 'sent' };
   }
 
   // The auth server refuses an address no profile is waiting for.
@@ -256,53 +283,22 @@ export async function inviteUser(
       // Without it the link leads to the site root, which ignores the token.
       redirectTo: `${appBaseUrl()}/accept-invitation`,
       // The invitee chooses a password on first sign-in (#3732), as on every other invite path.
-      data: await inviteMetadataFor(supabaseAdmin, currentUser.id),
+      data: await inviteMetadataFor(supabaseAdmin, currentUser.id, role === 'teacher'),
     }
   );
 
   if (inviteError) {
     await removeExpectedProfile(supabaseAdmin, expectedId);
     logInviteFailed(email, currentUser.id, inviteError.message);
-    throw new Error(`Failed to invite user: ${inviteError.message}`);
+    return { success: false, error: 'mailNotSent' };
   }
   if (!authData.user) throw new Error('User creation failed');
   const authUserId = authData.user.id;
   logInviteSent(email, currentUser.id, authUserId);
 
-  const updates: TablesUpdate<'profiles'> = {
-    full_name: fullName,
-    phone: phone || null,
-    is_student: role === 'student',
-    is_teacher: role === 'teacher',
-    is_admin: role === 'admin',
-  };
-
-  // `authUserId` lives in auth.users id-space. handle_new_user mints the
-  // Profile row with its own independent gen_random_uuid() id, linked only via
-  // user_id — so we must resolve the actual profiles.id before updating,
-  // otherwise this update silently matches 0 rows and the admin-picked role
-  // (and full_name/phone) are dropped.
-  const { data: targetProfile, error: targetProfileError } = await supabaseAdmin
-    .from('profiles')
-    .select('id')
-    .eq('user_id', authUserId)
-    .single();
-
-  if (targetProfileError || !targetProfile) {
-    logger.error('Error locating profile for invited user:', targetProfileError);
-    throw new Error(
-      'User was invited but their profile could not be found — role and details were not saved'
-    );
-  }
-
-  const { error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .update(updates)
-    .eq('id', targetProfile.id);
-
-  if (profileError) logger.error('Error updating profile:', profileError);
-
-  return { success: true, userId: authUserId };
+  const isRoleSaved = await addRoleToInvitedAccount(supabaseAdmin, person, authUserId);
+  if (!isRoleSaved) return { success: false, error: 'roleNotSaved' };
+  return { success: true, userId: authUserId, isMailSent: true };
 }
 
 export async function createShadowUser(rawEmail: string) {

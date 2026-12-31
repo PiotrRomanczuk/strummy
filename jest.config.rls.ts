@@ -93,6 +93,7 @@ const config: Config = {
     'lib/services/student-health-queries.ts',
     'lib/services/student-home-queries.ts',
     'lib/services/student-home-repertoire-queries.ts',
+    'lib/services/teacher-dashboard-any-lesson.ts',
     'lib/services/teacher-dashboard-studio-queries.ts',
     'lib/services/teacher-dashboard-accounts-queries.ts',
     'lib/services/teacher-student-edit.ts',
@@ -133,6 +134,12 @@ const config: Config = {
   coverageThreshold: {
     // Every collected file has its own lock below; nothing is left for a global one.
     global: {},
+    './lib/services/teacher-dashboard-any-lesson.ts': {
+      branches: 100,
+      functions: 100,
+      lines: 100,
+      statements: 100,
+    },
     // Uncovered branch: a caller without a profile.
     './lib/services/theory-course-students.ts': {
       branches: 60,

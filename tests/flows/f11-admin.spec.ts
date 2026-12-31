@@ -2,11 +2,12 @@ import type { Browser } from '@playwright/test';
 
 import { test, expect } from '../fixtures';
 import { openNav } from '../helpers/dashboard';
+import { extractVerifyLink, fetchMessageBody, waitForEmail } from '../helpers/mailpit';
 import { adminClient } from '../helpers/seed-ids';
 
 /**
  * F11 — Admin: users list, edit, deactivate (and the sign-in it blocks), lock/unlock,
- * invite a teacher.
+ * invite a teacher, who sets a password and sees the first steps.
  *
  * Every step works on a throwaway student created in `beforeAll` (auth user +
  * the profile the `handle_new_user` trigger mints for it) and deleted by id in
@@ -19,12 +20,14 @@ const FULL_NAME = `E2E Flow F11 ${RUN}`;
 const TEACHER_EMAIL = `e2e-flow-f11-teacher-${RUN}@dev.local`;
 const TEACHER_NAME = `Flow Teacher ${RUN}`;
 // Run-scoped throwaway credential, built at runtime (GitGuardian flags literal patterns).
-const PASSPHRASE = ['Flow', String(RUN), 'pw!'].join('-');
+// A digit of its own: RUN may have none, and the password form asks for one.
+const PASSPHRASE = ['Flow', String(RUN), 'pw9!'].join('-');
 
 test.describe('F11 admin', { tag: ['@flow'] }, () => {
   test.describe.configure({ mode: 'serial' });
   let profileId = '';
   let authId = '';
+  let teacherInvitedAt = 0;
 
   const profile = async () =>
     (
@@ -257,6 +260,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     await page.getByTestId('invite-teacher-open').click();
     await page.getByTestId('invite-teacher-name').fill(TEACHER_NAME);
     await page.getByTestId('invite-teacher-email').fill(TEACHER_EMAIL);
+    teacherInvitedAt = Date.now();
     await page.getByTestId('invite-teacher-send').click();
     await expect(page.getByTestId('invite-teacher-sent')).toBeVisible({ timeout: 30_000 });
 
@@ -271,11 +275,48 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
       is_admin: false,
       full_name: TEACHER_NAME,
     });
-    // GoTrue minted the auth user for the invite; F02.2 proves the mail itself.
+    // GoTrue minted the auth user for the invite; F11.6 opens the mail.
     expect(data?.user_id).toBeTruthy();
   });
 
-  test('F11.6 the admin reaches the logs from the sidebar', async ({ page, loginAs }) => {
+  test('F11.6 the invited teacher sets a password and starts with the first steps', async ({
+    browser,
+  }) => {
+    test.setTimeout(150_000);
+    expect(teacherInvitedAt, 'F11.5 did not send the invite').toBeGreaterThan(0);
+    const mail = await waitForEmail(TEACHER_EMAIL, 20_000, teacherInvitedAt - 2_000);
+    const { html, text } = await fetchMessageBody(mail.ID);
+    // Followed without a browser: the stack may redirect to another port (see F02).
+    const res = await fetch(extractVerifyLink(text || html)!, { redirect: 'manual' });
+    const location = res.headers.get('location') ?? '';
+    expect(location).toContain('type=invite');
+
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto(`/accept-invitation${location.slice(location.indexOf('#'))}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.locator('#password')).toBeVisible({ timeout: 45_000 });
+      await expect(page.getByTestId('invite-email')).toHaveValue(TEACHER_EMAIL);
+      // "About you" comes next for a student only.
+      await expect(page.getByTestId('accept-steps')).toHaveCount(0);
+      await page.locator('#password').fill(PASSPHRASE);
+      await page.locator('#confirmPassword').fill(PASSPHRASE);
+      await page.getByRole('button', { name: 'Set Password & Continue' }).click();
+
+      await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+      const steps = page.getByTestId('new-studio');
+      await expect(steps).toBeVisible({ timeout: 30_000 });
+      await expect(steps.getByRole('link', { name: '+ Add student' })).toBeVisible();
+      await steps.getByRole('link', { name: '+ New lesson' }).click();
+      await expect(page).toHaveURL(/\/dashboard\/lessons\/new/, { timeout: 30_000 });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('F11.7 the admin reaches the logs from the sidebar', async ({ page, loginAs }) => {
     await loginAs('admin');
     await page.goto('/dashboard');
     // Below `md` the aside is display:none but still in the DOM ahead of the
@@ -293,7 +334,7 @@ test.describe('F11 admin', { tag: ['@flow'] }, () => {
     ).toBeVisible();
   });
 
-  test('F11.7 a teacher does not see the admin logs in the sidebar', async ({ page, loginAs }) => {
+  test('F11.8 a teacher does not see the admin logs in the sidebar', async ({ page, loginAs }) => {
     await loginAs('teacher');
     await page.goto('/dashboard');
     await expect(page.locator('main').first()).toBeVisible();

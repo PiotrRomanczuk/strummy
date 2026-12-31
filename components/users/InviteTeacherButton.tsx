@@ -7,6 +7,15 @@ import { inviteUser } from '@/app/dashboard/actions';
 import { Button } from '@/components/ui/button';
 import { InviteTeacherCard } from './InviteTeacherButton.Card';
 
+type Outcome = Awaited<ReturnType<typeof inviteUser>>;
+
+const ERROR_TEXT = {
+  accountDeactivated: 'inviteErrorDeactivated',
+  mailNotSent: 'inviteTeacherErrorFallback',
+  roleSavedMailNotSent: 'inviteTeacherErrorMailOnly',
+  roleNotSaved: 'inviteTeacherErrorRole',
+} as const satisfies Record<Extract<Outcome, { success: false }>['error'], string>;
+
 type Props = {
   /** Buttons that sit beside this one in the page header (e.g. "+ Nowy uczeń"). */
   actions?: ReactNode;
@@ -24,7 +33,7 @@ export const InviteTeacherButton = ({ actions }: Props) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
+  const [done, setDone] = useState<'mailed' | 'roleOnly' | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleSend = useCallback(() => {
@@ -32,39 +41,47 @@ export const InviteTeacherButton = ({ actions }: Props) => {
     startTransition(async () => {
       try {
         const result = await inviteUser(email.trim(), name.trim(), 'teacher');
-        if (!result.success) return setError(t('inviteErrorDeactivated'));
-        setSent(true);
+        if (!result.success) return setError(t(ERROR_TEXT[result.error]));
+        setDone(result.isMailSent ? 'mailed' : 'roleOnly');
         setIsOpen(false);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('inviteTeacherErrorFallback'));
+      } catch {
+        // Next strips the text of a thrown error in production: show our own.
+        setError(t('inviteTeacherErrorFallback'));
       }
     });
   }, [email, name, t]);
+
+  const openEmpty = () => {
+    setName('');
+    setEmail('');
+    setError('');
+    setDone(null);
+    setIsOpen(true);
+  };
 
   const canSend = name.trim().length > 0 && email.includes('@') && !isPending;
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        {sent ? (
+        {done && (
           <span
             role="status"
             data-testid="invite-teacher-sent"
-            className="font-[family-name:var(--mono)] text-[11px] uppercase tracking-[.12em] text-[var(--success)]"
+            className="max-w-[300px] text-[13px] text-[var(--success)]"
           >
-            {t('inviteTeacherSentLabel')}
+            {t(done === 'mailed' ? 'inviteTeacherSentLabel' : 'inviteTeacherRoleOnlyLabel')}
           </span>
-        ) : (
-          !isOpen && (
-            <Button
-              type="button"
-              variant="secondary"
-              data-testid="invite-teacher-open"
-              onClick={() => setIsOpen(true)}
-            >
-              {t('inviteTeacherOpenButton')}
-            </Button>
-          )
+        )}
+        {!isOpen && (
+          <Button
+            type="button"
+            variant="secondary"
+            data-testid="invite-teacher-open"
+            onClick={openEmpty}
+          >
+            {t('inviteTeacherOpenButton')}
+          </Button>
         )}
         {actions}
       </div>

@@ -162,7 +162,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
     expect(await profilesWith(strangerEmail)).toBe(0);
   });
 
-  // An address with an account gets no mail: the action only writes the role.
+  // Nobody has signed in to the account yet, so the mail goes out as well.
   it.each([
     ['as stored', (email: string) => email],
     ['typed in mixed case', (email: string) => email.replace('rls-admin', 'RLS-Admin')],
@@ -175,7 +175,7 @@ describeIfRls('dashboard user actions — the action gate, on the real database'
 
       await expect(
         inviteUser(typed(person.email), 'Typed Name', 'teacher', '600100200')
-      ).resolves.toEqual({ success: true, userId: person.userId });
+      ).resolves.toEqual({ success: true, userId: person.userId, isMailSent: true });
 
       const { data, error } = await fx.service
         .from('profiles')

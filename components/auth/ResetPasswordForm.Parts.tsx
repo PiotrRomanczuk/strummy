@@ -9,7 +9,7 @@ import { PasswordInput } from '@/components/auth/PasswordInput';
 import type { useResetPassword } from '@/components/auth/useResetPassword';
 
 /** Design 2e: tick, "Hasło zmienione", and a button for those who do not want to wait 2 s. */
-export function ResetSuccess() {
+export function ResetSuccess({ nextPath }: { nextPath: string }) {
   const t = useTranslations('Auth');
   const router = useRouter();
   return (
@@ -20,7 +20,7 @@ export function ResetSuccess() {
         variant="secondary"
         size="lg"
         className="w-full"
-        onClick={() => router.push('/dashboard')}
+        onClick={() => router.push(nextPath)}
       >
         {t('goToDashboardNow')}
       </Button>

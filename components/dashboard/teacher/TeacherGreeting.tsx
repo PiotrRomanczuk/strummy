@@ -18,7 +18,7 @@ type Props = {
   insight?: { name: string; daysSincePractice: number | null } | null;
 };
 
-/** Design v2 greeting: dated eyebrow, "Dzień dobry, Piotrze.", one line of state, two actions. */
+/** Design v2 greeting: dated eyebrow, "Dzień dobry, Piotrze.", one line of state, three actions. */
 export const TeacherGreeting = async ({ fullName, email, now, stats, insight }: Props) => {
   const [t, locale] = await Promise.all([getTranslations('TeacherHome'), getLocale()]);
   const dateLocale = locale.startsWith('en') ? 'en-US' : locale;
@@ -55,10 +55,15 @@ export const TeacherGreeting = async ({ fullName, email, now, stats, insight }: 
           )}
         </div>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button asChild variant="secondary">
           <Link prefetch={false} href="/dashboard/assignments">
             {t('assignments')}
+          </Link>
+        </Button>
+        <Button asChild variant="secondary">
+          <Link prefetch={false} href="/dashboard/users/new">
+            + {t('addStudent')}
           </Link>
         </Button>
         <Button asChild>
