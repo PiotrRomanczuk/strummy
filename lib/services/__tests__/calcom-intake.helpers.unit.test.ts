@@ -240,9 +240,7 @@ describe('resolveStudentId — booking for oneself', () => {
   };
 
   it('never overwrites an existing matched profile with booking-form answers', async () => {
-    const db = fakeAdmin([
-      { id: 'existing_1', email: null, invite_email: 'alex@example.com', is_student: true },
-    ]);
+    const db = fakeAdmin([{ id: 'existing_1', email: null, invite_email: 'alex@example.com' }]);
     await expect(
       resolveStudentId(
         db.client,

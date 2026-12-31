@@ -170,18 +170,6 @@ describe('processCalcomBookingPayload: edges', () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
-  it('makes no lesson for a refused attendee and says so', async () => {
-    const insert = adminWith({});
-    (resolveStudentId as jest.Mock).mockResolvedValue(null);
-    await expect(processCalcomBookingPayload(payload())).resolves.toEqual({
-      success: true,
-      action: 'refused',
-      reason: 'not_a_student',
-      lessonId: null,
-    });
-    expect(insert).not.toHaveBeenCalled();
-  });
-
   it('returns the existing lesson of a repeated delivery without inserting', async () => {
     const insert = adminWith({ existing: { id: 'lesson-0' } });
     await expect(processCalcomBookingPayload(payload())).resolves.toMatchObject({

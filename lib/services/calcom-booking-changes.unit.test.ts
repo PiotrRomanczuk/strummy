@@ -129,7 +129,7 @@ describe('rescheduleCalcomBooking (BOOKING_RESCHEDULED)', () => {
   it('creates the lesson like a new booking when neither uid is known', async () => {
     mockTables({
       lessons: [query(ok(null)), query(ok([])), query(ok(null)), query(ok({ id: 'lesson_9' }))],
-      profiles: [query(ok({ id: TEACHER_ID })), query(ok({ id: 'student_1', is_student: true }))],
+      profiles: [query(ok({ id: TEACHER_ID })), query(ok({ id: 'student_1', is_parent: false }))],
     });
 
     const result = await rescheduleCalcomBooking(reschedule, payload);

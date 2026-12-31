@@ -1,13 +1,8 @@
 import { extractIntakeAnswers, resolveStudentId } from './calcom-intake.helpers';
 import { resolveChildProfile, resolveParentProfile } from './calcom-family';
 
-const mockWarn = jest.fn();
 jest.mock('@/lib/logger', () => ({
-  createLogger: () => ({
-    info: jest.fn(),
-    warn: (...args: unknown[]) => mockWarn(...args),
-    error: jest.fn(),
-  }),
+  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
 }));
 jest.mock('./calcom-family', () => ({
   intakeNoteText: (age: number | null) => (age === null ? null : `age ${age}`),
@@ -132,18 +127,6 @@ describe('resolveStudentId: edges', () => {
     });
     expect(id).toBe('known');
     expect(insert).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['a parent', { is_student: false, is_parent: true }],
-    ['neither a student nor a parent', { is_student: false, is_parent: false }],
-    ['a profile without role flags', { is_student: null, is_parent: null }],
-  ])('refuses %s, writes nothing and logs no address', async (_label, flags) => {
-    const { admin, insert } = adminWith({ found: { id: 'known', ...flags } });
-    await expect(resolveStudentId(admin, attendee, 'ada@example.com', intake)).resolves.toBeNull();
-    expect(insert).not.toHaveBeenCalled();
-    expect(mockWarn.mock.calls).toEqual([[expect.any(String), { profileId: 'known' }]]);
-    expect(JSON.stringify(mockWarn.mock.calls)).not.toContain('ada@');
   });
 
   it('looks an address with filter characters up as a plain value, not as filter syntax', async () => {

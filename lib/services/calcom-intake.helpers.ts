@@ -56,17 +56,12 @@ export function extractIntakeAnswers(responses: CalcomBookingPayload['responses'
   };
 }
 
-/**
- * The student a booking is for, or null when the address belongs to a profile
- * that is not a student (a parent's, a teacher's). As everywhere else, such a
- * match is refused: neither booked onto nor given a second profile.
- */
 export async function resolveStudentId(
   admin: ReturnType<typeof createAdminClient>,
   attendee: CalcomAttendee,
   email: string,
   intake: IntakeAnswers
-): Promise<string | null> {
+): Promise<string> {
   if (intake.isForChild) {
     const parentId = await resolveParentProfile(admin, email, attendee.name, attendee.phoneNumber);
     return resolveChildProfile(admin, parentId, attendee.name, intake);
@@ -76,13 +71,7 @@ export async function resolveStudentId(
 
   // Booking-form answers are unverified guesses about a real, already-known
   // person — never overwrite their existing profile with them.
-  if (existingProfile?.is_student) return existingProfile.id;
-  if (existingProfile) {
-    log.warn('Cal.com booking left for the teacher: the attendee is not a student', {
-      profileId: existingProfile.id,
-    });
-    return null;
-  }
+  if (existingProfile) return existingProfile.id;
 
   const { data: created, error: createError } = await admin
     .from('profiles')
