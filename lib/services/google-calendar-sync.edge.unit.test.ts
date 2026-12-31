@@ -163,6 +163,37 @@ describe('fetchAndSyncRecentEvents: which events become lessons', () => {
     expect(inserts).toEqual([]);
   });
 
+  it('skips an all-day event: no error, no lesson, and the imported lesson keeps its time', async () => {
+    const allDay = { start: { date: '2026-12-10' }, end: { date: '2026-12-11' } };
+    const { inserts, updates } = fakeAdmin({
+      lessons: [
+        {
+          id: 'a',
+          google_event_id: 'ev-1',
+          teacher_id: TEACHER.id,
+          deleted_at: null,
+          status: 'SCHEDULED',
+          scheduled_at: '2026-12-10T16:00:00Z',
+          duration_minutes: 60,
+          updated_at: '2026-11-01T00:00:00Z',
+        },
+      ],
+    });
+    (getCalendarEventsInRangeAdmin as jest.Mock).mockResolvedValue([
+      event(allDay),
+      event({ id: 'ev-2', ...allDay }),
+      event({ id: 'ev-3' }),
+    ]);
+    const result = await fetchAndSyncRecentEvents('auth-1');
+    expect(result).toMatchObject({ success: true, count: 1, updated: 0, skipped: 0 });
+    expect(inserts.map((row) => row.google_event_id)).toEqual(['ev-3']);
+    expect(updates).toEqual([]);
+    expect(logger.info).toHaveBeenCalledWith(
+      '[WebhookSync] Sync complete',
+      expect.objectContaining({ allDaySkipped: 2 })
+    );
+  });
+
   it.each([
     ['one hour', event(), 60],
     [
