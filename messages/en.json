@@ -1956,8 +1956,8 @@
       "subheadline": "I set up teacher accounts myself, so every new studio starts with a working setup.",
       "step1Title": "Leave your details",
       "step1Body": "A short form: name and email are required, the rest helps me understand how you teach. No mailing list.",
-      "step2Title": "You get a teacher account",
-      "step2Body": "I read every message and reply personally, then set up your studio.",
+      "step2Title": "We book a 20-minute showing",
+      "step2Body": "I read every message and reply personally. I show you Strummy on my screen, and if you think it's worth it, I set up your studio.",
       "step3Title": "Add students and a first lesson",
       "step3Body": "Enter your students and book lessons in Strummy, or sync them with Google Calendar. Each student gets an email invitation from you.",
       "note": "Free during the beta — no card."
@@ -3607,14 +3607,81 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy for guitar teachers",
-      "description": "Try the demo studio, then tell us what your own teaching week looks like."
+      "description": "I teach guitar and built this for myself. I will show it to you in 20 minutes, online."
     },
     "hero": {
-      "eyebrow": "For teachers",
-      "headline": "Built by a guitar teacher, for guitar teachers",
-      "lede": "Strummy keeps lessons, assignments, repertoire and practice in one place, so the week does not live in a notebook and four chat threads. It is free during the beta.",
-      "demoCta": "Open the demo studio",
-      "demoNote": "A full studio with four students, a term of lesson notes and live assignments. Nothing you do in there touches anyone's real data."
+      "eyebrow": "For guitar teachers",
+      "headline": "I teach guitar and built this <em>for myself</em>. I will show it to you in 20 minutes, online.",
+      "lede": "Strummy remembers what each student played and what they should practise. You walk into the lesson knowing where you left off.",
+      "cta": "Book 20 minutes",
+      "photoAlt": "Piotr Romańczuk with a guitar",
+      "caption": "<name>Piotr Romańczuk.</name> I have taught guitar in Warsaw for 13 years and had more than 200 students in that time."
+    },
+    "does": {
+      "eyebrow": "What it does",
+      "heading": "Three things you do <em>after every lesson</em>",
+      "afterLesson": {
+        "title": "After the lesson",
+        "body": "You write down what you played and what the student should practise. It takes a minute.",
+        "alt": "Phone screen: two songs from a lesson, each with its stage and a note on what to practise"
+      },
+      "songs": {
+        "title": "The student's songs",
+        "body": "Each student has their own list of songs. You see how far along each one is.",
+        "alt": "Phone screen: a student's repertoire, four songs with their stage and practice time"
+      },
+      "homework": {
+        "title": "Homework",
+        "body": "You set it with a date and see when it is done.",
+        "alt": "Phone screen: one homework assignment with its due date, description and completed status"
+      }
+    },
+    "student": {
+      "eyebrow": "The other side",
+      "heading": "What the student sees",
+      "lede": "The student opens the app and sees what to practise before the next lesson.",
+      "assignment": "This week's homework, with its date.",
+      "songs": "Their songs and the stage of each one.",
+      "nextLesson": "The time of the next lesson.",
+      "photoAlt": "A student with a guitar and a teacher looking at a tablet together",
+      "screenAlt": "Three parts of the student's screens: the time of the next lesson, homework with its due date and songs with their stages"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Honestly: this is a <em>beta</em>",
+      "photoAlt": "Hands on the neck of an acoustic guitar",
+      "who": {
+        "label": "Who already uses it",
+        "body": "I use it every day with about ten of my own students. Now I am looking for five teachers who will try it with theirs."
+      },
+      "start": {
+        "label": "How we start",
+        "body": "First I show you everything on my screen, on a video call. If you think it is worth it, I set up your account."
+      },
+      "price": {
+        "label": "What it costs",
+        "body": "Free while testing."
+      },
+      "ask": {
+        "label": "What I ask",
+        "body": "In return I ask for a 15-minute conversation after two weeks: what works, what gets in the way."
+      },
+      "limits": {
+        "label": "Limits",
+        "body": "What is not there yet: invoices, an app in the stores, and Google Calendar sync is switched off for new accounts for now."
+      }
+    },
+    "demo": {
+      "heading": "I will show it to you in 20 minutes",
+      "line": "On my screen, on a video call.",
+      "cta": "Book 20 minutes",
+      "link": "See the sample studio",
+      "note": "Nothing you do there touches anyone's real data."
+    },
+    "contact": {
+      "call": "Would you rather call?",
+      "beta": "About the beta",
+      "privacy": "Privacy"
     },
     "form": {
       "heading": "Book 20 minutes",
@@ -3649,8 +3716,7 @@
     },
     "success": {
       "heading": "Thank you.",
-      "body": "I will get in touch to confirm the time.",
-      "backToDemo": "Back to the demo"
+      "body": "I will get in touch to confirm the time."
     },
     "banner": {
       "text": "Looking around the demo? Tell me if you would want this for your own students.",

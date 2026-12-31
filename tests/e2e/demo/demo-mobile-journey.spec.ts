@@ -69,7 +69,7 @@ test.describe('Demo journey on a phone', { tag: ['@demo', '@mobile', '@screensho
       await page.goto('/for-teachers');
       await captureStep(page, GROUP, 3, 'form-polish', { fullPage: true });
 
-      await expect(page.getByRole('heading', { level: 1, name: /nauczyciel/i })).toBeVisible({
+      await expect(page.getByRole('heading', { level: 1, name: /uczę gitary/i })).toBeVisible({
         timeout: 20_000,
       });
       expect(await hasHorizontalOverflow(page)).toBeFalsy();

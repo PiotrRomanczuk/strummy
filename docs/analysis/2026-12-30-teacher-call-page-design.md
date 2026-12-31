@@ -118,7 +118,7 @@ Order on a phone, top to bottom. On desktop the form sits in a right-hand column
 ### Look
 
 - The project's own design (`docs/DESIGN_SYSTEM.md`: ivory, ink, gold; Fraunces and Geist; light and dark). Classes from `app/design-tokens.css` only, no inline styles.
-- No animation beyond what `PublicHeader` already has. No stock or generated pictures (owner decision 2026-12-21).
+- No animation beyond what `PublicHeader` already has. Stock photos are allowed on this page (owner decision 2026-12-30, replacing the 2026-12-21 rule for this page); no generated pictures. The three photos are in `public/for-teachers/` with their source noted in its README.
 - Touch targets at least 44 px, form fields at 16 px, visible focus, labels above fields.
 
 ### One sentence on the home page
@@ -127,6 +127,20 @@ The home page says that leaving contact details gets you a teacher account
 (`Landing.gettingStarted`, step 2). That contradicts this page. The wording of
 that one step changes to match (first a showing, then an account); nothing
 else on the home page is touched.
+
+## Mockup accepted on 2026-12-30
+
+The owner accepted a mockup built on the existing "Strummy v2: Dla nauczycieli" design (2026-12-06). It changes the page above in these points; where they differ, this section wins.
+
+- **Opening**: on desktop the form card sits to the right of the headline (v2 option 1a). In the headline "dla siebie" is set in italic gold. The owner's photo is a 64 px round picture beside the caption.
+- **Three things**: three cards numbered 01, 02, 03 under the eyebrow "Co robi" and the heading "Trzy rzeczy, które robisz po każdej lekcji" ("po każdej lekcji" in italic gold). Each card: number, heading, one sentence, phone screenshot.
+  - "Po lekcji": "Zapisujesz, co graliście i co uczeń ma ćwiczyć. Zajmuje to minutę."
+  - "Utwory ucznia": "Każdy uczeń ma swoją listę utworów. Widzisz, na jakim etapie jest każdy z nich."
+  - "Zadanie domowe": "Zadajesz z terminem i widzisz, kiedy jest zrobione."
+- **What the student sees**: eyebrow "Druga strona", heading "Co widzi uczeń", sentence "Uczeń otwiera aplikację i widzi, co ma ćwiczyć przed następną lekcją.", three points: "Zadanie na ten tydzień, z terminem." / "Swoje utwory i etap każdego z nich." / "Termin następnej lekcji." Picture: the lesson photo with the student's phone screenshot laid over its lower right corner (on a phone: screenshot under the photo, overlapping it).
+- **Beta**: eyebrow "Beta", heading "Uczciwie: to jest beta" ("beta" in italic gold), the photo of hands on a fretboard, and five cards, each a small label over one of the five confirmed sentences, in this order: "Kto już używa", "Jak zaczynamy", "Ile kosztuje", "O co proszę", "Ograniczenia". The last card spans the full width.
+- **Closing band**: the dark photo full width under a dark overlay, heading "Pokażę Ci to w 20 minut", line "Na swoim ekranie, w rozmowie wideo.", a gold button "Umów 20 minut" that scrolls to the form, then the demo link and its note. On a phone the band has only the heading and the line and sits directly above the form; the demo link follows the form.
+- **Footer line**: "Wolisz zadzwonić?" with the owner's number is shown only when a number is configured; the owner has not given one yet.
 
 ## The call script
 

@@ -47,6 +47,11 @@ describe('TeacherLeadForm', () => {
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ fullName: 'Anna Kowalska', email: 'anna@example.com' })
     );
+    // A called teacher has never been in the demo: the link offers it, not a way back.
+    expect(screen.getByRole('link', { name: /See the sample studio/ })).toHaveAttribute(
+      'href',
+      '/sign-in?demo=true'
+    );
   });
 
   it('asks to be contacted with only name and e-mail, without a consent box', async () => {
