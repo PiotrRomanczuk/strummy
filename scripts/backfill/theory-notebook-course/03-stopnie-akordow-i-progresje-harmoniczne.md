@@ -10,7 +10,7 @@ Każdy dźwięk skali można ponumerować rzymską cyfrą (stopień). Numeracja 
 ## Stopnie w tonacji durowej
 
 I – ii – iii – IV – V – vi – vii°
-(duże cyfry = akord durowy, małe = molowy)
+(duże cyfry = akord durowy, małe = molowy, małe ze znakiem ° = zmniejszony)
 
 Przykład dla C-dur:
 I=C, ii=Dm, iii=Em, IV=F, V=G, vi=Am, vii°=Hdim

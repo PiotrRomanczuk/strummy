@@ -22,20 +22,22 @@ E|---------------|
 
 Liczba na linii oznacza numer progu do przyciśnięcia; **0** oznacza pustą (nieprzyciśniętą) strunę.
 
+Litera **B** po lewej stronie to angielska nazwa struny **H**.
+
 ## Odczyt w czasie
 
 Tabulaturę czyta się od lewej do prawej, tak jak tekst. Cyfry ułożone jedna pod drugą (w tej samej "kolumnie") oznaczają dźwięki grane **jednocześnie** — czyli akord.
 
 ## Symbole techniki
 
-| Symbol   | Znaczenie                               |
-| -------- | --------------------------------------- |
-| `h`      | hammer-on                               |
-| `p`      | pull-off                                |
-| `/` `\\` | slide w górę / w dół                    |
-| `~`      | wibracja (vibrato)                      |
-| `x`      | struna stłumiona, uderzenie perkusyjne  |
-| `(2)`    | dźwięk grany bardzo cicho / opcjonalnie |
+| Symbol  | Znaczenie                               |
+| ------- | --------------------------------------- |
+| `h`     | hammer-on                               |
+| `p`     | pull-off                                |
+| `/` `\` | slide w górę / w dół                    |
+| `~`     | wibracja (vibrato)                      |
+| `x`     | struna stłumiona, uderzenie perkusyjne  |
+| `(2)`   | dźwięk grany bardzo cicho / opcjonalnie |
 
 ## Czego tabulatura NIE pokazuje
 
@@ -47,15 +49,15 @@ W przeciwieństwie do klasycznych nut, sama tabulatura **nie pokazuje rytmu** �
 ## Przykład — riff wprowadzający (uproszczony)
 
 ```
-e|-----------------|
-B|-----3------3-----|
+e|------------------|
+B|-----3-------3----|
 G|---0---0---2---2--|
 D|-0-------0--------|
 A|------------------|
 E|------------------|
 ```
 
-Czyta się go granie od lewej: struna D (0), struna G (0), struna B (3), struna G (0), struna D (0), struna G (2), struna B (3), struna G (2) — nuty po kolei, nie akord.
+Czyta się go od lewej: struna D (0), struna G (0), struna H (3), struna G (0), struna D (0), struna G (2), struna H (3), struna G (2) — nuty po kolei, nie akord.
 
 ## Jak ćwiczyć czytanie TAB
 
