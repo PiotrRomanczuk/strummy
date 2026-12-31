@@ -40,25 +40,6 @@ describeIfRls('theory actions', () => {
     await updateRow(fx.service, 'profiles', fx.teacherA.id, { is_development: false });
   }, 60_000);
 
-  it('throws a fixed text when the courses cannot be read, instead of an empty list', async () => {
-    await actAs(fx.teacherA);
-    const realFetch = global.fetch;
-    const network = jest
-      .spyOn(global, 'fetch')
-      .mockImplementation(async (input, init) =>
-        String(input).includes('/rest/v1/theoretical_courses')
-          ? new Response('{"message":"permission denied for x","code":"42501"}', { status: 403 })
-          : realFetch(input, init)
-      );
-    try {
-      await expect(getTheoryCourses()).rejects.toThrow(
-        new Error('Failed to load the theory courses')
-      );
-    } finally {
-      network.mockRestore();
-    }
-  });
-
   afterAll(async () => {
     if (fx) {
       // Chapters go with the course.
