@@ -57,8 +57,11 @@ derived at read time (`calculateAssignmentStatus`), not written by the student p
 - **Student writes are status-only**: `updateAssignmentStatus` (server action consumed by
   `AssignmentStatusActions`) checks ownership, validates the transition against
   `VALID_STATUS_TRANSITIONS` (`schemas/AssignmentSchema.ts`), writes only `status` through
-  the cookie-bound client so RLS is exercised. Non-status fields from a student 403 at the
-  app layer (`validateStudentUpdate` on the PATCH route).
+  the cookie-bound client so RLS is exercised. `PATCH /api/assignments/[id]` follows the same
+  state machine and writes a student's status through the same RPC; other fields from a student
+  are a 403, and a linked lesson has to be a live one of the same teacher and student
+  (`app/api/assignments/[id]/update-handler.ts`). With an API key the route has no session, so its
+  own role, row and own-student checks apply; a student's key reads but does not write.
 - **State machine**: `not_started → in_progress | cancelled`; `in_progress → completed |
 cancelled`; `overdue → in_progress | completed | cancelled`; `completed → in_progress`
   by the teacher or admin only (2026-12-30, #2375; a student is asked before handing in and
