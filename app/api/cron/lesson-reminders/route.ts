@@ -19,6 +19,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { lastSuccessfulRun } from '@/lib/cron/cron-runs';
 import { catchUpWindow } from '@/lib/notifications/reminder-window';
 // home-ops: cross-cut observability — emits lesson_reminders_{started,
@@ -152,7 +153,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(failed, lessons.length, 'reminders were not queued'),
       queued,
       failed,
       total: lessons.length,
