@@ -3600,14 +3600,81 @@
   "ForTeachers": {
     "meta": {
       "title": "Strummy dla nauczycieli gitary",
-      "description": "Zobacz demo pracowni, a potem opowiedz, jak wygląda Twój tydzień z uczniami."
+      "description": "Uczę gitary i zrobiłem to dla siebie. Pokażę Ci w 20 minut, online."
     },
     "hero": {
-      "eyebrow": "Dla nauczycieli",
-      "headline": "Zrobione przez nauczyciela gitary, dla nauczycieli gitary",
-      "lede": "Strummy trzyma lekcje, zadania, repertuar i ćwiczenia w jednym miejscu — żeby tydzień nie mieszkał w zeszycie i czterech rozmowach na Messengerze. W wersji beta jest za darmo.",
-      "demoCta": "Otwórz demo pracowni",
-      "demoNote": "Pełna pracownia z czwórką uczniów, semestrem notatek z lekcji i aktywnymi zadaniami. Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+      "eyebrow": "Dla nauczycieli gitary",
+      "headline": "Uczę gitary i zrobiłem to <em>dla siebie</em>. Pokażę Ci w 20 minut, online.",
+      "lede": "Strummy pamięta, co każdy uczeń grał i co ma ćwiczyć. Wchodzisz na lekcję i wiesz, gdzie skończyliście.",
+      "cta": "Umów 20 minut",
+      "photoAlt": "Piotr Romańczuk z gitarą",
+      "caption": "<name>Piotr Romańczuk.</name> Uczę gitary w Warszawie od 13 lat, przez ten czas miałem ponad 200 uczniów."
+    },
+    "does": {
+      "eyebrow": "Co robi",
+      "heading": "Trzy rzeczy, które robisz <em>po każdej lekcji</em>",
+      "afterLesson": {
+        "title": "Po lekcji",
+        "body": "Zapisujesz, co graliście i co uczeń ma ćwiczyć. Zajmuje to minutę.",
+        "alt": "Ekran telefonu z notatką po lekcji: co graliście i co ćwiczyć"
+      },
+      "songs": {
+        "title": "Utwory ucznia",
+        "body": "Każdy uczeń ma swoją listę utworów. Widzisz, na jakim etapie jest każdy z nich.",
+        "alt": "Ekran telefonu z listą utworów ucznia i etapem każdego z nich"
+      },
+      "homework": {
+        "title": "Zadanie domowe",
+        "body": "Zadajesz z terminem i widzisz, kiedy jest zrobione.",
+        "alt": "Ekran telefonu z zadaniami domowymi i ich terminami"
+      }
+    },
+    "student": {
+      "eyebrow": "Druga strona",
+      "heading": "Co widzi uczeń",
+      "lede": "Uczeń otwiera aplikację i widzi, co ma ćwiczyć przed następną lekcją.",
+      "assignment": "Zadanie na ten tydzień, z terminem.",
+      "songs": "Swoje utwory i etap każdego z nich.",
+      "nextLesson": "Termin następnej lekcji.",
+      "photoAlt": "Uczennica z gitarą i nauczyciel patrzą razem w tablet",
+      "screenAlt": "Ekran telefonu ucznia z następną lekcją i dzisiejszym ćwiczeniem"
+    },
+    "beta": {
+      "eyebrow": "Beta",
+      "heading": "Uczciwie: to jest <em>beta</em>",
+      "photoAlt": "Dłonie na gryfie gitary akustycznej",
+      "who": {
+        "label": "Kto już używa",
+        "body": "Używam tego na co dzień z dziesiątką swoich uczniów. Teraz szukam pięciu nauczycieli, którzy sprawdzą to na swoich."
+      },
+      "start": {
+        "label": "Jak zaczynamy",
+        "body": "Najpierw pokażę Ci wszystko na swoim ekranie, w rozmowie wideo. Jeśli uznasz, że warto, założę Ci konto."
+      },
+      "price": {
+        "label": "Ile kosztuje",
+        "body": "Za darmo w czasie testów."
+      },
+      "ask": {
+        "label": "O co proszę",
+        "body": "W zamian proszę o 15 minut rozmowy po dwóch tygodniach: co działa, co przeszkadza."
+      },
+      "limits": {
+        "label": "Ograniczenia",
+        "body": "Czego jeszcze nie ma: faktur, aplikacji w sklepie, a synchronizacja z Kalendarzem Google jest na razie wyłączona dla nowych kont."
+      }
+    },
+    "demo": {
+      "heading": "Pokażę Ci to w 20 minut",
+      "line": "Na swoim ekranie, w rozmowie wideo.",
+      "cta": "Umów 20 minut",
+      "link": "Zobacz przykładową pracownię",
+      "note": "Nic, co tam zrobisz, nie dotyka niczyich prawdziwych danych."
+    },
+    "contact": {
+      "call": "Wolisz zadzwonić?",
+      "beta": "O becie",
+      "privacy": "Prywatność"
     },
     "form": {
       "heading": "Umów 20 minut",

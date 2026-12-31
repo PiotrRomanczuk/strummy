@@ -1,3 +1,9 @@
+/** `false` takes the sample studio link off the page and the success screen. */
+export const FOR_TEACHERS_DEMO_OFFERED: boolean = true;
+
+/** The number behind "Wolisz zadzwonić?". Empty: the owner has not given one, so no line. */
+export const FOR_TEACHERS_PHONE: string = '';
+
 /** Fields that can carry a message under them, in the order they appear. */
 export const VALIDATED_FIELDS = [
   'fullName',

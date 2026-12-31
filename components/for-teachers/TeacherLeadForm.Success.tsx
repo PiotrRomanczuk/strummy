@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 
+import { FOR_TEACHERS_DEMO_OFFERED } from './teacher-lead-form.constants';
+
 export const TeacherLeadSuccess = () => {
   const t = useTranslations('ForTeachers.success');
 
@@ -18,12 +20,14 @@ export const TeacherLeadSuccess = () => {
       </span>
       <h2 className="font-[family-name:var(--serif)] text-[20px] font-normal">{t('heading')}</h2>
       <p className="max-w-[380px] text-[13.5px] leading-relaxed text-[var(--ink-3)]">{t('body')}</p>
-      <Link
-        href="/sign-in?demo=true"
-        className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-[var(--ink)] px-4 text-[13.5px] font-medium text-[var(--paper)] no-underline hover:bg-[var(--ink-2)]"
-      >
-        {t('backToDemo')}
-      </Link>
+      {FOR_TEACHERS_DEMO_OFFERED && (
+        <Link
+          href="/sign-in?demo=true"
+          className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-[var(--ink)] px-4 text-[13.5px] font-medium text-[var(--paper)] no-underline hover:bg-[var(--ink-2)]"
+        >
+          {t('backToDemo')}
+        </Link>
+      )}
     </div>
   );
 };

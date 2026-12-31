@@ -47,7 +47,7 @@ test.describe('Teacher interest form', { tag: '@smoke' }, () => {
     await page.goto('/?lang=pl');
     await page.goto('/for-teachers');
 
-    await expect(page.getByRole('heading', { level: 1, name: /nauczyciel/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /uczę gitary/i })).toBeVisible();
   });
 
   test('submitting name and email reaches the thank-you state', async ({ page }) => {
