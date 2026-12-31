@@ -13,6 +13,7 @@ interface CourseDetailHeaderProps {
   description: string | null;
   level: string;
   isPublished: boolean;
+  isStarter: boolean;
   chapterCount: number;
   isStaff: boolean;
   /** The author or an admin: the edit buttons. */
@@ -28,6 +29,7 @@ export function CourseDetailHeader({
   description,
   level,
   isPublished,
+  isStarter,
   chapterCount,
   isStaff,
   canEdit,
@@ -53,11 +55,17 @@ export function CourseDetailHeader({
                 {isPublished ? t('courseDetailPublished') : t('courseDetailDraft')}
               </ToneBadge>
             )}
+            {isStaff && isStarter && <ToneBadge tone="gold">{t('courseStarter')}</ToneBadge>}
           </div>
           <ListPageHeader
             title={title}
             subtitle={description ? `${description} · ${chapters}` : chapters}
           />
+          {isStaff && !canEdit && (
+            <p className="text-sm text-muted-foreground">
+              {t(isStarter ? 'courseReadOnlyStarter' : 'courseReadOnly')}
+            </p>
+          )}
         </div>
         {canEdit && <AuthorActions courseId={courseId}>{moreActions}</AuthorActions>}
       </div>

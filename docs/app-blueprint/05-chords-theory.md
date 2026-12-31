@@ -155,6 +155,22 @@ when a student asks (`theory_question_asked`), the student for the first answer
 (`theory_question_answered`). The notice honours the recipient's preference for its type
 (`lib/services/theory-question-notify.ts`).
 
+### The starter course
+
+One shared course marked `theoretical_courses.is_starter` (`20261231140000_theory_starter_course.sql`),
+first on the list with the badge "Starter". Its text stays with its author and admins; every teacher
+gives it to the students they teach now, sees their progress, opens their next chapter, answers their
+questions and takes the course back. Two teachers of one student run it for them together. A course
+is one shared row, not a copy per teacher, so corrections reach everybody.
+
+`runs_theory_course_for(course, student)` is the one rule: an admin, the author, or for a published
+starter course a teacher with an active `teacher_student_links` row. The access, progress and question
+policies, `theory_unlock_next_lesson` and `theory_answer_question` all ask it. When a teacher stops
+teaching the student, the student keeps the course and the teacher sees nothing of theirs any more.
+A question goes to the student's teachers, and to the author when the student has none
+(`whoAnswers`, `lib/services/theory-question-notify.ts`). Only an admin or the server marks a course
+(trigger `tr_theoretical_courses_guard_starter`); the import does it with `--starter`.
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all

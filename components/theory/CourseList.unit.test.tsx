@@ -12,6 +12,7 @@ const course = (over: Partial<TheoryCourse>): TheoryCourse => ({
   cover_image_url: null,
   level: 'beginner',
   is_published: true,
+  is_starter: false,
   lesson_count: 6,
   sort_order: 0,
   created_at: '2026-12-01',
@@ -42,6 +43,15 @@ describe('CourseList (pl)', () => {
     expect(screen.getByText('niewidoczny dla uczniów')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Skale/ })).toHaveClass('border-dashed');
     expect(screen.getByRole('link', { name: /Podstawy/ })).not.toHaveClass('border-dashed');
+  });
+
+  it('names the starter course for staff, not for a student', () => {
+    const starter = [course({ is_starter: true })];
+    const { unmount } = renderPolish(<CourseList courses={starter} isStaff />);
+    expect(screen.getByText('Startowy')).toBeInTheDocument();
+    unmount();
+    renderPolish(<CourseList courses={starter} isStaff={false} />);
+    expect(screen.queryByText('Startowy')).not.toBeInTheDocument();
   });
 
   it('offers "Nowy kurs" to staff only', () => {

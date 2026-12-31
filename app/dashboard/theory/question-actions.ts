@@ -35,8 +35,8 @@ function refreshCoursePages() {
 
 /**
  * The student asks a question under a chapter. The database checks that the
- * course is granted and the chapter open (`theory_ask_question`); the course
- * author then gets a notice in the app.
+ * course is granted and the chapter open (`theory_ask_question`);
+ * whoever answers them (`whoAnswers`) then gets a notice in the app.
  */
 export async function askTheoryQuestion(
   lessonId: unknown,
@@ -62,8 +62,8 @@ export async function askTheoryQuestion(
 }
 
 /**
- * The course author (or an admin) answers a question or corrects the answer.
- * Ownership is checked in the database (`theory_answer_question`). The student
+ * Whoever runs the course for the student answers or corrects the answer.
+ * The database checks it (`theory_answer_question`). The student
  * gets a notice in the app for the first answer only.
  */
 export async function answerTheoryQuestion(

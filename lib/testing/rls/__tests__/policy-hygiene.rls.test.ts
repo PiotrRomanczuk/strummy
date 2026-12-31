@@ -46,20 +46,6 @@ const KNOWN_FINDINGS: readonly KnownFinding[] = [
     scoped_sibling: 'song_videos_select_student',
     reason: TRACKED,
   },
-  {
-    tablename: 'theoretical_courses',
-    cmd: 'SELECT',
-    bare_policy: 'tc_select_teacher',
-    scoped_sibling: 'tc_select_student',
-    reason: TRACKED,
-  },
-  {
-    tablename: 'theoretical_lessons',
-    cmd: 'SELECT',
-    bare_policy: 'tl_select_teacher',
-    scoped_sibling: 'tl_select_student',
-    reason: TRACKED,
-  },
 ];
 
 function findingKey(finding: PolicyFinding): string {
