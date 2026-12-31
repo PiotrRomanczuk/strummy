@@ -15,6 +15,7 @@ jest.mock('@/lib/access/teacher-student-check', () => ({
 }));
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+  createLogger: () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }),
 }));
 
 const URL_VARS = ['NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_API_BASE_URL_REMOTE'];

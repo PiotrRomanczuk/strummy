@@ -5,6 +5,7 @@ import { queueNotification } from '@/lib/services/notification-service';
 import { getConfiguredBaseUrl } from '@/lib/config/app-url';
 import { logger } from '@/lib/logger';
 import { canActOnStudent } from '@/lib/access/teacher-student-check';
+import { lessonLinkRefusal } from './lesson-link';
 
 /**
  * Assignment API Handlers
@@ -152,32 +153,6 @@ async function verifyStudent(supabase: SupabaseClient, studentId: string) {
 }
 
 /**
- * Verify lesson matches teacher and student
- */
-async function verifyLesson(
-  supabase: SupabaseClient,
-  lessonId: string,
-  teacherId: string,
-  studentId: string
-) {
-  const { data: lesson, error } = await supabase
-    .from('lessons')
-    .select('id, teacher_id, student_id')
-    .eq('id', lessonId)
-    .single();
-
-  if (error || !lesson) {
-    return { valid: false, error: 'Lesson not found' };
-  }
-
-  if (lesson.teacher_id !== teacherId || lesson.student_id !== studentId) {
-    return { valid: false, error: 'Lesson does not match specified teacher and student' };
-  }
-
-  return { valid: true };
-}
-
-/**
  * Check if user can create assignment
  */
 function checkCreatePermissions(profile: Profile, userId: string, teacherId: string) {
@@ -223,15 +198,9 @@ export async function createAssignmentHandler(
 
     // Verify lesson if provided
     if (input.lesson_id) {
-      const lessonCheck = await verifyLesson(
-        supabase,
-        input.lesson_id,
-        input.teacher_id,
-        input.student_id
-      );
-      if (!lessonCheck.valid) {
-        return { error: lessonCheck.error, status: 400 };
-      }
+      const pair = { teacherId: input.teacher_id, studentId: input.student_id };
+      const refusal = await lessonLinkRefusal(supabase, input.lesson_id, pair);
+      if (refusal) return { error: refusal, status: 400 };
     }
 
     // Create assignment
