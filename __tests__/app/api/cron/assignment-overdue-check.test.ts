@@ -181,7 +181,7 @@ describe('GET /api/cron/assignment-overdue-check', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
+    expect(body.success).toBe(false);
     expect(body.queued).toBe(0);
     expect(body.failed).toBe(1);
   });
