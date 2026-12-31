@@ -24,6 +24,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { formatLongDate } from '@/lib/email/recipient-dates';
 
 export const dynamic = 'force-dynamic';
@@ -148,7 +149,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(failed, assignments.length, 'overdue alerts were not queued'),
       queued,
       failed,
       total: assignments.length,

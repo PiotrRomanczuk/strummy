@@ -12,6 +12,7 @@ import { withoutEndedPairs } from '@/lib/access/ended-collaboration';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { queueNotification } from '@/lib/services/notification-service';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { isMissingTableError } from '@/lib/services/db-error-helpers';
 import { logger } from '@/lib/logger';
 import { formatDayLabel, formatMediumDate } from '@/lib/email/recipient-dates';
@@ -88,7 +89,7 @@ export async function GET(request: Request) {
         const studentId = pref.profile_id;
 
         // Get lessons completed this week
-        const { data: lessons } = await supabase
+        const { data: lessons, error: lessonsError } = await supabase
           .from('lessons')
           .select('id, scheduled_at, title, status')
           .eq('student_id', studentId)
@@ -96,6 +97,8 @@ export async function GET(request: Request) {
           .eq('status', 'COMPLETED')
           .gte('scheduled_at', weekStart.toISOString())
           .lte('scheduled_at', now.toISOString());
+        // A failed read is not an empty week: count the digest as not queued.
+        if (lessonsError) throw lessonsError;
 
         // Get songs mastered this week
         const { data: masteredSongs, error: masteredSongsError } = await supabase
@@ -109,7 +112,7 @@ export async function GET(request: Request) {
 
         // Get upcoming lessons for next week
         const nextWeekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-        const { data: scheduled } = await supabase
+        const { data: scheduled, error: scheduledError } = await supabase
           .from('lessons')
           .select('id, scheduled_at, title, teacher_id, student_id')
           .eq('student_id', studentId)
@@ -118,6 +121,7 @@ export async function GET(request: Request) {
           .gte('scheduled_at', now.toISOString())
           .lte('scheduled_at', nextWeekEnd.toISOString())
           .order('scheduled_at', { ascending: true });
+        if (scheduledError) throw scheduledError;
         const upcomingLessons = await withoutEndedPairs(supabase, scheduled ?? []);
 
         // The digest template is English only (not in PILOT_TEMPLATES): its
@@ -171,7 +175,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(failed, preferences.length, 'digests were not queued'),
       queued,
       failed,
       total: preferences.length,

@@ -18,6 +18,7 @@ import {
   logError,
 } from '@/lib/notifications/notification-logger';
 import { verifyCronSecret } from '@/lib/auth/cron-auth';
+import { batchOutcome } from '@/lib/cron/job-outcome';
 import { reminderWindow } from '@/lib/notifications/reminder-window';
 import { formatLongDate, recipientLocale } from '@/lib/email/recipient-dates';
 
@@ -139,7 +140,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      success: true,
+      ...batchOutcome(failed, assignments.length, 'reminders were not queued'),
       queued,
       failed,
       total: assignments.length,

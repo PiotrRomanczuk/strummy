@@ -142,7 +142,7 @@ describe('GET /api/cron/weekly-digest', () => {
 
     // Without this the test would also pass when the job breaks before it queues anything.
     expect(queueNotification).toHaveBeenCalledTimes(1);
-    expect(body).toMatchObject({ success: true, queued: 0, failed: 1 });
+    expect(body).toMatchObject({ success: false, queued: 0, failed: 1 });
   });
 
   it('returns 401 without a valid cron secret', async () => {
