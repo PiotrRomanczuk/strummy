@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2026-12-31 — Background jobs report their failures</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem;text-align:left;vertical-align:top}code{background:#f2f2f2;padding:0 .2rem}</style>
+</head>
+<body>
+<h1>Background jobs report their failures</h1>
+<p>2026-12-31. No migration, no UI change, so there are no screenshots.</p>
+<h2>What works now</h2>
+<ul>
+<li>A job that could not read its data or could not do part of its work finishes the rest, then answers <code>success: false</code> with a short count or fixed text. The dispatcher records that run as failed. Nothing already sent is sent again.</li>
+<li>Lesson reminders that were not queued are taken by the next run.</li>
+<li>Assignment mails use a relative link when no app URL is configured.</li>
+<li>The e-mail footer link opens the notification settings.</li>
+<li>Notification analytics counts every row (not only the first 1000) and answers 500 when the log cannot be read.</li>
+</ul>
+<h2>How to test (local app on the dev stack)</h2>
+<p>Cron calls need the header <code>Authorization: Bearer $CRON_SECRET</code>. Use the dev stack only, with student e-mails off.</p>
+<table>
+<tr><th>Steps</th><th>Expected</th></tr>
+<tr><td><code>curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/admin-monitoring</code></td><td><code>success: true</code>, every check <code>completed</code> or <code>skipped</code></td></tr>
+<tr><td>The same for <code>update-student-status</code>, <code>renew-webhooks</code>, <code>process-notification-queue</code></td><td><code>success: true</code>; on a partial failure <code>success: false</code> and an <code>error</code> naming what was left undone</td></tr>
+<tr><td>Sign in as admin, open <code>/api/admin/notification-analytics?days=90</code></td><td><code>totalSent</code> equals the number of <code>notification_log</code> rows of the last 90 days, also above 1000</td></tr>
+<tr><td>Open any notification e-mail in Mailpit or a preview and follow "Notification Settings"</td><td><code>/dashboard/settings/notifications</code> opens</td></tr>
+</table>
+<h2>Automated checks</h2>
+<p>Jest (<code>lib</code>, <code>app/api</code>): 482 suites passed. Typecheck, ESLint on changed files, structure, lint and gate ratchets: passed. RLS suites: 16 of 17 passed; <code>daily-jobs.rls.test.ts</code> counts every mail of the run, and the shared dev queue holds pending rows of other accounts, so its mail count is higher. Its delivery timeline passes, and with the count limited to the suite's own student both cases passed.</p>
+<h2>Not exercised</h2>
+<p>Real SMTP, Google Calendar, Drive and invoicing: covered by unit tests only.</p>
+</body>
+</html>
