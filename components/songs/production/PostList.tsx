@@ -165,17 +165,21 @@ export default function PostList({ songId }: Props) {
         </ul>
       )}
 
-      <PostFormDialog
-        songId={songId}
-        open={showForm || !!editing}
-        onOpenChange={(o) => {
-          if (!o) {
-            setShowForm(false);
-            setEditing(null);
-          }
-        }}
-        post={editing}
-      />
+      {/* Mounted per opening: the form reads the post once. */}
+      {(showForm || editing) && (
+        <PostFormDialog
+          key={editing?.id ?? 'new'}
+          songId={songId}
+          open
+          onOpenChange={(o) => {
+            if (!o) {
+              setShowForm(false);
+              setEditing(null);
+            }
+          }}
+          post={editing}
+        />
+      )}
 
       <ResponsiveDialog open={!!metricsFor} onOpenChange={(o) => !o && setMetricsFor(null)}>
         <ResponsiveDialogContent>

@@ -69,7 +69,6 @@ test.describe('Production tab — the work', { tag: ['@teacher', '@songs'] }, ()
   });
 
   test('the edit form holds what was saved', async ({ page }) => {
-    test.fixme(true, 'BUG #4211: after a reload the edit form opens empty');
     await insertRow(adminClient(), 'content_posts', {
       song_id: songId,
       owner_id: await getTeacherId(adminClient()),
