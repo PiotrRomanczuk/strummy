@@ -6,6 +6,7 @@ import { validateMutationPermission } from '@/lib/auth/permissions';
 import { resolveStudent } from '@/app/actions/lesson-edit.helpers';
 import { logger } from '@/lib/logger';
 import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
+import type { LessonSaveWarning } from '@/schemas/LessonSaveWarning';
 import type { UserProfile, SupabaseClient } from './types';
 
 type StudentFailure = Extract<Awaited<ReturnType<typeof resolveStudent>>, { ok: false }>;
@@ -90,12 +91,16 @@ export async function createLessonHandler(
       return { error: 'Failed to create lesson', status: 500 };
     }
 
+    const warnings: LessonSaveWarning[] = [];
     if (song_ids && song_ids.length > 0) {
-      await addSongsToLesson(supabase, data.id, song_ids);
+      const songs = await addSongsToLesson(supabase, data.id, song_ids);
+      if (songs.error) warnings.push('songs_not_saved');
     }
 
     await syncLessonCreation(supabase, data);
-    return { lesson: data, status: 201 };
+    // Still 201: the lesson exists, and a retry would make a second one.
+    const lesson = warnings.length > 0 ? { ...data, warnings } : data;
+    return { lesson, status: 201 };
   } catch (error) {
     if (error instanceof ZodError) {
       return {

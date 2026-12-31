@@ -1,4 +1,4 @@
-import { createLogger, logger } from '@/lib/logger';
+import { createLogger } from '@/lib/logger';
 
 const log = createLogger('lesson-songs');
 
@@ -74,56 +74,64 @@ export async function handleLessonSongsUpdate(
   return {};
 }
 
-export async function addSongsToLesson(
+/**
+ * Puts the songs the student does not have yet into their repertoire and returns
+ * song id → repertoire id. `isFailed` when a step was refused; what could be read
+ * is still returned, so the lesson gets as much as possible.
+ */
+async function linkRepertoire(
   supabase: SupabaseClientType,
   lessonId: string,
   songIds: string[]
 ) {
-  if (!songIds || songIds.length === 0) return;
-
-  // Get the lesson to find the student_id and teacher_id
-  const { data: lesson } = await supabase
+  const none = new Map<string, string>();
+  const { data: lesson, error: lessonError } = await supabase
     .from('lessons')
     .select('student_id, teacher_id')
     .eq('id', lessonId)
     .single();
+  if (failed('lesson', lessonId, lessonError)) return { isFailed: true, ids: none };
+  if (!lesson?.student_id) return { isFailed: false, ids: none };
 
-  // Auto-create student_repertoire entries for songs not already in repertoire
-  if (lesson?.student_id) {
-    const repertoireEntries = songIds.map((songId) => ({
-      student_id: lesson.student_id,
-      song_id: songId,
-      assigned_by: lesson.teacher_id,
-      current_status: 'to_learn' as const,
-    }));
+  const entries = songIds.map((songId) => ({
+    student_id: lesson.student_id,
+    song_id: songId,
+    assigned_by: lesson.teacher_id,
+    current_status: 'to_learn' as const,
+  }));
+  // ON CONFLICT DO NOTHING: songs already in the repertoire stay as they are.
+  const { error: upsertError } = await supabase
+    .from('student_repertoire')
+    .upsert(entries, { onConflict: 'student_id,song_id', ignoreDuplicates: true });
+  const isUpsertFailed = failed('repertoire', lessonId, upsertError);
 
-    // Use upsert with ON CONFLICT DO NOTHING to skip existing entries
-    await supabase
-      .from('student_repertoire')
-      .upsert(repertoireEntries, { onConflict: 'student_id,song_id', ignoreDuplicates: true });
-  }
+  const { data, error } = await supabase
+    .from('student_repertoire')
+    .select('id, song_id')
+    .eq('student_id', lesson.student_id)
+    .in('song_id', songIds);
+  const isReadFailed = failed('repertoire-read', lessonId, error);
+  return {
+    isFailed: isUpsertFailed || isReadFailed,
+    ids: new Map((data ?? []).map((r) => [r.song_id, r.id])),
+  };
+}
 
-  // Now get repertoire_ids for the lesson_songs links
-  let repertoireMap = new Map<string, string>();
-  if (lesson?.student_id) {
-    const { data: repertoireData } = await supabase
-      .from('student_repertoire')
-      .select('id, song_id')
-      .eq('student_id', lesson.student_id)
-      .in('song_id', songIds);
+export async function addSongsToLesson(
+  supabase: SupabaseClientType,
+  lessonId: string,
+  songIds: string[]
+): Promise<LessonSongsResult> {
+  if (!songIds || songIds.length === 0) return {};
 
-    repertoireMap = new Map((repertoireData || []).map((r) => [r.song_id, r.id]));
-  }
-
+  const { isFailed, ids } = await linkRepertoire(supabase, lessonId, songIds);
   const lessonSongs = songIds.map((songId) => ({
     lesson_id: lessonId,
     song_id: songId,
-    repertoire_id: repertoireMap.get(songId) || null,
+    repertoire_id: ids.get(songId) || null,
   }));
 
-  const { error: songsError } = await supabase.from('lesson_songs').insert(lessonSongs);
-
-  if (songsError) {
-    logger.error('Error adding songs to lesson:', songsError);
-  }
+  const { error } = await supabase.from('lesson_songs').insert(lessonSongs);
+  const isInsertFailed = failed('insert', lessonId, error);
+  return isFailed || isInsertFailed ? { error: LESSON_SONGS_NOT_SAVED } : {};
 }

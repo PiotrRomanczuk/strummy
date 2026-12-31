@@ -45,6 +45,15 @@ describeIfRls('lesson songs through the form actions', () => {
 
   afterAll(async () => fx?.cleanup());
 
+  it('creates the lesson once and warns when its songs cannot be saved', async () => {
+    await actAs(fx.teacherA);
+
+    const result = await createLessonAction(values([randomUUID()]));
+
+    expect(result).toEqual({ lessonId: expect.any(String), warnings: ['songs_not_saved'] });
+    if ('lessonId' in result) await expect(songIdsOf(result.lessonId)).resolves.toEqual([]);
+  });
+
   it('keeps the lesson’s songs and says so when the new ones cannot be saved', async () => {
     await actAs(fx.teacherA);
     const created = await createLessonAction(values([song]));

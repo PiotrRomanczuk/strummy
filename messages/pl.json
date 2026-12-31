@@ -408,6 +408,8 @@
     "errorOwnStudentsOnly": "Możesz planować lekcje tylko ze swoimi uczniami.",
     "errorSaveFailed": "Nie udało się zapisać lekcji. Spróbuj ponownie.",
     "errorSongsNotSaved": "Lekcja została zapisana, ale nie wszystkie zmiany utworów. Zapisz jeszcze raz.",
+    "warningSongsNotSaved": "Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.",
+    "warningCalendarNotUpdated": "Lekcja została zapisana, ale Kalendarz Google nie został zaktualizowany.",
     "errorLessonNotFound": "Nie znaleziono lekcji.",
     "errorCountedAbsence": "Administrator policzył tę nieodbytą lekcję, więc tylko on może zmienić jej status.",
     "errorStudentLookup": "Nie udało się sprawdzić ucznia. Spróbuj ponownie.",

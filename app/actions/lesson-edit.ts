@@ -15,6 +15,7 @@ import {
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
+import type { LessonSaveWarning } from '@/schemas/LessonSaveWarning';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 
@@ -36,7 +37,9 @@ export type LessonFormValues = {
   openedSongIds?: string[];
 };
 
-type LessonActionResult = { lessonId: string } | { error: string; ambiguous?: boolean };
+type LessonActionResult =
+  | { lessonId: string; warnings?: LessonSaveWarning[] }
+  | { error: string; ambiguous?: boolean };
 
 /** Postgres insufficient_privilege: a row-level security policy refused the write. */
 const RLS_VIOLATION = '42501';
@@ -97,13 +100,15 @@ export async function createLessonAction(values: LessonFormValues): Promise<Less
     return { error: 'Failed to create lesson' };
   }
 
+  const warnings: LessonSaveWarning[] = [];
   if (values.songIds && values.songIds.length > 0) {
-    await addSongsToLesson(supabase, data.id, values.songIds);
+    const songs = await addSongsToLesson(supabase, data.id, values.songIds);
+    if (songs.error) warnings.push('songs_not_saved');
   }
   await syncLessonCreation(supabase, data);
 
   revalidatePath('/dashboard/lessons');
-  return { lessonId: data.id as string };
+  return { lessonId: data.id as string, ...(warnings.length > 0 && { warnings }) };
 }
 
 /** Update an existing lesson from the form (teacher/admin only). */

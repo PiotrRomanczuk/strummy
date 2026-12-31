@@ -10,6 +10,9 @@ import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { createLessonAction, updateLessonAction } from '@/app/actions/lesson-edit';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 import { LessonForm } from './LessonForm';
+import { toast } from 'sonner';
+
+jest.mock('sonner', () => ({ toast: { warning: jest.fn() } }));
 
 jest.mock('@/lib/config/features', () => ({ SHOW_AI_FEATURES: false }));
 const push = jest.fn();
@@ -115,5 +118,23 @@ describe('LessonForm: a second click while saving', () => {
     answer({ lessonId: 'new' });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons/new'));
     expect(createLessonAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('LessonForm: a lesson saved only in part', () => {
+  it('opens the lesson and says what was not saved', async () => {
+    (createLessonAction as jest.Mock).mockResolvedValue({
+      lessonId: 'new',
+      warnings: ['songs_not_saved', 'calendar_not_updated'],
+    });
+    openCreate();
+    fireEvent.click(button('Zaplanuj lekcję'));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/lessons/new'));
+    expect(toast.warning).toHaveBeenCalledTimes(2);
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Lekcja została zapisana, ale utwory nie. Dodaj je w lekcji.',
+      expect.anything()
+    );
   });
 });

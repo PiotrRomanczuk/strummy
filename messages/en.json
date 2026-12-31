@@ -408,6 +408,8 @@
     "errorOwnStudentsOnly": "You can only schedule lessons with your own students.",
     "errorSaveFailed": "Couldn't save the lesson. Try again.",
     "errorSongsNotSaved": "The lesson was saved, but not all changes to its songs. Save again.",
+    "warningSongsNotSaved": "The lesson was saved, but its songs were not. Add them in the lesson.",
+    "warningCalendarNotUpdated": "The lesson was saved, but Google Calendar was not updated.",
     "errorLessonNotFound": "Lesson not found.",
     "errorCountedAbsence": "The admin counted this missed lesson, so only the admin can change its status.",
     "errorStudentLookup": "Couldn't check the student. Try again.",
