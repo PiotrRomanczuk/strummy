@@ -169,9 +169,8 @@ export async function updateTheoryCourse(courseId: string, input: unknown) {
 }
 
 /**
- * Switched off in the app (`IS_COURSE_DELETE_ENABLED`): the read policies hide a
- * deleted row, so the database refuses this update to the author too, with or
- * without `.select()`. `deleteTheoryLesson` has the same limit.
+ * Soft delete, chapters included. Through a function, because the read policies
+ * hide a deleted row and so refuse an update that makes one.
  */
 export async function deleteTheoryCourse(courseId: string) {
   const { isDevelopment } = await getUserWithRolesSSR();
@@ -180,17 +179,15 @@ export async function deleteTheoryCourse(courseId: string) {
 
   const supabase = await createClient();
 
-  const { data: changed, error } = await supabase
-    .from('theoretical_courses')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', courseId)
-    .select('id');
+  const { data: isDeleted, error } = await supabase.rpc('theory_delete_course', {
+    p_course_id: courseId,
+  });
 
   if (error) {
     logger.error('[deleteTheoryCourse] Error:', error);
     return { success: false, error: error.message };
   }
-  if (changed.length === 0) return NOT_THE_AUTHOR;
+  if (!isDeleted) return NOT_THE_AUTHOR;
 
   revalidatePath('/dashboard/theory');
   return { success: true };
@@ -319,17 +316,15 @@ export async function deleteTheoryLesson(lessonId: string, courseId: string) {
 
   const supabase = await createClient();
 
-  const { data: changed, error } = await supabase
-    .from('theoretical_lessons')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', lessonId)
-    .select('id');
+  const { data: isDeleted, error } = await supabase.rpc('theory_delete_lesson', {
+    p_lesson_id: lessonId,
+  });
 
   if (error) {
     logger.error('[deleteTheoryLesson] Error:', error);
     return { success: false, error: error.message };
   }
-  if (changed.length === 0) return NOT_THE_AUTHOR;
+  if (!isDeleted) return NOT_THE_AUTHOR;
 
   revalidatePath(`/dashboard/theory/${courseId}`);
   return { success: true };

@@ -7719,6 +7719,8 @@ export type Database = {
           title: string
         }[]
       }
+      theory_delete_course: { Args: { p_course_id: string }; Returns: boolean }
+      theory_delete_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
       theory_first_closed_lesson: {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: string
