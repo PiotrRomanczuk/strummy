@@ -94,6 +94,29 @@ test.describe('Theory course (teacher)', { tag: ['@teacher', '@theory'] }, () =>
     await expect(page.locator('strong', { hasText: 'fifth' })).toHaveCount(0);
   });
 
+  test('a chapter is deleted, then the whole course', async ({ page }) => {
+    const title = `E2E Theory Delete ${RUN}`;
+    const id = await seedCourse(title, true);
+    const chapter = `E2E Theory Gone ${RUN}`;
+    const chapterId = await insertRow(adminClient(), 'theoretical_lessons', {
+      course_id: id,
+      title: chapter,
+      is_published: true,
+    });
+    await page.goto(`/dashboard/theory/${id}/${chapterId}/edit`);
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Delete chapter…' }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: 'Delete chapter', exact: true }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('link', { name: chapter })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete course…' }).click();
+    await page.getByRole('button', { name: 'Delete course', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard\/theory$/, { timeout: 15_000 });
+    await expect(page.getByText(title)).toHaveCount(0);
+  });
+
   test('access is granted to a student and taken back', async ({ page }) => {
     const id = await seedCourse(`E2E Theory Access ${RUN}`, true);
     const granted = async () => {

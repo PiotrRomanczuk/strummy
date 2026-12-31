@@ -171,6 +171,14 @@ A question goes to the student's teachers, and to the author when the student ha
 (`whoAnswers`, `lib/services/theory-question-notify.ts`). Only an admin or the server marks a course
 (trigger `tr_theoretical_courses_guard_starter`); the import does it with `--starter`.
 
+### Deleting a course or a chapter
+
+The author or an admin deletes a course from its "More" menu and a chapter from its form. It is a
+soft delete through `theory_delete_course` / `theory_delete_lesson`
+(`20261231231000_theory_delete_course_and_chapter.sql`): the read policies hide a deleted row, so a
+plain update cannot set `deleted_at`. The chapters go with their course. Both functions return false
+when nothing was deleted, whether the row is unknown, already deleted or somebody else's.
+
 ### Access (RLS)
 
 - `chord_quiz_attempts` / `chord_srs`: students insert/read/update own rows; staff read all
@@ -289,8 +297,7 @@ Approach: table `student_known_shapes` (student writes through an RPC, ADR-0001)
 
 Owner decision 2026-12-29 (OpenProject #4269): theory belongs to the core that other teachers try
 first, so the entry is back for teacher, admin and student; a parent has none. A student with no
-granted course sees an empty list that says so. Deleting a course or a
-chapter is built but switched off, because it fails on the database side (OpenProject #3432).
+granted course sees an empty list that says so.
 
 ## Test plan
 

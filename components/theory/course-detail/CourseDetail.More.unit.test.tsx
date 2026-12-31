@@ -49,4 +49,10 @@ describe('CourseDetailMore (pl)', () => {
     expect(screen.getByRole('button', { name: 'Więcej działań' })).toBeEnabled();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
+
+  it('"Delete course…" asks first', async () => {
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Usuń kurs…' }));
+    expect(await screen.findByText('Usunąć kurs?')).toBeInTheDocument();
+  });
 });

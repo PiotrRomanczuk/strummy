@@ -116,9 +116,15 @@ describe('TheoryLessonForm (pl)', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('hides "Delete chapter…" while deleting is switched off (#3432)', () => {
-    renderPolish(<TheoryLessonForm {...editProps} />);
+  it('offers "Delete chapter…" for a saved chapter only', async () => {
+    const { unmount } = renderPolish(<TheoryLessonForm {...editProps} mode="create" />);
     expect(screen.queryByRole('button', { name: 'Usuń rozdział…' })).not.toBeInTheDocument();
+    unmount();
+
+    renderPolish(<TheoryLessonForm {...editProps} />);
+    // One button for phones and one for desktops; CSS shows one of them.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Usuń rozdział…' })[0]);
+    expect(await screen.findByText('Usunąć rozdział?')).toBeInTheDocument();
   });
 });
 
