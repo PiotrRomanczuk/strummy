@@ -194,3 +194,14 @@ describe('backing rate constants', () => {
     expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-9);
   });
 });
+
+describe('chordNotes triads of chords without a shape', () => {
+  const intervals = (chord: string) => {
+    const [root, ...rest] = chordNotes(chord);
+    return rest.map((note) => note - root);
+  };
+
+  it.each(['Cdim', 'C°', 'Cdim7', 'Co', 'F#dim'])('plays %s diminished', (chord) => {
+    expect(intervals(chord)).toEqual([3, 6, 12]);
+  });
+});
