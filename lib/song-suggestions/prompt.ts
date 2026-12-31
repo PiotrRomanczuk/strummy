@@ -7,6 +7,7 @@ import * as z from 'zod';
 
 import { CANONICAL_GENRES } from '@/lib/data-quality/song-genres';
 import type { AIMessage } from '@/lib/ai/types';
+import { createLogger } from '@/lib/logger';
 
 import { normaliseValue, type SuggestField, type SuggestSong } from './fields';
 
@@ -17,6 +18,8 @@ export interface ParsedSuggestion {
   confidence: number;
   reason: string | null;
 }
+
+const log = createLogger('song-suggestions');
 
 const SYSTEM = [
   "You fill missing data in a guitar teacher's song catalog.",
@@ -54,14 +57,14 @@ export function buildMessages(field: SuggestField, songs: SuggestSong[]): AIMess
   ];
 }
 
-const AnswerSchema = z.array(
-  z.object({
-    i: z.number().int(),
-    value: z.string(),
-    confidence: z.number(),
-    reason: z.string().optional(),
-  })
-);
+const AnswerSchema = z.array(z.unknown());
+
+const ItemSchema = z.object({
+  i: z.number().int(),
+  value: z.string(),
+  confidence: z.number(),
+  reason: z.string().optional(),
+});
 
 const REASON_MAX = 200;
 
@@ -77,16 +80,28 @@ function jsonArrayOf(content: string): unknown {
   }
 }
 
+/** The well-formed items of the reply; a broken one is skipped on its own and counted in the log. */
+function answersOf(content: string): z.infer<typeof ItemSchema>[] {
+  const list = AnswerSchema.safeParse(jsonArrayOf(content));
+  if (!list.success) return [];
+  const items = list.data.flatMap((raw) => {
+    const item = ItemSchema.safeParse(raw);
+    return item.success ? [item.data] : [];
+  });
+  const skipped = list.data.length - items.length;
+  if (skipped > 0)
+    log.warn('Skipped malformed suggestion items', { skipped, of: list.data.length });
+  return items;
+}
+
 /** Every usable answer: a known song, a value Strummy stores, different from the current one. */
 export function parseAnswer(
   field: SuggestField,
   content: string,
   songs: SuggestSong[]
 ): ParsedSuggestion[] {
-  const parsed = AnswerSchema.safeParse(jsonArrayOf(content));
-  if (!parsed.success) return [];
   const seen = new Set<number>();
-  return parsed.data.flatMap((answer) => {
+  return answersOf(content).flatMap((answer) => {
     const song = songs[answer.i];
     const value = song ? normaliseValue(field, answer.value) : null;
     if (!song || !value || seen.has(answer.i) || value === song[field]) return [];
