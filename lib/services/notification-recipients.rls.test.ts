@@ -306,6 +306,8 @@ describeIfRls('who gets a notification', () => {
         subject: 'Milestone',
         template_data: { milestone: '10 lessons' },
         status: 'failed',
+        // A run retries the 50 oldest; the shared stack holds failed rows of other runs.
+        created_at: '2020-01-01T00:00:00Z',
         updated_at: failedAt,
       });
     }
