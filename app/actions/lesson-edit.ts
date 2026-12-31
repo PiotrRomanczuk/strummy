@@ -5,7 +5,12 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { LessonInputSchema, type LessonInput, type LessonFormat } from '@/schemas/LessonSchema';
+import {
+  LessonInputSchema,
+  type LessonInput,
+  type LessonFormat,
+  type LessonSaveWarning,
+} from '@/schemas/LessonSchema';
 import {
   insertLessonRecord,
   addSongsToLesson,
@@ -13,10 +18,9 @@ import {
   prepareLessonForDb,
 } from '@/app/api/lessons/utils';
 import { syncLessonCreation, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '@/lib/services/calendar-lesson-lookups';
+import { lessonStatusBefore } from '@/app/api/lessons/lesson-status';
 import { createLogger } from '@/lib/logger';
 import { resolveStudent } from './lesson-edit.helpers';
-import type { LessonSaveWarning } from '@/schemas/LessonSaveWarning';
 import { lessonEditableBy } from '@/lib/access/lesson-access';
 import { COUNTED_ABSENCE_ADMIN_ONLY, isCountedAbsenceRefusal } from '@/lib/access/billing-access';
 
@@ -39,8 +43,7 @@ export type LessonFormValues = {
 };
 
 type LessonActionResult =
-  | { lessonId: string; warnings?: LessonSaveWarning[] }
-  | { error: string; ambiguous?: boolean };
+  { lessonId: string; warnings?: LessonSaveWarning[] } | { error: string; ambiguous?: boolean };
 
 /** Postgres insufficient_privilege: a row-level security policy refused the write. */
 const RLS_VIOLATION = '42501';

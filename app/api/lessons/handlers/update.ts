@@ -4,7 +4,7 @@ import { LessonInputSchema } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { prepareLessonForDb, handleLessonSongsUpdate } from '../utils';
 import { syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
-import { lessonStatusBefore } from '@/lib/services/calendar-lesson-lookups';
+import { lessonStatusBefore } from '../lesson-status';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import { logger } from '@/lib/logger';
 import type { UserProfile, SupabaseClient } from './types';
@@ -70,9 +70,7 @@ export async function updateLessonHandler(
         {} as Record<string, unknown>
       );
 
-    const previousStatus = updateData.status
-      ? await lessonStatusBefore(supabase, id)
-      : undefined;
+    const previousStatus = updateData.status ? await lessonStatusBefore(supabase, id) : undefined;
     let data;
     if (Object.keys(updateData).length > 0) {
       const result = await supabase

@@ -21,7 +21,7 @@ const supabase = {
     update: () => ({ eq: () => ({ select: () => ({ single }) }) }),
   }),
 } as unknown as SupabaseClient;
-jest.mock('@/lib/services/calendar-lesson-lookups', () => ({
+jest.mock('../lesson-status', () => ({
   lessonStatusBefore: jest.fn(async () => 'CANCELLED'),
 }));
 

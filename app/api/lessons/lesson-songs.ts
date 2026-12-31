@@ -79,11 +79,7 @@ export async function handleLessonSongsUpdate(
  * song id → repertoire id. `isFailed` when a step was refused; what could be read
  * is still returned, so the lesson gets as much as possible.
  */
-async function linkRepertoire(
-  supabase: SupabaseClientType,
-  lessonId: string,
-  songIds: string[]
-) {
+async function linkRepertoire(supabase: SupabaseClientType, lessonId: string, songIds: string[]) {
   const none = new Map<string, string>();
   const { data: lesson, error: lessonError } = await supabase
     .from('lessons')

@@ -8,7 +8,7 @@ import type { LessonFormValues } from '@/app/actions/lesson-edit';
 import type { LessonFormat } from '@/schemas/LessonSchema';
 import { generateRecurringLessons } from '@/app/dashboard/lessons/recurring-actions';
 import { useLessonErrorText } from './useLessonErrorText';
-import { showLessonSaveWarnings } from './lesson-save-warnings.helpers';
+import { showLessonSaveWarnings } from './lesson-form-errors.helpers';
 
 type SubmitArgs = {
   mode: 'create' | 'edit';

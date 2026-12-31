@@ -1,5 +1,5 @@
 import { lessonEditableBy } from '@/lib/access/lesson-access';
-import { syncLessonDeletion } from '@/lib/services/calendar-lesson-sync';
+import { syncLessonDeletion, syncLessonUpdate } from '@/lib/services/calendar-lesson-sync';
 import { validateMutationPermission } from '@/lib/auth/permissions';
 import type { UserProfile, SupabaseClient } from './types';
 
@@ -36,4 +36,17 @@ export async function deleteLessonHandler(
   if (error) return { error: error.message, status: 500 };
   if (!data || data.length === 0) return { error: 'Lesson not found', status: 404 };
   return { status: 200 };
+}
+
+/**
+ * A lesson cancelled outside the edit form loses its event; one whose
+ * cancellation is taken back gets a new one. Any other change is left alone.
+ */
+export async function followCancellationInCalendar(
+  supabase: Parameters<typeof syncLessonUpdate>[0],
+  lesson: Parameters<typeof syncLessonUpdate>[1],
+  previousStatus?: string
+): Promise<void> {
+  if (lesson.status !== 'CANCELLED' && previousStatus !== 'CANCELLED') return;
+  await syncLessonUpdate(supabase, lesson, {}, previousStatus);
 }

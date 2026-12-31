@@ -1,4 +1,4 @@
-import { LessonInputSchema } from '@/schemas/LessonSchema';
+import { LessonInputSchema, type LessonSaveWarning } from '@/schemas/LessonSchema';
 import { ZodError } from 'zod';
 import { addSongsToLesson, insertLessonRecord } from '../utils';
 import { syncLessonCreation } from '@/lib/services/calendar-lesson-sync';
@@ -6,7 +6,6 @@ import { validateMutationPermission } from '@/lib/auth/permissions';
 import { resolveStudent } from '@/app/actions/lesson-edit.helpers';
 import { logger } from '@/lib/logger';
 import { mayTeachStudentAs } from '@/lib/access/teacher-student-check';
-import type { LessonSaveWarning } from '@/schemas/LessonSaveWarning';
 import type { UserProfile, SupabaseClient } from './types';
 
 type StudentFailure = Extract<Awaited<ReturnType<typeof resolveStudent>>, { ok: false }>;

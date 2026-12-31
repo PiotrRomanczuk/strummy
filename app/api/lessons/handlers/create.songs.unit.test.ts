@@ -6,7 +6,9 @@ jest.mock('@/app/actions/lesson-edit.helpers', () => ({ resolveStudent: jest.fn(
 jest.mock('@/lib/services/calendar-lesson-sync', () => ({
   syncLessonCreation: jest.fn(async () => ({ failed: false })),
 }));
-jest.mock('@/lib/access/teacher-student-check', () => ({ mayTeachStudentAs: jest.fn(async () => true) }));
+jest.mock('@/lib/access/teacher-student-check', () => ({
+  mayTeachStudentAs: jest.fn(async () => true),
+}));
 jest.mock('@/lib/logger', () => {
   const log = { error: jest.fn(), warn: jest.fn(), info: jest.fn() };
   return { logger: log, createLogger: () => log };

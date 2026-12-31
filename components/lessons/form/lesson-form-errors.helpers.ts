@@ -1,3 +1,7 @@
+import { toast } from 'sonner';
+
+import type { LessonSaveWarning } from '@/schemas/LessonSchema';
+
 /**
  * The lesson actions answer with fixed English strings (and `Validation.*`
  * keys from the zod schemas). The form shows them in the user's language, so
@@ -44,3 +48,16 @@ export const lessonErrorRefs = (message: string): ErrorRef[] => {
   // Anything else (a database message, a failed insert) is not shown raw.
   return [lessons('errorSaveFailed')];
 };
+
+const WARNING_KEYS = {
+  songs_not_saved: 'warningSongsNotSaved',
+  calendar_not_updated: 'warningCalendarNotUpdated',
+} as const;
+
+/** One toast per thing a saved lesson could not do. */
+export function showLessonSaveWarnings(
+  warnings: LessonSaveWarning[] | undefined,
+  t: (key: (typeof WARNING_KEYS)[LessonSaveWarning]) => string
+) {
+  warnings?.forEach((warning) => toast.warning(t(WARNING_KEYS[warning]), { duration: 10_000 }));
+}
