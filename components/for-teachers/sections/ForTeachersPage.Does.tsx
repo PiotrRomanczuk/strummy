@@ -6,9 +6,9 @@ import { goldWords, SectionHeading } from './ForTeachersPage.Heading';
 
 // Sizes are the pictures' own, so nothing shifts while they load.
 const CARDS = [
-  { key: 'afterLesson', src: '/for-teachers/after-lesson.png', height: 1240 },
+  { key: 'afterLesson', src: '/for-teachers/after-lesson.png', height: 1140 },
   { key: 'songs', src: '/for-teachers/student-songs.png', height: 1120 },
-  { key: 'homework', src: '/for-teachers/homework.png', height: 1040 },
+  { key: 'homework', src: '/for-teachers/homework.png', height: 872 },
 ] as const;
 
 /** The three things a teacher does after a lesson, each with its real screen. */

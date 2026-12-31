@@ -16,7 +16,21 @@ export type ShotStudio = {
   assignmentId: string;
 };
 
-const SONGS = ['Knocking on Heavens Door', 'Ho Hey', 'Whisky', 'Tolerancja'];
+/** Title and author together: the dev library holds more than one row per title. */
+const SONGS = [
+  { title: 'Knocking on Heavens Door', author: "Guns N' Roses", stage: 'started' },
+  { title: 'Ho Hey', author: 'The Lumineers', stage: 'remembered' },
+  { title: 'Whisky', author: 'Dżem', stage: 'mastered' },
+  { title: 'Tolerancja', author: 'Stanisław Soyka', stage: 'to_learn' },
+];
+
+/** Practice logged on the last days: song (index above), days ago, minutes. */
+const PRACTICE = [
+  [0, 1, 15],
+  [1, 2, 20],
+  [2, 3, 35],
+  [0, 3, 10],
+] as const;
 
 function daysFromNow(days: number, hour = 17): string {
   const date = new Date();
@@ -38,35 +52,57 @@ async function person(run: number, tag: string, name: string, role: 'is_teacher'
 async function songIds(): Promise<string[]> {
   const { data, error } = await adminClient()
     .from('songs')
-    .select('id, title')
-    .in('title', SONGS)
-    .is('deleted_at', null);
+    .select('id, title, author')
+    .in(
+      'title',
+      SONGS.map((song) => song.title)
+    )
+    .is('deleted_at', null)
+    .order('created_at')
+    .order('id');
   if (error) throw new Error(`shot studio: songs: ${error.message}`);
-  return SONGS.map((title) => {
-    const song = data.find((row) => row.title === title);
-    if (!song) throw new Error(`shot studio: no song "${title}" in the library`);
+  return SONGS.map(({ title, author }) => {
+    const song = data.find((row) => row.title === title && row.author === author);
+    if (!song) throw new Error(`shot studio: no song "${title}" by ${author} in the library`);
     return song.id as string;
   });
 }
 
 async function seedSongs(studentId: string, lessonId: string, songs: string[]): Promise<void> {
   const db = adminClient();
-  const stages = ['started', 'remembered', 'mastered', 'to_learn'];
   for (const [index, songId] of songs.entries()) {
-    const { error } = await db
-      .from('student_repertoire')
-      .upsert(
-        { student_id: studentId, song_id: songId, current_status: stages[index], is_active: true },
-        { onConflict: 'student_id,song_id' }
-      );
+    const { error } = await db.from('student_repertoire').upsert(
+      {
+        student_id: studentId,
+        song_id: songId,
+        current_status: SONGS[index].stage,
+        is_active: true,
+      },
+      { onConflict: 'student_id,song_id' }
+    );
     if (error) throw new Error(`shot studio: repertoire: ${error.message}`);
   }
-  await insertRow(db, 'lesson_songs', {
-    lesson_id: lessonId,
-    song_id: songs[0],
-    status: stages[0],
-    notes: 'Zwrotka i refren. Zmiany akordów jeszcze się rwą.',
-  });
+  const notes = [
+    'Do ćwiczenia: zmiany G–D–Am, 10 minut dziennie.',
+    'Do ćwiczenia: refren równym biciem, bez śpiewu.',
+  ];
+  for (const [index, note] of notes.entries()) {
+    await insertRow(db, 'lesson_songs', {
+      lesson_id: lessonId,
+      song_id: songs[index],
+      status: SONGS[index].stage,
+      notes: note,
+    });
+  }
+  // The database adds each session to the song's minutes.
+  for (const [song, ago, minutes] of PRACTICE) {
+    await insertRow(db, 'practice_sessions', {
+      student_id: studentId,
+      song_id: songs[song],
+      duration_minutes: minutes,
+      created_at: daysFromNow(-ago, 16),
+    });
+  }
 }
 
 export async function seedShotStudio(run: number): Promise<ShotStudio> {
@@ -114,12 +150,15 @@ export async function seedShotStudio(run: number): Promise<ShotStudio> {
 }
 
 export async function removeShotStudio(run: number, studio?: ShotStudio): Promise<void> {
-  if (studio) {
+  try {
+    if (!studio) return;
     const db = adminClient();
     for (const table of ['assignments', 'lessons']) {
       const { error } = await db.from(table).delete().eq('student_id', studio.student.profileId);
       if (error) throw new Error(`shot studio: delete ${table}: ${error.message}`);
     }
+  } finally {
+    // The accounts go even when a row above could not be deleted.
+    await purgeAccountsByToken(run);
   }
-  await purgeAccountsByToken(run);
 }

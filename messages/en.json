@@ -3616,17 +3616,17 @@
       "afterLesson": {
         "title": "After the lesson",
         "body": "You write down what you played and what the student should practise. It takes a minute.",
-        "alt": "Phone screen with the note after a lesson: what was played and what to practise"
+        "alt": "Phone screen: two songs from a lesson, each with its stage and a note on what to practise"
       },
       "songs": {
         "title": "The student's songs",
         "body": "Each student has their own list of songs. You see how far along each one is.",
-        "alt": "Phone screen with a student's songs and the stage of each one"
+        "alt": "Phone screen: a student's repertoire, four songs with their stage and practice time"
       },
       "homework": {
         "title": "Homework",
         "body": "You set it with a date and see when it is done.",
-        "alt": "Phone screen with homework and its due dates"
+        "alt": "Phone screen: one homework assignment with its due date, description and completed status"
       }
     },
     "student": {
@@ -3637,7 +3637,7 @@
       "songs": "Their songs and the stage of each one.",
       "nextLesson": "The time of the next lesson.",
       "photoAlt": "A student with a guitar and a teacher looking at a tablet together",
-      "screenAlt": "The student's phone screen with the next lesson and today's practice"
+      "screenAlt": "Two parts of the student's screens: homework with its due date and the list of songs with their stages"
     },
     "beta": {
       "eyebrow": "Beta",

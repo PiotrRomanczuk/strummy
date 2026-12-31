@@ -35,7 +35,7 @@ export const Student = () => {
               src="/for-teachers/student-home.png"
               alt={t('screenAlt')}
               width={780}
-              height={1152}
+              height={1060}
               sizes="224px"
               className={PHONE_FRAME}
             />

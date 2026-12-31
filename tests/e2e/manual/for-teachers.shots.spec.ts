@@ -1,4 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 
 import { test } from '../../fixtures';
 import { signInOwnAccount, type OwnAccount } from '../../helpers/own-account';
@@ -15,10 +16,11 @@ import { removeShotStudio, seedShotStudio, type ShotStudio } from './for-teacher
 
 const OUT = 'public/for-teachers';
 const WIDTH = 390;
+const SCALE = 2;
 const RUN = Date.now();
 
-type Shot = {
-  file: string;
+/** One cut from one screen. */
+type Part = {
   path: (studio: ShotStudio) => string;
   /** Text that must be on screen: the point of the picture. */
   expects: string[];
@@ -31,42 +33,69 @@ type Shot = {
   tab?: RegExp;
 };
 
+/** A picture; two parts are stacked, top to bottom. */
+type Shot = { file: string; parts: Part[] };
+
 const TEACHER_SHOTS: Shot[] = [
   {
     file: 'after-lesson',
-    path: (s) => `/dashboard/lessons/${s.lessonId}`,
-    expects: ['Do ćwiczenia', 'Knocking on Heavens Door'],
-    from: 'Ola Przykładowa',
-    above: 32,
-    height: 620,
+    parts: [
+      {
+        path: (s) => `/dashboard/lessons/${s.lessonId}`,
+        expects: ['Knocking on Heavens Door', 'Ho Hey'],
+        from: 'Knocking on Heavens Door',
+        above: 66,
+        height: 570,
+      },
+    ],
   },
   {
     file: 'student-songs',
-    path: (s) => `/dashboard/users/${s.student.profileId}`,
-    tab: /^Repertuar/,
-    expects: ['Whisky', 'Tolerancja'],
-    from: 'Utwory, których uczeń się uczy',
-    above: 60,
-    height: 560,
+    parts: [
+      {
+        path: (s) => `/dashboard/users/${s.student.profileId}`,
+        tab: /^Repertuar/,
+        expects: ['Whisky', 'Tolerancja'],
+        from: 'Utwory, których uczeń się uczy',
+        above: 60,
+        height: 560,
+      },
+    ],
   },
   {
     file: 'homework',
-    path: (s) => `/dashboard/assignments/${s.assignmentId}`,
-    expects: ['Refren Ho Hey ze śpiewem'],
-    from: 'Refren Ho Hey ze śpiewem',
-    above: 16,
-    height: 520,
+    parts: [
+      {
+        path: (s) => `/dashboard/assignments/${s.assignmentId}`,
+        expects: ['Refren Ho Hey ze śpiewem'],
+        from: 'Refren Ho Hey ze śpiewem',
+        above: 16,
+        height: 436,
+      },
+    ],
   },
 ];
 
+// No single student screen holds both the due date and the song stages.
 const STUDENT_SHOTS: Shot[] = [
   {
     file: 'student-home',
-    path: () => '/dashboard',
-    expects: ['Rytm G–D–Am'],
-    from: 'Cześć',
-    above: 28,
-    height: 576,
+    parts: [
+      {
+        path: () => '/dashboard/assignments',
+        expects: ['Rytm G–D–Am', 'Termin'],
+        from: 'Rytm G–D–Am',
+        above: 32,
+        height: 176,
+      },
+      {
+        path: () => '/dashboard',
+        expects: ['Zapamiętany', 'Opanowany'],
+        from: '4 utwory · 1 opanowanych',
+        above: 48,
+        height: 354,
+      },
+    ],
   },
 ];
 
@@ -77,23 +106,39 @@ async function hideDevChrome(page: Page): Promise<void> {
   });
 }
 
-async function capture(page: Page, studio: ShotStudio, shot: Shot): Promise<void> {
-  await page.goto(shot.path(studio), { waitUntil: 'domcontentloaded' });
+async function cut(page: Page, studio: ShotStudio, file: string, part: Part): Promise<Buffer> {
+  await page.goto(part.path(studio), { waitUntil: 'domcontentloaded' });
   await settle(page);
-  if (shot.tab) await page.getByRole('tab', { name: shot.tab }).click();
-  for (const text of shot.expects) {
+  if (part.tab) await page.getByRole('tab', { name: part.tab }).click();
+  for (const text of part.expects) {
     await test.expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
   }
   await hideDevChrome(page);
   const debug = process.env.FOR_TEACHERS_SHOTS_DEBUG;
-  if (debug) await page.screenshot({ path: `${debug}/${shot.file}.png`, fullPage: true });
+  if (debug) await page.screenshot({ path: `${debug}/${file}.png`, fullPage: true });
 
-  const anchor = page.getByText(shot.from).filter({ visible: true }).first();
+  const anchor = page.getByText(part.from).filter({ visible: true }).first();
   const top = await anchor.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  await page.screenshot({
-    path: `${OUT}/${shot.file}.png`,
-    clip: { x: 0, y: Math.max(0, top - (shot.above ?? 24)), width: WIDTH, height: shot.height },
-  });
+  const y = Math.max(0, top - (part.above ?? 24));
+  return page.screenshot({ clip: { x: 0, y, width: WIDTH, height: part.height } });
+}
+
+/** Lay the cuts under each other on a blank page and take that. */
+async function stack(page: Page, cuts: Buffer[], height: number): Promise<Buffer> {
+  const images = cuts.map(
+    (png) =>
+      `<img width="${WIDTH}" style="display:block" src="data:image/png;base64,${png.toString('base64')}">`
+  );
+  await page.setContent(`<body style="margin:0">${images.join('')}</body>`);
+  return page.screenshot({ clip: { x: 0, y: 0, width: WIDTH, height } });
+}
+
+async function capture(page: Page, studio: ShotStudio, shot: Shot): Promise<void> {
+  const cuts: Buffer[] = [];
+  for (const part of shot.parts) cuts.push(await cut(page, studio, shot.file, part));
+  const height = shot.parts.reduce((sum, part) => sum + part.height, 0);
+  const picture = cuts.length === 1 ? cuts[0] : await stack(page, cuts, height);
+  await writeFile(`${OUT}/${shot.file}.png`, picture);
 }
 
 async function shoot(
@@ -107,17 +152,20 @@ async function shoot(
     baseURL,
     // Tall on purpose: the fixed bars then sit below every crop.
     viewport: { width: WIDTH, height: 1600 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: SCALE,
     locale: 'pl-PL',
     timezoneId: 'Europe/Warsaw',
     colorScheme: 'light',
     reducedMotion: 'reduce',
   });
-  const page = await context.newPage();
-  await signInOwnAccount(page, account);
-  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'pl', url: baseURL }]);
-  for (const shot of shots) await capture(page, studio, shot);
-  await context.close();
+  try {
+    const page = await context.newPage();
+    await signInOwnAccount(page, account);
+    await context.addCookies([{ name: 'NEXT_LOCALE', value: 'pl', url: baseURL }]);
+    for (const shot of shots) await capture(page, studio, shot);
+  } finally {
+    await context.close();
+  }
 }
 
 test.describe('Pictures for /for-teachers', { tag: ['@manual', '@screenshots'] }, () => {

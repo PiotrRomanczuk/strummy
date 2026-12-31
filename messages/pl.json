@@ -3616,17 +3616,17 @@
       "afterLesson": {
         "title": "Po lekcji",
         "body": "Zapisujesz, co graliście i co uczeń ma ćwiczyć. Zajmuje to minutę.",
-        "alt": "Ekran telefonu z notatką po lekcji: co graliście i co ćwiczyć"
+        "alt": "Ekran telefonu: dwa utwory z lekcji, każdy z etapem i notatką, co ćwiczyć"
       },
       "songs": {
         "title": "Utwory ucznia",
         "body": "Każdy uczeń ma swoją listę utworów. Widzisz, na jakim etapie jest każdy z nich.",
-        "alt": "Ekran telefonu z listą utworów ucznia i etapem każdego z nich"
+        "alt": "Ekran telefonu: repertuar ucznia, cztery utwory z etapem i czasem ćwiczenia"
       },
       "homework": {
         "title": "Zadanie domowe",
         "body": "Zadajesz z terminem i widzisz, kiedy jest zrobione.",
-        "alt": "Ekran telefonu z zadaniami domowymi i ich terminami"
+        "alt": "Ekran telefonu: jedno zadanie domowe z terminem, opisem i statusem „Ukończone”"
       }
     },
     "student": {
@@ -3637,7 +3637,7 @@
       "songs": "Swoje utwory i etap każdego z nich.",
       "nextLesson": "Termin następnej lekcji.",
       "photoAlt": "Uczennica z gitarą i nauczyciel patrzą razem w tablet",
-      "screenAlt": "Ekran telefonu ucznia z następną lekcją i dzisiejszym ćwiczeniem"
+      "screenAlt": "Dwa fragmenty ekranów ucznia: zadanie domowe z terminem i lista utworów z etapami"
     },
     "beta": {
       "eyebrow": "Beta",
