@@ -21,7 +21,7 @@ import {
   getStudentPracticeHistory,
   getStudentPracticeSessions,
 } from '@/lib/services/student-health-queries';
-import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
+import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
 import { createClient } from '@/lib/supabase/server';
 import { hasActiveTeacherStudentLink } from '@/lib/services/teacher-students';
 import { getStudentCollaborations } from '@/lib/services/teacher-student-assign';

@@ -13,9 +13,9 @@ import { ChordQuizQuestion } from './ChordQuiz.Question';
 import { ChordQuizResults } from './ChordQuiz.Results';
 import { ChordQuizTopBar } from './ChordQuiz.TopBar';
 import { useChordQuiz } from './useChordQuiz';
-import { ChordQuizLeaveDialog } from './ChordQuiz.LeaveDialog';
-import { useLeaveGuard } from './useLeaveGuard';
-import { useQuizSave } from './useQuizSave';
+import { ChordQuizLeaveDialog } from './save/ChordQuiz.LeaveDialog';
+import { useLeaveGuard } from './save/useLeaveGuard';
+import { useQuizSave } from './save/useQuizSave';
 
 interface ChordQuizProps {
   /** Chord IDs due for SRS review. When non-empty a Review Mode toggle is shown. */

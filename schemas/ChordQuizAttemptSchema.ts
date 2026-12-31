@@ -30,3 +30,13 @@ export const ChordQuizSessionSchema = z
 export type ChordQuizSession = z.infer<typeof ChordQuizSessionSchema>;
 
 export const QUIZ_SESSION_LENGTH = 10;
+
+/** Why a round was not saved; the summary turns it into words. */
+export const CHORD_QUIZ_SAVE_ERRORS = [
+  'save_failed',
+  'drill_closed',
+  'drill_not_yours',
+  'drill_missing',
+] as const;
+
+export type ChordQuizSaveError = (typeof CHORD_QUIZ_SAVE_ERRORS)[number];

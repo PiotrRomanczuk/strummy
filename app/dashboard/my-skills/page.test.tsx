@@ -1,7 +1,7 @@
 /** The skills page is a student's: who is sent away, and what a failed read does. */
 
 import MySkillsPage from './page';
-import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
+import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 
 jest.mock('@/app/design-tokens.css', () => ({}), { virtual: true });
@@ -13,7 +13,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/components/curriculum', () => ({ SkillsChecklist: () => null }));
 jest.mock('@/lib/getUserWithRolesSSR', () => ({ getUserWithRolesSSR: jest.fn() }));
-jest.mock('@/app/actions/student-skills', () => ({
+jest.mock('@/lib/services/student-skills-queries', () => ({
   getSkills: jest.fn(),
   getStudentSkills: jest.fn(),
 }));

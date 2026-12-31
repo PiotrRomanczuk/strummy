@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CHORD_QUIZ_SAVE_ERRORS } from '@/types/ChordQuizSave';
+import { CHORD_QUIZ_SAVE_ERRORS } from '@/schemas/ChordQuizAttemptSchema';
 import type { SubmitState } from './useQuizSave';
 
 type Props = { submitState: SubmitState; submitError: string | null; onRetry: () => void };

@@ -1,4 +1,5 @@
-import { getSkills, getStudentSkills, upsertStudentSkill } from '../student-skills';
+import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
+import { upsertStudentSkill } from '../student-skills';
 
 /**
  * `upsertStudentSkill` is the entire write surface of the skills domain, and

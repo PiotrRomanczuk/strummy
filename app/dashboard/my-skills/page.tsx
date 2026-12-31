@@ -2,7 +2,7 @@ import '@/app/design-tokens.css';
 
 import { redirect } from 'next/navigation';
 
-import { getSkills, getStudentSkills } from '@/app/actions/student-skills';
+import { getSkills, getStudentSkills } from '@/lib/services/student-skills-queries';
 import { SkillsChecklist } from '@/components/curriculum';
 import { themeFontClass } from '@/components/shared/fonts.constants';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';

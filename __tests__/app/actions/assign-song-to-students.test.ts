@@ -41,7 +41,15 @@ function buildSupabaseMock(upsertResult: { data: unknown; error: unknown }) {
     auth: {
       getUser: jest.fn().mockResolvedValue({ data: { user: { id: TEACHER_ID } }, error: null }),
     },
-    from: jest.fn(() => ({ upsert })),
+    // The write of the date and goal onto entries that already existed.
+    from: jest.fn(() => ({
+      upsert,
+      update: () => ({
+        eq: () => ({
+          in: () => ({ select: async () => ({ data: [{ id: 'a' }, { id: 'b' }], error: null }) }),
+        }),
+      }),
+    })),
     upsertMock: upsert,
   };
 }
@@ -146,6 +154,6 @@ describe('assignSongToStudentsAction', () => {
       student_ids: [STUDENT_A],
     });
 
-    expect(result).toEqual({ error: 'db exploded' });
+    expect(result).toEqual({ error: 'Could not assign the song' });
   });
 });

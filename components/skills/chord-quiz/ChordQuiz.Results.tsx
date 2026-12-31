@@ -12,8 +12,8 @@ import { type ChordQuizAttemptInput } from '@/schemas/ChordQuizAttemptSchema';
 import { type QuizQuestion } from './chord-quiz.helpers';
 import { ROUND_EYEBROW, ROUND_SERIF, verdictKey } from './chord-quiz.styles';
 import { ChordStrip, PillStat, SessionDots } from './ChordQuiz.ResultsParts';
-import { ChordQuizSaveStatus } from './ChordQuiz.SaveStatus';
-import type { SubmitState } from './useQuizSave';
+import { ChordQuizSaveStatus } from './save/ChordQuiz.SaveStatus';
+import type { SubmitState } from './save/useQuizSave';
 
 interface ChordQuizResultsProps {
   questions: QuizQuestion[];

@@ -4,11 +4,14 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { type ChordQuizAttemptInput, ChordQuizSessionSchema } from '@/schemas/ChordQuizAttemptSchema';
+import {
+  type ChordQuizAttemptInput,
+  type ChordQuizSaveError,
+  ChordQuizSessionSchema,
+} from '@/schemas/ChordQuizAttemptSchema';
 import { notifyTeacherOfCompletion } from '@/lib/services/assignment-completion-notifier';
 import { createLogger } from '@/lib/logger';
 import { PG_CHECK_VIOLATION, PG_INSUFFICIENT_PRIVILEGE } from '@/lib/api/pg-error-codes';
-import type { ChordQuizSaveError } from '@/types/ChordQuizSave';
 import { updateChordSRSBatch } from './chord-srs';
 
 const log = createLogger('chord-quiz-actions');
