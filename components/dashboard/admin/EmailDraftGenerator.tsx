@@ -1,21 +1,16 @@
 'use client';
 
-import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Mail } from 'lucide-react';
-import { generateEmailDraftStream } from '@/app/actions/ai';
-import { AIResultFrame } from '@/components/ai/AIResultFrame';
 import { AIStreamingStatus } from '@/components/ai/AIStreamingStatus';
 import { AIToolCard } from '@/components/ai/AIToolCard';
 import { AIStudentSelect, type AIStudent } from '@/components/dashboard/admin/AIStudentSelect';
 import {
-  EMPTY_EMAIL_FIELDS,
   EmailDraftFields,
-  type EmailFieldValues,
   type EmailType,
 } from '@/components/dashboard/admin/EmailDraftGenerator.Fields';
+import { EmailDraftResult } from '@/components/dashboard/admin/EmailDraftGenerator.Result';
+import { useEmailDraft } from '@/components/dashboard/admin/useEmailDraft';
 import { AIAssistButton } from '@/components/lessons/shared/AIAssistButton';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -24,8 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAIStream } from '@/hooks/useAIStream';
-import { logger } from '@/lib/logger';
 
 const EMAIL_TYPE_LABEL_KEYS = {
   lesson_reminder: 'emailTypeLessonReminder',
@@ -36,69 +29,20 @@ const EMAIL_TYPE_LABEL_KEYS = {
 
 export function EmailDraftGenerator({ students }: { students: AIStudent[] }) {
   const t = useTranslations('AI');
-  const [selectedStudent, setSelectedStudent] = useState('');
-  const [templateType, setTemplateType] = useState<EmailType>('lesson_reminder');
-  const [fields, setFields] = useState<EmailFieldValues>(EMPTY_EMAIL_FIELDS);
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
-
-  const streamAction = useCallback(async function* (params: Record<string, unknown>) {
-    yield* await generateEmailDraftStream(params as Parameters<typeof generateEmailDraftStream>[0]);
-  }, []);
-
-  const aiStream = useAIStream(streamAction, {
-    onChunk: (fullContent) => {
-      try {
-        if (fullContent.includes('"subject"') && fullContent.includes('"body"')) {
-          const parsed = JSON.parse(fullContent);
-          setSubject(String(parsed.subject || ''));
-          setBody(String(parsed.body || ''));
-        } else {
-          setBody(fullContent);
-        }
-      } catch {
-        setBody(fullContent);
-      }
-    },
-    onError: (error) => logger.error('[EmailDraftGenerator] Streaming error:', error),
-  });
-
-  const student = students.find((s) => s.id === selectedStudent);
-
-  const handleGenerate = async () => {
-    if (!student || aiStream.isStreaming) return;
-    setSubject('');
-    setBody('');
-
-    // Sent to the model as-is: defaults stay English (data sent to AI is a backend task).
-    const detailsByTemplate = {
-      lesson_reminder: {
-        lesson_date: fields.lessonDate,
-        lesson_time: fields.lessonTime,
-        practice_songs: fields.practiceSongs,
-        notes: 'Looking forward to your lesson!',
-      },
-      progress_report: { practice_songs: fields.practiceSongs },
-      payment_reminder: {
-        amount: fields.amount || '$100',
-        due_date: new Date().toLocaleDateString('en-US'),
-      },
-      milestone_celebration: { achievement: fields.achievement || 'Completed first song' },
-    };
-
-    await aiStream.start({
-      template_type: templateType,
-      student_name: student.full_name || student.email,
-      studentId: student.id,
-      details: detailsByTemplate[templateType],
-    });
-  };
-
-  const openInMail = () => {
-    if (!student?.email) return;
-    const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.open(`mailto:${student.email}?${query}`);
-  };
+  const {
+    selectedStudent,
+    setSelectedStudent,
+    templateType,
+    setTemplateType,
+    fields,
+    changeFields,
+    draft,
+    setDraft,
+    student,
+    missing,
+    generate,
+    aiStream,
+  } = useEmailDraft(students);
 
   return (
     <AIToolCard title={t('emailTitle')} description={t('emailDescription')}>
@@ -126,15 +70,12 @@ export function EmailDraftGenerator({ students }: { students: AIStudent[] }) {
         </div>
       </div>
 
-      <EmailDraftFields
-        type={templateType}
-        values={fields}
-        onChange={(patch) => setFields((prev) => ({ ...prev, ...patch }))}
-      />
+      <EmailDraftFields type={templateType} values={fields} onChange={changeFields} />
+      {missing && <p className="text-sm text-[var(--ink-3)]">{t(missing)}</p>}
 
       <AIAssistButton
-        onClick={handleGenerate}
-        disabled={!student}
+        onClick={generate}
+        disabled={!student || Boolean(missing)}
         label={t('emailGenerate')}
         status={aiStream.status}
         tokenCount={aiStream.tokenCount}
@@ -150,35 +91,17 @@ export function EmailDraftGenerator({ students }: { students: AIStudent[] }) {
         onCancel={aiStream.cancel}
         onRetry={() => {
           aiStream.reset();
-          void handleGenerate();
+          void generate();
         }}
       />
 
-      {body && (
-        <AIResultFrame
-          text={body}
-          copyText={`${t('emailSubject')} ${subject}\n\n${body}`}
-          actions={
-            student?.email ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={openInMail}
-                disabled={aiStream.isStreaming}
-              >
-                <Mail className="size-4" />
-                {t('emailOpenInMail')}
-              </Button>
-            ) : null
-          }
-        >
-          {subject && (
-            <p className="mb-2 font-medium">
-              <span className="text-[var(--ink-3)]">{t('emailSubject')}</span> {subject}
-            </p>
-          )}
-          <div className="whitespace-pre-wrap">{body}</div>
-        </AIResultFrame>
+      {draft && (
+        <EmailDraftResult
+          draft={draft}
+          onChange={setDraft}
+          email={student?.email || undefined}
+          isStreaming={aiStream.isStreaming}
+        />
       )}
     </AIToolCard>
   );

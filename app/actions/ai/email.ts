@@ -7,6 +7,7 @@ import {
   formatAgentError,
   isAgentSuccess,
 } from '@/lib/ai/agent-execution';
+import { parseEmailDraft } from '@/lib/ai/parse-email-draft';
 import { logger } from '@/lib/logger';
 import { executeAgentStream, enforceRateLimit, saveAIGeneration } from './shared';
 
@@ -25,6 +26,7 @@ export async function* generateEmailDraftStream(params: {
     amount?: string;
     due_date?: string;
     achievement?: string;
+    language?: string;
   };
 }) {
   const context = params.studentId ? { entityId: params.studentId, entityType: 'student' } : {};
@@ -38,10 +40,7 @@ export async function* generateEmailDraftStream(params: {
 
 export async function generateEmailDraft(params: {
   templateType:
-    | 'lesson_reminder'
-    | 'progress_report'
-    | 'payment_reminder'
-    | 'milestone_celebration';
+    'lesson_reminder' | 'progress_report' | 'payment_reminder' | 'milestone_celebration';
   studentName: string;
   context: Record<string, unknown>;
 }): Promise<{ success: boolean; subject: string; body: string; error?: string }> {
@@ -77,17 +76,8 @@ export async function generateEmailDraft(params: {
 
     const result = extractAgentResult(response) as Record<string, unknown>;
 
-    // Parse the AI response to extract subject and body
     const content = String(result.content || result);
-    let subject = 'Generated Email';
-    let body = content;
-
-    // Look for subject line patterns
-    const subjectMatch = content.match(/Subject:\s*(.+?)(?:\n|$)/i);
-    if (subjectMatch) {
-      subject = subjectMatch[1].trim();
-      body = content.replace(/Subject:\s*.+?(?:\n|$)/i, '').trim();
-    }
+    const draft = parseEmailDraft(content);
 
     saveAIGeneration({
       generationType: 'email_draft',
@@ -96,7 +86,7 @@ export async function generateEmailDraft(params: {
       outputContent: content,
     });
 
-    return { success: true, subject, body };
+    return { success: true, subject: draft.subject || 'Generated Email', body: draft.body };
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Failed to generate email draft';
     logger.error('[AI] generateEmailDraft error:', error);

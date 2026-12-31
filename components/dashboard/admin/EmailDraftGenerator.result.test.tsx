@@ -59,6 +59,40 @@ async function pickStudent(name: string) {
 }
 
 describe('EmailDraftGenerator result', () => {
+  it('splits a streamed "Subject:" reply and lets the teacher edit both parts', async () => {
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    renderPolish(<EmailDraftGenerator students={students} />);
+    await pickStudent('Emma Stone');
+    act(() => mockOnChunk?.('Subject: Lekcja w piątek\n\nCześć Emmo!'));
+
+    const subject = screen.getByLabelText('Temat:');
+    expect(subject).toHaveValue('Lekcja w piątek');
+    expect(screen.getByLabelText('Treść:')).toHaveValue('Cześć Emmo!');
+
+    const user = userEvent.setup();
+    await user.clear(subject);
+    expect(screen.getByText('Szkic nie ma tematu. Dopisz go przed wysłaniem.')).toBeInTheDocument();
+    await user.type(subject, 'Piątek');
+    await user.click(screen.getByRole('button', { name: 'Otwórz w poczcie' }));
+    expect(open).toHaveBeenCalledWith(
+      `mailto:emma@example.com?subject=${encodeURIComponent('Piątek')}&body=${encodeURIComponent('Cześć Emmo!')}`
+    );
+    open.mockRestore();
+  });
+
+  it('sends the screen language and no invented defaults to the model', async () => {
+    mockStream.status = 'idle';
+    renderPolish(<EmailDraftGenerator students={students} />);
+    await pickStudent('Emma Stone');
+    await userEvent.setup().click(screen.getByRole('button', { name: /Wygeneruj szkic/ }));
+    expect(mockStream.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        details: { lesson_date: '', lesson_time: '', practice_songs: '', language: 'Polish' },
+      })
+    );
+    mockStream.status = 'complete';
+  });
+
   it('uses a Polish placeholder for songs', () => {
     renderPolish(<EmailDraftGenerator students={students} />);
     expect(screen.getByPlaceholderText('np. Wonderwall, Hotel California')).toBeInTheDocument();
@@ -68,7 +102,7 @@ describe('EmailDraftGenerator result', () => {
     renderPolish(<EmailDraftGenerator students={students} />);
     await pickStudent('Emma Stone');
     act(() => mockOnChunk?.('Cześć Emmo, do zobaczenia!'));
-    expect(screen.getByText('Cześć Emmo, do zobaczenia!')).toBeInTheDocument();
+    expect(screen.getByLabelText('Treść:')).toHaveValue('Cześć Emmo, do zobaczenia!');
     expect(screen.getByRole('button', { name: 'Kopiuj' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Otwórz w poczcie' })).toBeInTheDocument();
   });
