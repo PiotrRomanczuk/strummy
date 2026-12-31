@@ -42,6 +42,39 @@ function writeSummary(doc: jsPDF, { student, lessons, songs }: StudentExport, no
   doc.text(`Songs: ${songs.length} (${mastered} mastered)`, 20, 87);
 }
 
+type Table = {
+  title: string;
+  head: string[];
+  rows: string[][];
+  fill: [number, number, number];
+};
+
+const songsTable = ({ songs }: StudentExport): Table => ({
+  title: 'Song Repertoire',
+  head: ['Song', 'Artist', 'Level', 'Status'],
+  rows: songs.map((song) => [
+    song.title,
+    song.author || 'Unknown',
+    song.level || 'N/A',
+    statusLabel(song.status),
+  ]),
+  fill: [68, 114, 196],
+});
+
+const lessonsTable = ({ lessons }: StudentExport): Table => ({
+  title: 'Recent Lessons',
+  head: ['Date', 'Status', 'Songs Covered', 'Notes'],
+  rows: lessons
+    .slice(0, RECENT_LESSONS)
+    .map((lesson) => [
+      studioDay(lesson.scheduled_at),
+      statusLabel(lesson.status),
+      lesson.songs.map((song) => song.title).join(', ') || 'None',
+      shorten(lesson.notes ?? ''),
+    ]),
+  fill: [40, 167, 69],
+});
+
 /** The export as a report: totals, the whole repertoire and the last ten lessons. */
 export async function buildStudentPdf(data: StudentExport, now: Date): Promise<ArrayBuffer> {
   const { jsPDF } = await import('jspdf');
@@ -50,13 +83,8 @@ export async function buildStudentPdf(data: StudentExport, now: Date): Promise<A
   writeSummary(doc, data, now);
 
   let y = 100;
-  const table = (
-    title: string,
-    head: string[],
-    rows: string[][],
-    fill: [number, number, number]
-  ) => {
-    if (rows.length === 0) return;
+  for (const { title, head, rows, fill } of [songsTable(data), lessonsTable(data)]) {
+    if (rows.length === 0) continue;
     if (y > LAST_HEADING_Y) {
       doc.addPage();
       y = 20;
@@ -72,31 +100,6 @@ export async function buildStudentPdf(data: StudentExport, now: Date): Promise<A
         y = (cursor?.y ?? y) + 15;
       },
     });
-  };
-
-  table(
-    'Song Repertoire',
-    ['Song', 'Artist', 'Level', 'Status'],
-    data.songs.map((song) => [
-      song.title,
-      song.author || 'Unknown',
-      song.level || 'N/A',
-      statusLabel(song.status),
-    ]),
-    [68, 114, 196]
-  );
-  table(
-    'Recent Lessons',
-    ['Date', 'Status', 'Songs Covered', 'Notes'],
-    data.lessons
-      .slice(0, RECENT_LESSONS)
-      .map((lesson) => [
-        studioDay(lesson.scheduled_at),
-        statusLabel(lesson.status),
-        lesson.songs.map((song) => song.title).join(', ') || 'None',
-        shorten(lesson.notes ?? ''),
-      ]),
-    [40, 167, 69]
-  );
+  }
   return doc.output('arraybuffer');
 }
