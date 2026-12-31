@@ -335,6 +335,8 @@
     "draftApplying": "Saving…",
     "draftDismiss": "Dismiss draft",
     "draftApplyFailed": "Could not save: {error}",
+    "draftErrorNotSaved": "nothing was changed. Please try again.",
+    "draftErrorNotReady": "the draft is no longer waiting. Refresh the page.",
     "draftStatus": {
       "to_learn": "To learn",
       "started": "Started",

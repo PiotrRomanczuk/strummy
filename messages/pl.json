@@ -335,6 +335,8 @@
     "draftApplying": "Zapisuję…",
     "draftDismiss": "Odrzuć szkic",
     "draftApplyFailed": "Nie udało się zapisać: {error}",
+    "draftErrorNotSaved": "nic nie zostało zmienione. Spróbuj ponownie.",
+    "draftErrorNotReady": "szkic już nie czeka na zatwierdzenie. Odśwież stronę.",
     "draftStatus": {
       "to_learn": "Do nauki",
       "started": "Zaczęte",
