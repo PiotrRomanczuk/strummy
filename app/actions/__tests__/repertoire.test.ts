@@ -168,12 +168,12 @@ describe('getStudentRepertoireAction', () => {
     expect('data' in result && result.data[0].song).not.toBeInstanceOf(Array);
   });
 
-  it('returns error message on DB failure', async () => {
+  it('answers a fixed message on DB failure', async () => {
     const qb = createMockQueryBuilder(null, { message: 'connection refused' });
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
     const result = await getStudentRepertoireAction(studentCtx.userId);
-    expect(result).toEqual({ error: 'connection refused' });
+    expect(result).toEqual({ error: 'Could not load the repertoire' });
   });
 });
 
@@ -230,7 +230,7 @@ describe('addSongToRepertoireAction', () => {
     });
   });
 
-  it('returns raw error message for other DB errors', async () => {
+  it('answers a fixed message for other DB errors', async () => {
     const qb = createMockQueryBuilder(null, {
       code: '42P01',
       message: 'relation does not exist',
@@ -238,7 +238,7 @@ describe('addSongToRepertoireAction', () => {
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
     const result = await addSongToRepertoireAction(validInput);
-    expect(result).toEqual({ error: 'relation does not exist' });
+    expect(result).toEqual({ error: 'Could not add the song to the repertoire' });
   });
 });
 
@@ -305,12 +305,12 @@ describe('assignSongToStudentsAction', () => {
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/users/${validInput.student_ids[1]}`);
   });
 
-  it('returns error message on DB failure', async () => {
+  it('answers a fixed message on DB failure', async () => {
     const qb = createMockQueryBuilder(null, { message: 'connection refused' });
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
     const result = await assignSongToStudentsAction(validInput);
-    expect(result).toEqual({ error: 'connection refused' });
+    expect(result).toEqual({ error: 'Could not assign the song' });
   });
 
   it('falls back to an assignedCount of 0 when the upsert returns no rows', async () => {
@@ -345,7 +345,7 @@ describe('updateRepertoireEntryAction', () => {
   it('returns Unauthorized when user is null', async () => {
     buildClient(null, {});
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, {});
-    expect(result).toEqual({ error: 'Unauthorized' });
+    expect(result).toEqual({ error: 'unauthorized' });
   });
 
   it('rejects invalid capo_fret value (> 20)', async () => {
@@ -405,7 +405,7 @@ describe('updateRepertoireEntryAction', () => {
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, {
       teacher_notes: 'test',
     });
-    expect(result).toEqual({ error: 'Repertoire entry not found' });
+    expect(result).toEqual({ error: 'not_found' });
   });
 
   it('rejects a student trying to set current_status (column-level whitelist)', async () => {
@@ -415,7 +415,7 @@ describe('updateRepertoireEntryAction', () => {
       current_status: 'mastered',
     });
     expect(result).toEqual({
-      error: 'You can only edit your notes and difficulty (rejected: current_status)',
+      error: 'student_fields',
     });
   });
 
@@ -667,7 +667,7 @@ describe('searchSongsForRepertoireAction', () => {
     (createClient as jest.Mock).mockResolvedValue(client);
 
     const result = await searchSongsForRepertoireAction('q', studentCtx.userId);
-    expect(result).toEqual({ error: 'timeout' });
+    expect(result).toEqual({ error: 'Could not search the songs' });
   });
 });
 
@@ -728,7 +728,7 @@ describe('getStudentSongProgressAction', () => {
     });
 
     expect(await getStudentSongProgressAction(studentCtx.userId)).toEqual({
-      error: 'select denied',
+      error: 'Could not load the song progress',
     });
   });
 });
@@ -768,7 +768,7 @@ describe('repertoire write failures', () => {
 
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
 
-    expect(result).toEqual({ error: 'Could not save the repertoire entry' });
+    expect(result).toEqual({ error: 'save_failed' });
   });
 });
 
@@ -787,7 +787,7 @@ describe('updateRepertoireEntryAction — a write the database refused', () => {
 
     const result = await updateRepertoireEntryAction(REPERTOIRE_ID, { notes: 'hi' });
 
-    expect(result).toEqual({ error: 'You cannot change this repertoire entry' });
+    expect(result).toEqual({ error: 'forbidden' });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -821,7 +821,7 @@ describe('addSongToNextLessonAction — insert failure', () => {
     });
 
     expect(await addSongToNextLessonAction(studentCtx.userId, SONG_ID)).toEqual({
-      error: 'insert denied',
+      error: 'Could not add the song to the lesson',
     });
   });
 });
@@ -839,11 +839,13 @@ describe('repertoire demo-account guard', () => {
     ],
     ['removeFromRepertoireAction', () => removeFromRepertoireAction(REPERTOIRE_ID)],
     ['addSongToNextLessonAction', () => addSongToNextLessonAction(studentCtx.userId, SONG_ID)],
-  ])('%s refuses to mutate on a demo account', async (_name, run) => {
+  ])('%s refuses to mutate on a demo account', async (name, run) => {
     const client = buildClient(studentCtx.user, {});
     guard.mockReturnValueOnce({ error: 'Demo accounts cannot make changes' });
 
-    expect(await run()).toEqual({ error: 'Demo accounts cannot make changes' });
+    const refusal =
+      name === 'updateRepertoireEntryAction' ? 'demo_account' : 'Demo accounts cannot make changes';
+    expect(await run()).toEqual({ error: refusal });
     expect(client.from).not.toHaveBeenCalled();
   });
 });

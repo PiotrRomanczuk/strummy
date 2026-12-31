@@ -119,6 +119,7 @@ const StageSelect = ({ row, status, isPending, onChange }: StageSelectProps) => 
  */
 export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
   const router = useRouter();
+  const t = useTranslations('Users');
   const [status, setStatus] = useState(row.status);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -132,7 +133,7 @@ export const EditableRow = ({ row }: { row: StudentRepertoireRow }) => {
       const result = await updateRepertoireEntryAction(row.id, { current_status: newStatus });
       if ('error' in result) {
         setStatus(previousStatus);
-        setError(result.error);
+        setError(t(`repertoireError_${result.error}`));
         return;
       }
       router.refresh();

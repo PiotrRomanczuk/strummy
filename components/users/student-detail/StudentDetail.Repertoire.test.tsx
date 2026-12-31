@@ -86,14 +86,14 @@ describe('StudentDetailRepertoire', () => {
   });
 
   it('reverts the selection and shows an error when the action fails', async () => {
-    mockUpdateRepertoireEntryAction.mockResolvedValue({ error: 'Nope' });
+    mockUpdateRepertoireEntryAction.mockResolvedValue({ error: 'forbidden' });
 
     render(<StudentDetailRepertoire repertoire={[buildRow()]} canEdit={true} />);
 
     await pickStage(/mastered/i);
 
     await waitFor(() => {
-      expect(screen.getByText('Nope')).toBeInTheDocument();
+      expect(screen.getByText('You cannot change this repertoire entry.')).toBeInTheDocument();
     });
     expect(screen.getByRole('combobox', { name: /status for wonderwall/i })).toHaveTextContent(
       'To learn'
