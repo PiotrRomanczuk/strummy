@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getGoogleOAuth2Client, stopCalendarWatch } from '@/lib/google';
 import { google, calendar_v3 } from 'googleapis';
@@ -25,9 +26,7 @@ import {
  */
 export async function disconnectGoogle() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { success: false, error: 'Unauthorized' };
 
   // Fetch integration to get the access token for revocation
@@ -137,10 +136,7 @@ async function getAuthenticatedCalendarClient(userId: string) {
 }
 
 export async function getGoogleEvents() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -170,10 +166,7 @@ export async function getGoogleEvents() {
 }
 
 export async function getPotentialCustomerEvents() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     throw new Error('Unauthorized');

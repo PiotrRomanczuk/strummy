@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import type { AIGeneration, AIGenerationFilters } from '@/types/ai-generation';
 import { logger } from '@/lib/logger';
 
@@ -13,7 +14,7 @@ export async function getAIGenerations(filters: AIGenerationFilters = {}): Promi
 }> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
     if (!user) return { data: [], total: 0, error: 'Unauthorized' };
 
     const page = filters.page ?? 0;

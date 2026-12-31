@@ -60,6 +60,7 @@ const config: Config = {
   // database error that carries no message, and a failed write the database
   // only produces when it is down — not worth faking a database for.
   collectCoverageFrom: [
+    'app/actions/ai-history.ts',
     'app/actions/assignment-status.ts',
     'app/actions/billing-corrections.ts',
     'app/actions/billing-invoices.ts',
@@ -139,6 +140,8 @@ const config: Config = {
       functions: 100,
       lines: 90,
     },
+    // Uncovered: a query that throws instead of answering, and a failed star write.
+    './app/actions/ai-history.ts': { branches: 75, functions: 100, lines: 81, statements: 81 },
     './app/actions/lesson-attendance.ts': {
       branches: 90,
       functions: 100,

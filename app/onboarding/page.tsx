@@ -7,6 +7,7 @@ import { OnboardingBoundary } from '@/components/onboarding/OnboardingBoundary';
 import { OnboardingPending } from '@/components/onboarding/OnboardingPending';
 import { isSkillLevel } from '@/components/onboarding/onboarding.helpers';
 import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { isPasswordPending } from '@/lib/auth/password-pending';
 import type { OnboardingRole, SkillLevel } from '@/types/onboarding';
 import { themeFontClass } from '@/components/shared/fonts.constants';
@@ -49,11 +50,12 @@ function onboardingView(profile: OnboardingProfile): OnboardingView {
   };
 }
 
+/** Sign-up metadata is free-form: only a string is a name. */
+const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
 export default async function OnboardingPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     redirect('/sign-in');
@@ -78,8 +80,8 @@ export default async function OnboardingPage() {
   if (view.kind === 'dashboard') redirect('/dashboard');
 
   const firstName =
-    user.user_metadata?.first_name ||
-    user.user_metadata?.full_name?.split(' ')[0] ||
+    textOf(user.metadata.first_name) ||
+    textOf(user.metadata.full_name)?.split(' ')[0] ||
     profile?.full_name?.split(' ')[0];
 
   return (

@@ -1,5 +1,6 @@
 {
   "files": {
+    "app/actions/ai-history.ts": "Lists, stars and deletes under real sessions in app/actions/ai-history.rls.test.ts (82% lines on the dev stack, 2026-12-30; the rest is a query that throws and a failed star write), locked in jest.config.rls.ts. No Supabase mock for a server action that writes.",
     "app/actions/assignment-status.ts": "Tested on the dev database in app/actions/__tests__/assignment-status.rls.test.ts (93% lines there), locked at 90% in jest.config.rls.ts; no Supabase mock for a server action that writes.",
     "app/actions/assignment-templates.ts": "Covered 93% (lines) by app/actions/assignment-templates.rls.test.ts on the real dev database, locked in jest.config.rls.ts; the unit job does not reach the database.",
     "app/actions/lesson-attendance.ts": "Tested on the dev database in app/actions/lesson-attendance.rls.test.ts, locked at 90% in jest.config.rls.ts; no Supabase mock for a server action that writes.",

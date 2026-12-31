@@ -1,14 +1,11 @@
-import { createClient } from '@/lib/supabase/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { isPasswordPending } from '@/lib/auth/password-pending';
 import { AuthLayout } from '@/components/auth';
 import AcceptInvitationForm from '@/components/auth/accept-invitation/AcceptInvitationForm';
 import { AcceptInvitationSessionGate } from '@/components/auth/accept-invitation/AcceptInvitationSessionGate';
 
 export default async function AcceptInvitationPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   // Invited users arrive via a GoTrue hash redirect with no cookie session, so
   // getUser() is null for them and the form handles the hash. A cookie session
