@@ -176,6 +176,16 @@ A question goes to the student's teachers, and to the author when the student ha
 (`whoAnswers`, `lib/services/theory-question-notify.ts`). Only an admin or the server marks a course
 (trigger `tr_theoretical_courses_guard_starter`); the import does it with `--starter`.
 
+### A course that is not there, or not given
+
+`getTheoryCourse` and `getTheoryLesson` answer null when there is no such row for the caller and
+throw when the read fails, so a failure offers a retry instead of "not found". A student who opens a
+published course they were not given reads that it is not available to them:
+`theory_course_is_published(course)` (`20261231231020_theory_course_is_published.sql`) answers yes or
+no and nothing else about the course. A draft, a deleted course and an unknown id are "no such
+course". The course list shows staff how many students have each course they give
+(`getCourseReaders`, one query).
+
 ### Deleting a course or a chapter
 
 The author or an admin deletes a course from its "More" menu and a chapter from its form. It is a

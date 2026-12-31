@@ -7707,6 +7707,10 @@ export type Database = {
         Args: { p_course_id: string; p_profile_id: string }
         Returns: boolean
       }
+      theory_course_is_published: {
+        Args: { p_course_id: string }
+        Returns: boolean
+      }
       theory_course_outline: {
         Args: { p_course_id: string }
         Returns: {

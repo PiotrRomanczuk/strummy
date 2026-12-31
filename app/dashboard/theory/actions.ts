@@ -8,7 +8,7 @@ import {
   TheoryLessonInputSchema,
 } from '@/schemas/TheoryLessonSchema';
 import { createLogger } from '@/lib/logger';
-import { authorizeTheoryWrite, theoryWriteFailure } from './theory-action-auth';
+import { authorizeTheoryWrite, isTheoryId, theoryWriteFailure } from './theory-action-auth';
 
 const log = createLogger('theory');
 
@@ -34,7 +34,7 @@ export async function getTheoryCourses() {
     .select(
       `
       id, title, description, cover_image_url, level,
-      is_published, is_starter, sort_order, created_at,
+      is_published, is_starter, sort_order, created_at, created_by,
       theoretical_lessons(id)
     `
     )
@@ -54,7 +54,12 @@ export async function getTheoryCourses() {
   }));
 }
 
+/**
+ * Null when there is no such course for the caller. Throws when the read fails,
+ * so that a failure is not told as "not found".
+ */
 export async function getTheoryCourse(courseId: string) {
+  if (!isTheoryId(courseId)) return null;
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -70,11 +75,11 @@ export async function getTheoryCourse(courseId: string) {
     )
     .eq('id', courseId)
     .is('deleted_at', null)
-    .single();
+    .maybeSingle();
 
   if (error) {
     log.error('getTheoryCourse failed', { code: error.code });
-    return null;
+    throw new Error('Could not load the theory course');
   }
 
   // Sort lessons by sort_order
@@ -191,7 +196,9 @@ export async function deleteTheoryCourse(courseId: string) {
 // LESSONS (CHAPTERS)
 // ============================================================================
 
+/** Null and errors as in `getTheoryCourse`. */
 export async function getTheoryLesson(lessonId: string) {
+  if (!isTheoryId(lessonId)) return null;
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -204,11 +211,11 @@ export async function getTheoryLesson(lessonId: string) {
     )
     .eq('id', lessonId)
     .is('deleted_at', null)
-    .single();
+    .maybeSingle();
 
   if (error) {
     log.error('getTheoryLesson failed', { code: error.code });
-    return null;
+    throw new Error('Could not load the theory chapter');
   }
 
   return data;

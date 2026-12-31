@@ -6,6 +6,9 @@ import { isDemoMutationBlocked } from '@/lib/auth/test-account-guard';
 
 /** Shape only, as Postgres reads a `uuid` (see lib/api/validate-id.ts). */
 const Id = z.guid();
+/** A malformed id names nothing; sent on, the database would answer with an error. */
+export const isTheoryId = (id: unknown): boolean => Id.safeParse(id).success;
+
 const Ids = z.object({ courseId: Id, targetId: Id });
 
 export type TheoryActionFailure = { error: string };

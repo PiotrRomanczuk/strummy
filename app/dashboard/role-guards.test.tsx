@@ -16,6 +16,10 @@ jest.mock('@/app/dashboard/theory/actions', () => ({
   getTheoryLesson: (...args: unknown[]) => mockGetTheoryLesson(...args),
   getTheoryCourse: jest.fn(),
 }));
+const mockIsPublished = jest.fn();
+jest.mock('@/lib/services/theory-course-students', () => ({
+  isPublishedCourse: () => mockIsPublished(),
+}));
 
 jest.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -92,4 +96,12 @@ describe.each([
     const outcome = await open().catch((error: Error) => error.message);
     expect(String(outcome)).not.toContain('REDIRECT');
   });
+});
+
+it('a chapter of a course the student was not given says so; an unknown one is not found', async () => {
+  mockRoles.mockResolvedValue(roles({ isStudent: true }));
+  mockIsPublished.mockResolvedValue(true);
+  expect((await openLesson()).props).toEqual({ reason: 'notGiven' });
+  mockIsPublished.mockResolvedValue(false);
+  await expect(openLesson()).rejects.toThrow('NOT_FOUND');
 });

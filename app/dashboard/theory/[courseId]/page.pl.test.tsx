@@ -8,6 +8,7 @@ import '@testing-library/jest-dom';
 import { __setMockLocale } from '@/lib/testing/__mocks__/next-intl-server';
 import { renderPolish } from '@/lib/testing/intl-test-utils';
 import { resolveServerTree } from '@/lib/testing/resolve-async-server-components';
+import CourseNotFound from './not-found';
 import CourseDetailPage from './page';
 
 const mockGetCourse = jest.fn();
@@ -15,7 +16,9 @@ const mockRoles = jest.fn();
 const mockStudents = jest.fn();
 const mockAccess = jest.fn();
 const mockTaught = jest.fn();
+const mockIsPublished = jest.fn();
 jest.mock('@/lib/services/theory-course-students', () => ({
+  isPublishedCourse: (id: string) => mockIsPublished(id),
   onlyTaughtBy: (teacherId: string, students: unknown[]) => mockTaught(teacherId, students),
 }));
 jest.mock('@/app/dashboard/theory/actions', () => ({
@@ -48,7 +51,9 @@ jest.mock('@/lib/getUserWithRolesSSR', () => ({
   getUserWithRolesSSR: () => mockRoles(),
 }));
 jest.mock('next/navigation', () => ({
-  notFound: jest.fn(),
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
   useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
 }));
 
@@ -98,6 +103,37 @@ beforeEach(() => {
   mockTaught.mockResolvedValue([]);
 });
 afterEach(() => __setMockLocale('en'));
+
+describe('a course that cannot be read (pl)', () => {
+  beforeEach(() => mockGetCourse.mockResolvedValue(null));
+
+  it('tells a student that a published course was not given to them', async () => {
+    mockRoles.mockResolvedValue({ isAdmin: false, isTeacher: false, isStudent: true });
+    mockIsPublished.mockResolvedValue(true);
+    await renderPage();
+    expect(mockIsPublished).toHaveBeenCalledWith('c-1');
+    expect(screen.getByText('Ten kurs nie jest dla Ciebie dostępny')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Wróć do teorii' })).toHaveAttribute(
+      'href',
+      '/dashboard/theory'
+    );
+  });
+
+  it.each([
+    ['a student, when there is no such course', { isTeacher: false, isStudent: true }, false],
+    ['a teacher', { isTeacher: true, isStudent: false }, true],
+  ])('is not found for %s', async (_who, roles, isPublished) => {
+    mockRoles.mockResolvedValue({ isAdmin: false, profileId: 'p', ...roles });
+    mockIsPublished.mockResolvedValue(isPublished);
+    await expect(renderPage()).rejects.toThrow('NOT_FOUND');
+  });
+
+  it('the not-found page speaks of a course and leads back to the list', () => {
+    renderPolish(<CourseNotFound />);
+    expect(screen.getByText('Nie ma takiego kursu')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Wróć do teorii' })).toBeInTheDocument();
+  });
+});
 
 describe('course detail page (pl)', () => {
   it('translates the header, counts and teacher actions', async () => {

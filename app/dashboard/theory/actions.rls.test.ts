@@ -9,12 +9,14 @@ import '@/tests/helpers/no-log-persist';
 
 import {
   actAs,
+  actAsAnonymous,
   describeIfRls,
   seedTwoTeachers,
   updateRow,
   type TwoTeacherFixture,
 } from '@/lib/testing/rls';
 
+import { getCourseReaders, isPublishedCourse } from '@/lib/services/theory-course-students';
 import { getCourseOutline, withPublishedChapterCounts } from '@/lib/services/theory-progress';
 
 import {
@@ -24,6 +26,7 @@ import {
   deleteTheoryLesson,
   getTheoryCourse,
   getTheoryCourses,
+  getTheoryLesson,
   getCourseAccess,
   grantCourseAccess,
   revokeCourseAccess,
@@ -154,17 +157,61 @@ describeIfRls('theory actions', () => {
     });
   });
 
-  it('a failed read of the course list is an error, not an empty list', async () => {
+  it('a course that was not given is told apart from one that is not there', async () => {
     await actAs(fx.teacherA);
+    const make = async (is_published: boolean) => {
+      const created = await createTheoryCourse({ title: 'RLS theory reach', is_published });
+      return (created as { courseId: string }).courseId;
+    };
+    const [published, draft, deleted] = [await make(true), await make(false), await make(true)];
+    expect(await deleteTheoryCourse(deleted)).toEqual({ success: true });
+
+    await actAs(fx.studentA1);
+    expect(await getTheoryCourse(published)).toBeNull();
+    expect(await isPublishedCourse(published)).toBe(true);
+    for (const id of [draft, deleted, crypto.randomUUID(), 'not-an-id']) {
+      expect(await getTheoryCourse(id)).toBeNull();
+      expect(await isPublishedCourse(id)).toBe(false);
+    }
+    actAsAnonymous();
+    expect(await isPublishedCourse(published)).toBe(false);
+  });
+
+  it('the author reads who has each course, another teacher does not', async () => {
+    await actAs(fx.teacherA);
+    const make = async () => {
+      const created = await createTheoryCourse({ title: 'RLS theory readers', is_published: true });
+      return (created as { courseId: string }).courseId;
+    };
+    const [given, empty] = [await make(), await make()];
+    expect(await grantCourseAccess(given, [fx.studentA1.id])).toEqual({ success: true });
+    expect(await getCourseReaders([given, empty])).toEqual(
+      new Map([
+        [given, [fx.studentA1.id]],
+        [empty, []],
+      ])
+    );
+    await actAs(fx.teacherB);
+    expect((await getCourseReaders([given]))?.get(given)).toEqual([]);
+  });
+
+  it('a failed read is an error, not an empty list and not "no such course"', async () => {
+    await actAs(fx.teacherA);
+    const id = crypto.randomUUID();
     const failure = { code: '57014', message: 'raw text', details: null, hint: null };
     const down = jest
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => Response.json(failure, { status: 500 }));
     try {
       await expect(getTheoryCourses()).rejects.toThrow('Could not load the theory courses');
+      await expect(getTheoryCourse(id)).rejects.toThrow('Could not load the theory course');
+      await expect(getTheoryLesson(id)).rejects.toThrow('Could not load the theory chapter');
+      expect(await getCourseReaders([id])).toBeNull();
     } finally {
       down.mockRestore();
     }
     await expect(getTheoryCourses()).resolves.toEqual(expect.any(Array));
+    await expect(getTheoryCourse(id)).resolves.toBeNull();
+    await expect(getTheoryLesson(id)).resolves.toBeNull();
   });
 });

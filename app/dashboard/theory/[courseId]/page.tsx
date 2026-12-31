@@ -11,6 +11,7 @@ import {
   type TheoryChapterRow,
 } from '@/components/theory';
 import { CourseDetailResume } from '@/components/theory/CourseDetail.Resume';
+import { CourseUnavailable } from '@/components/theory/course-detail/CourseDetail.Unavailable';
 import { CourseQuestions, toCourseQuestions } from '@/components/theory/questions';
 import {
   countDone,
@@ -20,7 +21,7 @@ import {
 } from '@/components/theory/theory-progress.helpers';
 import { getTheoryCourse, getCourseAccess, getStudentsList } from '@/app/dashboard/theory/actions';
 import { mayEditCourse, mayGiveCourse } from '@/app/dashboard/theory/theory-course-author';
-import { onlyTaughtBy } from '@/lib/services/theory-course-students';
+import { isPublishedCourse, onlyTaughtBy } from '@/lib/services/theory-course-students';
 import { getCourseOutline, getProgressRows } from '@/lib/services/theory-progress';
 import { getCourseQuestions } from '@/lib/services/theory-questions';
 
@@ -37,9 +38,13 @@ export default async function CourseDetailPage({
     getTranslations('Theory'),
   ]);
 
-  if (!course) notFound();
-
   const isStaff = caller.isAdmin || caller.isTeacher;
+  if (!course) {
+    if (!isStaff && (await isPublishedCourse(courseId)))
+      return <CourseUnavailable reason="notGiven" />;
+    notFound();
+  }
+
   // Another teacher only reads the course; the starter course they also give to
   // their own students. RLS hides the questions and access list of the rest from
   // them; an empty list would read as "nobody has asked".
