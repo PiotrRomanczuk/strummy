@@ -27,9 +27,10 @@ export async function getSkills(): Promise<Skill[]> {
     .order('category')
     .order('name');
 
+  // A catalogue that could not be read is not an empty one: the caller's error.tsx answers.
   if (error) {
-    log.error('Error fetching skills', { error });
-    return [];
+    log.error('Error fetching skills', { code: error.code });
+    throw new Error('Could not load the skills');
   }
   return data;
 }
@@ -42,8 +43,8 @@ export async function getStudentSkills(studentId: string): Promise<StudentSkill[
     .eq('student_id', studentId);
 
   if (error) {
-    log.error('Error fetching student skills', { error, studentId });
-    return [];
+    log.error('Error fetching student skills', { code: error.code });
+    throw new Error('Could not load the skills');
   }
   return data;
 }
@@ -108,8 +109,8 @@ export async function upsertStudentSkill(
       .eq('id', existing.id);
 
     if (error) {
-      log.error('Error updating student skill', { error, existingId: existing.id });
-      return { error: error.message };
+      log.error('Error updating student skill', { code: error.code, existingId: existing.id });
+      return { error: 'Could not save the skill' };
     }
   } else {
     const { error } = await supabase.from('student_skills').insert({
@@ -121,8 +122,8 @@ export async function upsertStudentSkill(
     });
 
     if (error) {
-      log.error('Error inserting student skill', { error, studentId, skillId });
-      return { error: error.message };
+      log.error('Error inserting student skill', { code: error.code, skillId });
+      return { error: 'Could not save the skill' };
     }
   }
 

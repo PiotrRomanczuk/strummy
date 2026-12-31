@@ -1514,6 +1514,18 @@
     "skillLevelBeginner": "Beginner",
     "skillLevelIntermediate": "Intermediate",
     "skillLevelAdvanced": "Advanced",
+    "skillCategories": {
+      "Chords": "Chords",
+      "Ear Training": "Ear Training",
+      "Gear & Setup": "Gear & Setup",
+      "Improvisation": "Improvisation",
+      "Performance": "Performance",
+      "Reading": "Reading",
+      "Repertoire": "Repertoire",
+      "Rhythm": "Rhythm",
+      "Technique": "Technique",
+      "Theory": "Theory"
+    },
     "skillStatusNotStarted": "Not started",
     "skillStatusDeveloping": "Developing",
     "skillStatusProgressing": "Progressing",
@@ -2637,6 +2649,7 @@
   },
   "Repertoire": {
     "pageTitle": "Repertoire",
+    "chordMapOff": "Your teacher turns the chord map on. Ask for it in a lesson.",
     "chordMapLink": "Chord map →",
     "practicedMinutes": "{minutes}m practiced",
     "lastPracticed": "last {date}",

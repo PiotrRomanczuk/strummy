@@ -1,4 +1,4 @@
-import { upsertStudentSkill } from '../student-skills';
+import { getSkills, getStudentSkills, upsertStudentSkill } from '../student-skills';
 
 /**
  * `upsertStudentSkill` is the entire write surface of the skills domain, and
@@ -209,5 +209,29 @@ describe('notes', () => {
     await upsertStudentSkill(STUDENT_ID, SKILL_ID, 'developing');
 
     expect(mockInsert.mock.calls[0][0]).toMatchObject({ notes: null });
+  });
+});
+
+describe('reads and failed writes', () => {
+  const failed = { data: null, error: { code: '57014', message: 'canceling statement' } };
+
+  it('a read that fails throws instead of answering an empty list', async () => {
+    const chain: Record<string, unknown> = {};
+    for (const step of ['select', 'order', 'eq']) chain[step] = () => chain;
+    chain.then = (resolve: (value: unknown) => unknown) => Promise.resolve(failed).then(resolve);
+    mockFrom.mockReturnValue(chain);
+
+    await expect(getSkills()).rejects.toThrow('Could not load the skills');
+    await expect(getStudentSkills(STUDENT_ID)).rejects.toThrow('Could not load the skills');
+  });
+
+  it('a refused write does not repeat the words of the database', async () => {
+    mockGetUser.mockResolvedValue({ user: { id: 'u1' }, isTeacher: true, isAdmin: false });
+    wireSupabase(null);
+    mockInsert.mockResolvedValue({ error: { code: '42501', message: 'row-level security' } });
+
+    expect(await upsertStudentSkill(STUDENT_ID, SKILL_ID, 'developing')).toEqual({
+      error: 'Could not save the skill',
+    });
   });
 });

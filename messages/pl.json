@@ -1514,6 +1514,18 @@
     "skillLevelBeginner": "Początkujący",
     "skillLevelIntermediate": "Średnio zaawansowany",
     "skillLevelAdvanced": "Zaawansowany",
+    "skillCategories": {
+      "Chords": "Akordy",
+      "Ear Training": "Kształcenie słuchu",
+      "Gear & Setup": "Sprzęt i ustawienia",
+      "Improvisation": "Improwizacja",
+      "Performance": "Występy",
+      "Reading": "Czytanie zapisu",
+      "Repertoire": "Repertuar",
+      "Rhythm": "Rytm",
+      "Technique": "Technika",
+      "Theory": "Teoria"
+    },
     "skillStatusNotStarted": "Nierozpoczęte",
     "skillStatusDeveloping": "Rozwija się",
     "skillStatusProgressing": "W trakcie",
@@ -2637,6 +2649,7 @@
   },
   "Repertoire": {
     "pageTitle": "Repertuar",
+    "chordMapOff": "Mapę akordów włącza nauczyciel. Poproś o nią na lekcji.",
     "chordMapLink": "Mapa akordów →",
     "practicedMinutes": "{minutes} min ćwiczeń",
     "lastPracticed": "ostatnio {date}",

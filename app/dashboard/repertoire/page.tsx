@@ -56,6 +56,9 @@ export default async function RepertoirePage({ searchParams }: { searchParams: S
   // features), so a student it was turned on for reaches it from here.
   const chordMapHref = features.includes('chord-map') ? '/dashboard/chord-map' : undefined;
 
+  // Sent here by the chord map while it is off: say why, not just show another page.
+  const isChordMapOff = canEdit && !chordMapHref && readParam(params.notice) === 'chord-map';
+
   // The theme wrapper is load-bearing, not cosmetic: every `ui-*` rule —
   // including the shared DataList grid — is scoped under `.theme-strummy`, so
   // without it the table silently renders as a single stacked column. The old
@@ -67,6 +70,7 @@ export default async function RepertoirePage({ searchParams }: { searchParams: S
         canEdit={canEdit}
         filters={filters}
         chordMapHref={chordMapHref}
+        isChordMapOff={isChordMapOff}
       />
     </div>
   );
