@@ -33,7 +33,7 @@ type Part = {
   tab?: RegExp;
 };
 
-/** A picture; two parts are stacked, top to bottom. */
+/** A picture; its parts are stacked, top to bottom. */
 type Shot = { file: string; parts: Part[] };
 
 const TEACHER_SHOTS: Shot[] = [
@@ -69,31 +69,41 @@ const TEACHER_SHOTS: Shot[] = [
         path: (s) => `/dashboard/assignments/${s.assignmentId}`,
         expects: ['Refren Ho Hey ze śpiewem'],
         from: 'Refren Ho Hey ze śpiewem',
-        above: 16,
-        height: 436,
+        // Reaches the top of the screen, so the picture is as tall as its neighbours.
+        above: 200,
+        height: 560,
       },
     ],
   },
 ];
 
-// No single student screen holds both the due date and the song stages.
+// No single student screen holds the next lesson, the due date and the song stages.
 const STUDENT_SHOTS: Shot[] = [
   {
     file: 'student-home',
     parts: [
       {
+        path: () => '/dashboard',
+        expects: ['Następna lekcja'],
+        from: 'Następna lekcja',
+        above: 22,
+        // Ends above the card's button, which would be cut in half.
+        height: 112,
+      },
+      {
         path: () => '/dashboard/assignments',
         expects: ['Rytm G–D–Am', 'Termin'],
         from: 'Rytm G–D–Am',
         above: 32,
-        height: 176,
+        height: 186,
       },
       {
         path: () => '/dashboard',
         expects: ['Zapamiętany', 'Opanowany'],
-        from: '4 utwory · 1 opanowanych',
-        above: 48,
-        height: 354,
+        // Below the card's header: its filter tabs do not fit a phone.
+        from: 'Knocking on Heavens Door',
+        above: 12,
+        height: 222,
       },
     ],
   },

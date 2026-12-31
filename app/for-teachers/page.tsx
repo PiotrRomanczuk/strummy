@@ -11,8 +11,14 @@ import { siteUrl } from '@/lib/site';
 
 const CANONICAL = siteUrl('/for-teachers');
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([getTranslations('ForTeachers.meta'), getLocale()]);
+type PageProps = { searchParams: Promise<{ lang?: string }> };
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const [t, locale, { lang }] = await Promise.all([
+    getTranslations('ForTeachers.meta'),
+    getLocale(),
+    searchParams,
+  ]);
   const title = t('title');
   const description = t('description');
 
@@ -22,7 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: CANONICAL },
     openGraph: {
       type: 'website',
-      url: CANONICAL,
+      // A preview crawler may re-read the page from here without the sender's
+      // Accept-Language, so a chosen language stays in this address.
+      url: isAppLocale(lang) ? `${CANONICAL}?lang=${lang}` : CANONICAL,
       siteName: 'Strummy',
       locale,
       title,
@@ -32,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+export default async function Page({ searchParams }: PageProps) {
   const [{ user }, { lang }] = await Promise.all([getUserWithRolesSSR(), searchParams]);
 
   return (

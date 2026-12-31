@@ -6,7 +6,7 @@ import { DemoLink } from './ForTeachersPage.DemoLink';
 
 /**
  * The band over the dark photo. It carries the dark palette in both themes, and
- * the photo stays at 30% so text keeps 4.5:1 even over its brightest pixel.
+ * the photo stays at 25% so text keeps 4.5:1 even over a white pixel.
  * On a phone it is only the heading of the form that follows it.
  */
 export const Closing = ({ isDemoOffered }: { isDemoOffered: boolean }) => {
@@ -19,7 +19,7 @@ export const Closing = ({ isDemoOffered }: { isDemoOffered: boolean }) => {
         alt=""
         fill
         sizes="100vw"
-        className="object-cover opacity-30"
+        className="object-cover opacity-25"
       />
       <div className="relative">
         <h2 className="mx-auto max-w-[760px] font-[family-name:var(--serif)] text-[27px] leading-[1.12] font-normal tracking-[-0.025em] text-[var(--ink)] lg:text-[38px]">

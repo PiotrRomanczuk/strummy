@@ -3637,7 +3637,7 @@
       "songs": "Swoje utwory i etap każdego z nich.",
       "nextLesson": "Termin następnej lekcji.",
       "photoAlt": "Uczennica z gitarą i nauczyciel patrzą razem w tablet",
-      "screenAlt": "Dwa fragmenty ekranów ucznia: zadanie domowe z terminem i lista utworów z etapami"
+      "screenAlt": "Trzy fragmenty ekranów ucznia: termin następnej lekcji, zadanie domowe z terminem i utwory z etapami"
     },
     "beta": {
       "eyebrow": "Beta",
@@ -3709,8 +3709,7 @@
     },
     "success": {
       "heading": "Dziękuję.",
-      "body": "Odezwę się, żeby potwierdzić termin.",
-      "backToDemo": "Wróć do demo"
+      "body": "Odezwę się, żeby potwierdzić termin."
     },
     "banner": {
       "text": "Rozglądasz się po demo? Napisz, czy chciałbyś mieć to dla swoich uczniów.",

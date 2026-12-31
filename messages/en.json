@@ -3637,7 +3637,7 @@
       "songs": "Their songs and the stage of each one.",
       "nextLesson": "The time of the next lesson.",
       "photoAlt": "A student with a guitar and a teacher looking at a tablet together",
-      "screenAlt": "Two parts of the student's screens: homework with its due date and the list of songs with their stages"
+      "screenAlt": "Three parts of the student's screens: the time of the next lesson, homework with its due date and songs with their stages"
     },
     "beta": {
       "eyebrow": "Beta",
@@ -3709,8 +3709,7 @@
     },
     "success": {
       "heading": "Thank you.",
-      "body": "I will get in touch to confirm the time.",
-      "backToDemo": "Back to the demo"
+      "body": "I will get in touch to confirm the time."
     },
     "banner": {
       "text": "Looking around the demo? Tell me if you would want this for your own students.",

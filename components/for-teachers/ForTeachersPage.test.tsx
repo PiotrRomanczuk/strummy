@@ -89,10 +89,25 @@ describe('ForTeachersPage', () => {
     expect(within(beta).getByText('Za darmo w czasie testów.')).toBeInTheDocument();
   });
 
-  it('promises nothing the product does not do', () => {
+  it('makes none of the claims the plan bans', () => {
     const { container } = renderPage();
+    const limits = screen.getByRole('heading', { name: 'Ograniczenia' }).closest('article')!;
+    const elsewhere = container.textContent!.replace(limits.textContent!, '');
 
-    for (const banned of [/Kalendarzem Google albo/, /raport/i, /\bAI\b/, /zniżk/i]) {
+    // Sync and invoicing may only be named as what is missing.
+    for (const banned of [/kalendarz/i, /synchroniz/i, /faktur/i]) {
+      expect(elsewhere).not.toMatch(banned);
+    }
+    for (const banned of [
+      /raport/i,
+      /\bAI\b/,
+      /sztuczn\S+ inteligencj/i,
+      /wszystkie funkcje/i,
+      /\d+\s*(wydań|wydania|testów|testy)/i,
+      /zniżk|rabat/i,
+      /\d+\s*(zł|PLN|€)/i,
+      /po (zakończeniu )?test(ach|ów)/i,
+    ]) {
       expect(container.textContent).not.toMatch(banned);
     }
   });
