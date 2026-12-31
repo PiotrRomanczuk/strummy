@@ -35,6 +35,24 @@ describe('ForTeachersPage', () => {
     expect(screen.getByTestId('lead-form').closest('#umow')).not.toBeNull();
   });
 
+  it('puts the form right after the opening section in the source', () => {
+    renderPage();
+    const form = screen.getByTestId('lead-form');
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(screen.getByTestId('for-teachers-book').compareDocumentPosition(form)).toBe(after);
+    expect(
+      form.compareDocumentPosition(screen.getByRole('heading', { level: 2, name: /Trzy rzeczy/ }))
+    ).toBe(after);
+  });
+
+  it('leaves the main landmark to the app shell and keeps the footer outside the page grid', () => {
+    const { container } = renderPage();
+
+    expect(container.querySelector('main')).toBeNull();
+    expect(container.querySelector('footer')?.parentElement).toBe(container);
+  });
+
   it('keeps sign-in and the demo out of the header', () => {
     renderPage();
 

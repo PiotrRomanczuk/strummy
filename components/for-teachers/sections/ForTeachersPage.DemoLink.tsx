@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
-import { DEMO_HREF, DEMO_LINK } from './for-teachers-page.styles';
+import { DEMO_HREF } from '../teacher-lead-form.constants';
+import { DEMO_LINK } from './for-teachers-page.styles';
 
 // `--gold-ink` is not part of the scoped tokens, so the dark band needs its own pair.
 const TONES = {

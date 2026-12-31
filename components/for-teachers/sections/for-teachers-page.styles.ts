@@ -13,4 +13,3 @@ export const PHONE_FRAME =
   'h-auto w-full overflow-hidden rounded-[26px] border border-[var(--rule)] bg-[var(--ivory)] shadow-[var(--shadow-md)]';
 export const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-lg px-5 text-[14.5px] font-medium no-underline ${FOCUS}`;
 export const DEMO_LINK = `inline-flex min-h-11 items-center rounded-lg text-[15px] font-medium no-underline hover:underline ${FOCUS}`;
-export const DEMO_HREF = '/sign-in?demo=true';

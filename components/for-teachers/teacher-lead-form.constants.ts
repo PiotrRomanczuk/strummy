@@ -1,6 +1,9 @@
 /** `false` takes the sample studio link off the page and the success screen. */
 export const FOR_TEACHERS_DEMO_OFFERED: boolean = true;
 
+/** Sign-in with the sample studio offered. */
+export const DEMO_HREF = '/sign-in?demo=true';
+
 /** The number behind "Wolisz zadzwonić?". Empty: the owner has not given one, so no line. */
 export const FOR_TEACHERS_PHONE: string = '';
 

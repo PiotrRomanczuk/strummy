@@ -24,7 +24,9 @@ export const Beta = () => {
               src="/for-teachers/hands-fretboard.jpg"
               alt={t('photoAlt')}
               fill
-              sizes="(min-width: 1024px) 340px, 100vw"
+              // The box is tall and narrow on a desktop: `object-cover` scales the
+              // 3:2 picture to its height (about 490px), not to its width.
+              sizes="(min-width: 1024px) 740px, 100vw"
               className="object-cover"
             />
           </div>

@@ -11,7 +11,7 @@ export const Footer = () => {
   const t = useTranslations('ForTeachers.contact');
 
   return (
-    <footer className="border-t border-[var(--rule)] bg-[var(--paper)] py-2 lg:col-start-1 lg:row-start-6">
+    <footer className="border-t border-[var(--rule)] bg-[var(--paper)] py-2">
       <div
         className={cn(
           CONTAINER,
