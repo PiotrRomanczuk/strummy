@@ -140,8 +140,8 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
   });
 
   it.each([
-    ['is cancelled', { status: 'cancelled' }, false, 'Cannot complete a cancelled assignment'],
-    ['is another student’s', {}, true, 'Not authorized to update this assignment'],
+    ['is cancelled', { status: 'cancelled' }, false, 'drill_closed'],
+    ['is another student’s', {}, true, 'drill_not_yours'],
   ])(
     'a drill that %s takes no result, and the caller is told',
     async (_name, extra, isOther, reason) => {
@@ -149,7 +149,10 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
       const before = await stored(id);
       await actAs(isOther ? otherStudent : student);
 
-      expect(await submitChordQuizSession([answer('C-open')], id)).toEqual({ error: reason });
+      expect(await submitChordQuizSession([answer('C-open')], id)).toEqual({
+        error: reason,
+        attemptsSaved: true,
+      });
       expect(await stored(id)).toEqual(before);
     }
   );
@@ -157,6 +160,6 @@ describeIfRls("a teacher's chord drill, from the page to the assignment", () => 
   it('refuses a drill reference that is not an id', async () => {
     await actAs(student);
     const refused = await submitChordQuizSession([answer('C-open')], "' or 1=1 --");
-    expect(refused).toEqual({ error: 'Invalid drill reference' });
+    expect(refused).toEqual({ error: 'Invalid drill reference', attemptsSaved: true });
   });
 });

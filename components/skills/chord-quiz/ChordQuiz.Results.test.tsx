@@ -25,6 +25,8 @@ const render = (score: number, total: number, isOutOfHearts = false) =>
       submitState="saved"
       submitError={null}
       onRestart={jest.fn()}
+      onRetry={jest.fn()}
+      onContinue={jest.fn()}
       continueHref="/dashboard/skills"
       streakBefore={2}
       isFirstToday={false}

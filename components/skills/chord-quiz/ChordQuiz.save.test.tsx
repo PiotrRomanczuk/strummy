@@ -42,16 +42,50 @@ describe('saving a round', () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
-  it('gives the reason when the save answers with one', async () => {
-    submit.mockResolvedValueOnce({ error: 'Cannot complete a cancelled assignment' });
+  it('gives the reason of a refusal in the student’s language', async () => {
+    submit.mockResolvedValueOnce({ error: 'drill_closed', attemptsSaved: true });
     renderPolish(<ChordQuiz drill={drill} />);
     play();
 
-    expect(
-      await screen.findByText(
-        'Nie udało się zapisać wyników: Cannot complete a cancelled assignment'
-      )
-    ).toBeInTheDocument();
+    expect(await screen.findByText('To zadanie nie przyjmuje już wyników.')).toBeInTheDocument();
+  });
+
+  it('can be sent again, without storing the same answers twice', async () => {
+    submit.mockResolvedValueOnce({ error: 'save_failed', attemptsSaved: true });
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save again' }));
+    await screen.findByText('Results saved.');
+
+    const [first, second] = submit.mock.calls;
+    expect(second).toEqual([first[0], 'a-1', { attemptsSaved: true }]);
+  });
+
+  it('asks before "Play again" throws away an unsaved result', async () => {
+    submit.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    play();
+    await screen.findByText('Could not save results.');
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('not saved yet');
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(screen.getByRole('button', { name: 'Save again' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    expect(screen.queryByText('Could not save results.')).not.toBeInTheDocument();
+  });
+
+  it('asks before the close button throws away answers of a running round', () => {
+    renderWithIntl(<ChordQuiz drill={drill} />);
+    const close = () => fireEvent.click(screen.getByRole('link', { name: 'Leave quiz' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByTestId('quiz-choice')[0]);
+    close();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('will not be saved');
   });
 
   it('happens once a round, and again after "Play again"', async () => {

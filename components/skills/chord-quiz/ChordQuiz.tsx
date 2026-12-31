@@ -1,9 +1,8 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { submitChordQuizSession } from '@/app/actions/chord-quiz';
-import { type ChordQuizAttemptInput, QUIZ_SESSION_LENGTH } from '@/schemas/ChordQuizAttemptSchema';
+import { QUIZ_SESSION_LENGTH } from '@/schemas/ChordQuizAttemptSchema';
 import { ALL_CHORD_NAMES, CHORD_VOICINGS } from '@/lib/music-theory/chord-voicings';
 import { heartsLeft } from '@/lib/services/chord-quiz-progress.helpers';
 import Link from 'next/link';
@@ -14,8 +13,9 @@ import { ChordQuizQuestion } from './ChordQuiz.Question';
 import { ChordQuizResults } from './ChordQuiz.Results';
 import { ChordQuizTopBar } from './ChordQuiz.TopBar';
 import { useChordQuiz } from './useChordQuiz';
-
-type SubmitState = 'idle' | 'submitting' | 'saved' | 'error';
+import { ChordQuizLeaveDialog } from './ChordQuiz.LeaveDialog';
+import { useLeaveGuard } from './useLeaveGuard';
+import { useQuizSave } from './useQuizSave';
 
 interface ChordQuizProps {
   /** Chord IDs due for SRS review. When non-empty a Review Mode toggle is shown. */
@@ -41,9 +41,7 @@ export function ChordQuiz({
   const [mode, setMode] = useState<QuizMode>(
     initialMode ?? (dueChordIds.length > 0 ? 'review' : 'random')
   );
-  const [submitState, setSubmitState] = useState<SubmitState>('idle');
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const submittedRef = useRef(false);
+  const { submitState, submitError, save, retry, reset } = useQuizSave(drill?.assignmentId);
   // Frozen per session: saving revalidates the page, which would otherwise
   // re-render the summary with the already-updated streak.
   const [start, setStart] = useState({ streak, hasPlayedToday });
@@ -75,25 +73,6 @@ export function ChordQuiz({
     distractorNames: activePool ? ALL_CHORD_NAMES : undefined,
   });
 
-  const submitSession = useCallback(
-    (attempts: ChordQuizAttemptInput[]) => {
-      if (submittedRef.current || attempts.length === 0) return;
-      submittedRef.current = true;
-      setSubmitState('submitting');
-      setSubmitError(null);
-
-      submitChordQuizSession(attempts, drill?.assignmentId)
-        .then((result) => {
-          setSubmitState('error' in result ? 'error' : 'saved');
-          if ('error' in result) setSubmitError(result.error);
-        })
-        // What was thrown is not for the student: in production React replaces a
-        // server action's error with an English note of its own.
-        .catch(() => setSubmitState('error'));
-    },
-    [drill?.assignmentId]
-  );
-
   // Hearts run out only in free play: a teacher's drill is scored on every chord.
   const hearts = heartsLeft(quiz.attempts.filter((a) => !a.is_correct).length);
   const isOutOfHearts = !drill && hearts === 0;
@@ -102,27 +81,27 @@ export function ChordQuiz({
     const isLast = quiz.currentIndex + 1 >= quiz.questions.length;
     if (isOutOfHearts) quiz.finish();
     else quiz.next();
-    if (isLast || isOutOfHearts) submitSession(quiz.attempts);
-  }, [quiz, submitSession, isOutOfHearts]);
+    if (isLast || isOutOfHearts) save(quiz.attempts);
+  }, [quiz, save, isOutOfHearts]);
 
   const handleRestart = useCallback(() => {
     setStart({ streak, hasPlayedToday });
-    submittedRef.current = false;
-    setSubmitState('idle');
-    setSubmitError(null);
+    reset();
     quiz.restart();
-  }, [quiz, streak, hasPlayedToday]);
+  }, [quiz, reset, streak, hasPlayedToday]);
 
   const handleModeChange = useCallback(
     (next: QuizMode) => {
       setMode(next);
-      submittedRef.current = false;
-      setSubmitState('idle');
-      setSubmitError(null);
+      reset();
       quiz.restart();
     },
-    [quiz]
+    [quiz, reset]
   );
+
+  const unsent = quiz.phase !== 'finished' && quiz.attempts.length > 0;
+  const atRisk = unsent ? 'round' : submitState === 'error' ? 'result' : null;
+  const leaving = useLeaveGuard(atRisk);
 
   const closeHref = drill ? `/dashboard/assignments/${drill.assignmentId}` : '/dashboard/skills';
   const progress = quiz.questions.length
@@ -134,6 +113,7 @@ export function ChordQuiz({
       <ChordQuizTopBar
         closeHref={closeHref}
         closeLabel={t('quizClose')}
+        onClose={leaving.guardLink(closeHref)}
         progress={quiz.phase === 'finished' ? 100 : progress}
         hearts={drill ? undefined : hearts}
         heartsLabel={drill ? undefined : t('quizHeartsLeft', { count: hearts })}
@@ -153,7 +133,7 @@ export function ChordQuiz({
           <ChordQuizModeToggle
             mode={mode}
             dueCount={dueChordIds.length}
-            onChange={handleModeChange}
+            onChange={(next) => next !== mode && leaving.guard(() => handleModeChange(next))}
           />
         )}
 
@@ -184,7 +164,9 @@ export function ChordQuiz({
             score={quiz.score}
             submitState={submitState}
             submitError={submitError}
-            onRestart={handleRestart}
+            onRestart={() => leaving.guard(handleRestart)}
+            onRetry={() => retry(quiz.attempts)}
+            onContinue={leaving.guardLink(closeHref)}
             continueHref={closeHref}
             backHref={drill ? closeHref : undefined}
             streakBefore={start.streak}
@@ -193,6 +175,13 @@ export function ChordQuiz({
           />
         )}
       </div>
+
+      <ChordQuizLeaveDialog
+        isOpen={leaving.isAsking}
+        atRisk={atRisk}
+        onStay={leaving.stay}
+        onLeave={leaving.confirm}
+      />
     </section>
   );
 }

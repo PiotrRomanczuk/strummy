@@ -4,14 +4,26 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { getUserWithRolesSSR } from '@/lib/getUserWithRolesSSR';
 import { guardTestAccountMutation } from '@/lib/auth/test-account-guard';
-import { ChordQuizSessionSchema } from '@/schemas/ChordQuizAttemptSchema';
+import { type ChordQuizAttemptInput, ChordQuizSessionSchema } from '@/schemas/ChordQuizAttemptSchema';
 import { notifyTeacherOfCompletion } from '@/lib/services/assignment-completion-notifier';
 import { createLogger } from '@/lib/logger';
+import { PG_CHECK_VIOLATION, PG_INSUFFICIENT_PRIVILEGE } from '@/lib/api/pg-error-codes';
+import type { ChordQuizSaveError } from '@/types/ChordQuizSave';
 import { updateChordSRSBatch } from './chord-srs';
 
 const log = createLogger('chord-quiz-actions');
 
-type SubmitResult = { success: true; inserted: number } | { error: string };
+/** `attemptsSaved`: the answers are stored, only the homework stamp is missing. */
+type SubmitResult =
+  | { success: true; inserted: number }
+  | { error: string; attemptsSaved?: boolean };
+
+/** Refusals of `student_complete_chord_drill`, as codes the summary translates. */
+const DRILL_REFUSALS: Record<string, ChordQuizSaveError> = {
+  [PG_INSUFFICIENT_PRIVILEGE]: 'drill_not_yours',
+  [PG_CHECK_VIOLATION]: 'drill_closed',
+  P0002: 'drill_missing',
+};
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,12 +61,42 @@ async function completeDrill(
     p_total: total,
   });
   if (error) {
-    log.error('Failed to record chord drill result', { assignmentId, error });
-    return { error: error.message };
+    log.error('Failed to record chord drill result', { assignmentId, code: error.code });
+    return { error: DRILL_REFUSALS[error.code] ?? 'save_failed' };
   }
 
   if (homework && homework.status !== 'completed') await notifyTeacherOfCompletion(homework);
   revalidatePath(`/dashboard/assignments/${assignmentId}`);
+  return null;
+}
+
+/** Stores the answers and moves their repetition schedule; an error when not stored. */
+async function storeAttempts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  attempts: ChordQuizAttemptInput[]
+): Promise<{ error: string } | null> {
+  const rows = attempts.map((attempt) => ({
+    student_id: profileId,
+    chord_id: attempt.chord_id,
+    selected_answer: attempt.selected_answer,
+    is_correct: attempt.is_correct,
+    response_time_ms: attempt.response_time_ms ?? null,
+  }));
+
+  const { error } = await supabase.from('chord_quiz_attempts').insert(rows);
+  if (error) {
+    log.error('Failed to submit chord quiz session', { attempts: rows.length, code: error.code });
+    return { error: 'save_failed' };
+  }
+
+  // Update SRS state — non-blocking; quiz save already succeeded above.
+  const srsResult = await updateChordSRSBatch(
+    attempts.map((a) => ({ chord_id: a.chord_id, is_correct: a.is_correct }))
+  );
+  if ('error' in srsResult) {
+    log.warn('SRS update failed after quiz submit', { error: srsResult.error });
+  }
   return null;
 }
 
@@ -68,7 +110,8 @@ async function completeDrill(
  */
 export async function submitChordQuizSession(
   input: unknown,
-  drillAssignmentId?: string
+  drillAssignmentId?: string,
+  options?: { attemptsSaved?: boolean }
 ): Promise<SubmitResult> {
   const { user, profileId, isDevelopment } = await getUserWithRolesSSR();
   const guard = guardTestAccountMutation(isDevelopment);
@@ -85,38 +128,20 @@ export async function submitChordQuizSession(
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   }
 
-  const rows = parsed.data.map((attempt) => ({
-    student_id: profileId,
-    chord_id: attempt.chord_id,
-    selected_answer: attempt.selected_answer,
-    is_correct: attempt.is_correct,
-    response_time_ms: attempt.response_time_ms ?? null,
-  }));
-
-  const { error } = await supabase.from('chord_quiz_attempts').insert(rows);
-  if (error) {
-    log.error('Failed to submit chord quiz session', {
-      userId: user.id,
-      attempts: rows.length,
-      error,
-    });
-    return { error: error.message };
-  }
-
-  // Update SRS state — non-blocking; quiz save already succeeded above.
-  const srsResult = await updateChordSRSBatch(
-    parsed.data.map((a) => ({ chord_id: a.chord_id, is_correct: a.is_correct }))
-  );
-  if ('error' in srsResult) {
-    log.warn('SRS update failed after quiz submit', { userId: user.id, error: srsResult.error });
+  // A repeat of a drill whose answers are stored writes only the missing stamp:
+  // the same answers a second time would count twice for XP and repetition.
+  const attemptsSaved = drillAssignmentId !== undefined && options?.attemptsSaved === true;
+  if (!attemptsSaved) {
+    const failed = await storeAttempts(supabase, profileId, parsed.data);
+    if (failed) return failed;
   }
 
   if (drillAssignmentId) {
     const score = parsed.data.filter((a) => a.is_correct).length;
     const refusal = await completeDrill(supabase, drillAssignmentId, score, parsed.data.length);
-    if (refusal) return refusal;
+    if (refusal) return { ...refusal, attemptsSaved: true };
   }
 
   revalidatePath('/dashboard/skills/chord-quiz');
-  return { success: true, inserted: rows.length };
+  return { success: true, inserted: attemptsSaved ? 0 : parsed.data.length };
 }

@@ -140,12 +140,12 @@ describe('submitChordQuizSession', () => {
     expect(result).toEqual({ success: true, inserted: 5 });
   });
 
-  it('surfaces the database error when insert fails', async () => {
+  it('answers a code, not the words of the database, when insert fails', async () => {
     mockInsert.mockResolvedValueOnce({
       error: { message: 'permission denied' },
     });
     const result = await submitChordQuizSession([validAttempt]);
-    expect(result).toEqual({ error: 'permission denied' });
+    expect(result).toEqual({ error: 'save_failed' });
   });
 });
 
@@ -197,16 +197,28 @@ describe('submitChordQuizSession for a homework drill', () => {
   });
 
   it('returns the refusal and tells nobody when the drill cannot be completed', async () => {
-    mockRpc.mockResolvedValue({ error: { message: 'Cannot complete a cancelled assignment' } });
+    mockRpc.mockResolvedValue({ error: { code: '23514', message: 'cancelled assignment' } });
     expect(await submitChordQuizSession(attempts, DRILL_ID)).toEqual({
-      error: 'Cannot complete a cancelled assignment',
+      error: 'drill_closed',
+      attemptsSaved: true,
     });
     expect(notifyTeacherOfCompletion).not.toHaveBeenCalled();
+  });
+
+  it('writes only the stamp when the answers are already stored', async () => {
+    mockInsert.mockClear();
+    expect(await submitChordQuizSession(attempts, DRILL_ID, { attemptsSaved: true })).toEqual({
+      success: true,
+      inserted: 0,
+    });
+    expect(mockInsert).not.toHaveBeenCalled();
+    expect(mockRpc).toHaveBeenCalledWith('student_complete_chord_drill', expect.anything());
   });
 
   it('refuses a drill reference that is not an id', async () => {
     expect(await submitChordQuizSession(attempts, 'drill-1')).toEqual({
       error: 'Invalid drill reference',
+      attemptsSaved: true,
     });
     expect(mockRpc).not.toHaveBeenCalled();
   });
