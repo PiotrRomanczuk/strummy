@@ -536,13 +536,13 @@ export type NotificationAudience = 'admin' | 'teacher' | 'student';
 
 /**
  * Types shown only to some roles on the preferences page (design v2, 4a/4b).
- * A type missing here is for everybody. Display only: the database still holds
- * a row for every type, and sending is unchanged.
+ * A type missing here is for everybody. Display only: sending is unchanged.
  */
 export const NOTIFICATION_TYPE_AUDIENCE: Partial<
   Record<NotificationType, readonly NotificationAudience[]>
 > = {
   teacher_daily_summary: ['teacher', 'admin'],
+  student_joined: ['teacher', 'admin'],
   theory_question_asked: ['teacher', 'admin'],
   theory_question_answered: ['student'],
   payment_received: ['admin'],

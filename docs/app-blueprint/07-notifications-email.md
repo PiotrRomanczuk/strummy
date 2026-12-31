@@ -48,8 +48,9 @@ skipped, not bounced.
 - `get_pending_notifications(batch_size)` — batch-claims due queue rows joined to profile email,
   ordered by priority then age, `FOR UPDATE SKIP LOCKED` (safe for concurrent cron runs).
 - `is_notification_enabled(user, type)` — preference lookup, defaults `true` when no row.
-- `initialize_notification_preferences()` — seeds all 17 preference rows per new profile; the two
-  digest types default to `false`, everything else `true`.
+- `initialize_notification_preferences()` — seeds 17 preference rows per new profile; the two
+  digest types default to `false`, everything else `true`. Types added later have no row: the
+  settings page shows them as on, and the first change writes the row.
 - Rate-limit / bounce stats: `get_system_email_count_last_hour()`, `get_user_email_count_last_hour(user)`
   (feed the email rate limiter), `get_bounce_stats()` (7-day bounce counts per type for monitoring).
 - `update_notification_timestamp()` — `updated_at` maintenance on log/queue/preferences.
