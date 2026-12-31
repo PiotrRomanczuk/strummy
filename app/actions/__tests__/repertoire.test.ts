@@ -317,8 +317,27 @@ describe('assignSongToStudentsAction', () => {
     const qb = createMockQueryBuilder(null);
     buildClient(teacherCtx.user, { student_repertoire: qb });
 
-    const result = await assignSongToStudentsAction(validInput);
+    const result = await assignSongToStudentsAction({ ...validInput, due_date: null, goal_text: '' });
     expect(result).toEqual({ success: true, assignedCount: 0 });
+    expect(qb.update).not.toHaveBeenCalled();
+  });
+
+  it('writes only the given terms onto entries the students already had', async () => {
+    const qb = createMockQueryBuilder([{ id: 'id1' }, { id: 'id2' }]);
+    buildClient(teacherCtx.user, { student_repertoire: qb });
+
+    await assignSongToStudentsAction({ ...validInput, goal_text: null });
+
+    expect(qb.update).toHaveBeenCalledWith({ due_date: '2026-10-31' });
+    expect(qb.in).toHaveBeenCalledWith('student_id', validInput.student_ids);
+  });
+
+  it('fails when the terms do not reach every student', async () => {
+    const qb = createMockQueryBuilder([{ id: 'id1' }]);
+    buildClient(teacherCtx.user, { student_repertoire: qb });
+
+    const result = await assignSongToStudentsAction(validInput);
+    expect(result).toEqual({ error: 'Could not save the due date and goal' });
   });
 });
 

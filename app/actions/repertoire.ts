@@ -12,6 +12,7 @@ import {
 } from '@/schemas/StudentRepertoireSchema';
 import { UUIDPattern } from '@/schemas/CommonSchema';
 import { canStudentRemove } from '@/lib/services/repertoire.helpers';
+import { saveAssignmentTerms } from '@/lib/services/repertoire-terms';
 import type { StudentRepertoireWithSong } from '@/types/StudentRepertoire';
 import { createLogger } from '@/lib/logger';
 
@@ -114,9 +115,9 @@ const AssignSongToStudentsInputSchema = z.object({
 /**
  * Teacher/admin "quick assign" — assigns one song to several students at
  * once from the song detail page's sidebar. Uses upsert with
- * ignoreDuplicates so a student who already has this song in their
- * repertoire is silently skipped rather than failing the whole batch (the
- * `uq_student_repertoire (student_id, song_id)` constraint backs this).
+ * ignoreDuplicates so a student who already has this song keeps their entry
+ * (the `uq_student_repertoire (student_id, song_id)` constraint backs this);
+ * a given due date or goal is then written onto it too.
  */
 export async function assignSongToStudentsAction(input: {
   song_id: string;
@@ -158,12 +159,16 @@ export async function assignSongToStudentsAction(input: {
     return { error: error.message };
   }
 
-  revalidatePath(`/dashboard/songs/${parsed.data.song_id}`);
-  for (const studentId of parsed.data.student_ids) {
+  const { song_id, student_ids } = parsed.data;
+  const withTerms = await saveAssignmentTerms(supabase, song_id, student_ids, parsed.data);
+  if (withTerms === null) return { error: 'Could not save the due date and goal' };
+
+  revalidatePath(`/dashboard/songs/${song_id}`);
+  for (const studentId of student_ids) {
     revalidatePath(`/dashboard/users/${studentId}`);
   }
 
-  return { success: true, assignedCount: data?.length ?? 0 };
+  return { success: true, assignedCount: withTerms || (data?.length ?? 0) };
 }
 
 export async function updateRepertoireEntryAction(

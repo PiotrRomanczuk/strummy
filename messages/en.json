@@ -2640,6 +2640,8 @@
     "saveButton": "Save",
     "savedToast": "Saved",
     "colStage": "Stage",
+    "goal": "Goal: {goal}",
+    "due": "Due {date}",
     "colLastPracticed": "Last practised",
     "hasNoteLabel": "Note",
     "toggleDetailsAriaLabel": "Notes and difficulty for {title}",

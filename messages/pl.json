@@ -2640,6 +2640,8 @@
     "saveButton": "Zapisz",
     "savedToast": "Zapisano",
     "colStage": "Etap",
+    "goal": "Cel: {goal}",
+    "due": "Termin: {date}",
     "colLastPracticed": "Ostatnie ćwiczenie",
     "hasNoteLabel": "Notatka",
     "toggleDetailsAriaLabel": "Notatki i trudność dla {title}",
