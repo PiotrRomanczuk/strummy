@@ -121,6 +121,24 @@ describe('StudentDetailHeader actions', () => {
     expect(screen.queryByRole('menuitem', { name: 'Delete profile' })).not.toBeInTheDocument();
   });
 
+  it('downloads the export of a student for whoever may edit them', async () => {
+    const { unmount } = await renderHeader(profile(), { canEdit: true, canEditProfile: true });
+    await openMenu();
+    for (const [name, format] of [
+      ['Download report (PDF)', 'pdf'],
+      ['Download data (Excel)', 'xlsx'],
+    ]) {
+      expect(screen.getByRole('menuitem', { name })).toHaveAttribute(
+        'href',
+        `/api/exports/student/student-1?format=${format}`
+      );
+    }
+    unmount();
+    await renderHeader(profile(), { canEdit: true, canEditProfile: false });
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: /^Download/ })).not.toBeInTheDocument();
+  });
+
   it('links the sign-in account for an admin only', async () => {
     const { unmount } = await renderHeader(profile(), { canEdit: true, canSeeAccount: true });
     await openMenu();

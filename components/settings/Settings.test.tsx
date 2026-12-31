@@ -61,6 +61,7 @@ const baseProps = {
   avatarUrl: 'https://cdn.example.com/avatars/sarah.png',
   roles: ['teacher', 'admin'] as SettingsRole[],
   deletionScheduledFor: null,
+  exportStudentId: null,
 };
 
 // The language field is the shadcn (Radix) Select: open it, then pick the option.
@@ -271,6 +272,24 @@ describe('Settings', () => {
   it('shows "No role" for a profile without a role', () => {
     renderWithIntl(<Settings {...baseProps} roles={[]} />);
     expect(screen.getByText('No role')).toBeInTheDocument();
+  });
+
+  it('gives a student their own data as a PDF and as an Excel file', () => {
+    renderWithIntl(<Settings {...baseProps} roles={['student']} exportStudentId="profile-7" />);
+    const href = '/api/exports/student/profile-7?format=';
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'href',
+      `${href}pdf`
+    );
+    expect(screen.getByRole('link', { name: 'Download Excel' })).toHaveAttribute(
+      'href',
+      `${href}xlsx`
+    );
+  });
+
+  it('shows no data export to an account that is not a student', () => {
+    renderWithIntl(<Settings {...baseProps} />);
+    expect(screen.queryByText('Download your data')).not.toBeInTheDocument();
   });
 
   describe('Danger zone', () => {
